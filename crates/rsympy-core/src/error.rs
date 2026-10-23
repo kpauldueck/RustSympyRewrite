@@ -24,7 +24,14 @@ pub enum ErrorKind {
     AttributeError,
     NameError,
     SyntaxError,
+    /// `IndentationError` (a `SyntaxError` subclass).
+    IndentationError,
+    /// `TabError` (an `IndentationError` subclass).
+    TabError,
+    /// `tokenize.TokenError`, a plain `Exception` subclass.
     TokenError,
+    /// `UnicodeDecodeError` (a `ValueError` subclass, through `UnicodeError`).
+    UnicodeDecodeError,
     SympifyError,
     PrecisionExhausted,
     /// `InconsistentAssumptions` (a `ValueError` subclass in SymPy).
@@ -50,7 +57,10 @@ impl ErrorKind {
             ErrorKind::AttributeError => "AttributeError",
             ErrorKind::NameError => "NameError",
             ErrorKind::SyntaxError => "SyntaxError",
+            ErrorKind::IndentationError => "IndentationError",
+            ErrorKind::TabError => "TabError",
             ErrorKind::TokenError => "TokenError",
+            ErrorKind::UnicodeDecodeError => "UnicodeDecodeError",
             ErrorKind::SympifyError => "SympifyError",
             ErrorKind::PrecisionExhausted => "PrecisionExhausted",
             ErrorKind::InconsistentAssumptions => "InconsistentAssumptions",
@@ -73,7 +83,10 @@ impl ErrorKind {
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
-                    | (ErrorKind::TokenError, ErrorKind::SyntaxError)
+                    | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)
+                    | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
+                    | (ErrorKind::TabError, ErrorKind::SyntaxError)
+                    | (ErrorKind::TabError, ErrorKind::IndentationError)
             )
     }
 }
