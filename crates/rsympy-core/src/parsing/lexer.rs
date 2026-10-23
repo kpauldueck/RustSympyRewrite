@@ -17,7 +17,9 @@
 //! strings, and the compiler's error positions never change the class of
 //! the exception raised.
 
-use crate::error::{ErrorKind, not_ported};
+use crate::error::ErrorKind;
+
+use super::pyrepr::{is_xid_continue, is_xid_start};
 
 // Token numbers, as in CPython 3.13's `token` module.
 pub const ENDMARKER: i32 = 0;
@@ -167,12 +169,21 @@ impl TokMode {
     }
 }
 
-/// One token as `_PyTokenizer_Get` returns it: its exact type and the
-/// byte range of its text (`None` for `p_start == NULL`).
-#[derive(Clone, Copy, Debug)]
+/// One token as `_PyTokenizer_Get` returns it (`struct token`): its exact
+/// type, the byte range of its text in [`Lexer::text`]'s buffer (`None`
+/// for `p_start == NULL`), and what `token_setup` records with it.
+#[derive(Clone, Debug)]
 pub struct RawToken {
     pub typ: i32,
     pub span: Option<(usize, usize)>,
+    /// `token->level`: the parenthesis nesting level after the token.
+    pub level: usize,
+    /// `token->lineno` (the first line of a string literal).
+    pub lineno: i32,
+    pub end_lineno: i32,
+    /// `token->metadata`: an f-string debug expression's text, on the
+    /// `}`, `:` or `!` that ends it.
+    pub metadata: Option<String>,
 }
 
 /// `struct tok_state`.
@@ -209,6 +220,10 @@ pub struct Lexer {
     pub extra_tokens: bool,
     comment_newline: bool,
     pub implicit_newline: bool,
+    /// `tok->barry_as_bdfl` (`from __future__ import barry_as_FLUFL`).
+    pub barry_as_bdfl: bool,
+    /// The `metadata` of the token being made (`set_fstring_expr`).
+    metadata: Option<String>,
 }
 
 #[inline]
@@ -366,6 +381,8 @@ impl Lexer {
             extra_tokens: false,
             comment_newline: false,
             implicit_newline: false,
+            barry_as_bdfl: false,
+            metadata: None,
         }
     }
 
@@ -575,12 +592,29 @@ impl Lexer {
         true
     }
 
-    /// `verify_identifier` (only called for names with non-ASCII bytes).
+    /// `verify_identifier` (only called for names with non-ASCII bytes):
+    /// `_PyUnicode_ScanIdentifier` of the name.
     fn verify_identifier(&mut self) -> bool {
         if self.extra_tokens {
             return true;
         }
-        not_ported("tokenizer: PEP 3131 check of a non-ASCII identifier")
+        let start = self.start.expect("token start");
+        // A name's bytes are whole UTF-8 sequences of the (valid) source.
+        let s = std::str::from_utf8(&self.data[start..self.cur]).expect("UTF-8 name");
+        let chars: Vec<char> = s.chars().collect();
+        let invalid = scan_identifier(&chars);
+        if invalid < chars.len() {
+            if invalid + 1 < chars.len() {
+                // Determine the offset in UTF-8 of the character following
+                // the invalid character.
+                let off: usize = chars[..=invalid].iter().map(|c| c.len_utf8()).sum();
+                self.cur = start + off;
+            }
+            // "invalid character" / "invalid non-printable character"
+            self.syntaxerror();
+            return false;
+        }
+        true
     }
 
     /// `tok_decimal_tail`: returns the next character, or 0 on error.
@@ -626,8 +660,139 @@ impl Lexer {
         c
     }
 
-    fn make(&self, typ: i32, span: Option<(usize, usize)>) -> RawToken {
-        RawToken { typ, span }
+    /// `token_setup` (`MAKE_TOKEN`).
+    fn make(&mut self, typ: i32, span: Option<(usize, usize)>) -> RawToken {
+        // ISSTRINGLIT(type)
+        let lineno = if typ == STRING || typ == FSTRING_MIDDLE {
+            self.first_lineno
+        } else {
+            self.lineno
+        };
+        RawToken {
+            typ,
+            span,
+            level: self.level,
+            lineno,
+            end_lineno: self.lineno,
+            metadata: self.metadata.take(),
+        }
+    }
+
+    /// `INSIDE_FSTRING(tok)` and, if so, the innermost f-string's
+    /// `f_string_raw` (what `_PyPegen_decoded_constant_from_token` reads).
+    pub fn fstring_raw(&self) -> Option<bool> {
+        if self.inside_fstring() {
+            Some(self.mode().f_string_raw)
+        } else {
+            None
+        }
+    }
+
+    /// `tok->tok_mode_stack_index > 0`.
+    pub fn in_fstring(&self) -> bool {
+        self.inside_fstring()
+    }
+
+    /// `tok->parenlinenostack[i]`.
+    pub fn paren_lineno(&self, i: usize) -> i32 {
+        self.parenlinenostack[i]
+    }
+
+    /// `set_fstring_expr(tok, token, c)`: records the text of a debug
+    /// expression (`f"{x=}"`) as the token's metadata. Returns false on an
+    /// error.
+    fn set_fstring_expr(&mut self) -> bool {
+        let m = *self.mode();
+        if !m.f_string_debug || self.metadata.is_some() {
+            return true;
+        }
+        let expression = m.last_expr_start.expect("last_expr_start");
+        let start = self.start.expect("token start");
+        let bytes = &self.data[expression..start];
+
+        // Look for a # character outside of string literals
+        let mut hash_detected = false;
+        let mut in_string = false;
+        let mut quote_char = 0u8;
+        let mut i = 0;
+        while i < bytes.len() {
+            let ch = bytes[i];
+            // Skip escaped characters
+            if ch == b'\\' {
+                i += 2;
+                continue;
+            }
+            // Handle quotes
+            if ch == b'"' || ch == b'\'' {
+                if !in_string {
+                    in_string = true;
+                    quote_char = ch;
+                } else if ch == quote_char {
+                    in_string = false;
+                }
+                i += 1;
+                continue;
+            }
+            // Check for # outside strings
+            if ch == b'#' && !in_string {
+                hash_detected = true;
+                break;
+            }
+            i += 1;
+        }
+        let text: Vec<u8> = if hash_detected {
+            let mut result = Vec::with_capacity(bytes.len());
+            let mut i = 0;
+            in_string = false;
+            quote_char = 0;
+            while i < bytes.len() {
+                let ch = bytes[i];
+                // Copy escaped characters as-is.
+                if ch == b'\\' {
+                    result.push(ch);
+                    i += 1;
+                    if i < bytes.len() {
+                        result.push(bytes[i]);
+                        i += 1;
+                    }
+                    continue;
+                }
+                if ch == b'"' || ch == b'\'' {
+                    if !in_string {
+                        in_string = true;
+                        quote_char = ch;
+                    } else if ch == quote_char {
+                        in_string = false;
+                    }
+                    result.push(ch);
+                } else if ch == b'#' && !in_string {
+                    // Skip comments
+                    while i < bytes.len() && bytes[i] != b'\n' {
+                        i += 1;
+                    }
+                    if i < bytes.len() {
+                        result.push(b'\n');
+                    }
+                } else {
+                    result.push(ch);
+                }
+                i += 1;
+            }
+            result
+        } else {
+            bytes.to_vec()
+        };
+        match String::from_utf8(text) {
+            Ok(t) => {
+                self.metadata = Some(t);
+                true
+            }
+            Err(_) => {
+                // PyUnicode_DecodeUTF8 failed
+                self.pyerr = Some(ErrorKind::UnicodeDecodeError);
+                false
+            }
+        }
     }
 
     fn here(&self) -> Option<(usize, usize)> {
@@ -638,6 +803,7 @@ impl Lexer {
 
     /// `_PyTokenizer_Get`.
     pub fn get(&mut self) -> RawToken {
+        self.metadata = None;
         if self.mode().kind == ModeKind::Regular {
             self.get_normal_mode()
         } else {
@@ -1300,8 +1466,10 @@ impl Lexer {
             let cursor = m.curly_bracket_depth - i32::from(c != ch(b'{'));
             let in_format_spec = m.in_format_spec;
             let cursor_in_format_with_debug = cursor == 1 && (m.f_string_debug || in_format_spec);
-            let _cursor_valid = cursor == 0 || cursor_in_format_with_debug;
-            // set_fstring_expr only records the debug text for the parser.
+            let cursor_valid = cursor == 0 || cursor_in_format_with_debug;
+            if cursor_valid && c != ch(b'{') && !self.set_fstring_expr() {
+                return self.make(ERRORTOKEN, None);
+            }
             if c == ch(b':') && cursor == m.curly_bracket_expr_start_depth {
                 let mm = self.mode_mut();
                 mm.kind = ModeKind::FString;
@@ -1315,8 +1483,7 @@ impl Lexer {
         {
             let c2 = self.nextc();
             let mut current_token = two_chars(c, c2);
-            if c == ch(b'<') && c2 == ch(b'>') {
-                // barry_as_bdfl is never set
+            if c == ch(b'<') && c2 == ch(b'>') && !self.barry_as_bdfl {
                 current_token = OP;
             }
             if current_token != OP {
@@ -1578,6 +1745,23 @@ impl Lexer {
         let span = self.here();
         self.make(FSTRING_MIDDLE, span)
     }
+}
+
+/// `_PyUnicode_ScanIdentifier`: the index of the first character that
+/// cannot be part of an identifier (the length if there is none).
+pub(crate) fn scan_identifier(chars: &[char]) -> usize {
+    let Some(&first) = chars.first() else {
+        return 0;
+    };
+    if !is_xid_start(first) && first != '_' {
+        return 0;
+    }
+    for (i, &c) in chars.iter().enumerate().skip(1) {
+        if !is_xid_continue(c) {
+            return i;
+        }
+    }
+    chars.len()
 }
 
 /// Where the number section of `tok_get_normal_mode` is (its labels).

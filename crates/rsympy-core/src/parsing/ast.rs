@@ -11,6 +11,7 @@
 use std::cell::RefCell;
 use std::fmt::Write;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use rsympy_num::Int;
 
@@ -243,8 +244,8 @@ pub enum Const {
     Int(Int),
     Float(f64),
     Complex(f64, f64),
-    Str(Rc<str>),
-    Bytes(Rc<[u8]>),
+    Str(Arc<str>),
+    Bytes(Arc<[u8]>),
 }
 
 impl Const {
@@ -255,7 +256,17 @@ impl Const {
             Const::True => "True".into(),
             Const::False => "False".into(),
             Const::Ellipsis => "Ellipsis".into(),
-            Const::Int(i) => i.to_string(),
+            Const::Int(i) => {
+                let s = i.to_string();
+                // int_to_decimal_string: sys.get_int_max_str_digits()
+                if s.trim_start_matches('-').len() > 4300 {
+                    crate::error::raise(
+                        crate::error::ErrorKind::ValueError,
+                        "Exceeds the limit (4300 digits) for integer string conversion",
+                    );
+                }
+                s
+            }
             Const::Float(x) => float_repr(*x),
             Const::Complex(re, im) => complex_repr(*re, *im),
             Const::Str(s) => str_repr(s),
@@ -401,6 +412,42 @@ pub fn name(id: &str, ctx: Kind) -> N {
 /// `Constant(value)`.
 pub fn constant(c: Const) -> N {
     node(Kind::Constant, vec![V::Const(c), V::None])
+}
+
+/// A node as the parser hands it over from its own thread: owned, so it
+/// can be sent; [`from_owned`] makes the shared nodes Python code sees.
+#[derive(Debug)]
+pub struct ONode {
+    pub kind: Kind,
+    pub fields: Vec<OV>,
+}
+
+/// A field value of an [`ONode`].
+#[derive(Debug)]
+pub enum OV {
+    None,
+    Node(Box<ONode>),
+    List(Vec<OV>),
+    Str(Arc<str>),
+    Int(i64),
+    Const(Const),
+}
+
+/// `ast2obj_mod`: the Python objects of a parsed tree (each C node
+/// becomes its own object).
+pub fn from_owned(o: ONode) -> N {
+    node(o.kind, o.fields.into_iter().map(from_owned_value).collect())
+}
+
+fn from_owned_value(v: OV) -> V {
+    match v {
+        OV::None => V::None,
+        OV::Node(n) => V::Node(from_owned(*n)),
+        OV::List(l) => V::List(l.into_iter().map(from_owned_value).collect()),
+        OV::Str(s) => V::Str(Rc::from(&*s)),
+        OV::Int(i) => V::Int(i),
+        OV::Const(c) => V::Const(c),
+    }
 }
 
 /// `ast.dump(node)` with the default arguments.

@@ -3,7 +3,10 @@
 //! `keyword.iskeyword`. The Unicode tables are generated from Python 3.13
 //! (`generated_namespace.rs`).
 
-use super::generated_namespace::{DIGIT_RANGES, KEYWORDS, NONPRINTABLE_RANGES, SPACE_RANGES};
+use super::generated_namespace::{
+    DIGIT_RANGES, KEYWORDS, NFKC_UNSAFE_RANGES, NONPRINTABLE_RANGES, SPACE_RANGES,
+    XID_CONTINUE_RANGES, XID_START_RANGES,
+};
 
 fn in_ranges(table: &[(u32, u32)], c: char) -> bool {
     let c = c as u32;
@@ -33,6 +36,25 @@ pub fn isdigit(c: char) -> bool {
 /// `c.isprintable()` for a one-character string.
 pub fn isprintable(c: char) -> bool {
     !in_ranges(NONPRINTABLE_RANGES, c)
+}
+
+/// `_PyUnicode_IsXidStart(c)` (also true for `_`, which identifiers may
+/// start with).
+pub fn is_xid_start(c: char) -> bool {
+    in_ranges(XID_START_RANGES, c)
+}
+
+/// `_PyUnicode_IsXidContinue(c)`.
+pub fn is_xid_continue(c: char) -> bool {
+    in_ranges(XID_CONTINUE_RANGES, c)
+}
+
+/// Whether `unicodedata.normalize('NFKC', name)` is `name` for certain:
+/// every character is ASCII or one NFKC keeps whatever surrounds it. A
+/// false answer means "not known" (this port has no NFKC tables).
+pub fn nfkc_unchanged(name: &str) -> bool {
+    name.chars()
+        .all(|c| c.is_ascii() || !in_ranges(NFKC_UNSAFE_RANGES, c))
 }
 
 /// `s.strip()`.

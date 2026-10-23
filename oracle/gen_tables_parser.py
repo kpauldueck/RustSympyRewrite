@@ -157,6 +157,20 @@ def greek_suffixes():
     return sorted(found)
 
 
+def nfc_maybe():
+    """Code points that may compose with the character before them (a
+    superset of NFC_Quick_Check=Maybe): the second character of every
+    two-character canonical decomposition, and the Hangul V and T jamo."""
+    out = set(range(0x1161, 0x1176)) | set(range(0x11A8, 0x11C3))
+    for c in range(0x110000):
+        d = unicodedata.decomposition(chr(c))
+        if d and not d.startswith("<"):
+            parts = d.split()
+            if len(parts) == 2:
+                out.add(int(parts[1], 16))
+    return out
+
+
 def callable_classes():
     out = []
     for name, cls in gen_core_tables.CLASSES:
@@ -202,10 +216,20 @@ def lines():
     out.extend(f"    {rust_str(k)}," for k in greek_suffixes())
     out.append("];")
     out.append("")
+    maybe = nfc_maybe()
     for const, doc, pred in [
         ("SPACE_RANGES", "`str.isspace`", str.isspace),
         ("DIGIT_RANGES", "`str.isdigit`", str.isdigit),
         ("NONPRINTABLE_RANGES", "not `str.isprintable`", lambda c: not c.isprintable()),
+        ("XID_START_RANGES", "`c.isidentifier()` (XID_Start and `_`)", str.isidentifier),
+        ("XID_CONTINUE_RANGES", "`('a' + c).isidentifier()` (XID_Continue)",
+         lambda c: ("a" + c).isidentifier()),
+        ("NFKC_UNSAFE_RANGES",
+         "identifier characters a name may not keep under NFKC: changed by it, "
+         "combining, or composing with what precedes them",
+         lambda c: ("a" + c).isidentifier() and (
+             unicodedata.normalize("NFKC", c) != c or unicodedata.combining(c) != 0
+             or ord(c) in maybe)),
     ]:
         rs = ranges(pred)
         out.append(f"/// The code point ranges of {doc} (inclusive).")
