@@ -522,7 +522,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
     ),
     e("I", Basic, "d", T, "basic:I"),
     e("ITE", Type, "dc", T, "sympy.logic.boolalg.ITE"),
-    e("Id", Basic, "dc", T, "unmodelled:IdentityFunction"),
+    e("Id", Basic, "dc", T, "basic:IdentityFunction()"),
     e(
         "Identity",
         Type,
@@ -8163,4 +8163,4 @@ pub(crate) static NFKC_UNSAFE_RANGES: &[(u32, u32)] = &[
 ];
 
 /// The modelled classes (`ClassId` names) whose instances are callable.
-pub(crate) static CALLABLE_CLASSES: &[&str] = &["Lambda"];
+pub(crate) static CALLABLE_CLASSES: &[&str] = &["Lambda", "IdentityFunction"];

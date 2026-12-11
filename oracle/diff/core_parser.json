@@ -452062,6 +452062,29 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "lambda x: x"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "local": [
+     [
+      "x",
+      {
+       "null": true
+      }
+     ]
+    ],
+    "evaluate": true
+   },
+   "out": {
+    "expr": "IdentityFunction()"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "S.Half"
     }
    ],
@@ -507447,6 +507470,29 @@
    },
    "out": {
     "error": "SympifyError"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "lambda x: x"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "local": [
+     [
+      "x",
+      {
+       "null": true
+      }
+     ]
+    ],
+    "evaluate": false
+   },
+   "out": {
+    "expr": "IdentityFunction()"
    }
   },
   {

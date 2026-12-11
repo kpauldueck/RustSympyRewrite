@@ -85,7 +85,7 @@ fn value(o: Obj) -> Value {
 // `eval`) waits. The tokenizer and `stringify_expr` vectors all pass.
 #[test]
 fn parser_matches_sympy() {
-    run_partial("parser", 12839, |v| match v.op.as_str() {
+    run_partial("parser", 12841, |v| match v.op.as_str() {
         "tokens" => {
             let toks = tokenize::generate_tokens(v.str(0));
             let parts: Vec<String> = toks.iter().map(|(t, s)| format!("{t} {s}")).collect();
