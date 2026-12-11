@@ -395,7 +395,11 @@ impl Node {
 
     /// A list-of-nodes field (skipping `None` entries).
     pub fn children(&self, name: &str) -> Vec<N> {
-        self.get(name).list().iter().filter_map(|v| v.node().cloned()).collect()
+        self.get(name)
+            .list()
+            .iter()
+            .filter_map(|v| v.node().cloned())
+            .collect()
     }
 }
 
@@ -473,7 +477,10 @@ fn dump_node(n: &N, out: &mut String, depth: usize) {
     for ((fname, fk), value) in node.kind.fields().iter().zip(&node.fields) {
         // An optional field (class attribute None) that is None, and an
         // empty list, are left out.
-        let optional = matches!(fk, FieldKind::OptNode | FieldKind::OptIdent | FieldKind::OptInt);
+        let optional = matches!(
+            fk,
+            FieldKind::OptNode | FieldKind::OptIdent | FieldKind::OptInt
+        );
         if matches!(value, V::None) && optional {
             continue;
         }
@@ -532,6 +539,9 @@ mod tests {
             dump(&call),
             "Call(func=Name(id='f', ctx=Load()), args=[Constant(value=1)])"
         );
-        assert_eq!(bytes_repr(b"\x00a'\"\\\x7f\x80\t"), "b'\\x00a\\'\"\\\\\\x7f\\x80\\t'");
+        assert_eq!(
+            bytes_repr(b"\x00a'\"\\\x7f\x80\t"),
+            "b'\\x00a\\'\"\\\\\\x7f\\x80\\t'"
+        );
     }
 }

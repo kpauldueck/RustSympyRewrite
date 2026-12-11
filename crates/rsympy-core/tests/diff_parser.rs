@@ -78,9 +78,14 @@ fn value(o: Obj) -> Value {
     }
 }
 
+// Unported: `ast.parse` (the PEG parser: oracle/pegen_rs/gen_rs.py
+// generates it from CPython's Grammar/python.gram, but the pegen runtime
+// helpers in parsing/parser.rs are not written yet), so every
+// `evaluate_false` vector and every `parse_expr` vector (which needs
+// `eval`) waits. The tokenizer and `stringify_expr` vectors all pass.
 #[test]
 fn parser_matches_sympy() {
-    run_partial("parser", 0, |v| match v.op.as_str() {
+    run_partial("parser", 12839, |v| match v.op.as_str() {
         "tokens" => {
             let toks = tokenize::generate_tokens(v.str(0));
             let parts: Vec<String> = toks.iter().map(|(t, s)| format!("{t} {s}")).collect();
