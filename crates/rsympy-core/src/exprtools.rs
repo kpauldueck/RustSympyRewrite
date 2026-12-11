@@ -3,10 +3,9 @@
 //! core-hosted `sympy.simplify.radsimp` helpers `fraction`, `numer` and
 //! `denom`.
 //!
-//! Ported from `sympy/core/exprtools.py`. A few steps need `xreplace`,
-//! `subs` or `is_polynomial`, which belong to the subs unit; until it
-//! lands they go through [`pending`], which is exact on the inputs that
-//! need no traversal and `NotPortedYet` otherwise.
+//! Ported from `sympy/core/exprtools.py`. Calls to `xreplace`, `subs` and
+//! `is_polynomial` go through [`via`], which picks the matching form of
+//! the subs unit's methods.
 
 use std::sync::LazyLock;
 
@@ -32,47 +31,38 @@ pub fn eps() -> Expr {
     EPS.clone()
 }
 
-/// Stand-ins for the subs unit's methods. Each is exact where SymPy's
-/// method has nothing to do, and `NotPortedYet` otherwise.
-pub(crate) mod pending {
+/// Thin adapters from the `(old, new)` lists exprtools builds to the subs
+/// unit's `xreplace`/`subs`, keeping SymPy's distinction between a dict
+/// argument (`subs` sorts it) and a list argument (`subs` keeps its order).
+pub(crate) mod via {
     use super::*;
+    use crate::basic::{SubsArgs, subs as basic_subs, xreplace as basic_xreplace};
 
-    /// `e.xreplace(rule)`: `_xreplace` returns `e` itself for an empty
-    /// rule.
+    /// `e.xreplace(dict(rule))`.
     pub fn xreplace(e: &Expr, rule: &[(Expr, Expr)]) -> Expr {
-        if rule.is_empty() {
-            return e.clone();
-        }
-        not_ported("Basic.xreplace (the subs unit)")
+        let d: PyDict<Expr, Expr> = rule.iter().cloned().collect();
+        basic_xreplace(e, &d)
     }
 
-    /// `e.subs(seq)` for a sequence or a dict of pairs: `e` itself when
-    /// there is nothing to replace.
-    pub fn subs_seq(e: &Expr, seq: &[(Expr, Expr)]) -> Expr {
-        if seq.is_empty() {
-            return e.clone();
-        }
-        not_ported("Basic.subs (the subs unit)")
+    /// `e.subs(d)` for a dict `d` built from `pairs` in order.
+    pub fn subs_dict(e: &Expr, pairs: &[(Expr, Expr)]) -> Expr {
+        let d: PyDict<Expr, Expr> = pairs.iter().cloned().collect();
+        basic_subs(e, SubsArgs::Unordered(d.into_iter().collect()), false)
     }
 
-    /// `e.subs(old, new)`: `e` itself when `old` occurs nowhere in it
-    /// (every ported `_eval_subs` declines an `old` it does not contain,
-    /// so `_subs` returns `self` at every node).
+    /// `e.subs(list_of_pairs)`.
+    pub fn subs_list(e: &Expr, pairs: &[(Expr, Expr)]) -> Expr {
+        basic_subs(e, SubsArgs::Sequence(pairs.to_vec()), false)
+    }
+
+    /// `e.subs(old, new)`.
     pub fn subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
-        let _ = new;
-        if !e.has(old) {
-            return e.clone();
-        }
-        not_ported("Basic.subs (the subs unit)")
+        e.subs(old, new)
     }
 
-    /// `e.is_polynomial()`: `True` when `e` has no free symbols (the test
-    /// `Expr.is_polynomial` makes before `_eval_is_polynomial`).
+    /// `bool(e.is_polynomial())`: `None` is falsy.
     pub fn is_polynomial(e: &Expr) -> bool {
-        if e.free_symbols().is_empty() {
-            return true;
-        }
-        not_ported("Expr.is_polynomial (the subs unit)")
+        e.is_polynomial(&[]) == Some(true)
     }
 }
 
@@ -338,7 +328,7 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
     // univariate polynomial
     let free = e.free_symbols();
     if free.len() == 1 {
-        if pending::is_polynomial(e) {
+        if via::is_polynomial(e) {
             let x = &free[0];
             let mut x0 = monotonic_sign(x);
             if x0
@@ -384,7 +374,7 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
     // multivariate
     let (c, a) = e.as_coeff_Add(false);
     let mut v: Option<Expr> = None;
-    if !pending::is_polynomial(&a) {
+    if !via::is_polynomial(&a) {
         // F/A or A/F where A is a number and F is a signed, rational monomial
         let (n, d) = a.as_numer_denom();
         if !(n.is_number() || d.is_number()) {
@@ -409,7 +399,7 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
                     let r = monotonic_sign(&x)?;
                     reps.push((x, r));
                 }
-                vv = ops::mul(&vv, &pending::subs_seq(&ai, &reps));
+                vv = ops::mul(&vv, &via::subs_dict(&ai, &reps));
             }
             v = Some(vv);
         }
@@ -433,16 +423,16 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
                 };
                 p.push((i, vi));
             }
-            v = Some(pending::xreplace(&a, &p));
+            v = Some(via::xreplace(&a, &p));
         }
     }
     if let Some(v) = v {
         let rv = ops::add(&v, &c);
         if v.is_nonnegative() == Some(true) && rv.is_positive() == Some(true) {
-            return Some(pending::subs(&rv, &eps(), &s::zero()));
+            return Some(via::subs(&rv, &eps(), &s::zero()));
         }
         if v.is_nonpositive() == Some(true) && rv.is_negative() == Some(true) {
-            return Some(pending::subs(&rv, &eps(), &s::zero()));
+            return Some(via::subs(&rv, &eps(), &s::zero()));
         }
     }
     None
@@ -1466,7 +1456,7 @@ pub fn gcd_terms_seq(terms: &[Expr], isprimitive: bool, clear: bool, fraction: b
 fn gcd_terms_addlike(terms: Vec<Expr>, isprimitive: bool, clear: bool, fraction: bool) -> Expr {
     let (terms, reps) = mask(terms);
     let (cont, numer, denom) = gcd_terms_items(terms, isprimitive, fraction);
-    let mut numer = pending::xreplace(&numer, &reps);
+    let mut numer = via::xreplace(&numer, &reps);
     let (mut coeff, factors) = cont.as_coeff_Mul(false);
     if !clear {
         let (c, _coeff) = coeff.as_coeff_Mul(false);
@@ -1561,7 +1551,7 @@ impl FactorTerms {
             }
             // rebuild p not worrying about the order which gcd_terms will fix
             p = crate::add::from_args(list_args, None);
-            p = pending::xreplace(&gcd_terms(&p, true, self.clear, self.fraction), &special);
+            p = via::xreplace(&gcd_terms(&p, true, self.clear, self.fraction), &special);
         } else if !p.args().is_empty() {
             p = p.func(p.args().iter().map(|a| self.run(a)).collect());
         }
@@ -1575,9 +1565,31 @@ impl FactorTerms {
         if result.is_cls(C::Zero) {
             return s::zero();
         }
-        // f = factor_terms(result, **kwargs); i, d = f.as_independent(*wrt)
-        let _f = self.run(result);
-        not_ported("_factor_sum_int: Expr.as_independent (the subs unit)")
+        let limits = &expr.args()[1..];
+
+        // get the wrt variables
+        let mut vars: Vec<Expr> = Vec::new();
+        for l in limits {
+            if !vars.contains(l.arg(0)) {
+                vars.push(l.arg(0).clone());
+            }
+        }
+        let wrt: Vec<crate::basic::Pattern> =
+            vars.into_iter().map(crate::basic::Pattern::Expr).collect();
+
+        // factor out any common terms that are independent of wrt
+        let f = self.run(result);
+        let (i, d) = f.as_independent(&wrt, None);
+        let with = |first: Expr| {
+            let mut args = vec![first];
+            args.extend(limits.iter().cloned());
+            expr.func(args)
+        };
+        if f.is_Add() {
+            ops::add(&ops::mul(&i, &with(s::one())), &with(d))
+        } else {
+            ops::mul(&i, &with(d))
+        }
     }
 }
 
@@ -1670,7 +1682,7 @@ pub fn mask_nc(eq: &Expr, name: Option<&str>) -> (Expr, Vec<(Expr, Expr)>, Vec<E
             nc_syms.push(nc);
         }
     }
-    let expr = pending::subs_seq(expr, &rep);
+    let expr = via::subs_list(expr, &rep);
 
     crate::compare::sorted_default(&mut nc_syms);
     (

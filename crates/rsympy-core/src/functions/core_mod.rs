@@ -44,14 +44,14 @@ impl Head for ModHead {
     }
 
     /// `Mod._eval_as_leading_term`: `self.rewrite(floor)._eval_as_leading_term(...)`.
-    fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>) -> Expr {
-        let _ = (e, x, logx);
+    fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+        let _ = (e, x, logx, cdir);
         not_ported("Mod._eval_as_leading_term (needs rewrite(floor) and series)")
     }
 
     /// `Mod._eval_nseries`: `self.rewrite(floor)._eval_nseries(...)`.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
-        let _ = (e, x, n, logx);
+    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+        let _ = (e, x, n, logx, cdir);
         not_ported("Mod._eval_nseries (needs rewrite(floor) and series)")
     }
 }
@@ -112,9 +112,16 @@ fn number_eval(p: &Expr, q: &Expr) -> Option<Expr> {
     {
         return Some(s::nan());
     }
+    // `p in (q, -q)` builds the tuple first, so `-q` is evaluated (and
+    // raises TypeError for a non-Expr `q`) even when `p == q`.
+    let neg_q = if p.is_cls(C::Zero) {
+        None
+    } else {
+        Some(ops::neg(q))
+    };
     if p.is_cls(C::Zero)
         || eq(p, q)
-        || eq(p, &ops::neg(q))
+        || neg_q.is_some_and(|nq| eq(p, &nq))
         || (p.is_integer() == Some(true) && eq(q, &s::one()))
     {
         return Some(s::zero());

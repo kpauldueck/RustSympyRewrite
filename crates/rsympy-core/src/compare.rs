@@ -1449,6 +1449,10 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
 fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     // gens is a set in SymPy; it is sorted by default_sort_key below, so
     // only generators with equal sort keys depend on the set's order.
+    // KNOWN LIMITATION: SymPy's order for such ties follows the set's hash
+    // order (it changes with PYTHONHASHSEED), so it is `unstable` in the
+    // PLAN's sense; here ties keep first-seen order (sorted_default is
+    // stable). Vectors whose result depends on it are not generated.
     let mut gens: Vec<Expr> = Vec::new();
     type Term = (Expr, (f64, f64), PyDict<Expr, i64>, Vec<Expr>);
     let mut terms: Vec<Term> = Vec::new();
