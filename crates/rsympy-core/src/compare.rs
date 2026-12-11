@@ -24,9 +24,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, ORDERING_OF_CLASSES, Tag};
-use crate::generated_compare::{
-    COMPARE_INFO, CompareInfo, FUNCTION_CLASS_KEY_FUNCS, FUNCTION_CLASS_KEY_NATURALS0,
-};
+use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
 use crate::py::PyDict;
 
@@ -1002,15 +1000,8 @@ fn py_int(i: &Int) -> i64 {
 /// `cls.class_key()` as its three entries.
 pub fn class_key(e: &Expr) -> (i32, i32, String) {
     if e.is_cls(C::AppliedUndef) {
-        // Function.class_key on the UndefinedFunction: `funcs[name]`, else 0
-        // as `nargs` is Naturals0 (rsympy's undefined functions have no
-        // `nargs`).
-        let name = e.class_name();
-        let i = FUNCTION_CLASS_KEY_FUNCS
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map_or(FUNCTION_CLASS_KEY_NATURALS0, |(_, i)| *i);
-        return (4, i, name.to_string());
+        // Function.class_key on the UndefinedFunction
+        return crate::functions::head_of(e).class_key();
     }
     let (a, b, n) = info(e).class_key;
     (a, b, n.to_string())
@@ -1458,6 +1449,10 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
 fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     // gens is a set in SymPy; it is sorted by default_sort_key below, so
     // only generators with equal sort keys depend on the set's order.
+    // KNOWN LIMITATION: SymPy's order for such ties follows the set's hash
+    // order (it changes with PYTHONHASHSEED), so it is `unstable` in the
+    // PLAN's sense; here ties keep first-seen order (sorted_default is
+    // stable). Vectors whose result depends on it are not generated.
     let mut gens: Vec<Expr> = Vec::new();
     type Term = (Expr, (f64, f64), PyDict<Expr, i64>, Vec<Expr>);
     let mut terms: Vec<Term> = Vec::new();
@@ -1632,7 +1627,7 @@ fn node_count(e: &Expr) -> f64 {
 }
 
 /// `_nodes(e)` for an expression.
-fn nodes(e: &Expr) -> f64 {
+pub fn nodes(e: &Expr) -> f64 {
     if e.is_Derivative() {
         not_ported("_nodes of a Derivative");
     }
@@ -1658,6 +1653,41 @@ fn group_and_sort<K>(
     }
     py_sort_by(&mut groups, |a, b| lt(&a.0, &b.0));
     groups.into_iter().map(|(_, v)| v).collect()
+}
+
+/// `list(ordered(seq, keys, default=default))` for a list of key
+/// functions: group by the first key, sort the groups, and break ties in
+/// a group with the remaining keys (then, if `default`, with the default
+/// keys of [`ordered`]; otherwise ties keep their order).
+pub fn ordered_with(
+    seq: Vec<Expr>,
+    keys: &[&dyn Fn(&Expr) -> SortKey],
+    default: bool,
+) -> Vec<Expr> {
+    let Some((f, rest)) = keys.split_first() else {
+        if !default {
+            raise(
+                ErrorKind::ValueError,
+                "if default=False then keys must be provided",
+            );
+        }
+        return ordered(seq);
+    };
+    let mut out = Vec::new();
+    for value in group_and_sort(seq, |a| f(a), key_eq, key_lt) {
+        if value.len() > 1 {
+            if !rest.is_empty() {
+                out.extend(ordered_with(value, rest, default));
+            } else if default {
+                out.extend(ordered(value));
+            } else {
+                out.extend(value);
+            }
+        } else {
+            out.extend(value);
+        }
+    }
+    out
 }
 
 /// `list(ordered(seq))` with the default keys: by `_nodes`, then

@@ -147,7 +147,7 @@ impl StrPrinter {
             // "S(%s)" % (expr): str(expr) with default settings
             return format!("S({})", sstr(e));
         }
-        e.p().to_string()
+        super::py_int_str(&e.p())
     }
 
     /// `_print_Zero`.
@@ -163,8 +163,10 @@ impl StrPrinter {
     pub fn print_Rational(&self, e: &Expr) -> String {
         let (p, q) = (e.p(), e.q());
         if q.is_one() {
-            return p.to_string();
+            return super::py_int_str(&p);
         }
+        // "%s/%s" % (expr.p, expr.q) converts p before q
+        let (p, q) = (super::py_int_str(&p), super::py_int_str(&q));
         if self.settings.sympy_integers {
             return format!("S({p})/{q}");
         }

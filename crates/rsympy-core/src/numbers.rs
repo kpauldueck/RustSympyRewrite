@@ -726,6 +726,28 @@ pub(crate) fn neg(a: &Expr) -> Expr {
     }
 }
 
+/// `Number._eval_subs(old, new)`: a number is only replaced through its
+/// negation (`old == -self` gives `-new`); `self == old` was handled by
+/// `_subs` already.
+pub(crate) fn number_eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
+    let neg_self = crate::ops::neg(e);
+    let hit = if old.is_Number() && neg_self.is_Number() {
+        number_eq(old, &neg_self)
+    } else {
+        *old == neg_self
+    };
+    if hit {
+        return crate::ops::neg(new);
+    }
+    e.clone() // there is no other possibility
+}
+
+/// `Infinity._eval_subs` and `NegativeInfinity._eval_subs`: `new` if
+/// `self == old`, else None.
+pub(crate) fn infinity_eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
+    if e == old { Some(new.clone()) } else { None }
+}
+
 /// `abs(a)` for a Number or numeric singleton, `None` where SymPy falls
 /// back to `Abs(a)`.
 pub(crate) fn abs(a: &Expr) -> Option<Expr> {
@@ -1360,134 +1382,17 @@ fn number_eq_method(a: &Expr, b: &Expr) -> bool {
     }
 }
 
-/// `bool(a < b)` for two Numbers, as Python's `<` dispatches it.
+/// `bool(a < b)` for two Numbers, as Python's `<` dispatches it (see
+/// [`crate::relational::lt`]).
 pub fn number_lt(a: &Expr, b: &Expr) -> bool {
     debug_assert!(a.is_Number() && b.is_Number());
-    if is_proper_subclass(b, a) {
-        number_rich(b, a, Rel::Gt)
-    } else {
-        number_rich(a, b, Rel::Lt)
-    }
+    crate::relational::lt(a, b).truthy()
 }
 
 /// `bool(a > b)` for two Numbers, as Python's `>` dispatches it.
 pub fn number_gt(a: &Expr, b: &Expr) -> bool {
     debug_assert!(a.is_Number() && b.is_Number());
-    if is_proper_subclass(b, a) {
-        number_rich(b, a, Rel::Lt)
-    } else {
-        number_rich(a, b, Rel::Gt)
-    }
-}
-
-/// `__lt__` or `__gt__`.
-#[derive(Clone, Copy, PartialEq)]
-enum Rel {
-    Lt,
-    Gt,
-}
-
-impl Rel {
-    /// The reflected comparison (`__lt__` <-> `__gt__`).
-    fn reflected(self) -> Rel {
-        match self {
-            Rel::Lt => Rel::Gt,
-            Rel::Gt => Rel::Lt,
-        }
-    }
-
-    fn mpf(self, s: &Mpf, t: &Mpf) -> bool {
-        match self {
-            Rel::Lt => mlib::mpf_lt(s, t),
-            Rel::Gt => mlib::mpf_gt(s, t),
-        }
-    }
-}
-
-/// `bool(a.__lt__(b))` / `bool(a.__gt__(b))` for two Numbers: each class's
-/// method, falling back to `Expr.__lt__` / `Expr.__gt__`.
-fn number_rich(a: &Expr, b: &Expr, op: Rel) -> bool {
-    match a.cls() {
-        // Integer.__lt__ / __gt__
-        C::Integer | C::Zero | C::One | C::NegativeOne if b.is_Integer() => match op {
-            Rel::Lt => int(a) < int(b),
-            Rel::Gt => int(a) > int(b),
-        },
-        C::Integer | C::Zero | C::One | C::NegativeOne | C::Rational | C::Half => {
-            rational_rich(a, b, op)
-        }
-        // Float.__lt__ / __gt__ (`other` is never a NumberSymbol here)
-        C::Float => match float_frel(a, b, op) {
-            Some(v) => v,
-            None => expr_rich(a, b, op),
-        },
-        // Infinity, NegativeInfinity and NaN: `__lt__ = Expr.__lt__`, ...
-        C::Infinity | C::NegativeInfinity | C::NaN => expr_rich(a, b, op),
-        _ => unreachable!("number comparison on {}", a.class_name()),
-    }
-}
-
-/// `Rational.__lt__` / `__gt__`: `_Rrel(other, '__gt__')` (resp.
-/// `'__lt__'`), else `Expr.__lt__` / `Expr.__gt__`.
-fn rational_rich(s: &Expr, other: &Expr, op: Rel) -> bool {
-    // _Rrel; `other` is a Number and never a NumberSymbol.
-    let attr = op.reflected();
-    if other.is_Float() {
-        // op = getattr(o, attr); return op(s)
-        return number_rich(other, s, attr);
-    }
-    if other.is_Rational() {
-        let s2 = Expr::integer(&s.p() * &other.q());
-        let o2 = Expr::integer(&s.q() * &other.p());
-        return number_rich(&o2, &s2, attr);
-    }
-    if other.is_number() && other.is_extended_real() == Some(true) {
-        // return Integer(s.p), s.q*o: `o` is oo or -oo here and s.q > 0,
-        // so s.q*o is o.
-        return expr_rich(&Expr::integer(s.p()), other, op);
-    }
-    // rv is None: Expr.__lt__(self, other)
-    expr_rich(s, other, op)
-}
-
-/// `Float._Frel(other, op)` for a Number `other` (`None` where it returns
-/// None).
-fn float_frel(a: &Expr, other: &Expr, op: Rel) -> Option<bool> {
-    let (m, _) = a.as_float().expect("Float");
-    if other.is_Rational() {
-        let q = mlib::from_int(&other.q(), 0, mlib::ROUND_FAST);
-        let smpf = mlib::mpf_mul(m, &q, 0, mlib::ROUND_FAST);
-        let ompf = mlib::from_int(&other.p(), 0, mlib::ROUND_FAST);
-        return Some(op.mpf(&smpf, &ompf));
-    }
-    if let Some((n, _)) = other.as_float() {
-        return Some(op.mpf(m, n));
-    }
-    // `other.is_comparable and other not in (S.Infinity,
-    // S.NegativeInfinity)`: the Numbers left are oo and -oo (excluded) and
-    // nan (`is_comparable = False`).
-    None
-}
-
-/// `bool(Expr.__lt__(a, b))`: `bool(StrictLessThan(a, b))` (resp.
-/// `StrictGreaterThan`), whose `_Inequality.__new__` first rejects
-/// non-real arguments and NaN, then asks `is_lt` / `is_gt`.
-fn expr_rich(lhs: &Expr, rhs: &Expr, op: Rel) -> bool {
-    for me in [lhs, rhs] {
-        if me.is_extended_real() == Some(false) {
-            raise(
-                ErrorKind::TypeError,
-                format!("Invalid comparison of non-real {}", me.class_name()),
-            );
-        }
-        if me.is_cls(C::NaN) {
-            raise(ErrorKind::TypeError, "Invalid NaN comparison");
-        }
-    }
-    match op {
-        Rel::Lt => not_ported("StrictLessThan._eval_relation (is_lt) on numbers"),
-        Rel::Gt => not_ported("StrictGreaterThan._eval_relation (is_gt) on numbers"),
-    }
+    crate::relational::gt(a, b).truthy()
 }
 
 /// `float(n)` for a Number: `Number.__float__`,
@@ -1495,4 +1400,148 @@ fn expr_rich(lhs: &Expr, rhs: &Expr, op: Rel) -> bool {
 pub fn number_float(n: &Expr) -> f64 {
     debug_assert!(n.is_Number());
     mlib::to_float(&as_mpf_val(n, 53), false, mlib::ROUND_FAST).expect("not strict")
+}
+
+/// `int(n)` for the classes of `core.numbers` that define `__int__`
+/// (`Integer`, `Rational`, `Float` and the `NumberSymbol`s); `None` for
+/// any other class (`Expr.__int__` applies).
+pub(crate) fn number_int(n: &Expr) -> Option<Int> {
+    Some(match n.cls() {
+        // Integer.__int__
+        C::Integer | C::Zero | C::One | C::NegativeOne => int(n).clone(),
+        // Rational.__int__: truncates toward zero
+        C::Rational | C::Half => {
+            let (p, q) = (n.p(), n.q());
+            if p.is_negative() {
+                -(-p).floor_div(&q).expect("q > 0")
+            } else {
+                p.floor_div(&q).expect("q > 0")
+            }
+        }
+        // Float.__int__ (to_int rounds down)
+        C::Float => {
+            let (m, _) = n.as_float().expect("Float");
+            if *m == mlib::FZERO {
+                return Some(Int::ZERO);
+            }
+            mlib::to_int(m, None).unwrap_or_else(|e| raise_mpf(e))
+        }
+        C::Exp1 => Int::from(2),
+        C::Pi => Int::from(3),
+        C::GoldenRatio | C::TribonacciConstant => Int::from(1),
+        C::EulerGamma | C::Catalan => Int::from(0),
+        _ => return None,
+    })
+}
+
+/// Python's `x == y` for two SymPy objects: the Numbers' `__eq__`
+/// between two Numbers, `Basic.__eq__` (structural equality) otherwise.
+pub(crate) fn py_eq(x: &Expr, y: &Expr) -> bool {
+    if x.is_Number() && y.is_Number() {
+        number_eq(x, y)
+    } else {
+        x == y
+    }
+}
+
+// ---------------------------------------------------------------------------
+// content and gcd (used by `core.exprtools`)
+
+/// `Rational.as_content_primitive(radical, clear)` (also Integer's and the
+/// rational singletons'): `(abs(self), sign)`, or `(1, 0)` for zero.
+pub fn rational_as_content_primitive(e: &Expr) -> (Expr, Expr) {
+    if e.truthy() {
+        if e.is_positive() == Some(true) {
+            return (e.clone(), s::one());
+        }
+        return (neg(e), s::negative_one());
+    }
+    (s::one(), e.clone())
+}
+
+/// `self.gcd(other)` for a Number `self`: `Rational.gcd`, or `Number.gcd`
+/// (the polys `gcd`) for anything else.
+pub fn number_gcd(a: &Expr, b: &Expr) -> Expr {
+    if a.is_Rational() && b.is_Rational() {
+        if b.is_cls(C::Zero) {
+            return b.clone();
+        }
+        return Expr::rational(igcd(&a.p(), &b.p()), a.q().lcm(&b.q()));
+    }
+    not_ported(format!(
+        "Number.gcd (the polys gcd) of {} and {}",
+        a.class_name(),
+        b.class_name()
+    ))
+}
+
+/// `self.lcm(other)` for a Number `self`: `Rational.lcm`, or `Number.lcm`
+/// (the polys `lcm`) for anything else.
+pub fn number_lcm(a: &Expr, b: &Expr) -> Expr {
+    if a.is_Rational() && b.is_Rational() {
+        let g = igcd(&a.p(), &b.p());
+        let p = a.p().floor_div(&g).unwrap_or_else(|_| {
+            raise(
+                ErrorKind::ZeroDivisionError,
+                "integer division or modulo by zero",
+            )
+        });
+        return Expr::rational(&p * &b.p(), igcd(&a.q(), &b.q()));
+    }
+    not_ported(format!(
+        "Number.lcm (the polys lcm) of {} and {}",
+        a.class_name(),
+        b.class_name()
+    ))
+}
+
+/// `equal_valued(x, y)`: `x == y`, except that a Float equals a Rational
+/// (or another Float) of the same value whatever its precision.
+pub fn equal_valued(x: &Expr, y: &Expr) -> bool {
+    // Handle everything except Float/Rational first
+    let (mut x, mut y) = (x, y);
+    if !x.is_Float() && !y.is_Float() {
+        return py_eq(x, y);
+    } else if x.is_Float() && y.is_Float() {
+        // Compare values without regard for precision
+        return x.as_float().expect("Float").0 == y.as_float().expect("Float").0;
+    } else if x.is_Float() {
+        std::mem::swap(&mut x, &mut y);
+    }
+    if !x.is_Rational() {
+        return false;
+    }
+
+    // Now y is Float and x is Rational.
+    let m = y.as_float().expect("Float").0;
+    let (p, q) = (x.p(), x.q());
+    let man = if m.sign == 1 {
+        -m.man.clone()
+    } else {
+        m.man.clone()
+    };
+    let exp = m.exp;
+    if exp == 0 {
+        // y odd integer
+        q.is_one() && man == p
+    } else if exp > 0 {
+        // y even integer
+        if !q.is_one() {
+            return false;
+        }
+        if p.bit_length() != man.bit_length() + exp as u64 {
+            return false;
+        }
+        (&man << exp as u64) == p
+    } else {
+        // y non-integer. Need p == man and q == 2**-exp
+        if p != man {
+            return false;
+        }
+        let neg_exp = exp.unsigned_abs();
+        if q.bit_length() - 1 != neg_exp {
+            return false;
+        }
+        (Int::ONE << neg_exp) == q
+    }
 }

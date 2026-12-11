@@ -273,15 +273,146 @@ pub fn new_rawargs(e: &Expr, args: Vec<Expr>) -> Expr {
 /// `Add._eval_power(expt)`.
 pub fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
     if base.args().len() == 2 && base.args().iter().any(|a| a.is_infinite() == Some(true)) {
-        if expt.is_zero() == Some(false) {
-            not_ported("Add._eval_power: is_eq(expt, 1) and the a + I*b test (needs Expr.coeff)");
+        if expt.is_zero() == Some(false) && crate::relational::is_eq(expt, &s::one()) == Some(false)
+        {
+            // looking for literal a + I*b
+            let (mut a, mut b) = (base.arg(0).clone(), base.arg(1).clone());
+            let i = s::imaginary_unit();
+            if a.coeff(&i, 1, false).truthy() {
+                std::mem::swap(&mut a, &mut b);
+            }
+            let ico = b.coeff(&i, 1, false);
+            if ico.truthy()
+                && ico.is_extended_real() == Some(true)
+                && a.is_extended_real() == Some(true)
+            {
+                if expt.is_extended_negative() == Some(true) {
+                    return Some(s::zero());
+                }
+                if expt.is_extended_positive() == Some(true) {
+                    return Some(s::complex_infinity());
+                }
+            }
         }
         return None;
     }
     if expt.is_Rational() && base.is_number() {
-        not_ported("Add._eval_power of a number (needs pure_complex)");
+        let (r, i) = crate::evalf::pure_complex(base, false)?;
+        if expt.q() == rsympy_num::Int::small(2) {
+            let r2i2 = ops::add(
+                &ops::pow(&r, &Expr::integer(2)),
+                &ops::pow(&i, &Expr::integer(2)),
+            );
+            let d = ops::pow(&r2i2, &s::half());
+            if d.is_Rational() {
+                // (r, i, D) is a Pythagorean triple
+                not_ported(
+                    "Add._eval_power: a Pythagorean triple (needs sign and expand_multinomial)",
+                );
+            }
+        } else if *expt == s::negative_one() {
+            let im = ops::mul(&i, &s::imaginary_unit());
+            let r2i2 = ops::add(
+                &ops::pow(&r, &Expr::integer(2)),
+                &ops::pow(&i, &Expr::integer(2)),
+            );
+            return Some(crate::mul::unevaluated_mul(vec![
+                ops::sub(&r, &im),
+                ops::div(&s::one(), &r2i2),
+            ]));
+        }
     }
     None
+}
+
+/// `Add._eval_subs(old, new)`: replaces a sum `old` that is part of this
+/// sum, up to the rational constant (`(a + b + 2).subs(a + b + 3, y)` is
+/// `y - 1`), or `-oo` when `old` is `oo`.
+pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
+    if !old.is_Add() {
+        if old.is_cls(C::Infinity) && e.args().iter().any(|a| a.is_cls(C::NegativeInfinity)) {
+            // foo - oo is foo + (-oo) internally
+            let mut rule = PyDict::new();
+            rule.insert(ops::neg(old), ops::neg(new));
+            return Some(crate::basic::xreplace(e, &rule));
+        }
+        return None;
+    }
+
+    let (coeff_self, terms_self) = e.as_coeff_Add(false);
+    let (coeff_old, terms_old) = old.as_coeff_Add(false);
+
+    if coeff_self.is_Rational() && coeff_old.is_Rational() {
+        if terms_self == terms_old {
+            // (2 + a).subs( 3 + a, y) -> -1 + y
+            return Some(add(vec![new.clone(), coeff_self, ops::neg(&coeff_old)]));
+        }
+        if terms_self == ops::neg(&terms_old) {
+            // (2 + a).subs(-3 - a, y) -> -1 - y
+            return Some(add(vec![ops::neg(new), coeff_self, coeff_old]));
+        }
+    }
+
+    if coeff_self.is_Rational() && coeff_old.is_Rational()
+        || crate::numbers::number_eq(&coeff_self, &coeff_old)
+    {
+        let args_old = terms_old.add_args();
+        let args_self = terms_self.add_args();
+        if args_old.len() < args_self.len() {
+            // (a+b+c).subs(b+c,x) -> a+x
+            // (SymPy iterates over the set difference, in hash order; the
+            // terms are added up, so taking them in args order gives the
+            // same sum.)
+            let self_set: std::collections::HashSet<&Expr> = args_self.iter().collect();
+            let is_proper_subset = |old_args: &[Expr]| {
+                let old_set: std::collections::HashSet<&Expr> = old_args.iter().collect();
+                old_set.len() < self_set.len() && old_set.is_subset(&self_set)
+            };
+            let rest = |old_args: &[Expr]| -> Vec<Expr> {
+                let old_set: std::collections::HashSet<&Expr> = old_args.iter().collect();
+                let mut seen = std::collections::HashSet::new();
+                args_self
+                    .iter()
+                    .filter(|s| !old_set.contains(s) && seen.insert(*s))
+                    .map(|s| crate::basic::_subs(s, old, new))
+                    .collect()
+            };
+
+            if is_proper_subset(&args_old) {
+                let mut args = vec![new.clone(), coeff_self, ops::neg(&coeff_old)];
+                args.extend(rest(&args_old));
+                return Some(add(args));
+            }
+
+            // (a+b+c+d).subs(-b-c,x) -> a-x+d
+            let args_old = ops::neg(&terms_old).add_args();
+            if is_proper_subset(&args_old) {
+                let mut args = vec![ops::neg(new), coeff_self, coeff_old];
+                args.extend(rest(&args_old));
+                return Some(add(args));
+            }
+        }
+    }
+    None
+}
+
+/// `Add._eval_is_polynomial(syms)`: every term is (`all()`, so an
+/// unknown counts as not).
+pub(crate) fn eval_is_polynomial(e: &Expr, syms: &[Expr]) -> Option<bool> {
+    Some(
+        e.args()
+            .iter()
+            .all(|term| term.eval_is_polynomial(syms) == Some(true)),
+    )
+}
+
+/// `Add._eval_is_rational_function(syms)`.
+pub(crate) fn eval_is_rational_function(e: &Expr, syms: &[Expr]) -> Option<bool> {
+    Some(
+        e.args()
+            .iter()
+            .all(|term| term.eval_is_rational_function(syms) == Some(true)),
+    )
 }
 
 /// `Add.as_coeff_Add(rational)`.
@@ -415,6 +546,123 @@ pub fn primitive(e: &Expr) -> (Expr, Expr) {
         terms.insert(0, c);
     }
     (Expr::rational(ngcd, dlcm), new_rawargs(e, terms))
+}
+
+/// `Add.as_content_primitive(radical, clear)`: `(R, self/R)` with `R` the
+/// positive Rational taken out of `self`; with `radical`, common radicals
+/// of the terms are also pulled out of the primitive part.
+pub fn as_content_primitive(e: &Expr, radical: bool, clear: bool) -> (Expr, Expr) {
+    use crate::mul::keep_coeff;
+    use crate::py::PyIntSet;
+    use rsympy_num::Int;
+    let terms = e
+        .args()
+        .iter()
+        .map(|a| {
+            let (c, p) = a.as_content_primitive(radical, clear);
+            keep_coeff(&c, &p, true, false)
+        })
+        .collect();
+    let (mut con, mut prim) = e.func(terms).primitive();
+    if !clear && !con.is_Integer() && prim.is_Add() {
+        let (n, d) = con.as_numer_denom();
+        con = n;
+        let p_ = ops::div(&prim, &d);
+        if p_
+            .args()
+            .iter()
+            .any(|a| a.as_coeff_Mul(false).0.is_Integer())
+        {
+            prim = p_;
+        } else {
+            con = ops::div(&con, &d);
+        }
+    }
+    if radical && prim.is_Add() {
+        // look for common radicals that can be removed
+        let args = prim.args().to_vec();
+        let mut rads: Vec<PyDict<Int, Vec<Int>>> = Vec::new();
+        let mut common_q: Option<PyIntSet> = None;
+        let mut broke = false;
+        for m in &args {
+            let mut term_rads: PyDict<Int, Vec<Int>> = PyDict::new();
+            for ai in m.mul_args() {
+                if ai.is_Pow() {
+                    let (b, x) = ai.as_base_exp();
+                    if x.is_Rational() && b.is_Integer() {
+                        // abs(int(b))**e.p
+                        let Some(xp) = x.p().as_u64() else {
+                            not_ported(
+                                "Add.as_content_primitive: a radical with a negative \
+                                 exponent (abs(int(b))**e.p is a Python float)",
+                            )
+                        };
+                        term_rads
+                            .setdefault_with(x.q(), Vec::new)
+                            .push(b.p().abs().pow(xp));
+                    }
+                }
+            }
+            if term_rads.is_empty() {
+                broke = true;
+                break;
+            }
+            let keys: PyIntSet = term_rads.keys().cloned().collect();
+            match common_q.take() {
+                None => common_q = Some(keys),
+                Some(cq) => {
+                    let cq = cq.intersection(&keys);
+                    let empty = cq.is_empty();
+                    common_q = Some(cq);
+                    if empty {
+                        broke = true;
+                        break;
+                    }
+                }
+            }
+            rads.push(term_rads);
+        }
+        if !broke {
+            // process rads
+            // keep only those in common_q
+            let common_q = common_q.expect("an Add has args");
+            let rads: Vec<PyDict<Int, Int>> = rads
+                .into_iter()
+                .map(|r| {
+                    r.into_iter()
+                        .filter(|(q, _)| common_q.contains(q))
+                        .map(|(q, v)| {
+                            // Mul(*r[q]) of Python ints
+                            let m = crate::mul::mul(v.into_iter().map(Expr::integer).collect());
+                            if !m.is_Integer() {
+                                not_ported("Add.as_content_primitive: igcd of an unevaluated Mul");
+                            }
+                            (q, m.p())
+                        })
+                        .collect()
+                })
+                .collect();
+            // find the gcd of bases for each q
+            let mut g_list = Vec::new();
+            for q in common_q.iter() {
+                let g = rads
+                    .iter()
+                    .fold(Int::ZERO, |g, r| g.gcd(r.get(q).expect("q in common_q")));
+                if !g.is_one() {
+                    g_list.push(crate::power::pow(
+                        &Expr::integer(g),
+                        &Expr::rational(Int::ONE, q.clone()),
+                    ));
+                }
+            }
+            if !g_list.is_empty() {
+                let g = crate::mul::mul(g_list);
+                let args = args.iter().map(|ai| ops::div(ai, &g)).collect();
+                prim = ops::mul(&g, &prim.func(args));
+            }
+        }
+    }
+    (con, prim)
 }
 
 /// `Add.could_extract_minus_sign()`: `_could_extract_minus_sign(self)`.
