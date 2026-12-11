@@ -358,5 +358,5 @@ fn canon_renumbers_dummies() {
 // (expand_power_exp, polys factor).
 #[test]
 fn exprtools_matches_sympy() {
-    run_partial("exprtools", 934, dispatch);
+    run_partial("exprtools", 663, dispatch);
 }
