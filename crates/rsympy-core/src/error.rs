@@ -106,7 +106,6 @@ impl ErrorKind {
                     | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
                     | (ErrorKind::TabError, ErrorKind::SyntaxError)
                     | (ErrorKind::TabError, ErrorKind::IndentationError)
-                    | (ErrorKind::TokenError, ErrorKind::SyntaxError)
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
