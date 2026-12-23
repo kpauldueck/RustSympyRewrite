@@ -291,6 +291,9 @@ fn new_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) -> SubsItem {
             "bad operand type for unary -: a function class",
         )
     };
+    if e.is_cls(C::And) || e.is_cls(C::Or) {
+        boolean_class_subs(e, old, new);
+    }
     match e.method_owner(Method::EvalSubs) {
         "Number" => {
             // if old == -self: return -new
@@ -326,7 +329,12 @@ fn new_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) -> SubsItem {
     let mut args = Vec::with_capacity(e.args().len());
     let mut class_arg = false;
     let mut hit = false;
-    for a in e.args() {
+    for (i, a) in e.args().iter().enumerate() {
+        if e.is_cls(C::Lambda) && i == 0 && a.has(old) {
+            // A Tuple takes the class as an item.
+            class_arg = true;
+            continue;
+        }
         match new_class_subs(a, old, new) {
             SubsItem::Expr(x) => {
                 hit |= !is_same(&x, a);
@@ -341,11 +349,49 @@ fn new_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) -> SubsItem {
     SubsItem::Expr(if hit { e.func(args) } else { e.clone() })
 }
 
+/// The loop of `And._eval_subs` and `Or._eval_subs` over the args, for what
+/// it raises when the class `new` gets into one: a `TypeError` once the
+/// other args are done, anything else at once. `self.func(*args)` rejects
+/// the class itself.
+fn boolean_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) {
+    let absorbing = if e.is_cls(C::And) {
+        C::BooleanFalse
+    } else {
+        C::BooleanTrue
+    };
+    let mut bad = None;
+    let mut class_arg = false;
+    for a in e.args() {
+        match crate::error::catch(|| new_class_subs(a, old, new)) {
+            Ok(SubsItem::Expr(x)) if x.is_cls(absorbing) => return,
+            Ok(SubsItem::Expr(_)) => {}
+            Ok(SubsItem::Class(_)) => class_arg = true,
+            Err(err) if err.kind == ErrorKind::TypeError => {
+                bad.get_or_insert(err);
+            }
+            Err(err) => crate::error::reraise(err),
+        }
+    }
+    if let Some(err) = bad {
+        crate::error::reraise(err);
+    }
+    if class_arg {
+        raise(ErrorKind::SympifyError, "SympifyError: a function class");
+    }
+}
+
 /// `self.func(*args)` with the function class `new` among the args; or
 /// `new(new)`, when an exponent came out as the class itself (`called`).
 fn class_as_arg(e: &Expr, new: &FunctionClass, called: bool) -> ! {
     if !called && (e.is_Add() || e.is_Mul() || e.is_Pow() || e.is_Relational()) {
         raise(ErrorKind::SympifyError, "SympifyError: a function class");
+    }
+    if e.is_cls(C::Lambda) {
+        // BadSignatureError
+        raise(
+            ErrorKind::TypeError,
+            "signature should be only tuples and symbols",
+        );
     }
     if matches!(new, FunctionClass::Undefined(_)) && (called || e.is_cls(C::AppliedUndef)) {
         raise(
