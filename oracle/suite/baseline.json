@@ -192,8 +192,8 @@
     2538
   ],
   "core/tests/test_arit.py": [
-    75,
-    4770
+    76,
+    4778
   ],
   "core/tests/test_assumptions.py": [
     56,
@@ -236,36 +236,36 @@
     1949
   ],
   "core/tests/test_expand.py": [
-    12,
-    1116
+    13,
+    1119
   ],
   "core/tests/test_expr.py": [
-    46,
-    5245
+    49,
+    5256
   ],
   "core/tests/test_exprtools.py": [
     2,
-    800
+    827
   ],
   "core/tests/test_function.py": [
     13,
-    1543
+    1544
   ],
   "core/tests/test_kind.py": [
     0,
     11
   ],
   "core/tests/test_match.py": [
-    34,
-    993
+    36,
+    996
   ],
   "core/tests/test_multidimensional.py": [
     0,
     17
   ],
   "core/tests/test_noncommutative.py": [
-    5,
-    192
+    6,
+    194
   ],
   "core/tests/test_numbers.py": [
     64,
@@ -405,7 +405,7 @@
   ],
   "functions/elementary/tests/test_trigonometric.py": [
     27,
-    13302
+    13318
   ],
   "functions/special/tests/test_bessel.py": [
     0,
@@ -573,7 +573,7 @@
   ],
   "integrals/tests/test_transforms.py": [
     0,
-    1042
+    1048
   ],
   "integrals/tests/test_trigonometry.py": [
     0,
@@ -1716,12 +1716,12 @@
     2477
   ],
   "simplify/tests/test_powsimp.py": [
-    10,
-    927
+    15,
+    960
   ],
   "simplify/tests/test_radsimp.py": [
-    3,
-    1212
+    21,
+    1317
   ],
   "simplify/tests/test_ratsimp.py": [
     0,
@@ -1736,8 +1736,8 @@
     2315
   ],
   "simplify/tests/test_sqrtdenest.py": [
-    0,
-    534
+    14,
+    596
   ],
   "simplify/tests/test_trigsimp.py": [
     1,
@@ -1745,15 +1745,15 @@
   ],
   "solvers/diophantine/tests/test_diophantine.py": [
     0,
-    1424
+    1658
   ],
   "solvers/ode/tests/test_lie_group.py": [
     0,
     195
   ],
   "solvers/ode/tests/test_ode.py": [
-    0,
-    1105
+    1,
+    1106
   ],
   "solvers/ode/tests/test_riccati.py": [
     0,
@@ -2029,11 +2029,11 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    9582
+    9912
   ],
   "utilities/tests/test_wester.py": [
-    36,
-    2877
+    40,
+    2886
   ],
   "vector/tests/test_coordsysrect.py": [
     0,
