@@ -14,6 +14,9 @@
 //! seed; rsympy gives SymPy's answer for fact order, and the oracle leaves
 //! those cases out (oracle/gen_diff_arith_facts.py).
 
+use std::cell::RefCell;
+use std::collections::HashSet;
+
 use crate::expr::Expr;
 use crate::facts::{Fact, Kb, facts_in};
 use crate::generated::{ClassId, PREREQ};
@@ -29,7 +32,12 @@ impl Expr {
         if let Some(v) = self.assumptions_kb().lookup(fact) {
             return v;
         }
-        ask(fact, self)
+        let Some(twin) = shared_node(self) else {
+            return ask(fact, self);
+        };
+        let v = twin.is(fact);
+        self.merge_kb(twin.assumptions_kb());
+        v
     }
 
     /// Records facts (and what they imply) in this node's KB.
@@ -38,6 +46,43 @@ impl Expr {
         kb.deduce_all_facts(facts);
         self.merge_kb(kb);
     }
+}
+
+/// How many nodes [`shared_node`] remembers before it starts over.
+const SHARED_NODES: usize = 1 << 14;
+
+thread_local! {
+    static NODES: RefCell<HashSet<Expr>> = RefCell::new(HashSet::new());
+}
+
+/// Forgets the nodes that share their facts.
+pub(crate) fn clear_shared_nodes() {
+    NODES.with(|n| n.borrow_mut().clear());
+}
+
+/// The node, equal to `e` but not `e` itself, whose KB holds what is known
+/// about both.
+///
+/// In SymPy the constructors are cached, so building the same sum, product,
+/// power or function value again gives the same object, with the facts found
+/// so far. Without that, a handler that rebuilds its argument (`re`, `im`,
+/// `evalf`) asks for the same facts over and over, exponentially often in
+/// the depth of the expression.
+fn shared_node(e: &Expr) -> Option<Expr> {
+    if !(e.is_Add() || e.is_Mul() || e.is_Pow() || e.is_Function()) || e.args().is_empty() {
+        return None;
+    }
+    NODES.with(|n| {
+        let mut nodes = n.borrow_mut();
+        if let Some(twin) = nodes.get(e) {
+            return (!twin.ptr_eq(e)).then(|| twin.clone());
+        }
+        if nodes.len() >= SHARED_NODES {
+            nodes.clear();
+        }
+        nodes.insert(e.clone());
+        None
+    })
 }
 
 /// `_ask(fact, obj)`.

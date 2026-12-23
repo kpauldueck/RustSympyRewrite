@@ -83,12 +83,13 @@ pub(crate) fn next_dummy_index() -> u64 {
 }
 
 /// The oracle's `fresh_state()`: default parameters, `factor_cache`
-/// cleared, `sympy.core.random.seed(0)`, and mpmath's constant memo
-/// cleared as in a new process.
+/// cleared, `sympy.core.random.seed(0)`, and mpmath's constant memo and
+/// the shared facts cleared as in a new process.
 pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
     NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
     rsympy_mpf::clear_constant_cache();
+    crate::assume::clear_shared_nodes();
 }
