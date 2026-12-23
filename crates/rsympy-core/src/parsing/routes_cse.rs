@@ -454,10 +454,16 @@ impl PathValue for Obj {
 }
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &[];
+pub(super) const METHODS: &[&str] = &["nsimplify"];
 
-pub(super) fn call_method(_e: &Expr, name: &str, _args: Args) -> Obj {
-    not_ported(format!("the method {name}"))
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    match name {
+        "nsimplify" => {
+            args.pos.insert(0, expr(e.clone()));
+            call_nsimplify(args)
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
 }
 
 /// `e.name` for the attributes of this area.

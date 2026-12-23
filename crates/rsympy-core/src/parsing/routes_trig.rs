@@ -17,6 +17,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     match target {
         "sympy.core.random.verify_numerically"
         | "sympy.core.random.test_derivative_numerically"
+        | "sympy.core.random.seed"
         | "sympy.core.random.random_complex_number"
         | "sympy.core.numbers.comp" => Ok(call_random(target, args)),
         _ => Err(args),
@@ -75,6 +76,14 @@ fn call_random(target: &str, mut args: Args) -> Obj {
                 &tol,
                 region([a, b, c, d]),
             ))
+        }
+        "sympy.core.random.seed" => {
+            let [seed] = args.bind(["seed"], 1);
+            let Some(Obj::Int(seed)) = seed else {
+                not_ported("random.seed of anything but an int");
+            };
+            crate::ctx::with_nt(|nt| nt.rng.seed(&seed));
+            Obj::None
         }
         "sympy.core.random.random_complex_number" => {
             let [a, b, c, d, rational, tolerance] =
