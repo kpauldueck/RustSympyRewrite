@@ -628,7 +628,7 @@ pub(super) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
 /// used, unless it is a mapping.
 pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
     if text.contains('%') {
-        not_ported("Python string formatting");
+        return super::format::percent(text, value);
     }
     match value {
         Obj::Tuple(t) if t.is_empty() => Obj::str(text),

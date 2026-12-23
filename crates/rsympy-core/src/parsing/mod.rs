@@ -14,6 +14,7 @@
 //!    builds rsympy objects where SymPy builds SymPy objects.
 
 mod calls;
+mod format;
 mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;

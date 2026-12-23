@@ -1156,6 +1156,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "type" => match one(&args) {
             Obj::Expr(e) => class_of(&e),
+            Obj::Inst(i) => i.class(),
+            o @ (Obj::Int(_)
+            | Obj::Bool(_)
+            | Obj::Str(_)
+            | Obj::Float(_)
+            | Obj::List(_)
+            | Obj::Tuple(_)
+            | Obj::Dict(_)
+            | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
