@@ -1,17 +1,23 @@
 //! Routes of `simplify.fu` and `simplify.trigsimp`: see [`super::routes`].
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::fu::{self, PowerLimit};
+use crate::functions::head;
+use crate::trigsimp::{self, GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions};
 
-use super::eval::Args;
+use super::eval::{Args, basic_class, is_plain, sympify_expr, type_error, type_name};
+use super::namespace::NsKind;
 use super::pyobj::Obj;
-use super::routes::{basic, expr, flag, given, small, sympified};
+use super::routes::{basic, expr, flag, given, small, string, sympified};
 
 /// The functions of this area by module path.
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.simplify.fu.") {
         return call_fu(name, args);
+    }
+    if let Some(name) = target.strip_prefix("sympy.simplify.trigsimp.") {
+        return call_trigsimp(name, args);
     }
     Err(args)
 }
@@ -129,13 +135,144 @@ fn call_fu(name: &str, mut args: Args) -> Result<Obj, Args> {
 }
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &[];
+pub(super) const METHODS: &[&str] = &["trigsimp"];
 
-pub(super) fn call_method(_e: &Expr, name: &str, _args: Args) -> Obj {
-    not_ported(format!("the method {name}"))
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    match name {
+        // Expr.trigsimp(**args)
+        "trigsimp" => {
+            if !args.pos.is_empty() {
+                type_error("trigsimp() takes 1 positional argument");
+            }
+            args.pos.push(expr(e.clone()));
+            trigsimp_function(args)
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
 }
 
 /// `e.name` for the attributes of this area.
 pub(super) fn attribute(_e: &Expr, _name: &str) -> Option<Obj> {
     None
+}
+
+// ---------------------------------------------------------------------------
+// simplify.trigsimp
+
+/// The functions of `simplify.trigsimp`.
+fn call_trigsimp(name: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match name {
+        "trigsimp" => trigsimp_function(args),
+        "exptrigsimp" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(trigsimp::exptrigsimp(&basic(e, name)))
+        }
+        "futrig" => {
+            let hyper = args.take("hyper");
+            args.kw.clear(); // (**kwargs that nothing reads)
+            let [e] = args.bind(["e"], 1);
+            expr(trigsimp::futrig(&sympified(e), flag(hyper, true)))
+        }
+        "trigsimp_groebner" => {
+            let [e, hints, quick, order, polynomial] =
+                args.bind(["expr", "hints", "quick", "order", "polynomial"], 1);
+            let options = groebner_options(hints, quick, order, polynomial);
+            expr(trigsimp::trigsimp_groebner(&basic(e, name), &options))
+        }
+        "trigsimp_old" => {
+            let first = flag(args.take("first"), true);
+            let options = trigsimp_options(&mut args);
+            let [e] = args.bind(["expr"], 1);
+            let options = OldOptions {
+                first,
+                method: options.method,
+                deep: options.deep,
+                recursive: options.recursive,
+                compare: options.compare,
+                groebner: options.groebner,
+            };
+            expr(trigsimp::trigsimp_old(&basic(e, name), &options))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `trigsimp(expr, inverse=False, **opts)`.
+fn trigsimp_function(mut args: Args) -> Obj {
+    let mut options = trigsimp_options(&mut args);
+    let [e, inverse] = args.bind(["expr", "inverse"], 1);
+    options.inverse = flag(inverse, false);
+    expr(trigsimp::trigsimp_with(&sympified(e), &options))
+}
+
+/// Takes the options of `trigsimp`'s methods out of the keywords.
+fn trigsimp_options(args: &mut Args) -> TrigsimpOptions {
+    if args.take("measure").is_some() {
+        not_ported("trigsimp with a measure");
+    }
+    let mut given_flag = |name: &str| args.take(name).map(|v| v.truthy());
+    let (deep, recursive) = (given_flag("deep"), given_flag("recursive"));
+    let (compare, first) = (given_flag("compare"), given_flag("first"));
+    let old = given_flag("old").unwrap_or(false);
+    let method = args.take("method").map(|m| match &m {
+        Obj::Str(m) => match &**m {
+            "matching" => TrigsimpMethod::Matching,
+            "groebner" => TrigsimpMethod::Groebner,
+            "combined" => TrigsimpMethod::Combined,
+            "fu" => TrigsimpMethod::Fu,
+            "old" => TrigsimpMethod::Old,
+            m => raise(ErrorKind::KeyError, m.to_string()),
+        },
+        m => not_ported(format!("a trigsimp method that is a {}", type_name(m))),
+    });
+    TrigsimpOptions {
+        inverse: false,
+        old,
+        method,
+        deep,
+        recursive,
+        compare,
+        first,
+        groebner: groebner_options(
+            args.take("hints"),
+            args.take("quick"),
+            args.take("order"),
+            args.take("polynomial"),
+        ),
+    }
+}
+
+fn groebner_options(
+    hints: Option<Obj>,
+    quick: Option<Obj>,
+    order: Option<Obj>,
+    polynomial: Option<Obj>,
+) -> GroebnerOptions {
+    GroebnerOptions {
+        hints: hints.map(|h| super::dispatch::iterate(&h).iter().map(hint).collect()),
+        quick: quick.map(|q| q.truthy()),
+        order: order.map(|o| string(&o, "a monomial order")),
+        polynomial: polynomial.map(|p| p.truthy()),
+    }
+}
+
+/// An entry of the `hints` of `trigsimp_groebner`.
+fn hint(o: &Obj) -> Hint {
+    let function = |o: &Obj| match o {
+        Obj::Entry(e) if e.kind == NsKind::Type => match basic_class(e) {
+            Some(c) if head(c).class_id() == c => c,
+            _ => not_ported("a trigsimp hint with this class"),
+        },
+        _ => not_ported("a trigsimp hint with this function"),
+    };
+    match o {
+        Obj::Int(_) => Hint::Multiples(small(o, "a trigsimp hint")),
+        Obj::Expr(e) if e.is_Integer() => Hint::Multiples(small(o, "a trigsimp hint")),
+        Obj::Entry(_) | Obj::UndefFunction(_) => Hint::Function(function(o)),
+        Obj::Tuple(t) if t.len() > 1 => {
+            Hint::Sum(function(&t[0]), t[1..].iter().map(sympify_expr).collect())
+        }
+        Obj::Expr(e) if is_plain(e) => Hint::Generator(e.clone()),
+        o => not_ported(format!("a trigsimp hint that is a {}", type_name(o))),
+    }
 }

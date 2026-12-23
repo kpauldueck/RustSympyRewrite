@@ -20,6 +20,7 @@
 //! | [`cse`](mod@cse) | `simplify.cse_main`, `simplify.cse_opts` |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`trigsimp`] | `simplify.trigsimp` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
 //! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
@@ -101,14 +102,15 @@ pub mod series;
 pub mod simplify;
 pub mod simptools;
 pub mod specialpolys;
-pub mod strategies;
 pub mod sqrtdenest;
+pub mod strategies;
 pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;
 pub mod traversal;
+pub mod trigsimp;
 pub mod univariate;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};
