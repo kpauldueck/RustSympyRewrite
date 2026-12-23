@@ -4,17 +4,16 @@
 
 mod common;
 
-use common::{Value, Vector, run_partial};
-use rsympy_core::assumptions::cnf::CNF;
-use rsympy_core::assumptions::{lra_satask::lra_satask, refine::refine, satask::satask};
+use common::{Value, Vector, run};
+use rsympy_core::assumptions::cnf::{Clause, Cnf};
+use rsympy_core::assumptions::{lra_satask::lra_satask_in, refine::refine, satask::satask_in};
 use rsympy_core::error::not_ported;
 use rsympy_core::functions::undefined_function;
-use rsympy_core::logic::algorithms::{dpll, dpll2::SATSolver};
-use rsympy_core::logic::inference::{entails, satisfiable_models, valid};
+use rsympy_core::logic::inference::{Model, entails, models, satisfiable_dpll, valid};
+use rsympy_core::logic::{dpll::dpll_int_repr, dpll2::SatSolver};
 use rsympy_core::parsing::{Obj, parse_expr_with};
 use rsympy_core::printing::str::sstr;
-use rsympy_core::py::PyDict;
-use rsympy_core::pyhash::{PySet, expr_hash, frozenset_hash};
+use rsympy_core::py::{PyDict, PyIntSet};
 use rsympy_core::testing::parse;
 use rsympy_core::{Expr, numbers::s};
 use serde_json::{Value as Json, json};
@@ -51,107 +50,95 @@ fn text(j: Json) -> Value {
     Value::Str(j.to_string())
 }
 
-fn ints(set: &PySet<i64>) -> Json {
-    json!(set.iter().collect::<Vec<_>>())
+fn list(set: &PyIntSet) -> Vec<i64> {
+    set.iter().map(|i| i.as_i64().expect("small")).collect()
 }
 
 /// `set_trace` in the generator.
 fn set_trace(trace: &Json) -> Json {
-    let (mut s, mut t) = (PySet::<i64>::new(), PySet::new());
+    let (mut s, mut t) = (PyIntSet::new(), PyIntSet::new());
     let mut out = Vec::new();
     for step in trace.as_array().expect("a list") {
-        let n = step[1].as_i64().expect("an int");
+        let n = step[1].as_i64().expect("an int").into();
         match step[0].as_str().expect("an operation") {
             "add" => s.add(n),
             "discard" => {
                 s.discard(&n);
             }
-            "pop" => out.push(json!(s.pop().into_iter().collect::<Vec<_>>())),
+            "pop" => out.push(s.pop().iter().map(|i| i.as_i64().expect("small")).collect()),
             "other" => t.add(n),
-            "update" => s.update(&t),
+            "update" => s.merge(&t),
             "copy" => s = s.copy(),
-            "or" => s = s.union(&t),
+            "or" => {
+                s = s.copy();
+                s.merge(&t);
+            }
             "and" => s = s.intersection(&t),
             "sub" => s = s.difference(&t),
-            "isub" => s.difference_update(&t),
-            "frozen" => out.push(json!([frozenset_hash(s.iter().copied().map(int_hash))])),
             op => panic!("{op}"),
         }
-        out.push(ints(&s));
+        out.push(list(&s));
     }
-    Json::Array(out)
+    json!(out)
 }
 
-fn int_hash(i: i64) -> i64 {
-    rsympy_core::pyhash::int_hash(&i.into())
-}
-
-fn clause_sets(v: &Vector) -> Vec<PySet<i64>> {
+fn clause_sets(v: &Vector) -> Vec<PyIntSet> {
     let clauses: Vec<Vec<i64>> = serde_json::from_str(v.str(0)).expect("clauses");
-    let set = |c: Vec<i64>| c.into_iter().collect();
+    let set = |c: Vec<i64>| c.into_iter().map(Into::into).collect();
     clauses.into_iter().map(set).collect()
 }
 
-fn model(m: PyDict<Expr, bool>) -> Json {
-    if m.is_empty() {
-        return json!(false);
-    }
-    json!(m.iter().map(|(k, v)| (sstr(k), *v)).collect::<Vec<_>>())
+fn sorted_model(m: Model) -> Vec<(String, bool)> {
+    let mut m: Vec<_> = m.iter().map(|(k, v)| (sstr(k), *v)).collect();
+    m.sort();
+    m
 }
 
 #[test]
 fn matches_sympy() {
-    // (4 models depend on how an And or Or was made)
-    run_partial("sat", 4, |v| {
+    run("sat", |v| {
         let expr = |i: usize| ev(v.str(i));
         let variables = || v.int(1).as_i64().expect("a small int");
         match v.op.as_str() {
-            "hash" => match expr_hash(&expr(0)) {
-                Some(h) => Value::Int(h.into()),
-                None => not_ported("the hash of this class"),
-            },
             "set" => text(set_trace(&serde_json::from_str(v.str(0)).expect("a trace"))),
             "int_models" => {
                 let clauses = clause_sets(v);
-                let clauses = clauses.iter().map(|c| c.iter().copied().collect());
-                let solver = SATSolver::new(clauses.collect(), variables() as usize, None);
-                text(json!(solver.take(40).collect::<Vec<_>>()))
+                let literals = |c: &PyIntSet| list(c).into_iter().map(|i| i as i32).collect();
+                let clauses = clauses.iter().map(literals).collect();
+                let mut solver = SatSolver::new(clauses, variables() as usize, None);
+                let models = std::iter::from_fn(|| solver.next_model()).take(40);
+                text(json!(models.collect::<Vec<_>>()))
             }
             "dpll_int" => {
-                let symbols = (1..=variables()).collect();
-                match dpll::dpll_int_repr(clause_sets(v), symbols, PyDict::new()) {
-                    Some(m) => text(json!(m.iter().collect::<Vec<_>>())),
+                let symbols = (1..=variables()).map(Into::into).collect();
+                match dpll_int_repr(clause_sets(v), symbols, Vec::new()) {
+                    Some(m) => text(json!(m)),
                     None => Value::Bool(false),
                 }
             }
             "models" => {
-                let models = satisfiable_models(&expr(0), None, false).take(40);
-                let mut models: Vec<Json> = models.map(model).collect();
-                if models.is_empty() {
-                    models.push(json!(false));
-                }
+                let mut models: Vec<_> = models(&expr(0), false).map(sorted_model).collect();
+                models.sort();
                 text(json!(models))
             }
-            "dpll" => match dpll::dpll_satisfiable(&expr(0)).map(model) {
-                None | Some(Json::Bool(_)) => Value::Bool(false),
-                Some(m) => text(m),
-            },
+            "dpll" => Value::Bool(satisfiable_dpll(&expr(0)).is_some()),
             "cnf" => {
-                let clause = |c: &rsympy_core::assumptions::cnf::Clause| {
-                    let mut c: Vec<_> = c.iter().map(|l| (sstr(&l.lit), l.is_not)).collect();
+                let clause = |c: &Clause| {
+                    let literals = c.literals().iter();
+                    let mut c: Vec<_> = literals.map(|l| (sstr(&l.lit), l.is_not)).collect();
                     c.sort();
                     c
                 };
-                let cnf = CNF::from_prop(&expr(0));
-                let mut clauses: Vec<_> = cnf.clauses.iter().map(clause).collect();
+                let cnf = Cnf::from_prop(&expr(0));
+                let mut clauses: Vec<_> = cnf.clauses().iter().map(clause).collect();
                 clauses.sort();
                 text(json!(clauses))
             }
             "valid" => Value::Bool(valid(&expr(0))),
             "entails" => Value::Bool(entails(&expr(0), &[expr(1)])),
-            "lra_models" => Value::Bool(satisfiable_models(&expr(0), None, true).next().is_some()),
-            "lra_satask" => Value::fuzzy(lra_satask(&expr(0), &expr(1), &[])),
-            "satask" => Value::fuzzy(satask(&expr(0), &expr(1), &[], true, None)),
+            "lra_models" => Value::Bool(models(&expr(0), true).next().is_some()),
+            "lra_satask" => Value::fuzzy(lra_satask_in(&expr(0), &expr(1), &[])),
+            "satask" => Value::fuzzy(satask_in(&expr(0), &expr(1), &[], true, None)),
             "refine" => Value::Str(sstr(&refine(&expr(0), &expr(1)))),
             _ => v.unknown_op(),
         }

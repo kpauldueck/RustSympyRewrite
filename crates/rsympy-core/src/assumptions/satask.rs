@@ -1,42 +1,48 @@
-//! `sympy.assumptions.satask`: evaluating a proposition with a SAT solver.
+//! `sympy.assumptions.satask`: `ask` with the SAT solver, and the facts
+//! about sums, products, powers, ... it adds (`sathandlers.py`).
 
-use std::cell::OnceCell;
-use std::rc::Rc;
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use super::cnf::{CNF, EncodedCNF, EncodedClause, Literal, clause};
-use super::sathandlers::class_facts;
-use super::{ALL_KNOWN_FACTS, P, apply, arguments, facts, is_applied};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::basic::Pattern;
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
-use crate::generated::Tag;
-use crate::logic::algorithms::dpll2::dpll_satisfiable;
-use crate::logic::boolalg::not;
+use crate::generated::{ClassId as C, Tag};
+use crate::generated_assumptions::{CLASS_FACTS, KNOWN_MATRIX_FACTS, KNOWN_NUMBER_FACTS};
+use crate::kind::{Kind, kind};
+use crate::logic::boolalg::{and, equivalent, implies, or};
+use crate::logic::dpll2;
 use crate::numbers::s;
-use crate::pyhash::PySet;
 
-/// `satisfiable(enc_cnf, use_lra_theory=...)` as a truth value.
-pub fn satisfiable(cnf: &EncodedCNF, use_lra_theory: bool) -> bool {
-    dpll_satisfiable(cnf, use_lra_theory).next().is_some()
+use super::cnf::{Cnf, EncodedCnf};
+use super::{arguments, inv, is_applied, q};
+
+/// `satask(proposition, assumptions)` in the `global_assumptions`.
+pub fn satask(proposition: &Expr, assumptions: &Expr) -> Option<bool> {
+    satask_in(
+        proposition,
+        assumptions,
+        &super::global_assumptions(),
+        true,
+        None,
+    )
 }
 
-/// `satask(proposition, assumptions, context, use_known_facts, iterations)`,
-/// where no `iterations` is infinitely many. Raises `ValueError` for
-/// inconsistent assumptions.
-pub fn satask(
+/// `satask(proposition, assumptions, context, use_known_facts, iterations)`
+/// (`None` for no limit).
+pub fn satask_in(
     proposition: &Expr,
     assumptions: &Expr,
     context: &[Expr],
     use_known_facts: bool,
     iterations: Option<i64>,
 ) -> Option<bool> {
-    let props = CNF::from_prop(proposition);
-    let neg_props = CNF::from_prop(&not(proposition));
-    let assumptions = CNF::from_prop(assumptions);
-    let mut context_cnf = CNF::new();
+    let props = Cnf::from_prop(proposition);
+    let not_props = Cnf::from_prop(&inv(proposition));
+    let assumptions = Cnf::from_prop(assumptions);
+    let mut context_cnf = Cnf::default();
     context_cnf.extend(context);
-
-    let mut sat = get_all_relevant_facts(
+    let mut sat = all_relevant_facts(
         &props,
         &assumptions,
         &context_cnf,
@@ -44,202 +50,312 @@ pub fn satask(
         iterations,
     );
     sat.add_from_cnf(&assumptions);
-    if !context.is_empty() {
-        sat.add_from_cnf(&context_cnf);
-    }
+    sat.add_from_cnf(&context_cnf);
+    check_satisfiability(&props, &not_props, sat)
+}
 
-    let mut sat_true = sat.copy();
-    let mut sat_false = sat.copy();
-    sat_true.add_from_cnf(&props);
-    sat_false.add_from_cnf(&neg_props);
-    verdict(
-        satisfiable(&sat_true, false),
-        satisfiable(&sat_false, false),
+/// `check_satisfiability(prop, _prop, factbase)`.
+pub fn check_satisfiability(prop: &Cnf, not_prop: &Cnf, factbase: EncodedCnf) -> Option<bool> {
+    let mut sat_true = factbase.clone();
+    let mut sat_false = factbase;
+    sat_true.add_from_cnf(prop);
+    sat_false.add_from_cnf(not_prop);
+    decide(
+        dpll2::is_satisfiable(&sat_true),
+        dpll2::is_satisfiable(&sat_false),
     )
 }
 
-/// The end of `check_satisfiability`.
-pub(super) fn verdict(can_be_true: bool, can_be_false: bool) -> Option<bool> {
+/// The answer when a proposition can be true and can be false.
+pub(super) fn decide(can_be_true: bool, can_be_false: bool) -> Option<bool> {
     match (can_be_true, can_be_false) {
         (true, true) => None,
+        (true, false) => Some(true),
+        (false, true) => Some(false),
+        // TODO: Run additional checks to see which combination of the
+        // assumptions, global_assumptions, and relevant_facts are
+        // inconsistent.
         (false, false) => raise(ErrorKind::ValueError, "Inconsistent assumptions"),
-        (can_be_true, _) => Some(can_be_true),
     }
 }
 
-/// `find_symbols(pred)`: every Symbol in it.
-fn find_symbols(pred: &Expr) -> PySet<Expr> {
-    crate::basic::atoms(pred, &[crate::basic::Pattern::Tag(Tag::Symbol)])
-        .into_iter()
-        .collect()
+/// `find_symbols(pred)`.
+fn find_symbols(e: &Expr) -> Vec<Expr> {
+    crate::basic::atoms(e, &[Pattern::Tag(Tag::Symbol)])
 }
 
-/// `extract_predargs(proposition, assumptions, context)`: the arguments of
-/// the predicates that have to do with the proposition.
-pub fn extract_predargs(
-    proposition: &CNF,
-    assumptions: Option<&CNF>,
-    context: Option<&CNF>,
-) -> PySet<Expr> {
+/// `extract_predargs(proposition, assumptions, context)`.
+pub fn extract_predargs(proposition: &Cnf, assumptions: &Cnf, context: &Cnf) -> Vec<Expr> {
     let mut keys = proposition.all_predicates();
-    let mut req_keys = PySet::new();
-    for a in keys.iter() {
-        req_keys.update(&find_symbols(a));
-    }
-    let mut lkeys = PySet::new();
-    for cnf in [assumptions, context].into_iter().flatten() {
-        lkeys.update(&cnf.all_predicates());
-    }
-    let lkeys = lkeys.difference(&[s::true_(), s::false_()].into_iter().collect());
-    let symbols: Vec<PySet<Expr>> = lkeys.iter().map(find_symbols).collect();
+    let mut req_keys: HashSet<Expr> = keys.iter().flat_map(find_symbols).collect();
+    let lkeys: Vec<(Expr, Vec<Expr>)> = assumptions
+        .all_predicates()
+        .into_iter()
+        .chain(context.all_predicates())
+        .filter(|l| !matches!(l.cls(), C::BooleanTrue | C::BooleanFalse))
+        .map(|l| {
+            let syms = find_symbols(&l);
+            (l, syms)
+        })
+        .collect();
     loop {
-        let mut tmp = PySet::new();
-        for syms in &symbols {
-            if !syms.intersection(&req_keys).is_empty() {
-                tmp.update(syms);
+        let before = req_keys.len();
+        for (_, syms) in &lkeys {
+            if syms.iter().any(|x| req_keys.contains(x)) {
+                req_keys.extend(syms.iter().cloned());
             }
         }
-        let tmp_keys = tmp.difference(&req_keys);
-        if tmp_keys.is_empty() {
+        if req_keys.len() == before {
             break;
         }
-        req_keys.update(&tmp_keys);
     }
-    let related = lkeys
-        .iter()
-        .zip(&symbols)
-        .filter(|(_, syms)| !syms.intersection(&req_keys).is_empty())
-        .map(|(l, _)| l.clone());
-    keys.update(&related.collect());
-
-    let mut exprs = PySet::new();
-    for key in keys.iter() {
-        if is_applied(key) {
-            exprs.update(&arguments(key).iter().cloned().collect());
+    keys.extend(
+        lkeys
+            .into_iter()
+            .filter(|(_, syms)| syms.iter().any(|x| req_keys.contains(x)))
+            .map(|(l, _)| l),
+    );
+    let mut exprs = Vec::new();
+    for key in keys {
+        if is_applied(&key) {
+            exprs.extend(arguments(&key).iter().cloned());
         } else {
-            exprs.add(key.clone());
+            exprs.push(key);
         }
     }
-    exprs
+    unique(exprs)
 }
 
-/// `get_relevant_clsfacts(exprs, relevant_facts)`: the expressions to look
-/// at next, and `relevant_facts` with the facts about the classes of `exprs`.
-pub fn get_relevant_clsfacts(exprs: &PySet<Expr>, relevant_facts: CNF) -> (PySet<Expr>, CNF) {
-    let mut relevant_facts = relevant_facts;
-    let mut newexprs = PySet::new();
-    for expr in exprs.iter() {
-        for fact in class_facts(expr) {
-            let newfact = CNF::to_cnf(&fact);
-            relevant_facts = relevant_facts.and(&newfact);
-            for key in newfact.all_predicates().iter() {
-                if is_applied(key) {
-                    newexprs.update(&arguments(key).iter().cloned().collect());
+fn unique(v: Vec<Expr>) -> Vec<Expr> {
+    let mut seen = HashSet::new();
+    v.into_iter().filter(|e| seen.insert(e.clone())).collect()
+}
+
+/// `get_relevant_clsfacts(exprs, relevant_facts)`: adds the facts, and
+/// gives the new expressions they are about.
+pub fn relevant_clsfacts(exprs: &[Expr], relevant_facts: &mut Cnf) -> Vec<Expr> {
+    let mut new = Vec::new();
+    for e in exprs {
+        for fact in class_facts(e) {
+            let newfact = Cnf::to_cnf(&fact);
+            relevant_facts.add_clauses(&newfact);
+            for key in newfact.all_predicates() {
+                if is_applied(&key) {
+                    new.extend(arguments(&key).iter().cloned());
                 }
             }
         }
     }
-    (newexprs.difference(exprs), relevant_facts)
+    let mut new = unique(new);
+    new.retain(|e| !exprs.contains(e));
+    new
 }
 
-/// Clauses of predicates, each with whether it is negated.
-type FactClauses = Vec<&'static [(P, bool)]>;
+/// `get_all_known_number_facts()`, encoded.
+static NUMBER_FACTS: LazyLock<EncodedCnf> =
+    LazyLock::new(|| EncodedCnf::of_table(&KNOWN_NUMBER_FACTS));
 
-/// The clauses of [`ALL_KNOWN_FACTS`] about numbers
-/// (`get_all_known_number_facts()`) and those about matrices
-/// (`get_all_known_matrix_facts()`).
-static KNOWN_FACTS: LazyLock<[FactClauses; 2]> = LazyLock::new(|| {
-    let about_matrices = crate::basic::atoms(&facts::get_matrix_facts(&P::Real.expr()), &[]);
-    let (matrix, number) = ALL_KNOWN_FACTS
-        .iter()
-        .partition(|c| c.iter().any(|(p, _)| about_matrices.contains(&p.expr())));
-    [number, matrix]
+/// `get_all_known_matrix_facts()`, encoded.
+static MATRIX_FACTS: LazyLock<EncodedCnf> =
+    LazyLock::new(|| EncodedCnf::of_table(&KNOWN_MATRIX_FACTS));
+
+/// Both.
+static ALL_FACTS: LazyLock<EncodedCnf> = LazyLock::new(|| {
+    let both: Vec<_> = [&KNOWN_MATRIX_FACTS[..], &KNOWN_NUMBER_FACTS[..]].concat();
+    EncodedCnf::of_table(&both)
 });
 
-/// The known facts about matrices, about numbers, or both, encoded.
-fn known_facts(matrix: bool, number: bool) -> Rc<EncodedCNF> {
-    thread_local! {
-        static ENCODED: [OnceCell<Rc<EncodedCNF>>; 4] = const { [const { OnceCell::new() }; 4] };
-    }
-    let encode = || {
-        let mut cnf = CNF::new();
-        for (wanted, facts) in [(matrix, &KNOWN_FACTS[1]), (number, &KNOWN_FACTS[0])] {
-            if wanted {
-                let literal = |(p, is_not): &(P, bool)| Literal::new(&p.expr(), *is_not);
-                cnf.add_clauses(
-                    &facts
-                        .iter()
-                        .map(|c| clause(c.iter().map(literal)))
-                        .collect(),
-                );
-            }
-        }
-        Rc::new(EncodedCNF::from_cnf(&cnf))
-    };
-    let i = usize::from(matrix) * 2 + usize::from(number);
-    ENCODED.with(|e| e[i].get_or_init(encode).clone())
-}
-
-/// Whether `expr.kind` is `MatrixKind(NumberKind)`, and whether it is
-/// `NumberKind` or `UndefinedKind`.
-pub(super) fn is_matrix(expr: &Expr) -> bool {
-    if expr.is_Matrix() {
-        not_ported(format!("{}.kind", expr.class_name()));
-    }
-    false
-}
-
-/// `get_all_relevant_facts(proposition, assumptions, context,
-/// use_known_facts, iterations)`.
-pub fn get_all_relevant_facts(
-    proposition: &CNF,
-    assumptions: &CNF,
-    context: &CNF,
+/// `get_all_relevant_facts(proposition, assumptions, context, ...)`.
+pub fn all_relevant_facts(
+    proposition: &Cnf,
+    assumptions: &Cnf,
+    context: &Cnf,
     use_known_facts: bool,
     iterations: Option<i64>,
-) -> EncodedCNF {
+) -> EncodedCnf {
     let mut i = 0;
-    let mut relevant_facts = CNF::new();
-    let mut all_exprs: PySet<Expr> = PySet::new();
-    let mut exprs = extract_predargs(proposition, Some(assumptions), Some(context));
+    let mut relevant_facts = Cnf::default();
+    let mut all_exprs = Vec::new();
+    let mut exprs = extract_predargs(proposition, assumptions, context);
     loop {
-        all_exprs.update(&exprs);
-        (exprs, relevant_facts) = get_relevant_clsfacts(&exprs, relevant_facts);
+        all_exprs.extend(exprs.iter().cloned());
+        exprs = relevant_clsfacts(&exprs, &mut relevant_facts);
         i += 1;
         if iterations.is_some_and(|n| i >= n) || exprs.is_empty() {
             break;
         }
     }
-
-    let mut ctx = EncodedCNF::default();
-    if use_known_facts {
-        let matrices: Vec<bool> = all_exprs.iter().map(is_matrix).collect();
-        let number = |(e, matrix): (&Expr, &bool)| !matrix && !super::has_boolean_kind(e);
-        let kf_encoded = known_facts(
-            matrices.contains(&true),
-            all_exprs.iter().zip(&matrices).any(number),
-        );
-        let n_lit = kf_encoded.symbols.len() as i64;
-        let mut data = Vec::new();
-        let mut symbols = Vec::new();
-        for (i, expr) in all_exprs.iter().enumerate() {
-            symbols.extend(
-                kf_encoded
-                    .symbols
+    let all_exprs = unique(all_exprs);
+    let mut ctx = EncodedCnf::default();
+    let kinds: Vec<Kind> = match use_known_facts {
+        true => all_exprs.iter().map(kind).collect(),
+        false => Vec::new(),
+    };
+    // check for undefinedKind since kind system isn't fully implemented
+    let numbers = kinds
+        .iter()
+        .any(|k| matches!(k, Kind::Number | Kind::Undefined));
+    let known = match (kinds.contains(&Kind::Matrix(Kind::Number.into())), numbers) {
+        (true, true) => Some(&*ALL_FACTS),
+        (true, false) => Some(&*MATRIX_FACTS),
+        (false, true) => Some(&*NUMBER_FACTS),
+        (false, false) => None,
+    };
+    if let Some(kf) = known {
+        let n_lit = kf.symbols.len();
+        let mut symbols = Vec::with_capacity(n_lit * all_exprs.len());
+        let mut data = Vec::with_capacity(kf.data.len() * all_exprs.len());
+        for (i, e) in all_exprs.iter().enumerate() {
+            symbols.extend(kf.symbols.iter().map(|p| q(p.cls(), e)));
+            let delta = (i * n_lit) as i32;
+            data.extend(kf.data.iter().map(|clause| {
+                clause
                     .iter()
-                    .map(|pred| apply(pred, vec![expr.clone()])),
-            );
-            let delta = i as i64 * n_lit;
-            for c in &kf_encoded.data {
-                let moved = c
-                    .literals()
-                    .into_iter()
-                    .map(|lit| lit + delta * lit.signum());
-                data.push(EncodedClause::Set(moved.collect()));
-            }
+                    .map(|l| l + l.signum() * delta)
+                    .collect::<Vec<i32>>()
+            }));
         }
-        ctx = EncodedCNF::new(data, symbols.into_iter().zip(1..).collect());
+        ctx = EncodedCnf::new(data, symbols);
     }
     ctx.add_from_cnf(&relevant_facts);
     ctx
+}
+
+// ===========================================================================
+// sathandlers
+// ===========================================================================
+
+/// `allargs(x, fact(x), expr)`.
+pub fn allargs(fact: &dyn Fn(&Expr) -> Expr, e: &Expr) -> Expr {
+    and(e.args().iter().map(fact).collect())
+}
+
+/// `anyarg(x, fact(x), expr)`.
+pub fn anyarg(fact: &dyn Fn(&Expr) -> Expr, e: &Expr) -> Expr {
+    or(e.args().iter().map(fact).collect())
+}
+
+/// `exactlyonearg(x, fact(x), expr)`.
+pub fn exactlyonearg(fact: &dyn Fn(&Expr) -> Expr, e: &Expr) -> Expr {
+    let pred_args: Vec<Expr> = e.args().iter().map(fact).collect();
+    or((0..pred_args.len())
+        .map(|i| {
+            let mut v = vec![pred_args[i].clone()];
+            v.extend(
+                pred_args
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .map(|(_, p)| inv(p)),
+            );
+            and(v)
+        })
+        .collect())
+}
+
+/// `class_fact_registry(expr)`.
+pub fn class_facts(e: &Expr) -> Vec<Expr> {
+    use C::{
+        CommutativePredicate as Commutative, CompositePredicate as Composite,
+        EvenPredicate as Even, ImaginaryPredicate as Imaginary, IntegerPredicate as Integer,
+        IrrationalPredicate as Irrational, NegativePredicate as Negative,
+        NonNegativePredicate as Nonnegative, NonPositivePredicate as Nonpositive,
+        OddPredicate as Odd, PositivePredicate as Positive, PrimePredicate as Prime,
+        RationalPredicate as Rational, RealPredicate as Real, ZeroPredicate as Zero,
+    };
+    let imp = |a: Expr, b: Expr| implies(vec![a, b]);
+    let equiv = |a: Expr, b: Expr| equivalent(vec![a, b]);
+    let p = |c: C| q(c, e);
+    let all = |c: C| allargs(&|x| q(c, x), e);
+    let any = |c: C| anyarg(&|x| q(c, x), e);
+    let one = |c: C| exactlyonearg(&|x| q(c, x), e);
+    let one_not = |c: C| exactlyonearg(&|x| inv(&q(c, x)), e);
+    let mut ret = Vec::new();
+    for cls in CLASS_FACTS[e.cls() as usize] {
+        match *cls {
+            "Abs" => {
+                let arg = e.arg(0);
+                ret.extend([
+                    p(Nonnegative),
+                    equiv(inv(&q(Zero, arg)), inv(&p(Zero))),
+                    imp(q(Even, arg), p(Even)),
+                    imp(q(Odd, arg), p(Odd)),
+                    imp(q(Integer, arg), p(Integer)),
+                ]);
+            }
+            "Add" => ret.extend([
+                imp(all(Positive), p(Positive)),
+                imp(all(Negative), p(Negative)),
+                imp(all(Real), p(Real)),
+                imp(all(Rational), p(Rational)),
+                imp(all(Integer), p(Integer)),
+                imp(one_not(Integer), inv(&p(Integer))),
+                imp(all(Real), imp(one(Irrational), p(Irrational))),
+            ]),
+            "Mul" => ret.extend([
+                equiv(p(Zero), any(Zero)),
+                imp(all(Positive), p(Positive)),
+                imp(all(Real), p(Real)),
+                imp(all(Rational), p(Rational)),
+                imp(all(Integer), p(Integer)),
+                imp(one_not(Rational), inv(&p(Integer))),
+                imp(all(Commutative), p(Commutative)),
+                // Implicitly assumes Mul has more than one arg.
+                // Would be allargs(x, Q.prime(x) | Q.composite(x)) except 1
+                // is composite.
+                imp(all(Prime), inv(&p(Prime))),
+                // General Case: Odd number of imaginary args implies mul is
+                // imaginary(To be implemented)
+                imp(
+                    allargs(&|x| or(vec![q(Imaginary, x), q(Real, x)]), e),
+                    imp(one(Imaginary), p(Imaginary)),
+                ),
+                imp(all(Real), imp(one(Irrational), p(Irrational))),
+                imp(all(Integer), equiv(any(Even), p(Even))),
+            ]),
+            "MatMul" => ret.push(imp(
+                all(C::SquarePredicate),
+                equiv(p(C::InvertiblePredicate), all(C::InvertiblePredicate)),
+            )),
+            "Pow" => {
+                let (b, x) = (e.arg(0), e.arg(1));
+                ret.extend([
+                    imp(
+                        and(vec![q(Real, b), q(Even, x), q(Nonnegative, x)]),
+                        p(Nonnegative),
+                    ),
+                    imp(
+                        and(vec![q(Nonnegative, b), q(Odd, x), q(Nonnegative, x)]),
+                        p(Nonnegative),
+                    ),
+                    imp(
+                        and(vec![q(Nonpositive, b), q(Odd, x), q(Nonnegative, x)]),
+                        p(Nonpositive),
+                    ),
+                    equiv(p(Zero), and(vec![q(Zero, b), q(Positive, x)])),
+                ]);
+            }
+            // Number, NumberSymbol, ImaginaryUnit
+            _ => {
+                for (c, known) in [
+                    (Positive, e.is_positive()),
+                    (Zero, e.is_zero()),
+                    (Negative, e.is_negative()),
+                    (Rational, e.is_rational()),
+                    (Irrational, e.is_irrational()),
+                    (Even, e.is_even()),
+                    (Odd, e.is_odd()),
+                    (Imaginary, e.is_imaginary()),
+                    (Prime, e.is_prime()),
+                    (Composite, e.is_composite()),
+                ] {
+                    if let Some(b) = known {
+                        let b = if b { s::true_() } else { s::false_() };
+                        ret.push(equiv(p(c), b));
+                    }
+                }
+            }
+        }
+    }
+    unique(ret)
 }

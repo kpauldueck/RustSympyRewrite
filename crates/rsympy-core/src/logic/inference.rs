@@ -1,114 +1,99 @@
-//! `sympy.logic.inference`: satisfiability and validity of propositions.
+//! `sympy.logic.inference`.
 
-use std::cell::Cell;
-
-use super::algorithms::{dpll, dpll2};
-use super::boolalg::{and, conjuncts, in_true_false, not, to_cnf};
-use crate::assumptions::cnf::{EncodedCNF, in_any_order};
-use crate::basic::{SubsArgs, atoms, subs};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::assumptions::cnf::EncodedCnf;
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
-use crate::generated::Tag;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
-use crate::py::PyDict;
-use crate::pyhash::{PySet, expr_hash};
 
-/// A model: what each proposition is, in the order of SymPy's dict.
-pub type Model = PyDict<Expr, bool>;
+use super::boolalg::{and, not};
+use super::{dpll, dpll2};
 
-/// `literal_symbol(literal)`: the symbol without its negation. (For Python's
-/// `True` and `False`, SymPy gives those back.)
+/// A model: what each symbol is.
+pub type Model = Vec<(Expr, bool)>;
+
+/// `literal_symbol(literal)`.
 pub fn literal_symbol(literal: &Expr) -> Expr {
-    if literal.is_Symbol() {
+    if literal.is_a(Tag::BooleanAtom) || literal.is_Symbol() {
+        // (true and false are not the Python objects, and not symbols)
+        if literal.is_a(Tag::BooleanAtom) {
+            raise(ErrorKind::ValueError, "Argument must be a boolean literal.");
+        }
         literal.clone()
-    } else if literal.is_cls(crate::ClassId::Not) {
+    } else if literal.is_cls(C::Not) {
         literal_symbol(literal.arg(0))
     } else {
         raise(ErrorKind::ValueError, "Argument must be a boolean literal.")
     }
 }
 
-/// `satisfiable(expr, algorithm)`: a model, or `None` (SymPy: `False`) if
-/// there is none.
-pub fn satisfiable(expr: &Expr, algorithm: Option<&str>) -> Option<Model> {
-    satisfiable_models(expr, algorithm, false).next()
+fn encoded(expr: &Expr) -> EncodedCnf {
+    let mut e = EncodedCnf::default();
+    e.add_prop(expr);
+    e
 }
 
-/// Whether `expr` has a model.
-pub fn is_satisfiable(expr: &Expr) -> bool {
-    dpll2::dpll_satisfiable(&encoded(expr), false)
-        .next()
-        .is_some()
+/// The models `satisfiable(expr, algorithm='dpll2', all_models=True)`
+/// gives, one after the other; none when there is none.
+pub fn models(expr: &Expr, use_lra_theory: bool) -> impl Iterator<Item = Model> + 'static {
+    models_of(encoded(expr), use_lra_theory)
 }
 
-/// `satisfiable(expr, algorithm, all_models=True, use_lra_theory)`. With no
-/// models at all, SymPy's generator gives one `False`.
-pub fn satisfiable_models(
-    expr: &Expr,
-    algorithm: Option<&str>,
+/// The same for an `EncodedCNF`.
+pub fn models_of(
+    e: crate::assumptions::cnf::EncodedCnf,
     use_lra_theory: bool,
-) -> Box<dyn Iterator<Item = Model>> {
-    if use_lra_theory && algorithm.is_some_and(|a| a != "dpll2") {
-        raise(
-            ErrorKind::ValueError,
-            "Currently only dpll2 can handle using lra theory.",
-        );
-    }
-    match algorithm {
-        // (pycosat, pysat and z3 are not installed)
-        None | Some("dpll2" | "minisat22" | "z3") => {
-            let known = Cell::new(true);
-            let mut models = in_any_order(|| {
-                let cnf = encoded(expr);
-                known.set(cnf.symbols.iter().all(|e| expr_hash(e).is_some()));
-                dpll2::dpll_satisfiable(&cnf, use_lra_theory)
-            });
-            Box::new(std::iter::from_fn(move || {
-                let model = models[0].next();
-                if model.is_some() && !known.get() {
-                    not_ported("satisfiable: the order of a set of these propositions");
-                }
-                let items = |m: &Option<Model>| -> Option<Vec<(Expr, bool)>> {
-                    Some(m.as_ref()?.iter().map(|(k, v)| (k.clone(), *v)).collect())
-                };
-                let first = items(&model);
-                if models[1..].iter_mut().any(|m| items(&m.next()) != first) {
-                    not_ported("a model that depends on how an And or Or was made");
-                }
-                model
-            }))
-        }
-        Some("dpll") => Box::new(dpll::dpll_satisfiable(expr).into_iter()),
-        Some("pycosat") => raise(ErrorKind::ImportError, "pycosat module is not present"),
-        Some(_) => raise(ErrorKind::NotImplementedError, ""),
-    }
+) -> impl Iterator<Item = Model> + 'static {
+    let mut solver = dpll2::solver(&e, use_lra_theory);
+    std::iter::from_fn(move || {
+        let model = solver.as_mut()?.next_model()?;
+        Some(
+            model
+                .iter()
+                .map(|l| {
+                    // symbols[abs(lit) - 1]
+                    let i = (l.unsigned_abs() as usize)
+                        .checked_sub(1)
+                        .unwrap_or(e.symbols.len() - 1);
+                    (e.symbols[i].clone(), *l > 0)
+                })
+                .collect(),
+        )
+    })
 }
 
-/// `EncodedCNF()` after `add_prop(expr)`.
-pub fn encoded(expr: &Expr) -> EncodedCNF {
-    let mut exprs = EncodedCNF::default();
-    exprs.add_prop(expr);
-    exprs
+/// `satisfiable(expr)`: a model, or `None` for `False`.
+pub fn satisfiable(expr: &Expr) -> Option<Model> {
+    models(expr, false).next()
+}
+
+/// `satisfiable(expr, algorithm='dpll')`.
+pub fn satisfiable_dpll(expr: &Expr) -> Option<Model> {
+    dpll::dpll_satisfiable(expr)
 }
 
 /// `valid(expr)`.
 pub fn valid(expr: &Expr) -> bool {
-    !is_satisfiable(&not(expr))
+    satisfiable(&not(expr)).is_none()
 }
 
-/// What `pl_true(expr, ...)` returns.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlTrue {
-    /// `expr` itself, which equals `True` or `False`.
-    Expr,
-    Bool(Option<bool>),
+/// `entails(expr, formula_set)`.
+pub fn entails(expr: &Expr, formula_set: &[Expr]) -> bool {
+    let mut all = formula_set.to_vec();
+    all.push(not(expr));
+    satisfiable(&and(all)).is_none()
 }
 
-/// `pl_true(expr, model, deep)`: whether `model` makes `expr` true. A `None`
-/// in the model is like no entry.
-pub fn pl_true(expr: &Expr, model: &PyDict<Expr, Option<bool>>, deep: bool) -> PlTrue {
-    if in_true_false(expr) {
-        return PlTrue::Expr;
+/// `pl_true(expr, model, deep)`.
+pub fn pl_true(expr: &Expr, model: &[(Expr, bool)], deep: bool) -> Option<bool> {
+    fn validate(e: &Expr) -> bool {
+        if e.is_a(Tag::Symbol) || in_boolean(e) {
+            return true;
+        }
+        e.is_a(Tag::BooleanFunction) && e.args().iter().all(validate)
+    }
+    if let Some(b) = truth(expr) {
+        return Some(b);
     }
     if !validate(expr) {
         raise(
@@ -116,80 +101,35 @@ pub fn pl_true(expr: &Expr, model: &PyDict<Expr, Option<bool>>, deep: bool) -> P
             format!("{expr} is not a valid boolean expression"),
         );
     }
-    let boolean = |b: bool| if b { s::true_() } else { s::false_() };
-    let model = model
+    let model: Vec<(Expr, Expr)> = model
         .iter()
-        .filter_map(|(k, v)| v.map(|v| (k.clone(), boolean(v))));
-    let result = subs(expr, SubsArgs::Unordered(model.collect()), false);
-    if in_true_false(&result) {
-        return PlTrue::Bool(Some(result.truthy()));
+        .map(|(k, v)| (k.clone(), if *v { s::true_() } else { s::false_() }))
+        .collect();
+    let result = crate::basic::subs(expr, crate::basic::SubsArgs::Unordered(model), false);
+    if let Some(b) = truth(&result) {
+        return Some(b);
     }
     if deep {
-        let model = atoms(&result, &[]).into_iter().map(|a| (a, Some(true)));
-        if pl_true(&result, &model.collect(), false) == PlTrue::Bool(Some(true)) {
+        let model: Model = crate::basic::atoms(&result, &[])
+            .into_iter()
+            .map(|a| (a, true))
+            .collect();
+        if pl_true(&result, &model, false) == Some(true) {
             if valid(&result) {
-                return PlTrue::Bool(Some(true));
+                return Some(true);
             }
-        } else if !is_satisfiable(&result) {
-            return PlTrue::Bool(Some(false));
+        } else if satisfiable(&result).is_none() {
+            return Some(false);
         }
     }
-    PlTrue::Bool(None)
+    None
 }
 
-fn validate(expr: &Expr) -> bool {
-    if expr.is_a(Tag::Symbol) || in_true_false(expr) {
-        return true;
-    }
-    expr.is_a(Tag::BooleanFunction) && expr.args().iter().all(validate)
+/// `e in (True, False)`: the numbers 1 and 0 as well.
+fn in_boolean(e: &Expr) -> bool {
+    truth(e).is_some()
 }
 
-/// `entails(expr, formula_set)`.
-pub fn entails(expr: &Expr, formula_set: &[Expr]) -> bool {
-    let mut formulas = formula_set.to_vec();
-    formulas.push(not(expr));
-    !is_satisfiable(&and(formulas))
-}
-
-/// `PropKB`: a knowledge base for propositional logic.
-#[derive(Clone, Debug, Default)]
-pub struct PropKB {
-    /// `clauses_`.
-    pub clauses: PySet<Expr>,
-}
-
-impl PropKB {
-    /// `PropKB(sentence)`.
-    pub fn new(sentence: Option<&Expr>) -> PropKB {
-        let mut kb = PropKB::default();
-        if let Some(sentence) = sentence.filter(|e| e.truthy()) {
-            kb.tell(sentence);
-        }
-        kb
-    }
-
-    /// `kb.clauses`: the clauses in SymPy's canonical order.
-    pub fn ordered_clauses(&self) -> Vec<Expr> {
-        crate::compare::ordered(self.clauses.iter().cloned().collect())
-    }
-
-    /// `kb.tell(sentence)`: adds the sentence's clauses.
-    pub fn tell(&mut self, sentence: &Expr) {
-        for c in conjuncts(&to_cnf(sentence, false, false)) {
-            self.clauses.add(c);
-        }
-    }
-
-    /// `kb.ask(query)`: whether the clauses entail the query.
-    pub fn ask(&self, query: &Expr) -> bool {
-        let clauses: Vec<Expr> = self.clauses.iter().cloned().collect();
-        entails(query, &clauses)
-    }
-
-    /// `kb.retract(sentence)`: removes the sentence's clauses.
-    pub fn retract(&mut self, sentence: &Expr) {
-        for c in conjuncts(&to_cnf(sentence, false, false)) {
-            self.clauses.discard(&c);
-        }
-    }
+fn truth(e: &Expr) -> Option<bool> {
+    super::boolalg::in_true_false(e).then(|| e.truthy())
 }

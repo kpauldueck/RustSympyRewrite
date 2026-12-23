@@ -1,323 +1,412 @@
-//! `sympy.assumptions.refine`: simplifying an expression that holds only
-//! under assumptions.
+//! `sympy.assumptions.refine`.
 
-use super::{P, ask, is_predicate, q};
+use crate::assume::fuzzy_not;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::{Hints, call};
+use crate::functions::{self, HintValue, Hints};
+use crate::generated::ClassId::{
+    EvenPredicate as Even, ImaginaryPredicate as Imaginary, IntegerPredicate as Integer,
+    NegativePredicate as Negative, OddPredicate as Odd, PositivePredicate as Positive,
+    RealPredicate as Real, ZeroPredicate as Zero,
+};
 use crate::generated::{ClassId as C, Tag};
 use crate::logic::boolalg::and;
-use crate::mul::mul;
+use crate::matrices::expressions as mex;
 use crate::numbers::s;
 use crate::ops;
-use crate::power::pow;
 
-/// `refine(expr, assumptions)` for a SymPy object.
+use super::{ask, q};
+
+fn yes(p: C, x: &Expr, a: &Expr) -> bool {
+    ask(&q(p, x), a) == Some(true)
+}
+
+fn call(cls: C, x: &Expr) -> Expr {
+    functions::call(cls, vec![x.clone()])
+}
+
+/// `refine(expr, assumptions)`.
 pub fn refine(expr: &Expr, assumptions: &Expr) -> Expr {
     let mut expr = expr.clone();
     if !expr.is_Atom() {
-        let args = expr.args().iter().map(|a| refine(a, assumptions));
-        expr = expr.func(args.collect());
+        let args = expr.args().iter().map(|a| refine(a, assumptions)).collect();
+        expr = if super::is_applied(&expr) {
+            super::new_applied(expr.cls(), args)
+        } else {
+            expr.func(args)
+        };
     }
-    if let Some(ref_expr) = eval_refine(&expr, assumptions) {
-        return ref_expr;
+    if expr.is_a(Tag::Predicate) {
+        return expr;
     }
-    // handlers_dict, by type(expr).__name__
-    let handler: fn(&Expr, &Expr) -> Option<Expr> = match expr.class_name() {
-        "Abs" => refine_abs,
-        "Pow" => refine_pow,
-        "atan2" => refine_atan2,
-        "re" => refine_re,
-        "im" => refine_im,
-        "arg" => refine_arg,
-        "sign" => refine_sign,
-        "MatrixElement" => crate::error::not_ported("refine of a MatrixElement"),
+    if let Some(r) = eval_refine(&expr, assumptions) {
+        return r;
+    }
+    let new = match expr.cls() {
+        C::Abs => refine_abs(&expr, assumptions),
+        C::Pow => refine_pow(&expr, assumptions),
+        C::Atan2 => refine_atan2(&expr, assumptions),
+        C::Re => refine_re(&expr, assumptions),
+        C::Im => refine_im(&expr, assumptions),
+        C::Arg => refine_arg(&expr, assumptions),
+        C::Sign => Some(refine_sign(&expr, assumptions)),
+        C::MatrixElement => refine_matrix_element(&expr, assumptions),
+        C::MatDeterminant => refine_determinant(&expr, assumptions),
+        C::MatInverse => refine_inverse(&expr, assumptions),
+        C::MatTranspose => {
+            yes(C::SymmetricPredicate, &expr, assumptions).then(|| expr.arg(0).clone())
+        }
+        C::MatMul => Some(refine_mat_mul(&expr, assumptions)),
         _ => return expr,
     };
-    match handler(&expr, assumptions) {
+    match new {
         None => expr,
-        Some(new_expr) if new_expr == expr => expr,
-        Some(new_expr) if !new_expr.is_a(Tag::Expr) => new_expr,
-        Some(new_expr) => refine(&new_expr, assumptions),
+        Some(n) if n == expr => expr,
+        Some(n) if !n.is_a(Tag::Expr) => n,
+        Some(n) => refine(&n, assumptions),
     }
 }
 
-/// `expr._eval_refine(assumptions)`, for the classes that have it.
-fn eval_refine(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    if expr.is_a(Tag::Symbol) || is_predicate(expr) {
-        Some(expr.clone())
-    } else if expr.is_a(Tag::Boolean) {
-        let truth = ask(expr, assumptions)?;
-        Some(if truth { s::true_() } else { s::false_() })
-    } else if expr.is_cls(C::Exp) {
-        exp_eval_refine(expr)
-    } else if expr.is_cls(C::Pow) {
-        pow_eval_refine(expr, assumptions)
-    } else {
-        None
+/// `expr._eval_refine(assumptions)`.
+fn eval_refine(e: &Expr, a: &Expr) -> Option<Expr> {
+    if e.is_a(Tag::Symbol) {
+        return Some(e.clone());
     }
-}
-
-/// `exp._eval_refine(assumptions)`, which does not look at the assumptions.
-fn exp_eval_refine(expr: &Expr) -> Option<Expr> {
-    let i = s::imaginary_unit();
-    let arg = expr.arg(0);
-    if !arg.is_Mul() {
-        return None;
+    // Boolean._eval_refine
+    if e.is_a(Tag::Boolean) {
+        return ask(e, a).map(|b| if b { s::true_() } else { s::false_() });
     }
-    let ioo = ops::mul(&i, &s::infinity());
-    if *arg == ioo || *arg == ops::neg(&ioo) {
-        return Some(s::nan());
-    }
-    let coeff = arg.as_coefficient(&ops::mul(&s::pi(), &i))?;
-    let given = |p: P, e: &Expr| ask(&q(p, e), &s::true_()) == Some(true);
-    if !given(P::Integer, &ops::mul(&Expr::integer(2), &coeff)) {
-        return None;
-    }
-    if given(P::Even, &coeff) {
-        return Some(s::one());
-    } else if given(P::Odd, &coeff) {
-        return Some(s::negative_one());
-    }
-    let shifted = ops::add(&coeff, &s::half());
-    if given(P::Even, &shifted) {
-        Some(ops::neg(&i))
-    } else if given(P::Odd, &shifted) {
-        Some(i)
-    } else {
-        None
-    }
-}
-
-/// `Pow._eval_refine(assumptions)`.
-fn pow_eval_refine(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let given = |p: P, e: &Expr| ask(&q(p, e), assumptions) == Some(true);
-    let (b, e) = expr.as_base_exp();
-    if given(P::Integer, &e) && b.could_extract_minus_sign() {
-        if given(P::Even, &e) {
-            return Some(pow(&ops::neg(&b), &e));
-        } else if given(P::Odd, &e) {
-            return Some(ops::neg(&pow(&ops::neg(&b), &e)));
+    match e.cls() {
+        C::Pow => {
+            let (b, x) = e.as_base_exp();
+            if yes(Integer, &x, a) && b.could_extract_minus_sign() {
+                if yes(Even, &x, a) {
+                    return Some(ops::pow(&ops::neg(&b), &x));
+                } else if yes(Odd, &x, a) {
+                    return Some(ops::neg(&ops::pow(&ops::neg(&b), &x)));
+                }
+            }
+            None
         }
+        C::Exp => {
+            let arg = e.arg(0);
+            if !arg.is_Mul() {
+                return None;
+            }
+            let i = s::imaginary_unit();
+            let ioo = ops::mul(&i, &s::infinity());
+            if *arg == ioo || *arg == ops::neg(&ioo) {
+                return Some(s::nan());
+            }
+            let coeff = arg
+                .as_coefficient(&ops::mul(&s::pi(), &i))
+                .filter(Expr::truthy)?;
+            let is = |p: C, x: &Expr| yes(p, x, &s::true_());
+            if !is(Integer, &ops::mul(&Expr::integer(2), &coeff)) {
+                return None;
+            }
+            let half = ops::add(&coeff, &s::half());
+            if is(Even, &coeff) {
+                Some(s::one())
+            } else if is(Odd, &coeff) {
+                Some(s::negative_one())
+            } else if is(Even, &half) {
+                Some(ops::neg(&i))
+            } else if is(Odd, &half) {
+                Some(i)
+            } else {
+                None
+            }
+        }
+        _ => None,
     }
-    None
 }
 
 /// `refine_abs(expr, assumptions)`.
-pub fn refine_abs(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let is = |p: P, e: &Expr| ask(&q(p, e), assumptions);
-    let arg = expr.arg(0);
-    if is(P::Real, arg) == Some(true) && is(P::Negative, arg) == Some(false) {
+fn refine_abs(e: &Expr, a: &Expr) -> Option<Expr> {
+    let arg = e.arg(0);
+    if yes(Real, arg, a) && fuzzy_not(ask(&q(Negative, arg), a)) == Some(true) {
         // if it's nonnegative
         return Some(arg.clone());
     }
-    if is(P::Negative, arg) == Some(true) {
+    if yes(Negative, arg, a) {
         return Some(ops::neg(arg));
     }
     // arg is Mul
     if !arg.is_Mul() {
         return None;
     }
-    let mut non_abs = Vec::new();
-    let mut in_abs = Vec::new();
-    for i in arg.args().iter().map(|a| refine(&ops::abs(a), assumptions)) {
-        if i.is_cls(C::Abs) {
-            in_abs.push(i.arg(0).clone());
+    let (mut non_abs, mut in_abs) = (Vec::new(), Vec::new());
+    for x in arg.args() {
+        let r = refine(&call(C::Abs, x), a);
+        if r.is_cls(C::Abs) {
+            in_abs.push(r.arg(0).clone());
         } else {
-            non_abs.push(i);
+            non_abs.push(r);
         }
     }
-    Some(ops::mul(&mul(non_abs), &call(C::Abs, vec![mul(in_abs)])))
+    Some(ops::mul(
+        &crate::mul::mul(non_abs),
+        &call(C::Abs, &crate::mul::mul(in_abs)),
+    ))
 }
 
 /// `refine_Pow(expr, assumptions)`.
-pub fn refine_pow(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let given = |p: P, e: &Expr| ask(&q(p, e), assumptions) == Some(true);
-    let one = s::one();
-    let (base, exp) = (expr.arg(0), expr.arg(1));
-    if base.is_cls(C::Abs) && given(P::Real, base.arg(0)) && given(P::Even, exp) {
-        return Some(ops::pow(base.arg(0), exp));
+fn refine_pow(e: &Expr, a: &Expr) -> Option<Expr> {
+    let (b, x) = (e.arg(0), e.arg(1));
+    let abs = |v: &Expr| call(C::Abs, v);
+    if b.is_cls(C::Abs) && yes(Real, b.arg(0), a) && yes(Even, x, a) {
+        return Some(ops::pow(b.arg(0), x));
     }
-    if !given(P::Real, base) {
+    if !yes(Real, b, a) {
         return None;
     }
-    if base.is_number() {
-        if given(P::Even, exp) {
-            return Some(ops::pow(&ops::abs(base), exp));
+    if b.is_number() {
+        if yes(Even, x, a) {
+            return Some(ops::pow(&abs(b), x));
         }
-        if given(P::Odd, exp) {
-            let sign = call(C::Sign, vec![base.clone()]);
-            return Some(ops::mul(&sign, &ops::pow(&ops::abs(base), exp)));
+        if yes(Odd, x, a) {
+            return Some(ops::mul(&call(C::Sign, b), &ops::pow(&abs(b), x)));
         }
     }
-    if exp.is_a(Tag::Rational) && base.is_cls(C::Pow) {
-        let e = ops::mul(base.arg(1), exp);
-        return Some(ops::pow(&ops::abs(base.arg(0)), &e));
+    if x.is_Rational() && b.is_Pow() {
+        return Some(ops::pow(&abs(b.arg(0)), &ops::mul(b.arg(1), x)));
     }
-    if !base.is_cls(C::NegativeOne) || !exp.is_Add() {
+    if !b.is_cls(C::NegativeOne) || !x.is_Add() {
         return None;
     }
-
+    let mut expr = e.clone();
     // For powers of (-1) we can remove
     //  - even terms
     //  - pairs of odd terms
     //  - a single odd term + 1
     //  - A numerical constant N can be replaced with mod(N,2)
-    let mut new = expr.clone();
-    let (coeff, mut terms) = exp.as_coeff_add();
-    let initial_number_of_terms = terms.len();
-    let mut odd_terms = 0;
-    terms.retain(|t| {
-        if given(P::Even, t) {
-            return false;
+    let (coeff, terms) = x.as_coeff_add();
+    let mut terms: Vec<Expr> = terms.into_iter().fold(Vec::new(), |mut v, t| {
+        if !v.contains(&t) {
+            v.push(t);
         }
-        let odd = given(P::Odd, t);
-        odd_terms += usize::from(odd);
-        !odd
+        v
     });
+    let initial = terms.len();
+    let (mut even, mut odd) = (Vec::new(), Vec::new());
+    for t in &terms {
+        if yes(Even, t, a) {
+            even.push(t.clone());
+        } else if yes(Odd, t, a) {
+            odd.push(t.clone());
+        }
+    }
+    terms.retain(|t| !even.contains(t) && !odd.contains(t));
     let two = Expr::integer(2);
-    let new_coeff = if odd_terms % 2 == 1 {
-        ops::rem(&ops::add(&coeff, &one), &two)
+    let new_coeff = if odd.len() % 2 == 1 {
+        ops::rem(&ops::add(&coeff, &s::one()), &two)
     } else {
         ops::rem(&coeff, &two)
     };
-    if new_coeff != coeff || terms.len() < initial_number_of_terms {
+    if new_coeff != coeff || terms.len() < initial {
         if !terms.contains(&new_coeff) {
             terms.push(new_coeff);
         }
-        new = ops::pow(base, &crate::add::add(terms));
-        if !new.is_Pow() {
-            crate::error::not_ported("refine_Pow: a power of -1 that is a number");
-        }
+        expr = ops::pow(b, &crate::add::add(terms));
     }
-
     // Handle (-1)**((-1)**n/2 + m/2)
-    let mut e2 = ops::mul(&two, new.arg(1));
-    if given(P::Even, &e2) && e2.could_extract_minus_sign() {
-        e2 = ops::mul(&e2, new.arg(0));
+    let (eb, ex) = match expr.is_Pow() {
+        true => (expr.arg(0).clone(), expr.arg(1).clone()),
+        // (-1)**1 and (-1)**0 are numbers: no `.exp`
+        false => not_ported("refine_Pow: a power of -1 that evaluates"),
+    };
+    let mut e2 = ops::mul(&two, &ex);
+    if yes(Even, &e2, a) && e2.could_extract_minus_sign() {
+        e2 = ops::mul(&e2, &eb);
     }
     if e2.is_Add() {
-        let (i, p) = (e2.arg(0), new_rawargs(&e2.args()[1..]));
-        if p.is_Pow() && p.arg(0).is_cls(C::NegativeOne) && given(P::Integer, p.arg(1)) {
-            let i = ops::div(&ops::add(i, &one), &two);
-            let exp = if given(P::Even, &i) {
-                p.arg(1).clone()
-            } else if given(P::Odd, &i) {
-                ops::add(p.arg(1), &one)
+        let (i, p) = functions::trigonometric::expand::add_as_two_terms(&e2);
+        if p.is_Pow() && p.arg(0).is_cls(C::NegativeOne) && yes(Integer, p.arg(1), a) {
+            let i = ops::div(&ops::add(&i, &s::one()), &two);
+            let px = p.arg(1);
+            return Some(if yes(Even, &i, a) {
+                ops::pow(&eb, px)
+            } else if yes(Odd, &i, a) {
+                ops::pow(&eb, &ops::add(px, &s::one()))
             } else {
-                ops::add(p.arg(1), &i)
-            };
-            return Some(ops::pow(new.arg(0), &exp));
+                ops::pow(&eb, &ops::add(px, &i))
+            });
         }
     }
-    (new != *expr).then_some(new)
-}
-
-/// `Add._new_rawargs(*args)`.
-fn new_rawargs(args: &[Expr]) -> Expr {
-    match args {
-        [x] => x.clone(),
-        args => crate::add::from_args(args.to_vec(), None),
-    }
+    (expr != *e).then_some(expr)
 }
 
 /// `refine_atan2(expr, assumptions)`.
-pub fn refine_atan2(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let (y, x) = (expr.arg(0), expr.arg(1));
-    let given =
-        |y_is: P, x_is: P| ask(&and(vec![q(y_is, y), q(x_is, x)]), assumptions) == Some(true);
-    let atan = || call(C::Atan, vec![ops::div(y, x)]);
+fn refine_atan2(e: &Expr, a: &Expr) -> Option<Expr> {
+    let (y, x) = (e.arg(0), e.arg(1));
+    let both = |p: C, r: C| ask(&and(vec![q(p, y), q(r, x)]), a) == Some(true);
+    let atan = || call(C::Atan, &ops::div(y, x));
     let pi = s::pi();
-    let half_pi = |pi: &Expr| ops::div(pi, &Expr::integer(2));
-    Some(if given(P::Real, P::Positive) {
+    let half = || ops::div(&s::pi(), &Expr::integer(2));
+    Some(if both(Real, Positive) {
         atan()
-    } else if given(P::Negative, P::Negative) {
+    } else if both(Negative, Negative) {
         ops::sub(&atan(), &pi)
-    } else if given(P::Positive, P::Negative) {
+    } else if both(Positive, Negative) {
         ops::add(&atan(), &pi)
-    } else if given(P::Zero, P::Negative) {
+    } else if both(Zero, Negative) {
         pi
-    } else if given(P::Positive, P::Zero) {
-        half_pi(&pi)
-    } else if given(P::Negative, P::Zero) {
-        half_pi(&ops::neg(&pi))
-    } else if given(P::Zero, P::Zero) {
+    } else if both(Positive, Zero) {
+        half()
+    } else if both(Negative, Zero) {
+        ops::neg(&half())
+    } else if both(Zero, Zero) {
         s::nan()
     } else {
-        expr.clone()
+        e.clone()
     })
 }
 
 /// `refine_re(expr, assumptions)`.
-pub fn refine_re(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let arg = expr.arg(0);
-    if ask(&q(P::Real, arg), assumptions) == Some(true) {
+fn refine_re(e: &Expr, a: &Expr) -> Option<Expr> {
+    let arg = e.arg(0);
+    if yes(Real, arg, a) {
         return Some(arg.clone());
     }
-    if ask(&q(P::Imaginary, arg), assumptions) == Some(true) {
+    if yes(Imaginary, arg, a) {
         return Some(s::zero());
     }
-    refine_reim(expr, assumptions)
+    refine_reim(e, a)
 }
 
 /// `refine_im(expr, assumptions)`.
-pub fn refine_im(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let arg = expr.arg(0);
-    if ask(&q(P::Real, arg), assumptions) == Some(true) {
+fn refine_im(e: &Expr, a: &Expr) -> Option<Expr> {
+    let arg = e.arg(0);
+    if yes(Real, arg, a) {
         return Some(s::zero());
     }
-    if ask(&q(P::Imaginary, arg), assumptions) == Some(true) {
+    if yes(Imaginary, arg, a) {
         return Some(ops::mul(&ops::neg(&s::imaginary_unit()), arg));
     }
-    refine_reim(expr, assumptions)
+    refine_reim(e, a)
+}
+
+/// `_refine_reim(expr, assumptions)`.
+fn refine_reim(e: &Expr, a: &Expr) -> Option<Expr> {
+    let mut hints = Hints::default();
+    hints.set("complex", HintValue::Bool(true));
+    let expanded = e.expand(true, &hints);
+    if expanded != *e {
+        let refined = refine(&expanded, a);
+        if refined != expanded {
+            return Some(refined);
+        }
+    }
+    // no nontrivial refinement
+    None
 }
 
 /// `refine_arg(expr, assumptions)`.
-pub fn refine_arg(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let rg = expr.arg(0);
-    if ask(&q(P::Positive, rg), assumptions) == Some(true) {
+fn refine_arg(e: &Expr, a: &Expr) -> Option<Expr> {
+    let rg = e.arg(0);
+    if yes(Positive, rg, a) {
         return Some(s::zero());
     }
-    if ask(&q(P::Negative, rg), assumptions) == Some(true) {
-        return Some(s::pi());
+    yes(Negative, rg, a).then(s::pi)
+}
+
+/// `refine_sign(expr, assumptions)`.
+fn refine_sign(e: &Expr, a: &Expr) -> Expr {
+    let arg = e.arg(0);
+    let always = s::true_();
+    if yes(Zero, arg, a) {
+        return s::zero();
+    }
+    if yes(Real, arg, &always) {
+        if yes(Positive, arg, a) {
+            return s::one();
+        }
+        if yes(Negative, arg, a) {
+            return s::negative_one();
+        }
+    }
+    if yes(Imaginary, arg, &always) {
+        let (_, im) = arg.as_real_imag();
+        if yes(Positive, &im, a) {
+            return s::imaginary_unit();
+        }
+        if yes(Negative, &im, a) {
+            return ops::neg(&s::imaginary_unit());
+        }
+    }
+    e.clone()
+}
+
+/// `refine_matrixelement(expr, assumptions)`.
+fn refine_matrix_element(e: &Expr, a: &Expr) -> Option<Expr> {
+    let [m, i, j] = e.args() else {
+        unreachable!("a matrix and two indices");
+    };
+    if !yes(C::SymmetricPredicate, m, a) {
+        return None;
+    }
+    if ops::sub(i, j).could_extract_minus_sign() {
+        return Some(e.clone());
+    }
+    Some(e.func(vec![m.clone(), j.clone(), i.clone()]))
+}
+
+/// `refine_Determinant(expr, assumptions)`.
+fn refine_determinant(e: &Expr, a: &Expr) -> Option<Expr> {
+    let m = e.arg(0);
+    if yes(C::OrthogonalPredicate, m, a) {
+        Some(s::one())
+    } else if yes(C::SingularPredicate, m, a) {
+        Some(s::zero())
+    } else {
+        yes(C::UnitTriangularPredicate, m, a).then(s::one)
+    }
+}
+
+/// `refine_Inverse(expr, assumptions)`.
+fn refine_inverse(e: &Expr, a: &Expr) -> Option<Expr> {
+    let m = e.arg(0);
+    if yes(C::OrthogonalPredicate, e, a) {
+        return Some(mex::transpose_method(m));
+    }
+    if yes(C::UnitaryPredicate, e, a) {
+        return Some(conjugate(m));
+    }
+    if yes(C::SingularPredicate, e, a) {
+        raise(
+            ErrorKind::ValueError,
+            format!("Inverse of singular matrix {m}"),
+        );
     }
     None
 }
 
-/// `_refine_reim(expr, assumptions)`.
-fn refine_reim(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let expanded = expr.expand(true, &Hints::flags(&[("complex", true)]));
-    if expanded == *expr {
-        return None;
+/// `refine_MatMul(expr, assumptions)`.
+fn refine_mat_mul(e: &Expr, a: &Expr) -> Expr {
+    let (matrices, mut new): (Vec<Expr>, Vec<Expr>) =
+        e.args().iter().cloned().partition(mex::is_matrix);
+    let mut matrices = matrices.into_iter();
+    let Some(mut last) = matrices.next() else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    for m in matrices {
+        if m == mex::transpose_method(&last) && yes(C::OrthogonalPredicate, &m, a)
+            || m == conjugate(&last) && yes(C::UnitaryPredicate, &m, a)
+        {
+            last = mex::special::identity(&mex::shape(&m).0);
+        } else {
+            new.push(std::mem::replace(&mut last, m));
+        }
     }
-    let refined = refine(&expanded, assumptions);
-    // Best to leave the expression as is
-    (refined != expanded).then_some(refined)
+    new.push(last);
+    mex::mat_mul(new)
 }
 
-/// `refine_sign(expr, assumptions)`.
-pub fn refine_sign(expr: &Expr, assumptions: &Expr) -> Option<Expr> {
-    let given = |p: P, e: &Expr| ask(&q(p, e), assumptions) == Some(true);
-    let always = |p: P, e: &Expr| ask(&q(p, e), &s::true_()) == Some(true);
-    let arg = expr.arg(0);
-    if given(P::Zero, arg) {
-        return Some(s::zero());
+/// `m.conjugate()` of a matrix.
+fn conjugate(m: &Expr) -> Expr {
+    match m.as_mat() {
+        Some(m) => m.conjugate().to_expr(),
+        None => m.conjugate(),
     }
-    if always(P::Real, arg) {
-        if given(P::Positive, arg) {
-            return Some(s::one());
-        }
-        if given(P::Negative, arg) {
-            return Some(s::negative_one());
-        }
-    }
-    if always(P::Imaginary, arg) {
-        let (_, arg_im) = arg.as_real_imag();
-        if given(P::Positive, &arg_im) {
-            return Some(s::imaginary_unit());
-        }
-        if given(P::Negative, &arg_im) {
-            return Some(ops::neg(&s::imaginary_unit()));
-        }
-    }
-    Some(expr.clone())
 }

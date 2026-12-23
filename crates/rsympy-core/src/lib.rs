@@ -19,9 +19,12 @@
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
+//! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`epathtools`] | `simplify.epathtools` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
 //! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
+//! | [`polys`] | `polys`: `Poly`, `factor`, `cancel`, ... on top of the crate `rsympy-poly` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
 //! | [`evalf`], [`rounding`] | `core.evalf`; `Expr.round`, `__int__`, `__float__`, `__complex__` |
 //! | [`printing`] | `printing.printer`, `printing.str`, `printing.repr`, `printing.latex`, `printing.precedence`, `printing.conventions` |
@@ -32,7 +35,6 @@
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
-//! | [`pyhash`] | Python's `hash()` and the order of a `set`, under hash seed 0 |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
 //! Errors follow Python: see [`error`].
@@ -51,14 +53,21 @@ pub mod assume;
 pub mod assumptions;
 pub mod basic;
 pub mod binding;
+pub mod calculus;
+pub mod codegen;
+pub mod combinatorics;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;
+pub(crate) mod concrete_doit;
 pub mod construct;
 pub mod containers;
+pub mod cse;
 pub mod ctx;
+pub(crate) mod delta;
 pub mod derivative;
 mod doit;
+pub mod epathtools;
 pub mod error;
 pub mod evalf;
 pub mod expand;
@@ -66,45 +75,61 @@ pub mod expr;
 pub mod exprtools;
 pub mod facts;
 mod free_symbols;
+pub mod fu;
 pub mod functions;
 mod generated;
 mod generated_assumptions;
 mod generated_boolalg;
+mod generated_codeprinters;
 mod generated_compare;
 mod generated_function;
+mod generated_mathml;
+mod generated_mro;
+mod generated_pretty;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
 pub mod geometry;
+pub mod inequalities;
 pub mod integrals;
+pub mod kind;
 pub mod limit;
 pub mod linear;
 pub mod logic;
 pub mod matching;
+pub mod matrices;
 pub mod methods;
 pub mod mul;
+pub mod number_methods;
 pub mod numbers;
+pub mod numerically;
 pub mod ops;
 pub mod order;
 pub mod parsing;
+pub mod polyhooks;
+pub mod polys;
 pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
-pub mod pyhash;
+pub mod radsimp;
 pub mod relational;
 pub mod rewrite;
+pub mod rewrite_sums;
 pub mod rounding;
 pub mod sets;
 
+pub mod series;
 pub mod simplify;
 pub mod simptools;
-pub mod specialpolys;
+pub mod sqrtdenest;
 pub mod stats;
+pub mod strategies;
 pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
 pub mod sympify;
+pub mod tensor;
 pub mod testing;
 pub mod traversal;
 pub mod univariate;

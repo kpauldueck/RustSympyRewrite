@@ -1,29 +1,21 @@
 """Differential vectors for the SAT solvers and what uses them:
 `sympy.logic.algorithms`, `sympy.logic.inference`, `sympy.assumptions.satask`,
-`lra_satask` and `refine`, and for the order of Python's sets that their
-models depend on (`rsympy_core::pyhash`).
+`lra_satask` and `refine`, and for the order of Python's sets of ints.
 
-    SYMPY_GROUND_TYPES=python python oracle/gen_diff_sat.py
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_sat.py
 
 Writes oracle/diff/core_sat.json, replayed by
 crates/rsympy-core/tests/diff_sat.rs. Expressions are Python source over
 `LOCALS`, evaluated on both sides.
 
-Which model `satisfiable` finds first, and the order of the symbols in it,
-follow the order of sets of propositions, so they change with PYTHONHASHSEED.
-rsympy answers as SymPy does under PYTHONHASHSEED=0, and this script always
-runs under it (it restarts itself).
+The solvers on ints are compared with their order. Which model of an
+expression comes first depends on PYTHONHASHSEED, so of those only the whole
+set of models is compared.
 """
 
 import itertools
 import json
-import os
 import random
-import sys
-
-if os.environ.get("PYTHONHASHSEED") != "0":
-    os.environ["PYTHONHASHSEED"] = "0"
-    os.execv(sys.executable, [sys.executable, *sys.argv])
 
 import sympy as sp
 from sympy.assumptions.ask import Q
@@ -52,21 +44,6 @@ exec("from sympy import *", NS)
 def ev(text):
     return eval(text, dict(NS), LOCALS)
 
-
-def as_list(model):
-    return [[str(k), v] for k, v in model.items()] if model else False
-
-
-HASHED = """a|x|r|p|k|Integer(5)|Integer(-1)|Integer(2)**70|Integer(0)
-Rational(1,2)|Rational(-7,3)|Float('1.5')|Float('1e300')|Float('0.1')|pi|E|I|oo
--oo|zoo|nan|S.Half|true|false|x+1|x+y|x*y|2*x*y|x**2|sqrt(x)|x**-1|sin(x)
-f(x)|f(x,y)|exp(x)|a&b|Or(a,b,c)|Not(a)|Implies(a,b)|Equivalent(a,b)|Xor(a,b)
-Eq(x,1)|x<y|x>=2|Ne(x,y)|Tuple(x,y)|FiniteSet(1,2,x)|Interval(0,1)|Reals
-Integers|Q.positive|Q.positive(x)|Q.gt(x,1)|Q.positive(x)&Q.gt(x,1)
-Abs(x)|re(x)|atan2(y,x)|Piecewise((x,x>1),(y,true))|ITE(a,b,c)|S.EmptySet
-Q.eq(x,y)|Symbol('long name with ü')|Symbol('n',integer=True,positive=True)
-Naturals|GoldenRatio|EulerGamma|Integer(2)**61-1|-(Integer(2)**61)
-""".replace("\n", "|").strip("|").split("|")
 
 RELATIONS = ["Q.gt(r,0)", "Q.lt(r,s)", "Q.ge(s,2)", "Q.le(r+s,3)",
              "Q.eq(r,s)", "Q.ne(r,1)", "Q.gt(2*r-s,1)", "Q.lt(r,0)",
@@ -125,10 +102,6 @@ def set_trace(trace):
             s = s & t
         elif op == "sub":
             s = s - t
-        elif op == "isub":
-            s -= t
-        elif op == "frozen":
-            out.append([hash(frozenset(s))])
         out.append(list(s))
     return out
 
@@ -148,8 +121,9 @@ def dpll_int(clauses, variables):
 
 
 def models(text):
-    return [as_list(m) for m in
-            itertools.islice(satisfiable(ev(text), all_models=True), 40)]
+    found = satisfiable(ev(text), all_models=True)
+    return sorted(sorted([str(k), v] for k, v in m.items())
+                  for m in found if m)
 
 
 def cnf(text):
@@ -193,15 +167,11 @@ def main():
                        for a in args]
         out.append(vec)
 
-    for text in HASHED:
-        add("hash", [text], lambda t: hash(ev(t)))
-
     for n in range(60):
         size = rng.choice([6, 12, 40, 300])
         values = [rng.randint(-size, size) for _ in range(size)]
         ops = ["add"] * 8 + ["other"] * 4 + [
-            "discard", "discard", "pop", "update", "copy", "or", "and", "sub",
-            "isub", "frozen"]
+            "discard", "discard", "pop", "update", "copy", "or", "and", "sub"]
         trace = [[rng.choice(ops), rng.choice(values)] for _ in range(size)]
         add("set", [trace], set_trace)
 
@@ -222,7 +192,7 @@ def main():
     for n in range(150):
         text = random_bool(rng, letters[:rng.randint(1, 5)], rng.randint(1, 3))
         add("models", [text], models)
-        add("dpll", [text], lambda t: as_list(dpll_satisfiable(ev(t))))
+        add("dpll", [text], lambda t: bool(dpll_satisfiable(ev(t))))
         add("cnf", [text], cnf)
         add("valid", [text], lambda t: valid(ev(t)))
         other = random_bool(rng, letters, 1)
@@ -232,7 +202,7 @@ def main():
                  "Q.positive(x)|~Q.negative(y)",
                  "Q.zero(x*y)&Implies(Q.zero(x*y),Q.zero(x)|Q.zero(y))"]:
         add("models", [text], models)
-        add("dpll", [text], lambda t: as_list(dpll_satisfiable(ev(t))))
+        add("dpll", [text], lambda t: bool(dpll_satisfiable(ev(t))))
 
     for n in range(150):
         text = random_bool(rng, rng.sample(RELATIONS, 4), rng.randint(1, 2))
@@ -256,8 +226,7 @@ def main():
         add("refine", [text, given], lambda t, u: str(refine(ev(t), ev(u))))
 
     write("sat", out,
-          "SAT solvers, satisfiable, satask, lra_satask and refine, under "
-          "PYTHONHASHSEED=0")
+          "SAT solvers, satisfiable, satask, lra_satask and refine")
 
 
 if __name__ == "__main__":

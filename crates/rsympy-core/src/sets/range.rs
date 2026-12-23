@@ -229,6 +229,12 @@ pub(crate) fn is_iterable(r: &Expr) -> bool {
         && r.args().iter().all(|i| yes(i.is_integer()))
 }
 
+/// `list(self)` of a `Range` whose size is a number that fits in memory.
+pub(crate) fn finite_items(r: &Expr) -> Option<Vec<Expr>> {
+    let n = size(r).as_int().and_then(Int::as_i64)?;
+    (n < 1_000_000).then(|| iter(r).collect())
+}
+
 /// `iter(self)`.
 pub(crate) fn iter(r: &Expr) -> Box<dyn Iterator<Item = Expr>> {
     let n = size(r);

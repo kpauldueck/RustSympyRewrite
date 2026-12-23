@@ -11,7 +11,6 @@
 use super::ast::Kind;
 use super::eval::Args;
 use super::pyobj::Obj;
-use crate::error::not_ported;
 
 /// The hooks of one package. The defaults ([`Area::NONE`]) know nothing.
 pub(crate) struct Area {
@@ -53,12 +52,10 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 5] = [
-    &crate::assumptions::routes::AREA,
+static AREAS: [&Area; 3] = [
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
-    &super::routes_sat::AREA,
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
@@ -87,11 +84,8 @@ pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 /// The core's answer for `name` would be wrong for a class that has its own:
 /// raises `NotPortedYet` if `obj` is an object of an area that does.
 fn check(obj: &Obj, name: &str) {
-    if let Obj::Expr(e) = obj
-        && e.info().area
-        && e.info().own.binary_search(&name).is_ok()
-    {
-        not_ported(format!("{}.{name}", e.class_name()));
+    if let Obj::Expr(e) = obj {
+        e.check_own(name);
     }
 }
 

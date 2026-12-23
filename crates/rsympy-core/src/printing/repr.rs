@@ -1,12 +1,18 @@
 //! `sympy.printing.repr.ReprPrinter`.
 
 use rsympy_mpf as mlib;
+use rsympy_poly::{Dom, El, PolyElem, PolyRing};
 
+use std::rc::{Rc, Weak};
+
+use super::str::Derived;
 use super::{Obj, str_of, wild_function_name};
-use crate::assumptions;
+use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
+use crate::parsing::objects::perm::cycle_text;
+use crate::polys::domains;
 use crate::py::repr_str;
 
 /// `ReprPrinter._default_settings`.
@@ -29,12 +35,29 @@ impl Default for ReprSettings {
 /// A `ReprPrinter(settings)`.
 pub struct ReprPrinter {
     pub settings: ReprSettings,
+    /// The printer this is the `ReprPrinter` part of: its methods come first.
+    derived: Option<Weak<dyn Derived>>,
 }
 
 #[allow(non_snake_case)]
 impl ReprPrinter {
     pub fn new(settings: ReprSettings) -> ReprPrinter {
-        ReprPrinter { settings }
+        ReprPrinter {
+            settings,
+            derived: None,
+        }
+    }
+
+    /// The `ReprPrinter` part of `derived`.
+    pub(super) fn of_derived(settings: ReprSettings, derived: Weak<dyn Derived>) -> Self {
+        ReprPrinter {
+            settings,
+            derived: Some(derived),
+        }
+    }
+
+    fn derived(&self) -> Option<Rc<dyn Derived>> {
+        self.derived.as_ref()?.upgrade()
     }
 
     /// `self.doprint(expr)`.
@@ -44,7 +67,15 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
-        match PRINT_INFO[e.cls() as usize].repr_print {
+        match self.derived() {
+            Some(p) => p.dispatch(e),
+            None => self.method(PRINT_INFO[e.cls() as usize].repr_print, e),
+        }
+    }
+
+    /// `self.<method>(e)`.
+    pub(super) fn method(&self, method: &str, e: &Expr) -> String {
+        match method {
             "emptyPrinter" => self.call(e.class_name(), e.args()),
             "_print_Integer" => format!("Integer({})", super::py_int_str(&e.p())),
             "_print_Rational" => {
@@ -69,11 +100,21 @@ impl ReprPrinter {
             | "_print_Rationals"
             | "_print_Reals"
             | "_print_Complexes" => e.class_name().to_string(),
+            "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
+            "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
+            "_print_Permutation" => {
+                let a = e.permutation().expect("a Permutation");
+                match self.settings.perm_cyclic {
+                    true if a.is_empty() => "Permutation()".to_string(),
+                    true => format!("Permutation{}", perm::cyclic_text(a)),
+                    false => perm::array_text(a),
+                }
+            }
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Add" => {
                 let args = super::as_ordered_terms(self.settings.order.as_deref(), e, None);
-                self.call("Add", &args)
+                self.call(e.class_name(), &args)
             }
             "_print_Mul" => {
                 let args = if !matches!(self.settings.order.as_deref(), Some("old" | "none")) {
@@ -81,7 +122,7 @@ impl ReprPrinter {
                 } else {
                     e.mul_args()
                 };
-                self.call("Mul", &args)
+                self.call(e.class_name(), &args)
             }
             "_print_Function" => {
                 let name = match e.undef_data() {
@@ -94,8 +135,7 @@ impl ReprPrinter {
             "_print_WildFunction" => {
                 format!("WildFunction('{}')", wild_function_name(e, false))
             }
-            "_print_Predicate" => format!("Q.{}", assumptions::predicate_name(e)),
-            "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
+            "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             m => not_ported(format!("ReprPrinter.{m}")),
         }
     }
@@ -124,12 +164,21 @@ impl ReprPrinter {
 
     /// `self._print(expr)` for any Python object.
     pub fn print_obj(&self, o: &Obj) -> String {
+        match self.derived() {
+            Some(p) => p.print_py(o),
+            None => self.print_builtin(o),
+        }
+    }
+
+    /// The `ReprPrinter` method for a Python object.
+    pub(super) fn print_builtin(&self, o: &Obj) -> String {
         let all = |v: &[Obj]| -> String {
             let l: Vec<String> = v.iter().map(|x| self.print_obj(x)).collect();
             l.join(", ")
         };
         match o {
             Obj::Expr(e) => self.print(e),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Str(s) => repr_str(s),
             Obj::List(v) => format!("[{}]", all(v)),
             Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),
@@ -145,9 +194,81 @@ impl ReprPrinter {
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
             Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
             Obj::UndefFunction(u) => undefined_function(&u.name),
+            Obj::Other(p) => self.print_polys(p).unwrap_or_else(|| o.py_str()),
             // _print_FunctionClass, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
+    }
+}
+
+/// The objects of `sympy.polys`.
+impl ReprPrinter {
+    fn print_polys(&self, o: &crate::parsing::Obj) -> Option<String> {
+        use crate::parsing::Obj as O;
+        Some(match o {
+            O::Ring(r) => self.print_ring("PolyRing", r),
+            O::Field(r) | O::Domain(Dom::Frac(r)) => {
+                let field = self.print_ring("FracField", r);
+                match o {
+                    O::Field(_) => field,
+                    _ => format!("FractionField({field})"),
+                }
+            }
+            O::Elem(e) => match &e.1 {
+                El::Poly(p) => format!(
+                    "PolyElement({}, {})",
+                    self.print_ring("PolyRing", &p.ring),
+                    self.print_terms(p)
+                ),
+                El::Frac(f) => format!(
+                    "FracElement({}, {}, {})",
+                    self.print_ring("FracField", &f.ring),
+                    self.print_terms(&f.numer),
+                    self.print_terms(&f.denom)
+                ),
+                _ => return None,
+            },
+            o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
+            O::Dmp(_) => not_ported("ReprPrinter._print_DMP"),
+            _ => return None,
+        })
+    }
+
+    /// `self._print(K)`.
+    fn print_domain(&self, k: &Dom) -> String {
+        match k {
+            Dom::Frac(r) => format!("FractionField({})", self.print_ring("FracField", r)),
+            k => domains::name(k),
+        }
+    }
+
+    /// `_print_PolyRing` and `_print_FracField`.
+    fn print_ring(&self, what: &str, r: &PolyRing) -> String {
+        let symbols = domains::unwrap_all(&r.symbols);
+        format!(
+            "{what}({}, {}, {})",
+            self.print_obj(&Obj::Tuple(symbols.into_iter().map(Obj::Expr).collect())),
+            self.print_domain(&r.domain),
+            r.order.name()
+        )
+    }
+
+    fn print_terms(&self, p: &PolyElem) -> String {
+        let terms = p.terms(None).into_iter().map(|(m, c)| {
+            let m: Vec<String> = m.iter().map(ToString::to_string).collect();
+            let comma = if m.len() == 1 { "," } else { "" };
+            let k = &p.ring.domain;
+            let c = match &c {
+                El::Ex(_) if k.is_exraw() => self.print(&domains::ex(&c)),
+                El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
+                _ => {
+                    let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c)));
+                    self.print_obj(&Obj::Other(c))
+                }
+            };
+            format!("(({}{comma}), {c})", m.join(", "))
+        });
+        format!("[{}]", terms.collect::<Vec<_>>().join(", "))
     }
 }
 

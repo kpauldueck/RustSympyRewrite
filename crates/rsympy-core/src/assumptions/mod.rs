@@ -1,214 +1,513 @@
-//! The new assumptions system, `sympy.assumptions`: `Q`, `ask` and `refine`
-//! (the old one, `x.is_real`, is [`crate::assume`]).
+//! `sympy.assumptions`: the predicates `Q.*`, `ask`, `refine`, `satask`.
 //!
-//! # Representation
-//!
-//! Everything is an ordinary [`Expr`], as in SymPy, where predicates are
-//! `Boolean`s:
-//!
-//! - a predicate `Q.real` is a node of its class (`ClassId::RealPredicate`)
-//!   without args. [`P`] names them: `P::Real.expr()` is the node and
-//!   [`P::of`] goes back. `P` is `Copy` and dense (`P as usize <
-//!   NUM_PREDICATES`), in the order of `AssumptionKeys`;
-//! - `Predicate('name')` is a node of `ClassId::UndefinedPredicate` whose one
-//!   arg is the `Str` ([`undefined_predicate`]); `P::of` is `None` for it.
-//!   [`is_predicate`] is `isinstance(e, Predicate)` for both kinds;
-//! - `Q.real(x)` is a node of `ClassId::AppliedPredicate` with args
-//!   `[predicate, *arguments]`. Those of `Q.eq`, `Q.ne`, `Q.gt`, `Q.ge`,
-//!   `Q.lt` and `Q.le` have the class `AppliedBinaryRelation` instead, a
-//!   subclass of it. [`is_applied`] is `isinstance(e, AppliedPredicate)`,
-//!   [`function`] and [`arguments`] are the attributes. Build them with
-//!   [`q`] (`Q.<p>(x)`), [`q2`] (`Q.<p>(a, b)`) or [`apply`].
-//!
-//! `~`, `&` and `|` of them are `logic::boolalg::{not, and, or}`.
-//!
-//! The known facts between predicates are constants,
-//! [`ALL_KNOWN_FACTS`] (CNF clauses) and [`KNOWN_FACTS_DICT`].
-//!
-//! # Files
-//!
-//! | file | SymPy source |
+//! | module | SymPy source |
 //! |---|---|
-//! | [`mod@ask`] | `ask.py` |
-//! | [`assume`] | `assume.py`: `Predicate.eval`, `global_assumptions` |
+//! | here | `assume.py`, `ask.py`, `relation/`, `wrapper.py` |
 //! | [`cnf`] | `cnf.py` |
-//! | [`satask`], [`sathandlers`] | `satask.py`, `sathandlers.py` |
+//! | [`handlers`] | `handlers/` |
+//! | [`satask`] | `satask.py`, `sathandlers.py` |
 //! | [`lra_satask`] | `lra_satask.py` |
 //! | [`refine`] | `refine.py` |
-//! | [`facts`] | `facts.py` |
-//! | [`wrapper`] | `wrapper.py` |
-//! | `handlers` | `handlers/`, one file each |
-//! | [`relation`] | `relation/binrel.py` and `relation/equality.py` |
+//!
+//! A predicate is a node of its class without args; an applied predicate
+//! has the predicate and then its arguments as args, as in SymPy. The
+//! names, known facts and dispatch orders are generated
+//! (oracle/gen_tables_assumptions.py).
 
-pub mod ask;
-pub mod assume;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use crate::construct::raw;
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::generated::{ClassId as C, Tag};
+use crate::generated_assumptions::{KNOWN_DICT, KNOWN_FACTS, NAMES, Q_ATTRIBUTES};
+use crate::logic::boolalg::{conjuncts, not};
+use crate::logic::dpll2;
+use crate::numbers::s;
+
 pub mod cnf;
-pub mod facts;
-pub(crate) mod handlers;
+pub mod handlers;
 pub mod lra_satask;
 pub mod refine;
-pub mod relation;
-pub(crate) mod routes;
 pub mod satask;
-pub mod sathandlers;
-pub mod wrapper;
 
-use std::sync::{Arc, LazyLock};
+use cnf::{Clause, Cnf, EncodedCnf, Literal};
 
-use crate::error::{ErrorKind, raise};
-use crate::expr::{Data, Expr};
-use crate::generated::{ClassId as C, NUM_CLASSES, Tag};
-
-pub use crate::generated_assumptions::{
-    ALL_KNOWN_FACTS, KNOWN_FACTS_DICT, NUM_PREDICATES, P, PREDICATES,
-};
-pub use ask::ask;
-
-static NODES: LazyLock<[Expr; NUM_PREDICATES]> =
-    LazyLock::new(|| PREDICATES.map(|(_, _, c)| Expr::make(c, Data::None, vec![])));
-
-static BY_CLASS: LazyLock<[Option<P>; NUM_CLASSES]> = LazyLock::new(|| {
-    let mut out = [None; NUM_CLASSES];
-    for (p, _, c) in PREDICATES {
-        out[c as usize] = Some(p);
-    }
-    out
-});
-
-impl P {
-    /// `Q.<name>`.
-    pub fn expr(self) -> Expr {
-        NODES[self as usize].clone()
-    }
-
-    /// `Q.<name>.name`.
-    pub fn name(self) -> &'static str {
-        PREDICATES[self as usize].1
-    }
-
-    /// The predicate that is an attribute of `Q`; `None` for anything else.
-    pub fn of(e: &Expr) -> Option<P> {
-        BY_CLASS[e.cls() as usize]
-    }
-
-    /// `getattr(Q, name)`; `None`: `AttributeError`.
-    pub fn by_name(name: &str) -> Option<P> {
-        PREDICATES
-            .iter()
-            .find(|(_, n, _)| *n == name)
-            .map(|(p, _, _)| *p)
-    }
-
-    /// `isinstance(self, BinaryRelation)`.
-    pub fn is_binary_relation(self) -> bool {
-        matches!(self, P::Eq | P::Ne | P::Gt | P::Ge | P::Lt | P::Le)
-    }
+/// The predicate `Q.<cls>`.
+pub fn predicate(cls: C) -> Expr {
+    raw(cls, Vec::new())
 }
 
-/// `Q.<p>(x)`.
-pub fn q(p: P, x: &Expr) -> Expr {
-    apply(&p.expr(), vec![x.clone()])
+/// `Q.<name>`.
+pub fn q_attribute(name: &str) -> Option<Expr> {
+    let i = Q_ATTRIBUTES.binary_search_by_key(&name, |(n, _)| n).ok()?;
+    Some(predicate(Q_ATTRIBUTES[i].1))
 }
 
-/// `Q.<p>(a, b)`.
-pub fn q2(p: P, a: &Expr, b: &Expr) -> Expr {
-    apply(&p.expr(), vec![a.clone(), b.clone()])
+/// `predicate.name`.
+pub fn name(p: &Expr) -> String {
+    if p.is_cls(C::UndefinedPredicate) {
+        return p.arg(0).to_string();
+    }
+    NAMES
+        .iter()
+        .find(|(c, _)| p.is_cls(*c))
+        .map(|(_, n)| n.to_string())
+        .expect("a predicate")
 }
 
-/// `predicate(*args)`.
-pub fn apply(predicate: &Expr, args: Vec<Expr>) -> Expr {
-    let wrong = |what: &str, kind| -> ! {
-        raise(
-            kind,
-            format!(
-                "{what} takes another number of arguments than {}",
-                args.len()
-            ),
-        )
-    };
-    let cls = match P::of(predicate) {
-        Some(p) if p.is_binary_relation() => {
-            if args.len() != 2 {
-                wrong("Binary relation", ErrorKind::ValueError);
-            }
-            C::AppliedBinaryRelation
-        }
-        Some(_) => C::AppliedPredicate,
-        // UndefinedPredicate.__call__(self, expr)
-        None if predicate.is_cls(C::UndefinedPredicate) => {
-            if args.len() != 1 {
-                wrong("UndefinedPredicate", ErrorKind::TypeError);
-            }
-            C::AppliedPredicate
-        }
-        None => raise(
-            ErrorKind::TypeError,
-            format!("{} is not a Predicate.", predicate.class_name()),
-        ),
-    };
-    applied_new(
+/// Whether the class is a `BinaryRelation`.
+pub fn is_binary_relation(cls: C) -> bool {
+    matches!(
         cls,
-        std::iter::once(predicate.clone()).chain(args).collect(),
+        C::EqualityPredicate
+            | C::UnequalityPredicate
+            | C::StrictGreaterThanPredicate
+            | C::GreaterThanPredicate
+            | C::StrictLessThanPredicate
+            | C::LessThanPredicate
     )
 }
 
-/// `AppliedPredicate(*args)` (or a subclass), as `func` rebuilds one.
-pub(crate) fn applied_new(cls: C, args: Vec<Expr>) -> Expr {
+/// `predicate(*args)`.
+pub fn apply(p: &Expr, args: Vec<Expr>) -> Expr {
+    let mut all = Vec::with_capacity(args.len() + 1);
+    let cls = if is_binary_relation(p.cls()) {
+        if args.len() != 2 {
+            raise(
+                ErrorKind::ValueError,
+                format!(
+                    "Binary relation takes two arguments, but got {}.",
+                    args.len()
+                ),
+            );
+        }
+        C::AppliedBinaryRelation
+    } else {
+        if p.is_cls(C::UndefinedPredicate) && args.len() != 1 {
+            raise(
+                ErrorKind::TypeError,
+                "UndefinedPredicate.__call__() takes 2 positional arguments",
+            );
+        }
+        C::AppliedPredicate
+    };
+    all.push(p.clone());
+    all.extend(args);
+    raw(cls, all)
+}
+
+/// `AppliedPredicate(predicate, *args)` or the class of a relation.
+pub fn new_applied(cls: C, args: Vec<Expr>) -> Expr {
     match args.first() {
-        Some(p) if is_predicate(p) => Expr::make(cls, Data::None, args),
-        _ => raise(ErrorKind::TypeError, "not a Predicate"),
+        None => raise(
+            ErrorKind::TypeError,
+            "AppliedPredicate.__new__() missing 1 required positional argument: 'predicate'",
+        ),
+        Some(p) if !p.is_a(Tag::Predicate) => {
+            raise(ErrorKind::TypeError, format!("{p} is not a Predicate."))
+        }
+        _ => raw(cls, args),
     }
 }
 
-/// `Predicate(name)`.
-pub fn undefined_predicate(name: &str) -> Expr {
-    let name = Expr::make(C::Str, Data::Str(Arc::from(name)), vec![]);
-    Expr::make(C::UndefinedPredicate, Data::None, vec![name])
+/// `Q.<cls>(x)`.
+pub fn q(cls: C, x: &Expr) -> Expr {
+    raw(C::AppliedPredicate, vec![predicate(cls), x.clone()])
 }
 
-/// `e.name` of a Predicate.
-pub fn predicate_name(e: &Expr) -> &str {
-    match P::of(e) {
-        Some(p) => p.name(),
-        None => e.arg(0).name().expect("a Str"),
-    }
-}
-
-/// `isinstance(e, Predicate)`.
-pub fn is_predicate(e: &Expr) -> bool {
-    P::of(e).is_some() || e.is_cls(C::UndefinedPredicate)
+/// `Q.eq(a, b)` and the other relations.
+pub fn relation(cls: C, a: &Expr, b: &Expr) -> Expr {
+    raw(
+        C::AppliedBinaryRelation,
+        vec![predicate(cls), a.clone(), b.clone()],
+    )
 }
 
 /// `isinstance(e, AppliedPredicate)`.
 pub fn is_applied(e: &Expr) -> bool {
-    matches!(e.cls(), C::AppliedPredicate | C::AppliedBinaryRelation)
+    e.is_a(Tag::AppliedPredicate)
 }
 
-/// `e.function` of an AppliedPredicate.
+/// `expr.function`.
 pub fn function(e: &Expr) -> &Expr {
-    debug_assert!(is_applied(e));
     e.arg(0)
 }
 
-/// `e.arguments` of an AppliedPredicate.
+/// `expr.arguments`.
 pub fn arguments(e: &Expr) -> &[Expr] {
-    debug_assert!(is_applied(e));
     &e.args()[1..]
 }
 
-/// `e.arg` of an AppliedPredicate.
-pub fn arg(e: &Expr) -> &Expr {
-    match arguments(e) {
-        [x] => x,
-        _ => raise(
-            ErrorKind::TypeError,
-            "'arg' property is allowed only for unary predicates.",
-        ),
+/// `binrelpreds[type(e)]`: the predicate class of a Relational.
+pub fn relation_class(cls: C) -> Option<C> {
+    Some(match cls {
+        C::Equality => C::EqualityPredicate,
+        C::Unequality => C::UnequalityPredicate,
+        C::StrictGreaterThan => C::StrictGreaterThanPredicate,
+        C::StrictLessThan => C::StrictLessThanPredicate,
+        C::GreaterThan => C::GreaterThanPredicate,
+        C::LessThan => C::LessThanPredicate,
+        _ => return None,
+    })
+}
+
+/// `Q.<rel>.reversed` of a relation's predicate.
+pub fn reversed_predicate(cls: C) -> C {
+    match cls {
+        C::StrictGreaterThanPredicate => C::StrictLessThanPredicate,
+        C::StrictLessThanPredicate => C::StrictGreaterThanPredicate,
+        C::GreaterThanPredicate => C::LessThanPredicate,
+        C::LessThanPredicate => C::GreaterThanPredicate,
+        c => c,
     }
 }
 
-/// `e.kind is BooleanKind`: every Boolean but the symbols, which are also
-/// numbers.
-pub(crate) fn has_boolean_kind(e: &Expr) -> bool {
+/// `Q.<rel>.negated` of a relation's predicate.
+pub fn negated_predicate(cls: C) -> C {
+    match cls {
+        C::EqualityPredicate => C::UnequalityPredicate,
+        C::UnequalityPredicate => C::EqualityPredicate,
+        C::StrictGreaterThanPredicate => C::LessThanPredicate,
+        C::StrictLessThanPredicate => C::GreaterThanPredicate,
+        C::GreaterThanPredicate => C::StrictLessThanPredicate,
+        C::LessThanPredicate => C::StrictGreaterThanPredicate,
+        c => unreachable!("{c:?} is not a relation"),
+    }
+}
+
+/// `rel.reversed`, `rel.negated`, `rel.reversedsign` of an
+/// AppliedBinaryRelation.
+pub fn reversed(e: &Expr) -> Expr {
+    relation(reversed_predicate(function(e).cls()), e.arg(2), e.arg(1))
+}
+
+/// See [`reversed`].
+pub fn negated(e: &Expr) -> Expr {
+    relation(negated_predicate(function(e).cls()), e.arg(1), e.arg(2))
+}
+
+/// See [`reversed`].
+pub fn reversedsign(e: &Expr) -> Expr {
+    if arguments(e).iter().any(is_boolean_kind) {
+        return e.clone();
+    }
+    let [a, b] = [e.arg(1), e.arg(2)].map(crate::ops::neg);
+    relation(reversed_predicate(function(e).cls()), &a, &b)
+}
+
+/// `e.binary_symbols` of an applied predicate.
+pub fn binary_symbols(e: &Expr) -> Vec<Expr> {
+    let args = arguments(e);
+    match function(e).cls() {
+        C::IsTruePredicate => {
+            let i = &args[0];
+            if i.is_Boolean() || i.is_Symbol() {
+                return crate::relational::binary_symbols(i);
+            }
+        }
+        C::EqualityPredicate | C::UnequalityPredicate
+            if args.contains(&s::true_()) || args.contains(&s::false_()) =>
+        {
+            if args[0].is_Symbol() {
+                return vec![args[0].clone()];
+            } else if args[1].is_Symbol() {
+                return vec![args[1].clone()];
+            }
+        }
+        _ => {}
+    }
+    Vec::new()
+}
+
+/// `e.kind is BooleanKind`.
+pub fn is_boolean_kind(e: &Expr) -> bool {
     e.is_a(Tag::Boolean) && !e.is_a(Tag::Symbol)
+}
+
+thread_local! {
+    /// `global_assumptions`.
+    static GLOBAL: RefCell<Vec<Expr>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `global_assumptions`, in the order they were added.
+pub fn global_assumptions() -> Vec<Expr> {
+    GLOBAL.with(|g| g.borrow().clone())
+}
+
+/// Makes `facts` the `global_assumptions`.
+pub fn set_global_assumptions(facts: Vec<Expr>) {
+    let mut unique: Vec<Expr> = Vec::with_capacity(facts.len());
+    for f in facts {
+        if !unique.contains(&f) {
+            unique.push(f);
+        }
+    }
+    GLOBAL.with(|g| *g.borrow_mut() = unique);
+}
+
+/// `with assuming(*facts): f()`.
+pub fn assuming<T>(facts: Vec<Expr>, f: impl FnOnce() -> T) -> T {
+    struct Restore(Vec<Expr>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let old = std::mem::take(&mut self.0);
+            GLOBAL.with(|g| *g.borrow_mut() = old);
+        }
+    }
+    let old = global_assumptions();
+    let _restore = Restore(old.clone());
+    set_global_assumptions(old.into_iter().chain(facts).collect());
+    f()
+}
+
+// ===========================================================================
+// ask
+// ===========================================================================
+
+/// `_extract_all_facts(assump, exprs)`: the clauses that only state unary
+/// predicates of `exprs`, with the predicates not applied.
+fn extract_all_facts(assump: &Cnf, exprs: &[Expr]) -> Cnf {
+    let mut facts = Cnf::default();
+    for clause in assump.clauses() {
+        let args: Option<Vec<Literal>> = clause
+            .literals()
+            .iter()
+            .map(|l| {
+                let unary = is_applied(&l.lit) && arguments(&l.lit).len() == 1;
+                (unary && exprs.contains(l.lit.arg(1))).then(|| Literal {
+                    lit: function(&l.lit).clone(),
+                    is_not: l.is_not,
+                })
+            })
+            .collect();
+        if let Some(args) = args.filter(|a| !a.is_empty()) {
+            facts.add_clause(Clause::new(args));
+        }
+    }
+    facts
+}
+
+/// `get_all_known_facts()`, encoded.
+static KNOWN: LazyLock<EncodedCnf> = LazyLock::new(|| EncodedCnf::of_table(&KNOWN_FACTS));
+
+/// What a predicate implies and what it rejects.
+fn known_dict(cls: C) -> Option<(&'static [C], &'static [C])> {
+    static INDEX: LazyLock<HashMap<C, usize>> = LazyLock::new(|| {
+        KNOWN_DICT
+            .iter()
+            .enumerate()
+            .map(|(i, (c, ..))| (*c, i))
+            .collect()
+    });
+    INDEX
+        .get(&cls)
+        .map(|i| (KNOWN_DICT[*i].1, KNOWN_DICT[*i].2))
+}
+
+/// `_ask_single_fact(key, local_facts)`.
+pub fn ask_single_fact(key: &Expr, local_facts: &Cnf) -> Option<bool> {
+    let clauses = local_facts.clauses();
+    if let [cl] = clauses
+        && let [f] = cl.literals()
+    {
+        // when `f` is negated, it rejects what implies it
+        let req = known_dict(key.cls()).map_or(&[][..], |(req, _)| req);
+        if f.is_not && req.contains(&f.lit.cls()) {
+            return Some(false);
+        }
+    }
+    for clause in clauses {
+        if let [f] = clause.literals()
+            && !f.is_not
+            && let Some((req, rej)) = known_dict(f.lit.cls())
+        {
+            if req.contains(&key.cls()) {
+                return Some(true);
+            } else if rej.contains(&key.cls()) {
+                return Some(false);
+            }
+        }
+    }
+    None
+}
+
+/// `ask(proposition, assumptions)` in the current `global_assumptions`.
+pub fn ask(proposition: &Expr, assumptions: &Expr) -> Option<bool> {
+    ask_in(proposition, assumptions, &global_assumptions())
+}
+
+/// `ask(proposition, assumptions, context)`.
+pub fn ask_in(proposition: &Expr, assumptions: &Expr, context: &[Expr]) -> Option<bool> {
+    let logical = |e: &Expr| !e.is_a(Tag::Predicate) && is_boolean_kind(e);
+    if !logical(proposition) {
+        raise(
+            ErrorKind::TypeError,
+            "proposition must be a valid logical expression",
+        );
+    }
+    if !logical(assumptions) {
+        raise(
+            ErrorKind::TypeError,
+            "assumptions must be a valid logical expression",
+        );
+    }
+    let (key, args) = if is_applied(proposition) {
+        (
+            function(proposition).clone(),
+            arguments(proposition).to_vec(),
+        )
+    } else if let Some(p) = relation_class(proposition.cls()) {
+        (predicate(p), proposition.args().to_vec())
+    } else {
+        (predicate(C::IsTruePredicate), vec![proposition.clone()])
+    };
+
+    // convert local and global assumptions to CNF
+    let mut assump_cnf = Cnf::from_prop(assumptions);
+    assump_cnf.extend(context);
+
+    // extract the relevant facts from assumptions with respect to args
+    let local_facts = extract_all_facts(&assump_cnf, &args);
+
+    // check consistency
+    if !local_facts.clauses().is_empty() {
+        let mut enc = KNOWN.clone();
+        enc.add_from_cnf(&local_facts);
+        if !dpll2::is_satisfiable(&enc) {
+            raise(
+                ErrorKind::ValueError,
+                format!("inconsistent assumptions {assumptions}"),
+            );
+        }
+    }
+
+    // quick computation for single fact
+    if let Some(r) = ask_single_fact(&key, &local_facts) {
+        return Some(r);
+    }
+
+    // direct resolution method, no logic
+    let applied = apply(&key, args);
+    if let Some(r) = eval_ask(&applied, assumptions) {
+        return Some(r);
+    }
+
+    // using satask (still costly)
+    if let Some(r) = satask::satask_in(proposition, assumptions, context, true, None) {
+        return Some(r);
+    }
+    match crate::error::catch(|| lra_satask::lra_satask_in(proposition, assumptions, context)) {
+        Ok(r) => r,
+        Err(e) if e.kind == ErrorKind::UnhandledInput => None,
+        Err(e) => raise(e.kind, e.message),
+    }
+}
+
+/// `expr._eval_ask(assumptions)` of an applied predicate.
+pub fn eval_ask(e: &Expr, assumptions: &Expr) -> Option<bool> {
+    if !e.is_cls(C::AppliedBinaryRelation) {
+        return eval(function(e), arguments(e), assumptions);
+    }
+    // After CNF in assumptions module is modified to take polyadic
+    // predicate, this will be removed
+    let conj: Vec<Expr> = conjuncts(assumptions)
+        .into_iter()
+        .map(|a| match relation_class(a.cls()) {
+            Some(p) => relation(p, a.arg(0), a.arg(1)),
+            None => a,
+        })
+        .collect();
+    let rev = reversed(e);
+    if [e, &rev].iter().any(|r| conj.contains(r)) {
+        return Some(true);
+    }
+    let neg = |x: &Expr| raw(C::Not, vec![x.clone()]);
+    let neg_rels = [negated(e), negated(&rev), neg(e), neg(&rev)];
+    if neg_rels.iter().any(|r| conj.contains(r)) {
+        return Some(false);
+    }
+    // evaluation using multipledispatching
+    if let Some(r) = eval(function(e), arguments(e), assumptions) {
+        return Some(r);
+    }
+    // simplify the args and try again
+    let args: Vec<Expr> = arguments(e)
+        .iter()
+        .map(crate::relational::simplify)
+        .collect();
+    if args == arguments(e) {
+        return None; // the same question again
+    }
+    eval(function(e), &args, assumptions)
+}
+
+/// `predicate.eval(args, assumptions)`.
+pub fn eval(p: &Expr, args: &[Expr], assumptions: &Expr) -> Option<bool> {
+    use crate::relational as r;
+    if p.is_cls(C::UndefinedPredicate) {
+        not_ported("SymPyDeprecationWarning: evaluating an UndefinedPredicate");
+    }
+    if !is_binary_relation(p.cls()) {
+        return handlers::eval(p.cls(), args, assumptions);
+    }
+    let [a, b] = args else {
+        raise(ErrorKind::TypeError, "a relation takes two arguments")
+    };
+    let given = (!assumptions.is_cls(C::BooleanTrue)).then_some(assumptions);
+    match p.cls() {
+        C::EqualityPredicate => r::is_eq_with(a, b, given).known(),
+        C::UnequalityPredicate => r::is_eq_with(a, b, given).fuzzy_not(),
+        C::GreaterThanPredicate => r::is_ge_with(a, b, given).known(),
+        C::LessThanPredicate => r::is_ge_with(b, a, given).known(),
+        C::StrictLessThanPredicate => r::is_ge_with(a, b, given).fuzzy_not(),
+        _ => r::is_ge_with(b, a, given).fuzzy_not(),
+    }
+}
+
+/// `bool(rel)` of an AppliedBinaryRelation.
+pub fn truth(e: &Expr) -> bool {
+    ask(e, &s::true_()).unwrap_or_else(|| {
+        raise(
+            ErrorKind::TypeError,
+            format!("Cannot determine truth value of {e}"),
+        )
+    })
+}
+
+/// `~x` for a proposition.
+pub(crate) fn inv(x: &Expr) -> Expr {
+    not(x)
+}
+
+// ===========================================================================
+// AssumptionsWrapper
+// ===========================================================================
+
+/// `AssumptionsWrapper(expr, assumptions)`.
+pub fn wrap(expr: &Expr, assumptions: Option<&Expr>) -> Expr {
+    match assumptions {
+        None => expr.clone(),
+        Some(a) => raw(C::AssumptionsWrapper, vec![expr.clone(), a.clone()]),
+    }
+}
+
+/// `is_infinite(obj, assumptions)`, `is_extended_real(obj, assumptions)`, ...:
+/// the old assumptions without `assumptions`, else `ask`.
+pub fn is_given(e: &Expr, fact: crate::facts::Fact, assumptions: Option<&Expr>) -> Option<bool> {
+    match assumptions {
+        None => e.is(fact),
+        Some(a) => {
+            let p = q_attribute(fact.name()).expect("a predicate for every fact");
+            ask(&apply(&p, vec![e.clone()]), a)
+        }
+    }
+}
+
+/// `AssumptionsWrapper._eval_is_<fact>`.
+pub(crate) fn wrapper_handler(e: &Expr, fact: crate::facts::Fact) -> Option<bool> {
+    let p = q_attribute(fact.name())?;
+    ask(&apply(&p, vec![e.arg(0).clone()]), e.arg(1))
 }

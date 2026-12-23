@@ -52,6 +52,8 @@ pub(crate) enum Data {
     WildFunction(Arc<WildFunctionData>),
     /// `Str.name`.
     Str(Arc<str>),
+    /// `Permutation._array_form`.
+    Perm(Arc<Vec<usize>>),
     /// `Subs._hashable_content()`, by which `Subs` compare equal instead of
     /// by their args (see `subs_node`).
     Subs(Arc<Vec<Expr>>),
@@ -61,6 +63,10 @@ pub(crate) enum Data {
     /// A `Subs` whose `_hashable_content()` needs unported code: comparing
     /// it with a `Subs` of other args raises `NotPortedYet`.
     SubsUnknown,
+    /// A `Poly` or `PurePoly`.
+    Poly(Arc<crate::polys::Poly>),
+    /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
+    Matrix(crate::matrices::MatData),
 }
 
 /// A `Symbol`, `Dummy` or `Wild`. Two are equal when their
@@ -244,6 +250,9 @@ impl Node {
             // Reals.__hash__: hash(Interval(-oo, oo))
             return crate::sets::whole_interval().0.hash;
         }
+        if let Data::Matrix(m) = data {
+            return m.node_hash();
+        }
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
         data.hash(&mut h);
@@ -366,6 +375,21 @@ impl Expr {
         self.info().mro.contains(&path)
     }
 
+    /// Whether the node's class is one of an area (`oracle/core_classes`)
+    /// that has its own version of the method or attribute `name`.
+    pub fn has_own(&self, name: &str) -> bool {
+        let info = self.info();
+        info.area && info.own.binary_search(&name).is_ok()
+    }
+
+    /// Raises `NotPortedYet` if [`Expr::has_own`]: for core code about to
+    /// answer `name` the way the core's classes do.
+    pub fn check_own(&self, name: &str) {
+        if self.has_own(name) {
+            crate::error::not_ported(format!("{}.{name}", self.class_name()));
+        }
+    }
+
     /// The class-level `is_<Flag>` attribute.
     pub fn flag(&self, flag: Flag) -> bool {
         self.info().flags >> flag as u8 & 1 == 1
@@ -485,6 +509,14 @@ impl Expr {
         }
     }
 
+    /// `Permutation.array_form`.
+    pub fn permutation(&self) -> Option<&[usize]> {
+        match &self.0.data {
+            Data::Perm(a) => Some(a),
+            _ => None,
+        }
+    }
+
     pub fn undef_data(&self) -> Option<&Arc<UndefData>> {
         match &self.0.data {
             Data::Undef(u) => Some(u),
@@ -581,10 +613,10 @@ impl Expr {
     pub fn is_number(&self) -> bool {
         match self.info().is_number {
             Some(v) => v,
-            // ExprWithLimits.is_number
+            // ExprWithLimits.is_number, meijerg.is_number
             None if matches!(
                 self.cls(),
-                ClassId::Integral | ClassId::Sum | ClassId::Product
+                ClassId::Integral | ClassId::Sum | ClassId::Product | ClassId::Meijerg
             ) =>
             {
                 self.free_symbols().is_empty()
@@ -609,6 +641,9 @@ impl PartialEq for Expr {
         if a.hash != b.hash {
             return false;
         }
+        if let (Data::Matrix(a), Data::Matrix(b)) = (&a.data, &b.data) {
+            return a == b;
+        }
         if a.cls != b.cls && (a.cls == ClassId::Reals || b.cls == ClassId::Reals) {
             // Reals.__eq__: other == Interval(-oo, oo), whichever side
             // Reals is on (it is a subclass of Interval)
@@ -619,6 +654,8 @@ impl PartialEq for Expr {
             && a.data == b.data
             && (matches!(a.data, Data::Subs(_))
                 || a.args == b.args
+                    && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
+                        || a.facts.load().items(false) == b.facts.load().items(false))
                 || matches!(a.data, Data::SubsUnknown)
                     && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }

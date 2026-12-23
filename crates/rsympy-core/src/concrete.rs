@@ -5,7 +5,7 @@
 
 use crate::assume::fuzzy_and;
 use crate::basic::{_subs, Pattern, atoms, has, xreplace};
-use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt, is_deep};
+use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -55,14 +55,6 @@ fn flatten(v: &[Option<Expr>]) -> Vec<Option<Expr>> {
         }
     }
     out
-}
-
-/// The bounds `(lower, upper)` of an Idx, `None` where it has none.
-fn idx_bounds(i: &Expr) -> (Option<Expr>, Option<Expr>) {
-    match i.args().get(1) {
-        Some(r) if r.args().len() == 2 => (Some(r.arg(0).clone()), Some(r.arg(1).clone())),
-        _ => (None, None),
-    }
 }
 
 /// `[lo, hi]`, or `[lo, hi, value]` with what replaces the symbol `x`, for
@@ -120,7 +112,7 @@ fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
                 }
             }
             Limit::Expr(e) if e.is_Symbol() || has_diff_wrt(e) => {
-                limits.push(match idx_bounds(e) {
+                limits.push(match crate::tensor::idx_bounds(e) {
                     (Some(lo), Some(hi)) if e.is_cls(C::Idx) => vec![e.clone(), lo, hi],
                     _ => vec![e.clone()],
                 });
@@ -186,7 +178,7 @@ fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
                     // if the summation would try to give it a larger
                     // or smaller value than permitted. None and Symbolic
                     // values will not raise an error.
-                    let (lo, hi) = idx_bounds(&newsymbol);
+                    let (lo, hi) = crate::tensor::idx_bounds(&newsymbol);
                     let fails = |r: Expr| r == s::false_();
                     if lo.is_some_and(|lo| fails(ops::ge(a, &lo))) {
                         raise(
@@ -290,6 +282,10 @@ fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limit
 /// `Integral(function, *symbols)`, `Sum(function, *symbols)` or
 /// `Product(function, *symbols)`.
 pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
+    if cls == C::Integral && function.is_cls(C::Poly) {
+        // Integral(Poly) is deprecated
+        crate::ctx::warn_deprecated();
+    }
     let (function, limits, orientation) = match common_new(cls, function, symbols) {
         Ok(v) => v,
         Err(e) => return e,
@@ -306,7 +302,11 @@ pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
         function
     } else {
         // (orientation not used in ExprWithLimits)
-        ops::mul(&Expr::integer(orientation), &function)
+        match crate::polys::Poly::of(&function) {
+            Some(_) if orientation == 1 => function,
+            Some(p) => p.neg().expr(),
+            None => ops::mul(&Expr::integer(orientation), &function),
+        }
     });
     args.extend(limits.into_iter().map(tuple));
     crate::construct::node_with_commutative(cls, args, commutative)
@@ -681,17 +681,4 @@ pub(crate) fn product_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
         &ops::mul(&ops::mul(&below, &above), &df),
         &[tuple(vec![h, a.clone(), b.clone()])],
     ))
-}
-
-/// `Sum.doit(**hints)`: only as far as it does not sum.
-pub(crate) fn sum_doit(e: &Expr, hints: &Hints) -> Expr {
-    if is_deep(hints) {
-        e.arg(0).doit(hints);
-    }
-    not_ported("Sum.doit")
-}
-
-/// `Product.doit(**hints)`.
-pub(crate) fn product_doit(_e: &Expr, _hints: &Hints) -> Expr {
-    not_ported("Product.doit")
 }
