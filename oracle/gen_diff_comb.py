@@ -172,6 +172,12 @@ def matrix_vectors(vs):
     for b, e, c in itertools.product([2, 3, 6, -5], [10**6, 2**70 + 1, 3**50], [7, 12, 97, 36, 1000]):
         vs.add("mod", raw(sp.Pow, Integer(b), Integer(e)), Integer(c))
         vs.add("mod", raw(sp.Pow, Integer(b), raw(sp.Pow, Integer(3), Integer(e % 1000 + 40))), Integer(c))
+    # the gcd of small polynomials, and moduli whose terms reduce for ever
+    for num in (x + sp.pi, x + E, 2*m*x**3 + sp.pi, x*y + 7*sp.pi, x + 100,
+              x*y + y, 6*x + 4, x**2*y, 3*x*(y + 1)):
+        for den in (sp.pi/2 - 1, E - 2, sp.pi - 3, sp.sqrt(2) - 1, sp.pi, x,
+                  y + 1, 2*x, 6*x*y):
+            vs.add("mod", num, den)
 
     applied = applied_exprs()
     for e in applied:

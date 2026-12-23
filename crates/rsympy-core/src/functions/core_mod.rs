@@ -185,8 +185,41 @@ fn is_mod(e: &Expr) -> bool {
     e.is_cls(C::Mod)
 }
 
+thread_local! {
+    static EVAL_LEVELS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of `Mod.eval` calling itself. Reducing the terms of
+/// `(x + pi) % (pi/2 - 1)` one by one puts new terms in their place
+/// forever, and SymPy recurses until Python gives up with a
+/// RecursionError.
+struct EvalLevel;
+
+impl EvalLevel {
+    const LIMIT: u32 = 60;
+
+    fn enter() -> EvalLevel {
+        let level = EVAL_LEVELS.get() + 1;
+        if level > Self::LIMIT {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        EVAL_LEVELS.set(level);
+        EvalLevel
+    }
+}
+
+impl Drop for EvalLevel {
+    fn drop(&mut self) {
+        EVAL_LEVELS.set(EVAL_LEVELS.get() - 1);
+    }
+}
+
 /// `Mod.eval(p, q)`.
 pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
+    let _level = EvalLevel::enter();
     if let Some(rv) = number_eval(p, q) {
         return Some(rv);
     }
