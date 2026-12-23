@@ -63,6 +63,10 @@ pub enum ErrorKind {
     /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
     /// subclass.
     QuantumError,
+    /// `sympy.physics.secondquant.SecondQuantizationError`'s subclasses.
+    ContractionAppliesOnlyToFermions,
+    SubstitutionOfAmbigousOperatorFailed,
+    ViolationOfPauliPrinciple,
     NotPortedYet,
 }
 
@@ -100,6 +104,11 @@ impl ErrorKind {
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::ImportError => "ImportError",
             ErrorKind::QuantumError => "QuantumError",
+            ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
+            ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
+                "SubstitutionOfAmbigousOperatorFailed"
+            }
+            ErrorKind::ViolationOfPauliPrinciple => "ViolationOfPauliPrinciple",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

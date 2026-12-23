@@ -1,9 +1,5 @@
 //! `sympy.functions.special.tensor_functions`: `KroneckerDelta` and
 //! `LeviCivita`.
-//!
-//! `KroneckerDelta`'s Fermi-level properties read assumptions
-//! (`below_fermi`, `above_fermi`) that no rsympy symbol can have, so they
-//! are left out.
 
 use crate::compare::{default_sort_key, key_lt};
 use crate::error::{ErrorKind, raise};
@@ -55,6 +51,10 @@ impl Head for KroneckerDeltaHead {
             return Some(zero);
         }
 
+        if (below(i) && above(j)) || (below(j) && above(i)) {
+            return Some(zero);
+        }
+
         // to make KroneckerDelta canonical
         // following lines will check if inputs are in order
         // if not, will return KroneckerDelta with correct order
@@ -74,6 +74,61 @@ impl Head for KroneckerDeltaHead {
             return Some(ops::reflected::div(&s::one(), e));
         }
         None
+    }
+}
+
+/// `i.assumptions0.get("above_fermi")`: an index of `sympy.physics.secondquant`
+/// above the Fermi level.
+pub(crate) fn above(i: &Expr) -> bool {
+    i.other_assumption("above_fermi") == Some(true)
+}
+
+/// `i.assumptions0.get("below_fermi")`.
+pub(crate) fn below(i: &Expr) -> bool {
+    i.other_assumption("below_fermi") == Some(true)
+}
+
+/// The properties of a `KroneckerDelta`.
+pub(crate) mod delta {
+    use super::{above, below};
+    use crate::expr::Expr;
+
+    pub(crate) fn is_above_fermi(e: &Expr) -> bool {
+        !below(e.arg(0)) && !below(e.arg(1))
+    }
+
+    pub(crate) fn is_below_fermi(e: &Expr) -> bool {
+        !above(e.arg(0)) && !above(e.arg(1))
+    }
+
+    pub(crate) fn indices_contain_equal_information(e: &Expr) -> bool {
+        let (i, j) = (e.arg(0), e.arg(1));
+        below(i) && below(j) || above(i) && above(j) || is_below_fermi(e) && is_above_fermi(e)
+    }
+
+    /// `_get_preferred_index`
+    fn preferred(e: &Expr) -> usize {
+        if !is_above_fermi(e) {
+            usize::from(!below(e.arg(0)))
+        } else if !is_below_fermi(e) {
+            usize::from(!above(e.arg(0)))
+        } else {
+            0
+        }
+    }
+
+    pub(crate) fn preferred_index(e: &Expr) -> &Expr {
+        e.arg(preferred(e))
+    }
+
+    pub(crate) fn killable_index(e: &Expr) -> &Expr {
+        e.arg(1 - preferred(e))
+    }
+
+    /// `is_only_above_fermi` (`above`) and `is_only_below_fermi`: `a or b or
+    /// False`, where a missing assumption is `None`.
+    pub(crate) fn is_only(e: &Expr, side: fn(&Expr) -> bool) -> bool {
+        side(e.arg(0)) || side(e.arg(1))
     }
 }
 

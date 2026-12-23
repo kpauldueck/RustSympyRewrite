@@ -481,11 +481,21 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         ("dotprodsimp", "with dotprodsimp(True)"),
         ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
-        ("class", "attributes set on a class"),
         ("printer", "global settings of the printers"),
     ] {
         if ev["c"].get(k).is_some() {
             unported(what);
+        }
+    }
+    for (attribute, value) in ev["c"]
+        .get("class")
+        .and_then(Json::as_object)
+        .into_iter()
+        .flatten()
+    {
+        let value = value.as_str().unwrap_or_default();
+        if !ctx::set_class_attribute(attribute, value) {
+            unported("attributes set on a class");
         }
     }
     if let Some(n) = ev["c"].get("dummy_count").and_then(Json::as_u64) {
