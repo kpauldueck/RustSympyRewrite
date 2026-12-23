@@ -485,3 +485,8 @@ mod tests {
         assert!(crate::catch(|| factor(&e)).is_err());
     }
 }
+
+/// `e.gammasimp()`.
+pub fn gammasimp(_e: &Expr) -> Expr {
+    not_ported("gammasimp (sympy.simplify)")
+}
