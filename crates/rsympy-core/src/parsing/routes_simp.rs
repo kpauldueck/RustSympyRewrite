@@ -1,5 +1,6 @@
 //! Routes of `simplify.simplify`, `ratsimp` and `combsimp`: see [`super::routes`].
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::not_ported;
@@ -138,6 +139,23 @@ fn separatevars(mut args: Args) -> Obj {
     }
 }
 
+/// `nfloat(expr, n, exponent, dkeys)`.
+fn nfloat(e: &Obj, n: i64, exponent: bool, dkeys: bool) -> Obj {
+    let one = |e: &Obj| nfloat(e, n, exponent, dkeys);
+    match e {
+        Obj::List(l) => Obj::list(l.borrow().iter().map(one).collect()),
+        Obj::Tuple(t) => Obj::tuple(t.iter().map(one).collect()),
+        Obj::Dict(d) => {
+            let items = d.borrow();
+            let item = |(k, v): &(Obj, Obj)| (if dkeys { one(k) } else { k.clone() }, one(v));
+            Obj::Dict(Rc::new(RefCell::new(items.iter().map(item).collect())))
+        }
+        Obj::Set(_) => not_ported("nfloat of a set"),
+        Obj::Expr(d) if d.is_cls(C::Dict) => not_ported("nfloat of a Dict"),
+        e => expr(crate::nfloat::nfloat(&sympify_expr(e), n, exponent)),
+    }
+}
+
 /// `f(self, other, method=0)`.
 fn combine(f: fn(&Expr, &Expr, CombineBy) -> Expr, mut args: Args) -> Obj {
     let [a, b, method] = args.bind(["self", "other", "method"], 2);
@@ -156,6 +174,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         let [e] = args.bind(["expr"], 1);
         expr(f(&sympified(e)))
     };
+    if target == "sympy.core.function.nfloat" {
+        let [e, n, exponent, dkeys] = args.bind(["expr", "n", "exponent", "dkeys"], 1);
+        let n = n.map_or(15, |n| small(&n, "a precision"));
+        let e = e.expect("required");
+        return Ok(nfloat(&e, n, flag(exponent, false), flag(dkeys, false)));
+    }
     let Some(name) = target
         .strip_prefix("sympy.simplify.simplify.")
         .or_else(|| target.strip_prefix("sympy.simplify."))

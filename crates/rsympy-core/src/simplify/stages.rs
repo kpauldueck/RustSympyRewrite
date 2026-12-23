@@ -4,6 +4,7 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::nsimplify::{NsimplifyOptions, nsimplify};
 use crate::polyhooks;
 
 /// Whether a class with one of these names is in `e`. (For classes that
@@ -40,22 +41,20 @@ pub fn quantity_simplify(e: &Expr) -> Expr {
     e.clone()
 }
 
-/// `nc_simplify(e)`.
-pub fn nc_simplify(_e: &Expr) -> Expr {
-    not_ported("nc_simplify")
-}
-
 /// `nsimplify(e, rational=True)`.
-pub fn nsimplify_rational(_e: &Expr) -> Expr {
-    not_ported("nsimplify(rational=True)")
+pub fn nsimplify_rational(e: &Expr) -> Expr {
+    let options = NsimplifyOptions {
+        rational: Some(true),
+        ..NsimplifyOptions::default()
+    };
+    nsimplify(e, &options)
 }
 
 /// `nsimplify(e, constants=constants)`.
-pub fn nsimplify_constants(_e: &Expr, _constants: &[Expr]) -> Expr {
-    not_ported("nsimplify with constants")
-}
-
-/// `nfloat(e, exponent=False)`.
-pub fn nfloat(_e: &Expr) -> Expr {
-    not_ported("nfloat")
+pub fn nsimplify_constants(e: &Expr, constants: &[Expr]) -> Expr {
+    let options = NsimplifyOptions {
+        constants: constants.to_vec(),
+        ..NsimplifyOptions::default()
+    };
+    nsimplify(e, &options)
 }

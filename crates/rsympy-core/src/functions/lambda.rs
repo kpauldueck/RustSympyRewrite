@@ -41,7 +41,7 @@ pub fn lambda(signature: &Expr, expr: &Expr) -> Expr {
 }
 
 /// `iterable(obj)` for a SymPy object.
-fn iterable(e: &Expr) -> bool {
+pub(crate) fn iterable(e: &Expr) -> bool {
     FUNCTION_INFO[e.cls() as usize].iterable
 }
 

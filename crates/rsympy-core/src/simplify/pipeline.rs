@@ -167,7 +167,7 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
     }
 
     if expr.is_commutative() != Some(true) {
-        expr = stages::nc_simplify(&expr);
+        expr = crate::nc_simplify::nc_simplify(&expr, true);
     }
 
     // rationalize Floats
@@ -208,7 +208,7 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
     let mut short = opts.shorter([short].into_iter().chain(other).collect());
     let exponential = [Pattern::Tag(Tag::ExpBase), Pattern::Class(C::Exp)];
     if has_trig_or_hyperbolic(&short) || has(&short, &exponential) {
-        short = stages::exptrigsimp(&short);
+        short = crate::trigsimp::exptrigsimp(&short);
     }
 
     expr = finish_fraction(&short);
@@ -219,7 +219,7 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
 
     // restore floats
     if floats && opts.rational.is_none() {
-        expr = stages::nfloat(&expr);
+        expr = crate::nfloat::nfloat(&expr, 15, false);
     }
 
     opts.done(&expr)
@@ -301,7 +301,7 @@ fn simplify_functions(expr: &Expr, opts: &SimplifyOptions) -> Expr {
         expr = besselsimp(&expr);
     }
     if has_trig_or_hyperbolic(&expr) {
-        expr = stages::trigsimp_deep(&expr);
+        expr = crate::trigsimp::trigsimp(&expr);
     }
     if expr.has_cls(C::Log) {
         let expanded = expand_log(&expr, true, false, false);
