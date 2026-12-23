@@ -477,7 +477,6 @@ pub fn lcm_list(seq: &[Expr]) -> Expr {
 /// `nsimplify(e)` with its defaults.
 pub fn nsimplify(e: &Expr) -> Expr {
     crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
-    crate::nsimplify::nsimplify(e, &Default::default())
 }
 
 /// `ratsimp(e)`; raises `PolynomialError`.
