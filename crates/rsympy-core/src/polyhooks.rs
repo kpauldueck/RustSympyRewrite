@@ -174,7 +174,9 @@ pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
 /// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
 /// takes (`Order._eval_subs`).
 pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("solveset (sympy.solvers)")
+    not_ported("solveset")
+}
+
 /// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
 /// `PolynomialError`.
 pub fn poly_all_coeffs(_e: &Expr, _gen: &Expr) -> Option<Vec<Expr>> {
