@@ -55,7 +55,7 @@ fn banded(cls: MatClass, size: usize, band: impl Fn(usize) -> Expr) -> Mat {
 
 impl Mat {
     /// `_matrix_pow_by_jordan_blocks(num)`.
-    pub(super) fn pow_by_jordan_blocks(&self, num: &Expr) -> Mat {
+    pub fn pow_by_jordan_blocks(&self, num: &Expr) -> Mat {
         let (p, j) = self.jordan_form();
         let cells: Vec<Mat> = j
             .get_diag_blocks()
@@ -67,7 +67,7 @@ impl Mat {
     }
 
     /// `_eval_pow_by_cayley(exp)`.
-    pub(super) fn pow_by_cayley(&self, exp: &Int) -> Mat {
+    pub fn pow_by_cayley(&self, exp: &Int) -> Mat {
         let n = self.rows();
         let p = self.charpoly(&crate::symbol::symbol("lambda"), None).neg();
         let coeffs = p.all_coeffs().split_off(1);

@@ -64,6 +64,8 @@ pub(super) fn type_name(o: &Obj) -> &'static str {
 pub(super) fn elem(k: &Dom, a: El) -> Obj {
     match a {
         El::Int(n) => Obj::Int(n),
+        // (a matrix over ZZ may hold one)
+        a @ El::Rat(_) => Obj::Elem(Rc::new((Dom::QQ, a))),
         El::Ex(_) if k.is_exraw() => Obj::Expr(ex(&a)),
         a => Obj::Elem(Rc::new((k.clone(), a))),
     }

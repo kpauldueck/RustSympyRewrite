@@ -5,7 +5,7 @@
 use rsympy_poly::{Dom as K, El};
 
 use super::{Dom, Mat, MatClass, Sdm, non_invertible, non_square, simp};
-use crate::error::{ErrorKind, catch_any, raise};
+use crate::error::{ErrorKind, catch_any, catch_kind, raise};
 use crate::expr::Expr;
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{ex_domain, to_sympy};
@@ -212,4 +212,30 @@ pub fn invariant_factors(m: &Mat, domain: Option<&K>) -> Vec<Expr> {
 pub fn hermite_normal_form(m: &Mat, d: Option<&Int>, check_rank: bool) -> Mat {
     use crate::polys::matrices::normalforms as nf;
     Mat::of_dm(&nf::hermite_normal_form(&m.rep.to_dm(), d, check_rank))
+}
+
+/// `M.inv_mod(m)` of a square matrix.
+pub fn inv_mod(m: &Mat, modulus: &Int) -> Mat {
+    let k = K::gf(modulus.clone(), false);
+    let dm = catch_kind(ErrorKind::CoercionFailed, || m.rep.to_dm().convert_to(&k));
+    let Some(dm) = dm else {
+        raise(
+            ErrorKind::ValueError,
+            "inv_mod: matrix entries must be integers",
+        );
+    };
+    let singular = || -> ! {
+        raise(
+            ErrorKind::NonInvertibleMatrixError,
+            format!("Matrix is not invertible (mod {modulus})"),
+        )
+    };
+    let inverse = if k.is_field() {
+        catch_kind(ErrorKind::DMNonInvertibleMatrixError, || dm.inv()).unwrap_or_else(|| singular())
+    } else {
+        let (adj, det) = dm.adj_det();
+        let inv = catch_kind(ErrorKind::NotInvertible, || k.truediv(&k.one(), &det));
+        adj.scalarmul(&inv.unwrap_or_else(|| singular()), false)
+    };
+    Mat::of_dm(&inverse)
 }

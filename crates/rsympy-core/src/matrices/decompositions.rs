@@ -3,8 +3,7 @@
 // The loops go over row and column numbers, as SymPy's do.
 #![allow(clippy::needless_range_loop)]
 
-use super::determinant::{IsZero, find_reasonable_pivot_naive};
-use super::reductions::SIMPLIFY;
+use super::determinant::{IsZero, Simp, find_reasonable_pivot_naive};
 use super::sdm::stored;
 use super::{Mat, MatClass, simp, special};
 use crate::error::{ErrorKind, raise};
@@ -50,8 +49,8 @@ fn not_positive() -> ! {
 
 impl Mat {
     /// `self.rank_decomposition()`.
-    pub fn rank_decomposition(&self) -> (Mat, Mat) {
-        let (f, pivots) = self.rref(&simp::iszero, SIMPLIFY, true);
+    pub fn rank_decomposition(&self, iszero: IsZero, simpfunc: Simp) -> (Mat, Mat) {
+        let (f, pivots) = self.rref(iszero, simpfunc, true);
         let c = self.extract(&(0..self.rows()).collect::<Vec<_>>(), &pivots);
         (c, f.block(0..pivots.len(), 0..f.cols()))
     }

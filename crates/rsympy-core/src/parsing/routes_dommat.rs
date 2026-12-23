@@ -142,6 +142,49 @@ fn el(k: &Dom, o: &Obj) -> El {
     }
 }
 
+/// An entry of a new matrix over `k`: Python does not look at its type, so
+/// that a matrix over QQ may hold an `int`, and one over ZZ a `PythonMPQ`.
+/// Such a matrix is only compared and written here (see [`mixed`]).
+fn entry(k: &Dom, o: &Obj) -> El {
+    match o {
+        Obj::Int(n) if *k == Dom::QQ => El::Int(n.clone()),
+        Obj::Elem(e) if k.is_zz() && e.0 == Dom::QQ => e.1.clone(),
+        o => el(k, o),
+    }
+}
+
+/// Whether some entries are not of the domain's type.
+fn mixed(o: &DomObj) -> bool {
+    let odd = |k: &Dom, e: &El| match e {
+        El::Int(_) => *k == Dom::QQ,
+        El::Rat(_) => k.is_zz(),
+        _ => false,
+    };
+    let ddm = |m: &DDM| m.list.iter().flatten().any(|e| odd(&m.domain, e));
+    let sdm = |m: &SDM| (m.map.values()).any(|r| r.values().any(|e| odd(&m.domain, e)));
+    match o {
+        Matrix(m) => match &m.rep {
+            crate::polys::matrices::Rep::Dense(m) => ddm(m),
+            crate::polys::matrices::Rep::Sparse(m) => sdm(m),
+        },
+        Dense(m) => ddm(m),
+        Sparse(m) => sdm(m),
+        Scalar(k, e) => odd(k, e),
+    }
+}
+
+/// [`ours`], where Python would compute with the entries.
+fn computed(o: &Obj) -> Option<DomObj> {
+    let o = ours(o)?;
+    if mixed(&o) {
+        not_ported(format!(
+            "a matrix over {} with entries of another type",
+            domain_name(o.domain())
+        ));
+    }
+    Some(o)
+}
+
 fn els(k: &Dom, o: &Obj) -> Vec<El> {
     dispatch::iterate(o).iter().map(|o| el(k, o)).collect()
 }
@@ -255,7 +298,7 @@ fn new_ddm(rows: &Obj, shape: &Obj, k: &Dom) -> DDM {
     if rows.len() != shape.0 || rows.iter().any(|r| r.len() != shape.1) {
         raise(ErrorKind::DMBadInputError, "Inconsistent row-list/shape");
     }
-    let row = |r: &Vec<Obj>| r.iter().map(|o| el(k, o)).collect();
+    let row = |r: &Vec<Obj>| r.iter().map(|o| entry(k, o)).collect();
     DDM::new(rows.iter().map(row).collect(), shape, k)
 }
 
@@ -287,7 +330,7 @@ fn dod(o: &Obj, shape: (usize, usize), k: &Dom) -> Rows {
         let row = dict_items(row);
         let row = row
             .iter()
-            .map(|(j, e)| (place(j, shape.1, "Column"), el(k, e)));
+            .map(|(j, e)| (place(j, shape.1, "Column"), entry(k, e)));
         out.insert(i, row.collect());
     }
     out
@@ -297,7 +340,7 @@ fn dod(o: &Obj, shape: (usize, usize), k: &Dom) -> Rows {
 fn dok(o: &Obj, k: &Dom) -> Vec<((usize, usize), El)> {
     dict_items(o)
         .iter()
-        .map(|(at, e)| (size(at), el(k, e)))
+        .map(|(at, e)| (size(at), entry(k, e)))
         .collect()
 }
 
@@ -594,7 +637,7 @@ fn plain_rows(o: &Obj, k: Option<&Dom>) -> (Dom, Vec<Vec<El>>) {
     });
     let k = k.unwrap_or(Dom::QQ);
     let list = (rows.iter())
-        .map(|r| r.iter().map(|o| el(&k, o)).collect())
+        .map(|r| r.iter().map(|o| entry(&k, o)).collect())
         .collect();
     (k, list)
 }
@@ -653,6 +696,48 @@ fn function(path: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::list(rational.collect()),
                 Obj::list(algebraic.collect()),
             ])
+        }
+        "eigen.dom_eigenvects_to_sympy" => {
+            let options = std::mem::take(&mut args.kw);
+            let [rational, algebraic, class] =
+                args.bind(["rational_eigenvects", "algebraic_eigenvects", "Matrix"], 3);
+            let quad = |o: &Obj| {
+                let v = dispatch::iterate(o);
+                <[Obj; 4]>::try_from(v).expect("four items")
+            };
+            if !options.is_empty() || !dispatch::iterate(&required(algebraic)).is_empty() {
+                not_ported("dom_eigenvects_to_sympy of algebraic eigenvalues");
+            }
+            let class = match required(class) {
+                Obj::Entry(e) => matobj::matrix_class(e.target),
+                _ => None,
+            };
+            let class = class.unwrap_or_else(|| not_ported("eigenvectors of another class"));
+            let rational: Vec<_> = (dispatch::iterate(&required(rational)).iter())
+                .map(|o| {
+                    let [k, value, n, basis] = quad(o);
+                    let k = domain(&k);
+                    let value = el(&k, &value);
+                    (k, value, int(&n), matrix_of(&basis))
+                })
+                .collect();
+            let found = eigen::dom_eigenvects_to_sympy(&rational, &[], &Default::default());
+            Obj::list(
+                found
+                    .into_iter()
+                    .map(|(value, n, vects)| {
+                        let vects = vects.into_iter().map(|v| {
+                            let rows = v.len();
+                            matobj::wrap(crate::matrices::Mat::new(class, rows, 1, v))
+                        });
+                        Obj::tuple(vec![
+                            Obj::Expr(value),
+                            Obj::Int(Int::from(n)),
+                            Obj::list(vects.collect()),
+                        ])
+                    })
+                    .collect(),
+            )
         }
         "linsolve._linsolve" => {
             let [eqs, syms] = args.bind(["eqs", "syms"], 2).map(|o| {
@@ -957,6 +1042,9 @@ fn builtin(name: &str, args: Args) -> Result<Obj, Args> {
                 let (q, r) = k.div(&x, &y);
                 Obj::tuple(vec![wrap(Scalar(k.clone(), q)), wrap(Scalar(k.clone(), r))])
             }
+            (Scalar(..), None) if !matches!(b, Obj::DomMat(_)) => {
+                type_error("unsupported operand type(s) for divmod()")
+            }
             _ => return Err(args),
         },
         _ => return Err(args),
@@ -1090,6 +1178,13 @@ fn attribute_of(o: &DomObj, name: &str) -> Option<Obj> {
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    if let Obj::Entry(e) = obj
+        && e.target == "sympy.matrices.utilities._dotprodsimp_state"
+        && name == "state"
+    {
+        let state = crate::matrices::simp::state();
+        return Some(state.map_or(Obj::None, Obj::Bool));
+    }
     let o = ours(obj)?;
     if let Some(v) = attribute_of(&o, name) {
         return Some(v);
@@ -1125,6 +1220,13 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     if !methods(&o).contains(&name) {
         attribute(obj, name);
         not_ported(format!("calling the attribute {name}"));
+    }
+    // (`matmul` looks at the domains first)
+    let other = args.pos.first().and_then(ours);
+    let refused = || name == "matmul" && other.as_ref().is_some_and(|b| b.domain() != o.domain());
+    if (mixed(&o) || other.as_ref().is_some_and(mixed)) && !refused() {
+        computed(obj);
+        computed(&args.pos[0]);
     }
     match (&o, name) {
         // these change the object
@@ -1655,7 +1757,12 @@ fn matrix_method(m: &DomainMatrix, name: &str, mut args: Args) -> Result<Obj, Ar
         }
         "cancel_denom" | "cancel_denom_elementwise" => {
             let [d] = args.bind(["denom"], 1);
-            let d = el(k, &required(d));
+            let d = match required(d) {
+                Obj::Int(n) if n.is_zero() => {
+                    raise(ErrorKind::ZeroDivisionError, "denominator is zero")
+                }
+                d => el(k, &d),
+            };
             if name == "cancel_denom" {
                 with_den(m.cancel_denom(&d))
             } else {
@@ -2216,7 +2323,7 @@ fn scalar_in(k: &Dom, b: &Obj) -> Option<El> {
 }
 
 fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
-    let (x, y) = (ours(a), ours(b));
+    let (x, y) = (computed(a), computed(b));
     if x.is_none() && y.is_none() {
         return None;
     }
@@ -2375,7 +2482,7 @@ fn forward(op: Kind, a: &DomObj, b: &Obj) -> Option<Obj> {
 }
 
 fn unary(op: Kind, a: &Obj) -> Option<Obj> {
-    let x = ours(a)?;
+    let x = computed(a)?;
     Some(match (op, &x) {
         (Kind::USub, Matrix(m)) => dm(m.neg()),
         (Kind::USub, Dense(m)) => dense(m.neg()),

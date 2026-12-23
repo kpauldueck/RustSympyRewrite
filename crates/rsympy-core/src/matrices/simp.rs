@@ -207,6 +207,11 @@ pub fn with_dotprodsimp<T>(x: Option<bool>, f: impl FnOnce() -> T) -> T {
     f()
 }
 
+/// `_dotprodsimp_state.state`.
+pub fn state() -> Option<bool> {
+    STATE.get()
+}
+
 /// `_get_intermediate_simp_bool(default)`.
 pub fn intermediate(default: bool) -> bool {
     STATE.get().unwrap_or(default)

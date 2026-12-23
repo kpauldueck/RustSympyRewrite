@@ -20,7 +20,12 @@ pub struct DDM {
 impl PartialEq for DDM {
     /// `DDM.__eq__`: the lists and the domains.
     fn eq(&self, other: &DDM) -> bool {
-        self.list == other.list && self.domain == other.domain
+        let row = |(a, b): (&Vec<El>, &Vec<El>)| {
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| super::sdm::same(x, y))
+        };
+        self.domain == other.domain
+            && self.list.len() == other.list.len()
+            && self.list.iter().zip(&other.list).all(row)
     }
 }
 

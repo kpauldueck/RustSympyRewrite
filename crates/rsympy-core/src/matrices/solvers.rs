@@ -278,9 +278,23 @@ impl Mat {
     }
 
     /// `self.pinv_solve(B, arbitrary_matrix)`.
-    pub fn pinv_solve(&self, b: &Mat, arbitrary: &Mat) -> Mat {
+    pub fn pinv_solve(&self, b: &Mat, arbitrary: Option<&Mat>) -> Mat {
         let pinv = self.pinv("RD");
         let n = self.cols();
+        // symbols('w:{n}_:{b.cols}', cls=Dummy)
+        let dummies = || {
+            let names = (0..n * b.cols()).map(|k| format!("w{}_{}", k / b.cols(), k % b.cols()));
+            let w = names.map(|name| crate::symbol::dummy(Some(&name), &[]));
+            Mat::new(self.cls, b.cols(), n, w.collect()).transpose()
+        };
+        let made;
+        let arbitrary = match arbitrary {
+            Some(a) => a,
+            None => {
+                made = dummies();
+                &made
+            }
+        };
         let e = special::eye(MatClass::Dense, n, n);
         pinv.matmul(b)
             .add(&e.sub(&pinv.matmul(self)).matmul(arbitrary))
@@ -288,11 +302,15 @@ impl Mat {
 
     /// `self.cramer_solve(rhs, det_method)`.
     pub fn cramer_solve(&self, rhs: &Mat, det_method: &str) -> Mat {
-        let det = |m: &Mat| match det_method {
+        self.cramer_solve_by(rhs, &|m: &Mat| match det_method {
             "bird" => m.det_bird(),
             "laplace" => m.det_laplace(),
             other => m.det(other),
-        };
+        })
+    }
+
+    /// `self.cramer_solve(rhs, det)` with a function.
+    pub fn cramer_solve_by(&self, rhs: &Mat, det: &dyn Fn(&Mat) -> Expr) -> Mat {
         let d = det(self);
         let mut x = special::zeros(MatClass::Dense, rhs.rows(), rhs.cols());
         for sol in 0..rhs.cols() {
@@ -343,7 +361,7 @@ impl Mat {
             "CH" => self.cholesky_solve(rhs),
             "QR" => self.qr_solve(rhs),
             "LDL" => self.ldl_solve(rhs),
-            "PINV" => not_ported("pinv_solve: Dummy symbols"),
+            "PINV" => self.pinv_solve(rhs, None),
             "CRAMER" => self.cramer_solve(rhs, "laplace"),
             m => self.inv(Some(m), false).matmul(rhs),
         }
@@ -360,7 +378,7 @@ impl Mat {
             "CH" => self.cholesky_solve(rhs),
             "QR" => self.qr_solve(rhs),
             "LDL" => self.ldl_solve(rhs),
-            "PINV" => not_ported("pinv_solve: Dummy symbols"),
+            "PINV" => self.pinv_solve(rhs, None),
             m => {
                 let t = self.adjoint();
                 t.matmul(self).solve(&t.matmul(rhs), Some(m))

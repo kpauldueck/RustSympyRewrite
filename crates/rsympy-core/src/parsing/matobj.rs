@@ -972,8 +972,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "GramSchmidt" => {
             let [v, normal] = args.bind(["vlist", "orthonormal"], 1);
-            let v: Vec<Mat> = sequence(&required(v))
-                .unwrap_or_else(|| not_ported("GramSchmidt of this object"))
+            let v: Vec<Mat> = super::dispatch::iterate(&required(v))
                 .iter()
                 .map(|o| mat_arg(o, name))
                 .collect();
@@ -996,6 +995,46 @@ fn exprs(o: &Obj) -> Vec<Expr> {
         .iter()
         .map(sympify_expr)
         .collect()
+}
+
+/// An `iszerofunc=`.
+pub(super) fn zero_test(o: Option<Obj>) -> Box<dyn Fn(&Expr) -> Option<bool>> {
+    let f = match o {
+        None => return Box::new(simp::iszero),
+        Some(Obj::Entry(e)) if e.target == "sympy.matrices.utilities._iszero" => {
+            return Box::new(simp::iszero);
+        }
+        Some(f @ (Obj::Entry(_) | Obj::Lambda(_))) => f,
+        Some(_) => not_ported("an iszerofunc that is no function"),
+    };
+    Box::new(
+        move |e| match super::eval::call(&f, vec![Obj::Expr(e.clone())], vec![]) {
+            Obj::None => None,
+            Obj::Bool(b) => Some(b),
+            Obj::Expr(e) if e.is_cls(C::BooleanTrue) => Some(true),
+            Obj::Expr(e) if e.is_cls(C::BooleanFalse) => Some(false),
+            _ => not_ported("an iszerofunc that gives no truth value"),
+        },
+    )
+}
+
+/// `simplify=`: a function, or `_simplify` for all else.
+pub(super) fn simpfunc(o: Option<Obj>) -> Box<dyn Fn(&Expr) -> Expr> {
+    match o {
+        Some(Obj::Entry(e))
+            if [
+                "sympy.simplify.simplify.simplify",
+                "sympy.matrices.utilities._simplify",
+            ]
+            .contains(&e.target) =>
+        {
+            Box::new(simp::simplify)
+        }
+        Some(f @ (Obj::Entry(_) | Obj::Lambda(_))) => Box::new(move |e| {
+            sympify_expr(&super::eval::call(&f, vec![Obj::Expr(e.clone())], vec![]))
+        }),
+        _ => Box::new(simp::simplify),
+    }
 }
 
 fn method_name(o: Option<Obj>, default: &str) -> String {
@@ -1418,7 +1457,7 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "CL" if m.cls.is_sparse() => col_list(m),
         "one" => Obj::Expr(s::one()),
         "zero" => Obj::Expr(s::zero()),
-        _ => return None,
+        _ => return super::mateig::attribute(m, name),
     })
 }
 
@@ -2404,10 +2443,14 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         // ----- determinants
         "det" => {
             let [method, z] = args.bind(["method", "iszerofunc"], 0);
-            if given(z).is_some() {
+            let method = method_name(method, "bareiss");
+            if let Some(z) = given(z) {
+                if !matches!(z, Obj::Entry(_) | Obj::Lambda(_)) {
+                    raise(ErrorKind::ValueError, "Zero testing method unrecognized");
+                }
                 not_ported("det with an iszerofunc");
             }
-            expr(m.det(&method_name(method, "bareiss")))
+            expr(m.det(&method))
         }
         "berkowitz_det" => {
             none(&mut args);
@@ -2485,10 +2528,9 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "rref" => {
             let [z, simplify, pivots, last] =
                 args.bind(["iszerofunc", "simplify", "pivots", "normalize_last"], 0);
-            plain(z);
-            plain(simplify);
+            let (z, f) = (zero_test(z), simpfunc(simplify));
             let last = last.is_none_or(|v| v.truthy());
-            let (r, p) = m.rref(reductions::ISZERO, reductions::SIMPLIFY, last);
+            let (r, p) = m.rref(&z, &f, last);
             if pivots.is_none_or(|v| v.truthy()) {
                 Obj::tuple(vec![wrap(r), Obj::tuple(ints(&p))])
             } else {
@@ -2512,9 +2554,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "echelon_form" => {
             let [z, simplify, pivots] = args.bind(["iszerofunc", "simplify", "with_pivots"], 0);
-            plain(z);
-            plain(simplify);
-            let (r, p) = m.echelon_form(reductions::ISZERO, reductions::SIMPLIFY);
+            let (r, p) = m.echelon_form(&zero_test(z), &simpfunc(simplify));
             if pivots.is_some_and(|v| v.truthy()) {
                 Obj::tuple(vec![wrap(r), Obj::tuple(ints(&p))])
             } else {
@@ -2523,30 +2563,24 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "rank" => {
             let [z, simplify] = args.bind(["iszerofunc", "simplify"], 0);
-            plain(z);
-            plain(simplify);
-            int(m.rank(reductions::ISZERO, reductions::SIMPLIFY))
+            int(m.rank(&zero_test(z), &simpfunc(simplify)))
         }
         "columnspace" | "rowspace" => {
             let [simplify] = args.bind(["simplify"], 0);
-            plain(simplify);
+            let f = simpfunc(simplify);
             mats(if name == "rowspace" {
-                m.rowspace()
+                m.rowspace(&f)
             } else {
-                m.columnspace()
+                m.columnspace(&f)
             })
         }
         "nullspace" => {
             let [simplify, z] = args.bind(["simplify", "iszerofunc"], 0);
-            plain(z);
-            plain(simplify);
-            mats(m.nullspace(reductions::ISZERO))
+            mats(m.nullspace(&zero_test(z), &simpfunc(simplify)))
         }
         "rank_decomposition" => {
             let [z, simplify] = args.bind(["iszerofunc", "simplify"], 0);
-            plain(z);
-            plain(simplify);
-            pair(m.rank_decomposition())
+            pair(m.rank_decomposition(&zero_test(z), &simpfunc(simplify)))
         }
         // ----- inverses
         "inv" => {
@@ -2585,15 +2619,15 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         // ----- decompositions
         "LUdecomposition" | "LUdecomposition_Simple" => {
-            let [z, simpfunc, rankcheck] = args.bind(["iszerofunc", "simpfunc", "rankcheck"], 0);
-            plain(z);
-            plain(simpfunc);
+            let [z, simplify, rankcheck] = args.bind(["iszerofunc", "simpfunc", "rankcheck"], 0);
+            plain(simplify);
+            let z = zero_test(z);
             let check = rankcheck.is_some_and(|v| v.truthy());
             if name == "LUdecomposition" {
-                let (l, u, p) = m.lu(reductions::ISZERO, check);
+                let (l, u, p) = m.lu(&z, check);
                 Obj::tuple(vec![wrap(l), wrap(u), swaps(p)])
             } else {
-                let (lu, p) = m.lu_simple(reductions::ISZERO, check);
+                let (lu, p) = m.lu_simple(&z, check);
                 Obj::tuple(vec![wrap(lu), swaps(p)])
             }
         }
@@ -2641,15 +2675,21 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "pinv_solve" => {
             let [b, arbitrary] = args.bind(["B", "arbitrary_matrix"], 1);
-            let Some(a) = given(arbitrary) else {
-                not_ported("pinv_solve: Dummy symbols");
-            };
-            wrap(m.pinv_solve(&mat_arg(&required(b), name), &mat_arg(&a, name)))
+            let a = given(arbitrary).map(|a| mat_arg(&a, name));
+            wrap(m.pinv_solve(&mat_arg(&required(b), name), a.as_ref()))
         }
         "cramer_solve" => {
             let [b, method] = args.bind(["rhs", "det_method"], 1);
-            let method = method_name(method, "laplace");
-            wrap(m.cramer_solve(&mat_arg(&required(b), name), &method))
+            let b = mat_arg(&required(b), name);
+            wrap(match method {
+                Some(f @ (Obj::Entry(_) | Obj::Lambda(_))) => {
+                    let det = |m: &Mat| {
+                        sympify_expr(&super::eval::call(&f, vec![wrap(m.clone())], vec![]))
+                    };
+                    m.cramer_solve_by(&b, &det)
+                }
+                method => m.cramer_solve(&b, &method_name(method, "laplace")),
+            })
         }
         "solve" | "solve_least_squares" => {
             let [b, method] = args.bind(["rhs", "method"], 1);

@@ -80,6 +80,10 @@ fn element(k: &Dom, c: El) -> El {
     if k.is_exraw() && matches!(c, El::Int(_)) {
         not_ported("an int in a matrix over EXRAW");
     }
+    // (Python lets a matrix hold what is no element of its domain)
+    if matches!((k, &c), (Dom::QQ, El::Int(_)) | (Dom::ZZ, El::Rat(_))) {
+        return c;
+    }
     own(k, c)
 }
 
@@ -447,7 +451,11 @@ impl Parser<'_> {
             return (Dom::ZZ, El::Int(self.int()));
         }
         let save = self.pos;
-        let name = self.ident();
+        // (-oo has no name)
+        let name = match self.peek() {
+            Some(b'-') => String::new(),
+            _ => self.ident(),
+        };
         if !name.ends_with('_') || name == "New_" {
             self.pos = save;
             let e = self.expr();

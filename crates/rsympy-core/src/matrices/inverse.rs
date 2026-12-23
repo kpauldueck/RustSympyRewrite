@@ -192,7 +192,7 @@ impl Mat {
         }
         match method {
             "RD" => {
-                let (b, c) = self.rank_decomposition();
+                let (b, c) = self.rank_decomposition(ISZERO, SIMPLIFY);
                 let bp = b.pinv_full_rank();
                 c.pinv_full_rank().matmul(&bp)
             }

@@ -28,13 +28,22 @@ pub struct SDM {
     pub map: Rows,
 }
 
+/// `x == y` as Python has it for an `int` and a `PythonMPQ`.
+pub(super) fn same(x: &El, y: &El) -> bool {
+    match (x, y) {
+        (El::Int(n), El::Rat(q)) | (El::Rat(q), El::Int(n)) => q.is_integer() && q.numer() == n,
+        _ => x == y,
+    }
+}
+
 impl PartialEq for SDM {
     /// `dict.__eq__`: neither the shape nor the domain is compared.
     fn eq(&self, other: &SDM) -> bool {
         self.map.len() == other.map.len()
             && self.map.iter().all(|(i, a)| {
                 other.map.get(i).is_some_and(|b| {
-                    a.len() == b.len() && a.iter().all(|(j, x)| b.get(j).is_some_and(|y| x == y))
+                    a.len() == b.len()
+                        && a.iter().all(|(j, x)| b.get(j).is_some_and(|y| same(x, y)))
                 })
             })
     }

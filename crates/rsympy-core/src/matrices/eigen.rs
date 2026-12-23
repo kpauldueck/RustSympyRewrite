@@ -218,7 +218,7 @@ impl Mat {
     /// `_eigenspace(M, eigenval)`.
     fn eigenspace(&self, eigenval: &Expr) -> Vec<Mat> {
         // (with `simplify` SymPy asks once more, and gets the same)
-        let v = self.minus_scalar(eigenval).nullspace(ISZERO);
+        let v = self.minus_scalar(eigenval).nullspace(ISZERO, SIMPLIFY);
         if v.is_empty() {
             raise(
                 ErrorKind::NotImplementedError,
@@ -512,7 +512,7 @@ impl Mat {
     }
 
     /// `_is_positive_semidefinite_cholesky(M)`.
-    fn is_positive_semidefinite_cholesky(&self) -> Option<bool> {
+    pub fn is_positive_semidefinite_cholesky(&self) -> Option<bool> {
         let mut m = self.as_mutable();
         let (rows, cols) = m.shape();
         for k in 0..rows {
@@ -610,7 +610,7 @@ impl Mat {
                 let vects: Vec<Mat> = values
                     .iter()
                     .map(|eig| {
-                        let null = self.eig_mat(&mut cache, eig, 1).nullspace(ISZERO);
+                        let null = self.eig_mat(&mut cache, eig, 1).nullspace(ISZERO, SIMPLIFY);
                         null.into_iter().next().unwrap_or_else(|| {
                             raise(ErrorKind::IndexError, "list index out of range")
                         })
@@ -670,8 +670,12 @@ impl Mat {
         for eig in &values {
             let mut eig_basis: Vec<Mat> = Vec::new();
             for (_, size) in structure.iter().filter(|(e, _)| e == eig) {
-                let big = self.eig_mat(&mut cache, eig, *size).nullspace(ISZERO);
-                let mut small = self.eig_mat(&mut cache, eig, size - 1).nullspace(ISZERO);
+                let big = self
+                    .eig_mat(&mut cache, eig, *size)
+                    .nullspace(ISZERO, SIMPLIFY);
+                let mut small = self
+                    .eig_mat(&mut cache, eig, size - 1)
+                    .nullspace(ISZERO, SIMPLIFY);
                 small.extend(eig_basis.iter().cloned());
                 let vec = self.pick_vec(&small, &big);
                 let new: Vec<Mat> = (0..*size)

@@ -315,8 +315,8 @@ fn is_real_infinity(e: &Expr) -> bool {
 fn exp_eval(arg: &Expr) -> Option<Expr> {
     let two = Expr::integer(2);
     let i = s::imaginary_unit();
-    if arg.as_mat().is_some() {
-        crate::error::not_ported("the exponential of a matrix (jordan_form)");
+    if let Some(m) = arg.as_mat() {
+        return Some(m.exp().to_expr());
     } else if crate::ctx::exp_is_pow() {
         return Some(pow(&s::exp1(), arg));
     } else if arg.is_Number() {

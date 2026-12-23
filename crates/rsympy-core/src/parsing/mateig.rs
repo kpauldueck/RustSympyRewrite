@@ -17,7 +17,7 @@ use crate::matrices::eigen::{EigenOptions, Eigenvects};
 use crate::polys::options::Options;
 
 /// The methods.
-const METHODS: [&str; 17] = [
+const METHODS: [&str; 22] = [
     "analytic_func",
     "bidiagonal_decomposition",
     "bidiagonalize",
@@ -35,6 +35,11 @@ const METHODS: [&str; 17] = [
     "singular_values",
     "to_DM",
     "_eval_matrix_exp_jblock",
+    "_eval_pow_by_cayley",
+    "_eval_pow_by_recursion",
+    "_matrix_pow_by_jordan_blocks",
+    "inv_mod",
+    "jordan_cells",
 ];
 
 pub(super) fn is_method(name: &str) -> bool {
@@ -195,6 +200,40 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
             } else {
                 wrap(m.jordan_matrix())
             }
+        }
+        "jordan_cells" => {
+            args.bind(["calc_transformation"], 0);
+            let (p, j) = m.jordan_form();
+            let cells = j.get_diag_blocks().into_iter().map(wrap);
+            Obj::tuple(vec![wrap(p), Obj::list(cells.collect())])
+        }
+        "_matrix_pow_by_jordan_blocks" => {
+            let [num] = args.bind(["num"], 1);
+            wrap(m.pow_by_jordan_blocks(&sympify_expr(&required(num))))
+        }
+        "_eval_pow_by_cayley" | "_eval_pow_by_recursion" => {
+            let [num] = args.bind(["exp"], 1);
+            let num = crate::numbers::number_int(&sympify_expr(&required(num)))
+                .unwrap_or_else(|| not_ported(format!("{name} with this exponent")));
+            if name == "_eval_pow_by_cayley" {
+                return wrap(m.pow_by_cayley(&num));
+            }
+            let num = num.as_u64().filter(|n| *n > 0);
+            let num = num.unwrap_or_else(|| not_ported("a power that is not positive"));
+            wrap(m.pow_by_recursion(num))
+        }
+        "inv_mod" => {
+            let [modulus] = args.bind(["m"], 1);
+            if !m.is_square() {
+                raise(ErrorKind::NonSquareMatrixError, "");
+            }
+            let n = crate::error::catch_kind(ErrorKind::ValueError, || {
+                super::routes::as_int(&required(modulus))
+            });
+            let Some(n) = n else {
+                type_error("inv_mod: modulus m must be an integer");
+            };
+            wrap(domains::inv_mod(m, &n))
         }
         "bidiagonal_decomposition" | "bidiagonalize" => {
             let [upper] = args.bind(["upper"], 0);
