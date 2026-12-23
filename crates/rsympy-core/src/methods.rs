@@ -5,6 +5,7 @@
 
 use std::collections::HashSet;
 
+use crate::basic::{Pattern, has, has_free};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::Exponent;
@@ -181,13 +182,7 @@ impl Expr {
     /// product, the dependent ones being those that have one of `deps`
     /// (a symbol in `deps` counts only when it is free). `as_add: None` is
     /// the default.
-    pub fn as_independent(
-        &self,
-        deps: &[crate::basic::Pattern],
-        as_add: Option<bool>,
-    ) -> (Expr, Expr) {
-        use crate::basic::Pattern;
-
+    pub fn as_independent(&self, deps: &[Pattern], as_add: Option<bool>) -> (Expr, Expr) {
         if !self.is_a(Tag::Expr) {
             raise(
                 ErrorKind::AttributeError,
@@ -676,6 +671,116 @@ impl Expr {
         }
         self.expr_default(Method::AsCoeffAdd, "as_coeff_add");
         (s::zero(), vec![self.clone()])
+    }
+
+    /// `self.as_coeff_mul(*deps)`: the factors of `self` free of `deps`, as
+    /// a product, and the others.
+    pub fn as_coeff_mul_deps(&self, deps: &[Pattern]) -> (Expr, Vec<Expr>) {
+        if deps.is_empty() || self.is_Number() {
+            // Number.as_coeff_mul ignores deps
+            return self.as_coeff_mul();
+        }
+        if self.is_Mul() {
+            let (l1, l2) = self.args().iter().cloned().partition(|x| has(x, deps));
+            return (crate::mul::new_rawargs(self, l2), l1);
+        }
+        self.expr_default(Method::AsCoeffMul, "as_coeff_mul");
+        if !has(self, deps) {
+            return (self.clone(), vec![]);
+        }
+        (s::one(), vec![self.clone()])
+    }
+
+    /// `self.as_coeff_add(*deps)`: the terms of `self` free of `deps`, as a
+    /// sum, and the others.
+    pub fn as_coeff_add_deps(&self, deps: &[Pattern]) -> (Expr, Vec<Expr>) {
+        if deps.is_empty() || self.is_Number() {
+            return self.as_coeff_add();
+        }
+        if self.is_Add() {
+            let (l1, l2) = self.args().iter().cloned().partition(|x| has_free(x, deps));
+            return (crate::add::new_rawargs(self, l2), l1);
+        }
+        self.expr_default(Method::AsCoeffAdd, "as_coeff_add");
+        if !has_free(self, deps) {
+            return (self.clone(), vec![]);
+        }
+        (s::zero(), vec![self.clone()])
+    }
+
+    /// `self.as_coefficient(expr)`: `c` with `self == c*expr` and no `expr`
+    /// in `c`, or `None`.
+    pub fn as_coefficient(&self, expr: &Expr) -> Option<Expr> {
+        self.extract_multiplicatively(expr)
+            .filter(|r| r.truthy() && !r.has(expr))
+    }
+
+    /// `self.as_coefficients_dict(*syms)`: each term of `self` and its
+    /// Number coefficient; with `syms`, each generator that depends on them
+    /// and its coefficient.
+    pub fn as_coefficients_dict(&self, syms: &[Pattern]) -> PyDict<Expr, Expr> {
+        let mut d: PyDict<Expr, Vec<Expr>> = PyDict::new();
+        if syms.is_empty() {
+            for ai in self.add_args() {
+                let (c, m) = ai.as_coeff_Mul(false);
+                d.setdefault_with(m, Vec::new).push(c);
+            }
+            return d
+                .into_iter()
+                .map(|(k, v)| match <[Expr; 1]>::try_from(v) {
+                    Ok([c]) => (k, c),
+                    Err(v) => (k, crate::add::add(v)),
+                })
+                .collect();
+        }
+        let (ind, dep) = self.as_independent(syms, Some(true));
+        for i in dep.add_args() {
+            if i.is_Mul() {
+                let (c, x) = i.as_coeff_mul_deps(syms);
+                let key = if c.is_cls(C::One) {
+                    i
+                } else {
+                    crate::mul::new_rawargs(&i, x)
+                };
+                d.setdefault_with(key, Vec::new).push(c);
+            } else if i.truthy() {
+                d.setdefault_with(i, Vec::new).push(s::one());
+            }
+        }
+        let mut di: PyDict<Expr, Expr> = d
+            .into_iter()
+            .map(|(k, v)| (k, crate::add::add(v)))
+            .collect();
+        if !ind.is_cls(C::Zero) {
+            di.insert(s::one(), ind);
+        }
+        di
+    }
+
+    /// `self.extract_branch_factor()`: `self` as `exp_polar(2*pi*I*n)*z`,
+    /// returned as `(z, n)`. rsympy has no `exp_polar` node yet, so no
+    /// factor ever contributes to `n`: `z` is the product of the factors and
+    /// `n` is 0 (with `allow_half` too).
+    pub fn extract_branch_factor(&self) -> (Expr, Expr) {
+        let res = self
+            .mul_args()
+            .iter()
+            .fold(s::one(), |res, arg| crate::ops::mul(&res, arg));
+        (res, s::zero())
+    }
+
+    /// `self.as_coeff_exponent(x)`: `c, e` with `self == c*x**e` (after
+    /// collecting on `x`), or the collected expression and 0.
+    pub fn as_coeff_exponent(&self, x: &Expr) -> (Expr, Expr) {
+        let collected = crate::simptools::collect(self, std::slice::from_ref(x), None, false);
+        let (c, p) = collected.as_coeff_mul_deps(&[Pattern::Expr(x.clone())]);
+        if let [p] = p.as_slice() {
+            let (b, e) = p.as_base_exp();
+            if b == *x {
+                return (c, e);
+            }
+        }
+        (collected, s::zero())
     }
 
     /// `self.as_base_exp()`: `b, e` with `self == b**e`.

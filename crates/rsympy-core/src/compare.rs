@@ -20,8 +20,9 @@ use std::panic::{self, AssertUnwindSafe};
 
 use rsympy_num::Int;
 
+use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
-use crate::expr::Expr;
+use crate::expr::{Expr, WildProperty};
 use crate::generated::{ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
@@ -807,6 +808,10 @@ enum Hc {
     Str(String),
     Bool(bool),
     Tuple(Vec<Hc>),
+    /// A class or a Python function (in `Wild.exclude` and
+    /// `Wild.properties`), which only supports `==`.
+    Class(Pattern),
+    Function(WildProperty),
 }
 
 /// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
@@ -854,10 +859,18 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             out
         }
         "Wild._hashable_content" => {
-            // + (self.exclude, self.properties), both () here.
+            // + (self.exclude, self.properties)
             let mut out = symbol_hashable_content(e);
-            out.push(Hc::Tuple(vec![]));
-            out.push(Hc::Tuple(vec![]));
+            let (mut exclude, mut properties) = (vec![], vec![]);
+            if let Some(w) = e.wild_data() {
+                exclude.extend(w.exclude.iter().map(|x| match x {
+                    Pattern::Expr(x) => Hc::Basic(x.clone()),
+                    x => Hc::Class(x.clone()),
+                }));
+                properties.extend(w.properties.iter().cloned().map(Hc::Function));
+            }
+            out.push(Hc::Tuple(exclude));
+            out.push(Hc::Tuple(properties));
             out
         }
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
@@ -879,8 +892,22 @@ fn py_cmp(l: &Hc, r: &Hc) -> Ordering {
         (Hc::Tuple(a), Hc::Tuple(b)) => {
             // tuple_richcompare: the first items that differ decide.
             for (x, y) in a.iter().zip(b) {
-                let c = match x {
-                    Hc::Basic(_) => not_ported("Basic.compare: a Basic inside a tuple"),
+                let c = match (x, y) {
+                    (Hc::Basic(p), Hc::Basic(q)) if p == q => Ordering::Equal,
+                    (Hc::Class(p), Hc::Class(q)) if p == q => Ordering::Equal,
+                    (Hc::Function(p), Hc::Function(q)) if p == q => Ordering::Equal,
+                    // `l > r` is a Relational (or raises), and Relationals
+                    // cannot be subtracted
+                    (Hc::Basic(p), Hc::Basic(q)) if p.is_a(Tag::Expr) && q.is_a(Tag::Expr) => {
+                        raise(ErrorKind::TypeError, "unsupported operand type(s) for -")
+                    }
+                    (Hc::Class(_) | Hc::Function(_), _) | (_, Hc::Class(_) | Hc::Function(_)) => {
+                        raise(
+                            ErrorKind::TypeError,
+                            "'>' not supported between these objects",
+                        )
+                    }
+                    (Hc::Basic(_), _) => not_ported("Basic.compare: a Basic inside a tuple"),
                     _ => py_cmp(x, y),
                 };
                 if c != Ordering::Equal {
@@ -1536,7 +1563,16 @@ fn node_count(e: &Expr) -> f64 {
 /// `_nodes(e)` for an expression.
 pub fn nodes(e: &Expr) -> f64 {
     if e.is_Derivative() {
-        not_ported("_nodes of a Derivative");
+        // _nodes(e.expr) + sum(i[1] if i[1].is_Number else _nodes(i[1])
+        //                      for i in e.variable_count)
+        return nodes(e.arg(0))
+            + e.args()[1..]
+                .iter()
+                .map(|i| match i.arg(1).as_int() {
+                    Some(n) => n.as_i64().expect("a derivative's order is small") as f64,
+                    None => nodes(i.arg(1)),
+                })
+                .sum::<f64>();
     }
     node_count(e)
 }

@@ -5,50 +5,21 @@
 
 use crate::add::add;
 use crate::basic::{Pattern, atoms};
-use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::exprtools::fraction;
 use crate::functions::{call_with, log};
 use crate::generated::{ClassId as C, Tag};
+use crate::matching::replace_where;
 use crate::mul::{mul, mul_with};
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
+use crate::simptools::count_ops;
 use crate::traversal::{Keys, bottom_up, preorder_traversal};
-
-/// `expr.replace(query, value)` for callables `query` and `value`
-/// (`map=False`, `simultaneous=True`): `value(e)` for every node `e` that
-/// `query` accepts, args first.
-pub fn replace(expr: &Expr, query: &dyn Fn(&Expr) -> bool, value: &dyn Fn(&Expr) -> Expr) -> Expr {
-    let mut rv = expr.clone();
-    if !expr.args().is_empty() {
-        let args = expr.args();
-        let newargs: Vec<Expr> = args.iter().map(|a| replace(a, query, value)).collect();
-        if args != newargs {
-            rv = expr.func(newargs.clone());
-            // if rv is something that was already matched (that was
-            // changed) then skip applying F again
-            for (e, new) in args.iter().zip(&newargs) {
-                if rv == *e && e != new {
-                    return rv;
-                }
-            }
-        }
-    }
-    // rec_replace
-    if query(&rv) {
-        let v = value(&rv);
-        if v != rv {
-            return v;
-        }
-    }
-    rv
-}
 
 /// `expr.replace(cls, value)`: `value(*e.args)` for every instance `e` of
 /// `cls`.
 pub fn replace_cls(expr: &Expr, cls: C, value: &dyn Fn(&[Expr]) -> Expr) -> Expr {
-    replace(expr, &|e| e.is_cls(cls), &|e| value(e.args()))
+    replace_where(expr, &|e| e.is_cls(cls), &|e| value(e.args()))
 }
 
 /// `x.is_Mul and -(-x) != x`: an unevaluated sign.
@@ -66,7 +37,7 @@ pub fn signsimp(expr: &Expr, evaluate: Option<bool>) -> Expr {
     }
     // get rid of an pre-existing unevaluation regarding sign
     let twice = |x: &Expr| ops::neg(&ops::neg(x));
-    let e = replace(expr, &hollow_sign, &twice);
+    let e = replace_where(expr, &hollow_sign, &twice);
     let e = sub_post(&sub_pre(&e));
     if simple(&e) {
         return e;
@@ -79,7 +50,7 @@ pub fn signsimp(expr: &Expr, evaluate: Option<bool>) -> Expr {
         return rv;
     }
     if evaluate {
-        return replace(&e, &hollow_sign, &twice);
+        return replace_where(&e, &hollow_sign, &twice);
     }
     e
 }
@@ -297,97 +268,4 @@ fn logcombine_node(rv: &Expr, force: bool) -> Expr {
     }
 
     add(other)
-}
-
-/// `_coeff_isneg(a)`.
-fn coeff_isneg(a: &Expr) -> bool {
-    let a = if a.is_Mul() { a.arg(0) } else { a };
-    a.is_Number() && a.is_extended_negative() == Some(true)
-}
-
-/// `count_ops(expr)` (`visual=False`) for an `Expr`: the number of
-/// operations.
-pub fn count_ops(expr: &Expr) -> i64 {
-    if !expr.is_a(Tag::Expr) {
-        not_ported(format!("count_ops of a {}", expr.class_name()));
-    }
-    let mut n = 0;
-    let mut args = vec![expr.clone()];
-    while let Some(mut a) = args.pop() {
-        if a.is_Rational() {
-            // -1/3 = NEG + DIV
-            if !a.is_cls(C::One) {
-                n += i64::from(a.p().is_negative()) + i64::from(!a.q().is_one());
-                continue;
-            }
-        } else if a.is_Mul() {
-            if coeff_isneg(&a) {
-                n += 1;
-                a = if a.arg(0).is_cls(C::NegativeOne) {
-                    crate::mul::as_two_terms(&a).1
-                } else {
-                    ops::neg(&a)
-                };
-            }
-            let (num, d) = fraction(&a, false);
-            if num.is_Integer() {
-                n += 1;
-                n += i64::from(num.p().is_negative());
-                args.push(d);
-                continue; // won't be -Mul but could be Add
-            } else if !d.is_cls(C::One) {
-                if !d.is_Integer() {
-                    args.push(d);
-                }
-                n += 1;
-                args.push(num);
-                continue; // could be -Mul
-            }
-        } else if a.is_Add() {
-            let mut negs = 0;
-            for (i, ai) in a.args().iter().enumerate() {
-                if coeff_isneg(ai) {
-                    negs += 1;
-                    args.push(ops::neg(ai));
-                } else {
-                    args.push(ai.clone());
-                }
-                n += i64::from(i > 0);
-            }
-            if negs == a.args().len() {
-                // -x - y = NEG + SUB
-                n += 1;
-            }
-            // (-x + y = SUB, but already recorded ADD: SUB - ADD adds 0)
-            continue;
-        }
-        if a.is_Pow() && a.arg(1).is_cls(C::NegativeOne) {
-            n += 1;
-            args.push(a.arg(0).clone()); // won't be -Mul but could be Add
-            continue;
-        }
-        if a.is_cls(C::Exp1) {
-            n += 1;
-            continue;
-        }
-        if a.is_Pow() && a.arg(0).is_cls(C::Exp1) {
-            n += 1;
-            args.push(a.arg(1).clone());
-            continue;
-        }
-        if a.is_Mul() || a.is_a(Tag::LatticeOp) {
-            // count the args
-            n += a.args().len() as i64 - 1;
-        } else if !a.args().is_empty()
-            && (a.is_Pow()
-                || a.is_Function()
-                || matches!(a.cls(), C::Derivative | C::Integral | C::Sum))
-        {
-            n += 1;
-        }
-        if !a.is_Symbol() {
-            args.extend(a.args().iter().cloned());
-        }
-    }
-    n
 }

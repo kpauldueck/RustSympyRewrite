@@ -242,7 +242,7 @@ pub fn expand_log(expr: &Expr, deep: bool, force: bool, factor: bool) -> Expr {
             let count = |e: &Expr| e.preorder().iter().filter(|i| is_log(i)).count();
             if count(&x1) <= count(&x) { x1 } else { x }
         };
-        expr = crate::simplify::replace(&expr, &query, &handle_mul);
+        expr = crate::matching::replace_where(&expr, &query, &handle_mul);
     }
     let mut h = Hints::flags(&OFF);
     h.set("log", HintValue::Bool(true));

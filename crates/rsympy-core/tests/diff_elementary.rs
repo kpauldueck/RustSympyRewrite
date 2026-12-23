@@ -103,7 +103,7 @@ fn dispatch(v: &Vector) -> Value {
         },
         "logcombine" => Value::Expr(simplify::logcombine(&e(), on("force"))),
         "signsimp" => Value::Expr(simplify::signsimp(&e(), flag(v, "evaluate"))),
-        "count_ops" => Value::Int(Int::from(simplify::count_ops(&e()))),
+        "count_ops" => Value::Int(Int::from(rsympy_core::simptools::count_ops(&e()))),
         "polarify" => Value::Expr(complexes::polarify(&e(), false, on("lift")).0),
         "unpolarify" => Value::Expr(complexes::unpolarify(&e(), on("exponents_only"))),
         "taylor_term" => {

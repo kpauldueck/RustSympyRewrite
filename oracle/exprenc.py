@@ -16,7 +16,8 @@ Values are tagged JSON:
     {"error": "TypeError"} the exception class SymPy raised
 
 `enc(e)` is `srepr(e, order='none')` (args in storage order, not printing
-order) with undefined functions' assumptions spelled out, so that
+order) with undefined functions' assumptions and Wilds' `exclude` and `properties`
+(see `PROPERTIES`) spelled out, so that
 `dec(enc(e)) == e` holds; `enc` checks this for every value it encodes.
 """
 
@@ -72,7 +73,36 @@ def fresh_state():
         f.memo_val = None
 
 
+# The functions a Wild's `properties` can name in an encoding
+# (`prop_<name>`); the Rust side is `rsympy_core::testing::wild_property`.
+PROPERTIES = {
+    "prop_is_Integer": lambda e: e.is_Integer,
+    "prop_is_Symbol": lambda e: e.is_Symbol,
+    "prop_is_Add": lambda e: e.is_Add,
+    "prop_nonzero": lambda e: e != 0,
+    "prop_is_positive": lambda e: e.is_positive,
+}
+_PROPERTY_NAMES = {id(f): name for name, f in PROPERTIES.items()}
+
+
 class _Encoder(ReprPrinter):
+    def _print_Wild(self, expr):
+        text = self._print_Symbol(expr)
+        extra = ""
+        if expr.exclude:
+            items = "".join(
+                (x.__name__ if isinstance(x, type)
+                 and not isinstance(x, UndefinedFunction)
+                 else self._print(x)) + ", " for x in expr.exclude)
+            extra += f", exclude=({items})"
+        if expr.properties:
+            items = "".join(_PROPERTY_NAMES[id(f)] + ", "
+                            for f in expr.properties)
+            extra += f", properties=({items})"
+        head = f"Wild({expr.name!r}"
+        assert text.startswith(head)
+        return head + extra + text[len(head):]
+
     def _print_UndefinedFunction(self, expr):
         kw = "".join(f", {k}={v!r}" for k, v in sorted(expr._kwargs.items()))
         return f"Function({expr.__name__!r}{kw})"
@@ -95,7 +125,7 @@ def _namespace():
               StrictLessThan=StrictLessThan, LessThan=LessThan,
               StrictGreaterThan=StrictGreaterThan, GreaterThan=GreaterThan,
               ExprCondPair=ExprCondPair, true=sp.true, false=sp.false,
-              EmptySet=sp.S.EmptySet)
+              EmptySet=sp.S.EmptySet, **PROPERTIES)
     return ns
 
 

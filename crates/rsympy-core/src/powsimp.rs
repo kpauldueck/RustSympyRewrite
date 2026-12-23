@@ -5,7 +5,6 @@
 //! | [`powsimp`] | `powsimp(expr, deep=False, combine=.., force=False)` |
 //! | [`powdenest`] | `powdenest(eq, force=False, polar=False)` |
 //! | `denest_pow` | `_denest_pow` |
-//! | `count_ops` | `count_ops(expr)` for an Expr (`sympy/core/function.py`) |
 //!
 //! Only what `Mul._eval_subs` asks for is here: the `deep`, `force` and
 //! `polar` options are not. `_denest_pow` takes logarithms apart when the
@@ -349,7 +348,8 @@ fn join_radicals(c_powers: Vec<(Expr, Expr)>) -> Vec<(Expr, Expr)> {
             .map(|t| (t.arg(0).clone(), t.arg(1).clone()))
             .collect();
         // handle longest first
-        let measure = |k: &Key| count_ops(&k.0) + count_ops(&k.1);
+        let measure =
+            |k: &Key| crate::simptools::count_ops(&k.0) + crate::simptools::count_ops(&k.1);
         bases.sort_by_key(|k| std::cmp::Reverse(measure(k)));
     }
     // (`update` can append to the list that is being iterated)
@@ -686,87 +686,4 @@ fn denest_pow(eq: &Expr) -> Expr {
 
     // let log handle the case of the base of the argument being a Mul
     not_ported("_denest_pow of a product of powers: expand_log and logcombine");
-}
-
-/// `count_ops(expr)`, the number of operations (not `visual`).
-///
-/// SymPy adds up one symbol per operation and then the coefficients of the
-/// sum, so an operation recorded as `SUB - ADD` counts as nothing.
-fn count_ops(expr: &Expr) -> i64 {
-    let mut ops_seen = 0;
-    let mut args = vec![expr.clone()];
-    while let Some(mut a) = args.pop() {
-        if a.is_Rational() {
-            if !a.is_cls(C::One) {
-                ops_seen += i64::from(a.p().is_negative()) + i64::from(!a.q().is_one());
-                continue;
-            }
-        } else if a.is_Mul() {
-            if coeff_isneg(&a) {
-                ops_seen += 1;
-                a = if a.arg(0).is_cls(C::NegativeOne) {
-                    crate::mul::as_two_terms(&a).1
-                } else {
-                    ops::neg(&a)
-                };
-            }
-            let (n, d) = crate::exprtools::fraction(&a, false);
-            if n.is_Integer() {
-                ops_seen += 1 + i64::from(n.p().is_negative());
-                args.push(d);
-                continue; // won't be -Mul but could be Add
-            } else if !d.is_cls(C::One) {
-                if !d.is_Integer() {
-                    args.push(d);
-                }
-                ops_seen += 1;
-                args.push(n);
-                continue; // could be -Mul
-            }
-        } else if a.is_Add() {
-            let mut negs = 0;
-            for ai in a.args() {
-                if coeff_isneg(ai) {
-                    negs += 1;
-                    args.push(ops::neg(ai));
-                } else {
-                    args.push(ai.clone());
-                }
-            }
-            ops_seen += a.args().len() as i64 - 1;
-            if negs == a.args().len() {
-                ops_seen += 1; // -x - y = NEG + SUB
-            }
-            continue;
-        }
-        if a.is_Pow() && a.arg(1).is_cls(C::NegativeOne) {
-            ops_seen += 1;
-            args.push(a.arg(0).clone()); // won't be -Mul but could be Add
-            continue;
-        }
-        if a.is_cls(C::Exp1) {
-            ops_seen += 1;
-            continue;
-        }
-        if a.is_Pow() && a.arg(0).is_cls(C::Exp1) {
-            ops_seen += 1;
-            args.push(a.arg(1).clone());
-            continue;
-        }
-        if a.is_Mul() || a.is_a(crate::generated::Tag::LatticeOp) {
-            ops_seen += a.args().len() as i64 - 1;
-        } else if !a.args().is_empty()
-            && (a.is_Pow()
-                || a.is_Function()
-                || a.is_cls(C::Derivative)
-                || a.is_cls(C::Integral)
-                || a.is_cls(C::Sum))
-        {
-            ops_seen += 1;
-        }
-        if !a.is_Symbol() {
-            args.extend(a.args().iter().cloned());
-        }
-    }
-    ops_seen
 }
