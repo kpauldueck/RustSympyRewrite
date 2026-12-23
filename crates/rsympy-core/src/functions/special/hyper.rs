@@ -45,6 +45,18 @@ pub(crate) fn tuple_arg(args: Vec<Expr>) -> Expr {
     crate::construct::raw(C::TupleArg, args)
 }
 
+/// The items of a parameter list as `Tuple(*v)` and `ordered(v)` iterate it.
+fn listed(v: &Expr) -> Vec<Expr> {
+    match v.cls() {
+        C::Tuple | C::TupleArg | C::FiniteSet => v.args().to_vec(),
+        _ if v.is_a(Tag::Expr) && !v.is_cls(C::Indexed) && !v.is_cls(C::IndexedBase) => raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not iterable", v.class_name()),
+        ),
+        _ => not_ported(format!("the items of a {}", v.class_name())),
+    }
+}
+
 /// `_prep_tuple(v)`.
 fn prep_tuple(v: &[Expr]) -> Expr {
     tuple_arg(v.iter().map(unpol).collect())
@@ -154,7 +166,7 @@ impl Head for HyperHead {
                 ),
             )
         };
-        let (mut ap, mut bq) = (ap.args().to_vec(), bq.args().to_vec());
+        let (mut ap, mut bq) = (listed(ap), listed(bq));
         if evaluate.unwrap_or_else(crate::ctx::evaluate) {
             // use Counter to cancel parameters
             let ((oa, ca), (ob, cb)) = (counter(&ap), counter(&bq));
@@ -418,7 +430,7 @@ impl Head for MeijergHead {
             let [first, second] = p[..] else {
                 raise(ErrorKind::TypeError, "wrong argument")
             };
-            let part = |t: &Expr| crate::compare::ordered(t.args().to_vec());
+            let part = |t: &Expr| crate::compare::ordered(listed(t));
             [part(first), part(second)]
         };
         let ([an, ap], [bm, bq]) = (tr(a), tr(b));
