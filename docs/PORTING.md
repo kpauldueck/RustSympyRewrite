@@ -226,8 +226,9 @@ a half with two processes (`-j 4` uses four). It saves file by file; run it
 without `--force` to go on after a stop. A test gets 60 seconds of CPU time
 on SymPy, else it is in the bucket `timeout`.
 
-`./ci.sh suite` takes about a minute and a build. The default `./ci.sh` and
-`cargo test` replay `core/` only, against the same baseline.
+`cargo test`, and so the default `./ci.sh`, replays everything that is in
+git, in about 10 seconds. `./ci.sh suite` adds the two large files, prints
+the same tables and takes about a minute after the build.
 
 ## Reporting
 

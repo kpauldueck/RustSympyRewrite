@@ -656,6 +656,12 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
     unsupported(op, a, b)
 }
 
+/// Whether `e[i]` and `x in e` may work: a name from outside the parser's
+/// tables (`sympy.parsing.sympy_parser.T`) can be more than a function.
+fn maybe_container(e: &NsEntry) -> bool {
+    !is_opaque(e) || e.kind == NsKind::Callable && !e.target.starts_with("object:")
+}
+
 /// A class, a function, or an object of a class that defines no operators:
 /// all Python can do with it is compare its identity.
 pub(super) fn is_opaque(e: &NsEntry) -> bool {
@@ -1062,7 +1068,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
         }
-        Obj::Entry(e) if matches!(e.kind, NsKind::Type | NsKind::Callable) || !is_opaque(e) => {
+        Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("membership in {}", e.target))
         }
         Obj::Bytes(_) | Obj::Dict(_) => {
@@ -1232,7 +1238,7 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         }
         Obj::Bytes(_) => not_ported("indexing bytes"),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
-        Obj::Entry(e) if matches!(e.kind, NsKind::Type | NsKind::Callable) || !is_opaque(e) => {
+        Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
         }
         _ => type_error(format!("'{}' object is not subscriptable", type_name(obj))),

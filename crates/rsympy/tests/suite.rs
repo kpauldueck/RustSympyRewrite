@@ -10,7 +10,7 @@
 //! cargo test --release -p rsympy --test suite -- [options] [FILE ...]
 //!   FILE               only the test files whose path starts with this
 //!                      (core, core/tests/test_add.py)
-//!   --quick            only the files of the default CI run (QUICK)
+//!   --quick            leave out the two LARGE files, as `cargo test` does
 //!   --update           write the baseline and drop repaired ledger entries
 //!   --accept-wrong     with --update: also add new wrong answers
 //!   --top N            how many reasons to list (default 25)
@@ -49,10 +49,9 @@ const LIMIT: u64 = 10;
 const STACK: usize = 512 << 20;
 /// Address space of a worker, in KiB (`ulimit -v`).
 const MEMORY: u64 = 6 << 20;
-/// The files the default `cargo test` replays.
-const QUICK: [&str; 1] = ["core/"];
 /// Recordings that are too large for git (they are in .gitignore): loops
-/// over hundreds of thousands of numbers. `./ci.sh suite-record` makes them.
+/// over hundreds of thousands of numbers. `./ci.sh suite-record` makes them,
+/// and only `./ci.sh suite` replays them.
 const LARGE: [&str; 2] = [
     "external/tests/test_ntheory.py",
     "ntheory/tests/test_primetest.py",
@@ -802,15 +801,15 @@ fn main() -> ExitCode {
     }
     self_test();
     let mut opts = options();
-    // Under a plain `cargo test` only the quick part runs; `./ci.sh suite`
-    // sets RSYMPY_SUITE=all.
+    // A plain `cargo test` replays what is in git, in some 10 seconds;
+    // `./ci.sh suite` sets RSYMPY_SUITE=all.
     let everything = std::env::var_os("RSYMPY_SUITE").is_some_and(|v| v == "all");
     opts.quick |= opts.files.is_empty() && !everything;
     let paths: Vec<(String, PathBuf)> = shard_paths()
         .into_iter()
         .filter(|(f, _)| {
             if opts.quick && opts.files.is_empty() {
-                QUICK.iter().any(|q| f.starts_with(q))
+                !LARGE.contains(&f.as_str())
             } else {
                 opts.files.is_empty() || opts.files.iter().any(|w| f.starts_with(w.as_str()))
             }
@@ -822,18 +821,14 @@ fn main() -> ExitCode {
     }
     if paths.is_empty() {
         println!("no recordings here; make them with ./ci.sh suite-record");
-        return if opts.files.is_empty() && !everything {
-            ExitCode::SUCCESS
-        } else {
-            ExitCode::FAILURE
-        };
+        return ExitCode::FAILURE;
     }
     let start = Instant::now();
     let reports = run_all(&paths);
     print_details(&reports, &opts);
     print_tables(&reports, &opts);
     println!("replayed in {:.0} s", start.elapsed().as_secs_f64());
-    gate(&reports, &opts, everything && opts.files.is_empty())
+    gate(&reports, &opts, opts.files.is_empty())
 }
 
 fn run_all(paths: &[(String, PathBuf)]) -> Vec<Report> {
@@ -1070,7 +1065,8 @@ fn gate(reports: &[Report], opts: &Options, complete: bool) -> ExitCode {
             if LARGE.contains(&file.as_str()) {
                 println!(
                     "NOT REPLAYED: {file} ({} tests and {} events pass in the baseline); \
-                     its recording is not in git, make it with ./ci.sh suite-record {file}",
+                     ./ci.sh suite does, once ./ci.sh suite-record {file} has made \
+                     its recording",
                     baseline[file][0], baseline[file][1]
                 );
             } else {
