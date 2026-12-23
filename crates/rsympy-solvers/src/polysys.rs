@@ -1,6 +1,5 @@
 //! `sympy.solvers.polysys`: systems of polynomial equations.
 
-use std::any::Any;
 use std::rc::Rc;
 
 use rsympy_core::compare::{SortKey, default_sort_key, key_lt, py_sort_by, py_sort_by_reverse};
@@ -12,7 +11,6 @@ use rsympy_core::logic::boolalg::{and, or};
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::dispatch::iterate;
 use rsympy_core::parsing::eval::{Args, py_eq as obj_eq, sympify_expr};
-use rsympy_core::parsing::ext::PyObject;
 use rsympy_core::relational::equality;
 use rsympy_core::symbol::dummy;
 use rsympy_core::{ClassId as C, Tag, s};
@@ -604,47 +602,6 @@ fn sort_systems(systems: Vec<Vec<Poly>>) -> Vec<Vec<Poly>> {
 
 // ---------------------------------------------------------------------------
 
-/// A Python `frozenset`, without repeated items.
-#[derive(Debug)]
-pub struct FrozenSet(pub Vec<Obj>);
-
-/// The class name of [`FrozenSet`].
-pub const FROZENSET: &str = "builtins.frozenset";
-
-impl PyObject for FrozenSet {
-    fn class(&self) -> &'static str {
-        FROZENSET
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn text(&self) -> String {
-        not_ported("the text of a frozenset")
-    }
-
-    fn eq(&self, other: &Obj) -> bool {
-        let other = match other {
-            Obj::Set(v) => &v[..],
-            Obj::Py(o) => match o.as_any().downcast_ref::<FrozenSet>() {
-                Some(o) => &o.0,
-                None => return false,
-            },
-            _ => return false,
-        };
-        self.0.len() == other.len() && self.0.iter().all(|x| other.iter().any(|y| obj_eq(x, y)))
-    }
-
-    fn truthy(&self) -> bool {
-        !self.0.is_empty()
-    }
-
-    fn iterate(&self) -> Vec<Obj> {
-        self.0.clone()
-    }
-}
-
 /// Splits `**kwargs` off: the keyword arguments that are not in `names`.
 fn split_kwargs(args: &mut Args, names: &[&str]) -> Vec<(String, Obj)> {
     let (known, rest) = std::mem::take(&mut args.kw)
@@ -753,7 +710,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             Obj::Set(Rc::new(
                 sets.into_iter()
-                    .map(|s| Obj::Py(Rc::new(FrozenSet(s))))
+                    .map(|s| Obj::FrozenSet(Rc::new(s)))
                     .collect(),
             ))
         }

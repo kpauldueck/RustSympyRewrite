@@ -21,13 +21,13 @@ pub mod inequalities;
 #[allow(dead_code)]
 mod need;
 #[allow(dead_code)]
-mod need_systems;
-#[allow(dead_code)]
-mod need_solveset;
-#[allow(dead_code)]
 mod need_dioph;
 #[allow(dead_code)]
 mod need_solve;
+#[allow(dead_code)]
+mod need_solveset;
+#[allow(dead_code)]
+mod need_systems;
 pub mod ode;
 pub mod pde;
 pub mod polysys;

@@ -23,7 +23,7 @@ pub(super) fn factorint(n: &Int) -> Vec<(Int, u64)> {
 /// `divisors(n, generator=True)`
 fn divisors_unsorted(n: &V) -> Vec<V> {
     let n = n.abs().as_int();
-    with_nt(|c| rsympy_ntheory::divisors_unsorted(c, &n))
+    with_nt(|c| rsympy_ntheory::divisors_unsorted(c, &n, false))
         .into_iter()
         .map(V::from)
         .collect()
@@ -41,7 +41,7 @@ pub(super) fn divisors(n: &V) -> Vec<V> {
 /// `sqrt_mod(a, p)`
 pub(super) fn sqrt_mod(a: &V, p: &V) -> Option<Int> {
     let (a, p) = (a.as_int(), p.as_int());
-    nt(with_nt(|c| rsympy_ntheory::sqrt_mod(c, &a, &p)))
+    nt(with_nt(|c| rsympy_ntheory::residue::sqrt_mod(c, &a, &p)))
 }
 
 /// `_remove_gcd(*x)`
@@ -255,7 +255,9 @@ pub fn diop_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
         let am = m.abs();
         let roots = {
             let (d, am) = (D.as_int(), am.as_int());
-            nt(with_nt(|c| rsympy_ntheory::sqrt_mod_all(c, &d, &am)))
+            nt(with_nt(|c| {
+                rsympy_ntheory::residue::sqrt_mod_all(c, &d, &am)
+            }))
         };
         for sqm in roots {
             let sqm = V::from(sqm);
@@ -362,8 +364,11 @@ pub fn cornacchia_set(a: &Int, b: &Int, m: &Int) -> TupleSet {
     // the original cornacchia
     let start = &-b * &nt(rsympy_ntheory::invert(a, m));
     let half = div(m, &Int::from(2));
-    let roots = nt(with_nt(|c| rsympy_ntheory::sqrt_mod_iter(c, &start, m)));
+    let roots = nt(with_nt(|c| {
+        rsympy_ntheory::residue::sqrt_mod_iter(c, &start, m)
+    }));
     for t in roots {
+        let t = nt(t);
         if t < half {
             continue;
         }

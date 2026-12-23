@@ -17,6 +17,7 @@ use rsympy_num::Int;
 use crate::error::not_ported;
 use crate::testing;
 
+use super::areas::Area;
 use super::dispatch;
 use super::eval::{self, Args};
 use super::pyobj::Obj;
@@ -368,3 +369,36 @@ impl PyObject for DefaultDict {
         self.0.borrow().iter().map(|(k, _)| k.clone()).collect()
     }
 }
+
+/// How the evaluator reaches the above.
+pub(super) const AREA: Area = Area {
+    call,
+    method: |o, name, args| match o {
+        Obj::Py(o) => Ok(o.method(name, args)),
+        _ => Err(args),
+    },
+    attribute: |o, name| match o {
+        Obj::Py(p) => Some(
+            p.attribute(name)
+                .unwrap_or_else(|| Obj::Method(Rc::new((o.clone(), name.to_string())))),
+        ),
+        _ => None,
+    },
+    eq: |a, b| match (a, b) {
+        (Obj::Py(x), o) | (o, Obj::Py(x)) => Some(x.eq(o)),
+        _ => None,
+    },
+    subscript: |o, i| match o {
+        Obj::Py(o) => Some(o.subscript(i)),
+        _ => None,
+    },
+    iterate: |o| match o {
+        Obj::Py(o) => Some(o.iterate()),
+        _ => None,
+    },
+    call_object: |o, args| match o {
+        Obj::Py(o) => Ok(o.call(args)),
+        _ => Err(args),
+    },
+    ..Area::NONE
+};

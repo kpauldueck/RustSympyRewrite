@@ -89,6 +89,26 @@ reasoning about it.
 - `cargo fmt`, and `cargo clippy --workspace --all-targets -- -D warnings`
   must be clean.
 
+## Areas: packages outside the core
+
+`sympy.geometry`, `sympy.stats`, `sympy.vector`, ... each have:
+
+- `oracle/core_classes/<area>.py`: their classes (`CLASSES`) and, for the
+  abstract ones code often asks about, `TAGS`. Rerun `gen_core_tables.py` and
+  every `gen_tables_*.py` after a change. Two classes of one name need two
+  `ClassId` names (`Point`, `VectorPoint`). For other abstract classes use
+  `e.is_instance("sympy.stats.rv.PSpace")`, which reads the class's MRO.
+- `crates/rsympy-core/src/<area>/routes.rs`: an `AREA` with the hooks of
+  `parsing/areas.rs` (calls, methods, attributes, operators, `==`, `in`,
+  indexing, iteration), listed in `AREAS` there.
+
+What a hook declines goes to the core, unless the class overrides that method
+in SymPy (`ClassInfo::own`): then it is `NotPortedYet`, never the core's
+answer. Classes outside `from sympy import *` are written with their module in
+the recordings (`sympy.vector.point.Point(...)`) and found by that path.
+Python attributes that are neither args nor part of the hash are `Data::Attrs`
+(`Expr::make_with_attrs`, `Expr::attr`).
+
 ## The oracle environment
 
 ```
@@ -189,6 +209,7 @@ written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
 ./ci.sh suite core --wrong           # every wrong answer in full
 ./ci.sh suite --reason "class Union" # the events that wait for something
 ./ci.sh suite --update               # keep a better score
+./ci.sh suite core --dump /tmp/o.jsonl # every event's test and outcome, one JSON per line
 ./ci.sh suite-record                 # make the recordings (then --force to redo)
 ```
 

@@ -163,7 +163,7 @@ class Recorder:
         if p.exp_is_pow:
             c["exp_is_pow"] = True
         if self.assumptions:
-            c["assuming"] = True
+            c["assuming"] = codec.assumed(self.assumptions)
         c.update(codec.settings())
         return c
 

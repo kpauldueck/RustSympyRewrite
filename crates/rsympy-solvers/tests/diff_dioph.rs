@@ -95,7 +95,7 @@ fn function(name: &str, args: &Value, kwargs: Vec<(String, Obj)>) -> Value {
     let ints = |v: Vec<_>| Value::List(v.into_iter().map(Value::Int).collect());
     match name {
         "sqrt_mod" => {
-            let r = nt(rsympy_ntheory::sqrt_mod(
+            let r = nt(rsympy_ntheory::residue::sqrt_mod(
                 &mut NtCtx::default(),
                 &int(0),
                 &int(1),
@@ -103,8 +103,8 @@ fn function(name: &str, args: &Value, kwargs: Vec<(String, Obj)>) -> Value {
             return r.map_or(Value::None, Value::Int);
         }
         "sqrt_mod_iter" => {
-            let r = rsympy_ntheory::sqrt_mod_iter(&mut NtCtx::default(), &int(0), &int(1));
-            return ints(nt(r).collect());
+            let r = rsympy_ntheory::residue::sqrt_mod_iter(&mut NtCtx::default(), &int(0), &int(1));
+            return ints(nt(r).map(nt).collect());
         }
         _ => {}
     }

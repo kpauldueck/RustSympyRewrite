@@ -8,7 +8,7 @@
 //! [`crate::functions`] (`BUILTIN_EXPANDS`), so the ones of classes that
 //! are not ported raise `NotPortedYet`.
 
-use rsympy_num::Int;
+use rsympy_num::{Int, PyDict};
 
 use crate::add::add;
 use crate::basic::Pattern;
@@ -21,7 +21,6 @@ use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::power::pow;
-use crate::py::PyDict;
 
 impl Hints {
     /// `{name: value, ...}` for boolean hints.
@@ -112,18 +111,24 @@ impl Expr {
             not_ported("Expr.expand: modulus");
         }
 
+        // (MatAdd.expand and MatMul.expand canonicalize what Expr.expand gives)
+        let done = |expr: Expr| match self.cls() {
+            C::MatAdd => crate::matrices::expressions::matadd::canonicalize(&expr),
+            C::MatMul => crate::matrices::expressions::matmul::canonicalize(&expr),
+            _ => expr,
+        };
         let mut expr = self.clone();
         // default matches fraction's default
         let exact = hints.is_set("exact");
         if hints.pop_flag("frac") {
             let (n, d) = fraction(self, exact);
-            return ops::div(&n.expand(deep, &hints), &d.expand(deep, &hints));
+            return done(ops::div(&n.expand(deep, &hints), &d.expand(deep, &hints)));
         } else if hints.pop_flag("denom") {
             let (n, d) = fraction(self, exact);
-            return ops::div(&n, &d.expand(deep, &hints));
+            return done(ops::div(&n, &d.expand(deep, &hints)));
         } else if hints.pop_flag("numer") {
             let (n, d) = fraction(self, exact);
-            return ops::div(&n.expand(deep, &hints), &d);
+            return done(ops::div(&n.expand(deep, &hints), &d));
         }
 
         // Make multinomial come before mul
@@ -152,7 +157,7 @@ impl Expr {
                 break;
             }
         }
-        expr
+        done(expr)
     }
 }
 
@@ -171,6 +176,15 @@ fn only(expr: &Expr, deep: bool, hint: &str) -> Expr {
     let mut h = Hints::flags(&OFF);
     h.set(hint, HintValue::Bool(true));
     expr.expand(deep, &h)
+}
+
+/// `_pemexpand(expr)` in `factor_nc`: the minimal set of hints.
+pub(crate) fn pemexpand(expr: &Expr) -> Expr {
+    let mut h = Hints::flags(&OFF);
+    for hint in ["mul", "power_exp", "multinomial"] {
+        h.set(hint, HintValue::Bool(true));
+    }
+    expr.expand(true, &h)
 }
 
 /// `expand_mul(expr, deep)`.
@@ -332,13 +346,18 @@ pub(crate) fn mul_eval_expand_mul(e: &Expr, hints: &Hints) -> Expr {
     if !rewrite {
         return expr;
     }
-    let plain = mul(plain);
+    // self.func
+    let func = |v| match e.cls() {
+        C::MatMul => crate::matrices::expressions::mat_mul(v),
+        _ => mul(v),
+    };
+    let plain = func(plain);
     // (sums is not empty: rewrite is set)
     let deep = hints.is_set("deep");
     let args = expandsums(&sums)
         .into_iter()
         .map(|term| {
-            let t = mul(vec![plain.clone(), term]);
+            let t = func(vec![plain.clone(), term]);
             if deep && t.is_Mul() && t.args().iter().any(Expr::is_Add) {
                 mul_eval_expand_mul(&t, &Hints::default())
             } else {
@@ -370,11 +389,34 @@ fn all_nonneg_or_nonppos(e: &Expr) -> bool {
     true
 }
 
+/// `e.expand(deep=deep, modulus=modulus, **hints)`.
+pub fn expand_modulus(e: &Expr, deep: bool, hints: &Hints, modulus: &Expr) -> Expr {
+    if hints.is_set("frac") || hints.is_set("numer") || hints.is_set("denom") {
+        not_ported("expand of a fraction with a modulus");
+    }
+    let expanded = e.expand(deep, hints);
+    if !modulus.is_Integer() || modulus.is_positive() != Some(true) {
+        crate::error::raise(
+            crate::error::ErrorKind::ValueError,
+            format!("modulus must be a positive integer, got {modulus}"),
+        );
+    }
+    let mut terms = Vec::new();
+    for term in expanded.add_args() {
+        let (coeff, tail) = term.as_coeff_Mul(true);
+        let coeff = ops::rem(&coeff, modulus);
+        if coeff.truthy() {
+            terms.push(ops::mul(&coeff, &tail));
+        }
+    }
+    crate::add::add(terms)
+}
+
 /// `Pow._eval_expand_power_exp(**hints)`: `a**(n + m) -> a**n*a**m`.
 pub(crate) fn pow_eval_expand_power_exp(p: &Expr, hints: &Hints) -> Expr {
     let (b, e) = (p.arg(0), p.arg(1));
-    if b == &s::exp1() && e.is_cls(C::Sum) {
-        not_ported("Pow._eval_expand_power_exp of a Sum");
+    if b == &s::exp1() && e.is_cls(C::Sum) && e.is_commutative() == Some(true) {
+        return crate::rewrite_sums::exp_of_sum(e, |x| pow(b, x));
     }
     if e.is_Add()
         && (hints.is_set("force") || b.is_zero() == Some(false) || all_nonneg_or_nonppos(e))
@@ -556,115 +598,16 @@ fn complex_int_power(a: &Expr, b: &Expr, n: &Int) -> Expr {
 /// `binomial_coefficients(n)`: `{(k1, k2): C(n, k1)}` with `k1 + k2 = n`,
 /// in the dict's insertion order.
 pub fn binomial_coefficients(n: i64) -> PyDict<Vec<i64>, Int> {
-    let mut d = PyDict::new();
-    d.insert(vec![0, n], Int::ONE);
-    d.insert(vec![n, 0], Int::ONE);
-    let mut a = Int::ONE;
-    for k in 1..=n / 2 {
-        a = (&a * &Int::from(n - k + 1))
-            .floor_div(&Int::from(k))
-            .expect("k > 0");
-        d.insert(vec![k, n - k], a.clone());
-        d.insert(vec![n - k, k], a.clone());
-    }
-    d
+    rsympy_ntheory::binomial_coefficients(n)
+        .into_iter()
+        .collect()
 }
 
 /// `multinomial_coefficients(m, n)`, in the dict's insertion order.
 pub fn multinomial_coefficients(m: usize, n: i64) -> PyDict<Vec<i64>, Int> {
-    if m == 0 {
-        let mut d = PyDict::new();
-        if n == 0 {
-            d.insert(vec![], Int::ONE);
-        }
-        return d;
-    }
-    if m == 2 {
-        return binomial_coefficients(n);
-    }
-    if m as i64 >= 2 * n && n > 1 {
-        return multinomial_sparse(m, n);
-    }
-    let mut t = vec![0i64; m];
-    t[0] = n;
-    let mut r: PyDict<Vec<i64>, Int> = PyDict::new();
-    r.insert(t.clone(), Int::ONE);
-    // j will be the leftmost nonzero position
-    let mut j = if n != 0 { 0 } else { m };
-    // enumerate tuples in co-lex order
-    while j + 1 < m {
-        // compute next tuple
-        let tj = t[j];
-        if j != 0 {
-            t[j] = 0;
-            t[0] = tj;
-        }
-        let start;
-        let mut v;
-        if tj > 1 {
-            t[j + 1] += 1;
-            j = 0;
-            start = 1;
-            v = Int::ZERO;
-        } else {
-            j += 1;
-            start = j + 1;
-            v = r.get(&t).expect("an earlier tuple").clone();
-            t[j] += 1;
-        }
-        // compute the value
-        // NB: the initialization of v was done above
-        for k in start..m {
-            if t[k] != 0 {
-                t[k] -= 1;
-                v = &v + r.get(&t).expect("an earlier tuple");
-                t[k] += 1;
-            }
-        }
-        t[0] -= 1;
-        let val = (&v * &Int::from(tj))
-            .floor_div(&Int::from(n - t[0]))
-            .expect("n > t[0]");
-        r.insert(t.clone(), val);
-    }
-    r
-}
-
-/// `dict(multinomial_coefficients_iterator(m, n))` for `m >= 2*n`, `n > 1`.
-fn multinomial_sparse(m: usize, n: i64) -> PyDict<Vec<i64>, Int> {
-    let nonzero = |t: &[i64]| -> Vec<i64> { t.iter().copied().filter(|&i| i != 0).collect() };
-    let mut mc: PyDict<Vec<i64>, Int> = PyDict::new();
-    for (k, v) in multinomial_coefficients(n as usize, n).iter() {
-        mc.insert(nonzero(k), v.clone());
-    }
-    let mut out = PyDict::new();
-    let mut t = vec![0i64; m];
-    t[0] = n;
-    out.insert(
-        t.clone(),
-        mc.get(&nonzero(&t)).expect("coefficient").clone(),
-    );
-    let mut j = 0;
-    while j + 1 < m {
-        let tj = t[j];
-        if j != 0 {
-            t[j] = 0;
-            t[0] = tj;
-        }
-        if tj > 1 {
-            t[j + 1] += 1;
-            j = 0;
-        } else {
-            j += 1;
-            t[j] += 1;
-        }
-        t[0] -= 1;
-        out.insert(
-            t.clone(),
-            mc.get(&nonzero(&t)).expect("coefficient").clone(),
-        );
-    }
-    out
+    rsympy_ntheory::multinomial_coefficients(m, n)
+        .into_iter()
+        .collect()
 }
 
 /// `_mexpand(expr, recursive)` (`sympy.core.function`): multinomials, then
