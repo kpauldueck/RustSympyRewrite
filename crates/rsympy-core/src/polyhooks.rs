@@ -138,6 +138,7 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 // ---------------------------------------------------------------------------
 // the hooks
+use crate::py::PyDict;
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
@@ -263,6 +264,14 @@ pub fn gcd_list(seq: &[Expr]) -> Expr {
 /// `lcm(a, b)` of two expressions.
 pub fn lcm(a: &Expr, b: &Expr) -> Expr {
     hook("lcm", &[a.clone(), b.clone()])
+}
+
+/// `integrate(f, limits)` with `limits` a symbol or `Tuple(x, a, b)`.
+pub fn integrate(f: &Expr, _limits: &Expr) -> Expr {
+    if f.is_cls(C::Zero) {
+        return f.clone();
+    }
+    not_ported("integrate (sympy.integrals)")
 }
 
 /// `apart(e, x)`.
@@ -420,6 +429,29 @@ pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
             None => not_ported("solve (sympy.solvers)"),
         }
     })
+}
+
+/// `apart(e, x, full=full)`.
+pub fn apart_with(e: &Expr, x: Option<&Expr>, full: bool) -> Expr {
+    if full {
+        not_ported("apart(full=True) (sympy.polys)");
+    }
+    apart(e, x)
+}
+
+/// `roots(p, k)`: each root and its multiplicity, as an Integer.
+pub fn roots(_p: &Expr, _k: &Expr) -> PyDict<Expr, Expr> {
+    not_ported("roots (sympy.polys)")
+}
+
+/// The solution in `linsolve(eqs, syms)`, a Tuple, or `None` for an empty set.
+pub fn linsolve(_eqs: &[Expr], _syms: &[Expr]) -> Option<Expr> {
+    not_ported("linsolve (sympy.solvers)")
+}
+
+/// `rsolve(f, y, init)` with the initial values as `(y(i), value)`.
+pub fn rsolve(_f: &Expr, _y: &Expr, _init: &[(Expr, Expr)]) -> Option<Expr> {
+    not_ported("rsolve (sympy.solvers)")
 }
 
 /// `degree(f, gen)` for an integer degree.
