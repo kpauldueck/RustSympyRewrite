@@ -331,7 +331,7 @@ fn simplified(e: &Expr, simplify: bool) -> Expr {
 }
 
 /// `sympy.utilities.iterables._strongly_connected_components(V, Gmap)`.
-fn scc(n: usize, gmap: &[Vec<usize>]) -> Vec<Vec<usize>> {
+pub(crate) fn scc(n: usize, gmap: &[Vec<usize>]) -> Vec<Vec<usize>> {
     // Non-recursive Tarjan's algorithm
     let mut lowlink: Vec<Option<usize>> = vec![None; n];
     let mut indices: Vec<Option<usize>> = vec![None; n];

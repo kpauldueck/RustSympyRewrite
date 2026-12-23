@@ -335,6 +335,15 @@ impl<K: Hash + Eq + Clone, V> FromIterator<(K, V)> for PyDict<K, V> {
     }
 }
 
+impl<K: Hash + Eq + Clone, V> std::ops::Index<&K> for PyDict<K, V> {
+    type Output = V;
+
+    /// `d[k]` of a key that is there.
+    fn index(&self, k: &K) -> &V {
+        self.get(k).expect("a key of the dict")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

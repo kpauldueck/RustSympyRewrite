@@ -110,8 +110,17 @@ pub enum ErrorKind {
     PolyNonlinearError,
     /// `sympy.matrices.exceptions.MatrixError`.
     MatrixError,
-    /// `DMShapeError` of `sympy.polys.matrices`.
+    /// The exceptions of `sympy.polys.matrices` (all are `DMError`s).
+    DMError,
+    DMBadInputError,
+    DMDomainError,
+    DMNotAField,
+    DMFormatError,
+    DMNonInvertibleMatrixError,
+    DMRankError,
     DMShapeError,
+    DMNonSquareMatrixError,
+    DMValueError,
     /// `ShapeError` (a `ValueError` and `MatrixError`).
     ShapeError,
     /// `NonSquareMatrixError` (a `ShapeError`).
@@ -192,7 +201,16 @@ impl ErrorKind {
             ErrorKind::FlagError => "FlagError",
             ErrorKind::PolyNonlinearError => "PolyNonlinearError",
             ErrorKind::MatrixError => "MatrixError",
+            ErrorKind::DMError => "DMError",
+            ErrorKind::DMBadInputError => "DMBadInputError",
+            ErrorKind::DMDomainError => "DMDomainError",
+            ErrorKind::DMNotAField => "DMNotAField",
+            ErrorKind::DMFormatError => "DMFormatError",
+            ErrorKind::DMNonInvertibleMatrixError => "DMNonInvertibleMatrixError",
+            ErrorKind::DMRankError => "DMRankError",
             ErrorKind::DMShapeError => "DMShapeError",
+            ErrorKind::DMNonSquareMatrixError => "DMNonSquareMatrixError",
+            ErrorKind::DMValueError => "DMValueError",
             ErrorKind::ShapeError => "ShapeError",
             ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
@@ -237,6 +255,20 @@ impl ErrorKind {
                         ErrorKind::ValueError | ErrorKind::MatrixError
                     )
                     | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
+                    | (ErrorKind::DMNotAField, ErrorKind::DMDomainError)
+                    | (ErrorKind::DMNonSquareMatrixError, ErrorKind::DMShapeError)
+                    | (
+                        ErrorKind::DMBadInputError
+                            | ErrorKind::DMDomainError
+                            | ErrorKind::DMNotAField
+                            | ErrorKind::DMFormatError
+                            | ErrorKind::DMNonInvertibleMatrixError
+                            | ErrorKind::DMRankError
+                            | ErrorKind::DMShapeError
+                            | ErrorKind::DMNonSquareMatrixError
+                            | ErrorKind::DMValueError,
+                        ErrorKind::DMError
+                    )
             )
     }
 }

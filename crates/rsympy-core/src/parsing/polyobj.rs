@@ -299,6 +299,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
             }
             a => k.convert_from(&convert(&Dom::QQ, a), &Dom::QQ),
         },
+        Dom::Ext(_) => not_ported("an element of a FiniteExtension"),
         Dom::Poly(r) => return ring_new(r, one()),
         Dom::Frac(r) => return field_new(r, one()),
         Dom::EX(_) => match one() {
@@ -514,6 +515,7 @@ fn method(op: Kind, own: &Obj, other: &Obj, reflected: bool) -> Option<Obj> {
                 Dom::Frac(_) => field_method(op, k, a, other, reflected),
                 Dom::EX(_) => ex_method(op, k, a, other, reflected),
                 Dom::Alg(_) => alg_method(op, k, a, other, reflected),
+                Dom::Ext(_) => not_ported("operators of ExtensionElement"),
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }
         }
@@ -1291,6 +1293,10 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
                 Dom::Alg(_) => match other {
                     Obj::Elem(e) if e.0 == *k => Some(e.1 == *a),
                     o => Some(k.convert_from(&try_convert(&Dom::QQ, o)?, &Dom::QQ) == *a),
+                },
+                Dom::Ext(_) => match other {
+                    Obj::Elem(e) => Some(**e == **x),
+                    _ => None,
                 },
                 Dom::ZZ | Dom::EXRAW(_) => unreachable!("no element object"),
             }

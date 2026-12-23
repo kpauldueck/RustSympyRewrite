@@ -6,6 +6,7 @@
 pub mod constructor;
 pub mod dmp;
 pub mod domains;
+pub mod matrices;
 pub mod numberfields;
 pub mod options;
 pub mod partfrac;
