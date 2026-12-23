@@ -79,6 +79,7 @@ dependencies = [
 name = "rsympy"
 version = "0.0.0"
 dependencies = [
+ "rsympy-core",
  "rsympy-ntheory",
  "rsympy-num",
  "serde_json",
