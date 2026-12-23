@@ -163,6 +163,9 @@ fn order(o: &Obj) -> Vec<Expr> {
 }
 
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if target == "sympy.matrices.expressions.matexpr.MatrixExpr.from_index_summation" {
+        return Ok(from_index_summation(args));
+    }
     if target == "sympy.tensor.array.array_derivatives.ArrayDerivative" {
         let evaluate = flag(&mut args, "evaluate");
         args.no_more_keywords();
@@ -323,6 +326,17 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(Obj::Expr(e))
 }
 
+/// `MatrixExpr.from_index_summation(expr, first_index, last_index, dimensions)`.
+fn from_index_summation(mut args: Args) -> Obj {
+    let [e, first, last, _] =
+        args.bind(["expr", "first_index", "last_index", "dimensions"], 1);
+    let given = [first, last].into_iter().flatten();
+    let first = given.filter(|o| !matches!(o, Obj::None));
+    let first = first.map(|o| sympify_strict(&o)).collect();
+    let array = convert_indexed_to_array(&sympify_strict(&e.expect("required")), first);
+    Obj::Expr(convert_array_to_matrix(&array))
+}
+
 /// `ArrayContraction._push_indices_up(...)` and their like.
 fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
     let up_or_none = |i: Option<usize>| i.map_or(Obj::None, int);
@@ -374,6 +388,12 @@ fn one_or_more(o: &Obj) -> Vec<Expr> {
 }
 
 fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    if name == "from_index_summation"
+        && (matches!(obj, Obj::Entry(e) if e.target.starts_with("sympy.matrices.expressions."))
+            || matches!(obj, Obj::Expr(e) if e.is_a(Tag::MatrixExpr)))
+    {
+        return Ok(from_index_summation(args));
+    }
     let Obj::Expr(e) = obj else {
         return Err(args);
     };
@@ -411,6 +431,10 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         | "_push_indices_up"
         | "_contraction_tuples_to_contraction_indices" => {
             return class_method(e.class_name(), name, args);
+        }
+        "doit" => {
+            let hints = crate::parsing::calls::hints(&args, name);
+            Obj::Expr(e.doit(&hints))
         }
         "as_explicit" => not_ported("as_explicit of an array expression"),
         _ => return Err(args),

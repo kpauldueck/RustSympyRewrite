@@ -140,6 +140,13 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             Some((expr, vars)) => crate::derivative::derivative(expr, vars),
             None => missing_arguments(e),
         },
+        C::ArrayDerivative => match args.split_first() {
+            Some((expr, vars)) => {
+                let options = crate::derivative::UNEVALUATED;
+                crate::derivative::same_class(e, expr, vars, options)
+            }
+            None => missing_arguments(e),
+        },
         C::Subs => match args.as_slice() {
             [expr, variables, point] => crate::subs_node::subs_node(expr, variables, point),
             _ => missing_arguments(e),

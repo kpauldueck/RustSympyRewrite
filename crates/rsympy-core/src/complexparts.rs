@@ -58,6 +58,7 @@ impl Expr {
                 ),
             ),
             _ if self.is_a(Tag::Application) => head_of(self).as_real_imag(self, deep, hints),
+            "MatrixExpr" => Some(crate::matrices::expressions::as_real_imag(self)),
             o => not_ported(format!("{o}.as_real_imag")),
         }
     }

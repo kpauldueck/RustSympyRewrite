@@ -848,6 +848,9 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             _ => return None,
         }));
     }
+    if name == "from_index_summation" && entry.target.starts_with("sympy.matrices.expressions.") {
+        return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    }
     routes_misc::class_attribute(eval::basic_class(entry)?, name)
 }
 

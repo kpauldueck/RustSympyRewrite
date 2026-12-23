@@ -176,11 +176,19 @@ fn single(v: &[Expr]) -> Vec<Index> {
 pub(crate) fn convert_indexed_to_array(e: &Expr, first: Vec<Expr>) -> Expr {
     let (mut result, mut indices) = from_indexed(e);
     if indices.iter().any(Index::is_integer) {
-        let plain = indices.iter().map(|i| match i {
-            Index::One(i) => i.clone(),
-            Index::Same(_) => not_ported("an array element with indices of a KroneckerDelta"),
-        });
-        result = array_element(&result, plain.collect());
+        let shape = known_shape(&result);
+        let mut plain = Vec::new();
+        for (i, n) in indices.iter().zip(&shape) {
+            match i {
+                Index::One(i) if ops::ge(i, n) == s::true_() => {
+                    raise(ErrorKind::ValueError, "shape is out of bounds")
+                }
+                Index::One(i) => plain.push(i.clone()),
+                // the FiniteSet that a frozenset becomes
+                Index::Same(_) => raise(ErrorKind::TypeError, "Invalid comparison of set"),
+            }
+        }
+        result = array_element(&result, plain);
         indices = vec![];
     }
     if first.is_empty() {

@@ -662,7 +662,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     let all = |v: Vec<Expr>| v.into_iter().map(expr).collect::<Vec<_>>();
     Ok(match name {
         // Basic's and Expr's, which look at what these are made of
-        "doit" | "has" | "could_extract_minus_sign" => return Err(args),
+        "doit" | "has" | "could_extract_minus_sign" | "diff" => return Err(args),
         "_normalize" => {
             plain(args);
             expr(others::trace_normalize(e))

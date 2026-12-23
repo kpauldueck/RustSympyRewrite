@@ -184,7 +184,7 @@ pub(crate) fn missing_singleton(name: &str) -> ! {
 }
 
 /// The keywords as the hints of `method`.
-fn hints(args: &Args, method: &str) -> Hints {
+pub(crate) fn hints(args: &Args, method: &str) -> Hints {
     let mut hints = Hints::default();
     for (k, v) in &args.kw {
         match v {

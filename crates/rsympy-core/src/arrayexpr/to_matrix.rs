@@ -21,6 +21,14 @@ fn doit(e: &Expr) -> Expr {
     e.doit(&Hints::default())
 }
 
+/// `e.T`.
+fn attribute_t(e: &Expr) -> Expr {
+    if !mex::is_matrix(e) && !mex::is_explicit(e) {
+        attribute_error(e, "T");
+    }
+    mex::transpose_method(e)
+}
+
 fn transposed(e: &Expr) -> Expr {
     mex::others::transpose_node(e)
 }
@@ -716,9 +724,19 @@ pub(super) fn combine_removed(mut removed1: Vec<usize>, mut removed2: Vec<usize>
 /// `_array_diag2contr_diagmatrix(expr)`: a diagonal over a vector is a
 /// contraction with a diagonal matrix.
 pub(super) fn diagonal_to_diag_matrix(e: &Expr) -> Expr {
+    let has_expr = matches!(
+        e.cls(),
+        C::ArrayDiagonal | C::ArrayContraction | C::PermuteDims | C::Reshape
+    );
+    if !has_expr {
+        attribute_error(e, "expr");
+    }
     let product = e.arg(0);
     if !product.is_cls(C::ArrayTensorProduct) {
         return e.clone();
+    }
+    if !e.is_cls(C::ArrayDiagonal) {
+        attribute_error(e, "diagonal_indices");
     }
     let mut args = product.args().to_vec();
     let mut diagonals: Vec<Option<Vec<usize>>> = index_groups(e).into_iter().map(Some).collect();
@@ -811,7 +829,7 @@ pub(crate) fn identify_hadamard_products(e: &Expr) -> Expr {
             make_trace = true;
             first = args[0].element().clone();
             if !in_order(&args[0]) {
-                first = mex::transpose_method(&first);
+                first = attribute_t(&first);
             }
             factors = &args[1..];
         }
@@ -828,7 +846,7 @@ pub(crate) fn identify_hadamard_products(e: &Expr) -> Expr {
             indices.reverse();
         }
         if make_trace {
-            hp = trace(&ops::mul(&first, &mex::transpose_method(&hp)));
+            hp = trace(&ops::mul(&first, &attribute_t(&hp)));
             indices = vec![];
         }
         let new = editor.arg(hp, Some(indices));

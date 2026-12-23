@@ -185,7 +185,17 @@ fn element(e: &Expr, v: &Expr) -> Option<Expr> {
         ));
     }
     if m.is_cls(C::MatInverse) {
-        not_ported("the derivative of an element of an Inverse");
+        let [k, l] = ["z1", "z2"].map(|name| crate::symbol::dummy(Some(name), &[]));
+        let y = m.arg(0);
+        let (rows, cols) = shape(y);
+        let term = ops::mul(&getitem(m, i, &k), &getitem(y, &k, &l).diff(v));
+        let term = ops::mul(&term, &getitem(m, &l, j));
+        let range = |k: &Expr, n: &Expr| {
+            crate::containers::tuple(vec![k.clone(), s::zero(), ops::sub(n, &s::one())])
+        };
+        let limits = [range(&k, &rows), range(&l, &cols)];
+        let sum = crate::concrete::with_limits(C::Sum, &term, &limits);
+        return Some(ops::neg(&sum));
     }
     if e.has(v.arg(0)) {
         return None;
