@@ -189,6 +189,7 @@ written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
 ./ci.sh suite core --wrong           # every wrong answer in full
 ./ci.sh suite --reason "class Union" # the events that wait for something
 ./ci.sh suite --update               # keep a better score
+./ci.sh suite core --dump /tmp/o.jsonl # every event's test and outcome, one JSON per line
 ./ci.sh suite-record                 # make the recordings (then --force to redo)
 ```
 

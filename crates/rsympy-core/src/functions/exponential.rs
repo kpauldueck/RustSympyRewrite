@@ -28,6 +28,7 @@ use crate::generated::ClassId as C;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::polytools;
 use crate::power::{pow, pow_with};
 
 /// `isinstance(e, exp)`: an `exp`, or a `Pow` with base `E`.
@@ -131,7 +132,7 @@ pub(crate) fn eval_expand_power_exp(e: &Expr, _hints: &Hints) -> Expr {
     if arg.is_Add() && arg.is_commutative() == Some(true) {
         return mul(arg.args().iter().map(func).collect());
     } else if arg.is_cls(C::Sum) && arg.is_commutative() == Some(true) {
-        not_ported("ExpBase._eval_expand_power_exp of a Sum");
+        return crate::rewrite_sums::exp_of_sum(arg, func);
     }
     func(arg)
 }
@@ -314,7 +315,9 @@ fn is_real_infinity(e: &Expr) -> bool {
 fn exp_eval(arg: &Expr) -> Option<Expr> {
     let two = Expr::integer(2);
     let i = s::imaginary_unit();
-    if crate::ctx::exp_is_pow() {
+    if arg.as_mat().is_some() {
+        crate::error::not_ported("the exponential of a matrix (jordan_form)");
+    } else if crate::ctx::exp_is_pow() {
         return Some(pow(&s::exp1(), arg));
     } else if arg.is_Number() {
         if arg.is_cls(C::NaN) {
@@ -858,7 +861,7 @@ fn log_eval(arg: &Expr) -> Option<Expr> {
                 // Check for arguments involving rational multiples of pi
                 let q = ops::div(&i_, &r_);
                 let (angle, negated) = atan_table_angle(&q)?;
-                let modulus = trivially_cancelled(&ops::mul(&coeff, &abs(&arg_)), "ratsimp");
+                let modulus = polytools::ratsimp(&ops::mul(&coeff, &abs(&arg_)));
                 let angle = match (r_.is_positive() == Some(true), negated) {
                     (true, false) => angle,
                     (false, false) => ops::sub(&angle, &pi),
@@ -892,42 +895,13 @@ fn atan_table_angle(q: &Expr) -> Option<(Expr, bool)> {
     if !near {
         return None;
     }
-    let t = trivially_cancelled(q, "cancel");
-    let t1 = trivially_cancelled(&ops::neg(&t), "cancel");
+    let t = polytools::cancel(q);
+    let t1 = polytools::cancel(&ops::neg(&t));
     let find = |t: &Expr| table.iter().find(|(k, _)| k == t).map(|(_, v)| v.clone());
     if let Some(v) = find(&t) {
         return Some((v, false));
     }
     find(&t1).map(|v| (v, true))
-}
-
-/// `e.cancel()` or `ratsimp(e)` where the result is known to be `e`: a
-/// Number, or a rational multiple of a product of radicals (each its own
-/// polynomial generator).
-fn trivially_cancelled(e: &Expr, what: &str) -> Expr {
-    let radical = |f: &Expr| {
-        f.is_Pow()
-            && f.arg(1).is_Rational()
-            && f.arg(1).p().is_positive()
-            && (f.arg(0).is_Integer() || f.arg(0).is_Add())
-            && f.arg(0).is_positive() == Some(true)
-    };
-    let monomial = |t: &Expr| t.mul_args().iter().all(|f| f.is_Rational() || radical(f));
-    if e.is_Number() || monomial(e) || (what == "cancel" && is_integral_sum(e)) {
-        return e.clone();
-    }
-    not_ported(format!("log.eval: {what} (polys) of {e:?}"))
-}
-
-/// A sum of integers and integer multiples of square roots, which `cancel`
-/// returns unchanged.
-fn is_integral_sum(e: &Expr) -> bool {
-    e.is_Add()
-        && e.args().iter().all(|t| {
-            t.mul_args().iter().all(|f| {
-                f.is_Integer() || f.is_Pow() && f.arg(0).is_Integer() && f.arg(1).is_cls(C::Half)
-            })
-        })
 }
 
 type Table = std::rc::Rc<Vec<(Expr, Expr)>>;
@@ -1104,7 +1078,11 @@ pub(crate) fn eval_expand_log(e: &Expr, hints: &Hints) -> Expr {
             );
         }
     } else if arg.is_cls(C::Product) {
-        not_ported("log._eval_expand_log of a Product");
+        let f = arg.arg(0);
+        if force || f.is_positive() == Some(true) {
+            let log = call(C::Log, vec![f.clone()]);
+            return crate::concrete::with_limits(C::Sum, &log, &arg.args()[1..]);
+        }
     }
 
     log(&arg)

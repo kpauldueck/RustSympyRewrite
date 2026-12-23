@@ -21,10 +21,19 @@ for it, an abstract base to TAGS), rerun, then port its handlers.
 import pathlib
 import subprocess
 
+import exprenc
 import sympy as sp
+from sympy.assumptions.wrapper import AssumptionsWrapper
+import sympy.combinatorics
+import sympy.sets.ordinals
+import sympy.sets.setexpr
+import sympy.matrices.expressions as mex
+import sympy.matrices.expressions.applyfunc
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
+from sympy.core.singleton import Singleton
 from sympy.external.gmpy import GROUND_TYPES
+from sympy.printing import rust
 
 assert sp.__version__ == "1.14.0", sp.__version__
 assert GROUND_TYPES == "python", "set SYMPY_GROUND_TYPES=python"
@@ -208,7 +217,163 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("Basic", sp.Basic),
+    ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
+    ("AppliedBinaryRelation", sp.assumptions.relation.binrel.AppliedBinaryRelation),
+    ("UndefinedPredicate", sp.assumptions.assume.UndefinedPredicate),
+    # the classes of Q.positive, Q.gt, ...
+    *((cls.__name__, cls) for cls in sorted(
+        {type(getattr(sp.Q, n)) for n in dir(type(sp.Q)) if not n.startswith("_")},
+        key=lambda cls: cls.__name__)),
+    ("TensorProduct", sp.tensor.functions.TensorProduct),
+    ("AssumptionsWrapper", AssumptionsWrapper),
+    ("TypeCast", rust.TypeCast),
+    ("FloatFloor", rust.float_floor),
+    ("FloatCeiling", rust.float_ceiling),
+    ("Permutation", sp.combinatorics.Permutation),
+    ("AppliedPermutation", sp.combinatorics.permutations.AppliedPermutation),
+    ("UnevaluatedExpr", sp.UnevaluatedExpr),
+    ("Frac", sp.frac),
+    ("UdivisorSigma", sp.functions.combinatorial.numbers.udivisor_sigma),
+    ("DisjointUnion", sp.sets.sets.DisjointUnion),
+    ("Ordinal", sp.sets.ordinals.Ordinal),
+    ("OmegaPower", sp.sets.ordinals.OmegaPower),
+    ("OrdinalZero", sp.sets.ordinals.OrdinalZero),
+    ("OrdinalOmega", sp.sets.ordinals.OrdinalOmega),
+    ("SetExpr", sp.sets.setexpr.SetExpr),
+    ("PolarComplexRegion", sp.sets.fancysets.PolarComplexRegion),
+    # `Expr(x)`, ...: instances of the base classes themselves
+    ("AtomBase", sp.Atom),
+    ("ExprBase", sp.Expr),
+    ("BooleanBase", sp.logic.boolalg.Boolean),
+    ("SetBase", sp.Set),
+    ("Erf", sp.erf),
+    ("Erfc", sp.erfc),
+    ("Erfi", sp.erfi),
+    ("Erf2", sp.erf2),
+    ("Erfinv", sp.erfinv),
+    ("Erfcinv", sp.erfcinv),
+    ("Erf2inv", sp.erf2inv),
+    ("Ei", sp.Ei),
+    ("Expint", sp.expint),
+    ("Li", sp.li),
+    ("LiOffset", sp.Li),
+    ("Si", sp.Si),
+    ("Ci", sp.Ci),
+    ("Shi", sp.Shi),
+    ("Chi", sp.Chi),
+    ("Fresnels", sp.fresnels),
+    ("Fresnelc", sp.fresnelc),
+    ("DirichletEta", sp.dirichlet_eta),
+    ("RiemannXi", sp.riemann_xi),
+    ("Stieltjes", sp.stieltjes),
+    ("Polylog", sp.polylog),
+    ("Lerchphi", sp.lerchphi),
+    ("Beta", sp.beta),
+    ("Betainc", sp.betainc),
+    ("BetaincRegularized", sp.betainc_regularized),
+    ("Besselj", sp.besselj),
+    ("Bessely", sp.bessely),
+    ("Besseli", sp.besseli),
+    ("Besselk", sp.besselk),
+    ("Hankel1", sp.hankel1),
+    ("Hankel2", sp.hankel2),
+    ("Jn", sp.jn),
+    ("Yn", sp.yn),
+    ("Hn1", sp.hn1),
+    ("Hn2", sp.hn2),
+    ("Airyai", sp.airyai),
+    ("Airybi", sp.airybi),
+    ("Airyaiprime", sp.airyaiprime),
+    ("Airybiprime", sp.airybiprime),
+    ("Marcumq", sp.marcumq),
+    ("Jacobi", sp.jacobi),
+    ("Gegenbauer", sp.gegenbauer),
+    ("ChebyshevtRoot", sp.chebyshevt_root),
+    ("ChebyshevuRoot", sp.chebyshevu_root),
+    ("Legendre", sp.legendre),
+    ("AssocLegendre", sp.assoc_legendre),
+    ("Hermite", sp.hermite),
+    ("HermiteProb", sp.hermite_prob),
+    ("Laguerre", sp.laguerre),
+    ("AssocLaguerre", sp.assoc_laguerre),
+    ("Ynm", sp.Ynm),
+    ("Znm", sp.Znm),
+    ("EllipticK", sp.elliptic_k),
+    ("EllipticF", sp.elliptic_f),
+    ("EllipticE", sp.elliptic_e),
+    ("EllipticPi", sp.elliptic_pi),
+    ("Hyper", sp.hyper),
+    ("Meijerg", sp.meijerg),
+    ("Appellf1", sp.appellf1),
+    ("SingularityFunction", sp.SingularityFunction),
+    ("Mathieus", sp.mathieus),
+    ("Mathieuc", sp.mathieuc),
+    ("Mathieusprime", sp.mathieusprime),
+    ("Mathieucprime", sp.mathieucprime),
+    ("TupleArg", sp.functions.special.hyper.TupleArg),
+    ("HyperRepPower1", sp.functions.special.hyper.HyperRep_power1),
+    ("HyperRepPower2", sp.functions.special.hyper.HyperRep_power2),
+    ("HyperRepLog1", sp.functions.special.hyper.HyperRep_log1),
+    ("HyperRepAtanh", sp.functions.special.hyper.HyperRep_atanh),
+    ("HyperRepAsin1", sp.functions.special.hyper.HyperRep_asin1),
+    ("HyperRepAsin2", sp.functions.special.hyper.HyperRep_asin2),
+    ("HyperRepSqrts1", sp.functions.special.hyper.HyperRep_sqrts1),
+    ("HyperRepSqrts2", sp.functions.special.hyper.HyperRep_sqrts2),
+    ("HyperRepLog2", sp.functions.special.hyper.HyperRep_log2),
+    ("HyperRepCosasin", sp.functions.special.hyper.HyperRep_cosasin),
+    ("HyperRepSinasin", sp.functions.special.hyper.HyperRep_sinasin),
+    ("Erfs", sp.functions.special.error_functions._erfs),
+    ("Eis", sp.functions.special.error_functions._eis),
+    ("BesseliScaled", sp.functions.special.bessel._besseli),
+    ("BesselkScaled", sp.functions.special.bessel._besselk),
+    ("Poly", sp.Poly),
+    ("PurePoly", sp.PurePoly),
+    # Matrices. `Transpose` and `Adjoint` are the functions above.
+    ("ImmutableDenseMatrix", sp.ImmutableDenseMatrix),
+    ("ImmutableSparseMatrix", sp.ImmutableSparseMatrix),
+    ("MatrixSymbol", mex.matexpr.MatrixSymbol),
+    ("MatrixElement", mex.matexpr.MatrixElement),
+    ("MatAdd", mex.MatAdd),
+    ("MatMul", mex.MatMul),
+    ("MatPow", mex.MatPow),
+    ("MatTranspose", mex.transpose.Transpose),
+    ("MatAdjoint", mex.Adjoint),
+    ("MatInverse", mex.Inverse),
+    ("MatTrace", mex.Trace),
+    ("MatDeterminant", mex.Determinant),
+    ("MatPermanent", mex.Permanent),
+    ("Identity", mex.Identity),
+    ("GenericIdentity", mex.special.GenericIdentity),
+    ("ZeroMatrix", mex.ZeroMatrix),
+    ("GenericZeroMatrix", mex.special.GenericZeroMatrix),
+    ("OneMatrix", mex.OneMatrix),
+    ("HadamardProduct", mex.HadamardProduct),
+    ("HadamardPower", mex.HadamardPower),
+    ("KroneckerProduct", mex.KroneckerProduct),
+    ("BlockMatrix", mex.BlockMatrix),
+    ("BlockDiagMatrix", mex.BlockDiagMatrix),
+    ("DiagonalMatrix", mex.DiagonalMatrix),
+    ("DiagonalOf", mex.DiagonalOf),
+    ("DiagMatrix", mex.DiagMatrix),
+    ("MatrixSlice", mex.MatrixSlice),
+    ("FunctionMatrix", mex.FunctionMatrix),
+    ("PermutationMatrix", mex.PermutationMatrix),
+    ("MatrixPermute", mex.MatrixPermute),
+    ("MatrixSet", mex.MatrixSet),
+    ("CompanionMatrix", mex.CompanionMatrix),
+    ("DotProduct", mex.DotProduct),
+    ("ElementwiseApplyFunction", mex.applyfunc.ElementwiseApplyFunction),
 ]
+
+
+def outer_path(cls):
+    """How the test encodings write a class that is not in
+    `from sympy import *` (oracle/suite/codec.py), or ""."""
+    if exprenc._NS.get(cls.__name__) is cls or isinstance(cls, Singleton) \
+            or cls in (sp.core.function.AppliedUndef, sp.core.symbol.Str):
+        return ""
+    return f"{cls.__module__}.{cls.__qualname__}"
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
 # for every one of these in its MRO.
@@ -241,6 +406,9 @@ TAGS = [
     ("CombinatorialFunction", sp.functions.combinatorial.factorials.CombinatorialFunction),
     ("ReciprocalTrigonometricFunction", sp.functions.elementary.trigonometric.ReciprocalTrigonometricFunction),
     ("BooleanFunction", sp.logic.boolalg.BooleanFunction),
+    ("Predicate", sp.assumptions.assume.Predicate),
+    ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
+    ("MatrixExpr", mex.MatrixExpr),
 ]
 
 # SymPy's facts plus `polar`, which has a property but no inference rules.
@@ -410,6 +578,8 @@ def lines():
     out.append("pub(crate) struct ClassInfo {")
     out.append("    /// `cls.__name__`.")
     out.append("    pub name: &'static str,")
+    out.append("    /// `module.qualname` of a class outside `from sympy import *`, else \"\".")
+    out.append("    pub path: &'static str,")
     out.append("    /// `cls.class_key()[:2]` (the third entry is the name).")
     out.append("    pub class_key: (i32, i32),")
     out.append("    /// Bit `Tag as u8` is set when the class is a subclass of that tag.")
@@ -461,6 +631,7 @@ def lines():
         out.append(f"    // {cls.__module__}.{cls.__qualname__}")
         out.append("    ClassInfo {")
         out.append(f'        name: "{cls.__name__}",')
+        out.append(f'        path: "{outer_path(cls)}",')
         out.append(f"        class_key: ({ck[0]}, {ck[1]}),")
         out.append(f"        tags: {tags:#x},")
         out.append(f"        flags: {flags:#x},")

@@ -5,7 +5,9 @@
 Writes oracle/diff/core_crypto.json, replayed by
 crates/rsympy-core/tests/diff_discrete.rs. An op is the function's name; it is
 called with the vector's positional arguments (and the keyword arguments of a
-last dict argument whose keys start with "=").
+last dict argument whose keys start with "="). exprenc has no encoding for
+mutable matrices and elements of FF(p), so these travel as tuples:
+("=Matrix", rows, cols, [entries]) and ("=FF", value, p).
 
 Each vector starts from `sympy.core.random.seed(0)`, so the functions that
 draw random numbers are tested for the numbers too, with and without a seed.
@@ -14,7 +16,9 @@ draw random numbers are tested for the numbers too, with and without a seed.
 import random
 import warnings
 
+from sympy import FF, Matrix
 from sympy.crypto import crypto
+from sympy.polys.domains.modularinteger import ModularInteger
 
 from exprenc import vector, write
 
@@ -29,6 +33,17 @@ PRIMES = [2, 3, 5, 7, 11, 19, 23, 43, 67, 103, 499, 10007, 1000003,
           2**61 - 1, 2**89 - 1]
 
 
+def plain(v):
+    """`v` with its matrices and field elements as tuples."""
+    if isinstance(v, Matrix):
+        return ("=Matrix", v.rows, v.cols, v.flat())
+    if isinstance(v, ModularInteger):
+        return ("=FF", int(v), v.modulus())
+    if isinstance(v, (list, tuple)):
+        return type(v)(plain(x) for x in v)
+    return v
+
+
 def main():
     out = []
 
@@ -36,9 +51,10 @@ def main():
         fn = getattr(crypto, name)
         recorded = args + (({"=" + k: v for k, v in kw.items()},) if kw else ())
 
-        def run(*args):
-            return fn(*args[:len(args) - bool(kw)], **kw)
-        out.append(vector(name, recorded, run))
+        def run(*_):
+            return plain(fn(*actual, **kw))
+        actual = args
+        out.append(vector(name, plain(recorded), run))
 
     for m in MESSAGES + [["ab", "C d"], [""], []]:
         add("AZ", m)
@@ -183,6 +199,51 @@ def main():
                 add("lfsr_autocorrelation", L, P, k)
     add("lfsr_sequence", 1, [1], 1)
     add("lfsr_sequence", [1], 1, 1)
+
+    # ----- matrices
+    keys = [Matrix(2, 2, [1, 2, 3, 5]), Matrix(1, 1, [3]), Matrix(2, 2, [2, 0, 0, 2]),
+            Matrix(3, 3, [17, 17, 5, 21, 18, 21, 2, 2, 19]),
+            Matrix(2, 2, [-1, 30, 7, 4]), Matrix(1, 2, [1, 2]),
+            Matrix(2, 2, [1, 1, 1, 1])]
+    for key in keys:
+        for m in MESSAGES + ["ABCD", "ABCDE"]:
+            for s in ALPHABETS:
+                add("encipher_hill", m, key, s)
+                add("decipher_hill", m, key, s)
+        for pad in ("Z", "z", "?", "", "ab"):
+            add("encipher_hill", "ABCDE", key, None, pad)
+            add("encipher_hill", "ABCDE", key, "ABCDEZ", pad)
+    for key in ("", "ab", "gold bug", "abcd", "abc", "x", "Jazz9", ["ab", "cd"], None):
+        if key is not None:
+            add("bifid_square", key)
+        if not isinstance(key, list):
+            add("bifid5_square", key)
+            add("bifid6_square", key)
+
+    # ----- shift registers
+    for p in (2, 3, 7):
+        F = FF(p)
+        for key, fill in [([1, 0, 0, 1], [1, 1, 0, 1]), ([1, 1], [0, 1]),
+                          ([1], [1]), ([1, 2, 5], [1, 0]), ([1], [1, 1]),
+                          ([], [1]), ([1], []), ([0, 1], [0, 0]),
+                          ([1, 2, 3], [4, 5, 6])]:
+            key = [F(x) for x in key]
+            for n in (0, 1, 2, 10, 30, -1):
+                add("lfsr_sequence", key, [F(x) for x in fill], n)
+                add("lfsr_sequence", key, fill, n)
+        for n in (1, 2, 3, 5, 8, 12, 20):
+            for _ in range(6):
+                add("lfsr_connection_polynomial",
+                    [F(rng.randrange(p)) for _ in range(n)])
+        add("lfsr_connection_polynomial", [F(0)] * 4)
+        add("lfsr_connection_polynomial", [F(0)] * 3 + [F(1)])
+        L = [F(rng.randrange(p)) for _ in range(12)]
+        for P in (3, 7, 12, 13):
+            for k in (0, 1, 3, 13):
+                add("lfsr_autocorrelation", L, P, k)
+    add("lfsr_connection_polynomial", [])
+    add("lfsr_connection_polynomial", [1, 0])
+    add("lfsr_sequence", [1], [1], 1)
     write("crypto", out, "sympy.crypto.crypto")
 
 
