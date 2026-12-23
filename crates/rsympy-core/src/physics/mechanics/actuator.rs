@@ -12,6 +12,7 @@ use crate::parsing::objects::{getattr, isinstance, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::loads::{FRAME, TORQUE, VECTOR};
 use crate::physics::mechanics::pathway::BASE as PATHWAY;
+use crate::physics::mechanics::rigidbody::RIGID_BODY;
 use crate::physics::py::{self, V};
 
 const BASE: &str = "sympy.physics.mechanics.actuator.ActuatorBase";
@@ -22,7 +23,6 @@ const TORQUE_ACTUATOR: &str = "sympy.physics.mechanics.actuator.TorqueActuator";
 const DUFFING: &str = "sympy.physics.mechanics.actuator.DuffingSpring";
 const COULOMB: &str = "sympy.physics.mechanics.actuator.CoulombKineticFriction";
 const PIN_JOINT: &str = "sympy.physics.mechanics.joint.PinJoint";
-const RIGID_BODY: &str = "sympy.physics.mechanics.rigidbody.RigidBody";
 
 /// `sympify(o, strict=True)`.
 fn strict(o: &Obj) -> Obj {

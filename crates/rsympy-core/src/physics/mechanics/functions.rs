@@ -14,13 +14,13 @@ use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_err
 use crate::parsing::instance::int;
 use crate::parsing::objects::isinstance;
 use crate::parsing::pyobj::Obj;
+use crate::physics::mechanics::inertia::DYADIC;
 use crate::physics::mechanics::loads::{FRAME, POINT, VECTOR};
+use crate::physics::mechanics::particle::PARTICLE;
+use crate::physics::mechanics::rigidbody::RIGID_BODY;
 use crate::physics::py::{self, V};
 use crate::physics::vector::functions::time;
 
-const PARTICLE: &str = "sympy.physics.mechanics.particle.Particle";
-const RIGID_BODY: &str = "sympy.physics.mechanics.rigidbody.RigidBody";
-const DYADIC: &str = "sympy.physics.vector.dyadic.Dyadic";
 const MODULE: &str = "sympy.physics.mechanics.functions.";
 
 /// The functions of the module.
