@@ -330,8 +330,57 @@ fn same(got: &Json, want: &Json) -> bool {
     }
 }
 
+/// An event's keyword arguments in the order they were given, which
+/// `Symbol('x', real=True, zero=True)` keeps (a [`Json`] object sorts them).
+struct Keywords(Vec<(String, Json)>);
+
+impl<'de> serde::Deserialize<'de> for Keywords {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Keywords, D::Error> {
+        /// The entries of the object itself, or of the one under its key `k`.
+        struct Entries {
+            of_k: bool,
+        }
+
+        impl<'de> serde::de::Visitor<'de> for Entries {
+            type Value = Keywords;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("an event")
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> Result<Keywords, A::Error> {
+                let mut out = Vec::new();
+                while let Some(key) = map.next_key::<String>()? {
+                    if !self.of_k {
+                        out.push((key, map.next_value()?));
+                    } else if key == "k" {
+                        out = map.next_value::<Inner>()?.0;
+                    } else {
+                        map.next_value::<serde::de::IgnoredAny>()?;
+                    }
+                }
+                Ok(Keywords(out))
+            }
+        }
+
+        struct Inner(Vec<(String, Json)>);
+
+        impl<'de> serde::Deserialize<'de> for Inner {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Inner, D::Error> {
+                d.deserialize_map(Entries { of_k: false })
+                    .map(|k| Inner(k.0))
+            }
+        }
+
+        d.deserialize_map(Entries { of_k: true })
+    }
+}
+
 /// Performs an event and returns rsympy's answer.
-fn perform(ev: &Json) -> Json {
+fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
     if ev.get("w").is_some() {
@@ -347,11 +396,8 @@ fn perform(ev: &Json) -> Json {
         .iter()
         .map(decode)
         .collect();
-    let kwargs: Vec<(String, Obj)> = ev
-        .get("k")
-        .and_then(Json::as_object)
-        .into_iter()
-        .flatten()
+    let kwargs: Vec<(String, Obj)> = keywords
+        .iter()
         .map(|(k, v)| (k.clone(), decode(v)))
         .collect();
     let member = || name.rsplit('.').next().expect("a name");
@@ -408,9 +454,10 @@ fn replay(line: &str) -> Outcome {
         let part = |i: usize| x[i].as_str().expect("text").to_string();
         return Outcome::Label(part(0), part(1));
     }
+    let Keywords(keywords) = serde_json::from_str(line).expect("JSON");
     ctx::reset();
     let want = &ev["r"];
-    let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev)))) {
+    let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords)))) {
         Ok(Ok(v)) => v,
         Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => return Outcome::NotPorted(e.message),
         // a generator that raises: rsympy gives no items before the error
@@ -1104,6 +1151,8 @@ fn self_test() {
     };
     check(&div(r#"{"expr":"Integer(0)"}"#), "pass");
     check(&div(r#"{"int":"0"}"#), "wrong");
+    let kw = r#"{"o":"call","n":"Symbol","f":{"class":"sympy.core.symbol.Symbol"},"a":[{"str":"x"}],"k":{"zero":{"bool":true},"real":{"bool":true}},"r":{"expr":"Symbol('x', zero=True, real=True)"}}"#;
+    check(kw, "pass");
     check(
         r#"{"o":"call","n":"no.such","f":{"global":"no.such"},"a":[],"r":{"int":"1"}}"#,
         "not_ported",

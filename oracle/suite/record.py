@@ -45,6 +45,7 @@ sys.path.insert(0, str(HERE))
 VERSION = 1
 EVENTS = pathlib.Path(os.environ.get("RSYMPY_SUITE_EVENTS") or HERE / "events")
 MEMORY = 6 << 30
+EVENT_LIMIT = 15  # CPU seconds for one event on its own
 
 
 # ---------------------------------------------------------------------------
@@ -880,7 +881,7 @@ def main():
         write_shard(args.one, record_file(path, root, args.limit))
         env = dict(os.environ, PYTHONHASHSEED="1")
         subprocess.run([sys.executable, str(HERE / "verify.py"), args.one,
-                        "--limit", str(args.limit)], env=env, check=True)
+                        "--limit", str(min(args.limit, EVENT_LIMIT))], env=env, check=True)
         return
     import sympy
     root = pathlib.Path(sympy.__file__).parent
