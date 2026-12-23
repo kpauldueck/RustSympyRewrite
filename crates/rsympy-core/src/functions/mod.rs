@@ -591,6 +591,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Heaviside => &delta::HeavisideHead,
         ClassId::KroneckerDelta => &tensor::KroneckerDeltaHead,
         ClassId::LeviCivita => &tensor::LeviCivitaHead,
+        ClassId::Coeff => &crate::series::formal::CoeffHead,
         ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
         ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
         ClassId::Fibonacci => &combnumbers::NumberHead(ClassId::Fibonacci),
@@ -865,8 +866,11 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
                 ),
             );
         }
-        if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
-            not_ported("Expr._eval_is_extended_positive_negative (needs minimal_polynomial)");
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true)
+            && !e.has_a(Tag::Function)
+            && crate::polyhooks::minimal_polynomial_is_symbol(e) == Some(true)
+        {
+            return Some(false);
         }
     }
     None

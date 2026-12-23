@@ -14,11 +14,13 @@
 //!
 //! Later: the gamma-function part of `gammazeta`, and the context functions
 //! built on it with `lambertw` (`ctx_gamma`),
-//! and `identify`, `pslq` and `findpoly` (`identification`).
+//! and `identify`, `pslq` and `findpoly` (`identification`), and `diff`
+//! (`calculus`).
 //!
 //! The port follows mpmath's pure-Python backend operation for operation,
 //! at the same working precisions, so it produces the same digits.
 
+pub mod calculus;
 mod constants;
 pub mod ctx;
 pub mod ctx_gamma;

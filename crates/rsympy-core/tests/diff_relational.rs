@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{Value, Vector, run_partial};
+use common::{Value, Vector, run};
 use rsympy_core::ClassId as C;
 use rsympy_core::logic::boolalg::{self as b, BitOp};
 use rsympy_core::relational::{self as r, Fuzzy};
@@ -253,7 +253,7 @@ fn qm(op: &str, v: &Vector) -> Option<Value> {
 
 #[test]
 fn relational_matches_sympy() {
-    run_partial("relational", 0, |v| {
+    run("relational", |v| {
         let p = || v.expr(0);
         let q = || v.expr(1);
         match v.op.as_str() {

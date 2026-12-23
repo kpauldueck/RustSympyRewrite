@@ -93,6 +93,16 @@ static CLASS_BY_NAME: LazyLock<HashMap<&'static str, C>> = LazyLock::new(|| {
         .collect()
 });
 
+/// The classes outside `from sympy import *`, by `module.qualname`.
+static CLASS_BY_PATH: LazyLock<HashMap<&'static str, C>> = LazyLock::new(|| {
+    CLASSES
+        .iter()
+        .zip(ALL_CLASSES)
+        .filter(|(c, _)| c.encoded.contains('.'))
+        .map(|(c, id)| (c.encoded, id))
+        .collect()
+});
+
 /// A name, its `fact=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(Fact, bool)>, Vec<(String, Int)>);
 
@@ -112,9 +122,9 @@ fn constant(c: C) -> bool {
     ) || number_set(c)
 }
 
-/// A set that is a singleton and prints as its name.
+/// A set (or `EmptySequence`) that is a singleton and prints as its name.
 fn number_set(c: C) -> bool {
-    crate::sets::singleton(c).is_some()
+    crate::sets::singleton(c).is_some() || c == C::EmptySequence
 }
 
 /// The functions `oracle/exprenc.py` can put in a Wild's `properties`
@@ -402,15 +412,24 @@ impl Parser<'_> {
             _ => {}
         }
         if self.src.get(self.pos) == Some(&b'.') {
-            // sympy.physics.units.quantities.Quantity(...): a class outside
+            // sympy.series.sequences.SeqExpr(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
-            let mut class = name;
+            let mut path = name;
             while self.eat(b'.') {
-                class = self.ident();
+                path.push('.');
+                path.push_str(&self.ident());
             }
-            not_ported(format!("class {class} in an encoded expression"));
+            let Some(&cls) = CLASS_BY_PATH.get(path.as_str()) else {
+                let class = path.rsplit('.').next().expect("a name");
+                not_ported(format!("class {class} in an encoded expression"))
+            };
+            let args = self.args();
+            return crate::construct::raw(cls, self.exprs(args));
         }
         if self.peek() != Some(b'(') {
+            if name == "EmptySequence" {
+                return crate::series::sequences::empty_sequence();
+            }
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
                 return e;
             }
@@ -723,7 +742,7 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
-        _ => e.class_name(),
+        _ => e.info().encoded,
     };
     out.push_str(name);
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
