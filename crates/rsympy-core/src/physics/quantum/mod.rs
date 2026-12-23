@@ -641,6 +641,9 @@ fn hook_call_object(obj: &Obj, a: Args) -> Result<Obj, Args> {
 }
 
 fn hook_latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
+    if e.is_cls(C::Dagger) {
+        return Some(p.adjoint_latex(e, exp));
+    }
     if exp.is_some() && is_quantum(e) && lookup(e.cls(), "_latex").is_some() {
         not_ported(format!("{}._latex with exp", e.class_name()));
     }
