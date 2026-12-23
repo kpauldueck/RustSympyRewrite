@@ -54,7 +54,11 @@ pub(super) fn set_quantity_dimension(m: &impl Mapper, quantity: &Obj, dimension:
         _ => raise(ErrorKind::ValueError, "expected dimension or 1"),
     };
     let quantity = key(quantity);
-    dict_set(m.maps().dimensions.as_dict(), &quantity, Obj::Expr(dimension));
+    dict_set(
+        m.maps().dimensions.as_dict(),
+        &quantity,
+        Obj::Expr(dimension),
+    );
 }
 
 fn key(quantity: &Obj) -> Obj {

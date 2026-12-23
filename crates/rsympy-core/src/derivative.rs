@@ -73,11 +73,14 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
-        C::AppliedUndef | C::Indexed | C::Idx => true,
+        C::AppliedUndef | C::Indexed | C::Idx | C::Quantity | C::PhysicalConstant => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative => diff_wrt(e.arg(0)) && doit(e, &Hints::default()).is_cls(C::Derivative),
         _ if e.is_Symbol() => true,
+        _ if e.info().area && e.info().own.contains(&"_diff_wrt") => {
+            not_ported(format!("{}._diff_wrt", e.class_name()))
+        }
         _ if e.is_a(Tag::Expr) => false,
         _ => attribute_error(e, "_diff_wrt"),
     }

@@ -128,7 +128,10 @@ fn init(system: &Rc<Inst>, args: &mut Args) {
     system.set("_base_units", Obj::tuple(base));
     system.set("_dimension_system", dims.unwrap_or(Obj::None));
     system.set("_units", Obj::tuple(all));
-    system.set("_derived_units", derived.unwrap_or_else(|| Obj::dict(vec![])));
+    system.set(
+        "_derived_units",
+        derived.unwrap_or_else(|| Obj::dict(vec![])),
+    );
     let maps = Maps::new();
     system.set("_quantity_dimension_map", maps.dimensions);
     system.set("_quantity_scale_factors", maps.scale_factors);
@@ -325,9 +328,8 @@ fn repr(system: &Rc<Inst>) -> Obj {
 /// `UnitSystem.get_units_non_prefixed()`.
 fn units_non_prefixed(system: &Rc<Inst>) -> Obj {
     let units = tuple_items(&system.attr("_units"));
-    let plain = |u: &Obj| {
-        !u.attr("is_prefixed").truthy() && !u.attr("is_physical_constant").truthy()
-    };
+    let plain =
+        |u: &Obj| !u.attr("is_prefixed").truthy() && !u.attr("is_physical_constant").truthy();
     Obj::Set(units.into_iter().filter(plain).collect::<Vec<_>>().into())
 }
 
@@ -362,6 +364,9 @@ pub(super) fn method(_: &str, name: &str, system: &Rc<Inst>, args: &mut Args) ->
         }
         "_collect_factor_and_dimension" => {
             let [expr] = args.bind(["expr"], 1);
+            if let Some(n @ (Obj::Int(_) | Obj::Float(_))) = expr {
+                return Some(Obj::tuple(vec![n, Obj::Expr(dimension_of(&s::one()))]));
+            }
             let (factor, dims) = collect_factor_and_dimension(system, &given(expr, name));
             let all = std::iter::once(factor).chain(dims);
             Obj::tuple(all.map(Obj::Expr).collect())
@@ -385,9 +390,7 @@ pub(super) fn method(_: &str, name: &str, system: &Rc<Inst>, args: &mut Args) ->
 pub(super) fn property(_: &str, name: &str, system: &Rc<Inst>) -> Option<Obj> {
     Some(match name {
         "dim" => int(tuple_items(&system.attr("_base_units")).len() as i64),
-        "is_consistent" => {
-            Obj::Expr(dimension_system(system)).attr("is_consistent")
-        }
+        "is_consistent" => Obj::Expr(dimension_system(system)).attr("is_consistent"),
         "derived_units" => system.attr("_derived_units"),
         _ => return None,
     })

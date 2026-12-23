@@ -113,9 +113,8 @@ fn convert(expr: &Expr, targets: &[Expr], system: &Rc<Inst>) -> Expr {
         expr = together(&expr);
     }
     if !is_quantity(&expr) && has_quantity(&expr) {
-        expr = crate::matching::replace_where(&expr, &is_quantity, &|x| {
-            convert(x, targets, system)
-        });
+        expr =
+            crate::matching::replace_where(&expr, &is_quantity, &|x| convert(x, targets, system));
     }
     let Some(depmat) = conversion_matrix(&expr, targets, system) else {
         return expr;

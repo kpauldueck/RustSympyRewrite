@@ -227,7 +227,11 @@ fn own(e: &Expr, known: &HashMap<Expr, Expr>) -> Expr {
         return e.clone();
     }
     let args: Vec<Expr> = e.args().iter().map(|a| own(a, known)).collect();
-    if args.iter().zip(e.args()).all(|(a, b)| a.address() == b.address()) {
+    if args
+        .iter()
+        .zip(e.args())
+        .all(|(a, b)| a.address() == b.address())
+    {
         return e.clone();
     }
     crate::construct::raw(e.cls(), args)

@@ -7,8 +7,8 @@ use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::eval::{Args, sympify_expr, sympify_strict};
 use crate::parsing::pyobj::Obj;
-use crate::symbol::symbol;
 use crate::parsing::pyrepr::str_repr;
+use crate::symbol::symbol;
 
 use super::quantities::{self, is_quantity, new_quantity};
 use super::state;

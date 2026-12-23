@@ -631,7 +631,7 @@ pub(crate) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
 /// used, unless it is a mapping.
 pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
     if text.contains('%') {
-        not_ported("Python string formatting");
+        return format_items(text, value);
     }
     match value {
         Obj::Tuple(t) if t.is_empty() => Obj::str(text),
@@ -640,6 +640,48 @@ pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
         Obj::Entry(e) if !super::eval::is_opaque(e) => not_ported("Python string formatting"),
         _ => type_error("not all arguments converted during string formatting"),
     }
+}
+
+/// `text % value` for a text whose conversions are all `%s`.
+fn format_items(text: &str, value: &Obj) -> Obj {
+    let values = match value {
+        Obj::Tuple(t) => t.to_vec(),
+        Obj::Dict(_) => not_ported("Python string formatting"),
+        v => vec![v.clone()],
+    };
+    let mut values = values.into_iter();
+    let mut parts = text.split('%');
+    let mut out = parts.next().unwrap_or_default().to_string();
+    while let Some(part) = parts.next() {
+        if let Some(rest) = part.strip_prefix('s') {
+            let Some(v) = values.next() else {
+                type_error("not enough arguments for format string")
+            };
+            let v = match &v {
+                Obj::Str(_) => v,
+                _ => super::eval::call(
+                    &super::dispatch::object("builtins.str", true),
+                    vec![v],
+                    vec![],
+                ),
+            };
+            let Obj::Str(v) = v else {
+                unreachable!("str() gives a str")
+            };
+            out.push_str(&v);
+            out.push_str(rest);
+        } else if part.is_empty() && parts.clone().next().is_some() {
+            // "%%"
+            out.push('%');
+            out.push_str(parts.next().expect("checked"));
+        } else {
+            not_ported("Python string formatting");
+        }
+    }
+    if values.next().is_some() {
+        type_error("not all arguments converted during string formatting");
+    }
+    Obj::str(&out)
 }
 
 /// `(a + b*j)/(c + d*j)`, CPython's `_Py_c_quot`.

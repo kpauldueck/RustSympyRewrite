@@ -220,6 +220,7 @@ pub(crate) fn class_of(e: &Expr) -> Obj {
     let name = CLASSES[e.cls() as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        _ if e.info().area => dispatch::object(e.info().path, true),
         _ => not_ported(format!("the class {name} as an object")),
     }
 }
