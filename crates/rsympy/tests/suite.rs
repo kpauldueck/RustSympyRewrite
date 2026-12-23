@@ -218,10 +218,12 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
-        "obj" => printer(v).unwrap_or_else(|| match v[1].as_str().expect("a text") {
-            text if instance::is_instance(text) => instance::parse(text),
-            _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
-        }),
+        "obj" => printer(v)
+            .or_else(|| testing::parse_obj(v[1].as_str()?))
+            .unwrap_or_else(|| match v[1].as_str().expect("a text") {
+                text if instance::is_instance(text) => instance::parse(text),
+                _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+            }),
         _ => panic!("unknown value tag {tag}"),
     }
 }
@@ -317,9 +319,11 @@ fn encode(o: &Obj) -> Json {
             let settings: Vec<Json> = p.1.iter().map(|(k, v)| json!([k, encode(v)])).collect();
             json!({"obj": [p.0, settings]})
         }
-        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => {
-            unported(format!("the answer {o:?}"))
-        }
+        Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        o => match testing::encode_obj(o) {
+            Some((kind, text)) => json!({"obj": [kind, text]}),
+            None => unported(format!("the answer {o:?}")),
+        },
     }
 }
 
@@ -414,16 +418,24 @@ fn same(got: &Json, want: &Json) -> bool {
         got.as_object().and_then(|o| o.iter().next()),
         want.as_object().and_then(|o| o.iter().next()),
     ) {
-        (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
-            (Json::Array(x), Json::Array(y)) if a == "obj" => {
-                let read = |text: &Json| {
+        (Some((a, x)), Some((b, y))) if a == b && a == "obj" => {
+            let read = |v: &Json| {
+                let text = v[1].as_str().expect("text");
+                catch(|| {
+                    let o = testing::parse_obj(text)?;
+                    testing::with_sorted_terms(|| testing::encode_obj(&o))
+                })
+            };
+            if instance::is_instance(x[1].as_str().expect("a text")) {
+                let read = |v: &Json| {
                     instance::forget();
-                    instance::parse(text.as_str().expect("a text"))
+                    instance::parse(v[1].as_str().expect("a text"))
                 };
-                x[0] == y[0]
-                    && instance::is_instance(x[1].as_str().expect("a text"))
-                    && catch(|| alike(&read(&x[1]), &read(&y[1]))).unwrap_or(false)
+                return x[0] == y[0] && catch(|| alike(&read(x), &read(y))).unwrap_or(false);
             }
+            x[0] == y[0] && matches!((read(x), read(y)), (Ok(Some(x)), Ok(Some(y))) if x == y)
+        }
+        (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
             // (sorted by their text, and a class has more than one spelling)
             (Json::Array(x), Json::Array(y)) if a == "set" || a == "fset" => {
                 let mut rest: Vec<&Json> = y.iter().collect();
@@ -438,7 +450,12 @@ fn same(got: &Json, want: &Json) -> bool {
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
                 match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {
-                    (Ok(x), Ok(y)) => x == y && testing::encode(&x) == testing::encode(&y),
+                    (Ok(x), Ok(y)) => {
+                        x == y
+                            && testing::with_sorted_terms(|| {
+                                testing::encode(&x) == testing::encode(&y)
+                            })
+                    }
                     _ => false,
                 }
             }

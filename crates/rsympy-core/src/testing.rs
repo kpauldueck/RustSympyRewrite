@@ -33,6 +33,9 @@ use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::symbol;
 
+mod polys;
+pub use polys::{domain_type, element_type, encode_obj, parse_obj, with_sorted_terms};
+
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
 ///
 /// Raises `ValueError` for malformed text and `NotPortedYet` for classes
@@ -473,6 +476,9 @@ impl Parser<'_> {
             let class = class.rsplit('.').next().unwrap_or_default();
             not_ported(format!("class {class} in an encoded expression"));
         }
+        if let "Poly" | "PurePoly" = name.as_str() {
+            return self.poly(name == "PurePoly");
+        }
         const BUILDERS: [&str; 9] = [
             "Integer",
             "Rational",
@@ -776,6 +782,10 @@ fn write_expr(out: &mut String, e: &Expr) {
                 ),
             };
             out.push_str(&format!("WildFunction('{name}')"));
+            return;
+        }
+        C::Poly | C::PurePoly => {
+            polys::write_poly(out, e);
             return;
         }
         _ if !e.info().path.is_empty() => {

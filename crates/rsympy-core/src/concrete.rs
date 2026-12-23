@@ -282,6 +282,10 @@ fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limit
 /// `Integral(function, *symbols)`, `Sum(function, *symbols)` or
 /// `Product(function, *symbols)`.
 pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
+    if cls == C::Integral && function.is_cls(C::Poly) {
+        // Integral(Poly) is deprecated
+        crate::ctx::warn_deprecated();
+    }
     let (function, limits, orientation) = match common_new(cls, function, symbols) {
         Ok(v) => v,
         Err(e) => return e,
@@ -298,7 +302,11 @@ pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
         function
     } else {
         // (orientation not used in ExprWithLimits)
-        ops::mul(&Expr::integer(orientation), &function)
+        match crate::polys::Poly::of(&function) {
+            Some(_) if orientation == 1 => function,
+            Some(p) => p.neg().expr(),
+            None => ops::mul(&Expr::integer(orientation), &function),
+        }
     });
     args.extend(limits.into_iter().map(tuple));
     crate::construct::node_with_commutative(cls, args, commutative)

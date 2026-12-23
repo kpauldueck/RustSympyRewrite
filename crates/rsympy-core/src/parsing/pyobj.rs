@@ -8,10 +8,13 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use rsympy_num::Int;
+use rsympy_poly::{Dom, El, Order, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::{Expr, UndefData};
 use crate::generated::Tag;
+use crate::polys::options::Options;
+use crate::polys::{DMP, Poly};
 
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::namespace::{NsEntry, NsKind, Truth};
@@ -59,6 +62,21 @@ pub enum Obj {
     /// `sympy.printing.numpy.NumPyPrinter(settings)`: the class and all its
     /// settings.
     Printer(Rc<(&'static str, Vec<(String, Obj)>)>),
+    /// A `Domain` of `sympy.polys`.
+    Domain(Dom),
+    /// A `PolyRing` of `sympy.polys.rings`.
+    Ring(Arc<PolyRing>),
+    /// A `FracField` of `sympy.polys.fields`.
+    Field(Arc<PolyRing>),
+    /// A `MonomialOrder`.
+    Order(Order),
+    /// An `Options` of `polyoptions`.
+    Options(Rc<Options>),
+    /// An element of a domain that is no `int` and no SymPy object:
+    /// `PythonMPQ`, `PolyElement`, `ModularInteger`, ...
+    Elem(Rc<(Dom, El)>),
+    /// A `DMP`.
+    Dmp(Rc<DMP>),
 }
 
 /// The items a generator has yet to give.
@@ -105,6 +123,13 @@ impl fmt::Debug for Obj {
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
             Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
             Obj::Printer(p) => write!(f, "<{}>", p.0),
+            Obj::Domain(d) => write!(f, "{d:?}"),
+            Obj::Ring(r) => write!(f, "{r:?}"),
+            Obj::Field(r) => write!(f, "field {r:?}"),
+            Obj::Order(o) => write!(f, "{o:?}"),
+            Obj::Options(_) => f.write_str("Options"),
+            Obj::Elem(e) => write!(f, "{:?} in {:?}", e.1, e.0),
+            Obj::Dmp(p) => write!(f, "{p:?}"),
         }
     }
 }
@@ -127,6 +152,9 @@ impl Obj {
     pub fn from_entry(e: &'static NsEntry) -> Obj {
         if let Some(text) = e.target.strip_prefix("basic:") {
             return Obj::Expr(crate::testing::parse(text));
+        }
+        if let Some(o) = super::routes_polys::entry(e.name, e.target) {
+            return o;
         }
         Obj::Entry(e)
     }
@@ -153,14 +181,20 @@ impl Obj {
             Obj::Dict(d) => !d.borrow().is_empty(),
             Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
             Obj::Slice(_) => true,
-            Obj::Expr(e) => e.truthy(),
+            Obj::Expr(e) => match Poly::of(e) {
+                Some(p) => !p.rep.is_zero(),
+                None => e.truthy(),
+            },
             Obj::UndefFunction(_)
             | Obj::Lambda(_)
             | Obj::Method(_)
             | Obj::Iter(_)
-            | Obj::Printer(_) => true,
+            | Obj::Printer(_)
+            | Obj::MadeClass(_) => true,
             Obj::Inst(_) => super::objects::truthy(self),
-            Obj::MadeClass(_) => true,
+            Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Options(_) => true,
+            Obj::Elem(e) => !e.0.is_zero(&e.1),
+            Obj::Dmp(p) => !p.is_zero(),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,
@@ -175,6 +209,8 @@ impl Obj {
             Obj::Entry(e) => e.callable,
             Obj::Expr(e) => CALLABLE_CLASSES.contains(&e.info().name),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) => true,
+            Obj::Elem(e) => e.0.is_composite(),
             _ => false,
         }
     }

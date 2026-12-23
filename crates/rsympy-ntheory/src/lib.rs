@@ -16,6 +16,7 @@ pub mod modular;
 mod primetest;
 pub mod qs;
 pub mod residue;
+mod state;
 
 pub use binomial::{binomial_mod, binomial_mod_prime_power};
 pub use external::{
@@ -31,6 +32,7 @@ pub use factor::{
 pub use generate::{nextprime, nextprime_ith, primerange};
 pub use misc::*;
 pub use primetest::{isprime, mr};
+pub use state::{reset_nt, with_nt};
 
 use rsympy_num::Int;
 

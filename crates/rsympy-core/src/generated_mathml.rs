@@ -438,6 +438,8 @@ pub(crate) static CONTENT_TAGS: [&str; NUM_CLASSES] = [
     "_eis",
     "_besseli",
     "_besselk",
+    "poly",
+    "purepoly",
 ];
 
 /// The `_print_*` methods of `MathMLPresentationPrinter`.
@@ -962,4 +964,6 @@ pub(crate) static PRESENTATION_TAGS: [&str; NUM_CLASSES] = [
     "_eis",
     "_besseli",
     "_besselk",
+    "poly",
+    "purepoly",
 ];

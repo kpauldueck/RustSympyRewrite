@@ -3044,6 +3044,8 @@ pub(crate) static PRINT_NAMES: [&[&str]; NUM_CLASSES] = [
         "EvalfMixin",
         "object",
     ],
+    &["Poly", "Basic", "Printable", "object"],
+    &["PurePoly", "Poly", "Basic", "Printable", "object"],
 ];
 
 /// `cls.__module__`, by `ClassId`.
@@ -3382,6 +3384,8 @@ pub(crate) static MODULES: [&str; NUM_CLASSES] = [
     "sympy.functions.special.error_functions",
     "sympy.functions.special.bessel",
     "sympy.functions.special.bessel",
+    "sympy.polys.polytools",
+    "sympy.polys.polytools",
 ];
 
 /// The `_print_*` methods of `sympy.printing.python.PythonPrinter`.

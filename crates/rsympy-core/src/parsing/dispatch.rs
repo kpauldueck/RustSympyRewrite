@@ -20,6 +20,7 @@ use super::namespace::{NsEntry, NsKind, Truth};
 use super::objects;
 use super::pyobj::Obj;
 use super::routes_gaps;
+use rsympy_poly::Order;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
 static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
@@ -41,6 +42,8 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.Q" => super::namespace::default_global("Q"),
         "builtins.NotImplemented" => super::namespace::builtin("NotImplemented"),
         "builtins.Ellipsis" => return Obj::Ellipsis,
+        "sympy.lex" | "sympy.grlex" | "sympy.grevlex" | "sympy.ilex" | "sympy.igrlex"
+        | "sympy.igrevlex" => return Obj::Order(Order::from_name(&target[6..])),
         _ => BY_TARGET.get(target).copied(),
     };
     if let Some(e) = known {
@@ -118,6 +121,14 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
     if objects::involved(obj) || objects::has_static(obj, name) {
         let method = Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
         return eval::call(&method, args, kwargs);
+    }
+    if super::polyobj::is_ours(obj) || super::routes_polys::is_class(obj) {
+        let args = eval::Args {
+            name: name.to_string(),
+            pos: args,
+            kw: kwargs,
+        };
+        return super::routes_polys::call_method(obj, name, args);
     }
     if obj.as_expr().is_none() {
         return eval::call_class_method(obj, name, args, kwargs);
@@ -206,6 +217,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         return objects::iterate(obj);
     }
     match obj {
+        o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),

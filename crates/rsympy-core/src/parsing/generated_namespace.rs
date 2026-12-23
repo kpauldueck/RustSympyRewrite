@@ -8224,4 +8224,6 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "UpperTriangularPredicate",
     "ZeroPredicate",
     "Permutation",
+    "Poly",
+    "PurePoly",
 ];

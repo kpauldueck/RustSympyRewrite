@@ -46,6 +46,7 @@ use super::eval::{
     sympify_strict, type_error, type_name,
 };
 use super::namespace::{NsEntry, NsKind};
+use super::polyobj;
 use super::pyobj::Obj;
 use super::routes_gaps;
 
@@ -65,7 +66,7 @@ pub(super) fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
-fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
+pub(super) fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
     Obj::Dict(Rc::new(RefCell::new(d.map(|(k, v)| (key(k), v)).collect())))
 }
 
@@ -118,7 +119,7 @@ pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
 }
 
 /// The items of a list, tuple or set of SymPy objects.
-fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
+pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
     let items: Vec<Obj> = match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
@@ -261,6 +262,9 @@ pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Expr(x) if e.target == "sympy.core.relational._Inequality" => {
             super::routes_misc::is_inequality(x)
         }
+        Obj::Expr(x) if polyobj::is_poly(x) && e.target.starts_with("sympy.polys.") => {
+            super::routes_polys::isinstance(o, e.target).expect("known for a Poly")
+        }
         Obj::Expr(x) => class_pattern(e).isinstance(x),
         Obj::Inst(i) if i.is(e.target) => true,
         Obj::Entry(_) | Obj::UndefFunction(_) => {
@@ -282,6 +286,8 @@ pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
             }
             !basic || super::instance::is_basic(i)
         }
+        o if polyobj::is_ours(o) => super::routes_polys::isinstance(o, e.target)
+            .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
         _ => not_ported(format!("isinstance with {}", e.target)),
@@ -840,6 +846,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 return Ok(expr(powsimp::powdenest_force(&sympified(e))));
             }
             expr(powsimp::powdenest(&sympified(e)))
+        }
+        "sympy.simplify.ratsimp.ratsimp" => {
+            let [e] = args.bind(["expr"], 1);
+            Obj::Expr(crate::polys::polytools::ratsimp(&sympify_expr(
+                &e.expect("required"),
+            )))
         }
         "sympy.simplify.simplify.signsimp" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
@@ -1604,6 +1616,7 @@ fn split_ranges(name: &str) -> Vec<String> {
 /// The methods of [`call_method`]. Sorted by what they do, not by name.
 pub(super) const METHODS: &[&str] = &[
     "adjoint",
+    "apart",
     "args_cnc",
     "as_base_exp",
     "as_coeff_Add",
@@ -1617,7 +1630,9 @@ pub(super) const METHODS: &[&str] = &[
     "as_independent",
     "as_ordered_factors",
     "as_ordered_terms",
+    "as_poly",
     "atoms",
+    "cancel",
     "coeff",
     "compare",
     "could_extract_minus_sign",
@@ -1627,6 +1642,7 @@ pub(super) const METHODS: &[&str] = &[
     "extract_additively",
     "extract_branch_factor",
     "extract_multiplicatively",
+    "factor",
     "fdiff",
     "find",
     "has_free",
@@ -1635,8 +1651,10 @@ pub(super) const METHODS: &[&str] = &[
     "match",
     "matches",
     "primitive",
+    "ratsimp",
     "replace",
     "round",
+    "together",
     "transpose",
     "xreplace",
 ];
@@ -1710,6 +1728,9 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     let int = |i: i64| Obj::Int(Int::from(i));
     let coeffs = |(c, v): (Expr, Vec<Expr>)| Obj::tuple(vec![expr(c), Obj::tuple(exprs(v))]);
     match name {
+        "cancel" | "factor" | "together" | "ratsimp" | "apart" | "as_poly" => {
+            super::routes_polys::expr_method(e, name, args)
+        }
         "adjoint" => {
             none(&mut args);
             expr(e.adjoint())

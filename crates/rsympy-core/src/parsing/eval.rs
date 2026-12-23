@@ -27,6 +27,7 @@ use super::calls;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::objects;
 use super::parser::parse_eval;
+use super::polyobj;
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
@@ -332,6 +333,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
         Obj::Printer(p) => p.0.rsplit('.').next().expect("a name").into(),
+        o => super::polyobj::type_name(o).into(),
     }
 }
 
@@ -373,6 +375,7 @@ pub(super) fn convert(o: &Obj) -> Option<Expr> {
             Obj::Expr(e) => e,
             _ => unreachable!("FiniteSet makes a set"),
         },
+        Obj::Elem(_) => return polyobj::sympified(o),
         _ => return None,
     })
 }
@@ -479,7 +482,7 @@ fn op_symbol(op: Kind) -> &'static str {
     }
 }
 
-fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
+pub(super) fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
     type_error(format!(
         "unsupported operand type(s) for {}: '{}' and '{}'",
         op_symbol(op),
@@ -495,6 +498,9 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
     if objects::involved(a) || objects::involved(b) {
         return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
+    }
+    if polyobj::is_ours(a) || polyobj::is_ours(b) {
+        return polyobj::binop(op, a, b);
     }
     if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
         return Obj::Expr(expr_binop(op, x, y));
@@ -949,6 +955,9 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     if objects::involved(a) {
         return objects::unary(op, a);
     }
+    if polyobj::is_ours(a) {
+        return polyobj::unary(op, a);
+    }
     if let Obj::Expr(e) = a {
         if !is_plain(e) && !matches!(e.cls(), C::AccumulationBounds | C::Order) {
             not_ported(format!("a unary operator on a {}", e.class_name()));
@@ -1002,6 +1011,9 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
     if objects::involved(a) || objects::involved(b) {
         return objects::eq(a, b);
+    }
+    if polyobj::is_ours(a) || polyobj::is_ours(b) {
+        return polyobj::py_eq(a, b);
     }
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) => {
@@ -1142,6 +1154,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
     if objects::involved(container) {
         return objects::contains(container, item);
     }
+    if polyobj::is_ours(container) {
+        return polyobj::contains(container, item);
+    }
     match container {
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
@@ -1261,6 +1276,15 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         }
         _ => {}
     }
+    if polyobj::is_ours(a) || polyobj::is_ours(b) {
+        let o = polyobj::order(a, b).unwrap_or_else(|| fail());
+        return Obj::Bool(match op {
+            CmpOp::Lt => o.is_lt(),
+            CmpOp::Le => o.is_le(),
+            CmpOp::Gt => o.is_gt(),
+            CmpOp::Ge => o.is_ge(),
+        });
+    }
     let decide = |o: Option<std::cmp::Ordering>| {
         Obj::Bool(match (op, o) {
             (_, None) => false,
@@ -1324,6 +1348,9 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
     if let Some(v) = objects::getattr(obj, name) {
         return v;
+    }
+    if polyobj::is_ours(obj) {
+        return super::routes_polys::getattr(obj, name);
     }
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
@@ -1445,6 +1472,9 @@ fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> 
 pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
     if objects::involved(obj) {
         return objects::subscript(obj, idx);
+    }
+    if polyobj::is_ours(obj) {
+        return super::routes_polys::subscript(obj, idx);
     }
     let pick = |len: usize| -> usize {
         let Some(i) = index(idx) else {
@@ -1579,6 +1609,10 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         kw,
     };
     match func {
+        f if polyobj::is_ours(f) => super::routes_polys::call_object(f, args),
+        Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
+            super::routes_polys::call_method(&m.0, &m.1, args)
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             call_entry(e, args)
         }
@@ -1726,6 +1760,7 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
         "builtins.abs" => {
             let a = positional_only::<1>(args);
             return match &a[0] {
+                o if polyobj::is_ours(o) => polyobj::abs(o),
                 Obj::Expr(e) if is_plain(e) => Obj::Expr(ops::abs(e)),
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
                     Obj::Expr(crate::accumbounds::abs(e))
@@ -1738,6 +1773,10 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
                 },
             };
         }
+        "builtins.divmod" if args.pos.iter().any(polyobj::is_ours) => {
+            let a = positional_only::<2>(args);
+            return polyobj::divmod(&a[0], &a[1]);
+        }
         "builtins.pow" => {
             let [base, exp, modulus] = args.bind(["base", "exp", "mod"], 2);
             let (base, exp) = (base.expect("required"), exp.expect("required"));
@@ -1747,6 +1786,10 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
             };
         }
         _ => {
+            let args = match super::routes_polys::call_function(e.target, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            };
             let args = match routes::call_function(e.target, args) {
                 Ok(v) => return v,
                 Err(args) => args,

@@ -179,6 +179,12 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         // Basic.__new__(cls, *args)
         C::Basic => raw(C::Basic, args),
         C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
+        C::Poly | C::PurePoly => {
+            // Poly(expr, *gens): the domain is found anew
+            let p = crate::polys::poly::Poly::with_gens(&args[0], &args[1..]);
+            let pure = e.cls() == C::PurePoly;
+            crate::polys::poly::Poly { pure, ..p }.expr()
+        }
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

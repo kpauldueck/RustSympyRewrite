@@ -325,6 +325,8 @@ CLASSES = [
     ("Eis", sp.functions.special.error_functions._eis),
     ("BesseliScaled", sp.functions.special.bessel._besseli),
     ("BesselkScaled", sp.functions.special.bessel._besselk),
+    ("Poly", sp.Poly),
+    ("PurePoly", sp.PurePoly),
 ]
 
 

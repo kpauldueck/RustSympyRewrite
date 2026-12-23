@@ -9,7 +9,7 @@ use super::*;
 use crate::error::not_ported;
 use crate::facts::Fact;
 use crate::functions::factorials::minus_one_to;
-use crate::functions::{Head, conjugate, cos, default_eval_is, exp, im, named_polys, re, sin};
+use crate::functions::{Head, conjugate, cos, default_eval_is, exp, im, re, sin};
 use crate::ops;
 use crate::symbol::dummy;
 
@@ -171,8 +171,7 @@ fn spherical_expand_func(e: &Expr, _h: &Hints) -> Expr {
 
 /// `spherical_bessel_fn(n, z)`.
 fn fn_(n: &Expr, z: &Expr) -> Expr {
-    let p = named_polys::spherical_bessel_fn(small_int(n));
-    named_polys::poly_expr(&p, &(s::one() / z))
+    crate::polys::specialpolys::spherical_bessel_fn(small_int(n), Some(z)).as_expr()
 }
 
 /// `_jn(n, z)`.

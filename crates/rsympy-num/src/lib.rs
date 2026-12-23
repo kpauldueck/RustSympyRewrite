@@ -5,13 +5,16 @@
 //! - [`Rational`]: reduced fractions with a positive denominator.
 //! - [`PyRandom`]: CPython's MT19937 `random.Random`, so seeded SymPy code
 //!   replays the same random sequences.
+//! - [`PyDict`]: a dict, which iterates in insertion order.
 //!
-//! `ModInt` arrives with polys (Tier 3). Floats live in `rsympy-mpf`.
+//! Modular integers live in `rsympy-poly`, floats in `rsympy-mpf`.
 
 mod int;
+mod pydict;
 mod random;
 mod rational;
 
 pub use int::{Int, ZeroDivision};
+pub use pydict::PyDict;
 pub use random::{EmptyRange, PyRandom};
 pub use rational::Rational;

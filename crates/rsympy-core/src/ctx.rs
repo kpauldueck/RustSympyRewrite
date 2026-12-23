@@ -2,7 +2,7 @@
 //!
 //! - `global_parameters` (`evaluate`, `distribute`, `exp_is_pow`);
 //! - `sympy.core.random.rng` and `factor_cache`, shared with ntheory as an
-//!   [`NtCtx`];
+//!   [`rsympy_ntheory::NtCtx`];
 //! - `Dummy._count`.
 //!
 //! [`reset`] puts everything back to the state the oracle records SymPy in
@@ -10,7 +10,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use rsympy_ntheory::NtCtx;
+pub use rsympy_ntheory::with_nt;
 
 thread_local! {
     static EVALUATE: Cell<bool> = const { Cell::new(true) };
@@ -18,7 +18,6 @@ thread_local! {
     static EXP_IS_POW: Cell<bool> = const { Cell::new(false) };
     static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
         RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
-    static NT: RefCell<NtCtx> = RefCell::new(NtCtx::default());
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
@@ -76,11 +75,6 @@ pub fn with_exp_is_pow<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EXP_IS_POW, value, f)
 }
 
-/// Runs `f` on this thread's ntheory state (`rng` and `factor_cache`).
-pub fn with_nt<T>(f: impl FnOnce(&mut NtCtx) -> T) -> T {
-    NT.with(|nt| f(&mut nt.borrow_mut()))
-}
-
 /// Runs `f` on the generator of Python's `random` module, which a few
 /// functions of `combinatorics` use instead of SymPy's own.
 pub fn with_py_random<T>(f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
@@ -120,7 +114,7 @@ pub fn reset() {
     EXP_IS_POW.with(|c| c.set(false));
     WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
-    NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
+    rsympy_ntheory::reset_nt();
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();

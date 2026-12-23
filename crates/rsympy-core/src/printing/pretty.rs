@@ -206,6 +206,7 @@ impl PrettyPrinter {
                 self.print_seq(all(sorted_objs(v)), &SEQ)
                     .brackets(self.sym, "{", "}", true)
             }),
+            Obj::Polys(_) => not_ported("PrettyPrinter for sympy.polys objects"),
             // _print_FunctionClass
             Obj::UndefFunction(u) => Pict::from(self.sym.pretty_symbol(&u.name, false)),
             Obj::Class(c) => {

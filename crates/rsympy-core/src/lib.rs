@@ -22,6 +22,7 @@
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
 //! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
+//! | [`polys`] | `polys`: `Poly`, `factor`, `cancel`, ... on top of the crate `rsympy-poly` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
 //! | [`evalf`], [`rounding`] | `core.evalf`; `Expr.round`, `__int__`, `__float__`, `__complex__` |
 //! | [`printing`] | `printing.printer`, `printing.str`, `printing.repr`, `printing.latex`, `printing.precedence`, `printing.conventions` |
@@ -84,6 +85,7 @@ mod generated_pretty;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
+pub mod inequalities;
 pub mod integrals;
 pub mod limit;
 pub mod linear;
@@ -97,6 +99,7 @@ pub mod numerically;
 pub mod ops;
 pub mod order;
 pub mod parsing;
+pub mod polys;
 pub mod power;
 pub mod powsimp;
 pub mod printing;
@@ -110,7 +113,6 @@ pub mod sets;
 
 pub mod simplify;
 pub mod simptools;
-pub mod specialpolys;
 pub mod sqrtdenest;
 pub mod subs_class;
 pub mod subs_node;

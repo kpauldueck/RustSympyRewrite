@@ -80,6 +80,34 @@ pub enum ErrorKind {
     /// `sympy.concrete.expr_with_intlimits.ReorderError` (a
     /// `NotImplementedError` subclass).
     ReorderError,
+    // the rest of sympy.polys.polyerrors
+    BasePolynomialError,
+    ExactQuotientFailed,
+    PolynomialDivisionFailed,
+    OperationNotSupported,
+    HeuristicGCDFailed,
+    ModularGCDFailed,
+    HomomorphismFailed,
+    IsomorphismFailed,
+    ExtraneousFactors,
+    EvaluationFailed,
+    RefinementFailed,
+    CoercionFailed,
+    NotInvertible,
+    NotReversible,
+    NotAlgebraic,
+    DomainError,
+    UnificationFailed,
+    UnsolvableFactorError,
+    GeneratorsError,
+    GeneratorsNeeded,
+    ComputationFailed,
+    UnivariatePolynomialError,
+    MultivariatePolynomialError,
+    OptionError,
+    FlagError,
+    /// `sympy.polys.solvers.PolyNonlinearError`.
+    PolyNonlinearError,
     NotPortedYet,
 }
 
@@ -125,6 +153,32 @@ impl ErrorKind {
             ErrorKind::CodeGenError => "CodeGenError",
             ErrorKind::CodeGenArgumentListError => "CodeGenArgumentListError",
             ErrorKind::ReorderError => "ReorderError",
+            ErrorKind::BasePolynomialError => "BasePolynomialError",
+            ErrorKind::ExactQuotientFailed => "ExactQuotientFailed",
+            ErrorKind::PolynomialDivisionFailed => "PolynomialDivisionFailed",
+            ErrorKind::OperationNotSupported => "OperationNotSupported",
+            ErrorKind::HeuristicGCDFailed => "HeuristicGCDFailed",
+            ErrorKind::ModularGCDFailed => "ModularGCDFailed",
+            ErrorKind::HomomorphismFailed => "HomomorphismFailed",
+            ErrorKind::IsomorphismFailed => "IsomorphismFailed",
+            ErrorKind::ExtraneousFactors => "ExtraneousFactors",
+            ErrorKind::EvaluationFailed => "EvaluationFailed",
+            ErrorKind::RefinementFailed => "RefinementFailed",
+            ErrorKind::CoercionFailed => "CoercionFailed",
+            ErrorKind::NotInvertible => "NotInvertible",
+            ErrorKind::NotReversible => "NotReversible",
+            ErrorKind::NotAlgebraic => "NotAlgebraic",
+            ErrorKind::DomainError => "DomainError",
+            ErrorKind::UnificationFailed => "UnificationFailed",
+            ErrorKind::UnsolvableFactorError => "UnsolvableFactorError",
+            ErrorKind::GeneratorsError => "GeneratorsError",
+            ErrorKind::GeneratorsNeeded => "GeneratorsNeeded",
+            ErrorKind::ComputationFailed => "ComputationFailed",
+            ErrorKind::UnivariatePolynomialError => "UnivariatePolynomialError",
+            ErrorKind::MultivariatePolynomialError => "MultivariatePolynomialError",
+            ErrorKind::OptionError => "OptionError",
+            ErrorKind::FlagError => "FlagError",
+            ErrorKind::PolyNonlinearError => "PolyNonlinearError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -133,6 +187,7 @@ impl ErrorKind {
     /// that name a base class.
     pub fn is_subclass_of(self, base: ErrorKind) -> bool {
         self == base
+            || matches!((self.poly_kind(), base.poly_kind()), (Some(a), Some(b)) if a.is_subclass_of(b))
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
@@ -159,6 +214,67 @@ impl ErrorKind {
             )
     }
 }
+
+macro_rules! poly_kinds {
+    ($($name:ident),* $(,)?) => {
+        impl ErrorKind {
+            /// The same class in `rsympy-poly`'s list.
+            fn poly_kind(self) -> Option<rsympy_poly::error::Kind> {
+                match self {
+                    $(ErrorKind::$name => Some(rsympy_poly::error::Kind::$name),)*
+                    _ => None,
+                }
+            }
+
+            fn of_poly(kind: rsympy_poly::error::Kind) -> ErrorKind {
+                match kind {
+                    $(rsympy_poly::error::Kind::$name => ErrorKind::$name,)*
+                }
+            }
+        }
+    };
+}
+
+poly_kinds!(
+    BasePolynomialError,
+    ExactQuotientFailed,
+    PolynomialDivisionFailed,
+    OperationNotSupported,
+    HeuristicGCDFailed,
+    ModularGCDFailed,
+    HomomorphismFailed,
+    IsomorphismFailed,
+    ExtraneousFactors,
+    EvaluationFailed,
+    RefinementFailed,
+    CoercionFailed,
+    NotInvertible,
+    NotReversible,
+    NotAlgebraic,
+    DomainError,
+    UnificationFailed,
+    UnsolvableFactorError,
+    GeneratorsError,
+    GeneratorsNeeded,
+    ComputationFailed,
+    UnivariatePolynomialError,
+    MultivariatePolynomialError,
+    OptionError,
+    FlagError,
+    RuntimeError,
+    PolynomialError,
+    PolificationFailed,
+    TypeError,
+    ValueError,
+    ZeroDivisionError,
+    NotImplementedError,
+    AttributeError,
+    IndexError,
+    KeyError,
+    AssertionError,
+    OverflowError,
+    NotPortedYet,
+);
 
 /// Re-raises an mpmath error as the Python exception mpmath raised.
 pub fn raise_mpf(e: rsympy_mpf::MpfError) -> ! {
@@ -238,8 +354,23 @@ pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
                 kind: ErrorKind::NotPortedYet,
                 message: "an mpf exponent past 64 bits".to_string(),
             }),
-            Err(other) => panic::resume_unwind(other),
+            Err(other) => match other.downcast::<rsympy_poly::error::PolyError>() {
+                Ok(e) => Err(SympyError {
+                    kind: ErrorKind::of_poly(e.kind),
+                    message: e.message,
+                }),
+                Err(other) => panic::resume_unwind(other),
+            },
         },
+    }
+}
+
+/// `try: f() except (kinds): ...`: the error if it is of one of these
+/// classes; any other keeps unwinding.
+pub fn catch_any<T>(kinds: &[ErrorKind], f: impl FnOnce() -> T) -> SympyResult<T> {
+    match catch(f) {
+        Err(e) if !kinds.iter().any(|k| e.kind.is_subclass_of(*k)) => reraise(e),
+        r => r,
     }
 }
 
@@ -260,7 +391,10 @@ fn install_quiet_hook() {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
             let p = info.payload();
-            if !p.is::<SympyError>() && !p.is::<rsympy_mpf::ExponentRange>() {
+            if !p.is::<SympyError>()
+                && !p.is::<rsympy_mpf::ExponentRange>()
+                && !p.is::<rsympy_poly::error::PolyError>()
+            {
                 previous(info);
             }
         }));

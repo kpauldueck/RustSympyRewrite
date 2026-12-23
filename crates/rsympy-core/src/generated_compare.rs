@@ -3698,6 +3698,28 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Function",
     },
+    // Poly
+    CompareInfo {
+        class_key: (5, 0, "Poly"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Poly._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Poly",
+    },
+    // PurePoly
+    CompareInfo {
+        class_key: (5, 0, "PurePoly"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "PurePoly._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Poly",
+    },
 ];
 
 /// `funcs` in `Function.class_key`: `class_key()[1]` by class name.

@@ -8,7 +8,7 @@
 //! [`crate::functions`] (`BUILTIN_EXPANDS`), so the ones of classes that
 //! are not ported raise `NotPortedYet`.
 
-use rsympy_num::Int;
+use rsympy_num::{Int, PyDict};
 
 use crate::add::add;
 use crate::basic::Pattern;
@@ -21,7 +21,6 @@ use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::power::pow;
-use crate::py::PyDict;
 
 impl Hints {
     /// `{name: value, ...}` for boolean hints.
@@ -171,6 +170,15 @@ fn only(expr: &Expr, deep: bool, hint: &str) -> Expr {
     let mut h = Hints::flags(&OFF);
     h.set(hint, HintValue::Bool(true));
     expr.expand(deep, &h)
+}
+
+/// `_pemexpand(expr)` in `factor_nc`: the minimal set of hints.
+pub(crate) fn pemexpand(expr: &Expr) -> Expr {
+    let mut h = Hints::flags(&OFF);
+    for hint in ["mul", "power_exp", "multinomial"] {
+        h.set(hint, HintValue::Bool(true));
+    }
+    expr.expand(true, &h)
 }
 
 /// `expand_mul(expr, deep)`.

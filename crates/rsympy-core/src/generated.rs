@@ -716,9 +716,11 @@ pub enum ClassId {
     Eis = 331,
     BesseliScaled = 332,
     BesselkScaled = 333,
+    Poly = 334,
+    PurePoly = 335,
 }
 
-pub(crate) const NUM_CLASSES: usize = 334;
+pub(crate) const NUM_CLASSES: usize = 336;
 
 /// Every `ClassId`, indexed by its value.
 pub(crate) const ALL_CLASSES: [ClassId; NUM_CLASSES] = [
@@ -1056,6 +1058,8 @@ pub(crate) const ALL_CLASSES: [ClassId; NUM_CLASSES] = [
     ClassId::Eis,
     ClassId::BesseliScaled,
     ClassId::BesselkScaled,
+    ClassId::Poly,
+    ClassId::PurePoly,
 ];
 
 pub(crate) const ORDERING_OF_CLASSES: &[&str] = &[
@@ -33596,6 +33600,52 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
             "",
             "",
             "",
+        ],
+    },
+    // sympy.polys.polytools.Poly
+    ClassInfo {
+        name: "Poly",
+        path: "",
+        class_key: (5, 0),
+        tags: 0x1,
+        flags: 0x200000,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "", "", "", "", "", "", "", "Basic", "Poly", "", "", "", "", "", "", "Poly", "Basic",
+            "Poly", "Basic", "Basic", "", "Poly", "", "", "Poly", "", "", "", "", "", "Basic", "",
+            "", "", "", "", "Poly", "Poly", "Poly", "Poly", "Poly", "Poly", "Poly", "Poly", "Poly",
+            "object", "object", "object", "object", "Poly", "", "Basic", "Basic", "Poly", "Poly",
+            "Basic", "Poly", "Poly", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "",
+        ],
+    },
+    // sympy.polys.polytools.PurePoly
+    ClassInfo {
+        name: "PurePoly",
+        path: "",
+        class_key: (5, 0),
+        tags: 0x1,
+        flags: 0x200000,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "", "", "", "", "", "", "", "Basic", "Poly", "", "", "", "", "", "", "Poly", "Basic",
+            "PurePoly", "Basic", "Basic", "", "Poly", "", "", "Poly", "", "", "", "", "", "Basic",
+            "", "", "", "", "", "Poly", "Poly", "Poly", "Poly", "Poly", "Poly", "Poly", "PurePoly",
+            "PurePoly", "object", "object", "object", "object", "Poly", "", "Basic", "Basic",
+            "PurePoly", "Poly", "Basic", "Poly", "Poly", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "", "", "",
         ],
     },
 ];

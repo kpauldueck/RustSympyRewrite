@@ -19,14 +19,19 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod objects;
+mod poly_dense;
+mod polyobj;
 mod routes;
 mod routes_assumptions;
 mod routes_calculus;
 mod routes_classes;
 mod routes_concrete;
+mod routes_domains;
 mod routes_gaps;
 mod routes_misc;
 mod routes_numbers;
+mod routes_poly;
+mod routes_polys;
 mod routes_printing;
 mod routes_simplify;
 mod routes_special;
@@ -59,6 +64,11 @@ pub use routes_printing::doprint;
 /// `sympify(text)` of a Python string.
 pub(crate) fn sympify_text(text: &str) -> crate::expr::Expr {
     eval::sympify_expr(&Obj::str(text))
+}
+
+/// `sympify(obj)`.
+pub fn sympify_obj(o: &Obj) -> Obj {
+    eval::sympify(o)
 }
 
 /// The transformations of `sympy_parser`, by their SymPy names.
