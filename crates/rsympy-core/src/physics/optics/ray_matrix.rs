@@ -9,7 +9,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::parsing::eval::Args;
 use crate::parsing::instance::Inst;
 use crate::parsing::pyobj::Obj;
-use crate::physics::pyval::{V, args, call, class, f, sympify, tup, v};
+use crate::physics::pyval::{V, args, call, f, sympify, tup, v};
 
 const PATH: &str = "sympy.physics.optics.gaussopt.";
 const MATRIX: &str = "sympy.matrices.dense.MutableDenseMatrix";
@@ -20,7 +20,7 @@ const BEAM: &str = "sympy.physics.optics.gaussopt.BeamParameter";
 /// `Matrix(x)`.
 fn matrix(x: &V) -> V {
     match &x.0 {
-        Obj::Inst(_) => class(MATRIX).m("_fromrep", args![x.attr("_rep")]),
+        Obj::Inst(_) => not_ported("a RayTransferMatrix as a matrix"),
         _ => f("Matrix", args![x]),
     }
 }
@@ -32,7 +32,7 @@ fn of_shape(x: &V, rows: i64, cols: i64) -> Option<V> {
 }
 
 fn new_of(cls: &str, m: &V) -> V {
-    let obj = Inst::new(cls);
+    let obj = Inst::bare(cls);
     for name in ["rows", "cols", "_rep"] {
         obj.set(name, m.attr(name).0);
     }

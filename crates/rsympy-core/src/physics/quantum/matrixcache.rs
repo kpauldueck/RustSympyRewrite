@@ -1,10 +1,10 @@
 //! `sympy.physics.quantum.matrixcache`: the matrices of the common gates.
 
 use super::matrixutils::dense;
-use super::matstub::Mat;
 use super::not_implemented;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::matrices::Mat;
 use crate::numbers::s;
 use crate::ops;
 

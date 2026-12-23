@@ -77,7 +77,11 @@ fn magnitude(m: &V) -> V {
 
 /// `float(x)`, or `None` where that is a `TypeError`.
 fn to_float(x: &V) -> Option<f64> {
-    if is_sequence(x) || matches!(x.0, Obj::None | Obj::Inst(_)) || x.is_a(RAY) || x.is_a(MATRIX) {
+    if is_sequence(x)
+        || matches!(x.0, Obj::None | Obj::Inst(_) | Obj::Matrix(_))
+        || x.is_a(RAY)
+        || x.is_a(MATRIX)
+    {
         return None;
     }
     if let Obj::Float(x) = x.0 {

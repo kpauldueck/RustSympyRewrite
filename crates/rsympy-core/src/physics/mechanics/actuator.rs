@@ -8,7 +8,7 @@ use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, sympify_strict, type_error, type_name};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::{getattr, isinstance, setattr};
+use crate::parsing::protocol::{getattr, isinstance, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::loads::{FRAME, TORQUE, VECTOR};
 use crate::physics::mechanics::pathway::BASE as PATHWAY;

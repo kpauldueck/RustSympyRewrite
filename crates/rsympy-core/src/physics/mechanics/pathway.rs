@@ -7,7 +7,7 @@ use crate::error::{ErrorKind, raise};
 use crate::numbers::s;
 use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::instance::Inst;
-use crate::parsing::objects::{getattr, isinstance, setattr};
+use crate::parsing::protocol::{getattr, isinstance, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::loads::{FORCE, POINT};
 use crate::physics::py::{self, V};

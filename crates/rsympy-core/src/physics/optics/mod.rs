@@ -11,7 +11,7 @@ use crate::generated::ClassId as C;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::Args;
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::v;
 

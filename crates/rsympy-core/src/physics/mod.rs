@@ -2,7 +2,7 @@
 //!
 //! One submodule for each of SymPy's packages, with two tables of hooks:
 //! `AREA` ([`crate::parsing::areas`]) for its `Basic` classes and functions,
-//! and `OBJECTS` ([`crate::parsing::objects`]) for the classes that are not
+//! and `OBJECTS` ([`crate::parsing::protocol`]) for the classes that are not
 //! `Basic` (`ReferenceFrame`, `Point`, `RigidBody`, `UnitSystem`, ...).
 
 pub(crate) mod biomechanics;

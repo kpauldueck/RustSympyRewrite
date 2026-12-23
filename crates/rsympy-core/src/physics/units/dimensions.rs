@@ -11,7 +11,7 @@ use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, sympify, sympify_expr, type_error};
 use crate::parsing::instance::int;
-use crate::parsing::objects::{dict_get, dict_set};
+use crate::parsing::protocol::{dict_get, dict_set};
 use crate::parsing::pyobj::Obj;
 use crate::py::PyDict;
 use crate::symbol::symbol;

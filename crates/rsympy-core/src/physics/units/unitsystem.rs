@@ -10,7 +10,7 @@ use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::dict_set;
+use crate::parsing::protocol::dict_set;
 use crate::parsing::pyobj::Obj;
 
 use super::dimensions::{
@@ -168,7 +168,7 @@ fn extend(system: &Rc<Inst>, args: &mut Args) -> Obj {
         dims.unwrap_or(Obj::None),
         all,
     ];
-    let new = Inst::new(PATH);
+    let new = Inst::bare(PATH);
     let mut args = Args {
         name: "UnitSystem.__init__".to_string(),
         pos: args,

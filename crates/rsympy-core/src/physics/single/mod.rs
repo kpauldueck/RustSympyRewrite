@@ -13,7 +13,7 @@ use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, binop, call_global, compare_op, py_eq, sympify_expr, unary};
 use crate::parsing::instance::int;
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 use crate::parsing::routes::small;
 
 /// The `Basic` classes and the functions.

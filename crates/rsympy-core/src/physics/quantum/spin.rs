@@ -4,8 +4,6 @@
 use super::cg::cg;
 use super::gate::{qapply, run, to_i64};
 use super::matrixutils::{dense, to_mat, zeros};
-use super::matstub::Mat;
-use super::matstub::wrap;
 use super::{
     Module, Options, Printer, call, class_id, class_obj, construct, construct_with, expr, is,
     items, not_implemented, objs, option, plain_args, qexpr, set_option, text_value,
@@ -15,12 +13,14 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{self, Hints, misc::sqrt};
 use crate::generated::ClassId as C;
+use crate::matrices::Mat;
 use crate::mul::mul;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr, type_error, type_name};
+use crate::parsing::matobj::wrap;
 use crate::relational::{gt, lt};
 use crate::symbol::{dummy, symbol};
 

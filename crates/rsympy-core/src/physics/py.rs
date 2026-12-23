@@ -59,7 +59,7 @@ pub(crate) fn set_once(obj: &Rc<Inst>, name: &str, slot: &str, value: Obj) {
 
 /// The `AttributeError` of a setter that works only once, if `slot` is set.
 pub(crate) fn check_unset(obj: &Rc<Inst>, name: &str, slot: &str) {
-    if obj.get(slot).is_some() {
+    if obj.find(slot).is_some() {
         raise(
             ErrorKind::AttributeError,
             format!("Can't set attribute `{name}` as it is immutable."),

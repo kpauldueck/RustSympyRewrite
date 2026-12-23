@@ -10,7 +10,7 @@ use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, type_name};
 use crate::parsing::instance::Inst;
-use crate::parsing::objects::{dict_get, dict_set};
+use crate::parsing::protocol::{dict_get, dict_set};
 
 const MODULE: &str = "sympy.physics.quantum.qasm.";
 const QASM: &str = "sympy.physics.quantum.qasm.Qasm";
@@ -229,7 +229,7 @@ fn add(q: &Rc<Inst>, lines: &[Obj]) {
         }
         match q.class.lookup(&command) {
             Some(_) => drop(q_call(q, &command, rest)),
-            None if command.starts_with("__") || q.get(&command).is_some() => {
+            None if command.starts_with("__") || q.find(&command).is_some() => {
                 not_ported(format!("Qasm.add: the command {command}"))
             }
             None => {} // (prints that it is not defined)

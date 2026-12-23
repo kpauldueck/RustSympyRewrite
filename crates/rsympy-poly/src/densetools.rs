@@ -1,0 +1,636 @@
+//! `sympy.polys.densetools`: calculus, evaluation, content, composition and
+//! the like for dense recursive polynomials.
+
+use crate::densearith::*;
+use crate::densebasic::*;
+use crate::domain::Dom;
+use crate::el::{Dmp, Dup, El};
+use crate::error::{Kind, raise};
+
+/// Wraps the coefficients of a list one level down, to call level `u - 1`
+/// functions on a coefficient of a level `u` polynomial.
+fn rows(f: &[El], h: impl Fn(&[El]) -> Dmp) -> Dmp {
+    f.iter().map(|c| El::List(h(c.list()))).collect()
+}
+
+fn check_in(j: usize, u: usize) {
+    if j > u {
+        raise(Kind::IndexError, format!("0 <= j <= {u} expected, got {j}"));
+    }
+}
+
+/// `dmp_integrate(f, m, u, K)`.
+pub fn dmp_integrate(f: &[El], m: i64, u: usize, k: &Dom) -> Dmp {
+    if m <= 0 || dmp_zero_p(f, u) {
+        return f.to_vec();
+    }
+    let mut g: Vec<El> = f
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(i, c)| {
+            let i = i as i64;
+            let mut n = k.from_i64(i + 1);
+            for j in 1..m {
+                n = k.mul(&n, &k.from_i64(i + j + 1));
+            }
+            if u == 0 {
+                k.exquo(c, &n)
+            } else {
+                El::List(dmp_quo_ground(c.list(), &n, u - 1, k))
+            }
+        })
+        .collect();
+    g.reverse();
+    g.extend(zero_els(m as usize, u, k));
+    g
+}
+
+pub fn dmp_integrate_in(f: &[El], m: i64, j: usize, u: usize, k: &Dom) -> Dmp {
+    check_in(j, u);
+    if j == 0 {
+        return dmp_integrate(f, m, u, k);
+    }
+    dmp_strip(rows(f, |c| dmp_integrate_in(c, m, j - 1, u - 1, k)), u)
+}
+
+/// `dmp_diff(f, m, u, K)`.
+pub fn dmp_diff(f: &[El], m: i64, u: usize, k: &Dom) -> Dmp {
+    if m <= 0 {
+        return f.to_vec();
+    }
+    let n = dmp_degree(f, u);
+    if n < m {
+        return dmp_zero(u);
+    }
+    let deriv = f[..f.len() - m as usize]
+        .iter()
+        .zip((0..=n).rev())
+        .map(|(c, n)| {
+            let mut e = rsympy_num::Int::from(n);
+            for i in n - m + 1..n {
+                e = e * rsympy_num::Int::from(i);
+            }
+            let e = k.from_int(&e);
+            if u == 0 {
+                k.mul(&e, c)
+            } else {
+                El::List(dmp_mul_ground(c.list(), &e, u - 1, k))
+            }
+        })
+        .collect();
+    dmp_strip(deriv, u)
+}
+
+pub fn dup_diff(f: &[El], m: i64, k: &Dom) -> Dup {
+    dmp_diff(f, m, 0, k)
+}
+
+pub fn dmp_diff_in(f: &[El], m: i64, j: usize, u: usize, k: &Dom) -> Dmp {
+    check_in(j, u);
+    if j == 0 {
+        return dmp_diff(f, m, u, k);
+    }
+    dmp_strip(rows(f, |c| dmp_diff_in(c, m, j - 1, u - 1, k)), u)
+}
+
+/// `dup_eval(f, a, K)`.
+pub fn dup_eval(f: &[El], a: &El, k: &Dom) -> El {
+    if !a.truthy() {
+        return dup_tc(f, k);
+    }
+    f.iter().fold(k.zero(), |r, c| k.add(&k.mul(&r, a), c))
+}
+
+/// `dmp_eval(f, a, u, K)` for `u > 0`: a polynomial of level `u - 1`.
+pub fn dmp_eval(f: &[El], a: &El, u: usize, k: &Dom) -> Dmp {
+    let v = u - 1;
+    if !a.truthy() {
+        return f.last().expect("a polynomial of level > 0").list().clone();
+    }
+    let mut result = f[0].list().clone();
+    for c in &f[1..] {
+        result = dmp_add(&dmp_mul_ground(&result, a, v, k), c.list(), v, k);
+    }
+    result
+}
+
+/// `dmp_eval_in(f, a, j, u, K)`: a level `u - 1` polynomial, or an element
+/// for `u = 0`.
+pub fn dmp_eval_in(f: &[El], a: &El, j: usize, u: usize, k: &Dom) -> El {
+    check_in(j, u);
+    if u == 0 {
+        return dup_eval(f, a, k);
+    }
+    if j == 0 {
+        return El::List(dmp_eval(f, a, u, k));
+    }
+    let v = u - 1;
+    let g = f.iter().map(|c| dmp_eval_in(c.list(), a, j - 1, v, k));
+    El::List(dmp_strip(g.collect(), v))
+}
+
+fn rec_eval_tail(g: &[El], i: usize, a: &[El], u: usize, k: &Dom) -> El {
+    if i == u {
+        return dup_eval(g, &a[a.len() - 1], k);
+    }
+    let h: Vec<El> = g
+        .iter()
+        .map(|c| rec_eval_tail(c.list(), i + 1, a, u, k))
+        .collect();
+    if i + a.len() < u + 1 {
+        El::List(h)
+    } else {
+        dup_eval(&h, &a[a.len() + i - 1 - u], k)
+    }
+}
+
+/// `dmp_eval_tail(f, A, u, K)`: values for the last variables. An element
+/// if all of them are given.
+pub fn dmp_eval_tail(f: &[El], a: &[El], u: usize, k: &Dom) -> El {
+    if a.is_empty() {
+        return El::List(f.to_vec());
+    }
+    if dmp_zero_p(f, u) {
+        // (SymPy's dmp_zero(-1) is [] too)
+        return if a.len() > u {
+            k.zero()
+        } else {
+            El::List(dmp_zero(u - a.len()))
+        };
+    }
+    let e = rec_eval_tail(f, 0, a, u, k);
+    if u + 1 == a.len() {
+        e
+    } else {
+        El::List(dmp_strip(e.into_list(), u - a.len()))
+    }
+}
+
+/// `dmp_diff_eval_in(f, m, a, j, u, K)` for `u > 0`.
+pub fn dmp_diff_eval_in(f: &[El], m: i64, a: &El, j: usize, u: usize, k: &Dom) -> El {
+    if j > u {
+        raise(
+            Kind::IndexError,
+            format!("-{u} <= j < {u} expected, got {j}"),
+        );
+    }
+    if j == 0 {
+        let d = dmp_diff(f, m, u, k);
+        return if u == 0 {
+            dup_eval(&d, a, k)
+        } else {
+            El::List(dmp_eval(&d, a, u, k))
+        };
+    }
+    let v = u - 1;
+    let g = f
+        .iter()
+        .map(|c| dmp_diff_eval_in(c.list(), m, a, j - 1, v, k));
+    El::List(dmp_strip(g.collect(), v))
+}
+
+/// `dup_trunc(f, p, K)`.
+pub fn dup_trunc(f: &[El], p: &El, k: &Dom) -> Dup {
+    let g = match (k, p) {
+        (Dom::ZZ, El::Int(p)) => {
+            let half = p.floor_div(&2.into()).expect("2");
+            let one = |c: &El| {
+                let c = c.as_int().py_mod(p).unwrap_or_else(|_| zero_div());
+                El::Int(if c > half { c - p } else { c })
+            };
+            f.iter().map(one).collect()
+        }
+        (Dom::FF(_), El::Ff(p)) => {
+            // (int(c) is from 0 to p - 1)
+            let one = |c: &El| match c {
+                El::Ff(c) => k.from_int(&c.py_mod(p).unwrap_or_else(|_| zero_div())),
+                c => c.clone(),
+            };
+            f.iter().map(one).collect()
+        }
+        _ => f.iter().map(|c| k.pymod(c, p)).collect(),
+    };
+    dup_strip(g)
+}
+
+fn zero_div() -> ! {
+    raise(
+        Kind::ZeroDivisionError,
+        "integer division or modulo by zero",
+    )
+}
+
+/// `dmp_trunc(f, p, u, K)`: p is a polynomial of level `u - 1`.
+pub fn dmp_trunc(f: &[El], p: &[El], u: usize, k: &Dom) -> Dmp {
+    dmp_strip(rows(f, |c| dmp_rem(c, p, u - 1, k)), u)
+}
+
+pub fn dmp_ground_trunc(f: &[El], p: &El, u: usize, k: &Dom) -> Dmp {
+    if u == 0 {
+        return dup_trunc(f, p, k);
+    }
+    dmp_strip(rows(f, |c| dmp_ground_trunc(c, p, u - 1, k)), u)
+}
+
+pub fn dmp_ground_monic(f: &[El], u: usize, k: &Dom) -> Dmp {
+    if dmp_zero_p(f, u) {
+        return f.to_vec();
+    }
+    let lc = dmp_ground_lc(f, u, k);
+    if k.is_one(&lc) {
+        f.to_vec()
+    } else {
+        dmp_exquo_ground(f, &lc, u, k)
+    }
+}
+
+pub fn dup_monic(f: &[El], k: &Dom) -> Dup {
+    dmp_ground_monic(f, 0, k)
+}
+
+/// `dmp_ground_content(f, u, K)`.
+pub fn dmp_ground_content(f: &[El], u: usize, k: &Dom) -> El {
+    let mut cont = k.zero();
+    if dmp_zero_p(f, u) {
+        return cont;
+    }
+    for c in f {
+        cont = if u == 0 {
+            k.gcd(&cont, c)
+        } else {
+            k.gcd(&cont, &dmp_ground_content(c.list(), u - 1, k))
+        };
+        if !k.is_qq() && k.is_one(&cont) {
+            break;
+        }
+    }
+    cont
+}
+
+pub fn dup_content(f: &[El], k: &Dom) -> El {
+    dmp_ground_content(f, 0, k)
+}
+
+pub fn dmp_ground_primitive(f: &[El], u: usize, k: &Dom) -> (El, Dmp) {
+    if dmp_zero_p(f, u) {
+        return (k.zero(), f.to_vec());
+    }
+    let cont = dmp_ground_content(f, u, k);
+    if k.is_one(&cont) {
+        (cont, f.to_vec())
+    } else {
+        let g = dmp_quo_ground(f, &cont, u, k);
+        (cont, g)
+    }
+}
+
+pub fn dup_primitive(f: &[El], k: &Dom) -> (El, Dup) {
+    dmp_ground_primitive(f, 0, k)
+}
+
+pub fn dmp_ground_extract(f: &[El], g: &[El], u: usize, k: &Dom) -> (El, Dmp, Dmp) {
+    let gcd = k.gcd(&dmp_ground_content(f, u, k), &dmp_ground_content(g, u, k));
+    if k.is_one(&gcd) {
+        return (gcd, f.to_vec(), g.to_vec());
+    }
+    let (f, g) = (dmp_quo_ground(f, &gcd, u, k), dmp_quo_ground(g, &gcd, u, k));
+    (gcd, f, g)
+}
+
+/// `dup_real_imag(f, K)`: f1 and f2 with `f(x + I*y) = f1 + I*f2`.
+pub fn dup_real_imag(f: &[El], k: &Dom) -> (Dmp, Dmp) {
+    if !k.is_zz() && !k.is_qq() {
+        raise(
+            Kind::DomainError,
+            format!("computing real and imaginary parts is not supported over {k:?}"),
+        );
+    }
+    let (mut f1, mut f2) = (dmp_zero(1), dmp_zero(1));
+    let Some((first, rest)) = f.split_first() else {
+        return (f1, f2);
+    };
+    let list = El::List;
+    let g = vec![
+        list(vec![list(vec![k.one(), k.zero()])]),
+        list(vec![list(vec![k.one()]), list(vec![])]),
+    ];
+    let mut h = dmp_ground(first.clone(), 2);
+    for c in rest {
+        h = dmp_mul(&h, &g, 2, k);
+        h = dmp_add_term(&h, &list(dmp_ground(c.clone(), 1)), 0, 2, k);
+    }
+    for (i, c) in h.iter().rev().enumerate() {
+        let c = c.list();
+        // (dup_to_raw_dict keeps a zero, `[[]]`, which changes nothing)
+        match i % 4 {
+            0 => f1 = dmp_add(&f1, c, 1, k),
+            1 => f2 = dmp_add(&f2, c, 1, k),
+            2 => f1 = dmp_sub(&f1, c, 1, k),
+            _ => f2 = dmp_sub(&f2, c, 1, k),
+        }
+    }
+    (f1, f2)
+}
+
+pub fn dup_mirror(f: &[El], k: &Dom) -> Dup {
+    let n = f.len();
+    let sign = |(i, c): (usize, &El)| {
+        if (n - i).is_multiple_of(2) {
+            k.neg(c)
+        } else {
+            c.clone()
+        }
+    };
+    f.iter().enumerate().map(sign).collect()
+}
+
+pub fn dup_scale(f: &[El], a: &El, k: &Dom) -> Dup {
+    let mut f = f.to_vec();
+    let mut b = a.clone();
+    for i in (0..f.len().saturating_sub(1)).rev() {
+        f[i] = k.mul(&b, &f[i]);
+        b = k.mul(&b, a);
+    }
+    f
+}
+
+pub fn dup_shift(f: &[El], a: &El, k: &Dom) -> Dup {
+    let mut f = f.to_vec();
+    for i in (1..f.len()).rev() {
+        for j in 0..i {
+            f[j + 1] = k.add(&f[j + 1], &k.mul(a, &f[j]));
+        }
+    }
+    f
+}
+
+pub fn dmp_shift(f: &[El], a: &[El], u: usize, k: &Dom) -> Dmp {
+    if u == 0 {
+        return dup_shift(f, &a[0], k);
+    }
+    if dmp_zero_p(f, u) {
+        return f.to_vec();
+    }
+    let (a0, a1) = (&a[0], &a[1..]);
+    let mut f = if a1.iter().any(El::truthy) {
+        rows(f, |c| dmp_shift(c, a1, u - 1, k))
+    } else {
+        f.to_vec()
+    };
+    if a0.truthy() {
+        for i in (1..f.len()).rev() {
+            for j in 0..i {
+                let t = dmp_mul_ground(f[j].list(), a0, u - 1, k);
+                f[j + 1] = El::List(dmp_add(f[j + 1].list(), &t, u - 1, k));
+            }
+        }
+    }
+    dmp_strip(f, u)
+}
+
+pub fn dup_transform(f: &[El], p: &[El], q: &[El], k: &Dom) -> Dup {
+    let Some((first, rest)) = f.split_first() else {
+        return vec![];
+    };
+    let (mut h, mut qi) = (vec![first.clone()], vec![k.one()]);
+    for c in rest {
+        qi = dup_mul(&qi, q, k);
+        h = dup_add(&dup_mul(&h, p, k), &dup_mul_ground(&qi, c, k), k);
+    }
+    h
+}
+
+/// `dmp_compose(f, g, u, K)`.
+pub fn dmp_compose(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
+    if u == 0 && g.len() <= 1 {
+        return dup_strip(vec![dup_eval(f, &dup_lc(g, k), k)]);
+    }
+    if dmp_zero_p(f, u) {
+        return f.to_vec();
+    }
+    let mut h = vec![f[0].clone()];
+    for c in &f[1..] {
+        h = dmp_add_term(&dmp_mul(&h, g, u, k), c, 0, u, k);
+    }
+    h
+}
+
+pub fn dup_compose(f: &[El], g: &[El], k: &Dom) -> Dup {
+    dmp_compose(f, g, 0, k)
+}
+
+fn dup_right_decompose(f: &[El], s: usize, k: &Dom) -> Dup {
+    let n = f.len() - 1;
+    let lc = dup_lc(f, k);
+    let r = n / s;
+    let mut g = vec![k.one()];
+    for i in 1..s {
+        let mut coeff = k.zero();
+        for j in 0..i {
+            // the coefficients of x**(n + j - i) in f, x**(s - j) in g
+            let (fc, gc) = (&f[i - j], &g[j]);
+            if !fc.truthy() {
+                continue;
+            }
+            let m = k.from_i64(i as i64 - (r * j) as i64);
+            coeff = k.add(&coeff, &k.mul(&k.mul(&m, fc), gc));
+        }
+        let d = k.mul(&k.from_i64((i * r) as i64), &lc);
+        g.push(k.quo(&coeff, &d));
+    }
+    g.push(k.zero());
+    dup_strip(g)
+}
+
+fn dup_left_decompose(f: &[El], h: &[El], k: &Dom) -> Option<Dup> {
+    let (mut f, mut g) = (f.to_vec(), Vec::new());
+    while !f.is_empty() {
+        let (q, r) = dup_div(&f, h, k);
+        if dup_degree(&r) > 0 {
+            return None;
+        }
+        g.push(dup_lc(&r, k));
+        f = q;
+    }
+    g.reverse();
+    Some(dup_strip(g))
+}
+
+/// `dup_decompose(f, K)`.
+pub fn dup_decompose(f: &[El], k: &Dom) -> Vec<Dup> {
+    let mut f = f.to_vec();
+    let mut found = Vec::new();
+    'more: loop {
+        let df = f.len().saturating_sub(1);
+        for s in 2..df {
+            if !df.is_multiple_of(s) {
+                continue;
+            }
+            let h = dup_right_decompose(&f, s, k);
+            if let Some(g) = dup_left_decompose(&f, &h, k) {
+                f = g;
+                found.push(h);
+                continue 'more;
+            }
+        }
+        found.push(f);
+        found.reverse();
+        return found;
+    }
+}
+
+/// `dmp_alg_inject(f, u, K)`: the generator of the extension as a new first
+/// variable, over `K.dom`.
+pub fn dmp_alg_inject(f: &[El], u: usize, k: &Dom) -> (Dmp, usize, Dom) {
+    let mut h = Terms::new();
+    let mut put = |e: i64, m: &[i64], c: El| {
+        if c.truthy() {
+            h.insert([&[e], m].concat(), c);
+        }
+    };
+    let terms = dmp_to_dict(f, u);
+    if !(k.is_gaussian() || k.is_alg()) {
+        raise(
+            Kind::DomainError,
+            "computation can be done only in an algebraic domain",
+        );
+    }
+    for (m, g) in terms.iter() {
+        match g {
+            El::GaussZ(z) => {
+                put(0, m, El::Int(z.0.clone()));
+                put(1, m, El::Int(z.1.clone()));
+            }
+            El::GaussQ(z) => {
+                put(0, m, El::Rat(z.0.clone()));
+                put(1, m, El::Rat(z.1.clone()));
+            }
+            El::Alg(a) => {
+                for (i, c) in a.iter().rev().enumerate() {
+                    put(i as i64, m, c.clone());
+                }
+            }
+            _ => unreachable!("an algebraic domain"),
+        }
+    }
+    let dom = k.dom();
+    (dmp_from_dict(&h, u + 1, &dom), u + 1, dom)
+}
+
+/// `K.mod.to_list()` of an algebraic field (for ZZ_I and QQ_I, x**2 + 1).
+pub fn alg_modulus(k: &Dom) -> Dup {
+    match k {
+        Dom::Alg(a) => a.modulus.clone(),
+        Dom::ZZI | Dom::QQI => {
+            let d = k.dom();
+            vec![d.one(), d.zero(), d.one()]
+        }
+        _ => raise(Kind::DomainError, "ground domain must be algebraic"),
+    }
+}
+
+/// `dmp_lift(f, u, K)`: the norm of f, over `K.dom`.
+pub fn dmp_lift(f: &[El], u: usize, k: &Dom) -> El {
+    let (g, v, k2) = dmp_alg_inject(f, u, k);
+    let levels: Vec<usize> = (1..=v).collect();
+    let p = dmp_include(&alg_modulus(k), &levels, 0, &k2);
+    crate::euclidtools::dmp_resultant(&g, &p, v, &k2)
+}
+
+/// `dup_sign_variations(f, K)`.
+pub fn dup_sign_variations(f: &[El], k: &Dom) -> i64 {
+    if !(k.is_zz() || k.is_qq() || k.is_rr()) {
+        if k.is_alg() || k.is_composite() {
+            crate::error::not_ported("dup_sign_variations over a domain of numbers like pi");
+        }
+        raise(
+            Kind::DomainError,
+            format!("sign variation counting not supported over {k:?}"),
+        );
+    }
+    let (mut prev, mut n) = (k.zero(), 0);
+    for c in f {
+        if k.is_negative(&k.mul(c, &prev)) {
+            n += 1;
+        }
+        if c.truthy() {
+            prev = c.clone();
+        }
+    }
+    n
+}
+
+fn rec_clear_denoms(g: &[El], v: usize, k0: &Dom, k1: &Dom) -> El {
+    g.iter().fold(k1.one(), |common, c| {
+        let d = if v == 0 {
+            k0.denom(c)
+        } else {
+            rec_clear_denoms(c.list(), v - 1, k0, k1)
+        };
+        k1.lcm(&common, &d)
+    })
+}
+
+/// `dmp_clear_denoms(f, u, K0, K1, convert)`: the common denominator (in
+/// K1) and the polynomial times it, in K0 or (`convert`) in K1.
+pub fn dmp_clear_denoms(
+    f: &[El],
+    u: usize,
+    k0: &Dom,
+    k1: Option<&Dom>,
+    convert: bool,
+) -> (El, Dmp) {
+    let k1 = match k1 {
+        Some(k1) => k1.clone(),
+        None if k0.has_assoc_ring() => k0.get_ring(),
+        None => k0.clone(),
+    };
+    let common = rec_clear_denoms(f, u, k0, &k1);
+    if k1.is_one(&common) {
+        let g = if convert {
+            dmp_convert(f, u, k0, &k1)
+        } else {
+            f.to_vec()
+        };
+        return (common, g);
+    }
+    if u == 0 {
+        let g: Dup = f
+            .iter()
+            .map(|c| k1.mul(&k0.numer(c), &k1.quo(&common, &k0.denom(c))))
+            .collect();
+        let g = if convert {
+            g
+        } else {
+            dmp_convert(&g, 0, &k1, k0)
+        };
+        return (common, g);
+    }
+    // (SymPy multiplies an element of K0 by one of K1)
+    let g = dmp_mul_ground(f, &k0.convert_from(&common, &k1), u, k0);
+    let g = if convert {
+        dmp_convert(&g, u, k0, &k1)
+    } else {
+        g
+    };
+    (common, g)
+}
+
+/// `dup_revert(f, n, K)`: `f**(-1)` modulo `x**n`.
+pub fn dup_revert(f: &[El], n: i64, k: &Dom) -> Dup {
+    if n <= 0 {
+        raise(Kind::ValueError, "expected a positive input");
+    }
+    let mut g = vec![k.revert(&dup_tc(f, k))];
+    let mut h = vec![k.one(), k.zero(), k.zero()];
+    let steps = (n as f64).log2().ceil() as i64;
+    for _ in 0..steps {
+        let a = dup_mul_ground(&g, &k.from_i64(2), k);
+        let b = dup_mul(f, &dup_sqr(&g, k), k);
+        g = dup_rem(&dup_sub(&a, &b, k), &h, k);
+        let d = h.len() - 1;
+        h = dup_lshift(&h, d, k);
+    }
+    g
+}

@@ -13,7 +13,7 @@ use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, py_eq, sympify, type_error, type_name};
-use crate::parsing::objects::dict_get;
+use crate::parsing::protocol::dict_get;
 
 pub(super) static MODULE: Module = Module {
     name: "circuitutils",

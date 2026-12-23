@@ -5,7 +5,7 @@ mod lti;
 
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 
 /// The `Basic` classes and the functions.

@@ -6,7 +6,7 @@ use crate::error::{ErrorKind, raise};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error, type_name};
 use crate::parsing::instance::Inst;
-use crate::parsing::objects::{getattr, isinstance};
+use crate::parsing::protocol::{getattr, isinstance};
 use crate::parsing::pyobj::Obj;
 use crate::physics::py;
 

@@ -160,7 +160,7 @@ impl State {
                     .derived_units
                     .iter()
                     .map(|(d, u)| (Obj::Expr(read(d)), Obj::Expr(read(u))));
-                let i = Inst::new(super::unitsystem::PATH);
+                let i = Inst::bare(super::unitsystem::PATH);
                 i.set("name", Obj::str(s.name));
                 i.set("descr", Obj::str(s.descr));
                 i.set("_base_units", Obj::tuple(base));

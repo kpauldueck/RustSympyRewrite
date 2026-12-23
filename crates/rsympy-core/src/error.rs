@@ -20,11 +20,14 @@ pub enum ErrorKind {
     TypeError,
     ValueError,
     ZeroDivisionError,
+    RuntimeError,
     NotImplementedError,
     AttributeError,
     NameError,
     /// `UnboundLocalError` (a `NameError` subclass).
     UnboundLocalError,
+    /// `mpmath.libmp.NoConvergence`.
+    NoConvergence,
     SyntaxError,
     /// `IndentationError` (a `SyntaxError` subclass).
     IndentationError,
@@ -63,12 +66,70 @@ pub enum ErrorKind {
     /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
     /// subclass.
     QuantumError,
-    /// `sympy.matrices.exceptions.ShapeError` (a `ValueError` subclass).
-    ShapeError,
     /// `sympy.physics.secondquant.SecondQuantizationError`'s subclasses.
     ContractionAppliesOnlyToFermions,
     SubstitutionOfAmbigousOperatorFailed,
     ViolationOfPauliPrinciple,
+    /// `sympy.logic.algorithms.lra_theory.UnhandledInput`.
+    UnhandledInput,
+    /// `sympy.tensor.indexed.IndexException`.
+    IndexException,
+    /// `sympy.tensor.index_methods.IndexConformanceException`.
+    IndexConformanceException,
+    /// `sympy.printing.codeprinter.PrintMethodNotImplementedError` (a
+    /// `NotImplementedError` subclass).
+    PrintMethodNotImplementedError,
+    /// `sympy.printing.codeprinter.AssignmentError`.
+    AssignmentError,
+    /// `sympy.utilities.codegen.CodeGenError`.
+    CodeGenError,
+    /// `sympy.utilities.codegen.CodeGenArgumentListError`.
+    CodeGenArgumentListError,
+    /// `sympy.concrete.expr_with_intlimits.ReorderError` (a
+    /// `NotImplementedError` subclass).
+    ReorderError,
+    // the rest of sympy.polys.polyerrors
+    BasePolynomialError,
+    ExactQuotientFailed,
+    PolynomialDivisionFailed,
+    OperationNotSupported,
+    HeuristicGCDFailed,
+    ModularGCDFailed,
+    HomomorphismFailed,
+    IsomorphismFailed,
+    ExtraneousFactors,
+    EvaluationFailed,
+    RefinementFailed,
+    CoercionFailed,
+    NotInvertible,
+    NotReversible,
+    NotAlgebraic,
+    DomainError,
+    UnificationFailed,
+    UnsolvableFactorError,
+    GeneratorsError,
+    GeneratorsNeeded,
+    ComputationFailed,
+    UnivariatePolynomialError,
+    MultivariatePolynomialError,
+    OptionError,
+    FlagError,
+    /// `sympy.polys.solvers.PolyNonlinearError`.
+    PolyNonlinearError,
+    /// `sympy.matrices.exceptions.MatrixError`.
+    MatrixError,
+    /// `DMShapeError` of `sympy.polys.matrices`.
+    DMShapeError,
+    /// `ShapeError` (a `ValueError` and `MatrixError`).
+    ShapeError,
+    /// `NonSquareMatrixError` (a `ShapeError`).
+    NonSquareMatrixError,
+    /// `NonInvertibleMatrixError` (a `ValueError` and `MatrixError`).
+    NonInvertibleMatrixError,
+    /// `NonPositiveDefiniteMatrixError` (a `ValueError` and `MatrixError`).
+    NonPositiveDefiniteMatrixError,
+    /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
+    PoleError,
     NotPortedYet,
 }
 
@@ -79,10 +140,12 @@ impl ErrorKind {
             ErrorKind::TypeError => "TypeError",
             ErrorKind::ValueError => "ValueError",
             ErrorKind::ZeroDivisionError => "ZeroDivisionError",
+            ErrorKind::RuntimeError => "RuntimeError",
             ErrorKind::NotImplementedError => "NotImplementedError",
             ErrorKind::AttributeError => "AttributeError",
             ErrorKind::NameError => "NameError",
             ErrorKind::UnboundLocalError => "UnboundLocalError",
+            ErrorKind::NoConvergence => "NoConvergence",
             ErrorKind::SyntaxError => "SyntaxError",
             ErrorKind::IndentationError => "IndentationError",
             ErrorKind::TabError => "TabError",
@@ -106,12 +169,52 @@ impl ErrorKind {
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::ImportError => "ImportError",
             ErrorKind::QuantumError => "QuantumError",
-            ErrorKind::ShapeError => "ShapeError",
             ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
             ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
                 "SubstitutionOfAmbigousOperatorFailed"
             }
             ErrorKind::ViolationOfPauliPrinciple => "ViolationOfPauliPrinciple",
+            ErrorKind::UnhandledInput => "UnhandledInput",
+            ErrorKind::IndexException => "IndexException",
+            ErrorKind::IndexConformanceException => "IndexConformanceException",
+            ErrorKind::PrintMethodNotImplementedError => "PrintMethodNotImplementedError",
+            ErrorKind::AssignmentError => "AssignmentError",
+            ErrorKind::CodeGenError => "CodeGenError",
+            ErrorKind::CodeGenArgumentListError => "CodeGenArgumentListError",
+            ErrorKind::ReorderError => "ReorderError",
+            ErrorKind::BasePolynomialError => "BasePolynomialError",
+            ErrorKind::ExactQuotientFailed => "ExactQuotientFailed",
+            ErrorKind::PolynomialDivisionFailed => "PolynomialDivisionFailed",
+            ErrorKind::OperationNotSupported => "OperationNotSupported",
+            ErrorKind::HeuristicGCDFailed => "HeuristicGCDFailed",
+            ErrorKind::ModularGCDFailed => "ModularGCDFailed",
+            ErrorKind::HomomorphismFailed => "HomomorphismFailed",
+            ErrorKind::IsomorphismFailed => "IsomorphismFailed",
+            ErrorKind::ExtraneousFactors => "ExtraneousFactors",
+            ErrorKind::EvaluationFailed => "EvaluationFailed",
+            ErrorKind::RefinementFailed => "RefinementFailed",
+            ErrorKind::CoercionFailed => "CoercionFailed",
+            ErrorKind::NotInvertible => "NotInvertible",
+            ErrorKind::NotReversible => "NotReversible",
+            ErrorKind::NotAlgebraic => "NotAlgebraic",
+            ErrorKind::DomainError => "DomainError",
+            ErrorKind::UnificationFailed => "UnificationFailed",
+            ErrorKind::UnsolvableFactorError => "UnsolvableFactorError",
+            ErrorKind::GeneratorsError => "GeneratorsError",
+            ErrorKind::GeneratorsNeeded => "GeneratorsNeeded",
+            ErrorKind::ComputationFailed => "ComputationFailed",
+            ErrorKind::UnivariatePolynomialError => "UnivariatePolynomialError",
+            ErrorKind::MultivariatePolynomialError => "MultivariatePolynomialError",
+            ErrorKind::OptionError => "OptionError",
+            ErrorKind::FlagError => "FlagError",
+            ErrorKind::PolyNonlinearError => "PolyNonlinearError",
+            ErrorKind::MatrixError => "MatrixError",
+            ErrorKind::DMShapeError => "DMShapeError",
+            ErrorKind::ShapeError => "ShapeError",
+            ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
+            ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
+            ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
+            ErrorKind::PoleError => "PoleError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -120,10 +223,12 @@ impl ErrorKind {
     /// that name a base class.
     pub fn is_subclass_of(self, base: ErrorKind) -> bool {
         self == base
+            || matches!((self.poly_kind(), base.poly_kind()), (Some(a), Some(b)) if a.is_subclass_of(b))
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
                     | (ErrorKind::ShapeError, ErrorKind::ValueError)
+                    | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
@@ -135,9 +240,86 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (
+                        ErrorKind::PrintMethodNotImplementedError,
+                        ErrorKind::NotImplementedError
+                    )
+                    | (
+                        ErrorKind::NotImplementedError | ErrorKind::RecursionError,
+                        ErrorKind::RuntimeError,
+                    )
+                    | (
+                        ErrorKind::ShapeError
+                            | ErrorKind::NonSquareMatrixError
+                            | ErrorKind::NonInvertibleMatrixError
+                            | ErrorKind::NonPositiveDefiniteMatrixError,
+                        ErrorKind::ValueError | ErrorKind::MatrixError
+                    )
+                    | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
             )
     }
 }
+
+macro_rules! poly_kinds {
+    ($($name:ident),* $(,)?) => {
+        impl ErrorKind {
+            /// The same class in `rsympy-poly`'s list.
+            fn poly_kind(self) -> Option<rsympy_poly::error::Kind> {
+                match self {
+                    $(ErrorKind::$name => Some(rsympy_poly::error::Kind::$name),)*
+                    _ => None,
+                }
+            }
+
+            fn of_poly(kind: rsympy_poly::error::Kind) -> ErrorKind {
+                match kind {
+                    $(rsympy_poly::error::Kind::$name => ErrorKind::$name,)*
+                }
+            }
+        }
+    };
+}
+
+poly_kinds!(
+    BasePolynomialError,
+    ExactQuotientFailed,
+    PolynomialDivisionFailed,
+    OperationNotSupported,
+    HeuristicGCDFailed,
+    ModularGCDFailed,
+    HomomorphismFailed,
+    IsomorphismFailed,
+    ExtraneousFactors,
+    EvaluationFailed,
+    RefinementFailed,
+    CoercionFailed,
+    NotInvertible,
+    NotReversible,
+    NotAlgebraic,
+    DomainError,
+    UnificationFailed,
+    UnsolvableFactorError,
+    GeneratorsError,
+    GeneratorsNeeded,
+    ComputationFailed,
+    UnivariatePolynomialError,
+    MultivariatePolynomialError,
+    OptionError,
+    FlagError,
+    RuntimeError,
+    PolynomialError,
+    PolificationFailed,
+    TypeError,
+    ValueError,
+    ZeroDivisionError,
+    NotImplementedError,
+    AttributeError,
+    IndexError,
+    KeyError,
+    AssertionError,
+    OverflowError,
+    NotPortedYet,
+);
 
 /// Re-raises an mpmath error as the Python exception mpmath raised.
 pub fn raise_mpf(e: rsympy_mpf::MpfError) -> ! {
@@ -147,6 +329,7 @@ pub fn raise_mpf(e: rsympy_mpf::MpfError) -> ! {
         M::ComplexResult(_) => ErrorKind::ComplexResult,
         M::Value(_) => ErrorKind::ValueError,
         M::NotImplemented => ErrorKind::NotImplementedError,
+        M::UnboundLocal(_) => ErrorKind::UnboundLocalError,
     };
     raise(kind, e.to_string())
 }
@@ -160,7 +343,8 @@ pub fn raise_ctx(e: rsympy_mpf::ctx::CtxError) -> ! {
         X::Attribute(_) => ErrorKind::AttributeError,
         X::NotImplemented(_) => ErrorKind::NotImplementedError,
         X::Recursion => ErrorKind::RecursionError,
-        X::NoConvergence(_) | X::NotPorted(_) => ErrorKind::NotPortedYet,
+        X::NoConvergence(_) => ErrorKind::NoConvergence,
+        X::NotPorted(_) => ErrorKind::NotPortedYet,
     };
     raise(kind, e.to_string())
 }
@@ -215,8 +399,23 @@ pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
                 kind: ErrorKind::NotPortedYet,
                 message: "an mpf exponent past 64 bits".to_string(),
             }),
-            Err(other) => panic::resume_unwind(other),
+            Err(other) => match other.downcast::<rsympy_poly::error::PolyError>() {
+                Ok(e) => Err(SympyError {
+                    kind: ErrorKind::of_poly(e.kind),
+                    message: e.message,
+                }),
+                Err(other) => panic::resume_unwind(other),
+            },
         },
+    }
+}
+
+/// `try: f() except (kinds): ...`: the error if it is of one of these
+/// classes; any other keeps unwinding.
+pub fn catch_any<T>(kinds: &[ErrorKind], f: impl FnOnce() -> T) -> SympyResult<T> {
+    match catch(f) {
+        Err(e) if !kinds.iter().any(|k| e.kind.is_subclass_of(*k)) => reraise(e),
+        r => r,
     }
 }
 
@@ -237,7 +436,10 @@ fn install_quiet_hook() {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
             let p = info.payload();
-            if !p.is::<SympyError>() && !p.is::<rsympy_mpf::ExponentRange>() {
+            if !p.is::<SympyError>()
+                && !p.is::<rsympy_mpf::ExponentRange>()
+                && !p.is::<rsympy_poly::error::PolyError>()
+            {
                 previous(info);
             }
         }));

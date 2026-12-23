@@ -5,7 +5,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::dagger::dagger;
 use super::gate::{min_qubits, run};
-use super::matstub::matrix;
 use super::{Module, expr, objs};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
@@ -16,6 +15,7 @@ use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, type_error};
+use crate::parsing::matobj::matrix;
 
 pub(super) static MODULE: Module = Module {
     name: "identitysearch",

@@ -959,7 +959,7 @@ pub(crate) fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         C::ImaginaryUnit => imaginary_unit_eval_power(expt),
         C::Exp1 => {
             if ctx::exp_is_pow() {
-                not_ported("Exp1._eval_power_exp_is_pow");
+                return exp1_eval_power_exp_is_pow(expt);
             }
             Some(crate::functions::exp(expt))
         }
@@ -973,6 +973,93 @@ fn pow(b: &Expr, e: &Expr) -> Expr {
 
 fn pow_uneval(b: &Expr, e: &Expr) -> Expr {
     crate::power::pow_with(b, e, false)
+}
+
+/// `Exp1._eval_power_exp_is_pow`.
+fn exp1_eval_power_exp_is_pow(arg: &Expr) -> Option<Expr> {
+    use crate::mul::mul;
+    use crate::ops;
+    let i = s::imaginary_unit();
+    if arg.is_cls(C::Infinity) {
+        return Some(s::infinity());
+    }
+    if arg.is_cls(C::NegativeInfinity) {
+        return Some(s::zero());
+    }
+    if arg.is_cls(C::Log) {
+        return Some(arg.arg(0).clone());
+    }
+    if !arg.is_Add() {
+        let ioo = ops::mul(&i, &s::infinity());
+        if *arg == ioo || *arg == ops::neg(&ioo) {
+            return Some(s::nan());
+        }
+        let two = Expr::integer(2);
+        let coeff = arg.coeff(&ops::mul(&s::pi(), &i), 1, false);
+        if coeff.truthy() {
+            if ops::mul(&two, &coeff).is_integer() == Some(true) {
+                if coeff.is_even() == Some(true) {
+                    return Some(s::one());
+                } else if coeff.is_odd() == Some(true) {
+                    return Some(s::negative_one());
+                } else if ops::add(&coeff, &s::half()).is_even() == Some(true) {
+                    return Some(ops::neg(&i));
+                } else if ops::add(&coeff, &s::half()).is_odd() == Some(true) {
+                    return Some(i);
+                }
+            } else if coeff.is_Rational() {
+                let mut ncoeff = ops::rem(&coeff, &two); // restrict to [0, 2pi)
+                if crate::exprtools::py_gt(&ncoeff, &s::one()) {
+                    // restrict to (-pi, pi]
+                    ncoeff = ops::sub(&ncoeff, &two);
+                }
+                if ncoeff != coeff {
+                    let e = ops::mul(&ops::mul(&ncoeff, &s::pi()), &i);
+                    return Some(pow(&s::exp1(), &e));
+                }
+            }
+        }
+
+        // look for a single log factor
+        let (coeff, terms) = arg.as_coeff_Mul(false);
+        // but it can't be multiplied by oo
+        if matches!(coeff.cls(), C::Infinity | C::NegativeInfinity) {
+            return None;
+        }
+        let mut coeffs = vec![coeff];
+        let mut log_term: Option<Expr> = None;
+        for term in terms.mul_args() {
+            if term.is_cls(C::Log) {
+                if log_term.is_some() {
+                    return None;
+                }
+                log_term = Some(term.arg(0).clone());
+            } else if term.is_comparable() {
+                coeffs.push(term.clone());
+            } else {
+                return None;
+            }
+        }
+        return log_term.filter(Expr::truthy).map(|l| pow(&l, &mul(coeffs)));
+    }
+    let mut out = Vec::new();
+    let mut add = Vec::new();
+    let mut argchanged = false;
+    for a in arg.args() {
+        if a.is_cls(C::One) {
+            add.push(a.clone());
+            continue;
+        }
+        let newa = pow(&s::exp1(), a);
+        if newa.is_cls(C::Pow) && newa.arg(0).is_cls(C::Exp1) {
+            argchanged |= newa.arg(1) != a;
+            add.push(newa.arg(1).clone());
+        } else {
+            out.push(newa);
+        }
+    }
+    (!out.is_empty() || argchanged)
+        .then(|| ops::mul(&mul(out), &pow_uneval(&s::exp1(), &crate::add::add(add))))
 }
 
 /// `Zero._eval_power`.
@@ -1582,11 +1669,7 @@ pub fn number_gcd(a: &Expr, b: &Expr) -> Expr {
         }
         return Expr::rational(igcd(&a.p(), &b.p()), a.q().lcm(&b.q()));
     }
-    not_ported(format!(
-        "Number.gcd (the polys gcd) of {} and {}",
-        a.class_name(),
-        b.class_name()
-    ))
+    crate::exprtools::polys_gcd(a, b)
 }
 
 /// `self.lcm(other)` for a Number `self`: `Rational.lcm`, or `Number.lcm`
@@ -1602,11 +1685,9 @@ pub fn number_lcm(a: &Expr, b: &Expr) -> Expr {
         });
         return Expr::rational(&p * &b.p(), igcd(&a.q(), &b.q()));
     }
-    not_ported(format!(
-        "Number.lcm (the polys lcm) of {} and {}",
-        a.class_name(),
-        b.class_name()
-    ))
+    crate::polys::polytools::lcm(a, b, &Default::default())
+        .0
+        .as_expr()
 }
 
 /// `equal_valued(x, y)`: `x == y`, except that a Float equals a Rational

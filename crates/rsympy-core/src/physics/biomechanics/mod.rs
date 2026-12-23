@@ -15,7 +15,7 @@ use crate::parsing::areas::Area;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, sympify_expr, sympify_strict, type_error};
 use crate::parsing::instance::{Inst, same_class};
-use crate::parsing::objects::{ObjectArea, not_implemented};
+use crate::parsing::protocol::{ObjectArea, not_implemented};
 use crate::parsing::pyobj::Obj;
 use crate::printing::latex::LatexPrinter;
 

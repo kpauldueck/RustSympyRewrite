@@ -50,7 +50,7 @@ use crate::parsing::ast::Kind as Op;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, basic_class, type_name};
 use crate::parsing::instance::Member;
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 use crate::printing::latex::LatexPrinter;
 use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
@@ -73,7 +73,6 @@ pub(crate) mod identitysearch;
 pub(crate) mod innerproduct;
 pub(crate) mod matrixcache;
 pub(crate) mod matrixutils;
-pub(crate) mod matstub;
 pub(crate) mod operator;
 pub(crate) mod operatorordering;
 pub(crate) mod operatorset;
@@ -389,7 +388,7 @@ pub(crate) fn obj_mul(a: &Obj, b: &Obj) -> Obj {
 /// `isinstance(o, MatrixBase)`.
 pub(crate) fn is_matrix(o: &Obj) -> bool {
     match o {
-        Obj::Inst(i) => i.is_instance("sympy.matrices.matrixbase.MatrixBase"),
+        Obj::Matrix(_) => true,
         Obj::Expr(e) => e.is_instance("sympy.matrices.matrixbase.MatrixBase"),
         _ => false,
     }
@@ -408,7 +407,7 @@ pub(crate) fn matrix_zeros(m: i64, n: i64, options: &Options) -> Obj {
 /// `matrix[i, j] = value`.
 pub(crate) fn set_item(matrix: &Obj, i: i64, j: i64, value: Expr) {
     let at = Obj::tuple(vec![Obj::Int(i.into()), Obj::Int(j.into())]);
-    crate::parsing::objects::setitem(matrix, &at, Obj::Expr(value));
+    crate::parsing::protocol::setitem(matrix, &at, Obj::Expr(value));
 }
 
 /// `Matrix(rows)`.

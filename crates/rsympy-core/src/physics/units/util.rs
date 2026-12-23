@@ -198,7 +198,7 @@ fn quantity_simplify(expr: &Expr, across_dimensions: bool, unit_system: &Obj) ->
     }
     let derived = system.attr("_derived_units");
     let key = Obj::Expr(target_dimension);
-    match crate::parsing::objects::dict_get(derived.as_dict(), &key) {
+    match crate::parsing::protocol::dict_get(derived.as_dict(), &key) {
         Some(unit) if unit.truthy() => {
             let new = convert_to(&Obj::Expr(expr), &unit, &Obj::Inst(system));
             sympify_expr(&new)

@@ -30,7 +30,7 @@ use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 use crate::printing::latex::LatexPrinter;
 
 pub(crate) use states::set_class_attribute;

@@ -10,16 +10,19 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId as C;
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 
 use super::areas;
 use super::ast::Kind;
 use super::calls;
 use super::eval;
 use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
+use super::matobj;
 use super::namespace::{NsEntry, NsKind, Truth};
+use super::objects;
 use super::pyobj::Obj;
+use super::routes_gaps;
+use rsympy_poly::Order;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
 static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
@@ -41,6 +44,8 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.Q" => super::namespace::default_global("Q"),
         "builtins.NotImplemented" => super::namespace::builtin("NotImplemented"),
         "builtins.Ellipsis" => return Obj::Ellipsis,
+        "sympy.lex" | "sympy.grlex" | "sympy.grevlex" | "sympy.ilex" | "sympy.igrlex"
+        | "sympy.igrevlex" => return Obj::Order(Order::from_name(&target[6..])),
         _ => BY_TARGET.get(target).copied(),
     };
     if let Some(e) = known {
@@ -73,6 +78,35 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     Obj::Entry(entry)
 }
 
+/// The class `name` (a [`ClassId`](crate::generated::ClassId)'s) that
+/// `from sympy import *` does not bring in.
+pub(super) fn hidden_class(name: &str) -> Option<Obj> {
+    let module = match name {
+        "Zero" | "One" | "NegativeOne" | "Half" | "Infinity" | "NegativeInfinity" | "NaN"
+        | "ComplexInfinity" | "ImaginaryUnit" | "Exp1" | "Pi" | "EulerGamma" | "Catalan"
+        | "GoldenRatio" | "TribonacciConstant" => "sympy.core.numbers",
+        "Str" => "sympy.core.symbol",
+        "ExprCondPair" => "sympy.functions.elementary.piecewise",
+        "IdentityFunction" => "sympy.functions.elementary.miscellaneous",
+        "udivisor_sigma" => "sympy.functions.combinatorial.numbers",
+        "BooleanTrue" | "BooleanFalse" | "Xnor" | "Exclusive" | "Boolean" => "sympy.logic.boolalg",
+        "EmptySet" | "UniversalSet" => "sympy.sets.sets",
+        "AccumulationBounds" => "sympy.calculus.accumulationbounds",
+        "Naturals"
+        | "Naturals0"
+        | "Integers"
+        | "Rationals"
+        | "Reals"
+        | "Complexes"
+        | "CartesianComplexRegion"
+        | "PolarComplexRegion" => "sympy.sets.fancysets",
+        "OrdinalZero" | "OrdinalOmega" => "sympy.sets.ordinals",
+        "SetExpr" => "sympy.sets.setexpr",
+        _ => return None,
+    };
+    Some(object(&format!("{module}.{name}"), true))
+}
+
 /// `module.Class.MEMBER`: an IntEnum's members are numbers, unlike the
 /// functions of a module.
 fn enum_member(target: &str) -> bool {
@@ -89,17 +123,46 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    let (args, kwargs) = {
+        let args = eval::Args {
+            name: name.to_string(),
+            pos: args,
+            kw: kwargs,
+        };
+        match areas::method(obj, name, args) {
+            Ok(v) => return v,
+            Err(args) => (args.pos, args.kw),
+        }
+    };
+    if matobj::is_matrix(obj)
+        || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
+    {
+        return matobj::method(obj, name, args, kwargs);
+    }
+    if objects::involved(obj) || objects::has_static(obj, name) {
+        let method = Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
+        return eval::call(&method, args, kwargs);
+    }
+    if super::polyobj::is_ours(obj) || super::routes_polys::is_class(obj) {
+        let args = eval::Args {
+            name: name.to_string(),
+            pos: args,
+            kw: kwargs,
+        };
+        return super::routes_polys::call_method(obj, name, args);
+    }
+    if obj.as_expr().is_none() {
+        return eval::call_class_method(obj, name, args, kwargs);
+    }
     let args = eval::Args {
         name: name.to_string(),
         pos: args,
         kw: kwargs,
     };
-    let args = match areas::method(obj, name, args) {
-        Ok(v) => return v,
-        Err(args) => args,
-    };
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
+        && !routes_gaps::has_method(e, name)
+        && !super::routes_matrices::attribute(e, name).is_some_and(|o| matches!(o, Obj::Method(_)))
     {
         // An attribute that raises does it first; any other is a method
         // without a route.
@@ -117,6 +180,16 @@ pub fn attribute(obj: &Obj, name: &str) -> Obj {
 /// `obj[index]`.
 pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
     eval::subscript(obj, index)
+}
+
+/// `obj[index] = value`.
+pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
+    if matobj::is_matrix(obj) {
+        matobj::set_item(obj, index, value);
+    } else if !objects::set_subscript(obj, index, value) {
+        not_ported(format!("item assignment to a {}", eval::type_name(obj)));
+    }
+    Obj::None
 }
 
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
@@ -172,23 +245,87 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
     if let Some(v) = areas::iterate(obj) {
         return v;
     }
+    if objects::involved(obj) {
+        return objects::iterate(obj);
+    }
+    if let Some(m) = matobj::matrix(obj) {
+        return m.flat().into_iter().map(Obj::Expr).collect();
+    }
     match obj {
-        Obj::Inst(i) => super::objects::iterate(i),
-        Obj::Set(v) => {
-            if v.len() > 1 {
-                not_ported("iterating over a set");
-            }
-            v.to_vec()
-        }
+        o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
+        Obj::PyRange(a, b, c) => super::pyobj::py_range(*a, *b, *c)
+            .take(ENDLESS)
+            .map(|i| Obj::Int(i.into()))
+            .collect(),
+        Obj::Set(v) | Obj::FrozenSet(v) => set_order(v),
+        Obj::Iter(_) => match iterate_some(obj, ENDLESS) {
+            (v, true) => v,
+            _ => not_ported("listing the items of a long generator"),
+        },
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
-        Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
+        // (the sequence protocol: __getitem__ until it raises IndexError)
+        Obj::Expr(e) if crate::matrices::operators::is_symbolic(e) => {
+            let mut v = Vec::new();
+            loop {
+                let next = catch_kind(ErrorKind::IndexError, || {
+                    super::routes_matrices::subscript(e, &Obj::Int((v.len() as i64).into()))
+                });
+                match next {
+                    Some(o) => v.push(o),
+                    None => return v,
+                }
+            }
+        }
+        Obj::Expr(e) if !eval::is_plain(e) => match routes_gaps::iterate(e, ENDLESS) {
+            Some((v, true)) => v,
+            Some(_) => not_ported(format!("listing the items of a large {}", e.class_name())),
+            None => not_ported(format!("iterating over a {}", e.class_name())),
+        },
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
         ),
         o => not_ported(format!("iterating over a {}", eval::type_name(o))),
     }
+}
+
+/// So many items that Python would hardly get to the end either.
+const ENDLESS: usize = 200_000;
+
+/// The items of a set in an order that Python may have: CPython's for a set
+/// of ints; of all others the order depends on the hashes of strings, which
+/// are others in each process.
+fn set_order(items: &[Obj]) -> Vec<Obj> {
+    let int = |o: &Obj| match o {
+        Obj::Int(i) => Some(i.clone()),
+        Obj::Expr(e) if e.is_Integer() => Some(e.p()),
+        _ => None,
+    };
+    let Some(ints) = items.iter().map(int).collect::<Option<Vec<_>>>() else {
+        return items.to_vec();
+    };
+    let set: crate::py::PyIntSet = ints.iter().cloned().collect();
+    let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");
+    set.iter().map(|i| items[at(i)].clone()).collect()
+}
+
+/// The first items of `for x in obj`, at most `limit`, and whether there
+/// are no more.
+pub fn iterate_some(obj: &Obj, limit: usize) -> (Vec<Obj>, bool) {
+    if let Obj::Expr(e) = obj
+        && !eval::is_plain(e)
+        && let Some(v) = routes_gaps::iterate(e, limit)
+    {
+        return v;
+    }
+    if let Obj::Iter(it) = obj {
+        // (it may not end)
+        let v: Vec<Obj> = (0..limit).map_while(|_| it.next()).collect();
+        let done = v.len() < limit;
+        return (v, done);
+    }
+    (iterate(obj), true)
 }

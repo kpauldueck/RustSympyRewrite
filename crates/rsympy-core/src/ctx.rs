@@ -2,7 +2,7 @@
 //!
 //! - `global_parameters` (`evaluate`, `distribute`, `exp_is_pow`);
 //! - `sympy.core.random.rng` and `factor_cache`, shared with ntheory as an
-//!   [`NtCtx`];
+//!   [`rsympy_ntheory::NtCtx`];
 //! - `Dummy._count`.
 //!
 //! [`reset`] puts everything back to the state the oracle records SymPy in
@@ -10,13 +10,14 @@
 
 use std::cell::{Cell, RefCell};
 
-use rsympy_ntheory::NtCtx;
+pub use rsympy_ntheory::with_nt;
 
 thread_local! {
     static EVALUATE: Cell<bool> = const { Cell::new(true) };
     static DISTRIBUTE: Cell<bool> = const { Cell::new(true) };
     static EXP_IS_POW: Cell<bool> = const { Cell::new(false) };
-    static NT: RefCell<NtCtx> = RefCell::new(NtCtx::default());
+    static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
+        RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
     static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
     static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
@@ -86,19 +87,28 @@ pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&ADJOINT_IS_DAGGER, value, f)
 }
 
-/// Python's `sympy_deprecation_warning(...)`: only that there was one.
-pub(crate) fn warn_deprecated() {
-    WARNED.with(|c| c.set(true));
+/// Runs `f` on the generator of Python's `random` module, which a few
+/// functions of `combinatorics` use instead of SymPy's own.
+pub fn with_py_random<T>(f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
+    PY_RANDOM.with(|r| f(&mut r.borrow_mut()))
 }
 
-/// Whether [`warn_deprecated`] was called since this was last asked.
-pub fn take_deprecation_warning() -> bool {
-    WARNED.with(|c| c.replace(false))
+/// `sympy_deprecation_warning(...)`: only that there was one is kept.
+pub fn warn_deprecated() {
+    WARNED.with(|w| w.set(true));
 }
 
-/// Runs `f` on this thread's ntheory state (`rng` and `factor_cache`).
-pub fn with_nt<T>(f: impl FnOnce(&mut NtCtx) -> T) -> T {
-    NT.with(|nt| f(&mut nt.borrow_mut()))
+/// Runs `f`, which stands for no Python call: its warnings do not count.
+pub fn without_warnings<T>(f: impl FnOnce() -> T) -> T {
+    let before = warned();
+    let answer = f();
+    WARNED.with(|w| w.set(before));
+    answer
+}
+
+/// Whether [`warn_deprecated`] was called since [`reset`].
+pub fn warned() -> bool {
+    WARNED.with(Cell::get)
 }
 
 /// Sets `Dummy._count`, which names the next `Dummy()` (`Dummy_7`).
@@ -129,11 +139,13 @@ pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
+    WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
-    WARNED.with(|c| c.set(false));
-    NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
+    rsympy_ntheory::reset_nt();
+    with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
+    crate::assumptions::set_global_assumptions(Vec::new());
     crate::parsing::instance::reset();
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();

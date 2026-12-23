@@ -2,7 +2,7 @@
 //! with attributes that methods may change (a `ReferenceFrame`, a
 //! `RigidBody`, a `FreeGroup`).
 //!
-//! An [`Inst`] is what CPython holds: the class, the attributes by name in
+//! An [`Instance`] is what CPython holds: the class, the attributes by name in
 //! the order they were set, and for a class that derives from `tuple`,
 //! `list`, `dict` or `str`, that value (`base`). Objects are shared by
 //! reference and compared as their class says, by identity if it does not
@@ -22,7 +22,8 @@
 //! state lasts for one event (until [`reset`]), since a number means the same
 //! object in all of its texts.
 
-use std::cell::{Cell, RefCell};
+use std::any::Any;
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
@@ -31,9 +32,11 @@ use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::py::intern;
 
 use super::eval::type_name;
 use super::generated_objects::OBJECT_CLASSES;
+use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 
 /// A row of the table of classes.
@@ -75,10 +78,13 @@ pub fn class_row(path: &str) -> Option<&'static ClassRow> {
         .map(|i| &OBJECT_CLASSES[i])
 }
 
-/// The class of an [`Inst`].
+/// The class of an [`Instance`].
 #[derive(Clone)]
 pub enum ObjClass {
     Known(&'static ClassRow),
+    /// A class outside the table, which has no `Basic` and no `sympy.polys`:
+    /// its dotted path.
+    Named(&'static str),
     /// A class that SymPy makes as it runs (each `FreeGroup` has its own
     /// class of elements).
     Made(Rc<MadeClass>),
@@ -86,17 +92,23 @@ pub enum ObjClass {
 
 /// A class made at run time by `type(name, bases, attributes)`.
 pub struct MadeClass {
-    pub id: u64,
     pub name: String,
-    pub bases: Vec<&'static ClassRow>,
-    pub attrs: RefCell<Vec<(Rc<str>, Obj)>>,
+    pub bases: Vec<String>,
+    pub attributes: RefCell<Vec<(String, Obj)>>,
 }
 
 impl ObjClass {
+    /// The class of this dotted path.
+    pub fn of_path(path: &str) -> ObjClass {
+        class_row(path).map_or_else(|| ObjClass::Named(intern(path)), ObjClass::Known)
+    }
+
     /// `cls.__name__`.
     pub fn name(&self) -> &str {
         match self {
-            ObjClass::Known(r) => r.path.rsplit('.').next().expect("a name"),
+            ObjClass::Known(ClassRow { path, .. }) | ObjClass::Named(path) => {
+                path.rsplit('.').next().expect("a name")
+            }
             ObjClass::Made(m) => &m.name,
         }
     }
@@ -105,17 +117,21 @@ impl ObjClass {
     pub fn path(&self) -> &'static str {
         match self {
             ObjClass::Known(r) => r.path,
-            ObjClass::Made(m) => m.bases[0].path,
+            ObjClass::Named(path) => path,
+            ObjClass::Made(m) => intern(&m.bases[0]),
         }
     }
 
     /// `cls.__mro__` without a run-time class itself and without `object`.
     pub fn mro(&self) -> impl Iterator<Item = &'static str> + '_ {
-        let rows: Vec<&'static ClassRow> = match self {
-            ObjClass::Known(r) => vec![*r],
-            ObjClass::Made(m) => m.bases.clone(),
+        let of =
+            |path: &str| class_row(path).map_or_else(|| vec![intern(path)], |r| r.mro.to_vec());
+        let paths: Vec<&'static str> = match self {
+            ObjClass::Known(r) => r.mro.to_vec(),
+            ObjClass::Named(path) => vec![path],
+            ObjClass::Made(m) => m.bases.iter().flat_map(|b| of(b)).collect(),
         };
-        rows.into_iter().flat_map(|r| r.mro.iter().copied())
+        paths.into_iter()
     }
 
     /// Looks `name` up along the `__mro__`: the path of the class whose
@@ -131,6 +147,7 @@ impl ObjClass {
     fn same(&self, other: &ObjClass) -> bool {
         match (self, other) {
             (ObjClass::Known(a), ObjClass::Known(b)) => std::ptr::eq(*a, *b),
+            (ObjClass::Named(a), ObjClass::Named(b)) => a == b,
             (ObjClass::Made(a), ObjClass::Made(b)) => Rc::ptr_eq(a, b),
             _ => false,
         }
@@ -138,50 +155,126 @@ impl ObjClass {
 }
 
 /// An instance of a Python class.
-pub struct Inst {
+pub struct Instance {
     /// Tells objects apart, like `id(obj)`; never used twice.
     pub id: u64,
     pub class: ObjClass,
-    /// What a subclass of `tuple`, `list`, `dict`, `str`, ... holds as one;
-    /// else `None`.
+    /// What a subclass of `tuple`, `list`, `dict`, `str`, ... holds as one,
+    /// and the `args` (a tuple) of a `Basic`; else `None`.
     base: RefCell<Obj>,
-    attrs: RefCell<Vec<(Rc<str>, Obj)>>,
+    attributes: RefCell<Vec<(String, Obj)>>,
+    /// Written as `path.Class(*args)`: the args say all.
+    plain: bool,
+    /// What a port computed from the object, for its next use.
+    cache: OnceCell<Rc<dyn Any>>,
 }
 
-impl Inst {
+pub type Inst = Instance;
+
+impl Instance {
     /// `object.__new__(cls)`.
-    pub fn new(path: &str) -> Rc<Inst> {
-        Inst::with_base(path, Obj::None)
+    pub fn bare(path: &str) -> Rc<Instance> {
+        Instance::with_base(path, Obj::None)
     }
 
     /// `cls.__new__(cls, base)` for a class that derives from `base`'s.
-    pub fn with_base(path: &str, base: Obj) -> Rc<Inst> {
-        let row = class_row(path).unwrap_or_else(|| not_ported(format!("objects of {path}")));
-        Inst::of_class(ObjClass::Known(row), base)
+    pub fn with_base(path: &str, base: Obj) -> Rc<Instance> {
+        Instance::of_class(ObjClass::of_path(path), base)
     }
 
-    pub fn of_class(class: ObjClass, base: Obj) -> Rc<Inst> {
-        let inst = Rc::new(Inst {
+    pub fn of_class(class: ObjClass, base: Obj) -> Rc<Instance> {
+        Instance::raw(class, base, vec![], false)
+    }
+
+    /// An object of the class `path` with these attributes.
+    pub fn new(path: &str, base: Obj, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
+        Instance::with(ObjClass::of_path(path), base, attributes)
+    }
+
+    /// The same for a class object.
+    pub fn of(cls: Obj, base: Obj, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
+        let class = match cls {
+            Obj::Entry(e) => ObjClass::of_path(e.target),
+            Obj::MadeClass(c) => ObjClass::Made(c),
+            _ => not_ported("an object of a class of this kind"),
+        };
+        Instance::with(class, base, attributes)
+    }
+
+    /// `path(*args)`, an object that its args rebuild.
+    pub fn plain(path: &str, args: Vec<Obj>) -> Rc<Instance> {
+        Instance::raw(ObjClass::of_path(path), Obj::tuple(args), vec![], true)
+    }
+
+    fn with(class: ObjClass, base: Obj, attributes: Vec<(&str, Obj)>) -> Rc<Instance> {
+        let attributes = attributes
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+        Instance::raw(class, base, attributes, false)
+    }
+
+    fn raw(
+        class: ObjClass,
+        base: Obj,
+        attributes: Vec<(String, Obj)>,
+        plain: bool,
+    ) -> Rc<Instance> {
+        let inst = Rc::new(Instance {
             id: next_id(),
             class,
             base: RefCell::new(base),
-            attrs: RefCell::default(),
+            attributes: RefCell::new(attributes),
+            plain,
+            cache: OnceCell::new(),
         });
         INSTANCES.with(|t| t.borrow_mut().insert(inst.id, Rc::downgrade(&inst)));
         inst
     }
 
-    /// The live object whose [`Inst::id`] this is.
-    pub fn by_id(id: u64) -> Option<Rc<Inst>> {
+    /// The live object whose [`Instance::id`] this is.
+    pub fn by_id(id: u64) -> Option<Rc<Instance>> {
         INSTANCES.with(|t| t.borrow().get(&id)?.upgrade())
     }
 
+    /// `type(self)`.
+    pub fn class(&self) -> Obj {
+        match &self.class {
+            ObjClass::Made(c) => Obj::MadeClass(c.clone()),
+            class => super::dispatch::object(class.path(), true),
+        }
+    }
+
+    /// The dotted name of the class (of a made class: of its base).
     pub fn path(&self) -> &'static str {
         self.class.path()
     }
 
+    /// `type(self).__name__`.
+    pub fn class_name(&self) -> String {
+        self.class.name().to_string()
+    }
+
+    /// Whether this is the class (not a base of it).
+    pub fn is(&self, path: &str) -> bool {
+        self.path() == path
+    }
+
     pub fn base(&self) -> Obj {
         self.base.borrow().clone()
+    }
+
+    pub fn set_base(&self, base: Obj) {
+        *self.base.borrow_mut() = base;
+    }
+
+    /// `self.args`, or the items of the tuple or list it is.
+    pub fn args(&self) -> Vec<Obj> {
+        match &*self.base.borrow() {
+            Obj::Tuple(t) => t.to_vec(),
+            Obj::List(l) => l.borrow().clone(),
+            _ => vec![],
+        }
     }
 
     /// `isinstance(self, cls)`, for the class's dotted path.
@@ -190,44 +283,56 @@ impl Inst {
     }
 
     /// `self.__dict__[name]`.
-    pub fn get(&self, name: &str) -> Option<Obj> {
-        let attrs = self.attrs.borrow();
-        attrs
+    pub fn find(&self, name: &str) -> Option<Obj> {
+        let attributes = self.attributes.borrow();
+        attributes
             .iter()
-            .find(|(k, _)| &**k == name)
+            .find(|(k, _)| k == name)
             .map(|(_, v)| v.clone())
     }
 
     /// `self.name` for an attribute the object itself holds; an
     /// `AttributeError` if it was never set.
     pub fn attr(&self, name: &str) -> Obj {
-        self.get(name).unwrap_or_else(|| self.no_attribute(name))
+        self.find(name).unwrap_or_else(|| self.no_attribute(name))
+    }
+
+    /// The same.
+    pub fn get(&self, name: &str) -> Obj {
+        self.attr(name)
     }
 
     /// `self.name = value`, not through a property.
     pub fn set(&self, name: &str, value: Obj) {
-        let mut attrs = self.attrs.borrow_mut();
-        match attrs.iter_mut().find(|(k, _)| &**k == name) {
+        let mut attributes = self.attributes.borrow_mut();
+        match attributes.iter_mut().find(|(k, _)| k == name) {
             Some(slot) => slot.1 = value,
-            None => attrs.push((Rc::from(name), value)),
+            None => attributes.push((name.to_string(), value)),
         }
     }
 
     /// `del self.name`.
     pub fn delete(&self, name: &str) {
-        let mut attrs = self.attrs.borrow_mut();
-        match attrs.iter().position(|(k, _)| &**k == name) {
-            Some(i) => drop(attrs.remove(i)),
+        let mut attributes = self.attributes.borrow_mut();
+        match attributes.iter().position(|(k, _)| k == name) {
+            Some(i) => drop(attributes.remove(i)),
             None => {
-                drop(attrs);
+                drop(attributes);
                 self.no_attribute(name)
             }
         }
     }
 
     /// `list(self.__dict__.items())`.
-    pub fn attributes(&self) -> Vec<(Rc<str>, Obj)> {
-        self.attrs.borrow().clone()
+    pub fn attributes(&self) -> Vec<(String, Obj)> {
+        self.attributes.borrow().clone()
+    }
+
+    /// `f()`, once for each object. (Only for what no change of the object
+    /// makes out of date.)
+    pub fn cached<T: 'static>(&self, f: impl FnOnce() -> T) -> Rc<T> {
+        let v = self.cache.get_or_init(|| Rc::new(f()));
+        v.clone().downcast().expect("one type for each class")
     }
 
     pub fn no_attribute(&self, name: &str) -> ! {
@@ -238,7 +343,7 @@ impl Inst {
     }
 }
 
-impl fmt::Debug for Inst {
+impl fmt::Debug for Instance {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "<{} object {}>", self.path(), self.id)
     }
@@ -252,9 +357,9 @@ const FIRST_COUNT: i64 = 7_310_000;
 
 thread_local! {
     static NEXT_ID: Cell<u64> = const { Cell::new(1) };
-    static INSTANCES: RefCell<HashMap<u64, std::rc::Weak<Inst>>> = RefCell::default();
+    static INSTANCES: RefCell<HashMap<u64, std::rc::Weak<Instance>>> = RefCell::default();
     /// Objects that an expression refers to ([`keep`]).
-    static KEPT: RefCell<HashMap<u64, Rc<Inst>>> = RefCell::default();
+    static KEPT: RefCell<HashMap<u64, Rc<Instance>>> = RefCell::default();
     static FRAME_COUNT: Cell<i64> = const { Cell::new(FIRST_COUNT) };
     static DECODED: RefCell<HashMap<u64, Obj>> = RefCell::default();
     static WRITER: RefCell<Writer> = RefCell::default();
@@ -270,7 +375,7 @@ fn next_id() -> u64 {
 /// Keeps an object alive until [`reset`]: an [`Expr`] can only hold its
 /// number (a `CoordinateSym` names its `ReferenceFrame`), because
 /// expressions are shared between threads and these objects are not.
-pub fn keep(inst: &Rc<Inst>) {
+pub fn keep(inst: &Rc<Instance>) {
     KEPT.with(|k| k.borrow_mut().insert(inst.id, inst.clone()));
 }
 
@@ -289,8 +394,42 @@ pub fn reset() {
     begin_answer();
 }
 
+/// Whether the object is a `Basic`, which the recordings mark as `expr`.
+pub fn is_basic(i: &Instance) -> bool {
+    super::objects::is_basic(i.path())
+}
+
+/// The dotted name of a class object.
+pub fn class_path(cls: &Obj) -> String {
+    match cls {
+        Obj::Entry(e) => e.target.to_string(),
+        Obj::MadeClass(c) => c.bases[0].clone(),
+        _ => not_ported("an object of a class of this kind"),
+    }
+}
+
 // ---------------------------------------------------------------------------
 // reading
+
+/// The numbers in the texts that follow are for other objects.
+pub fn forget() {
+    let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
+    drop(decoded);
+    super::objects::forget();
+}
+
+/// Whether [`crate::testing::parse_object`] is for this text; the others are
+/// expressions ([`crate::testing::parse`]).
+pub fn is_instance(text: &str) -> bool {
+    text.contains("New_(")
+        || text.contains("Ref_(")
+        || text.starts_with("Class_(")
+        || text.starts_with("Cycle_(")
+        || super::objects::PLAIN.iter().any(|p| {
+            text.strip_prefix(p)
+                .is_some_and(|rest| rest.starts_with('('))
+        })
+}
 
 /// The object with this number in the texts read since [`reset`].
 pub(crate) fn decoded(n: u64) -> Option<Obj> {
@@ -451,12 +590,10 @@ fn write(out: &mut String, o: &Obj) {
             write_dict(out, &d.borrow());
         }),
         Obj::Set(v) => container(out, Rc::as_ptr(v) as *const u8 as usize, |out| {
-            out.push_str("Set_([");
-            let mut items: Vec<(String, &Obj)> = v.iter().map(|x| (anonymous(x), x)).collect();
-            items.sort_by(|a, b| a.0.cmp(&b.0));
-            separated(out, &items, |out, (_, x)| write(out, x));
-            out.push_str("])");
+            write_set(out, "Set_", v);
         }),
+        Obj::FrozenSet(v) => write_set(out, "FrozenSet_", v),
+        Obj::Matrix(m) => out.push_str(&crate::testing::encode_matrix(&m.borrow())),
         Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
         Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
         Obj::Inst(i) => write_instance(out, i),
@@ -469,12 +606,22 @@ fn write(out: &mut String, o: &Obj) {
         Obj::Entry(e) if e.target.starts_with("sympy.") || e.target.starts_with("builtins.") => {
             // a class or function in an attribute: its name, dotted unless
             // `from sympy import *` has it
-            let short = super::namespace::default_global(e.name)
-                .is_some_and(|own| own.target == e.target && o.is_type());
-            out.push_str(if short { e.name } else { e.target });
+            match e.target.rsplit('.').next().and_then(default_global) {
+                Some(g) if e.kind == NsKind::Type && g.target == e.target => out.push_str(g.name),
+                _ => out.push_str(e.target),
+            }
         }
         o => not_ported(format!("writing a {}", type_name(o))),
     }
+}
+
+fn write_set(out: &mut String, name: &str, items: &[Obj]) {
+    let mut items: Vec<(String, &Obj)> = items.iter().map(|x| (anonymous(x), x)).collect();
+    items.sort_by(|a, b| a.0.cmp(&b.0));
+    out.push_str(name);
+    out.push_str("([");
+    separated(out, &items, |out, (_, x)| write(out, x));
+    out.push_str("])");
 }
 
 /// A short text without numbers, to sort by.
@@ -486,11 +633,37 @@ fn anonymous(o: &Obj) -> String {
     out
 }
 
-fn write_instance(out: &mut String, i: &Rc<Inst>) {
+fn write_instance(out: &mut String, i: &Rc<Instance>) {
+    let path = i.path();
+    if path == super::objects::CYCLE {
+        out.push_str("Cycle_(");
+        write(out, &i.base());
+        out.push(')');
+        return;
+    }
+    if path == super::objects::NDARRAY {
+        let args = i.args();
+        out.push_str("ImmutableDenseNDimArray(");
+        write(out, &args[0]);
+        let shape = super::dispatch::iterate(&args[1]);
+        let shape: Vec<String> = shape.iter().map(encode).collect();
+        out.push_str(&match &shape[..] {
+            [n] => format!(", ({n},))"),
+            v => format!(", ({}))", v.join(", ")),
+        });
+        return;
+    }
+    if i.plain {
+        out.push_str(path);
+        out.push('(');
+        separated(out, &i.args(), write);
+        out.push(')');
+        return;
+    }
     if writer(|w| w.blank) {
         out.push_str(&format!("{}(", i.class.path()));
         write(out, &i.base());
-        let name = match i.get("name") {
+        let name = match i.find("name") {
             Some(Obj::Str(s)) => s.to_string(),
             Some(o) => format!("{o:?}"),
             None => "None".to_string(),
@@ -505,18 +678,18 @@ fn write_instance(out: &mut String, i: &Rc<Inst>) {
     }
     out.push_str(&format!("New_({n}, "));
     match &i.class {
-        ObjClass::Known(r) => out.push_str(&format!("'{}'", r.path)),
         ObjClass::Made(m) => write_made_class(out, m),
+        class => out.push_str(&format!("'{}'", class.path())),
     }
     out.push_str(", ");
     write(out, &i.base());
     out.push_str(", {");
     let frame = i.path() == "sympy.physics.vector.frame.ReferenceFrame";
-    separated(out, &i.attrs.borrow(), |out, (k, v)| {
+    separated(out, &i.attributes.borrow(), |out, (k, v)| {
         out.push_str(&super::pyrepr::str_repr(k));
         out.push_str(": ");
         match v {
-            Obj::Int(c) if frame && &**k == "index" => out.push_str(&format!("Count_({c})")),
+            Obj::Int(c) if frame && k == "index" => out.push_str(&format!("Count_({c})")),
             v => write(out, v),
         }
     });
@@ -557,7 +730,7 @@ pub(crate) fn write_expr_state(
 
 /// `Ref_(n)` or `New_(...)` for the object with this id.
 pub(crate) fn obj_by_id(id: u64) -> Obj {
-    Inst::by_id(id).map_or_else(
+    Instance::by_id(id).map_or_else(
         || not_ported("an expression whose object is gone"),
         Obj::Inst,
     )
@@ -568,17 +741,17 @@ fn write_made_class(out: &mut String, c: &Rc<MadeClass>) {
         out.push_str(&c.name);
         return;
     }
-    let (n, old) = writer(|w| w.number(MADE, c.id));
+    let (n, old) = writer(|w| w.number(MADE, Rc::as_ptr(c) as usize as u64));
     if old {
         out.push_str(&format!("Ref_({n})"));
         return;
     }
     out.push_str(&format!("Class_({n}, '{}', (", c.name));
     for b in &c.bases {
-        out.push_str(&format!("'{}', ", b.path));
+        out.push_str(&format!("'{b}', "));
     }
     out.push_str("), {");
-    let mut attrs = c.attrs.borrow().clone();
+    let mut attrs = c.attributes.borrow().clone();
     attrs.sort_by(|a, b| a.0.cmp(&b.0));
     separated(out, &attrs, |out, (k, v)| {
         out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
@@ -590,18 +763,14 @@ fn write_made_class(out: &mut String, c: &Rc<MadeClass>) {
 /// A class made at run time, before its attributes are set.
 pub fn made_class(name: &str, bases: &[String]) -> Rc<MadeClass> {
     Rc::new(MadeClass {
-        id: next_id(),
         name: name.to_string(),
-        bases: bases
-            .iter()
-            .map(|b| class_row(b).unwrap_or_else(|| not_ported(format!("the class {b}"))))
-            .collect(),
-        attrs: RefCell::default(),
+        bases: bases.to_vec(),
+        attributes: RefCell::default(),
     })
 }
 
 /// `type(a) is type(b)`.
-pub fn same_class(a: &Inst, b: &Inst) -> bool {
+pub fn same_class(a: &Instance, b: &Instance) -> bool {
     a.class.same(&b.class)
 }
 

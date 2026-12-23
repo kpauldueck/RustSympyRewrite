@@ -4,8 +4,6 @@ use std::cell::Cell;
 
 use super::matrixcache::get_matrix;
 use super::matrixutils::{check_format, eye, tensor_product, to_mat};
-use super::matstub::Mat;
-use super::matstub::{matrix, wrap};
 use super::{
     Module, Options, Printer, args, call, call_owner, construct, doit, expr, format_of, hilbert,
     is, items, not_implemented, objs, option, print, qexpr, text_value,
@@ -15,11 +13,13 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::misc::sqrt;
 use crate::generated::{ClassId as C, Tag};
+use crate::matrices::Mat;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, new_integer, type_error, type_name};
+use crate::parsing::matobj::{matrix, wrap};
 
 pub(super) static MODULE: Module = Module {
     name: "gate",

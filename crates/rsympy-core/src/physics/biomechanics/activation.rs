@@ -11,7 +11,7 @@ use crate::numbers::{float_from_str, s};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, sympify_strict};
 use crate::parsing::instance::{Inst, int, same_class};
-use crate::parsing::objects::{getattr, setattr};
+use crate::parsing::protocol::{getattr, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::py::{repr, str as str_};
 use crate::physics::vector::functions::dynamicsymbols;
@@ -139,7 +139,7 @@ pub(crate) fn method(owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -
 /// `FirstOrderActivationDeGroote2016._da_eqn`, kept in the object's
 /// `__dict__` as `cached_property` does.
 fn da_eqn(obj: &Rc<Inst>) -> Expr {
-    if let Some(Obj::Expr(e)) = obj.get("_da_eqn") {
+    if let Some(Obj::Expr(e)) = obj.find("_da_eqn") {
         return e;
     }
     let get = |n: &str| sympify_strict(&obj.attr(n));
@@ -195,7 +195,7 @@ pub(crate) fn set_property(owner: &str, name: &str, obj: &Rc<Inst>, value: &Obj)
         ),
         _ => return None,
     };
-    if obj.get(slot).is_some() {
+    if obj.find(slot).is_some() {
         super::mixin::immutable(name);
     }
     let value = match value {

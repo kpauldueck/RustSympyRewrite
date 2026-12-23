@@ -315,7 +315,8 @@ pub(crate) fn text(e: &Expr, name: &str) -> Option<String> {
         return None;
     }
     let v = AREAS.iter().find_map(|r| (r.text)(e, name));
-    if v.is_none() {
+    // (the printers know what GeometryEntity's own methods do)
+    if v.is_none() && !e.info().path.starts_with("sympy.geometry.") {
         check_expr(e, name);
     }
     v

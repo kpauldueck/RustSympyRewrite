@@ -1,7 +1,7 @@
 //! `sympy.physics.hep`: gamma matrices.
 
 use crate::parsing::areas::Area;
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 
 /// The `Basic` classes and the functions.
 pub(crate) static AREA: Area = Area { ..Area::NONE };

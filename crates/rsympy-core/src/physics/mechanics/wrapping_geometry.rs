@@ -15,7 +15,7 @@ use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, sympify_expr};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::{getattr, isinstance, setattr};
+use crate::parsing::protocol::{getattr, isinstance, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::py;
 

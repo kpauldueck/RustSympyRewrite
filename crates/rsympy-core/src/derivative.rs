@@ -73,11 +73,12 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
-        C::AppliedUndef | C::Indexed | C::Idx | C::Quantity | C::PhysicalConstant => true,
+        C::AppliedUndef | C::Indexed | C::Idx | C::MatrixSymbol | C::MatrixElement => true,
+        C::Quantity | C::PhysicalConstant => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative => diff_wrt(e.arg(0)) && doit(e, &Hints::default()).is_cls(C::Derivative),
-        _ if e.is_Symbol() => true,
+        _ if e.is_Symbol() || e.as_mat().is_some() => true,
         _ if e.info().area && e.info().own.contains(&"_diff_wrt") => {
             not_ported(format!("{}._diff_wrt", e.class_name()))
         }
@@ -132,7 +133,10 @@ impl Expr {
 
 /// `_derivative_dispatch(expr, *variables, **options)`.
 pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Expr {
-    let array = |i: &Expr| i.is_cls(C::Tuple);
+    let array = |i: &Expr| i.is_cls(C::Tuple) || i.is_a(Tag::MatrixExpr);
+    if expr.is_a(Tag::MatrixExpr) && options.evaluate {
+        return crate::matrices::expressions::derivatives::diff_by(expr, variables);
+    }
     if array(expr) {
         not_ported("ArrayDerivative");
     }
@@ -143,6 +147,8 @@ pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Exp
                 Some(_) => {}
                 None => raise(ErrorKind::IndexError, "tuple index out of range"),
             }
+        } else if i.is_a(Tag::MatrixExpr) {
+            not_ported("ArrayDerivative");
         }
     }
     derivative_with(expr, variables, options)
@@ -539,7 +545,7 @@ fn block(d: &Expr, v: &Expr, wrt: bool) -> bool {
 }
 
 /// `topological_sort((range(n), edges), key=key)`.
-fn topological_sort(
+pub(crate) fn topological_sort(
     n: usize,
     mut edges: Vec<(usize, usize)>,
     key: &dyn Fn(usize) -> usize,
@@ -684,6 +690,14 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     if let Some(d) = crate::parsing::areas::overridden_expr(e, "_eval_derivative", &[v]) {
         return d;
     }
+    if e.is_a(Tag::MatrixExpr)
+        || matches!(
+            e.cls(),
+            C::MatrixElement | C::MatTrace | C::MatDeterminant | C::MatPermanent
+        )
+    {
+        return crate::matrices::expressions::derivatives::eval(e, v);
+    }
     let one_zero = |b: bool| Some(if b { s::one() } else { s::zero() });
     match e.method_owner(Method::EvalDerivative) {
         "AtomicExpr" => one_zero(e == v),
@@ -734,7 +748,10 @@ fn indexed_eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
     if wrt.is_cls(C::Indexed) && wrt.arg(0) == e.arg(0) {
         let other = &wrt.args()[1..];
         if indices.len() != other.len() {
-            not_ported("Indexed._eval_derivative: IndexException");
+            raise(
+                ErrorKind::IndexException,
+                format!("Different # of indices: d({e})/d({wrt})"),
+            );
         }
         return indices.iter().zip(other).fold(s::one(), |acc, (i, j)| {
             ops::mul(&acc, &call(C::KroneckerDelta, vec![i.clone(), j.clone()]))

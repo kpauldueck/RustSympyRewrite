@@ -6,7 +6,7 @@ use crate::expr::{AttrValue, Data, Expr, SymbolExtra};
 use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::Obj;
-use crate::parsing::objects::referred;
+use crate::parsing::protocol::referred;
 use crate::physics::units;
 use crate::symbol::symbol_subclass;
 
@@ -54,6 +54,10 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::Tr => crate::physics::quantum::trace::raw(args),
         // a property, which no assumption changes
         C::Wavefunction => node_with_commutative(cls, args, Some(false)),
+        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
+            crate::matrices::expressions::explicit_from_args(cls, &args)
+                .unwrap_or_else(|| not_ported("a matrix with these args"))
+        }
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
@@ -110,7 +114,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             e.clone()
         }
         // Tuple.__new__: Basic.__new__ of the (sympified) args
-        C::Tuple => raw(C::Tuple, args),
+        C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
         C::AppliedUndef => {
             let u = e
@@ -155,8 +159,23 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             None => missing_arguments(e),
         },
         // (their assumptions are read off the label)
-        C::IndexedBase if args.first().is_some_and(Expr::is_Symbol) => raw(e.cls(), args),
-        C::Indexed if args.len() > 1 && args[0].is_cls(C::IndexedBase) => raw(e.cls(), args),
+        C::IndexedBase => match args.as_slice() {
+            [label] => crate::tensor::indexed_base(label, None, &[]),
+            [label, shape] if shape.is_cls(C::Tuple) => {
+                crate::tensor::indexed_base(label, Some(shape.clone()), &[])
+            }
+            _ => missing_arguments(e),
+        },
+        C::Indexed => match args.split_first() {
+            Some((base, indices)) => crate::tensor::indexed(base, indices.to_vec()),
+            None => missing_arguments(e),
+        },
+        C::Idx => match args.as_slice() {
+            [label] => crate::tensor::idx(label, None),
+            [label, range] => crate::tensor::idx(label, Some(range)),
+            _ => missing_arguments(e),
+        },
+        C::TensorProduct => crate::tensor::tensor_product(args, true),
         C::AccumulationBounds => {
             let [a, b] = args.as_slice() else {
                 crate::error::raise(
@@ -166,12 +185,31 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             };
             crate::accumbounds::new(a, b)
         }
-        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
         C::Dict => crate::containers::dict(args),
         C::Quantity | C::PhysicalConstant => units::quantities::rebuild(e.cls(), args),
         C::Dimension => units::dimensions::rebuild(args),
         C::DimensionSystem => units::dimensions::rebuild_system(args),
         C::Prefix => units::prefixes::rebuild(args),
+        C::AppliedPredicate | C::AppliedBinaryRelation => {
+            crate::assumptions::new_applied(e.cls(), args)
+        }
+        C::AppliedPermutation if args.len() == 2 => {
+            crate::combinatorics::perm::applied(&args[0], &args[1], crate::ctx::evaluate())
+        }
+        // Basic.__new__(cls, *args)
+        C::Basic => raw(C::Basic, args),
+        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
+        C::Poly | C::PurePoly => {
+            // Poly(expr, *gens): the domain is found anew
+            let p = crate::polys::poly::Poly::with_gens(&args[0], &args[1..]);
+            let pure = e.cls() == C::PurePoly;
+            crate::polys::poly::Poly { pure, ..p }.expr()
+        }
+        cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
+            .contains(&(cls as u16)) =>
+        {
+            crate::matrices::expressions::construct(e, args)
+        }
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

@@ -9,7 +9,7 @@ use crate::numbers::{float_from_str, s};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, py_eq, type_error, type_name};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::{getattr, isinstance, setattr};
+use crate::parsing::protocol::{getattr, isinstance, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::py::{self, V};
 use crate::physics::vector::functions::{dynamicsymbols, time};

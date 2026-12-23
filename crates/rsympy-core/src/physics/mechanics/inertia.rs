@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, type_error, type_name};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::isinstance;
+use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::loads::{FRAME, POINT};
 use crate::physics::py::{self, V};

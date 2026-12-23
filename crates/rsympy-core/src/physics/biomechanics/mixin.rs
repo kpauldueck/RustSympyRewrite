@@ -28,7 +28,7 @@ pub(crate) fn set_property(name: &str, obj: &Rc<Inst>, value: &Obj) -> Option<()
     if name != "name" {
         return None;
     }
-    if obj.get("_name").is_some() {
+    if obj.find("_name").is_some() {
         immutable("name");
     }
     match value {

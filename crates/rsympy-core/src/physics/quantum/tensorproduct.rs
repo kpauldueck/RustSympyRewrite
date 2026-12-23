@@ -3,16 +3,17 @@
 use std::cell::Cell;
 
 use super::commutator::pair_kind;
+use super::matrixutils;
 use super::operator::expand_with;
 use super::{Module, Printer, args_cnc, construct, doit, expr, is, option, print, text_value};
 use crate::add::add;
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::mul::{from_args, mul};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::eval::{Args, sympify_expr};
+use crate::parsing::matobj::{matrix, wrap};
 use crate::physics::quantum::dagger::dagger;
 use crate::physics::quantum::trace::traced;
 
@@ -56,8 +57,9 @@ fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
     }
     match name {
         "__new__" => {
-            if matches!(a.pos.first(), Some(Obj::Inst(_))) {
-                not_ported("matrix_tensor_product");
+            if a.pos.first().is_some_and(|o| matrix(o).is_some()) {
+                let v: Vec<_> = a.pos.iter().map(matrixutils::to_mat).collect();
+                return Some(wrap(matrixutils::tensor_product(&v)));
             }
             let v: Vec<Expr> = a.pos.iter().map(sympify_expr).collect();
             if v.first()?.is_cls(C::Tuple) {

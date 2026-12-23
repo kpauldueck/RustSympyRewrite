@@ -423,7 +423,9 @@ fn tfm(arg: &V) -> V {
                 .into_iter()
                 .next()
                 .unwrap_or_else(|| raise(ErrorKind::IndexError, "list index out of range")),
-            None if is(x, &[C::TransferFunctionMatrix]) || matches!(x.0, Obj::Inst(_)) => {
+            None if is(x, &[C::TransferFunctionMatrix])
+                || matches!(x.0, Obj::Inst(_) | Obj::Matrix(_)) =>
+            {
                 not_ported("TransferFunctionMatrix of a matrix")
             }
             None => nested(),

@@ -6,6 +6,7 @@ use rsympy_mpf::prec_to_dps;
 use crate::error::{ErrorKind, raise};
 use crate::evalf::pure_complex;
 use crate::expr::Expr;
+use crate::generated::Tag;
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, call, f, strict, sympify, v};
@@ -103,15 +104,20 @@ fn digits(mut a: V, mut b: V) -> V {
         return v(same(&ca.0, &cb.0) && same(&ca.1, &cb.1));
     }
     let (ea, eb) = (a.expr(), b.expr());
-    if !ea.is_Float() {
-        crate::error::not_ported("comp of a number without a precision");
-    }
-    let p = precision(&ea);
-    let p = if eb.is_Float() {
-        p.min(precision(&eb))
-    } else {
-        p
+    let of = |e: &Expr| match e {
+        e if e.is_Float() => Some(precision(e)),
+        // Number._prec
+        e if e.is_a(Tag::Number) => Some(15),
+        _ => None,
     };
+    let Some(p) = of(&ea) else {
+        crate::error::raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '_prec'", ea.class_name()),
+        );
+    };
+    // getattr(b, '_prec', a._prec)
+    let p = p.min(of(&eb).unwrap_or(p));
     let tol = v(10).pow(prec_to_dps(p));
     let x = f("Abs", args![a - b]) * tol;
     v(call("builtins.int", args![x], vec![]).cmp("<=", 5))

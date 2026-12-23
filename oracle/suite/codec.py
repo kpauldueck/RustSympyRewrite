@@ -43,6 +43,7 @@ import types
 import mpmath
 import sympy as sp
 from mpmath.ctx_iv import ivmpf
+from sympy.assumptions.assume import global_assumptions
 from sympy.combinatorics.permutations import Cycle, Permutation
 from sympy.core.assumptions import StdFactKB
 from sympy.core.basic import Basic
@@ -1170,7 +1171,18 @@ def settings():
     return out
 
 
+def assumed(facts):
+    """The facts of `with assuming(...)`; True if they cannot be written."""
+    try:
+        return Codec().encode(set(facts))
+    except Unencodable:
+        return True
+
+
 def apply_settings(ctx):
+    global_assumptions.clear()
+    if isinstance(facts := ctx.get("assuming"), dict):
+        global_assumptions.update(decode(facts))
     numbers._errdict["divide"] = ctx.get("seterr", False)
     from sympy.matrices.utilities import _dotprodsimp_state as dps
     from sympy.polys import polyconfig

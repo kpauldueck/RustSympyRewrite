@@ -6,7 +6,7 @@ use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::{getattr, isinstance, setattr};
+use crate::parsing::protocol::{getattr, isinstance, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::body_base;
 use crate::physics::mechanics::inertia::{DYADIC, INERTIA, inertia_of_point_mass};

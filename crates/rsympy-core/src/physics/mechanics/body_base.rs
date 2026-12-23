@@ -6,7 +6,7 @@ use std::rc::Rc;
 use crate::error::{ErrorKind, raise};
 use crate::parsing::eval::{Args, sympify, type_error};
 use crate::parsing::instance::{Inst, int};
-use crate::parsing::objects::{getattr, isinstance, setattr};
+use crate::parsing::protocol::{getattr, isinstance, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::loads::POINT;
 use crate::physics::py;

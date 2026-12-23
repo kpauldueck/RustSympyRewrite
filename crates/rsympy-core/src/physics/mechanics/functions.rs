@@ -12,7 +12,7 @@ use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_error};
 use crate::parsing::instance::int;
-use crate::parsing::objects::isinstance;
+use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::inertia::DYADIC;
 use crate::physics::mechanics::loads::{FRAME, POINT, VECTOR};
@@ -330,8 +330,8 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
         }
     }
     let is_vector = isinstance(expr, VECTOR) || isinstance(expr, DYADIC);
-    if is_vector && !smart {
-        return py::method(expr, "msubs", [&Obj::dict(merged)]);
+    if is_vector {
+        not_ported("Vector.applyfunc");
     }
     let sub_dict: SubDict = merged
         .into_iter()

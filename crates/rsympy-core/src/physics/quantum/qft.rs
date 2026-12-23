@@ -2,7 +2,6 @@
 
 use super::gate::{gate_eval_args, nqubits_option, qapply, quantum_error, to_i64};
 use super::matrixutils::{check_format, dense, eye, tensor_product};
-use super::matstub::wrap;
 use super::{Module, Options, construct, format_of, items, objs, option, qexpr, text_value};
 use crate::expr::Expr;
 use crate::functions::misc::sqrt;
@@ -11,6 +10,7 @@ use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::eval::{Args, sympify_expr};
+use crate::parsing::matobj::wrap;
 
 pub(super) static MODULE: Module = Module {
     name: "qft",
@@ -91,8 +91,10 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
             super::call(e, "_represent_ZGate", vec![Obj::None], &a.kw)
         }
         ("Fourier", "_represent_ZGate") => represent(e, &a.kw),
-        // `range` objects come with the matrices' branch
-        ("Fourier", "targets") => crate::error::not_ported("Fourier.targets: a range"),
+        ("Fourier", "targets") => {
+            let i = |n| super::gate::to_i64(e.arg(n));
+            Obj::PyRange(i(0), i(1), 1)
+        }
         ("Fourier", "min_qubits") => Obj::Expr(e.arg(1).clone()),
         ("Fourier", "size") => Obj::Expr(size(e)),
         ("Fourier", "omega") => Obj::Expr(crate::symbol::symbol("omega")),

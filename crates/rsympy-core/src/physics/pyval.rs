@@ -13,7 +13,7 @@ use crate::expr::Expr;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, call_global, py_eq};
 use crate::parsing::instance::int;
-use crate::parsing::objects;
+use crate::parsing::protocol::{self as objects};
 use crate::parsing::pyobj::Obj;
 
 /// A Python value.
@@ -190,6 +190,7 @@ impl V {
         match &self.0 {
             Obj::Expr(e) => e.is_instance(path),
             Obj::Inst(i) => i.is_instance(path),
+            o @ Obj::Matrix(_) => isinstance_path(o, path),
             _ => false,
         }
     }
@@ -431,4 +432,9 @@ pub(crate) fn sorted_by(items: Vec<V>, key: impl Fn(&V) -> V) -> Vec<V> {
         out.insert(at.map_or(0, |i| i + 1), (k, x));
     }
     out.into_iter().map(|(_, x)| x).collect()
+}
+
+/// `isinstance(o, cls)` for the class's dotted path.
+fn isinstance_path(o: &Obj, path: &str) -> bool {
+    crate::parsing::routes::isinstance(o, &crate::parsing::dispatch::object(path, true))
 }

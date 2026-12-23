@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::numbers::s;
 use crate::parsing::eval::Args;
 use crate::parsing::instance::Inst;
-use crate::parsing::objects::{getattr, setattr};
+use crate::parsing::protocol::{getattr, setattr};
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::{body_base, inertia::inertia_of_point_mass};
 use crate::physics::py::{self, V};

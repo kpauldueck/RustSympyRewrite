@@ -11,7 +11,7 @@ pub(crate) mod rigidbody;
 pub(crate) mod wrapping_geometry;
 
 use crate::parsing::areas::Area;
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 
 /// The `Basic` classes and the functions.
 pub(crate) static AREA: Area = Area { ..Area::NONE };

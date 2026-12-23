@@ -44,7 +44,7 @@ from sympy.simplify.simplify import logcombine, signsimp
 
 import gen_diff_arith_facts as facts_gen
 from exprenc import dec, enc, vector, write
-from gen_core_tables import CORE_CLASSES as CLASSES
+from gen_core_tables import CORE_CLASSES
 
 HEADS = {c.__name__: c for c in (
     exp, exp_polar, log, LambertW, re, im, sign, Abs, arg, conjugate,
@@ -93,7 +93,8 @@ OPS = {
     "taylor_term": lambda x, cls, n: HEADS[cls].taylor_term(n, x),
 }
 
-KNOWN = {cls for _, cls in CLASSES}
+# (what `exprenc.dec` can rebuild: a Poly or matrix sets attributes in its __new__)
+KNOWN = {cls for _, cls in CORE_CLASSES if not issubclass(cls, (sp.Poly, sp.MatrixBase))}
 UNKNOWN = {sp.AccumBounds, sp.Interval, sp.FiniteSet, sp.Union, sp.Range,
            sp.Dummy, sp.Order, sp.WildFunction,
            sp.Heaviside, sp.Piecewise}  # (srepr leaves out its default argument)

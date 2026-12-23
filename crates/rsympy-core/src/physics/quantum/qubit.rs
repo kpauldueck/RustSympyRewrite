@@ -2,8 +2,6 @@
 
 use super::gate::{attribute, quantum_error, qubit_space, run};
 use super::matrixutils::{dense, to_mat, zeros};
-use super::matstub::Mat;
-use super::matstub::wrap;
 use super::{
     Module, Options, Printer, args, call, class_obj, construct, expr, format_of, is, items, objs,
     option,
@@ -12,11 +10,13 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::Hints;
 use crate::generated::ClassId as C;
+use crate::matrices::Mat;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, sympify_strict, type_error, type_name};
+use crate::parsing::matobj::wrap;
 
 pub(super) static MODULE: Module = Module {
     name: "qubit",

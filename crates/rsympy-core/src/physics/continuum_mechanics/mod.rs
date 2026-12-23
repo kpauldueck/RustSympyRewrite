@@ -12,7 +12,7 @@ mod cable;
 mod truss;
 
 use crate::parsing::areas::Area;
-use crate::parsing::objects::ObjectArea;
+use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::v;
 

@@ -16,7 +16,7 @@ use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
-use crate::parsing::objects::dict_get;
+use crate::parsing::protocol::dict_get;
 use crate::printing::obj_from_py;
 use crate::printing::str::StrPrinter;
 use crate::py::PyDict;
