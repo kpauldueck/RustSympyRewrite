@@ -150,6 +150,22 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 o => not_ported(format!("diff of a {}", type_name(&o))),
             }
         }
+        "sympy.core.function.Subs" => {
+            // (it takes assumptions and does not look at them)
+            args.kw
+                .retain(|(k, _)| matches!(&**k, "expr" | "variables" | "point"));
+            let [e, variables, point] = args.bind(["expr", "variables", "point"], 3);
+            let items = |o: Option<Obj>| {
+                let o = o.expect("required");
+                sequence(&o).map_or_else(|| vec![sympify_expr(&o)], |v| sympify_all(&v))
+            };
+            let (variables, point) = (items(variables), items(point));
+            expr(crate::subs_node::subs_seq(
+                &sympify_expr(&e.expect("required")),
+                variables,
+                point,
+            ))
+        }
         _ => return Err(args),
     })
 }

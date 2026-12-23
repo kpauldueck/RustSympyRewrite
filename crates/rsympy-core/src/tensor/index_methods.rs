@@ -198,10 +198,7 @@ pub fn get_contraction_structure(expr: &Expr) -> Structure {
                 // result[key] |= d[key]
                 match (old, v) {
                     (Terms::Set(a), Terms::Set(b)) => *a = union(std::mem::take(a), b),
-                    _ => raise(
-                        ErrorKind::TypeError,
-                        "unsupported operand type(s) for |=",
-                    ),
+                    _ => raise(ErrorKind::TypeError, "unsupported operand type(s) for |="),
                 }
             }
         }

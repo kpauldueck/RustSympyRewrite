@@ -33,6 +33,7 @@ use crate::functions::call;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::relational;
 use crate::symbol;
 
 /// The attributes of an `IndexedBase` that are not in its args.
@@ -81,10 +82,7 @@ fn index_exception(msg: impl Into<String>) -> ! {
 
 /// `Idx('name', range)`: the name becomes an integer Symbol.
 pub fn idx_named(name: &str, range: Option<&Expr>) -> Expr {
-    idx(
-        &symbol::symbol_with(name, &[(Fact::Integer, true)]),
-        range,
-    )
+    idx(&symbol::symbol_with(name, &[(Fact::Integer, true)]), range)
 }
 
 /// `Idx(label, range)`. The range is a dimension or a `Tuple(lower, upper)`.
@@ -399,4 +397,31 @@ pub(crate) fn eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
     } else {
         s::zero()
     }
+}
+
+/// `_eval_is_ge(lhs, rhs)`: whether `lhs >= rhs` when one is an Idx and the
+/// other an Idx or a Number.
+pub(crate) fn eval_is_ge(lhs: &Expr, rhs: &Expr) -> Option<bool> {
+    let holds = |r: Expr| r.is_cls(C::BooleanTrue);
+    if !lhs.is_cls(C::Idx) {
+        if upper(rhs).is_some_and(|u| holds(relational::le(u, lhs))) {
+            return Some(true);
+        }
+        if lower(rhs).is_some_and(|l| holds(relational::gt(l, lhs))) {
+            return Some(false);
+        }
+        return None;
+    }
+    let (other_lower, other_upper) = if rhs.is_cls(C::Idx) {
+        (lower(rhs).unwrap_or(rhs), upper(rhs).unwrap_or(rhs))
+    } else {
+        (rhs, rhs)
+    };
+    if lower(lhs).is_some_and(|l| holds(relational::ge(l, other_upper))) {
+        return Some(true);
+    }
+    if upper(lhs).is_some_and(|u| holds(relational::lt(u, other_lower))) {
+        return Some(false);
+    }
+    None
 }

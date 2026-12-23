@@ -1044,6 +1044,9 @@ fn eval_is_ge(lhs: &Expr, rhs: &Expr) -> Fuzzy {
         | "accumulationbounds(Expr, AccumulationBounds)" => {
             crate::accumbounds::eval_is_ge(lhs, rhs)
         }
+        "indexed(Idx, Idx)" | "indexed(Idx, Number)" | "indexed(Number, Idx)" => {
+            Fuzzy::Py(crate::tensor::indexed::eval_is_ge(lhs, rhs))
+        }
         other => not_ported(format!("_eval_is_ge {other}")),
     }
 }
