@@ -740,19 +740,23 @@ pub(crate) enum Transform {
     Quantile,
 }
 
+/// `d._cdf(x)` or the closed form of another [`Transform`], if there is one.
+pub(crate) fn closed_transform(d: &Expr, which: Transform, x: &V) -> Option<V> {
+    let h = head_of(d);
+    match which {
+        Transform::Cdf => h.closed_cdf(d, x),
+        Transform::CharacteristicFunction => h.closed_characteristic_function(d, x),
+        Transform::MomentGeneratingFunction => h.closed_moment_generating_function(d, x),
+        Transform::Quantile => h.closed_quantile(d, x),
+    }
+}
+
 /// `d.cdf(x, **kwargs)` or another [`Transform`].
 pub(crate) fn dist_transform(d: &Expr, which: Transform, x: &V, kwargs: &Kwargs) -> V {
-    let h = head_of(d);
-    if no_keywords(kwargs) {
-        let closed = match which {
-            Transform::Cdf => h.closed_cdf(d, x),
-            Transform::CharacteristicFunction => h.closed_characteristic_function(d, x),
-            Transform::MomentGeneratingFunction => h.closed_moment_generating_function(d, x),
-            Transform::Quantile => h.closed_quantile(d, x),
-        };
-        if let Some(r) = closed {
-            return r;
-        }
+    if no_keywords(kwargs)
+        && let Some(r) = closed_transform(d, which, x)
+    {
+        return r;
     }
     let l = compute_transform_of(d, which, kwargs);
     lambda::call(&l, &[x.expr()]).into()

@@ -10,7 +10,7 @@ use super::deps;
 use super::distribution::head_of;
 use super::rv::{self, Answer, DistributionOps, DomainOps, Kwargs, PSpaceOps};
 use super::value::{V, floor, integer_dummy, le, piecewise, v};
-use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, raise};
 use crate::expr::Expr;
 use crate::functions::lambda;
 use crate::generated::ClassId as C;

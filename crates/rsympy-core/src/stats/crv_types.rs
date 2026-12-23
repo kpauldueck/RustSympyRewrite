@@ -718,11 +718,11 @@ impl SingleDistribution for Gumbel {
     fn closed_cdf(&self, d: &Expr, x: &V) -> Option<V> {
         let [beta, mu, minimum] = &args(d);
         let z = &((x - mu) / beta);
-        let F_max = &exp(-exp(-z));
-        let F_min = &(1 - exp(-exp(z)));
+        let f_max = &exp(-exp(-z));
+        let f_min = &(1 - exp(-exp(z)));
         Some(piecewise(vec![
-            (v(F_min), v(minimum)),
-            (v(F_max), v(not(minimum))),
+            (v(f_min), v(minimum)),
+            (v(f_max), v(not(minimum))),
         ]))
     }
     fn closed_characteristic_function(&self, d: &Expr, t: &V) -> Option<V> {
