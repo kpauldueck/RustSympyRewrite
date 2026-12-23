@@ -629,6 +629,18 @@ impl Entity for EllipseClass {
         eq(e, o)
     }
 
+    fn area(&self, e: &Expr) -> Expr {
+        area(e)
+    }
+
+    fn center(&self, e: &Expr) -> Expr {
+        center(e).clone()
+    }
+
+    fn hradius(&self, e: &Expr) -> Expr {
+        hradius(e)
+    }
+
     fn ambient_dimension(&self, _e: &Expr) -> usize {
         2
     }

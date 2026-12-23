@@ -1203,6 +1203,25 @@ impl Entity for PolygonClass {
         ordered(result)
     }
 
+    fn vertices(&self, e: &Expr) -> Vec<Expr> {
+        vertices(e)
+    }
+
+    fn area(&self, e: &Expr) -> Expr {
+        area(e)
+    }
+
+    fn centroid(&self, e: &Expr) -> Expr {
+        centroid(e)
+    }
+
+    fn center(&self, e: &Expr) -> Expr {
+        if !is_regular(e) {
+            entity::no_attribute(e, "center");
+        }
+        e.arg(0).clone()
+    }
+
     fn is_similar(&self, e: &Expr, other: &Expr) -> bool {
         if e.is_cls(C::Triangle) {
             return triangles_similar(e, other);
