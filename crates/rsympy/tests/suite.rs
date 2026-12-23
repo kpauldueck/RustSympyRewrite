@@ -38,7 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rsympy::core::parsing::{Obj, dispatch, pyrepr};
+use rsympy::core::parsing::{self, Obj, dispatch, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -213,8 +213,45 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
         "bytes" => unported("bytes"),
-        "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+        "obj" => printer(v)
+            .unwrap_or_else(|| unported(format!("objects of {}", v[0].as_str().expect("a type")))),
         _ => panic!("unknown value tag {tag}"),
+    }
+}
+
+/// A recorded code printer, by its settings: what else it holds follows from
+/// them, or (`module_imports`) does not change what it prints.
+fn printer(v: &Json) -> Option<Obj> {
+    let target = v[0].as_str().expect("a type");
+    if !target.starts_with("sympy.printing.") {
+        return None;
+    }
+    let text = v[1].as_str().expect("text");
+    let start = text.find("'_settings': {")? + "'_settings': ".len();
+    let (mut depth, mut quote, mut escaped) = (0, None, false);
+    let end = text[start..].char_indices().find_map(|(i, c)| {
+        match (quote, c) {
+            (Some(_), _) if escaped => escaped = false,
+            (Some(_), '\\') => escaped = true,
+            (Some(q), c) if q == c => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '{') => depth += 1,
+            (None, '}') => depth -= 1,
+            _ => {}
+        }
+        (depth == 0).then_some(start + i + 1)
+    })?;
+    let settings = &text[start..end];
+    if settings.contains("New_(") || settings.contains("Ref_(") {
+        return None;
+    }
+    // (what it is without being given)
+    let settings = settings.replace(", 'dereference': Set_([])", "");
+    let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
+    match dispatch::call(&dispatch::object(target, true), vec![settings], vec![]) {
+        p @ Obj::Printer(_) => Some(p),
+        _ => None,
     }
 }
 
@@ -260,6 +297,10 @@ fn encode(o: &Obj) -> Json {
                 t => t,
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
+        }
+        Obj::Printer(p) => {
+            let settings: Vec<Json> = p.1.iter().map(|(k, v)| json!([k, encode(v)])).collect();
+            json!({"obj": [p.0, settings]})
         }
         Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
             unported(format!("the answer {o:?}"))
@@ -321,6 +362,9 @@ fn same(got: &Json, want: &Json) -> bool {
         return got["done"] == want["done"]
             && want.get("error").is_none()
             && same(&json!({ "list": x }), &json!({ "list": y }));
+    }
+    if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj")) {
+        return catch(|| printer(y)).is_ok_and(|y| y.is_some_and(|y| encode(&y)["obj"] == *x));
     }
     match (
         got.as_object().and_then(|o| o.iter().next()),

@@ -324,6 +324,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
+        Obj::Printer(p) => p.0.rsplit('.').next().expect("a name").into(),
     }
 }
 
@@ -471,6 +472,9 @@ fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 
 /// `a op b`.
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let (Kind::Mod, Obj::Str(text)) = (op, a) {
+        return calls::format_str(text, b);
+    }
     if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
         return Obj::Expr(expr_binop(op, x, y));
     }
@@ -493,7 +497,6 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             let (x, y) = (x.borrow(), y.borrow());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
-        (Kind::Mod, Obj::Str(text), _) => return calls::format_str(text, b),
         (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Bytes(_), _) => {
             not_ported("Python string formatting and bytes concatenation")
         }
@@ -556,16 +559,13 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// object with operators and methods of its own.
 pub(super) fn is_plain(e: &Expr) -> bool {
     (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
-        && !matches!(
-            e.cls(),
-            C::Order | C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
-        )
+        && !matches!(e.cls(), C::Order | C::AccumulationBounds)
 }
 
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
-    if !is_plain(e) && !matches!(e.cls(), C::Indexed | C::IndexedBase | C::Idx) {
+    if !is_plain(e) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
     let left = matches!(a, Obj::Expr(_));
@@ -642,10 +642,8 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
         return v;
     }
     if op == Kind::Mod {
-        match a {
-            Obj::Str(text) => return calls::format_str(text, b),
-            Obj::Bytes(_) => not_ported("Python string formatting"),
-            _ => {}
+        if let Obj::Bytes(_) = a {
+            not_ported("Python string formatting");
         }
     }
     if let Obj::Entry(en) = o
@@ -993,10 +991,22 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
                 }
-                (Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_), _)
-                | (_, Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_)) => {
-                    not_ported("comparing these Python objects")
-                }
+                (
+                    Obj::Dict(_)
+                    | Obj::Slice(_)
+                    | Obj::Lambda(_)
+                    | Obj::Method(_)
+                    | Obj::Printer(_),
+                    _,
+                )
+                | (
+                    _,
+                    Obj::Dict(_)
+                    | Obj::Slice(_)
+                    | Obj::Lambda(_)
+                    | Obj::Method(_)
+                    | Obj::Printer(_),
+                ) => not_ported("comparing these Python objects"),
                 // objects of different types
                 _ => false,
             },
@@ -1194,6 +1204,9 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
         }
+        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         _ => not_ported(format!("the attribute {name} of a {}", type_name(obj))),
     }
 }
@@ -1251,9 +1264,7 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             Obj::str(&c.to_string())
         }
         Obj::Expr(e) if e.is_cls(C::IndexedBase) => super::routes_indexed::subscript(e, idx),
-        Obj::Expr(e) if !is_plain(e) && !matches!(e.cls(), C::Indexed | C::Idx) => {
-            not_ported(format!("indexing a {}", e.class_name()))
-        }
+        Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {
             check_hashable(idx);
             match d.borrow().iter().find(|(k, _)| py_eq(k, idx)) {
@@ -1385,6 +1396,9 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
+            super::routes_printing::printer_method(&m.0, &m.1, args)
         }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)

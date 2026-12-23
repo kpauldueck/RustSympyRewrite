@@ -48,6 +48,9 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// `sympy.printing.numpy.NumPyPrinter(settings)`: the class and all its
+    /// settings.
+    Printer(Rc<(&'static str, Vec<(String, Obj)>)>),
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +77,7 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::Printer(p) => write!(f, "<{}>", p.0),
         }
     }
 }
@@ -123,7 +127,7 @@ impl Obj {
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Printer(_) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

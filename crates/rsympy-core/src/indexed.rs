@@ -21,7 +21,10 @@ pub fn indexed_base(label: &Expr, shape: Option<Expr>) -> Expr {
 /// `Indexed(base, *indices)`.
 pub fn indexed(base: &Expr, indices: Vec<Expr>) -> Expr {
     if indices.is_empty() {
-        raise(ErrorKind::IndexException, "Indexed needs at least one index.");
+        raise(
+            ErrorKind::IndexException,
+            "Indexed needs at least one index.",
+        );
     }
     let base = if base.is_a(Tag::Symbol) {
         indexed_base(base, None)
@@ -69,7 +72,10 @@ pub fn idx(label: &Expr, range: Option<&Expr>) -> Expr {
             if r.args().len() != 2 {
                 raise(
                     ErrorKind::ValueError,
-                    format!("Idx range tuple must have length 2, but got {}", r.args().len()),
+                    format!(
+                        "Idx range tuple must have length 2, but got {}",
+                        r.args().len()
+                    ),
                 );
             }
             for bound in r.args() {
@@ -87,7 +93,9 @@ pub fn idx(label: &Expr, range: Option<&Expr>) -> Expr {
             }
             args.push(tuple(vec![s::zero(), ops::sub(r, &s::one())]));
         }
-        Some(r) if r.truthy() => type_error("The range must be an ordered iterable or integer SymPy expression."),
+        Some(r) if r.truthy() => {
+            type_error("The range must be an ordered iterable or integer SymPy expression.")
+        }
         Some(_) => {}
     }
     raw(C::Idx, args)

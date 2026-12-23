@@ -105,6 +105,9 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             _ => {}
         }
     }
+    if let Some(value) = super::routes_indexed::attribute(e, name) {
+        return value;
+    }
     if e.is_a(Tag::Relational) {
         match name {
             "lhs" => return Obj::Expr(e.arg(0).clone()),
@@ -641,6 +644,9 @@ pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
             out.push('%');
             continue;
         }
+        if conversion.is_none() {
+            raise(ErrorKind::ValueError, "incomplete format");
+        }
         if !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
             not_ported("Python string formatting");
         }
@@ -652,8 +658,19 @@ pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
             (Some('s'), Obj::Str(s)) => s.to_string(),
             (Some('r'), Obj::Str(_)) => format!("{v:?}"),
             (Some('d' | 'i'), Obj::Int(i)) => i.to_string(),
+            // int(x), exactly; -0.5 is 0
+            (Some('d' | 'i'), Obj::Float(x)) if x.is_finite() => match x.trunc() {
+                0.0 => "0".to_string(),
+                x => format!("{x:.0}"),
+            },
             (Some('d' | 'i'), Obj::Bool(b)) => i32::from(*b).to_string(),
-            (Some('d' | 'i'), Obj::Expr(e)) if e.is_Integer() => e.p().to_string(),
+            (Some('d' | 'i'), Obj::Expr(e)) if e.is_a(Tag::Expr) => {
+                match crate::functions::core_mod::py_int(e) {
+                    Some(i) => i.to_string(),
+                    None => type_error("%d format: a real number is required"),
+                }
+            }
+            (Some('d' | 'i'), Obj::Expr(_)) => type_error("%d format: a real number is required"),
             (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
                 type_error("%d format: a real number is required")
             }
@@ -661,10 +678,14 @@ pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
             _ => not_ported("Python string formatting"),
         };
     }
-    if values.next().is_none() || used == 0 && matches!(value, Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_)) {
+    if values.next().is_none()
+        || used == 0 && matches!(value, Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_))
+    {
         return Obj::str(&out);
     }
     match value {
+        // (which has a __getitem__, like a mapping)
+        Obj::Expr(e) if e.is_cls(C::IndexedBase) && used == 0 => Obj::str(&out),
         Obj::Expr(e) if !is_plain(e) => not_ported("Python string formatting"),
         Obj::Entry(e) if !super::eval::is_opaque(e) => not_ported("Python string formatting"),
         _ => type_error("not all arguments converted during string formatting"),

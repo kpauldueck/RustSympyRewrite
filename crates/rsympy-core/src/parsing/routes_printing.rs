@@ -123,6 +123,65 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
     })
 }
 
+/// `target(settings)` for the class of a code printer.
+fn new_printer(target: &str, mut args: Args) -> Obj {
+    if target.ends_with(".FCodePrinter") {
+        not_ported("FCodePrinter as an object, which keeps the names it has mangled");
+    }
+    let [settings] = args.bind(["settings"], 0);
+    let class = target.rsplit('.').next().expect("a name");
+    let settings: Vec<(String, Obj)> = match settings {
+        Some(Obj::None) if !CodePrinter::takes_none(class) => raise(
+            ErrorKind::AttributeError,
+            "'NoneType' object has no attribute 'get'",
+        ),
+        None | Some(Obj::None) => vec![],
+        Some(Obj::Dict(d)) => {
+            let pair = |(k, v): &(Obj, Obj)| match k {
+                Obj::Str(k) => (k.to_string(), v.clone()),
+                k => not_ported(format!("the setting {k:?}")),
+            };
+            d.borrow().iter().map(pair).collect()
+        }
+        Some(o) => not_ported(format!("the settings {o:?}")),
+    };
+    let given = settings.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
+    let p = CodePrinter::new(class, given.collect());
+    let all = p.settings().iter().map(|(k, v)| {
+        let as_given = settings.iter().find(|(name, _)| name == k);
+        // (`strict` is the only one that the constructor changes)
+        let v = match as_given {
+            Some((_, v)) if k != "strict" => v.clone(),
+            _ => py_from_obj(v),
+        };
+        (k.clone(), v)
+    });
+    let Obj::Entry(entry) = super::dispatch::object(target, true) else {
+        unreachable!("a class outside the namespace")
+    };
+    Obj::Printer(std::rc::Rc::new((entry.target, all.collect())))
+}
+
+/// `printer.doprint(expr, assign_to=None)` and `printer._print(expr)`.
+pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
+    let Obj::Printer(p) = printer else {
+        unreachable!("a method of a printer")
+    };
+    let class = p.0.rsplit('.').next().expect("a name");
+    if name == "doprint" {
+        let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);
+        let assign_to = assign_to.unwrap_or(Obj::None);
+        return doprint(class, &expr.expect("required"), &assign_to, p.1.clone());
+    }
+    let [expr] = args.bind(["expr"], 1);
+    let settings = p.1.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
+    let printer = CodePrinter::new(class, settings.collect());
+    match expr.expect("required") {
+        Obj::Expr(e) => Obj::str(&printer.bare_print(&e)),
+        o => not_ported(format!("_print of {o:?}")),
+    }
+}
+
 /// The assignments of the items of `expr` to those of the list (or tuple)
 /// `assign_to`.
 fn code_block(expr: &Obj, assign_to: &Obj) -> Vec<Statement> {
@@ -185,13 +244,23 @@ fn target(expr: &Obj, assign_to: &Obj) -> Expr {
     }
 }
 
-/// What `doprint` returns, for the evaluator.
+/// What `doprint` returns (or a setting), for the evaluator.
 fn py_from_obj(o: &crate::printing::Obj) -> Obj {
     use crate::printing::Obj as P;
     match o {
         P::Expr(e) => Obj::Expr(e.clone()),
         P::Str(s) => Obj::str(s),
         P::Tuple(v) => Obj::tuple(v.iter().map(py_from_obj).collect()),
+        P::None => Obj::None,
+        P::Bool(b) => Obj::Bool(*b),
+        P::Int(i) => Obj::Int(i.clone()),
+        P::Float(x) => Obj::Float(*x),
+        P::List(v) => Obj::list(v.iter().map(py_from_obj).collect()),
+        P::Dict(d) => Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(
+            d.iter()
+                .map(|(k, v)| (py_from_obj(k), py_from_obj(v)))
+                .collect(),
+        ))),
         P::Set(v) => Obj::Set(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
         o => unreachable!("{o:?} is not printed"),
     }
@@ -464,7 +533,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let e = obj_from_py(&e.expect("required"));
             Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
         }
+        _ if target.starts_with("sympy.printing.")
+            && CodePrinter::exists(target.rsplit('.').next().expect("a name")) =>
+        {
+            new_printer(target, args)
+        }
         "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => smtlib(args),
+        _ if target.starts_with("sympy.tensor.") => {
+            return super::routes_indexed::call_function(target, args);
+        }
         _ => return call_code_function(target, args),
     })
 }

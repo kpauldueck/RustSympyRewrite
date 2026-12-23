@@ -184,6 +184,17 @@ def main():
     def pairs(d):
         return [f"({rust_str(k)}, {rust_str(v)})" for k, v in d.items()]
 
+    def rust_bool(b):
+        return "true" if b else "false"
+
+    def takes_none(cls):
+        """Whether `cls(None)` works."""
+        try:
+            cls(None)
+        except AttributeError:
+            return False
+        return True
+
     infos = []
     for cls in PRINTERS:
         p = cls()
@@ -202,6 +213,7 @@ def main():
             module: {rust_str(getattr(cls, '_module', ''))},
             ns: {rust_str(getattr(cls, '_ns', ''))},
             methods: {table(upper + '_METHODS', pair, pairs(dict(sorted(methods.items()))))},
+            takes_none: {rust_bool(takes_none(cls))},
             settings: {table(upper + '_SETTINGS', '(&str, Setting)',
                              [f'({rust_str(k)}, {setting(v)})'
                               for k, v in cls._default_settings.items()])},

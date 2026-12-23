@@ -71,6 +71,8 @@ pub(crate) struct PrinterInfo {
     pub ns: &'static str,
     /// The names after `_print_`, sorted, and the functions they are.
     pub methods: &'static [(&'static str, &'static str)],
+    /// Whether `cls(None)` works: some constructors do `settings.get(...)`.
+    pub takes_none: bool,
     pub settings: &'static [(&'static str, Setting)],
     pub known_functions: &'static [(&'static str, Known)],
     pub known_constants: &'static [(&'static str, &'static str)],
@@ -353,6 +355,34 @@ impl CodePrinter {
     }
 
     /// `self._settings.get(name)`.
+    /// Whether there is a code printer called `class`.
+    pub fn exists(class: &str) -> bool {
+        PRINTERS.iter().any(|p| p.name == class)
+    }
+
+    /// Whether `class(None)` works.
+    pub fn takes_none(class: &str) -> bool {
+        PRINTERS.iter().any(|p| p.name == class && p.takes_none)
+    }
+
+    /// `self._print(e)` outside `doprint`, which makes `_not_supported` and
+    /// `_number_symbols`: without them nothing can be put there.
+    pub fn bare_print(&self, e: &Expr) -> String {
+        let s = self.print(e);
+        if !self.not_supported.borrow().is_empty() || !self.number_symbols.borrow().is_empty() {
+            raise(
+                ErrorKind::AttributeError,
+                "object has no attribute '_not_supported'",
+            );
+        }
+        s
+    }
+
+    /// `self._settings`.
+    pub fn settings(&self) -> &[(String, Obj)] {
+        &self.settings
+    }
+
     pub(super) fn setting(&self, name: &str) -> Option<&Obj> {
         self.settings
             .iter()
