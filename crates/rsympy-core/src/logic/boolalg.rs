@@ -113,7 +113,7 @@ fn set_toggle(set: &mut Vec<Expr>, e: &Expr) {
 }
 
 /// `itertools.combinations(range(n), k)`, in its order.
-fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
+pub(crate) fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
     let mut out = Vec::new();
     if k > n {
         return out;

@@ -71,6 +71,7 @@ pub mod powsimp;
 pub mod printing;
 pub mod py;
 pub mod relational;
+pub mod rewrite;
 pub mod rounding;
 mod sets_range;
 pub mod simplify;

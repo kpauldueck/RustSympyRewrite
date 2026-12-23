@@ -431,6 +431,39 @@ pub(crate) const COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Function",
     },
+    // Asec
+    CompareInfo {
+        class_key: (4, 10000, "asec"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // Acsc
+    CompareInfo {
+        class_key: (4, 10000, "acsc"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // Sinc
+    CompareInfo {
+        class_key: (4, 10000, "sinc"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
     // Sinh
     CompareInfo {
         class_key: (4, 30, "sinh"),
@@ -1281,6 +1314,17 @@ pub(crate) const COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // PrincipalBranch
     CompareInfo {
         class_key: (4, 10000, "principal_branch"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // Acoth
+    CompareInfo {
+        class_key: (4, 10000, "acoth"),
         sort_key: "Expr.sort_key",
         hashable_content: "Expr._hashable_content",
         compare: "Basic.compare",

@@ -72,6 +72,9 @@ CLASSES = [
     ("Acos", sp.acos),
     ("Atan", sp.atan),
     ("Acot", sp.acot),
+    ("Asec", sp.asec),
+    ("Acsc", sp.acsc),
+    ("Sinc", sp.sinc),
     ("Sinh", sp.sinh),
     ("Cosh", sp.cosh),
     ("Tanh", sp.tanh),
@@ -150,6 +153,7 @@ CLASSES = [
     ("PolarLift", sp.polar_lift),
     ("PeriodicArgument", sp.periodic_argument),
     ("PrincipalBranch", sp.principal_branch),
+    ("Acoth", sp.acoth),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

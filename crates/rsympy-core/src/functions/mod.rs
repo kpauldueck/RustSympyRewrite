@@ -116,12 +116,14 @@
 //! - `exponential`: `exp`, `exp_polar`, `log`, `LambertW`;
 //! - `complexes`: `re`, `im`, `sign`, `Abs`, `arg`, `conjugate`,
 //!   `transpose`, `adjoint`, the polar numbers;
-//! - `trigonometric`: `sin`, `cos`, `atan`, `atan2`;
+//! - `trigonometric`: the trigonometric functions and their inverses;
+//! - `chebyshev`: `chebyshevt` and `chebyshevu` of a given order;
 //! - `hyperbolic`: `sinh`, `cosh`, `tanh`, `atanh`;
 //! - `integers`: `floor`, `ceiling`;
-//! - later: the rest of `trigonometric` and `hyperbolic`, `combinatorial`.
+//! - later: the rest of `hyperbolic`, `combinatorial`.
 
 pub mod application;
+pub mod chebyshev;
 pub mod complexes;
 pub mod core_mod;
 pub mod exponential;
@@ -472,7 +474,17 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::PrincipalBranch => &complexes::PrincipalBranchHead,
         ClassId::Sin => &trigonometric::SinHead,
         ClassId::Cos => &trigonometric::CosHead,
-        ClassId::Atan => &trigonometric::AtanHead,
+        ClassId::Tan => &trigonometric::TanHead,
+        ClassId::Cot => &trigonometric::CotHead,
+        ClassId::Sec => &trigonometric::ReciprocalHead(ClassId::Sec),
+        ClassId::Csc => &trigonometric::ReciprocalHead(ClassId::Csc),
+        ClassId::Sinc => &trigonometric::SincHead,
+        ClassId::Asin => &trigonometric::InverseHead(ClassId::Asin),
+        ClassId::Acos => &trigonometric::InverseHead(ClassId::Acos),
+        ClassId::Atan => &trigonometric::InverseHead(ClassId::Atan),
+        ClassId::Acot => &trigonometric::InverseHead(ClassId::Acot),
+        ClassId::Asec => &trigonometric::InverseHead(ClassId::Asec),
+        ClassId::Acsc => &trigonometric::InverseHead(ClassId::Acsc),
         ClassId::Atan2 => &trigonometric::Atan2Head,
         ClassId::Sinh => &hyperbolic::SinhHead,
         ClassId::Cosh => &hyperbolic::CoshHead,
@@ -952,15 +964,9 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Abs", "sign", complexes::abs_rewrite_sign),
     ("Abs", "conjugate", complexes::abs_rewrite_conjugate),
     ("arg", "atan2", complexes::arg_rewrite_atan2),
-    ("sin", "exp", trigonometric::sin_rewrite_exp),
-    ("sin", "cos", trigonometric::sin_rewrite_cos),
-    ("cos", "exp", trigonometric::cos_rewrite_exp),
-    ("cos", "sin", trigonometric::cos_rewrite_sin),
-    ("atan", "log", trigonometric::atan_rewrite_log),
+    // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
     ("atan2", "log", trigonometric::atan2_rewrite_log),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
-    ("sin", "Pow", trigonometric::sin_rewrite_pow),
-    ("cos", "Pow", trigonometric::cos_rewrite_pow),
     ("sinh", "exp", hyperbolic::sinh_rewrite_exp),
     ("sinh", "sin", hyperbolic::sinh_rewrite_sin),
     ("sinh", "cosh", hyperbolic::sinh_rewrite_cosh),
@@ -1029,12 +1035,17 @@ pub fn register_expand(owner: &'static str, hint: &'static str, f: ExpandFn) {
 }
 
 fn lookup<F: Copy>(
-    builtin: &[(&str, &str, F)],
+    builtin: &[&[(&str, &str, F)]],
     extra: &Registry<F>,
     owner: &str,
     name: &str,
 ) -> Option<F> {
-    if let Some(&(_, _, f)) = builtin.iter().find(|(o, n, _)| *o == owner && *n == name) {
+    if let Some(&(_, _, f)) = builtin
+        .iter()
+        .copied()
+        .flatten()
+        .find(|(o, n, _)| *o == owner && *n == name)
+    {
         return Some(f);
     }
     let extra = extra.read().expect("registry");
@@ -1054,7 +1065,8 @@ pub fn default_eval_rewrite_as(
 ) -> Option<Option<Expr>> {
     let rewrites = FUNCTION_INFO[e.cls() as usize].rewrites;
     let &(_, owner) = rewrites.iter().find(|(t, _)| *t == target)?;
-    match lookup(BUILTIN_REWRITES, &EXTRA_REWRITES, owner, target) {
+    let builtin = &[BUILTIN_REWRITES, trigonometric::REWRITES];
+    match lookup(builtin, &EXTRA_REWRITES, owner, target) {
         Some(f) => Some(f(e, args, hints)),
         None => not_ported(format!("{owner}._eval_rewrite_as_{target}")),
     }
@@ -1075,7 +1087,8 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
     let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
     let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
-    match lookup(BUILTIN_EXPANDS, &EXTRA_EXPANDS, owner, hint) {
+    let builtin = &[BUILTIN_EXPANDS, trigonometric::EXPANDS];
+    match lookup(builtin, &EXTRA_EXPANDS, owner, hint) {
         Some(f) => Some(f(e, hints)),
         None => not_ported(format!("{owner}._eval_expand_{hint}")),
     }
