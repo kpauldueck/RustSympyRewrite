@@ -6,7 +6,6 @@ use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::powsimp::{self, Combine, PowsimpOptions};
 use crate::radsimp::{self, CollectOptions, Collected, Exact};
-use crate::series::protocol;
 use crate::sqrtdenest;
 
 use super::calls::expand_hints;
@@ -294,18 +293,12 @@ fn sqrtdenest_function(name: &str, mut args: Args) -> Result<Obj, Args> {
 }
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &[
-    "collect", "getO", "normal", "powsimp", "radsimp", "removeO", "separate",
-];
+pub(super) const METHODS: &[&str] = &["collect", "normal", "powsimp", "radsimp", "separate"];
 
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
-    if matches!(name, "getO" | "normal" | "removeO") {
+    if name == "normal" {
         let [] = args.bind([], 0);
-        return match name {
-            "getO" => protocol::get_o(e).map_or(Obj::None, expr),
-            "normal" => expr(e.normal()),
-            _ => expr(protocol::remove_o(e)),
-        };
+        return expr(e.normal());
     }
     args.pos.insert(0, expr(e.clone()));
     match name {

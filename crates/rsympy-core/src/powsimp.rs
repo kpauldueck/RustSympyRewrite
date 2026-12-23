@@ -107,12 +107,16 @@ pub fn powdenest_with(eq: &Expr, force: bool, polar: bool) -> Expr {
                 reps.push((p, dp));
             }
         }
-        let mut eq = eq.clone();
-        if !reps.is_empty() {
-            eq = crate::basic::subs(&eq, SubsArgs::Sequence(reps), false);
+        // (the answers for all orders of the set that SymPy iterates)
+        let mut answers = subs_in_all_orders(eq, &reps).into_iter().map(|eq| {
+            let (eq, reps) = crate::simplify::posify(&eq);
+            powdenest_with(&eq, false, polar).xreplace(&reps)
+        });
+        let first = answers.next().expect("one order at least");
+        if !answers.all(|a| a == first) {
+            not_ported("powdenest(force=True): the order of a set of powers");
         }
-        let (eq, reps) = crate::simplify::posify(&eq);
-        return powdenest_with(&eq, false, polar).xreplace(&reps);
+        return first;
     }
     if polar {
         let (eq, rep) = polarify(eq, true, false);
@@ -120,6 +124,34 @@ pub fn powdenest_with(eq: &Expr, force: bool, polar: bool) -> Expr {
         return unpolarify_subs(&new, rep.unwrap_or_default());
     }
     powdenest(eq)
+}
+
+/// The different values of `eq.subs(reps)` for pairs that SymPy collects from
+/// a set, whose order is that of the hash seed.
+fn subs_in_all_orders(eq: &Expr, reps: &[(Expr, Expr)]) -> Vec<Expr> {
+    if reps.len() > 5 {
+        not_ported("powdenest(force=True): the order of a large set of powers");
+    }
+    let mut orders: Vec<Vec<(Expr, Expr)>> = vec![vec![]];
+    for rep in reps {
+        let longer = |v: &Vec<(Expr, Expr)>, i: usize| {
+            let mut v = v.clone();
+            v.insert(i, rep.clone());
+            v
+        };
+        orders = orders
+            .iter()
+            .flat_map(|v| (0..=v.len()).map(|i| longer(v, i)).collect::<Vec<_>>())
+            .collect();
+    }
+    let mut out: Vec<Expr> = Vec::new();
+    for reps in orders {
+        let new = crate::basic::subs(eq, SubsArgs::Sequence(reps), false);
+        if !out.contains(&new) {
+            out.push(new);
+        }
+    }
+    out
 }
 
 /// `_denest(b, e)` in `powdenest`: whether the innermost base is positive,

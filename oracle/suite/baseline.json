@@ -1736,8 +1736,8 @@
     2400
   ],
   "simplify/tests/test_sqrtdenest.py": [
-    13,
-    595
+    14,
+    596
   ],
   "simplify/tests/test_trigsimp.py": [
     1,

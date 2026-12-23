@@ -395,7 +395,7 @@ pub fn sqrt_symbolic_denest(a: &Expr, b: &Expr, r: &Expr) -> Option<Expr> {
     if !equals_zero(&mexpand(&ops::sub(&square(&ops::add(&cb, b)), &four_ac))) {
         return None;
     }
-    if !(ca.is_Rational() && cb.is_Rational()) {
+    if !(is_monomial(&ca) && is_monomial(&cb)) {
         // (the domain of the Poly decides the form of the coefficients)
         [ca, cb, _] = crate::polyhooks::poly_all_coeffs(&newa, &y)?
             .try_into()
@@ -447,6 +447,18 @@ fn quadratic_coeffs(e: &Expr, y: &Expr) -> Option<[Expr; 3]> {
     (!coeffs[0].is_cls(C::Zero)).then_some(coeffs)
 }
 
+/// Whether `e` is a Rational times positive powers of symbols and function
+/// values: such a coefficient has the same form in every domain of `Poly`.
+fn is_monomial(e: &Expr) -> bool {
+    e.mul_args().iter().all(|factor| {
+        let base = match factor.args() {
+            [b, n] if factor.is_Pow() && n.is_Integer() && yes(n.is_positive()) => b,
+            _ => factor,
+        };
+        base.is_Rational() || base.is_Symbol() || base.is_Function()
+    })
+}
+
 /// Whether `e.equals(0)` is True, for an expanded `e`. SymPy would have to
 /// simplify a nonzero `e` to 0 to say so; one value that is clearly not 0,
 /// at some integers for the free symbols, rules that out.
@@ -477,7 +489,7 @@ pub fn sqrt_numeric_denest(a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Ex
     // sqrt_depth(expr) = sqrt_depth(r) + 2
     // there is denesting if sqrt_depth(s) + 1 < sqrt_depth(r) + 2
     // if s**2 is Number there is a fourth root
-    if sqrt_depth(&sum) >= sqrt_depth(r) + 1 && !square(&sum).is_Rational() {
+    if sqrt_depth(&sum) > sqrt_depth(r) && !square(&sum).is_Rational() {
         return None;
     }
     let mut s1 = call(C::Sign, vec![sum]);
