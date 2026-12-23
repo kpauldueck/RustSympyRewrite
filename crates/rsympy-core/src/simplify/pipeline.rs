@@ -228,12 +228,11 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
 /// The part of `simplify` that brings `expr` over a common denominator and
 /// takes out common factors.
 fn combine_fractions(expr: &Expr, opts: &SimplifyOptions) -> Expr {
-    // getattr(w, 'normal', lambda: w)(): a Tuple has no such method
-    let normal = |w: &Expr| {
-        if w.is_a(Tag::Expr) {
-            w.normal()
+    let normal = |e: &Expr| {
+        if e.is_a(Tag::Expr) {
+            e.normal()
         } else {
-            w.clone()
+            e.clone()
         }
     };
     let expr = bottom_up(expr, &normal, false);

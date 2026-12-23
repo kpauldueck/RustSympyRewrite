@@ -138,6 +138,7 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 // ---------------------------------------------------------------------------
 // the hooks
+use crate::py::PyDict;
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
@@ -154,9 +155,11 @@ pub fn cancel(e: &Expr) -> Expr {
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
 /// factorization.
 pub fn factor(e: &Expr) -> Expr {
-    let (c, g) = e.as_coeff_Mul(true);
-    if c.is_Rational() && g.is_NumberSymbol() {
-        return e.clone();
+    if e.is_a(Tag::Expr) {
+        let (c, g) = e.as_coeff_Mul(true);
+        if c.is_Rational() && g.is_NumberSymbol() {
+            return e.clone();
+        }
     }
     hook("factor", std::slice::from_ref(e))
 }
@@ -236,9 +239,39 @@ pub fn gcd(a: &Expr, b: &Expr) -> Expr {
     hook("gcd", &[a.clone(), b.clone()])
 }
 
+/// `gcd(seq)` of a list. Rational numbers have the gcd of their domain, ZZ or
+/// QQ; with a Float among them it is `RR.gcd`, 1.
+pub fn gcd_list(seq: &[Expr]) -> Expr {
+    if let [one] = seq
+        && (one.is_Rational() || one.is_Float())
+    {
+        return one.clone();
+    }
+    if !seq.is_empty() && seq.iter().all(Expr::is_Rational) {
+        // Field.gcd: ZZ.gcd(a.p, b.p)/ZZ.lcm(a.q, b.q)
+        return seq[1..].iter().fold(seq[0].clone(), |a, b| {
+            Expr::rational(a.p().gcd(&b.p()), a.q().lcm(&b.q()))
+        });
+    }
+    if !seq.is_empty() && seq.iter().all(|c| c.is_Rational() || c.is_Float()) {
+        let precisions = seq.iter().filter_map(|c| Some(c.as_float()?.1));
+        let prec = precisions.max().expect("a Float");
+        return crate::numbers::float_of_number(&crate::s::one(), prec);
+    }
+    hook("gcd", seq)
+}
+
 /// `lcm(a, b)` of two expressions.
 pub fn lcm(a: &Expr, b: &Expr) -> Expr {
     hook("lcm", &[a.clone(), b.clone()])
+}
+
+/// `integrate(f, limits)` with `limits` a symbol or `Tuple(x, a, b)`.
+pub fn integrate(f: &Expr, _limits: &Expr) -> Expr {
+    if f.is_cls(C::Zero) {
+        return f.clone();
+    }
+    not_ported("integrate (sympy.integrals)")
 }
 
 /// `apart(e, x)`.
@@ -396,6 +429,29 @@ pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
             None => not_ported("solve (sympy.solvers)"),
         }
     })
+}
+
+/// `apart(e, x, full=full)`.
+pub fn apart_with(e: &Expr, x: Option<&Expr>, full: bool) -> Expr {
+    if full {
+        not_ported("apart(full=True) (sympy.polys)");
+    }
+    apart(e, x)
+}
+
+/// `roots(p, k)`: each root and its multiplicity, as an Integer.
+pub fn roots(_p: &Expr, _k: &Expr) -> PyDict<Expr, Expr> {
+    not_ported("roots (sympy.polys)")
+}
+
+/// The solution in `linsolve(eqs, syms)`, a Tuple, or `None` for an empty set.
+pub fn linsolve(_eqs: &[Expr], _syms: &[Expr]) -> Option<Expr> {
+    not_ported("linsolve (sympy.solvers)")
+}
+
+/// `rsolve(f, y, init)` with the initial values as `(y(i), value)`.
+pub fn rsolve(_f: &Expr, _y: &Expr, _init: &[(Expr, Expr)]) -> Option<Expr> {
+    not_ported("rsolve (sympy.solvers)")
 }
 
 /// `degree(f, gen)` for an integer degree.

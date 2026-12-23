@@ -31,8 +31,10 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
 }
 
 /// `integrate(e, *limits)`.
-pub(crate) fn integrate(_e: &Expr, _limits: &[Expr]) -> Expr {
-    not_ported("integrate")
+pub(crate) fn integrate(e: &Expr, limits: &[Expr]) -> Expr {
+    limits
+        .iter()
+        .fold(e.clone(), |e, l| crate::polyhooks::integrate(&e, l))
 }
 
 /// `degree(f, x)`, for a polynomial whose leading coefficient cannot vanish:

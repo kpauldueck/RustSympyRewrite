@@ -129,7 +129,7 @@ pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // classes
 
-const TAGS: [(&str, Tag); 28] = [
+const TAGS: [(&str, Tag); 30] = [
     ("sympy.core.basic.Basic", Tag::Basic),
     ("sympy.core.basic.Atom", Tag::Atom),
     ("sympy.core.expr.Expr", Tag::Expr),
@@ -185,6 +185,8 @@ const TAGS: [(&str, Tag); 28] = [
         Tag::ReciprocalTrigonometricFunction,
     ),
     ("sympy.logic.boolalg.BooleanFunction", Tag::BooleanFunction),
+    ("sympy.series.sequences.SeqBase", Tag::SeqBase),
+    ("sympy.series.series_class.SeriesBase", Tag::SeriesBase),
 ];
 
 /// The class as `has`, `atoms`, `isinstance` and the like take it.
@@ -1135,19 +1137,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
     };
     Ok(match name {
-        "list" | "tuple" if args.kw.is_empty() && args.pos.len() == 1 => {
-            let items = match &args.pos[0] {
-                Obj::List(l) => l.borrow().clone(),
-                Obj::Tuple(t) => t.to_vec(),
-                Obj::Expr(e) if e.is_cls(C::Tuple) => exprs(e.args().to_vec()),
-                o => not_ported(format!("{name}() of a {}", type_name(o))),
-            };
-            if name == "list" {
-                Obj::list(items)
-            } else {
-                Obj::tuple(items)
-            }
-        }
         "isinstance" => match args.pos.as_slice() {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
@@ -1175,7 +1164,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         "bool" => Obj::Bool(one(&args).truthy()),
         "len" => match one(&args) {
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
-            Obj::Expr(e) if is_plain(&e) => {
+            Obj::Expr(e) if is_plain(&e) || e.is_a(Tag::SeqBase) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
             }
             o => not_ported(format!("len() of a {}", type_name(&o))),
@@ -1219,6 +1208,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             _ => not_ported("hasattr of this object"),
         },
+        "list" | "tuple" => {
+            let items = match args.pos.as_slice() {
+                [] if args.kw.is_empty() => vec![],
+                _ => match one(&args) {
+                    Obj::Set(_) => not_ported(format!("{name}() of a set, in Python's order")),
+                    o => dispatch::iterate(&o),
+                },
+            };
+            if name == "list" {
+                Obj::list(items)
+            } else {
+                Obj::tuple(items)
+            }
+        }
         "sum" => {
             let [items, start] = args.bind(["iterable", "start"], 1);
             let items = dispatch::iterate(&items.expect("required"));
