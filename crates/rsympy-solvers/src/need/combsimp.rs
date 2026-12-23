@@ -7,6 +7,8 @@ use rsympy_core::functions::piecewise::piecewise_fold;
 use rsympy_core::functions::{HintValue, Hints, call};
 use rsympy_core::mul::mul;
 use rsympy_core::numbers::s;
+use rsympy_core::parsing::Obj;
+use rsympy_core::parsing::eval::{Args, sympify_expr};
 use rsympy_core::powsimp::powsimp_deep_exp;
 use rsympy_core::py::PyDict;
 use rsympy_core::simplify::gammasimp::{gammasimp, gammasimp_};
@@ -78,7 +80,11 @@ fn gamma_as_comb(expr: &Expr) -> Expr {
                 nd_fact_args[m].remove(j);
                 nd_fact_args[m].remove(i);
 
-                let k = if count_ops(&ai) < count_ops(&aj) { ai } else { aj };
+                let k = if count_ops(&ai) < count_ops(&aj) {
+                    ai
+                } else {
+                    aj
+                };
                 let b = call(C::Binomial, vec![sum, k]);
                 let old = rvd.get(&b).cloned().unwrap_or_else(s::zero);
                 let one = Expr::integer(if m == 0 { -1 } else { 1 });
@@ -119,4 +125,26 @@ pub(crate) fn hypersimilar(f: &Expr, g: &Expr, k: &Expr) -> bool {
     hints.set("basic", HintValue::Bool(false));
     let h = h.expand(true, &hints);
     h.is_rational_function(std::slice::from_ref(k)) == Some(true)
+}
+
+/// The functions of this module, by their names in `sympy.simplify`.
+pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match name {
+        "combsimp" => {
+            let [e] = args.bind(["expr"], 1).map(|o| o.expect("required"));
+            Obj::Expr(combsimp(&sympify_expr(&e)))
+        }
+        "hypersimp" => {
+            let [f, k] = args.bind(["f", "k"], 2).map(|o| o.expect("required"));
+            let r = hypersimp(&sympify_expr(&f), &sympify_expr(&k));
+            r.map_or(Obj::None, Obj::Expr)
+        }
+        "hypersimilar" => {
+            let [f, g, k] = args
+                .bind(["f", "g", "k"], 3)
+                .map(|o| sympify_expr(&o.expect("required")));
+            Obj::Bool(hypersimilar(&f, &g, &k))
+        }
+        _ => return Err(args),
+    })
 }
