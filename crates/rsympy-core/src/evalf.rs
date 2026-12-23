@@ -1285,6 +1285,39 @@ fn osc_period(func: &Expr, x: &Expr) -> Expr {
     ops::div(&two_pi, m.get(&a).expect("a wild of the pattern"))
 }
 
+/// About `log2(abs(e))` where the symbols have the values of `options`, for
+/// numbers that can be too large or too small for an `Mpf`; `None` if that
+/// is not clear.
+fn size_at(e: &Expr, prec: i64, options: &Options) -> Option<f64> {
+    let real = |e: &Expr| {
+        let v = crate::error::catch(|| evalf_(e, prec, &mut options.clone()).unpack());
+        v.ok().filter(|q| q.im.is_none()).and_then(|q| q.re)
+    };
+    if let Some(v) = real(e) {
+        return (!v.man.is_zero()).then(|| (v.exp + v.bc) as f64);
+    }
+    match e.cls() {
+        C::Exp => {
+            let v = mlib::to_float(&real(e.arg(0))?, false, ROUND_FAST)?;
+            Some(v * std::f64::consts::LOG2_E)
+        }
+        C::Mul => e.args().iter().map(|f| size_at(f, prec, options)).sum(),
+        C::Pow if e.arg(1).is_Rational() => {
+            Some(size_at(e.arg(0), prec, options)? * numbers::number_float(e.arg(1)))
+        }
+        C::Add => {
+            let sizes = e.args().iter().map(|f| size_at(f, prec, options));
+            let mut sizes: Vec<f64> = sizes.collect::<Option<_>>()?;
+            sizes.sort_by(f64::total_cmp);
+            let [.., second, first] = sizes.as_slice() else {
+                return None;
+            };
+            (first - second > 1e3).then_some(*first)
+        }
+        _ => None,
+    }
+}
+
 /// `do_integral(expr, prec, options)`.
 fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
     let func = expr.arg(0);
@@ -1331,7 +1364,18 @@ fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
                 mpf_subs: true,
                 ..Options::default()
             };
-            let q = evalf_(func, p, &mut fresh).unpack();
+            // (mpmath's exponents have no bound: a number this small is lost
+            // in the sum with the others, as a zero would be)
+            let q = match crate::error::catch(|| evalf_(func, p, &mut fresh).unpack()) {
+                Ok(q) => q,
+                Err(e) => {
+                    let size = size_at(func, p, &fresh);
+                    if size.is_none_or(|size| size > -1e12) {
+                        crate::error::reraise(e);
+                    }
+                    return mlib::ctx::Value::Mpf(FZERO);
+                }
+            };
             for (i, part) in [&q.re, &q.im].into_iter().enumerate() {
                 have_part[i] |= part.is_some();
                 max_term[i] = max_term[i].max(fastlog(part.as_ref()));

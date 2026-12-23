@@ -70,6 +70,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out.push(args[2].clone());
             out.retain(|x| *x != args[1]);
         }
+        "Poly" => out = crate::polys::Poly::of(e).expect("a Poly").free_symbols(),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
         o => not_ported(format!("{o}.free_symbols")),
     }

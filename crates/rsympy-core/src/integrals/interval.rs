@@ -3,6 +3,7 @@
 //! `_eval_interval`), which SymPy has in `functions.elementary.piecewise`.
 
 use crate::basic::{Pattern, has, is_illegal};
+use crate::concrete::Limit;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::call;
@@ -31,6 +32,21 @@ pub fn eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> 
     match (e.cls(), a, b) {
         // (with a missing bound it is just simple substitution)
         (C::Piecewise, Some(a), Some(b)) => piecewise_eval_interval(e, x, a, b, true),
+        _ if e.is_a(Tag::ExprWithLimits) => {
+            // ExprWithLimits._eval_interval
+            let bounds = || Limit::Seq(vec![Some(x.clone()), a.cloned(), b.cloned()]);
+            let limits: Vec<Limit> = crate::concrete::limits(e)
+                .iter()
+                .map(|i| {
+                    if i.arg(0) == x {
+                        bounds()
+                    } else {
+                        Limit::Expr(i.clone())
+                    }
+                })
+                .collect();
+            crate::concrete::new(e.cls(), e.arg(0), &limits)
+        }
         _ => expr_eval_interval(e, x, a, b),
     }
 }

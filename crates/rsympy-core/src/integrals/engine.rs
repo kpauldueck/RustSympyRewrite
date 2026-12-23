@@ -624,6 +624,12 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
         return Some(p.integrate(&[(p.level_of(x), 1)], true).expr());
     }
 
+    if f.is_cls(C::Tuple) {
+        raise(
+            ErrorKind::AttributeError,
+            "'Tuple' object has no attribute 'as_poly'",
+        );
+    }
     if f.is_Matrix() || !f.is_a(Tag::Expr) {
         not_ported(format!("the integral of a {}", f.class_name()));
     }

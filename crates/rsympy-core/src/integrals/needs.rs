@@ -69,6 +69,18 @@ pub fn solve(f: &Expr, x: &Expr, check: bool) -> Vec<Expr> {
         (a.is_Rational() && a.truthy() && !has_x(&c) && monomial(&c))
             .then(|| ops::neg(&ops::div(&a, &c)))
     };
+    // x**2 - s, for symbols that differ
+    if let [p, q] = f.add_args().as_slice()
+        && !check
+    {
+        let square = ops::pow(x, &Expr::integer(2));
+        let other = if *p == square { q } else { p };
+        let s = ops::neg(other);
+        if (*p == square || *q == square) && s.is_Symbol() && s != *x {
+            let root = crate::power::pow(&s, &s::half());
+            return vec![ops::neg(&root), root];
+        }
+    }
     let Some(sol) = linear().or_else(reciprocal) else {
         not_ported("solve")
     };
@@ -224,8 +236,7 @@ fn value_at(c: &[Rational], r: &Rational) -> Rational {
 /// lie strictly between `a` and `b` (`a < b`): the only ones
 /// `Expr._eval_interval` looks at.
 pub fn singularities_between(e: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Vec<Expr> {
-    let mut zero_of = vec![e.as_numer_denom().1];
-    zero_of.push(e.expand(true, &Hints::default()).as_numer_denom().1);
+    let mut zero_of = vec![polytools::cancel(e).as_numer_denom().1];
     zero_of.extend(
         e.atoms_where(|l| l.is_cls(C::Log))
             .into_iter()

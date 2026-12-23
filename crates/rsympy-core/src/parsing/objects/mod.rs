@@ -27,6 +27,7 @@ use rsympy_num::Int;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::integrals::manual::RuleClass;
 use crate::numbers::s;
 use crate::relational::CmpOp;
 
@@ -84,7 +85,11 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path) || fp::OURS.contains(&path) || lie::OURS.contains(&path)
+    let rule = path.strip_prefix("sympy.integrals.manualintegrate.");
+    STATEFUL.contains(&path)
+        || fp::OURS.contains(&path)
+        || lie::OURS.contains(&path)
+        || rule.is_some_and(|name| RuleClass::by_name(name).is_some())
 }
 
 /// Forgets the objects that SymPy keeps one of.
