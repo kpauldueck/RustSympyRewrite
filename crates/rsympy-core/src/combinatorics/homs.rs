@@ -1078,15 +1078,19 @@ fn is_p_group(g: &Group, p: usize) -> (bool, u32) {
     if !order.py_mod(&Int::from(p as i64)).expect("a prime").is_zero() {
         return (false, 0);
     }
-    let Some(m) = order.as_i64().filter(|m| *m < 1 << 53) else {
-        not_ported("the powers of a prime in so large an order");
+    // (m = m/p: a float from the first division on)
+    let m = order.floor_div(&Int::from(p as i64)).expect("a prime").to_f64();
+    let (mut m, mut n) = match m {
+        Some(m) => (m, 1),
+        None => raise(ErrorKind::OverflowError, "integer division result too large for a float"),
     };
-    let (mut m, mut n) = (m, 0);
-    while m % p as i64 == 0 {
-        m /= p as i64;
+    #[allow(clippy::float_cmp)]
+    while m != 1.0 && m % p as f64 == 0.0 {
+        m /= p as f64;
         n += 1;
     }
-    (m == 1, n)
+    #[allow(clippy::float_cmp)]
+    (m == 1.0, n)
 }
 
 /// `_p_elements_group(p)`.

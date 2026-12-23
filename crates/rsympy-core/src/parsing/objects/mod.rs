@@ -368,6 +368,10 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     if op == Kind::Mult && (groups::is_group(a) || groups::is_group(b)) {
         return Some(groups::mul(a, b));
     }
+    let dicts = |o: &Obj| matches!(o, Obj::Dict(_)) || matches!(o, Obj::Inst(i) if i.is(CYCLE));
+    if dicts(a) && dicts(b) && op != Kind::BitOr {
+        type_error("unsupported operand type(s): 'Cycle' and 'dict'");
+    }
     not_ported(format!(
         "{op:?} of a {} and a {}",
         type_name(a),
@@ -542,9 +546,20 @@ pub(super) fn truthy(o: &Obj) -> bool {
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 
+/// Whether an object of these is in the tuple or list `o`.
+pub(super) fn holds(o: &Obj) -> bool {
+    match o {
+        Obj::Tuple(v) => v.iter().any(holds),
+        Obj::List(v) => v.borrow().iter().any(holds),
+        o => matches!(o, Obj::Inst(_)),
+    }
+}
+
 pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     match o {
-        Obj::Expr(e) if repr => return crate::printing::repr::srepr(e),
+        Obj::Expr(e) if repr && perm::array_form(o).is_some() => {
+            return crate::printing::repr::srepr(e);
+        }
         Obj::Expr(e) => return e.to_string(),
         Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
@@ -561,5 +576,13 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         }
         _ => {}
     }
-    not_ported(format!("str() of a {}", type_name(o)))
+    let all = |v: &[Obj]| -> Vec<String> { v.iter().map(|x| py_str(x, true)).collect() };
+    match o {
+        Obj::Tuple(v) if v.len() == 1 => format!("({},)", py_str(&v[0], true)),
+        Obj::Tuple(v) => format!("({})", all(v).join(", ")),
+        Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
+        Obj::Int(i) => i.to_string(),
+        Obj::None => "None".to_string(),
+        _ => not_ported(format!("str() of a {}", type_name(o))),
+    }
 }

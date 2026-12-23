@@ -348,8 +348,9 @@ impl Reader<'_> {
         if self.eat("Ref_(") {
             let n = self.number();
             self.expect(")");
-            return match self.objects.get(&n) {
-                Some(v) => v.clone(),
+            let known = self.objects.get(&n).cloned();
+            return match known.or_else(|| READ.with(|r| r.borrow().get(&n).cloned())) {
+                Some(v) => v,
                 None => not_ported("an object that refers to one written after it"),
             };
         }

@@ -219,6 +219,10 @@ fn class_of(e: &Expr) -> Obj {
     let name = CLASSES[e.cls() as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        _ if name == "Permutation" || name == "AppliedPermutation" => {
+            let path = format!("sympy.combinatorics.permutations.{name}");
+            super::dispatch::object(&path, true)
+        }
         _ => not_ported(format!("the class {name} as an object")),
     }
 }
@@ -255,6 +259,13 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
             } else {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
+        }
+        Obj::Inst(i) if e.target.starts_with("sympy.") => {
+            let basic = e.target == "sympy.core.basic.Basic";
+            if !(i.is(e.target) || basic) {
+                not_ported(format!("isinstance of a {} and {}", i.class_name(), e.target));
+            }
+            !basic || super::instance::is_basic(i)
         }
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
@@ -1141,7 +1152,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
-            if super::objects::involved(&o) {
+            if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
             if matches!(&o, Obj::Expr(_)) {

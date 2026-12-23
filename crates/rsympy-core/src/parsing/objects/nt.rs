@@ -18,6 +18,7 @@ use crate::ops;
 use crate::power::pow_with;
 
 use super::super::calls;
+use super::super::dispatch;
 use super::super::eval::{Args, index, is_plain, num, sympify_expr, sympify_strict, type_error, type_name};
 use super::super::instance::Instance;
 use super::super::routes::{as_int, expr, flag, given};
@@ -111,6 +112,47 @@ fn pair((a, b): (Int, Int)) -> Obj {
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let name = &target["sympy.ntheory.".len()..];
     Ok(match name {
+        // ------------------------------------------------ deprecated
+        "factor_.totient"
+        | "factor_.reduced_totient"
+        | "factor_.divisor_sigma"
+        | "factor_.udivisor_sigma"
+        | "factor_.primenu"
+        | "factor_.primeomega"
+        | "generate.primepi"
+        | "partitions_.npartitions"
+        | "residue_ntheory.legendre_symbol"
+        | "residue_ntheory.jacobi_symbol"
+        | "residue_ntheory.mobius" => {
+            crate::ctx::warn_deprecated();
+            let name = match name.rsplit('.').next().unwrap_or(name) {
+                "npartitions" => "partition",
+                name => name,
+            };
+            let f = format!("sympy.functions.combinatorial.numbers.{name}");
+            let names: &[&str] = match name {
+                "divisor_sigma" | "udivisor_sigma" => &["n", "k"],
+                "legendre_symbol" => &["a", "p"],
+                "jacobi_symbol" => &["m", "n"],
+                "partition" => &["n", "verbose"],
+                _ => &["n"],
+            };
+            let mut v = Vec::new();
+            for (i, key) in names.iter().enumerate() {
+                match args.take(key).or_else(|| args.pos.get(i).cloned()) {
+                    Some(x) => v.push(x),
+                    None if i == 1 && !name.ends_with("symbol") => {}
+                    None => type_error(format!("{name}() missing an argument")),
+                }
+            }
+            if args.pos.len() > names.len() || !args.kw.is_empty() {
+                type_error(format!("{name}() got an unexpected argument"));
+            }
+            if name == "partition" {
+                v.truncate(1);
+            }
+            dispatch::call(&dispatch::object(&f, true), v, vec![])
+        }
         // ------------------------------------------------ generate
         "generate.primerange" => {
             let [a, b] = args.bind(["a", "b"], 1);

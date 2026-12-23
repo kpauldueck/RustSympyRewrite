@@ -257,7 +257,8 @@ fn parse_symbols(o: &Obj) -> Vec<Expr> {
         Obj::List(_) | Obj::Tuple(_) => {
             let v = items(o);
             if v.iter().all(|x| matches!(x, Obj::Str(_))) {
-                return exprs(v.into_iter().flat_map(|x| symbols(Obj::list(vec![x]))).collect());
+                let f = dispatch::object("sympy.core.symbol.symbols", false);
+                return exprs(items(&dispatch::call(&f, vec![o.clone()], vec![])));
             }
             if v.iter().all(|x| matches!(x, Obj::Expr(e) if e.is_a(Tag::Expr))) {
                 return exprs(v);

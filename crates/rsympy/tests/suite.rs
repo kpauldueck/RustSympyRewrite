@@ -455,9 +455,6 @@ impl<'de> serde::Deserialize<'de> for Keywords {
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
-    if ev.get("w").is_some() {
-        unported("SymPyDeprecationWarning");
-    }
     if ev.get("p").is_some() {
         unported("printing to the screen");
     }
@@ -501,6 +498,11 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
+    match (ev.get("w").is_some(), ctx::warned()) {
+        (true, false) => unported("SymPyDeprecationWarning"),
+        (false, true) => return json!({"answer": encode(&answer), "deprecated": true}),
+        _ => {}
+    }
     let answer = encode(&answer);
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
