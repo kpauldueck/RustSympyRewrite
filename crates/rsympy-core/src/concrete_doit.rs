@@ -435,7 +435,7 @@ fn geometric(f: &Expr, r: &Range) -> Option<Expr> {
     let powers = ops::sub(&ops::pow(&q, a), &ops::pow(&q, &ops::add(b, &one)));
     let sum = ops::div(&ops::mul(&p, &powers), &ops::sub(&one, &q));
     let flat = ops::mul(&p, &count(r));
-    let equal = call(C::Equality, vec![q.clone(), one.clone()]);
+    let equal = crate::relational::new_rel(C::Equality, &q, &one);
     Some(piecewise::piecewise(vec![(flat, equal), (sum, s::true_())]))
 }
 

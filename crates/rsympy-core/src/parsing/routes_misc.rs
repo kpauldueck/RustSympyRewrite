@@ -447,7 +447,7 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `Expr.__trunc__()`: `Integer(self)`, that is `int(self)`.
 fn routes_int(e: Expr) -> Result<Obj, Args> {
-    if e.is_number() != true {
+    if !e.is_number() {
         type_error("Cannot truncate symbols and expressions");
     }
     Ok(expr(sympify_expr(&dispatch::call(

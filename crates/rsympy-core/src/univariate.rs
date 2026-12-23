@@ -181,29 +181,6 @@ pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn poly(c: &[i64]) -> Coeffs {
-        c.iter().map(|&v| Rational::from(v)).collect()
-    }
-
-    #[test]
-    fn sturm_counts_roots() {
-        // (x - 1)**2*(x + 2)
-        let seq = sturm(&poly(&[2, -3, 0, 1]));
-        let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));
-        assert_eq!(at(-3) - at(3), 2);
-        assert_eq!(at(0) - at(3), 1);
-        assert_eq!(at(1) - at(3), 0);
-        // x**2 + 1
-        let seq = sturm(&poly(&[1, 0, 1]));
-        let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));
-        assert_eq!(at(-9), at(9));
-    }
-}
-
 /// `Poly(e, x)`'s coefficients in ascending order, for an expression whose
 /// other factors are symbols, functions and numbers: `None` when it is no
 /// polynomial in `x` (`PolynomialError`), empty for 0.
@@ -296,4 +273,27 @@ fn find_root(p: &Coeffs) -> Option<Rational> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn poly(c: &[i64]) -> Coeffs {
+        c.iter().map(|&v| Rational::from(v)).collect()
+    }
+
+    #[test]
+    fn sturm_counts_roots() {
+        // (x - 1)**2*(x + 2)
+        let seq = sturm(&poly(&[2, -3, 0, 1]));
+        let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));
+        assert_eq!(at(-3) - at(3), 2);
+        assert_eq!(at(0) - at(3), 1);
+        assert_eq!(at(1) - at(3), 0);
+        // x**2 + 1
+        let seq = sturm(&poly(&[1, 0, 1]));
+        let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));
+        assert_eq!(at(-9), at(9));
+    }
 }

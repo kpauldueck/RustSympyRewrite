@@ -205,7 +205,7 @@ fn match_common_args(func: C, mut funcs: Vec<Expr>, opt_subs: &mut OptSubs) {
     funcs.sort_by_key(|f| f.args().len());
     let mut t = FuncArgTracker::new(&funcs);
     let mut changed: HashSet<usize> = HashSet::new();
-    for i in 0..funcs.len() {
+    for (i, whole) in funcs.iter().enumerate() {
         let argset = t.func_to_argset[i].clone();
         let mut candidates = t.get_common_arg_candidates(&argset, i + 1);
         while !candidates.is_empty() {
@@ -225,9 +225,9 @@ fn match_common_args(func: C, mut funcs: Vec<Expr>, opt_subs: &mut OptSubs) {
                 // tree_cse(), to_eliminate only contains expressions that are
                 // seen more than once. The problem is unevaluated expressions
                 // do not compare equal to the evaluated equivalent. So
-                // tree_cse() won't mark funcs[i] as a CSE if we use an
+                // tree_cse() won't mark the whole as a CSE if we use an
                 // unevaluated version.
-                t.get_or_add_value_number(Node::Basic(funcs[i].clone()))
+                t.get_or_add_value_number(Node::Basic(whole.clone()))
             } else {
                 // com_func needs to be unevaluated to allow for recursive matches.
                 let com_func = uneval(func, t.get_args_in_value_order(&com_args));
@@ -245,7 +245,7 @@ fn match_common_args(func: C, mut funcs: Vec<Expr>, opt_subs: &mut OptSubs) {
         }
         if changed.contains(&i) {
             let args = t.get_args_in_value_order(&t.func_to_argset[i]);
-            opt_subs.insert(funcs[i].clone(), uneval(func, args));
+            opt_subs.insert(whole.clone(), uneval(func, args));
         }
         t.stop_arg_tracking(i);
     }

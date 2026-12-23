@@ -396,10 +396,8 @@ pub fn expand_modulus(e: &Expr, deep: bool, hints: &Hints, modulus: &Expr) -> Ex
 /// `Pow._eval_expand_power_exp(**hints)`: `a**(n + m) -> a**n*a**m`.
 pub(crate) fn pow_eval_expand_power_exp(p: &Expr, hints: &Hints) -> Expr {
     let (b, e) = (p.arg(0), p.arg(1));
-    if b == &s::exp1() && e.is_cls(C::Sum) {
-        if e.is_commutative() == Some(true) {
-            return crate::rewrite_sums::exp_of_sum(e, |x| pow(b, x));
-        }
+    if b == &s::exp1() && e.is_cls(C::Sum) && e.is_commutative() == Some(true) {
+        return crate::rewrite_sums::exp_of_sum(e, |x| pow(b, x));
     }
     if e.is_Add()
         && (hints.is_set("force") || b.is_zero() == Some(false) || all_nonneg_or_nonppos(e))

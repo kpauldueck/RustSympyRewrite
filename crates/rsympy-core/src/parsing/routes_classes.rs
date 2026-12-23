@@ -113,8 +113,13 @@ pub(super) fn order(op: CmpOp, a: &Expr, b: &Expr) -> Option<Obj> {
         CmpOp::Gt => o == Ordering::Greater,
         CmpOp::Ge => o != Ordering::Less,
     };
-    // `a > b` is `not a <= b`, always a Python bool
-    let symbolic = matches!(op, CmpOp::Lt | CmpOp::Le) && ordinals::decided_by_multiplicity(&x, &y);
+    // `a > b` is `not a <= b`, always a Python bool; so is what the reflected
+    // method answers, which goes first when the right side's class (omega's,
+    // ord0's) derives from the left's
+    let reflected = a.is_cls(C::Ordinal) && matches!(b.cls(), C::OrdinalOmega | C::OrdinalZero);
+    let symbolic = !reflected
+        && matches!(op, CmpOp::Lt | CmpOp::Le)
+        && ordinals::decided_by_multiplicity(&x, &y);
     Some(if symbolic {
         expr(if v { s::true_() } else { s::false_() })
     } else {

@@ -1223,16 +1223,18 @@ fn any_of(e: &Expr, classes: &[C]) -> bool {
     classes.contains(&e.cls()) || e.args().iter().any(|a| any_of(a, classes))
 }
 
+/// A `key2` of [`process_common_addends`].
+type Key<'a> = &'a dyn Fn(&Expr) -> Vec<Expr>;
+
+/// What the addends of a group share: the coefficient, and their `key2`.
+type Common = (Expr, Vec<Expr>);
+
 /// `process_common_addends(rv, do, key2)` (with `key1=True`): apply `do` to
 /// addends of `rv` that (if `key1=True`) share at least a common absolute
 /// value of their coefficient and the value of `key2` when applied to the
 /// argument.
-fn process_common_addends(
-    rv: &Expr,
-    run: &dyn Fn(&Expr) -> Expr,
-    key2: Option<&dyn Fn(&Expr) -> Vec<Expr>>,
-) -> Expr {
-    let mut absc: Vec<((Expr, Vec<Expr>), Vec<Expr>)> = Vec::new();
+fn process_common_addends(rv: &Expr, run: &dyn Fn(&Expr) -> Expr, key2: Option<Key<'_>>) -> Expr {
+    let mut absc: Vec<(Common, Vec<Expr>)> = Vec::new();
     for a in rv.args() {
         let (mut c, mut a) = a.as_coeff_Mul(false);
         if py_lt(&c, &s::zero()) {

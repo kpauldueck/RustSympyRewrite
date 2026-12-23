@@ -185,10 +185,11 @@ fn denest0(e: &Expr) -> Expr {
         if n.arg(0).is_Add() {
             let mut args = n.arg(0).args().to_vec();
             sorted_default(&mut args);
-            if args.len() > 2 && args.iter().all(|x| square(x).is_Integer()) {
-                if let Ok(x) = denest_rec(&n) {
-                    return x;
-                }
+            if args.len() > 2
+                && args.iter().all(|x| square(x).is_Integer())
+                && let Ok(x) = denest_rec(&n)
+            {
+                return x;
             }
             e = sqrt(&mexpand(&add(args.iter().map(denest0).collect())));
         }

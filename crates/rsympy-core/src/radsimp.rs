@@ -407,7 +407,7 @@ impl Radsimp {
             };
             // q != 1 and log(q, 2).is_Integer
             let q = q.p();
-            return q > Int::from(1) && q.trailing_zeros() == Some(q.bit_length() as u64 - 1);
+            return q > Int::from(1) && q.trailing_zeros() == Some(q.bit_length() - 1);
         }
         false
     }

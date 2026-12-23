@@ -240,11 +240,11 @@ fn optimizations(o: Option<Obj>) -> Vec<cse::Optimization<'static>> {
         Some(o @ (Obj::List(_) | Obj::Tuple(_))) => dispatch::iterate(&o),
         Some(_) => not_ported("cse with these optimizations"),
     };
-    let callback = |f: &Obj| -> Option<Box<dyn Fn(&Expr) -> Expr>> {
+    type Callback = Box<dyn Fn(&Expr) -> Expr>;
+    let callback = |f: &Obj| {
         let f = given(Some(f.clone()))?;
-        Some(Box::new(move |e| {
-            sympify_expr(&dispatch::call(&f, vec![expr(e.clone())], vec![]))
-        }))
+        let run = move |e: &Expr| sympify_expr(&dispatch::call(&f, vec![expr(e.clone())], vec![]));
+        Some(Box::new(run) as Callback)
     };
     let both = |o: &Obj| match &dispatch::iterate(o)[..] {
         [pre, post] => (callback(pre), callback(post)),
