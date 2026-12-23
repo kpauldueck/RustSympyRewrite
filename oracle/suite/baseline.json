@@ -192,16 +192,16 @@
     2667
   ],
   "core/tests/test_arit.py": [
-    79,
-    4788
+    82,
+    4797
   ],
   "core/tests/test_assumptions.py": [
-    56,
-    1059
+    66,
+    1070
   ],
   "core/tests/test_basic.py": [
     3,
-    148
+    151
   ],
   "core/tests/test_complex.py": [
     18,
@@ -232,8 +232,8 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    24,
-    1954
+    32,
+    1995
   ],
   "core/tests/test_expand.py": [
     14,
@@ -241,15 +241,15 @@
   ],
   "core/tests/test_expr.py": [
     58,
-    5343
+    5345
   ],
   "core/tests/test_exprtools.py": [
     3,
     832
   ],
   "core/tests/test_function.py": [
-    45,
-    1925
+    47,
+    1937
   ],
   "core/tests/test_kind.py": [
     0,
@@ -281,7 +281,7 @@
   ],
   "core/tests/test_power.py": [
     30,
-    1589
+    1590
   ],
   "core/tests/test_priority.py": [
     0,
@@ -292,8 +292,8 @@
     21
   ],
   "core/tests/test_relational.py": [
-    42,
-    2685
+    43,
+    2686
   ],
   "core/tests/test_singleton.py": [
     0,
@@ -376,16 +376,16 @@
     2289
   ],
   "functions/elementary/tests/test_complexes.py": [
-    21,
-    1604
+    22,
+    1605
   ],
   "functions/elementary/tests/test_exponential.py": [
-    30,
-    2523
+    32,
+    2526
   ],
   "functions/elementary/tests/test_hyperbolic.py": [
-    60,
-    2982
+    62,
+    2992
   ],
   "functions/elementary/tests/test_integers.py": [
     9,
@@ -396,16 +396,16 @@
     10
   ],
   "functions/elementary/tests/test_miscellaneous.py": [
-    13,
-    1716
+    16,
+    1762
   ],
   "functions/elementary/tests/test_piecewise.py": [
     29,
-    3024
+    3028
   ],
   "functions/elementary/tests/test_trigonometric.py": [
-    49,
-    13802
+    57,
+    13828
   ],
   "functions/special/tests/test_bessel.py": [
     0,
@@ -420,8 +420,8 @@
     270
   ],
   "functions/special/tests/test_delta_functions.py": [
-    0,
-    213
+    1,
+    216
   ],
   "functions/special/tests/test_elliptic_integrals.py": [
     0,
@@ -456,8 +456,8 @@
     128
   ],
   "functions/special/tests/test_tensor_functions.py": [
-    0,
-    97
+    1,
+    98
   ],
   "functions/special/tests/test_zeta_functions.py": [
     4,
@@ -505,7 +505,7 @@
   ],
   "holonomic/tests/test_holonomic.py": [
     0,
-    1058
+    1060
   ],
   "holonomic/tests/test_recurrence.py": [
     0,
@@ -525,7 +525,7 @@
   ],
   "integrals/tests/test_integrals.py": [
     7,
-    3811
+    3812
   ],
   "integrals/tests/test_intpoly.py": [
     0,
@@ -545,7 +545,7 @@
   ],
   "integrals/tests/test_meijerint.py": [
     0,
-    1382
+    1407
   ],
   "integrals/tests/test_prde.py": [
     0,
@@ -649,7 +649,7 @@
   ],
   "matrices/expressions/tests/test_indexing.py": [
     0,
-    53
+    54
   ],
   "matrices/expressions/tests/test_inverse.py": [
     0,
@@ -1405,7 +1405,7 @@
   ],
   "polys/tests/test_partfrac.py": [
     0,
-    392
+    393
   ],
   "polys/tests/test_polyclasses.py": [
     0,
@@ -1440,8 +1440,8 @@
     2
   ],
   "polys/tests/test_rationaltools.py": [
-    0,
-    178
+    1,
+    208
   ],
   "polys/tests/test_ring_series.py": [
     0,
@@ -1605,7 +1605,7 @@
   ],
   "series/tests/test_demidovich.py": [
     7,
-    302
+    303
   ],
   "series/tests/test_formal.py": [
     2,
@@ -1629,7 +1629,7 @@
   ],
   "series/tests/test_limitseq.py": [
     4,
-    272
+    273
   ],
   "series/tests/test_lseries.py": [
     5,
@@ -1645,7 +1645,7 @@
   ],
   "series/tests/test_residues.py": [
     6,
-    178
+    179
   ],
   "series/tests/test_sequences.py": [
     15,
@@ -1805,7 +1805,7 @@
   ],
   "solvers/tests/test_solvers.py": [
     0,
-    5198
+    5199
   ],
   "solvers/tests/test_solveset.py": [
     0,
@@ -2029,7 +2029,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    11032
+    11098
   ],
   "utilities/tests/test_wester.py": [
     52,
