@@ -565,6 +565,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
         ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
         ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
+        ClassId::Rf => &crate::simplify::gammasimp::RfHead,
         _ => crate::logic::boolmap::head(cls).unwrap_or(&GENERIC[cls as usize]),
     }
 }

@@ -9,6 +9,7 @@ pub mod intpoly;
 pub mod laplace;
 pub mod manual;
 pub mod meijerint;
+pub(crate) mod pending;
 pub mod prde;
 pub mod quadrature;
 pub mod rationaltools;
