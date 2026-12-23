@@ -1,0 +1,10 @@
+//! What `sympy.stats` needs from packages that are ported elsewhere: one
+//! thin wrapper each, to be connected when the port is there.
+
+use crate::error::not_ported;
+use crate::expr::Expr;
+
+/// `solveset(f, symbol, domain=S.Complexes)` (`sympy.solvers.solveset`).
+pub(crate) fn solveset(_f: &Expr, _symbol: &Expr, _domain: Option<&Expr>) -> Expr {
+    not_ported("solvers: solveset")
+}

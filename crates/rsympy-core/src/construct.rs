@@ -156,6 +156,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         }
         C::Dict => crate::containers::dict(args),
         cls => crate::sets::new(cls, &args)
+            .or_else(|| crate::stats::rv::new(cls, &args))
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }
 }
