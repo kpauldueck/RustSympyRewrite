@@ -76,6 +76,7 @@ const STATEFUL: &[&str] = &[
     free::GROUP,
     free::ELEMENT,
     crate::codegen::routes::SUM_APPROX,
+    crate::codegen::routes::SERIES_APPROX,
     crate::codegen::routes::REPLACE_OPTIM,
 ];
 

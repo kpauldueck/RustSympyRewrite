@@ -2,7 +2,7 @@
 //! trade precision for speed.
 //!
 //! Not ported: what they need of other modules, `is_increasing` and
-//! `is_decreasing` (`sympy.calculus.singularities`) and `series`.
+//! `is_decreasing` (`sympy.calculus.singularities`).
 
 use std::cell::RefCell;
 
@@ -108,38 +108,60 @@ fn is_monotonic(term: &Expr, _lo: &Expr, _hi: &Expr, symbol: &Expr, increasing: 
 }
 
 /// `SeriesApprox(bounds, reltol, max_order, n_point_checks)`: functions of
-/// one symbol as a series.
+/// one symbol as a series. The bounds are Python numbers.
 pub struct SeriesApprox {
-    pub bounds: Bounds,
-    pub reltol: Expr,
+    pub bounds: PyDict<Expr, (f64, f64)>,
+    pub reltol: f64,
     pub max_order: i64,
     pub n_point_checks: i64,
 }
 
 impl SeriesApprox {
-    pub fn new(bounds: Bounds, reltol: Expr, max_order: i64, n_point_checks: i64) -> SeriesApprox {
+    /// `_prec`: the digits of `reltol`.
+    pub fn prec(reltol: f64) -> i64 {
+        (-reltol.log10()).ceil() as i64
+    }
+
+    /// `__init__`'s check.
+    pub fn check_points(n_point_checks: i64) {
         if n_point_checks.rem_euclid(2) == 1 {
             raise(
                 ErrorKind::ValueError,
                 "Checking the solution at expansion point is not helpful",
             );
         }
-        SeriesApprox {
-            bounds,
-            reltol,
-            max_order,
-            n_point_checks,
-        }
     }
 
     fn value(&self, fexpr: &Expr) -> Expr {
         let free = fexpr.free_symbols();
-        match free.as_slice() {
-            [symb] if self.bounds.get(symb).is_some() => {
-                not_ported("SeriesApprox: series of a function")
+        let [symb] = free.as_slice() else {
+            return fexpr.clone();
+        };
+        let Some((lo, hi)) = self.bounds.get(symb).copied() else {
+            return fexpr.clone();
+        };
+        let float = crate::numbers::float_from_f64;
+        let x0 = float((lo + hi) / 2.0);
+        let mut cheapest = None;
+        for n in (1..=self.max_order + 1).rev() {
+            let series = crate::series::expr::series;
+            let (zero, by) = (s::zero(), Some(symb));
+            let fseri = series(fexpr, by, &x0, n, "+", None, &zero);
+            let fseri = crate::series::expr::remove_o(&fseri);
+            let good = (0..self.n_point_checks).all(|i| {
+                let step = i as f64 * (hi - lo) / (self.n_point_checks - 1) as f64;
+                let at = crate::matching::Repl::from_iter([(symb.clone(), float(lo + step))]);
+                let (val, reference) = (fseri.xreplace(&at), fexpr.xreplace(&at));
+                let error = ops::sub(&s::one(), &ops::div(&val, &reference));
+                let error = crate::evalf::evalf(&error, SeriesApprox::prec(self.reltol));
+                !py_gt(&abs(&error), &float(self.reltol))
+            });
+            if !good {
+                break;
             }
-            _ => fexpr.clone(),
+            cheapest = Some(fseri);
         }
+        cheapest.unwrap_or_else(|| fexpr.clone())
     }
 }
 

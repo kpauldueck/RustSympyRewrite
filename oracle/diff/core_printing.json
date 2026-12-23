@@ -225,6 +225,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Add(Integer(1), UnevaluatedExpr(Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "1 + \\frac{1}{x}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Add(Integer(2), Mul(Integer(2), Symbol('x')))"
     },
     {
@@ -644,6 +658,173 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Adjoint(Inverse(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{-1}\\right)^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "adjoint_style"
+       },
+       {
+        "str": "hermitian"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\left(X + Y\\right)^{\\mathsf{H}}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X + Y\\right)^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatMul(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X Y\\right)^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "adjoint_style"
+       },
+       {
+        "str": "star"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{2}\\right)^{\\ast}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{2}\\right)^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatrixSymbol(Str('M^x'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(M^{x}\\right)^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "adjoint_style"
+       },
+       {
+        "str": "star"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X^{\\ast}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Adjoint(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{T}\\right)^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "And(Symbol('a'), Symbol('b'), Symbol('c'), Symbol('d'), Symbol('e'), Symbol('f'))"
     },
     {
@@ -768,6 +949,20 @@
    ],
    "out": {
     "str": "x \\wedge y \\wedge z"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Chi(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Chi}\\left(x\\right)"
    }
   },
   {
@@ -1212,6 +1407,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Determinant(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left|{X}\\right|"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Dict(Tuple(Integer(1), Integer(1)), Tuple(Symbol('x'), Integer(3)), Tuple(Pow(Symbol('x'), Integer(2)), Integer(2)), Tuple(Pow(Symbol('x'), Integer(3)), Integer(4)))"
     },
     {
@@ -1248,6 +1457,48 @@
    ],
    "out": {
     "str": "\\delta^{\\left( 5 \\right)}\\left( x \\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "DotProduct(MatMul(Symbol('a'), MatrixSymbol(Str('X'), Integer(3), Integer(1))), MatrixSymbol(Str('Y'), Integer(3), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "a X \\cdot Y"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "DotProduct(MatrixSymbol(Str('X'), Integer(3), Integer(1)), MatrixSymbol(Str('Y'), Integer(3), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X \\cdot Y"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Ei(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Ei}{\\left(x \\right)}"
    }
   },
   {
@@ -2112,6 +2363,118 @@
    "op": "latex",
    "args": [
     {
+     "expr": "HadamardPower(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X + Y\\right)^{\\circ {2}}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "HadamardPower(MatMul(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X Y\\right)^{\\circ {2}}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "HadamardPower(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1)), Integer(-1))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{-1}\\right)^{\\circ \\left({-1}\\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "HadamardPower(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Add(Integer(1), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X^{\\circ \\left({n + 1}\\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "HadamardPower(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X^{\\circ \\left({-1}\\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "HadamardPower(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X^{\\circ {2}}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "HadamardPower(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{T}\\right)^{\\circ {2}}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "HadamardProduct(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatPow(MatrixSymbol(Str('Y'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X \\circ Y^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Heaviside(Symbol('x'), Rational(1, 2))"
     },
     {
@@ -2812,6 +3175,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Inverse(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(-1))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{\\dagger}\\right)^{-1}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "KroneckerDelta(Symbol('x'), Add(Integer(1), Symbol('y')))"
     },
     {
@@ -2848,6 +3225,20 @@
    ],
    "out": {
     "str": "\\delta_{y, x + 1}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "KroneckerProduct(MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "A \\otimes B"
    }
   },
   {
@@ -3030,6 +3421,909 @@
    ],
    "out": {
     "str": "\\lim_{x \\to \\infty} x"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Adjoint(MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "adjoint_style"
+       },
+       {
+        "str": "dagger"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X^{\\dagger} + Y^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Adjoint(MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X^{\\dagger} + Y^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatAdd(MatrixSymbol(Str('h'), Integer(1), Integer(1)), MatrixSymbol(Str('h'), Integer(1), Integer(1))), MatAdd(MatrixSymbol(Str('h'), Integer(1), Integer(1)), MatrixSymbol(Str('h'), Integer(1), Integer(1))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(h + h\\right) + \\left(h + h\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3)), MatrixSymbol(Str('C'), Integer(3), Integer(3))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "- \\mathbf{A} \\mathbf{B} - \\mathbf{A} \\mathbf{B} \\mathbf{C} - \\mathbf{B}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3)), MatrixSymbol(Str('C'), Integer(3), Integer(3))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "- A B - A B C - B"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\mathbf{A} - \\mathbf{A} \\mathbf{B} - \\mathbf{B}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "A - A B - B"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-2), MatrixSymbol(Str('B'), Integer(5), Integer(5))), MatrixSymbol(Str('C'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "- 2 B + C"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-2), MatrixSymbol(Str('C'), Integer(5), Integer(5))), MatrixSymbol(Str('B'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B - 2 C"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(2), MatrixSymbol(Str('B'), Integer(5), Integer(5))), MatrixSymbol(Str('C'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "2 B + C"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(2), MatrixSymbol(Str('C'), Integer(5), Integer(5))), MatrixSymbol(Str('B'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B + 2 C"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Symbol('n'), MatrixSymbol(Str('h'), Integer(1), Integer(1))), MatMul(Integer(-1), MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('h'), Integer(1), Integer(1))), Transpose(MatrixSymbol(Str('h'), Integer(1), Integer(1)))), MatAdd(MatrixSymbol(Str('h'), Integer(1), Integer(1)), Transpose(MatrixSymbol(Str('h'), Integer(1), Integer(1))))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "n h - \\left(- h + h^{T}\\right) \\left(h + h^{T}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Adjoint(MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y^{\\dagger} X^{\\dagger}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Float('1.5', precision=53), MatrixSymbol(Str('A'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "1.5 A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(HadamardProduct(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))), MatrixSymbol(Str('Y'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X \\circ Y\\right) Y"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "- \\mathbf{A}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "- A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Integer(-2), MatrixSymbol(Str('A'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "- 2 A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Integer(-2), MatrixSymbol(Str('A'), Integer(5), Integer(5)), MatAdd(MatMul(Integer(2), MatrixSymbol(Str('B'), Integer(5), Integer(5))), MatrixSymbol(Str('A'), Integer(5), Integer(5))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "- 2 A \\left(A + 2 B\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Integer(2), MatrixSymbol(Str('A'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "2 A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(MatMul(Integer(-1), MatrixSymbol(Str('x'), Integer(2), Integer(2))), MatrixSymbol(Str('y'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(- x\\right) y"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(MatMul(MatrixSymbol(Str('h'), Integer(1), Integer(1)), MatrixSymbol(Str('h'), Integer(1), Integer(1))), MatMul(MatrixSymbol(Str('h'), Integer(1), Integer(1)), MatrixSymbol(Str('h'), Integer(1), Integer(1))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(h h\\right) \\left(h h\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(MatrixSymbol(Str('x'), Integer(2), Integer(2)), MatMul(Integer(-1), MatrixSymbol(Str('y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "x \\left(- y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(MatrixSymbol(Str('x'), Integer(2), Integer(2)), MatMul(Integer(-2), MatrixSymbol(Str('y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "x \\left(- 2 y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Mul(Integer(-1), Pow(Integer(2), Rational(1, 2))), MatrixSymbol(Str('A'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "- \\sqrt{2} A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Mul(Integer(2), Symbol('x')), MatrixSymbol(Str('A'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "2 x A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Mul(Integer(2), Symbol('x'), Pow(Integer(2), Rational(1, 2))), MatrixSymbol(Str('A'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "2 \\sqrt{2} x A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatMul(Pow(Integer(2), Rational(1, 2)), MatrixSymbol(Str('A'), Integer(5), Integer(5)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sqrt{2} A"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "adjoint_style"
+       },
+       {
+        "str": "hermitian"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{\\mathsf{H}}\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{\\dagger}\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(HadamardPower(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1)), Integer(-1))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{\\circ \\left({-1}\\right)}\\right)^{-1}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X + Y\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(MatMul(Integer(2), MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(2 X\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(MatMul(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X Y\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{2}\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(MatrixSymbol(Str('M^x'), Integer(2), Integer(2)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(M^{x}\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatPow(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{T}\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatAdd(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), MatrixSymbol(Str('Z'), Integer(10), Integer(10))), Tuple(Integer(2), Integer(10), Integer(1)), Tuple(Integer(2), Integer(10), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(Y + Z\\right)\\left[2:, 2:\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(1)), Tuple(Integer(0), Integer(1), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[:1, :1\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(2)), Tuple(Integer(0), Integer(1), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[:1:2, :1:2\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[:, :\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[::2, ::2\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Symbol('x')), Tuple(Integer(0), Symbol('n', integer=True), Symbol('y')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[::x, ::y\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Integer(1)), Tuple(Symbol('y'), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[:x, y:\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Symbol('y')), Tuple(Integer(0), Symbol('t'), Symbol('w')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[:x:y, :t:w\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(10), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[1:10:2, :\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(4), Integer(5), Integer(6)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[1:2:3, 4:5:6\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(3), Integer(5)), Tuple(Integer(4), Integer(6), Integer(8)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[1:3:5, 4:6:8\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(1)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[x:x + 1, y:y + 1\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(2)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[x:x + 1:2, y:y + 1:2\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('y'), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[x:, :y\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Symbol('y')), Tuple(Symbol('t'), Symbol('n', integer=True), Symbol('w')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[x::y, t::w\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Integer(1)), Tuple(Symbol('z'), Symbol('w'), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[x:y, z:w\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Symbol('t')), Tuple(Symbol('w'), Symbol('t'), Symbol('x')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X\\left[x:y:t, w:t:x\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(10), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y\\left[:5, 1::2\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(9), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y\\left[:5, 1:9:2\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(5), Integer(6), Integer(1)), Tuple(Integer(0), Integer(5), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y\\left[5:6, :5:2\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('A_k'), Integer(3), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\mathbf{A}_{k}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('\\\\nabla_k'), Integer(3), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\mathbf{\\nabla}_{k}"
    }
   },
   {
@@ -4055,6 +5349,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Mul(Symbol('a'), DotProduct(MatrixSymbol(Str('X'), Integer(3), Integer(1)), MatrixSymbol(Str('Y'), Integer(3), Integer(1))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "a \\left(X \\cdot Y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Mul(Symbol('a'), Symbol('a'))"
     },
     {
@@ -4077,6 +5385,20 @@
    ],
    "out": {
     "str": "\\frac{x}{x + y}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), UnevaluatedExpr(Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "x \\frac{1}{x}"
    }
   },
   {
@@ -4605,6 +5927,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(Chi(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Chi}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Ci(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Ci}^{2}{\\left(x \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Integer(2))"
     },
     {
@@ -4669,6 +6019,20 @@
    ],
    "out": {
     "str": "e^{x}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Ei(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Ei}^{2}{\\left(x \\right)}"
    }
   },
   {
@@ -5613,6 +6977,118 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(Shi(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Shi}^{2}{\\left(x \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Si(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Si}^{2}{\\left(x \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(SingularityFunction(Symbol('x'), Integer(-3), Integer(4)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left({\\langle x + 3 \\rangle}^{4}\\right)}^{3}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(SingularityFunction(Symbol('x'), Integer(0), Integer(4)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left({\\langle x \\rangle}^{4}\\right)}^{3}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(SingularityFunction(Symbol('x'), Integer(4), Integer(-1)), Integer(9))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left({\\langle x - 4 \\rangle}^{-1}\\right)}^{9}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(SingularityFunction(Symbol('x'), Integer(4), Integer(-2)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left({\\langle x - 4 \\rangle}^{-2}\\right)}^{3}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(SingularityFunction(Symbol('x'), Integer(4), Integer(5)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left({\\langle x - 4 \\rangle}^{5}\\right)}^{3}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(SingularityFunction(Symbol('x'), Symbol('a'), Symbol('n', integer=True)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left({\\langle - a + x \\rangle}^{n}\\right)}^{3}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(Sum(Add(Symbol('y'), Pow(Symbol('x'), Integer(2))), Tuple(Symbol('x'), Integer(-2), Integer(2))), Integer(2))"
     },
     {
@@ -6016,6 +7492,48 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(UnevaluatedExpr(Pow(Symbol('x'), Integer(-1))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\frac{1}{x}\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Ynm(Symbol('n', integer=True), Symbol('m', integer=True), Symbol('theta', real=True), Symbol('phi', real=True)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(Y_{n}^{m}\\left(\\theta,\\phi\\right)\\right)^{3}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Znm(Symbol('n', integer=True), Symbol('m', integer=True), Symbol('theta', real=True), Symbol('phi', real=True)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(Z_{n}^{m}\\left(\\theta,\\phi\\right)\\right)^{3}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(asin(Symbol('x')), Integer(2))"
     },
     {
@@ -6070,6 +7588,34 @@
    ],
    "out": {
     "str": "\\operatorname{asin}^{2}{\\left(x \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(assoc_laguerre(Symbol('n', integer=True), Symbol('a'), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(L_{n}^{\\left(a\\right)}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(assoc_legendre(Symbol('n', integer=True), Symbol('a'), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(P_{n}^{\\left(a\\right)}\\left(x\\right)\\right)^{2}"
    }
   },
   {
@@ -6140,6 +7686,34 @@
    ],
    "out": {
     "str": "B_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(besselj(Symbol('n', integer=True), Pow(Symbol('z'), Integer(2))), Symbol('k', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "J^{k}_{n}\\left(z^{2}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(beta(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{B}^{2}\\left(x, y\\right)"
    }
   },
   {
@@ -6230,6 +7804,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(dirichlet_eta(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\eta^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(divisor_sigma(Symbol('x')), Integer(2))"
     },
     {
@@ -6258,6 +7846,90 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(elliptic_e(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "E^{2}\\left(x\\middle| y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(elliptic_e(Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "E^{2}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(elliptic_f(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "F^{2}\\left(x\\middle| y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(elliptic_k(Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "K^{2}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(elliptic_pi(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Pi^{2}\\left(x\\middle| y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(elliptic_pi(Symbol('x'), Symbol('y'), Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Pi^{2}\\left(x; y\\middle| z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(euler(Symbol('n', integer=True), Symbol('x')), Integer(2))"
     },
     {
@@ -6266,6 +7938,20 @@
    ],
    "out": {
     "str": "E_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(expint(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{E}_{x}^{2}\\left(y\\right)"
    }
   },
   {
@@ -6342,6 +8028,62 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(frac(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{frac}{\\left(x\\right)}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(fresnelc(Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C^{2}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(fresnels(Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "S^{2}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(gegenbauer(Symbol('n', integer=True), Symbol('a'), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(C_{n}^{\\left(a\\right)}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(genocchi(Symbol('n', integer=True)), Integer(2))"
     },
     {
@@ -6364,6 +8106,90 @@
    ],
    "out": {
     "str": "G_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(hankel1(Symbol('n', integer=True), Pow(Symbol('z'), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(H^{(1)}_{n}\\left(z^{2}\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(hermite(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(H_{n}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(jacobi(Symbol('n', integer=True), Symbol('a'), Symbol('b'), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(P_{n}^{\\left(a,b\\right)}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(laguerre(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(L_{n}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(legendre(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(P_{n}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(lerchphi(Symbol('x'), Symbol('y'), Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Phi^{2}\\left(x, y, n\\right)"
    }
   },
   {
@@ -6421,6 +8247,62 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(mathieuc(Symbol('x'), Symbol('y'), Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C\\left(x, y, z\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(mathieucprime(Symbol('x'), Symbol('y'), Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C^{\\prime}\\left(x, y, z\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(mathieus(Symbol('x'), Symbol('y'), Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "S\\left(x, y, z\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(mathieusprime(Symbol('x'), Symbol('y'), Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "S^{\\prime}\\left(x, y, z\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(mobius(Symbol('n', integer=True)), Integer(2))"
     },
     {
@@ -6429,6 +8311,20 @@
    ],
    "out": {
     "str": "\\mu^{2}\\left(n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(polylog(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Li}_{x}^{2}\\left(y\\right)"
    }
   },
   {
@@ -6528,6 +8424,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(stieltjes(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\gamma_{x}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(stieltjes(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\gamma_{x}\\left(y\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(subfactorial(Symbol('k', integer=True)), Integer(2))"
     },
     {
@@ -6578,6 +8502,34 @@
    ],
    "out": {
     "str": "T_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(udivisor_sigma(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma^*^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(udivisor_sigma(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma^*^{2}_y\\left(x\\right)"
    }
   },
   {
@@ -6858,6 +8810,90 @@
    ],
    "out": {
     "str": "{3}^{\\left(k\\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(-3), Integer(4))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left\\langle x + 3 \\right\\rangle}^{4}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(4))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left\\langle x \\right\\rangle}^{4}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(4), Integer(-1))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left\\langle x - 4 \\right\\rangle}^{-1}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(4), Integer(-2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left\\langle x - 4 \\right\\rangle}^{-2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(4), Integer(5))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left\\langle x - 4 \\right\\rangle}^{5}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{\\left\\langle - a + x \\right\\rangle}^{n}"
    }
   },
   {
@@ -9154,6 +11190,192 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Trace(MatPow(MatrixSymbol(Str('A'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{tr}\\left(A^{2} \\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Trace(MatrixSymbol(Str('A'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{tr}\\left(\\mathbf{A} \\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Trace(MatrixSymbol(Str('A'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "plain"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{tr}\\left(A \\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Trace(MatrixSymbol(Str('A'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{tr}\\left(A \\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Transpose(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{\\dagger}\\right)^{T}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Transpose(HadamardPower(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{\\circ {2}}\\right)^{T}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Transpose(MatAdd(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{\\dagger} + Y\\right)^{T}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Transpose(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X + Y\\right)^{T}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Transpose(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(X^{2}\\right)^{T}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Transpose(MatrixSymbol(Str('M^x'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(M^{x}\\right)^{T}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X^{T}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "UnevaluatedExpr(Pow(Symbol('x'), Integer(-1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\frac{1}{x}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Union(Complement(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Complement(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
     },
     {
@@ -9232,6 +11454,34 @@
    ],
    "out": {
     "str": "a \\veebar b \\veebar c \\veebar d \\veebar e \\veebar f"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Ynm(Symbol('n', integer=True), Symbol('m', integer=True), Symbol('theta', real=True), Symbol('phi', real=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y_{n}^{m}\\left(\\theta,\\phi\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Znm(Symbol('n', integer=True), Symbol('m', integer=True), Symbol('theta', real=True), Symbol('phi', real=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Z_{n}^{m}\\left(\\theta,\\phi\\right)"
    }
   },
   {
@@ -9329,6 +11579,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "assoc_laguerre(Symbol('n', integer=True), Symbol('a'), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "L_{n}^{\\left(a\\right)}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "assoc_legendre(Symbol('n', integer=True), Symbol('a'), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "P_{n}^{\\left(a\\right)}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "bell(Symbol('n', integer=True))"
     },
     {
@@ -9393,6 +11671,76 @@
    ],
    "out": {
     "str": "B_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "besseli(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "I_{n}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "besselk(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "K_{n}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "bessely(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y_{n}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "beta(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{B}\\left(x, x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "beta(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{B}\\left(x, y\\right)"
    }
   },
   {
@@ -9539,6 +11887,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "dirichlet_eta(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\eta\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "divisor_sigma(Symbol('x'))"
     },
     {
@@ -9561,6 +11923,90 @@
    ],
    "out": {
     "str": "\\sigma_y\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "elliptic_e(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "E\\left(x\\middle| y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "elliptic_e(Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "E\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "elliptic_f(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "F\\left(x\\middle| y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "elliptic_k(Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "K\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "elliptic_pi(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Pi\\left(x\\middle| y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "elliptic_pi(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Pi\\left(x; y\\middle| z\\right)"
    }
   },
   {
@@ -9603,6 +12049,20 @@
    ],
    "out": {
     "str": "e^{x}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "expint(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{E}_{x}\\left(y\\right)"
    }
   },
   {
@@ -9707,6 +12167,48 @@
    "op": "latex",
    "args": [
     {
+     "expr": "frac(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{frac}{\\left(x\\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "fresnelc(Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "fresnels(Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "S\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "gamma(Symbol('x'))"
     },
     {
@@ -9735,6 +12237,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "gegenbauer(Symbol('n', integer=True), Symbol('a'), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C_{n}^{\\left(a\\right)}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "genocchi(Symbol('n', integer=True))"
     },
     {
@@ -9757,6 +12273,62 @@
    ],
    "out": {
     "str": "G_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "hankel2(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "H^{(2)}_{n}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "hermite(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "H_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "hn1(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "h^{(1)}_{n}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "hn2(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "h^{(2)}_{n}\\left(z\\right)"
    }
   },
   {
@@ -9823,6 +12395,76 @@
    "op": "latex",
    "args": [
     {
+     "expr": "jacobi(Symbol('n', integer=True), Symbol('a'), Symbol('b'), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "P_{n}^{\\left(a,b\\right)}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "jn(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "j_{n}\\left(z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "laguerre(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "L_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "legendre(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "P_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "lerchphi(Symbol('x'), Symbol('y'), Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Phi\\left(x, y, n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "log(Symbol('x'))"
     },
     {
@@ -9874,6 +12516,62 @@
    "op": "latex",
    "args": [
     {
+     "expr": "mathieuc(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C\\left(x, y, z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "mathieucprime(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C^{\\prime}\\left(x, y, z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "mathieus(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "S\\left(x, y, z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "mathieusprime(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "S^{\\prime}\\left(x, y, z\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "mobius(Symbol('n', integer=True))"
     },
     {
@@ -9882,6 +12580,20 @@
    ],
    "out": {
     "str": "\\mu\\left(n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "polylog(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{Li}_{x}\\left(y\\right)"
    }
   },
   {
@@ -10073,6 +12785,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "stieltjes(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\gamma_{x}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "stieltjes(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\gamma_{x}\\left(y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "subfactorial(Mul(Integer(-1), Symbol('k', integer=True)))"
     },
     {
@@ -10143,6 +12883,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "udivisor_sigma(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma^*\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "udivisor_sigma(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma^*_y\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "uppergamma(Symbol('x'), Symbol('y'))"
     },
     {
@@ -10151,6 +12919,20 @@
    ],
    "out": {
     "str": "\\Gamma\\left(x, y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "yn(Symbol('n', integer=True), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "y_{n}\\left(z\\right)"
    }
   },
   {
@@ -10538,6 +13320,52 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Identity(Integer(1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\mathbf{I}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Identity(Integer(1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "plain"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{I}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "IdentityFunction()"
     },
     {
@@ -10868,6 +13696,122 @@
    ],
    "out": {
     "str": "\\mathbb{N}_0"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "OmegaPower(Ordinal(OmegaPower(OrdinalZero(), Integer(2))), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "3 \\omega^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "OneMatrix(Integer(3), Integer(4))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\mathbf{1}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "OneMatrix(Integer(3), Integer(4))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "plain"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Ordinal(OmegaPower(Ordinal(OmegaPower(OrdinalZero(), Integer(2))), Integer(1)), OmegaPower(Ordinal(OmegaPower(OrdinalZero(), Integer(1))), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\omega^{2} + 2 \\omega"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Ordinal(OmegaPower(Ordinal(OmegaPower(OrdinalZero(), Integer(2))), Integer(3)), OmegaPower(Ordinal(OmegaPower(OrdinalZero(), Integer(1))), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "3 \\omega^{2} + \\omega"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "OrdinalOmega()"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\omega"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "PolarComplexRegion(ProductSet(Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Mul(Integer(2), pi), false, true)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{r \\left(i \\sin{\\left(\\theta \\right)} + \\cos{\\left(\\theta \\right)}\\right)\\; \\middle|\\; r, \\theta \\in \\left[0, 1\\right] \\times \\left[0, 2 \\pi\\right) \\right\\}"
    }
   },
   {
@@ -11359,6 +14303,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "SetExpr(Interval(Integer(1), Integer(3), false, false))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "SetExpr\\left(\\left[1, 3\\right]\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "SymmetricDifference(Interval(Integer(2), Integer(5), false, false), Interval(Integer(4), Integer(7), false, false))"
     },
     {
@@ -11423,6 +14381,52 @@
    ],
    "out": {
     "str": "\\mathbb{U}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ZeroMatrix(Integer(1), Integer(1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\mathbf{0}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ZeroMatrix(Integer(1), Integer(1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "plain"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "0"
    }
   },
   {
@@ -11793,6 +14797,23 @@
    "op": "latex",
    "args": [
     {
+     "str": "Chi"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "params": {
+    "kind": "class"
+   },
+   "out": {
+    "str": "\\operatorname{Chi}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "str": "DiracDelta"
     },
     {
@@ -11804,6 +14825,23 @@
    },
    "out": {
     "str": "\\delta"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "str": "Ei"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "params": {
+    "kind": "class"
+   },
+   "out": {
+    "str": "\\operatorname{Ei}"
    }
   },
   {
@@ -12076,6 +15114,23 @@
    },
    "out": {
     "str": "\\operatorname{ab}_{cd}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "str": "beta"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "params": {
+    "kind": "class"
+   },
+   "out": {
+    "str": "\\operatorname{B}"
    }
   },
   {
@@ -13128,6 +16183,72 @@
    "args": [
     {
      "expr": "Derivative(bell(Symbol('n', integer=True), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(besselj(Symbol('n', integer=True), Symbol('x')), Tuple(Symbol('n', integer=True), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(besselj(Symbol('n', integer=True), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(besselj(Symbol('nu'), Symbol('x')), Tuple(Symbol('nu'), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(besselj(Symbol('nu'), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(legendre(Symbol('n', integer=True), Symbol('x')), Tuple(Symbol('n', integer=True), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(legendre(Symbol('n', integer=True), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
     }
    ],
    "out": {
@@ -14352,6 +17473,20 @@
    "op": "srepr",
    "args": [
     {
+     "expr": "AppliedPredicate(Q.even, Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "AppliedPredicate(Q.even, Symbol('z'))"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
      "expr": "Dummy('d', dummy_index=1000)"
     },
     {
@@ -14486,6 +17621,48 @@
    ],
    "out": {
     "str": "Heaviside(Symbol('x'))"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "MatAdd(MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "MatAdd(MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "MatMul(MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "MatMul(MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "MatrixSymbol(Str('A'), Symbol('n', integer=True), Symbol('n', integer=True))"
    }
   },
   {
@@ -14896,6 +18073,20 @@
    ],
    "out": {
     "str": "Naturals0"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "Q.even"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Q.even"
    }
   },
   {
@@ -15651,6 +18842,20 @@
    "op": "sstr",
    "args": [
     {
+     "expr": "AppliedPredicate(Q.even, Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Q.even(x)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
      "expr": "Derivative(Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-1))), Tuple(Symbol('x'), Integer(1)), Tuple(Symbol('y'), Integer(1)))"
     },
     {
@@ -16213,6 +19418,20 @@
    "op": "sstr",
    "args": [
     {
+     "expr": "Inverse(MatrixSymbol(Str('A'), Integer(3), Integer(3)), Integer(-1))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "A**(-1)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
      "expr": "Lambda(Tuple(), Symbol('x'))"
     },
     {
@@ -16328,6 +19547,426 @@
    ],
    "out": {
     "str": "Limit(x, x, S(7)/2, dir='+')"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatAdd(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))), MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "(X + Y) + (X + Y)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "-A + A*B - B"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "A - A*B - B"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(2), MatrixSymbol(Str('X'), Integer(2), Integer(2))), MatMul(Integer(2), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "2*X + 2*Y"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatMul(Add(Integer(-1), Mul(Integer(-1), I)), MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "(-1 - I)*X"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatMul(Add(Integer(1), I), MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "(1 + I)*X"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatMul(I, MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "I*X"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatMul(Mul(Integer(-1), I), MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "-I*X"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatPow(MatrixSymbol(Str('A'), Integer(3), Integer(3)), Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "A**3"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatAdd(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), MatrixSymbol(Str('Z'), Integer(10), Integer(10))), Tuple(Integer(2), Integer(10), Integer(1)), Tuple(Integer(2), Integer(10), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "(Y + Z)[2:, 2:]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(1)), Tuple(Integer(0), Integer(1), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[:1, :1]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(2)), Tuple(Integer(0), Integer(1), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[:1:2, :1:2]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[:, :]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[::2, ::2]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Symbol('x')), Tuple(Integer(0), Symbol('n', integer=True), Symbol('y')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[::x, ::y]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Integer(1)), Tuple(Symbol('y'), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[:x, y:]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Symbol('y')), Tuple(Integer(0), Symbol('t'), Symbol('w')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[:x:y, :t:w]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(10), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[1:10:2, :]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(4), Integer(5), Integer(6)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[1:2:3, 4:5:6]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(3), Integer(5)), Tuple(Integer(4), Integer(6), Integer(8)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[1:3:5, 4:6:8]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(1)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[x:x + 1, y:y + 1]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(2)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[x:x + 1:2, y:y + 1:2]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('y'), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[x:, :y]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Symbol('y')), Tuple(Symbol('t'), Symbol('n', integer=True), Symbol('w')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[x::y, t::w]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Integer(1)), Tuple(Symbol('z'), Symbol('w'), Integer(1)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[x:y, z:w]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Symbol('t')), Tuple(Symbol('w'), Symbol('t'), Symbol('x')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X[x:y:t, w:t:x]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(10), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y[:5, 1::2]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(9), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y[:5, 1:9:2]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(5), Integer(6), Integer(1)), Tuple(Integer(0), Integer(5), Integer(2)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Y[5:6, :5:2]"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "X"
    }
   },
   {
@@ -16467,6 +20106,20 @@
    ],
    "out": {
     "str": "1*1*2*3*x"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), UnevaluatedExpr(Add(Symbol('a'), Symbol('b'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "2*(a + b)"
    }
   },
   {
@@ -17546,6 +21199,20 @@
    "op": "sstr",
    "args": [
     {
+     "expr": "Identity(Integer(4))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "I"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
      "expr": "Integer(-1)"
     },
     {
@@ -18204,6 +21871,20 @@
    "op": "sstr",
    "args": [
     {
+     "expr": "OneMatrix(Integer(2), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
      "expr": "Pow(Integer(17685925284953355608333258649989090388842388168292442), Rational(1, 25))"
     },
     {
@@ -18240,6 +21921,20 @@
    ],
    "out": {
     "str": "2**(1/10000000000)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "Q.even"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Q.even"
    }
   },
   {
@@ -18599,6 +22294,20 @@
    ],
    "out": {
     "str": "UniversalSet"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "ZeroMatrix(Integer(2), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "0"
    }
   },
   {

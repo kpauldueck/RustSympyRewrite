@@ -5,9 +5,12 @@
 mod common;
 
 use common::{Value, Vector, run_partial};
-use rsympy_core::codegen::rewriting;
+use rsympy_core::codegen::approximations::SeriesApprox;
+use rsympy_core::codegen::rewriting::{self, Optimization};
 use rsympy_core::error::not_ported;
 use rsympy_core::parsing::{Obj, dispatch, pyrepr};
+use rsympy_core::py::PyDict;
+use rsympy_core::symbol::symbol;
 
 fn obj(v: &Value) -> Obj {
     let all = |v: &[Value]| v.iter().map(obj).collect();
@@ -77,6 +80,22 @@ fn dispatch_op(v: &Vector) -> Value {
         "expand_pow" => {
             let limit = target.parse().expect("a limit");
             let optim = rewriting::create_expand_pow_optimization(limit, |b| b.is_Symbol());
+            Obj::Expr(optim.apply(&v.expr(0)))
+        }
+        "series_approx" => {
+            let number = |o: &Obj| match o {
+                Obj::Int(i) => i.as_i64().expect("a small one") as f64,
+                Obj::Float(x) => *x,
+                o => panic!("the number {o:?}"),
+            };
+            let mut bounds = PyDict::new();
+            bounds.insert(symbol("x"), (number(&args[1]), number(&args[2])));
+            let optim = SeriesApprox {
+                bounds,
+                reltol: number(&args[3]),
+                max_order: target.parse().expect("an order"),
+                n_point_checks: 4,
+            };
             Obj::Expr(optim.apply(&v.expr(0)))
         }
         _ => return v.unknown_op(),

@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use super::algorithms::{self, NewtonOptions};
+use super::approximations::SeriesApprox;
 use super::ast;
 use super::rewriting::{self, Optim};
 use super::{cnodes, fnodes};
@@ -34,7 +35,20 @@ pub(crate) static AREA: Area = Area {
 };
 
 pub(crate) const SUM_APPROX: &str = "sympy.codegen.approximations.SumApprox";
+pub(crate) const SERIES_APPROX: &str = "sympy.codegen.approximations.SeriesApprox";
 pub(crate) const REPLACE_OPTIM: &str = "sympy.codegen.rewriting.ReplaceOptim";
+
+/// A Python number as a float.
+fn number(o: &Obj) -> f64 {
+    match o {
+        Obj::Float(x) => *x,
+        Obj::Int(i) => match i.as_i64() {
+            Some(i) if i.abs() < 1 << 53 => i as f64,
+            _ => not_ported("SeriesApprox with a number of this size"),
+        },
+        o => not_ported(format!("SeriesApprox with a {}", type_name(o))),
+    }
+}
 
 /// `sympy.codegen.futils.render_as_module(definitions, name,
 /// declarations=(), printer_settings=None)`.
@@ -208,7 +222,25 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             ];
             return Ok(Obj::Inst(Instance::new(SUM_APPROX, Obj::None, attributes)));
         }
-        "approximations.SeriesApprox" => not_ported("SeriesApprox: series of a function"),
+        "approximations.SeriesApprox" => {
+            let names = ["bounds", "reltol", "max_order", "n_point_checks"];
+            let [bounds, reltol, order, checks] = args.bind(names, 2);
+            let (bounds, reltol) = (required(bounds), required(reltol));
+            let [order, checks] = [order, checks].map(|o| o.unwrap_or(Obj::Int(4.into())));
+            SeriesApprox::check_points(number(&checks) as i64);
+            let prec = SeriesApprox::prec(number(&reltol));
+            let attributes = vec![
+                ("cost_function", Obj::None),
+                ("priority", Obj::Int(1.into())),
+                ("bounds", bounds),
+                ("reltol", reltol),
+                ("max_order", order),
+                ("n_point_checks", checks),
+                ("_prec", Obj::Int(prec.into())),
+            ];
+            let new = Instance::new(SERIES_APPROX, Obj::None, attributes);
+            return Ok(Obj::Inst(new));
+        }
         "pyutils.render_as_module" => {
             let [content, standard] = args.bind(["content", "standard"], 1);
             if standard.is_some_and(|s| !matches!(s, Obj::Str(s) if &*s == "python3")) {
@@ -323,6 +355,24 @@ fn optims(o: &Obj) -> Vec<Optim> {
             vec![Rc::new(super::approximations::SumApprox {
                 bounds: std::cell::RefCell::new(known),
                 reltol: sympify_expr(&i.get("reltol")),
+            })]
+        }
+        Obj::Inst(i) if i.is(SERIES_APPROX) => {
+            let Obj::Dict(bounds) = i.get("bounds") else {
+                not_ported("SeriesApprox with bounds that are no dict")
+            };
+            let mut known = crate::py::PyDict::new();
+            for (k, v) in bounds.borrow().iter() {
+                let [lo, hi] = &ast::items(v)[..] else {
+                    not_ported("SeriesApprox with these bounds")
+                };
+                known.insert(sympify_expr(k), (number(lo), number(hi)));
+            }
+            vec![Rc::new(SeriesApprox {
+                bounds: known,
+                reltol: number(&i.get("reltol")),
+                max_order: number(&i.get("max_order")) as i64,
+                n_point_checks: number(&i.get("n_point_checks")) as i64,
             })]
         }
         Obj::Inst(i) if i.is(REPLACE_OPTIM) => {

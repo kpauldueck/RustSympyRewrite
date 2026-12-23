@@ -19,6 +19,8 @@
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
+//! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`epathtools`] | `simplify.epathtools` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
 //! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
@@ -65,6 +67,7 @@ pub mod ctx;
 pub(crate) mod delta;
 pub mod derivative;
 mod doit;
+pub mod epathtools;
 pub mod error;
 pub mod evalf;
 pub mod expand;
@@ -81,6 +84,7 @@ mod generated_codeprinters;
 mod generated_compare;
 mod generated_function;
 mod generated_mathml;
+mod generated_mro;
 mod generated_pretty;
 mod generated_printing;
 mod generated_relational;
@@ -102,6 +106,7 @@ pub mod numerically;
 pub mod ops;
 pub mod order;
 pub mod parsing;
+pub mod polyhooks;
 pub mod polys;
 pub mod power;
 pub mod powsimp;
@@ -114,10 +119,12 @@ pub mod rewrite_sums;
 pub mod rounding;
 pub mod sets;
 
+pub mod series;
 pub mod simplify;
 pub mod simptools;
 pub mod sqrtdenest;
 pub mod stats;
+pub mod strategies;
 pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;

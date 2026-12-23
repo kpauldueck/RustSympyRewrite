@@ -49,7 +49,8 @@ OPS = {
 }
 # (a Dummy's index is random, and Sum, Product and Integral are not this area's)
 UNKNOWN = el.UNKNOWN - {sp.Heaviside, sp.Piecewise} | {
-    sp.Sum, sp.Product, sp.Integral, sp.Derivative, sp.Limit}
+    sp.Sum, sp.Product, sp.Integral, sp.Derivative, sp.Limit,
+    sp.functions.special.hyper.TupleArg}
 
 TEST_FILES = ["combinatorial.tests.test_comb_factorials",
               "combinatorial.tests.test_comb_numbers",

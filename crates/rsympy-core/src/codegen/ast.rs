@@ -474,7 +474,7 @@ fn check_args(lhs: &Expr, rhs: &Expr) {
             return Some(Some(crate::matrices::expressions::shape(e)));
         }
         let has = !e.is_instance("sympy.tensor.indexed.Indexed")
-            && crate::parsing::calls::has(e, "shape");
+            && crate::parsing::calls::class_has_attribute(e, "shape");
         has.then_some(None)
     };
     match (shape(lhs), shape(rhs)) {

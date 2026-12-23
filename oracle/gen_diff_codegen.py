@@ -244,6 +244,16 @@ def rewriting_vectors():
             add("expand_pow", str(limit), (e,), {}, lambda: opt(e))
 
 
+def approximation_vectors():
+    from sympy.codegen.approximations import SeriesApprox
+
+    for lo, hi in ((-1, 1), (0, 1), (-0.5, 0.25)):
+        for reltol, max_order in ((0.5, 4), (0.05, 4), (0.05, 2), (1e-3, 6)):
+            opt = SeriesApprox({x: (lo, hi)}, reltol, max_order)
+            for e in (exp(x), cos(x), exp(x)*y, exp(2*x) + y, exp(x)*exp(y), 1/(x + 3), cos(x)*sin(y)):
+                add("series_approx", str(max_order), (e, lo, hi, reltol), {}, lambda: opt(e))
+
+
 # ---------------------------------------------------------------------------
 # the syntax tree
 
@@ -444,6 +454,7 @@ def main():
     warnings.simplefilter("ignore")
     function_vectors()
     rewriting_vectors()
+    approximation_vectors()
     ast_vectors()
     type_vectors()
     fortran_vectors()
