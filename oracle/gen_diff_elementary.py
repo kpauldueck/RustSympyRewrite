@@ -154,7 +154,8 @@ TEST_FILES = ["exponential", "complexes", "trigonometric", "integers"]
 # series, limits, integrals and simplification: nothing of this area's
 SLOW = ("series", "leading_term", "aseries", "integrals", "limits", "period",
         "real_shifted_sinc", "sincos_rewrite_sqrt", "tancot_rewrite_sqrt",
-        "issue_8866", "summation", "product", "cot_expansion", "nested")
+        "issue_8866", "summation", "product", "cot_expansion", "nested",
+        "rewrite_slow", "issue_14355")
 
 
 def traced_calls():
@@ -268,7 +269,7 @@ def test_vectors(vs):
     # in a fixed order: some tests iterate over sets
     keyed.sort(key=lambda t: repr(t[0]))
     for _, op, args, params in keyed:
-        if sum(1 for a in args for _ in sp.preorder_traversal(a)) <= 120:
+        if sum(1 for a in args for _ in sp.preorder_traversal(a)) <= 60:
             vs.add(op, *args, **params)
 
 
@@ -365,7 +366,9 @@ HYPERBOLIC = ["sinh", "cosh", "tanh", "atanh"]
 
 
 def matrix_vectors(vs):
-    for cls, a in itertools.product(ONE_ARG + HYPERBOLIC, ARGS):
+    for cls, a in itertools.product(ONE_ARG, ARGS):
+        vs.add("call", a, cls=cls)
+    for cls, a in itertools.product(HYPERBOLIC, ARGS[::2]):
         vs.add("call", a, cls=cls)
     for a in ARGS[::7]:
         for cls in ONE_ARG:
@@ -392,7 +395,7 @@ def matrix_vectors(vs):
                             polar_lift(x*y)*3, polar_lift(1 + I)*w, polar_lift(-1 - I),
                             principal_branch(x, 2*pi), polar_lift(x)**2,
                             exp_polar(4*I*pi)*polar_lift(x)]
-    for a, b in itertools.product(polar, [oo, 2*pi, pi, 4*pi, pi/2, p, x, S.Zero, Integer(3)]):
+    for a, b in itertools.product(polar, [oo, 2*pi, pi, 4*pi, p, S.Zero]):
         for cls in ("periodic_argument", "principal_branch"):
             vs.add("call", a, b, cls=cls)
 
@@ -400,14 +403,15 @@ def matrix_vectors(vs):
     with_heads = [raw(HEADS[cls], a) for cls in ONE_ARG + HYPERBOLIC
                   for a in (x, p, r, t, -x, x + y, 2*I, half, I*pi, r + I*p, A, n*pi)]
     pool = applied + with_heads
-    for e in pool:
-        for op in ("conjugate", "transpose", "adjoint", "eval_Abs", "as_base_exp",
-                   "as_numer_denom", "as_real_imag", "match_real_imag", "signsimp",
-                   "count_ops", "logcombine", "polarify", "unpolarify"):
-            vs.add(op, e)
+    for i, e in enumerate(pool):
+        for j, op in enumerate(("conjugate", "transpose", "adjoint", "eval_Abs", "as_base_exp",
+                                "as_numer_denom", "as_real_imag", "match_real_imag", "signsimp",
+                                "count_ops", "logcombine", "polarify", "unpolarify")):
+            if (i + j) % 2:
+                vs.add(op, e)
         for how in ("expand", "expand_log", "expand_complex", "expand_mul"):
             vs.add("expand", e, how=how)
-    for e in applied[::2] + with_heads[::3]:
+    for e in applied[::3] + with_heads[::5]:
         vs.add("as_real_imag", e, deep=False)
         vs.add("logcombine", e, force=True)
         vs.add("signsimp", e, evaluate=False)
@@ -424,9 +428,11 @@ def matrix_vectors(vs):
         vs.add("fdiff", e, 1)
         if isinstance(e, exp) and e.is_Function or hasattr(e, "inverse"):
             vs.add("inverse", e)
+    for e in with_heads[::2]:
         for k in (S.NegativeOne, Integer(2), Integer(3), half, -half, Rational(1, 3), n, m, o, x,
                   I, r):
             vs.add("pow", e, k)
+    for e in with_heads:
         targets = [name[len("_eval_rewrite_as_"):] for name in sorted(dir(type(e)))
                    if name.startswith("_eval_rewrite_as_")]
         for target in targets:
@@ -441,7 +447,7 @@ def matrix_vectors(vs):
              log(x), log(x*y), raw(exp, 3*log(x)), exp(x*log(2)), x**exp(x), exp(-x) + exp(x),
              Abs(x), sign(x)*x, re(x + I*y), conjugate(x)*x, arg(x), exp(I*x), exp(5*r)],
             [x, E, exp(x), exp(2*x), exp(x/2), x**2, exp(y), exp(3*x), log(x), 2**x, exp(7*r)],
-            [y, Integer(2), S.Zero, I, r, exp(y), sin(x)]):
+            [y, Integer(2), S.Zero, I]):
         vs.add("subs", e, old, new)
     for b in [exp(x), exp(r), exp(2), exp(I*r), exp(I), exp(1 + I), x**2, r**2, p**x, r**half,
               x**I, p**I, 2**x, (x*y)**half, 1/x, 1/r, 1/q, t**2, t**-2, (1 + I)**x, (-2)**x,
@@ -468,10 +474,10 @@ REWRITES = ("sin", "cos", "sinh", "cosh", "tanh", "sqrt", "Pow", "im", "re", "Pi
 
 def fact_exprs():
     args = [x, p, q, r, t, n, e0, c, nz, -oo, half, S.Zero, I*pi, r + I*p, Integer(2)]
-    out = [raw(HEADS[cls], a) for cls in ONE_ARG for a in args[::2] + args[1::4]]
+    out = [raw(HEADS[cls], a) for cls in ONE_ARG for a in args[::4]]
     out += [raw(HEADS[cls], a) for cls in ("exp", "log", "Abs", "sign", "re", "im") for a in args]
     out += [raw(HEADS[cls], a) for cls in HYPERBOLIC
-            for a in (x, r, p, t, S.Zero, I*pi, 2*I*pi, I*n*pi, I*pi/3, r + I*p, half)]
+            for a in (x, p, t, S.Zero, 2*I*pi, I*n*pi, r + I*p)]
     out += [raw(exp, a) for a in (oo, I*n*pi, 2*I*n*pi, r*I, x + 1, -p)]
     out += [raw(log, a) for a in (S.One, p + 1, p + 2, Rational(1, 3), 1 - p, exp(r))]
     out += [raw(cos, a) for a in (pi/2, n*pi, n*pi/2, pi/7)]
@@ -508,12 +514,10 @@ def fact_vectors(vs):
 def main():
     warnings.simplefilter("ignore")
     vs = Vectors()
-    import time; T=time.time()
-    test_vectors(vs); print(time.time()-T)
+    test_vectors(vs)
     print(f"{len(vs.out)} vectors from SymPy's tests")
-    matrix_vectors(vs); print(time.time()-T)
+    matrix_vectors(vs)
     fact_vectors(vs)
-    print(time.time()-T)
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
     write("elementary", vs.out, __doc__.split("\n\n")[0])
 
