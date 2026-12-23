@@ -7944,27 +7944,6 @@
    "op": "text",
    "args": [
     {
-     "str": "Ray((0, 0), angle='a')"
-    }
-   ],
-   "out": {
-    "list": [
-     {
-      "str": "Ray2D(Point2D(Integer(0), Integer(0)), Point2D(Piecewise(ExprCondPair(Integer(-1), And(StrictGreaterThan(Mul(Pow(pi, Integer(-1)), Mod(Symbol('a'), Mul(Integer(2), pi))), Rational(1, 2)), StrictLessThan(Mul(Pow(pi, Integer(-1)), Mod(Symbol('a'), Mul(Integer(2), pi))), Rational(3, 2)))), ExprCondPair(Piecewise(ExprCondPair(Integer(0), Equality(Mod(Mul(Integer(2), Pow(pi, Integer(-1)), Mod(Symbol('a'), Mul(Integer(2), pi))), Integer(1)), Integer(0))), ExprCondPair(Integer(1), true)), true)), Piecewise(ExprCondPair(Mul(Integer(-1), tan(Mod(Symbol('a'), Mul(Integer(2), pi)))), And(StrictGreaterThan(Mul(Pow(pi, Integer(-1)), Mod(Symbol('a'), Mul(Integer(2), pi))), Rational(1, 2)), StrictLessThan(Mul(Pow(pi, Integer(-1)), Mod(Symbol('a'), Mul(Integer(2), pi))), Rational(3, 2)))), ExprCondPair(Piecewise(ExprCondPair(Integer(1), Equality(Mul(Pow(pi, Integer(-1)), Mod(Symbol('a'), Mul(Integer(2), pi))), Rational(1, 2))), ExprCondPair(Integer(-1), Equality(Mul(Pow(pi, Integer(-1)), Mod(Symbol('a'), Mul(Integer(2), pi))), Rational(3, 2))), ExprCondPair(tan(Mod(Symbol('a'), Mul(Integer(2), pi))), true)), true))))"
-     },
-     {
-      "str": "Ray2D(Point2D(0, 0), Point2D(Piecewise((-1, ((Mod(a, 2*pi))/pi > 1/2) & ((Mod(a, 2*pi))/pi < 3/2)), (Piecewise((0, Eq(Mod(2*(Mod(a, 2*pi))/pi, 1), 0)), (1, True)), True)), Piecewise((-tan(Mod(a, 2*pi)), ((Mod(a, 2*pi))/pi > 1/2) & ((Mod(a, 2*pi))/pi < 3/2)), (Piecewise((1, Eq((Mod(a, 2*pi))/pi, 1/2)), (-1, Eq((Mod(a, 2*pi))/pi, 3/2)), (tan(Mod(a, 2*pi)), True)), True))))"
-     },
-     {
-      "str": "\\operatorname{Ray2D}\\left(\\operatorname{Point2D}\\left(0, 0\\right), \\operatorname{Point2D}\\left(\\begin{cases} -1 & \\text{for}\\: \\frac{a \\bmod 2 \\pi}{\\pi} > \\frac{1}{2} \\wedge \\frac{a \\bmod 2 \\pi}{\\pi} < \\frac{3}{2} \\\\\\begin{cases} 0 & \\text{for}\\: \\frac{2 \\left(a \\bmod 2 \\pi\\right)}{\\pi} \\bmod 1 = 0 \\\\1 & \\text{otherwise} \\end{cases} & \\text{otherwise} \\end{cases}, \\begin{cases} - \\tan{\\left(a \\bmod 2 \\pi \\right)} & \\text{for}\\: \\frac{a \\bmod 2 \\pi}{\\pi} > \\frac{1}{2} \\wedge \\frac{a \\bmod 2 \\pi}{\\pi} < \\frac{3}{2} \\\\\\begin{cases} 1 & \\text{for}\\: \\frac{a \\bmod 2 \\pi}{\\pi} = \\frac{1}{2} \\\\-1 & \\text{for}\\: \\frac{a \\bmod 2 \\pi}{\\pi} = \\frac{3}{2} \\\\\\tan{\\left(a \\bmod 2 \\pi \\right)} & \\text{otherwise} \\end{cases} & \\text{otherwise} \\end{cases}\\right)\\right)"
-     }
-    ]
-   }
-  },
-  {
-   "op": "text",
-   "args": [
-    {
      "str": "Ray((0, 0), slope=x)"
     }
    ],
@@ -12788,17 +12767,6 @@
    "op": "eval",
    "args": [
     {
-     "str": "(Line(Point(-2, -2), Point(1, S(-3)/2))).projection(Line(Point(-2, -2) + (Point(1, S(-3)/2) - Point(-2, -2))*(S(1)/2), Point(S(-3)/2, S(-3)/2)))"
-    }
-   ],
-   "out": {
-    "str": "Line2D(Point2D(Integer(-2), Integer(-2)), Point2D(Integer(1), Rational(-3, 2)))"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
      "str": "(Line(Point(S(1)/2, -1, 1), Point(-1, -2, 0))).is_perpendicular(Segment(Point(S(1)/2, -1, 1) + (Point(-1, -2, 0) - Point(S(1)/2, -1, 1))*(0), Point(S(1)/2, -1, 1) + (Point(-1, -2, 0) - Point(S(1)/2, -1, 1))*(3)))"
     }
    ],
@@ -15765,17 +15733,6 @@
       "str": "Line2D(Point2D(Integer(-3), Integer(2)), Point2D(Rational(-3, 2), Integer(2)))"
      }
     ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "(Line(Point(4, -2), Point(4, S(1)/2))).is_superset(Line(Point(4, -2) + (Point(4, S(1)/2) - Point(4, -2))*(2), Point(4, -2) + (Point(4, S(1)/2) - Point(4, -2))*(3)))"
-    }
-   ],
-   "out": {
-    "none": null
    }
   },
   {
@@ -20735,17 +20692,6 @@
    "op": "eval",
    "args": [
     {
-     "str": "Segment(Point(1, 4), Point(2*r, 0)).bisectors(Ray((1, S(-3)/2), Point(5, 5)))"
-    }
-   ],
-   "out": {
-    "error": "Undecidable"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
      "str": "Segment(Point(4, -2), Point(oo, 1)).encloses_point(Segment(Point(S(-3)/2, 3), Point(0, 1)))"
     }
    ],
@@ -23970,24 +23916,6 @@
    ],
    "out": {
     "error": "NotImplementedError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "Ray(Point(3, 0), angle=r).atoms(Symbol)"
-    }
-   ],
-   "out": {
-    "list": [
-     {
-      "str": "set"
-     },
-     {
-      "str": "\"Symbol('r', real=True)\""
-     }
-    ]
    }
   },
   {
@@ -32813,17 +32741,6 @@
    "op": "eval",
    "args": [
     {
-     "str": "Plane((1, 1, S(1)/2), Point(0.5, 1, 2), (S(1)/2, -2, -1)).parameter_value(Point(pi, 1, 1), x)"
-    }
-   ],
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
      "str": "Line(Point(S(-3)/2, 1, 1), direction_ratio=[2, 5, 0]).parameter_value(Point(1, 2, -1), t)"
     }
    ],
@@ -33320,26 +33237,6 @@
    ],
    "out": {
     "error": "ValueError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "Plane(Point(1, -2, 1), normal_vector=(1, 3, S(1)/2)).parameter_value(Point(p, 1, 1), x)"
-    }
-   ],
-   "out": {
-    "dict": [
-     [
-      {
-       "str": "Symbol('x')"
-      },
-      {
-       "str": "Integer(0)"
-      }
-     ]
-    ]
    }
   },
   {
@@ -36908,6 +36805,314 @@
    "op": "eval",
    "args": [
     {
+     "str": "Line((0, 0), (1, 1))|1"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))|Interval(0, 1)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))**2"
+    }
+   ],
+   "out": {
+    "str": "ProductSet(Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1))), Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))**0"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple())"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))**-1"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))**x"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))**2.0"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))**Line((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "2**Line((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))|Point(1, 2)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Point(1, 2)|Line((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))**S(2)"
+    }
+   ],
+   "out": {
+    "str": "ProductSet(Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1))), Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))%2"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))//2"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)).is_closed"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)).interior"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)).closure"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)).sup"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)).is_iterable"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)).is_FiniteSet"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)) & Line((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "str": "Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)) ^ Line((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)) & Segment((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "str": "Segment2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))*Line((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "str": "ProductSet(Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1))), Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)) - Line((0, 0), (1, 1))"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)) + Interval(0, 1)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1))|S.EmptySet"
+    }
+   ],
+   "out": {
+    "str": "Line2D(Point2D(Integer(0), Integer(0)), Point2D(Integer(1), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Line((0, 0), (1, 1)) & S.Reals"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
      "str": "Line.are_concurrent(Ray(Point(-1, 0, 2), Point(5, -1, S(1)/2)))"
     }
    ],
@@ -37297,17 +37502,6 @@
    "args": [
     {
      "str": "Line.are_concurrent(Line(Point(1, 4), slope=0), Ray(Point(4, S(-3)/2), Point(0.5, 2)), Segment(Point(5, 3), Point(1, 4)))"
-    }
-   ],
-   "out": {
-    "bool": false
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "Line.are_concurrent(Line(Point(S(-3)/2, 1), (S(-3)/2, 2)), Line(Point(S(-3)/2, 3), Point(2, 4)), Segment(Point(p, -1), Point(S(-3)/2, -2)), Segment(Point(S(-3)/2, -2), Point(3, S(1)/2)))"
     }
    ],
    "out": {

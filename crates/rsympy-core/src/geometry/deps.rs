@@ -236,6 +236,10 @@ fn rank_with(mut m: Rows, iszero: fn(&Expr) -> Option<bool>) -> usize {
             is_zero_polynomial(x).unwrap_or_else(|| not_ported("Matrix.rank: geometry"))
         })
     };
+    // (_permute_complexity_right asks for each of them)
+    for x in m.iter().flatten() {
+        iszero(x);
+    }
     let cols = m.first().map_or(0, Vec::len);
     let mut row = 0;
     for col in 0..cols {

@@ -9,7 +9,7 @@ crates/rsympy-core/tests/diff_geometry.rs. The op `eval` is Python source,
 evaluated by both sides with the names of `LOCALS`; `text` is the same with
 the answer's (`srepr`, `sstr`, `latex`). Answers that need SymPy's general
 `simplify` or `solve` are kept: rsympy says that it has not ported those.
-Codes that put entities in Python sets are run with three hash seeds, and
+Codes that put entities in Python sets are run with six hash seeds, and
 kept if the answers agree.
 """
 
@@ -325,6 +325,12 @@ def generate():
                   "Interval(0, {})", "sin({})", "{} + x", "x*{}", "2*{}", "Eq({}, 1)", "{}.evalf(5, subs={{x: 2}})"]:
             add(f.replace("{}", a).replace("{{", "{").replace("}}", "}"))
 
+    line = "Line((0, 0), (1, 1))"
+    for c in ["L|1", "L|Interval(0, 1)", "L**2", "L**0", "L**-1", "L**x", "L**2.0", "L**L", "2**L", "L|Point(1, 2)",
+              "Point(1, 2)|L", "L**S(2)", "L%2", "L//2", "L.is_closed", "L.interior", "L.closure", "L.sup",
+              "L.is_iterable", "L.is_FiniteSet", "L & L", "L ^ L", "L & Segment((0, 0), (1, 1))", "L*L", "L - L",
+              "L*S.Reals", "L + Interval(0, 1)", "L|S.EmptySet", "L & S.Reals"]:
+        add(c.replace("L", line).replace(line + "ine", "Line"))
     for _ in range(scaled(330)):
         n = R.choice([2, 2, 3])
         m = R.randint(1, 5)
@@ -398,7 +404,7 @@ def main():
     picked = orders()
     codes = json.dumps([[VECTORS[i]["op"], CODES[i]] for i in picked])
     drop = set()
-    for seed in ("1", "3"):
+    for seed in ("1", "2", "4", "6", "7"):
         out = subprocess.run([sys.executable, __file__, "check"], input=codes, text=True, check=True,
                              stdout=subprocess.PIPE, env={**os.environ, "PYTHONHASHSEED": seed}).stdout
         seen = json.loads(out)

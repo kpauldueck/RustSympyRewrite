@@ -942,6 +942,21 @@ const METHODS: [&str; 69] = [
     "first_moment_of_area",
 ];
 
+/// The properties of `Set`.
+const SET_ATTRIBUTES: [&str; 11] = [
+    "is_empty",
+    "is_finite_set",
+    "is_open",
+    "is_closed",
+    "is_iterable",
+    "inf",
+    "sup",
+    "boundary",
+    "interior",
+    "closure",
+    "measure",
+];
+
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if class_named(obj).is_some() && (METHODS.contains(&name) || name == "_normalize_dimension") {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
@@ -955,6 +970,20 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     Some(match name {
         "bounds" => tuple_of(entity::bounds(e)),
         "ambient_dimension" => int(entity::ambient_dimension(e)),
+        "is_number" => Obj::Bool(false),
+        _ if e.is_a(Tag::GeometrySet) && SET_ATTRIBUTES.contains(&name) => match name {
+            "is_empty" => fuzzy(sets::is_empty(e)),
+            "is_finite_set" => fuzzy(sets::is_finite_set(e)),
+            "is_open" => fuzzy(sets::is_open(e)),
+            "is_closed" => fuzzy(sets::is_closed(e)),
+            "is_iterable" => Obj::Bool(false),
+            "inf" => expr(sets::inf(e)),
+            "sup" => expr(sets::sup(e)),
+            "boundary" => expr(sets::boundary(e)),
+            "interior" => expr(sets::interior(e)),
+            "closure" => expr(sets::closure(e)),
+            _ => expr(sets::measure(e)),
+        },
         _ if METHODS.contains(&name)
             && !(is_linear(e)
                 && matches!(name, "midpoint" | "direction_ratio" | "direction_cosine")) =>
@@ -1039,6 +1068,16 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
             _ => unsupported(),
         }));
     }
+    if let (Some(x), Some(y)) = (x, y)
+        && x.cls() == y.cls()
+        && !matches!(
+            op,
+            Kind::Add | Kind::Sub | Kind::Mult | Kind::BitOr | Kind::BitXor | Kind::BitAnd
+        )
+    {
+        // (no reflected operator is asked of two objects of one class)
+        unsupported();
+    }
     // a.__truediv__(b)
     if op == Kind::Div && y.is_some() && a.as_expr().is_some_and(|e| e.is_a(Tag::Set)) {
         entity::no_attribute(a.as_expr()?, "__truediv__");
@@ -1051,14 +1090,21 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
             Kind::Add => ops::add(x, y),
             Kind::Sub => ops::sub(x, y),
             Kind::Mult => ops::mul(x, y),
-            Kind::BitOr | Kind::BitXor | Kind::BitAnd | Kind::Pow => return None,
+            Kind::BitOr => ops::bitor(x, y),
+            Kind::BitXor => ops::bitxor(x, y),
+            Kind::BitAnd => ops::bitand(x, y),
             _ => unsupported(),
         }));
     }
-    match op {
-        Kind::BitOr | Kind::BitXor | Kind::BitAnd => return None,
-        Kind::Pow if is_set(a) && y.is_none() => return None,
-        _ => {}
+    if op == Kind::Pow && is_set(a) {
+        if !matches!(b, Obj::Int(_) | Obj::Float(_) | Obj::Expr(_)) {
+            unsupported();
+        }
+        let b = sympify_expr(b);
+        if !b.is_a(Tag::Expr) {
+            unsupported();
+        }
+        return Some(expr(ops::pow(a.as_expr()?, &b)));
     }
     // The left operand has no such operator for an entity, and what
     // GeometryEntity's reflected ones do is to call it again.

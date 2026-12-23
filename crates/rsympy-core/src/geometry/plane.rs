@@ -394,10 +394,6 @@ pub fn perpendicular_line(e: &Expr, pt: &Expr) -> Expr {
             "A 2nd Point or keyword \"direction_ratio\" must be used.",
         );
     }
-    if pt.is_a(Tag::LinearEntity2D) {
-        // Line2D(pt, None, direction_ratio=...)
-        return super::line::line_of(pt);
-    }
     with_direction_ratio(C::Line3D, pt, normal_vector(e))
 }
 
