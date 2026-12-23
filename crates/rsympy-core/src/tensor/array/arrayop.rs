@@ -15,6 +15,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, sympify_strict};
+use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 
 use super::{Class, NDimArray, choices, int, is_iterable};
@@ -37,9 +38,7 @@ fn arrayfy(o: &Obj) -> Option<NDimArray> {
     NDimArray::of(o).or_else(|| match o {
         Obj::List(_) | Obj::Tuple(_) => Some(NDimArray::new(Class::DENSE, Some(o), None)),
         Obj::Expr(e) if e.is_cls(C::Tuple) => Some(NDimArray::new(Class::DENSE, Some(o), None)),
-        o if crate::parsing::matobj::matrix(o).is_some() => {
-            Some(NDimArray::new(Class::DENSE, Some(o), None))
-        }
+        o if matobj::matrix(o).is_some() => Some(NDimArray::new(Class::DENSE, Some(o), None)),
         _ => None,
     })
 }
@@ -189,7 +188,12 @@ pub fn tensordiagonal(array: &Obj, axes: &[Vec<i64>]) -> Obj {
         not_ported("ArrayDiagonal");
     }
     // ArrayDiagonal._validate(array, *axes)
-    let shape: Vec<i64> = NDimArray::of(array).map(|a| a.dims()).unwrap_or_default();
+    // (a list has no shape)
+    let shaped = NDimArray::of(array).is_some() || matobj::matrix(array).is_some();
+    let shape = match arrayfy(array) {
+        Some(a) if shaped => a.dims(),
+        _ => Vec::new(),
+    };
     for group in axes {
         if group.iter().any(|j| *j >= shape.len() as i64) {
             raise(

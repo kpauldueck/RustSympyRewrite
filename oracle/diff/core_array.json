@@ -3163,6 +3163,83 @@
    "op": "eval",
    "args": [
     {
+     "str": "tensordiagonal(eye(2), (0, 1))"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseNDimArray([Integer(1), Integer(1)], [Integer(2)])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "tensordiagonal(eye(2), (0, 2))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "tensordiagonal(Matrix([[1, 2], [3, x]]), (0, -1))"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseNDimArray([Integer(1), Symbol('x'), Integer(2), Integer(1)], [Integer(2), Integer(2)])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "tensordiagonal(Matrix([[1, 2]]), (0, 1))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "tensorproduct(eye(2), [x, 1])"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseNDimArray([Symbol('x'), Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Symbol('x'), Integer(1)], [Integer(2), Integer(2), Integer(2)])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "tensorcontraction(Matrix([[1, 2], [3, x]]), (0, 1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "tensorproduct(Matrix([x, 1]), Matrix([[y, 2]]))"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseNDimArray([Mul(Symbol('x'), Symbol('y')), Mul(Integer(2), Symbol('x')), Symbol('y'), Integer(2)], [Integer(2), Integer(1), Integer(1), Integer(2)])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
      "str": "Array([[0, x*y], [1, 1], [y, sin(x)]])[-2:]"
     }
    ],

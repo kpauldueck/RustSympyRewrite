@@ -225,6 +225,7 @@ pub(crate) fn choices(lists: &[Vec<i64>]) -> Vec<Vec<i64>> {
 /// `isinstance(o, (Iterable, MatrixBase, NDimArray))`.
 pub(crate) fn is_iterable(o: &Obj) -> bool {
     match o {
+        o if matobj::matrix(o).is_some() => true,
         Obj::Tuple(_)
         | Obj::List(_)
         | Obj::Dict(_)

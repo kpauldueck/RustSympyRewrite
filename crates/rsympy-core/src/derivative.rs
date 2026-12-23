@@ -8,8 +8,6 @@
 //! `Head::fdiff`), the classes of `core` here, `Subs` in `subs_node`, the
 //! `ExprWithLimits` in `concrete` and `integrals`, `Order` in `order`.
 
-use std::cell::RefCell;
-
 use crate::basic::{self, _subs, Pattern, SubsArgs, eval_subs as basic_eval_subs, has, xreplace};
 use crate::compare::{default_sort_key, key_eq, key_lt, ordered, py_sort_by};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
@@ -986,30 +984,6 @@ pub(crate) fn is_atomic(e: &Expr) -> bool {
     e.is_Symbol() || is_derivative(e) || e.is_a(Tag::Function)
 }
 
-thread_local! {
-    /// The Dummy each `Derivative._eval_subs(old, new)` made.
-    static SUBS_DUMMIES: RefCell<PyDict<(Expr, Expr, Expr), Expr>> =
-        RefCell::new(PyDict::new());
-}
-
-/// Forgets the Dummies of [`subs_dummy`], as `clear_cache()` does.
-pub(crate) fn reset() {
-    SUBS_DUMMIES.with(|d| *d.borrow_mut() = PyDict::new());
-}
-
-/// The `Dummy('xi')` of `Derivative._eval_subs(old, new)`. `Basic._subs` is
-/// cached, so the same substitution gives the same Dummy again, and what it
-/// gave can be found by a later `subs`.
-fn subs_dummy(e: &Expr, old: &Expr, new: &Expr) -> Expr {
-    let key = (e.clone(), old.clone(), new.clone());
-    let known = SUBS_DUMMIES.with(|d| d.borrow().get(&key).cloned());
-    known.unwrap_or_else(|| {
-        let xi = dummy(Some("xi"), &[]);
-        SUBS_DUMMIES.with(|d| d.borrow_mut().insert(key, xi.clone()));
-        xi
-    })
-}
-
 /// `Derivative._eval_subs(old, new)`.
 pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     // The substitution (old, new) cannot be done inside
@@ -1031,7 +1005,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
                 // don't introduce a new symbol if the old will do
                 return Some(crate::subs_node::subs_node(e, old, new));
             }
-            let xi = subs_dummy(e, old, new);
+            let xi = dummy(Some("xi"), &[]);
             return Some(crate::subs_node::subs_node(
                 &xreplace(e, &rule(old, &xi)),
                 &xi,

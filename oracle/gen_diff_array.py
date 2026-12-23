@@ -184,6 +184,8 @@ ArrayComprehension(i*z, (i, 1, n)).free_symbols|len(ArrayComprehension(i, (i, 1,
 ArrayComprehension(i, (i, 1, n)).tolist()|ArrayComprehension(i, (i, 1, n)).subs(n, 3)|ArrayComprehension(i, (i, 1, n)).subs(n, 3).doit()
 ArrayComprehension(i, (i, 1, 3)).rank()|ArrayComprehension(i, (i, 1, 3)).variables|ArrayComprehension(i, (i, 1, 3)).limits|ArrayComprehension(i)
 ArrayComprehension(i, (i, 1, 3)).function|ArrayComprehension(i, (i, 1, 3)).is_shape_numeric|ArrayComprehension(i)
+tensordiagonal(eye(2), (0, 1))|tensordiagonal(eye(2), (0, 2))|tensordiagonal(Matrix([[1, 2], [3, x]]), (0, -1))|tensordiagonal(Matrix([[1, 2]]), (0, 1))
+tensorproduct(eye(2), [x, 1])|tensorcontraction(Matrix([[1, 2], [3, x]]), (0, 1))|tensorproduct(Matrix([x, 1]), Matrix([[y, 2]]))
 """.strip()
 
 
