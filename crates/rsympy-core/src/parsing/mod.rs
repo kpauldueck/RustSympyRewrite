@@ -19,6 +19,8 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod routes;
+mod routes_crypto;
+mod routes_discrete;
 
 pub mod ast;
 pub mod dispatch;

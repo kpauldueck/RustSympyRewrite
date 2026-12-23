@@ -30,6 +30,8 @@
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
+//! | [`discrete`] | `sympy.discrete` |
+//! | [`crypto`] | `sympy.crypto.crypto` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
@@ -53,8 +55,10 @@ pub mod complexparts;
 pub mod concrete;
 pub mod construct;
 pub mod containers;
+pub mod crypto;
 pub mod ctx;
 pub mod derivative;
+pub mod discrete;
 mod doit;
 pub mod error;
 pub mod evalf;
@@ -67,6 +71,7 @@ pub mod functions;
 mod generated;
 mod generated_boolalg;
 mod generated_compare;
+mod generated_crypto;
 mod generated_function;
 mod generated_printing;
 mod generated_relational;

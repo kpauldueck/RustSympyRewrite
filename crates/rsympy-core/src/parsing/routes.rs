@@ -47,6 +47,7 @@ use super::eval::{
 };
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::{routes_crypto, routes_discrete};
 
 fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -69,16 +70,16 @@ fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
 }
 
 /// A flag parameter with its default.
-fn flag(o: Option<Obj>, default: bool) -> bool {
+pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
 /// `as_int(n)`.
-fn as_int(o: &Obj) -> Int {
+pub(super) fn as_int(o: &Obj) -> Int {
     let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
     match o {
         Obj::Bool(_) => bad(),
@@ -994,6 +995,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (name, sup, sub) = crate::printing::conventions::split_super_sub(&t);
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
+        }
+        t if t.starts_with("sympy.discrete.") => {
+            return routes_discrete::call(&t["sympy.discrete.".len()..], args);
+        }
+        t if t.starts_with("sympy.crypto.crypto.") => {
+            return routes_crypto::call(&t["sympy.crypto.crypto.".len()..], args);
+        }
+        t if t.starts_with("sympy.ntheory.residue_ntheory.") => {
+            return routes_discrete::residue(&t["sympy.ntheory.residue_ntheory.".len()..], args);
         }
         _ => return Err(args),
     })
