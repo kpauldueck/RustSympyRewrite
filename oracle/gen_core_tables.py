@@ -143,6 +143,13 @@ CLASSES = [
     ("Equivalent", sp.Equivalent),
     ("ITE", sp.ITE),
     ("Exclusive", sp.logic.boolalg.Exclusive),
+    ("ExpPolar", sp.exp_polar),
+    ("LambertW", sp.LambertW),
+    ("Transpose", sp.transpose),
+    ("Adjoint", sp.adjoint),
+    ("PolarLift", sp.polar_lift),
+    ("PeriodicArgument", sp.periodic_argument),
+    ("PrincipalBranch", sp.principal_branch),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

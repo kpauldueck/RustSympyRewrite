@@ -751,7 +751,25 @@ pub fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         return Some(ops::mul(&c, &pow_with(&from_args(nc, None), expt, false)));
     }
     if expt.is_Rational() && expt.q() == Int::small(2) && base.is_imaginary() == Some(true) {
-        not_ported("Mul._eval_power: sqrt of an imaginary Mul (needs as_real_imag)");
+        let a = base.as_real_imag().1;
+        if a.is_Rational() {
+            let (n, d) = ops::abs(&ops::div(&a, &Expr::integer(2))).as_numer_denom();
+            let root = |n: &Expr| -> Option<Int> {
+                let (r, rem) = n.p().sqrt_rem()?;
+                rem.is_zero().then_some(r)
+            };
+            if let Some(n) = root(&n)
+                && let Some(d) = root(&d)
+            {
+                let r = Expr::rational(n, d);
+                let p = Expr::integer(expt.p());
+                let i = ops::mul(&crate::functions::sign(&a), &s::imaginary_unit());
+                return Some(unevaluated_mul(vec![
+                    ops::pow(&r, &p),
+                    ops::pow(&ops::add(&s::one(), &i), &p),
+                ]));
+            }
+        }
     }
 
     let p = pow_with(base, expt, false);
@@ -873,7 +891,7 @@ fn rational_extract_multiplicatively(e: &Expr, c: &Expr) -> Option<Expr> {
 }
 
 /// `multiplicity(p, n)` (`sympy.ntheory.factor_`) for two Rationals.
-fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
+pub(crate) fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
     let m = |p: &Int, n: &Int| -> Int {
         match rsympy_ntheory::multiplicity(p, n) {
             Ok(k) => Int::from(k),

@@ -75,6 +75,7 @@
 //! | `_eval_power(e)` | [`Head::eval_power`] | `Expr._eval_power`: `None` |
 //! | `_eval_Mod(q)`, `_eval_Abs()` | [`Head::eval_mod`], [`Head::eval_abs`] | none (`hasattr` is false) |
 //! | `as_base_exp()`, `as_numer_denom()` | [`Head::as_base_exp`], [`Head::as_numer_denom`] | `Expr`'s: `(self, 1)` |
+//! | `as_real_imag(deep, **hints)` | [`Head::as_real_imag`] | `Expr`'s: `(re(self), im(self))` |
 //! | `_eval_derivative`, `_eval_nseries`, `_eval_as_leading_term`, `_eval_simplify` | same names | not ported yet |
 //! | `_eval_rewrite(rule, args)` | [`Head::eval_rewrite`] | `Basic._eval_rewrite`: `None` |
 //! | `_eval_rewrite_as_<target>` | [`Head::eval_rewrite_as`] | the rewrite registry |
@@ -112,14 +113,21 @@
 //! - `core_mod`: `core.mod.Mod`;
 //! - `misc`: `functions.elementary.miscellaneous` (`IdentityFunction`; later
 //!   `sqrt`, `root`, `Min`, `Max`);
-//! - later: `exponential` (`exp`, `log`), `trigonometric`, `complexes` (`re`,
-//!   `im`, `Abs`, `sign`, `arg`, `conjugate`), `integers` (`floor`,
-//!   `ceiling`), `combinatorial`.
+//! - `exponential`: `exp`, `exp_polar`, `log`, `LambertW`;
+//! - `complexes`: `re`, `im`, `sign`, `Abs`, `arg`, `conjugate`,
+//!   `transpose`, `adjoint`, the polar numbers;
+//! - `trigonometric`: `sin`, `cos`, `atan`, `atan2`;
+//! - `integers`: `floor`, `ceiling`;
+//! - later: the rest of `trigonometric`, `hyperbolic`, `combinatorial`.
 
 pub mod application;
+pub mod complexes;
 pub mod core_mod;
+pub mod exponential;
+pub mod integers;
 pub mod lambda;
 pub mod misc;
+pub mod trigonometric;
 
 use std::sync::{Arc, LazyLock, RwLock};
 
@@ -129,7 +137,7 @@ use crate::assume::fuzzy_and;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
-use crate::generated::{CLASSES, ClassId, NUM_CLASSES, Tag};
+use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};
 use crate::generated_function::{FUNCTION_INFO, FunctionInfo, Hook};
 use crate::numbers::s;
 
@@ -329,6 +337,15 @@ pub trait Head: Send + Sync {
         }
     }
 
+    /// `e.as_real_imag(deep, **hints)`: `None` when the hint `ignore` is `e`.
+    fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> Option<(Expr, Expr)> {
+        let _ = deep;
+        match e.method_owner(Method::AsRealImag) {
+            "Expr" => crate::complexparts::expr_as_real_imag(e, hints),
+            o => not_ported(format!("{o}.as_real_imag")),
+        }
+    }
+
     /// `e._eval_derivative(s)`.
     fn eval_derivative(&self, e: &Expr, sym: &Expr) -> Option<Expr> {
         let _ = (e, sym);
@@ -432,6 +449,27 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
     match cls {
         ClassId::Mod => &core_mod::ModHead,
         ClassId::WildFunction => &application::WildFunctionHead,
+        ClassId::Exp => &exponential::ExpHead,
+        ClassId::ExpPolar => &exponential::ExpPolarHead,
+        ClassId::Log => &exponential::LogHead,
+        ClassId::LambertW => &exponential::LambertWHead,
+        ClassId::Re => &complexes::ReHead,
+        ClassId::Im => &complexes::ImHead,
+        ClassId::Sign => &complexes::SignHead,
+        ClassId::Abs => &complexes::AbsHead,
+        ClassId::Arg => &complexes::ArgHead,
+        ClassId::Conjugate => &complexes::ConjugateHead,
+        ClassId::Transpose => &complexes::TransposeHead,
+        ClassId::Adjoint => &complexes::AdjointHead,
+        ClassId::PolarLift => &complexes::PolarLiftHead,
+        ClassId::PeriodicArgument => &complexes::PeriodicArgumentHead,
+        ClassId::PrincipalBranch => &complexes::PrincipalBranchHead,
+        ClassId::Sin => &trigonometric::SinHead,
+        ClassId::Cos => &trigonometric::CosHead,
+        ClassId::Atan => &trigonometric::AtanHead,
+        ClassId::Atan2 => &trigonometric::Atan2Head,
+        ClassId::Floor => &integers::FloorHead,
+        ClassId::Ceiling => &integers::CeilingHead,
         _ => &GENERIC[cls as usize],
     }
 }
@@ -482,21 +520,49 @@ pub fn mod_(p: &Expr, q: &Expr) -> Expr {
     call(ClassId::Mod, vec![p.clone(), q.clone()])
 }
 
-/// `exp(x)`.
-pub fn exp(x: &Expr) -> Expr {
-    call(ClassId::Exp, vec![x.clone()])
+macro_rules! one_argument {
+    ($($(#[$doc:meta])* $name:ident => $cls:ident),* $(,)?) => {
+        $($(#[$doc])* pub fn $name(x: &Expr) -> Expr {
+            call(ClassId::$cls, vec![x.clone()])
+        })*
+    };
+}
+
+one_argument! {
+    /// `exp(x)`.
+    exp => Exp,
+    /// `log(x)`.
+    log => Log,
+    /// `re(x)`.
+    re => Re,
+    /// `im(x)`.
+    im => Im,
+    /// `sign(x)`.
+    sign => Sign,
+    /// `Abs(x)`.
+    abs => Abs,
+    /// `arg(x)`.
+    arg => Arg,
+    /// `conjugate(x)`.
+    conjugate => Conjugate,
+    /// `transpose(x)`.
+    transpose => Transpose,
+    /// `adjoint(x)`.
+    adjoint => Adjoint,
+    /// `sin(x)`.
+    sin => Sin,
+    /// `cos(x)`.
+    cos => Cos,
 }
 
 /// `exp.as_base_exp()`.
 pub fn exp_as_base_exp(e: &Expr) -> (Expr, Expr) {
-    let _ = e;
-    not_ported("exp.as_base_exp")
+    exponential::ExpHead.as_base_exp(e)
 }
 
 /// `exp.as_numer_denom()`.
 pub fn exp_as_numer_denom(e: &Expr) -> (Expr, Expr) {
-    let _ = e;
-    not_ported("exp.as_numer_denom")
+    exponential::ExpHead.as_numer_denom(e)
 }
 
 /// `base._eval_power(exp)` for a class outside `core` that defines it
@@ -678,9 +744,8 @@ fn expr_eval_adjoint_with(
     } else if e.is_antihermitian() == Some(true) {
         return Some(-e);
     }
-    if eval_conjugate(e).is_some() {
-        // obj = self._eval_conjugate(); if obj is not None: return transpose(obj)
-        not_ported("Expr._eval_adjoint: transpose");
+    if let Some(obj) = eval_conjugate(e) {
+        return Some(transpose(&obj));
     }
     if let Some(obj) = eval_transpose(e) {
         return Some(call(ClassId::Conjugate, vec![obj]));
@@ -708,7 +773,7 @@ pub fn eval_conjugate_of(e: &Expr) -> Option<Expr> {
     }
     match instance_hook_owner(e, Hook::EvalConjugate, "_eval_conjugate") {
         "Expr" => expr_eval_conjugate(e),
-        o => not_ported(format!("{o}._eval_conjugate")),
+        o => crate::complexparts::eval_conjugate(e, o),
     }
 }
 
@@ -719,7 +784,7 @@ pub fn eval_transpose_of(e: &Expr) -> Option<Expr> {
     }
     match instance_hook_owner(e, Hook::EvalTranspose, "_eval_transpose") {
         "Expr" => expr_eval_transpose(e),
-        o => not_ported(format!("{o}._eval_transpose")),
+        o => crate::complexparts::eval_transpose(e, o),
     }
 }
 
@@ -729,9 +794,14 @@ pub fn eval_adjoint_of(e: &Expr) -> Option<Expr> {
         return head_of(e).eval_adjoint(e);
     }
     match instance_hook_owner(e, Hook::EvalAdjoint, "_eval_adjoint") {
-        "Expr" => expr_eval_adjoint_with(e, eval_conjugate_of, eval_transpose_of),
-        o => not_ported(format!("{o}._eval_adjoint")),
+        "Expr" => expr_eval_adjoint_of(e),
+        o => crate::complexparts::eval_adjoint(e, o),
     }
+}
+
+/// `Expr._eval_adjoint(e)` for any expression.
+pub(crate) fn expr_eval_adjoint_of(e: &Expr) -> Option<Expr> {
+    expr_eval_adjoint_with(e, eval_conjugate_of, eval_transpose_of)
 }
 
 /// `e._eval_subs(old, new)` for any expression: the head's for applied
@@ -792,12 +862,57 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 
 /// The ported `_eval_rewrite_as_<target>` methods: (defining class,
 /// target, function).
-pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] =
-    &[("Mod", "floor", core_mod::eval_rewrite_as_floor)];
+pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
+    ("Mod", "floor", core_mod::eval_rewrite_as_floor),
+    ("exp", "sin", exponential::exp_rewrite_sin),
+    ("exp", "cos", exponential::exp_rewrite_cos),
+    ("exp", "tanh", exponential::exp_rewrite_tanh),
+    ("exp", "sqrt", exponential::exp_rewrite_sqrt),
+    ("exp", "Pow", exponential::exp_rewrite_pow),
+    ("re", "im", complexes::re_rewrite_im),
+    ("im", "re", complexes::im_rewrite_re),
+    ("sign", "Piecewise", complexes::sign_rewrite_piecewise),
+    ("sign", "Heaviside", complexes::sign_rewrite_heaviside),
+    ("Abs", "Heaviside", complexes::abs_rewrite_heaviside),
+    ("Abs", "Piecewise", complexes::abs_rewrite_piecewise),
+    ("Abs", "sign", complexes::abs_rewrite_sign),
+    ("Abs", "conjugate", complexes::abs_rewrite_conjugate),
+    ("arg", "atan2", complexes::arg_rewrite_atan2),
+    ("sin", "exp", trigonometric::sin_rewrite_exp),
+    ("sin", "cos", trigonometric::sin_rewrite_cos),
+    ("cos", "exp", trigonometric::cos_rewrite_exp),
+    ("cos", "sin", trigonometric::cos_rewrite_sin),
+    ("atan", "log", trigonometric::atan_rewrite_log),
+    ("atan2", "log", trigonometric::atan2_rewrite_log),
+    ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("floor", "ceiling", integers::rewrite_as_other),
+    ("ceiling", "floor", integers::rewrite_as_other),
+];
 
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,
 /// function).
-pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[];
+pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
+    ("Expr", "complex", crate::expand::expr_eval_expand_complex),
+    ("Mul", "mul", crate::expand::mul_eval_expand_mul),
+    (
+        "Pow",
+        "multinomial",
+        crate::expand::pow_eval_expand_multinomial,
+    ),
+    ("Pow", "power_exp", crate::expand::pow_eval_expand_power_exp),
+    (
+        "Pow",
+        "power_base",
+        crate::expand::pow_eval_expand_power_base,
+    ),
+    ("ExpBase", "power_exp", exponential::eval_expand_power_exp),
+    ("log", "log", exponential::eval_expand_log),
+    (
+        "TrigonometricFunction",
+        "complex",
+        trigonometric::trig_expand_complex,
+    ),
+];
 
 type Registry<F> = RwLock<Vec<(&'static str, &'static str, F)>>;
 

@@ -113,6 +113,8 @@ pub(crate) struct FunctionInfo {
     pub in_evalf_table: bool,
     /// `iterable(obj)` for instances of the class (it has `__iter__`).
     pub iterable: bool,
+    /// `getattr(cls, 'unbranched', False)`, which `unpolarify` reads.
+    pub unbranched: bool,
 }
 
 /// Indexed by `ClassId`.
@@ -167,6 +169,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Zero
     FunctionInfo {
@@ -218,6 +221,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // One
     FunctionInfo {
@@ -269,6 +273,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // NegativeOne
     FunctionInfo {
@@ -320,6 +325,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Rational
     FunctionInfo {
@@ -371,6 +377,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Half
     FunctionInfo {
@@ -422,6 +429,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Float
     FunctionInfo {
@@ -473,6 +481,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Infinity
     FunctionInfo {
@@ -524,6 +533,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // NegativeInfinity
     FunctionInfo {
@@ -575,6 +585,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // NaN
     FunctionInfo {
@@ -626,6 +637,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // ComplexInfinity
     FunctionInfo {
@@ -677,6 +689,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // ImaginaryUnit
     FunctionInfo {
@@ -728,6 +741,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Exp1
     FunctionInfo {
@@ -779,6 +793,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Pi
     FunctionInfo {
@@ -830,6 +845,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // EulerGamma
     FunctionInfo {
@@ -881,6 +897,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Catalan
     FunctionInfo {
@@ -932,6 +949,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // GoldenRatio
     FunctionInfo {
@@ -983,6 +1001,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // TribonacciConstant
     FunctionInfo {
@@ -1034,6 +1053,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Symbol
     FunctionInfo {
@@ -1085,6 +1105,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Dummy
     FunctionInfo {
@@ -1136,6 +1157,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Wild
     FunctionInfo {
@@ -1187,6 +1209,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Add
     FunctionInfo {
@@ -1203,6 +1226,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Mul
     FunctionInfo {
@@ -1219,6 +1243,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Pow
     FunctionInfo {
@@ -1246,6 +1271,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // AppliedUndef
     FunctionInfo {
@@ -1297,6 +1323,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Exp
     FunctionInfo {
@@ -1354,6 +1381,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "exp",
         in_evalf_table: true,
         iterable: false,
+        unbranched: true,
     },
     // Log
     FunctionInfo {
@@ -1405,6 +1433,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "log",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Sin
     FunctionInfo {
@@ -1469,6 +1498,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "sin",
         in_evalf_table: true,
         iterable: false,
+        unbranched: true,
     },
     // Cos
     FunctionInfo {
@@ -1532,6 +1562,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "cos",
         in_evalf_table: true,
         iterable: false,
+        unbranched: true,
     },
     // Tan
     FunctionInfo {
@@ -1595,6 +1626,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "tan",
         in_evalf_table: true,
         iterable: false,
+        unbranched: true,
     },
     // Cot
     FunctionInfo {
@@ -1658,6 +1690,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "cot",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // Sec
     FunctionInfo {
@@ -1724,6 +1757,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "sec",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // Csc
     FunctionInfo {
@@ -1790,6 +1824,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "csc",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // Asin
     FunctionInfo {
@@ -1849,6 +1884,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "asin",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Acos
     FunctionInfo {
@@ -1908,6 +1944,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "acos",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Atan
     FunctionInfo {
@@ -1967,6 +2004,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "atan",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Acot
     FunctionInfo {
@@ -2026,6 +2064,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "acot",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Sinh
     FunctionInfo {
@@ -2086,6 +2125,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "sinh",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // Cosh
     FunctionInfo {
@@ -2146,6 +2186,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "cosh",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // Tanh
     FunctionInfo {
@@ -2205,6 +2246,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "tanh",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // Abs
     FunctionInfo {
@@ -2261,6 +2303,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "fabs",
         in_evalf_table: true,
         iterable: false,
+        unbranched: true,
     },
     // Sign
     FunctionInfo {
@@ -2316,6 +2359,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "sign",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Re
     FunctionInfo {
@@ -2367,6 +2411,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "re",
         in_evalf_table: true,
         iterable: false,
+        unbranched: true,
     },
     // Im
     FunctionInfo {
@@ -2418,6 +2463,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "im",
         in_evalf_table: true,
         iterable: false,
+        unbranched: true,
     },
     // Arg
     FunctionInfo {
@@ -2469,6 +2515,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "arg",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Conjugate
     FunctionInfo {
@@ -2520,6 +2567,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "conj",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Floor
     FunctionInfo {
@@ -2571,6 +2619,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "floor",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Ceiling
     FunctionInfo {
@@ -2622,6 +2671,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "ceil",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Factorial
     FunctionInfo {
@@ -2673,6 +2723,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "factorial",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Binomial
     FunctionInfo {
@@ -2729,6 +2780,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "binomial",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Mod
     FunctionInfo {
@@ -2780,6 +2832,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Min
     FunctionInfo {
@@ -2835,6 +2888,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Max
     FunctionInfo {
@@ -2890,6 +2944,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Asinh
     FunctionInfo {
@@ -2948,6 +3003,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "asinh",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Acosh
     FunctionInfo {
@@ -3006,6 +3062,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "acosh",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Atanh
     FunctionInfo {
@@ -3057,6 +3114,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "atanh",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Coth
     FunctionInfo {
@@ -3114,6 +3172,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "coth",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // Atan2
     FunctionInfo {
@@ -3165,6 +3224,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "atan2",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Gamma
     FunctionInfo {
@@ -3216,6 +3276,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "gamma",
         in_evalf_table: false,
         iterable: false,
+        unbranched: true,
     },
     // RisingFactorial
     FunctionInfo {
@@ -3273,6 +3334,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "rf",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // FallingFactorial
     FunctionInfo {
@@ -3330,6 +3392,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "ff",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // KroneckerDelta
     FunctionInfo {
@@ -3381,6 +3444,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Heaviside
     FunctionInfo {
@@ -3436,6 +3500,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // DiracDelta
     FunctionInfo {
@@ -3490,6 +3555,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Piecewise
     FunctionInfo {
@@ -3541,6 +3607,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // ExprCondPair
     FunctionInfo {
@@ -3592,6 +3659,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // Lambda
     FunctionInfo {
@@ -3608,6 +3676,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Derivative
     FunctionInfo {
@@ -3659,6 +3728,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Subs
     FunctionInfo {
@@ -3710,6 +3780,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Integral
     FunctionInfo {
@@ -3761,6 +3832,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Sum
     FunctionInfo {
@@ -3812,6 +3884,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Product
     FunctionInfo {
@@ -3863,6 +3936,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: true,
         iterable: false,
+        unbranched: false,
     },
     // Limit
     FunctionInfo {
@@ -3914,6 +3988,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Order
     FunctionInfo {
@@ -3965,6 +4040,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Equality
     FunctionInfo {
@@ -4016,6 +4092,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Unequality
     FunctionInfo {
@@ -4067,6 +4144,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // StrictLessThan
     FunctionInfo {
@@ -4118,6 +4196,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // LessThan
     FunctionInfo {
@@ -4169,6 +4248,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // StrictGreaterThan
     FunctionInfo {
@@ -4220,6 +4300,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // GreaterThan
     FunctionInfo {
@@ -4271,6 +4352,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // BooleanTrue
     FunctionInfo {
@@ -4322,6 +4404,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // BooleanFalse
     FunctionInfo {
@@ -4373,6 +4456,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // And
     FunctionInfo {
@@ -4424,6 +4508,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Or
     FunctionInfo {
@@ -4475,6 +4560,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Not
     FunctionInfo {
@@ -4526,6 +4612,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Tuple
     FunctionInfo {
@@ -4542,6 +4629,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // Str
     FunctionInfo {
@@ -4558,6 +4646,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Interval
     FunctionInfo {
@@ -4574,6 +4663,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // FiniteSet
     FunctionInfo {
@@ -4625,6 +4715,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // Union
     FunctionInfo {
@@ -4641,6 +4732,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // Intersection
     FunctionInfo {
@@ -4692,6 +4784,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // Complement
     FunctionInfo {
@@ -4743,6 +4836,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // EmptySet
     FunctionInfo {
@@ -4759,6 +4853,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // Range
     FunctionInfo {
@@ -4775,6 +4870,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: true,
+        unbranched: false,
     },
     // Indexed
     FunctionInfo {
@@ -4826,6 +4922,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // IndexedBase
     FunctionInfo {
@@ -4877,6 +4974,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Idx
     FunctionInfo {
@@ -4928,6 +5026,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // AccumulationBounds
     FunctionInfo {
@@ -4979,6 +5078,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // IdentityFunction
     FunctionInfo {
@@ -5030,6 +5130,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // WildFunction
     FunctionInfo {
@@ -5081,6 +5182,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Xor
     FunctionInfo {
@@ -5132,6 +5234,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Nand
     FunctionInfo {
@@ -5183,6 +5286,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Nor
     FunctionInfo {
@@ -5234,6 +5338,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Xnor
     FunctionInfo {
@@ -5285,6 +5390,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Implies
     FunctionInfo {
@@ -5336,6 +5442,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Equivalent
     FunctionInfo {
@@ -5387,6 +5494,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // ITE
     FunctionInfo {
@@ -5438,6 +5546,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
     },
     // Exclusive
     FunctionInfo {
@@ -5489,5 +5598,370 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         mpmath_func: "",
         in_evalf_table: false,
         iterable: false,
+        unbranched: false,
+    },
+    // ExpPolar
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::ExpPolar],
+        hooks: [
+            "DefinedFunction",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "ExpBase",
+            "Application",
+            "exp_polar",
+            "ExpBase",
+            "ExpBase",
+            "ExpBase",
+            "exp_polar",
+            "exp_polar",
+            "ExpBase",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "exp_polar",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr"), ("power_exp", "ExpBase")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: true,
+    },
+    // LambertW
+    FunctionInfo {
+        nargs: Some(&[1, 2]),
+        instance_nargs: Some(&[1, 2]),
+        supers: &[ClassId::LambertW],
+        hooks: [
+            "DefinedFunction",
+            "LambertW",
+            "Function",
+            "Function",
+            "LambertW",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "LambertW",
+            "LambertW",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "lambertw",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // Transpose
+    FunctionInfo {
+        nargs: Some(&[1]),
+        instance_nargs: Some(&[1]),
+        supers: &[ClassId::Transpose],
+        hooks: [
+            "DefinedFunction",
+            "transpose",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "transpose",
+            "transpose",
+            "transpose",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // Adjoint
+    FunctionInfo {
+        nargs: Some(&[1]),
+        instance_nargs: Some(&[1]),
+        supers: &[ClassId::Adjoint],
+        hooks: [
+            "DefinedFunction",
+            "adjoint",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "adjoint",
+            "adjoint",
+            "adjoint",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "adjoint",
+            "adjoint",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // PolarLift
+    FunctionInfo {
+        nargs: Some(&[1]),
+        instance_nargs: Some(&[1]),
+        supers: &[ClassId::PolarLift],
+        hooks: [
+            "DefinedFunction",
+            "polar_lift",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "polar_lift",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "polar_lift",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // PeriodicArgument
+    FunctionInfo {
+        nargs: Some(&[2]),
+        instance_nargs: Some(&[2]),
+        supers: &[ClassId::PeriodicArgument],
+        hooks: [
+            "DefinedFunction",
+            "periodic_argument",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "periodic_argument",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // PrincipalBranch
+    FunctionInfo {
+        nargs: Some(&[2]),
+        instance_nargs: Some(&[2]),
+        supers: &[ClassId::PrincipalBranch],
+        hooks: [
+            "DefinedFunction",
+            "principal_branch",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "principal_branch",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
     },
 ];

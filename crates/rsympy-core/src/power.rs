@@ -75,10 +75,9 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
             return s::one();
         } else {
             // recognize base as E
-            // (exp_polar is not modelled, so `not isinstance(base,
-            // exp_polar)` always holds)
             if !exp.is_Atom()
                 && !base.is_cls(C::Exp1)
+                && !base.is_cls(C::ExpPolar)
                 && let Some(r) = recognize_exp(&base, &exp)
             {
                 return r;
@@ -173,6 +172,27 @@ fn lt_is_true(a: &Expr, b: &Expr) -> bool {
     relational::lt(a, b).is_cls(C::BooleanTrue)
 }
 
+/// `s = exp(2*pi*I*expt*floor)` in `Pow._eval_power`, when it is 1 or -1:
+/// `sign(s)` if `s.is_extended_real and _n2(sign(s) - s) == 0`, else None.
+fn branch_sign(factors: &[Expr; 3], expt: &Expr, floor: &Expr) -> Option<Expr> {
+    let product = factors[1..]
+        .iter()
+        .fold(factors[0].clone(), |p, f| ops::mul(&p, f));
+    let s = crate::functions::exp(&ops::mul(&ops::mul(&product, expt), floor));
+    if s.is_extended_real() != Some(true) {
+        return None;
+    }
+    let d = ops::sub(&crate::functions::sign(&s), &s);
+    // _n2(d): d.evalf(2) if that is a Number, else None
+    if d.is_Number() {
+        return (!d.truthy()).then(|| crate::functions::sign(&s));
+    }
+    if !d.free_symbols().is_empty() || d.has_a(Tag::AppliedUndef) {
+        return None;
+    }
+    not_ported("Pow._eval_power: _n2(sign(s) - s) (needs evalf)")
+}
+
 /// `Pow._eval_power(expt)` (a power of a power).
 pub fn eval_power(p: &Expr, expt: &Expr) -> Option<Expr> {
     let (mut b, e) = p.as_base_exp();
@@ -224,13 +244,31 @@ pub fn eval_power(p: &Expr, expt: &Expr) -> Option<Expr> {
             {
                 s = Some(s::one());
             } else if half(expt) == Some(true) {
-                not_ported("Pow._eval_power: exp(2*pi*I*expt*floor(...)) sign test (needs evalf)");
+                let arg = ops::mul(&e, &crate::functions::arg(&b));
+                let turns = ops::div(&arg, &ops::mul(&Expr::integer(2), &s::pi()));
+                let turns = ops::sub(&s::half(), &turns);
+                let floor = crate::functions::call(C::Floor, vec![turns]);
+                s = branch_sign(
+                    &[Expr::integer(2), s::pi(), s::imaginary_unit()],
+                    expt,
+                    &floor,
+                );
             }
         } else {
             // e.is_extended_real is False requires:
             //     _half(expt) with constant floor or
             //     floor(S.Half - im(e*log(b))/2/pi) == 0
-            not_ported("Pow._eval_power with a non-real exponent (needs evalf)");
+            // (be careful to test that s is -1 or 1 b/c sign(I) == I:
+            // so check that s is real)
+            let im = crate::functions::im(&ops::mul(&e, &log(&b)));
+            let turns = ops::div(&ops::div(&im, &Expr::integer(2)), &s::pi());
+            let turns = ops::sub(&s::half(), &turns);
+            let floor = crate::functions::call(C::Floor, vec![turns]);
+            s = branch_sign(
+                &[Expr::integer(2), s::imaginary_unit(), s::pi()],
+                expt,
+                &floor,
+            );
         }
     }
     s.map(|s| ops::mul(&s, &pow(&b, &ops::mul(&e, expt))))

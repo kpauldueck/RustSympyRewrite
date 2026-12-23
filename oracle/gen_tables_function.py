@@ -23,7 +23,8 @@ off the live classes:
 - whether `core.evalf`'s `evalf_table` has an entry for the class (an
   undefined function's class never has one);
 - whether `iterable(obj)` is true for its instances (the class has
-  `__iter__`).
+  `__iter__`);
+- its `unbranched` attribute, which `unpolarify` reads.
 
 CI regenerates the file and fails if it differs from what is committed.
 """
@@ -189,6 +190,8 @@ def lines():
     out.append("    pub in_evalf_table: bool,")
     out.append("    /// `iterable(obj)` for instances of the class (it has `__iter__`).")
     out.append("    pub iterable: bool,")
+    out.append("    /// `getattr(cls, 'unbranched', False)`, which `unpolarify` reads.")
+    out.append("    pub unbranched: bool,")
     out.append("}")
     out.append("")
     out.append("/// Indexed by `ClassId`.")
@@ -211,6 +214,7 @@ def lines():
         out.append(f"        mpmath_func: {rust_str(mpmath_func(cls))},")
         out.append(f"        in_evalf_table: {str(cls in _evalf.evalf_table).lower()},")
         out.append(f"        iterable: {str(is_iterable(cls)).lower()},")
+        out.append(f"        unbranched: {str(bool(getattr(cls, 'unbranched', False))).lower()},")
         out.append("    },")
     out.append("];")
     out.append("")

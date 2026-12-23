@@ -59,8 +59,13 @@ impl Expr {
                     // evaluates to a Float with 2 digits.
                     return true;
                 }
+                if crate::approx::approx(self).is_some_and(|v| v.is_nonzero()) {
+                    return true;
+                }
                 not_ported(format!("{}.is_comparable (needs evalf)", self.class_name()))
             }
+            // class attributes `is_comparable = False`
+            "exp_polar" | "polar_lift" | "principal_branch" => false,
             o => not_ported(format!("{o}.is_comparable")),
         }
     }

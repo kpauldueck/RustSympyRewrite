@@ -306,9 +306,16 @@ pub fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
             let d = ops::pow(&r2i2, &s::half());
             if d.is_Rational() {
                 // (r, i, D) is a Pythagorean triple
-                not_ported(
-                    "Add._eval_power: a Pythagorean triple (needs sign and expand_multinomial)",
-                );
+                let p = Expr::integer(expt.p());
+                let half_diff = ops::div(&ops::sub(&d, &r), &Expr::integer(2));
+                let half_diff =
+                    crate::exprtools::factor_terms(&half_diff, false, false, false, true);
+                let root = ops::pow(&ops::pow(&half_diff, &s::half()), &p);
+                // principle value
+                let sign = ops::mul(&crate::functions::sign(&i), &s::imaginary_unit());
+                let base = ops::add(&ops::div(&ops::add(&d, &r), &ops::abs(&i)), &sign);
+                let value = crate::expand::expand_multinomial(&ops::pow(&base, &p), true);
+                return Some(ops::mul(&root, &value));
             }
         } else if *expt == s::negative_one() {
             let im = ops::mul(&i, &s::imaginary_unit());

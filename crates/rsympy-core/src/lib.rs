@@ -35,13 +35,16 @@
 #![allow(clippy::if_same_then_else)]
 
 pub mod add;
+mod approx;
 pub mod assume;
 pub mod basic;
 pub mod compare;
+pub mod complexparts;
 pub mod construct;
 pub mod ctx;
 pub mod error;
 pub mod evalf;
+pub mod expand;
 pub mod expr;
 pub mod exprtools;
 pub mod facts;
@@ -60,6 +63,7 @@ pub mod power;
 pub mod printing;
 pub mod py;
 pub mod relational;
+pub mod simplify;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;

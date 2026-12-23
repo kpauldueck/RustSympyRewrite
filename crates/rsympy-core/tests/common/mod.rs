@@ -202,6 +202,9 @@ pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) 
             ));
         }
     }
+    if let Ok(path) = std::env::var("RSYMPY_HIST") {
+        std::fs::write(format!("{path}/{area}.txt"), unported.join("\n")).unwrap();
+    }
     if unported.len() != not_ported {
         failures.extend(unported.iter().cloned());
         failures.push(format!(

@@ -91,6 +91,8 @@ fn isinstance_class(e: &Expr, c: C) -> bool {
         C::Symbol => e.is_a(Tag::Symbol),
         C::Tuple => matches!(e.cls(), C::Tuple | C::ExprCondPair),
         C::AppliedUndef => e.is_a(Tag::AppliedUndef),
+        // ExpMeta.__instancecheck__
+        C::Exp => crate::functions::exponential::is_exp(e),
         _ => e.cls() == c,
     }
 }
@@ -542,6 +544,7 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // itself and `new` a callable (`f(x).subs(f, g)`): `old == self.func`
         // is false for every SymPy object `old`, so here it is always None.
         "Application" => None,
+        _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
     }
 }
