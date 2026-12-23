@@ -10,29 +10,14 @@ use crate::series::gruntz::{self, Sign};
 use crate::series::residues::residue;
 use crate::series::{acceleration, kauers, limitseq, meromorphic};
 
-use super::eval::{Args, sympify_expr};
+use super::eval::{Args, direction, sympify_expr};
 use super::pyobj::Obj;
 use super::routes::{basic, expr, expr_items, exprs, flag, fuzzy, given, pair, small, sympified};
 
-/// A `dir` argument: `"+"`, `"-"`, `"+-"` or a Symbol of that name.
-fn direction(o: Option<Obj>) -> String {
-    match o {
-        None => "+".to_string(),
-        Some(Obj::Str(d)) => d.to_string(),
-        Some(Obj::Expr(d)) if d.is_Symbol() => d.to_string(),
-        Some(_) => not_ported("a limit with this kind of dir"),
-    }
-}
-
-/// `limit(e, z, z0, dir)`, with `e` already taken from `args`.
-fn limit_of(e: &Expr, mut args: Args, names: [&str; 3]) -> Obj {
-    let [z, z0, dir] = args.bind(names, 2);
-    expr(limit::compute_limit(
-        e,
-        &sympified(z),
-        &sympified(z0),
-        &direction(dir),
-    ))
+/// `limit(e, z, z0, dir)`.
+fn limit_of(e: &Expr, z: Option<Obj>, z0: Option<Obj>, dir: Option<Obj>) -> Obj {
+    let l = limit::new(e, &sympified(z), &sympified(z0), &direction(dir));
+    expr(limit::compute(&l))
 }
 
 /// The functions of this area by module path.
@@ -40,24 +25,28 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
         "sympy.series.limits.limit" => {
             let [e, z, z0, dir] = args.bind(["e", "z", "z0", "dir"], 3);
-            let l = limit::compute_limit(
-                &sympified(e),
-                &sympified(z),
-                &sympified(z0),
-                &direction(dir),
-            );
-            expr(l)
+            limit_of(&sympified(e), z, z0, dir)
         }
         "sympy.series.limits.heuristics" => {
             let [e, z, z0, dir] = args.bind(["e", "z", "z0", "dir"], 4);
             let e = basic(e, "heuristics");
-            limit::heuristics(&e, &sympified(z), &sympified(z0), &direction(dir))
-                .map_or(Obj::None, expr)
+            limit::heuristics(
+                &e,
+                &sympified(z),
+                &sympified(z0),
+                &direction(dir).to_string(),
+            )
+            .map_or(Obj::None, expr)
         }
         "sympy.series.gruntz.gruntz" => {
             let [e, z, z0, dir] = args.bind(["e", "z", "z0", "dir"], 3);
             let (e, z) = (basic(e, "gruntz"), basic(z, "gruntz"));
-            expr(gruntz::gruntz(&e, &z, &sympified(z0), &direction(dir)))
+            expr(gruntz::gruntz(
+                &e,
+                &z,
+                &sympified(z0),
+                &direction(dir).to_string(),
+            ))
         }
         "sympy.series.gruntz.compare" => {
             let [a, b, x] = args.bind(["a", "b", "x"], 3);
@@ -163,7 +152,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     let pairs =
         |vp: Vec<(Expr, Expr)>| Obj::tuple(vp.into_iter().map(|(v, p)| pair(v, p)).collect());
     match name {
-        "limit" => limit_of(e, args, ["x", "xlim", "dir"]),
+        "limit" => {
+            let [x, xlim, dir] = args.bind(["x", "xlim", "dir"], 2);
+            limit_of(e, x, xlim, dir)
+        }
         "is_meromorphic" => {
             let [x, a] = args.bind(["x", "a"], 2);
             fuzzy(meromorphic::is_meromorphic(

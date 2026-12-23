@@ -52,7 +52,7 @@ fn series(
     cdir: Option<Obj>,
 ) -> Obj {
     if matches!(n, Some(Obj::None)) {
-        not_ported("series with n=None: a generator");
+        return lseries(e, x, x0, dir, logx, cdir);
     }
     expr(protocol::series(
         e,
@@ -63,6 +63,30 @@ fn series(
         optional(logx).as_ref(),
         &or_zero(cdir),
     ))
+}
+
+fn lseries(
+    e: &Expr,
+    x: Option<Obj>,
+    x0: Option<Obj>,
+    dir: Option<Obj>,
+    logx: Option<Obj>,
+    cdir: Option<Obj>,
+) -> Obj {
+    let x = optional(x);
+    if x.is_none() && e.free_symbols().is_empty() {
+        // self, not a generator
+        return expr(e.clone());
+    }
+    let terms = protocol::lseries(
+        e,
+        x.as_ref(),
+        &or_zero(x0),
+        &direction(dir),
+        optional(logx).as_ref(),
+        &or_zero(cdir),
+    );
+    Obj::iter(terms.map(Obj::Expr))
 }
 
 fn aseries(e: &Expr, x: Option<Obj>, n: Option<Obj>, bound: Option<Obj>, hir: Option<Obj>) -> Obj {
@@ -88,6 +112,7 @@ pub(super) const METHODS: &[&str] = &[
     "getO",
     "getn",
     "leadterm",
+    "lseries",
     "nseries",
     "removeO",
     "series",
@@ -181,6 +206,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [x, x0, n, dir, logx, cdir] = args.bind(["x", "x0", "n", "dir", "logx", "cdir"], 0);
             series(e, x, x0, n, dir, logx, cdir)
         }
+        "lseries" => {
+            let [x, x0, dir, logx, cdir] = args.bind(["x", "x0", "dir", "logx", "cdir"], 0);
+            lseries(e, x, x0, dir, logx, cdir)
+        }
         "aseries" => {
             let [x, n, bound, hir] = args.bind(["x", "n", "bound", "hir"], 0);
             aseries(e, x, n, bound, hir)
@@ -219,7 +248,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 Some(o @ (Obj::List(_) | Obj::Tuple(_))) => super::routes::expr_items(&o, name),
                 o => vec![sympified(o)],
             };
-            let terms = crate::series::add::extract_leading_order(e, &symbols, None);
+            let terms = crate::order::extract_leading_order(e, &symbols, None);
             Obj::tuple(terms.into_iter().map(|(t, o)| pair(t, o)).collect())
         }
         _ => not_ported(format!("the method {name}")),

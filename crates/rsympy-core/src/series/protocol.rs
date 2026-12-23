@@ -15,6 +15,7 @@ use crate::generated::{Method, Tag};
 pub use super::aseries::aseries;
 pub use super::expr::{as_leading_term, dir, get_o, getn, leadterm, remove_o, series};
 pub use super::lseries::{Terms, lseries, series_terms};
+pub use crate::order::extract_leading_order;
 
 /// `raise AttributeError` for a method that `e` does not have.
 fn no_method(e: &Expr, method: &str) -> ! {

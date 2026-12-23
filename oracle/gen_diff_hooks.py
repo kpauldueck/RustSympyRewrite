@@ -9,19 +9,21 @@ function, `factorial`, `binomial`, the gamma functions, `zeta`, `Mod` and
 `as_leading_term` and `_eval_nseries` at ordinary points, zeros, poles,
 branch points and on both sides of the branch cuts (every direction, with
 and without `logx`), `_eval_aseries` at infinity; and `is_meromorphic`,
-`dir` and `together`.
+`dir` and `together`. Also `frac` as a whole: its values, facts, rewrites
+and comparisons, with the `Eq` of `floor` and `ceiling`.
 """
 
+import operator
 import random
 import sys
 
-from sympy import (Abs, E, Function, I, LambertW, Mod, Piecewise, Rational,
+from sympy import (Abs, E, Eq, Function, I, LambertW, Mod, Piecewise, Rational,
                    S, Symbol, acos, acosh, acot, acoth, acsc, acsch, arg,
                    asec, asech, asin, asinh, atan, atan2, atanh, binomial,
                    ceiling, conjugate, cos, cosh, cot, coth, csc, csch,
-                   digamma, exp, factorial, floor, gamma, im, log, loggamma,
+                   digamma, exp, factorial, floor, frac, gamma, im, log, loggamma,
                    lowergamma, oo, pi, polygamma, re, sec, sech, sign, sin,
-                   sinc, sinh, sqrt, symbols, tan, tanh, together, trigamma,
+                   sinc, sinh, sqrt, symbols, sympify, tan, tanh, together, trigamma,
                    uppergamma, zeta, zoo)
 
 from exprenc import vector, write
@@ -158,7 +160,7 @@ def main(share):
          sin(x), half + x, 3 + x**2, 3 - x**2, half - x, 1 + I*x, I + x,
          sin(x)/x, log(x), x*log(x)]
     for a in t:
-        for g in (sign, Abs, arg, floor, ceiling, re, im, conjugate):
+        for g in (sign, Abs, arg, floor, ceiling, frac, re, im, conjugate):
             for c in (S.Zero, S.One, S.NegativeOne):
                 leading(g(a), None, c)
                 series(g(a), 2, None, c)
@@ -219,6 +221,36 @@ def main(share):
         for q in (S.Zero, S.One, S.NegativeOne, half, oo, zoo, I, y,
                   -exp(-1)):
             add("is_meromorphic", [e, q], lambda e, q: e.is_meromorphic(x, q))
+
+    # frac
+    r, u = symbols("r u", real=True)
+    values = [S(3), Rational(4, 3), Rational(-4, 3), S(2.5), S(-0.25), pi, -E,
+              oo, -oo, zoo, S.NaN, I, 3*I/2, I*pi, half + I/3, x, r, k, y + k,
+              r + half, r + I*u, u*I, I*k + r, I*x, x + 3*I/2, k/2, 2*k + pi,
+              sqrt(2) - 5, r*I + I/2, oo*I, oo + I/2, floor(r), frac(r) + 1,
+              im(x)*I]
+    for a in values:
+        add("frac", [a], frac)
+    others = [S.Zero, S.One, half, S(2), S(-1), S(-0.5), S(1.0), pi, r, k, p, x,
+              -p, oo, -oo, r - floor(r), r + ceiling(-r),
+              Symbol("m", integer=True, positive=True),
+              Symbol("z", nonpositive=True), I]
+    facts = ("finite", "real", "imaginary", "integer", "zero", "negative",
+             "extended_real", "positive", "nonnegative", "rational")
+    for e in (frac(r), frac(x), frac(2*u + half), frac(k/2), frac(p),
+              frac(r, evaluate=False) + 1, floor(r), ceiling(r), floor(x),
+              ceiling(r/2), frac(r + frac(u))):
+        for target in ("frac", "floor", "ceiling"):
+            add("rewrite", [e], lambda e, t=target: e.rewrite(t), target=target)
+        for fact in facts:
+            add("is", [e], lambda e, q=fact: getattr(e, "is_" + q), fact=fact)
+        for q in others:
+            for name, op in (("<", operator.lt), ("<=", operator.le),
+                             (">", operator.gt), (">=", operator.ge)):
+                add("compare", [e, q],
+                    lambda e, q, op=op: sympify(op(e, q)), sign=name)
+            add("Eq", [e, q], Eq)
+            add("Eq", [q, e], Eq)
 
     # dir
     for e in [x, x**2, -x**3, 1 + x, sin(x), y*x, S.Zero, y, 1/x, sqrt(x),

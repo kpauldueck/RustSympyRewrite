@@ -261,7 +261,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
-        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
+        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => {
             unported(format!("the answer {o:?}"))
         }
     }
@@ -412,8 +412,18 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         .iter()
         .map(|(k, v)| (k.clone(), decode(v)))
         .collect();
+    // How far the test went in an iterator (one more item shows its end).
+    let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
+    let taken = taken.map(|n| n + usize::from(ev["r"]["done"] == json!(true)));
+    let items = |o: &Obj| {
+        Obj::list(match taken {
+            Some(n) => dispatch::iterate_some(o, n),
+            None => dispatch::iterate(o),
+        })
+    };
     let member = || name.rsplit('.').next().expect("a name");
     let run = || match op {
+        "call" if name == "builtins.iter" && taken.is_some() => items(&args[0]),
         "call" => dispatch::call(func.as_ref().expect("f"), args.clone(), kwargs.clone()),
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
@@ -421,7 +431,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
-        "iter" => Obj::list(dispatch::iterate(&args[0])),
+        "iter" => items(&args[0]),
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
@@ -445,6 +455,17 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
+    if let (Obj::Iter(_), Some(taken)) = (&answer, ev["r"]["iter"].as_array()) {
+        // What the test took from a generator, which may never end.
+        let next = || dispatch::next(&answer);
+        let items: Vec<Json> = taken
+            .iter()
+            .map_while(|_| next())
+            .map(|o| encode(&o))
+            .collect();
+        let done = items.len() < taken.len() || ev["r"]["done"] == json!(true) && next().is_none();
+        return json!({"iter": items, "done": done});
+    }
     let answer = encode(&answer);
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {

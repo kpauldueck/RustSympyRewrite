@@ -90,10 +90,21 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
+    if e.is_cls(C::ExprCondPair)
+        && let Some(o) = super::routes_hooks::attribute(e, name)
+    {
+        return o;
+    }
     if let Some(o) = super::routes_sequences::own_attribute(e, name) {
         return o;
     }
-    if !is_plain(e) && !e.is_a(Tag::SeqBase) && !(e.is_cls(C::Indexed) && name == "subs") {
+    if e.is_a(Tag::Set)
+        && let Some(o) = super::routes_sets::attribute(e, name)
+    {
+        return o;
+    }
+    let known = is_plain(e) || e.is_a(Tag::SeqBase) || e.is_a(Tag::Set) || e.is_cls(C::Tuple);
+    if !known && !(e.is_cls(C::Indexed) && name == "subs") {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -316,10 +327,14 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             pair(e.as_numer_denom())
         }
         "as_real_imag" => {
-            if !args.pos.is_empty() || !args.kw.is_empty() {
-                not_ported("as_real_imag with arguments");
+            if !args.pos.is_empty() {
+                not_ported("as_real_imag with positional arguments");
             }
-            pair(e.as_real_imag())
+            let (deep, hints) = expand_hints(args.kw);
+            match e.as_real_imag_with(deep, &hints) {
+                Some(parts) => pair(parts),
+                None => Obj::None,
+            }
         }
         "has" => {
             args.no_more_keywords();

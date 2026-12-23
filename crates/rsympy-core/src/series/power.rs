@@ -2,7 +2,7 @@
 
 use crate::basic::{Pattern, has};
 use crate::error::{ErrorKind, catch, raise, reraise};
-use crate::expand::{expand_mul, expand_multinomial};
+use crate::expand::mexpand;
 use crate::expr::Expr;
 use crate::exprtools::py_lt;
 use crate::functions::{Hints, call, ceiling, exp, im, log};
@@ -30,11 +30,6 @@ fn pole_error(message: impl Into<String>) -> ! {
 
 fn not_implemented() -> ! {
     raise(ErrorKind::NotImplementedError, "")
-}
-
-/// `_mexpand(e)`.
-fn mexpand(e: &Expr) -> Expr {
-    expand_mul(&expand_multinomial(e, true), true)
 }
 
 fn yes(b: Option<bool>) -> bool {

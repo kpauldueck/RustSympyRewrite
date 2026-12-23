@@ -1,9 +1,9 @@
 //! `sympy.functions.elementary.piecewise`: `ExprCondPair`, `Piecewise`,
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
-//! `piecewise_simplify` is in `piecewise_simplify.rs`. Not ported: the solvers (`_intervals` for a
-//! relational that is not solved for the symbol already), and the series
-//! and integration methods.
+//! `piecewise_simplify` is in `piecewise_simplify.rs`. Not ported: the
+//! solvers (`_intervals` for a relational that is not solved for the symbol
+//! already), and the integration methods.
 
 mod series;
 

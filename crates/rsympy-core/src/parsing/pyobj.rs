@@ -48,6 +48,9 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// A generator: it computes its items when asked for them, and may
+    /// never end.
+    Iter(Rc<RefCell<dyn Iterator<Item = Obj>>>),
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +77,7 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::Iter(_) => f.write_str("<generator>"),
         }
     }
 }
@@ -85,6 +89,11 @@ impl Obj {
 
     pub fn list(v: Vec<Obj>) -> Obj {
         Obj::List(Rc::new(RefCell::new(v)))
+    }
+
+    /// A generator of the items of `v`.
+    pub fn iter(v: impl Iterator<Item = Obj> + 'static) -> Obj {
+        Obj::Iter(Rc::new(RefCell::new(v)))
     }
 
     pub fn tuple(v: Vec<Obj>) -> Obj {
@@ -123,7 +132,7 @@ impl Obj {
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,
@@ -137,7 +146,7 @@ impl Obj {
         match self {
             Obj::Entry(e) => e.callable,
             Obj::Expr(e) => CALLABLE_CLASSES.contains(&e.info().name),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => true,
             _ => false,
         }
     }

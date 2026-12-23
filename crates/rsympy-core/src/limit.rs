@@ -59,7 +59,12 @@ pub fn new(e: &Expr, z: &Expr, z0: &Expr, dir: &Expr) -> Expr {
 /// `limit(e, z, z0, dir)`: the limit of `e` for `z -> z0`, or a `Limit`
 /// when it is not found.
 pub fn compute_limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
-    doit(&limit(e, z, z0, dir), &Hints::flags(&[("deep", false)]))
+    compute(&limit(e, z, z0, dir))
+}
+
+/// `Limit.doit(deep=False)`, which is how `limit` works one out.
+pub fn compute(l: &Expr) -> Expr {
+    doit(l, &Hints::flags(&[("deep", false)]))
 }
 
 fn is_limit(e: &Expr) -> bool {
