@@ -691,7 +691,8 @@ fn check_radical_set(f: &Expr, symbol: &Expr, solutions: &Expr) -> Expr {
             // solutions for FiniteSet, and for ConditionSet
             let (f_set, c_set): (Vec<Expr>, Vec<Expr>) =
                 solutions.args().iter().cloned().partition(|s_| {
-                    need::checksol(std::slice::from_ref(f), &dict1(symbol, s_), false) == Some(true)
+                    need::checksol(std::slice::from_ref(f), &mut dict1(symbol, s_), false)
+                        == Some(true)
                 });
             union(vec![
                 finite_set(f_set),

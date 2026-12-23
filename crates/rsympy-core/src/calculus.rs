@@ -1,6 +1,9 @@
 //! `sympy.calculus.euler` and the parts of `sympy.calculus.finite_diff`
 //! around [`crate::derivative::as_finite_difference`].
 
+pub mod singularities;
+pub mod util;
+
 use crate::derivative::{
     EVALUATED, Points, UNEVALUATED, as_finite_difference, diff_with, finite_diff_weights, variables,
 };

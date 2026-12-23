@@ -50,6 +50,12 @@ pub fn new(e: &Expr, z: &Expr, z0: &Expr, dir: &Expr) -> Expr {
     crate::construct::raw(C::Limit, vec![e.clone(), z.clone(), z0.clone(), dir])
 }
 
+/// `limit(e, z, z0, dir)`: the limit of `e` for `z -> z0`, or a `Limit`
+/// when it is not found.
+pub fn compute_limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
+    crate::polyhooks::limit(e, z, z0, dir)
+}
+
 /// `Limit.doit(**hints)`: only what is known without computing a limit.
 pub(crate) fn doit(slf: &Expr, hints: &Hints) -> Expr {
     let [e, z, z0, dir] = slf.args() else {

@@ -107,11 +107,8 @@ pub fn linsolve_eqs(eqs: &[Expr], symbols: &[Expr]) -> Expr {
     if has_dups(symbols) {
         raise(ErrorKind::ValueError, "duplicate symbols given");
     }
-    // (the first thing `_linsolve` does; here for its NonlinearError)
-    for e in eqs {
-        linear_eq_to_dict(e, symbols);
-    }
-    match need::linsolve_sparse(eqs, symbols) {
+    let eqs: Vec<_> = eqs.iter().map(|e| linear_eq_to_dict(e, symbols)).collect();
+    match need::linsolve_sparse(&eqs, symbols) {
         None => s::empty_set(),
         Some(sol) => solution(&sol, symbols),
     }
@@ -128,7 +125,6 @@ pub enum Symbols<'a> {
 }
 
 /// `linsolve((A, b), *symbols)`, with `A` as its rows (of `cols` items).
-#[allow(dead_code)] // called once there are matrices
 pub(crate) fn linsolve_matrix(
     a: &[Vec<Expr>],
     cols: usize,

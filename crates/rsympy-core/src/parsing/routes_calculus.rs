@@ -4,12 +4,13 @@ use super::dispatch::iterate;
 use super::eval::{Args, sympify_expr, type_error, type_name};
 use super::pyobj::Obj;
 use super::utilities::iterable;
-use crate::calculus;
+use crate::calculus::{self, singularities, util};
 use crate::derivative::{Points, as_finite_difference, finite_diff_weights};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
+use crate::sets;
 
 fn required(o: Option<Obj>) -> Obj {
     o.expect("required")
@@ -155,7 +156,82 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     evaluate,
                 ))
             }
+            name if name.starts_with("util.") || name.starts_with("singularities.") => {
+                return on_sets(name, args);
+            }
             _ => return Err(args),
         },
     )
+}
+
+/// `f(expr, symbol, domain)`; `default`: the domain may be left out.
+fn on_domain(f: fn(&Expr, &Expr, &Expr) -> Expr, mut args: Args, default: bool) -> Obj {
+    let [e, symbol, domain] = args.bind(["f", "symbol", "domain"], if default { 2 } else { 3 });
+    let domain = domain.map_or_else(sets::reals, |d| sympify_expr(&d));
+    let (e, symbol) = (sympify_expr(&required(e)), sympify_expr(&required(symbol)));
+    Obj::Expr(f(&e, &symbol, &domain))
+}
+
+/// `f(expression, interval=S.Reals, symbol=None)`.
+fn monotonicity(f: fn(&Expr, &Expr, Option<&Expr>) -> Option<bool>, mut args: Args) -> Obj {
+    let [e, interval, symbol] = args.bind(["expression", "interval", "symbol"], 1);
+    let interval = interval.map_or_else(sets::reals, |i| sympify_expr(&i));
+    let e = sympify_expr(&required(e));
+    f(&e, &interval, given(symbol).as_ref()).map_or(Obj::None, Obj::Bool)
+}
+
+/// The functions of `util` and `singularities`.
+fn on_sets(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let or_none = |e: Option<Expr>| e.map_or(Obj::None, Obj::Expr);
+    Ok(match name {
+        "util.continuous_domain" => on_domain(util::continuous_domain, args, false),
+        "util.function_range" => on_domain(util::function_range, args, false),
+        "util.stationary_points" => on_domain(util::stationary_points, args, true),
+        "util.maximum" => on_domain(util::maximum, args, true),
+        "util.minimum" => on_domain(util::minimum, args, true),
+        "util.not_empty_in" => {
+            args.no_more_keywords();
+            if args.pos.is_empty() {
+                type_error("not_empty_in() missing 1 required positional argument");
+            }
+            let set = sympify_expr(&args.pos.remove(0));
+            or_none(util::not_empty_in(&set, &args.sympify()))
+        }
+        "util.periodicity" => {
+            let [f, symbol, check] = args.bind(["f", "symbol", "check"], 2);
+            let (f, symbol) = (sympify_expr(&required(f)), sympify_expr(&required(symbol)));
+            let check = check.is_some_and(|c| c.truthy());
+            or_none(util::periodicity(&f, &symbol, check))
+        }
+        "util.lcim" => {
+            let [v] = args.bind(["numbers"], 1);
+            let v: Vec<Expr> = iterate(&required(v)).iter().map(sympify_expr).collect();
+            or_none(util::lcim(&v))
+        }
+        "util.is_convex" => {
+            let domain = given(args.take("domain")).unwrap_or_else(sets::reals);
+            args.no_more_keywords();
+            if args.pos.is_empty() {
+                type_error("is_convex() missing 1 required positional argument: 'f'");
+            }
+            let f = sympify_expr(&args.pos.remove(0));
+            Obj::Bool(util::is_convex(&f, &args.sympify(), &domain))
+        }
+        "singularities.singularities" => {
+            let [e, symbol, domain] = args.bind(["expression", "symbol", "domain"], 2);
+            let (e, symbol) = (sympify_expr(&required(e)), sympify_expr(&required(symbol)));
+            let domain = given(domain);
+            Obj::Expr(singularities::singularities(&e, &symbol, domain.as_ref()))
+        }
+        "singularities.is_increasing" => monotonicity(singularities::is_increasing, args),
+        "singularities.is_strictly_increasing" => {
+            monotonicity(singularities::is_strictly_increasing, args)
+        }
+        "singularities.is_decreasing" => monotonicity(singularities::is_decreasing, args),
+        "singularities.is_strictly_decreasing" => {
+            monotonicity(singularities::is_strictly_decreasing, args)
+        }
+        "singularities.is_monotonic" => monotonicity(singularities::is_monotonic, args),
+        _ => return Err(args),
+    })
 }

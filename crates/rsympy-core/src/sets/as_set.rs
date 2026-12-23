@@ -3,15 +3,15 @@
 //!
 //! `Relational._eval_as_set` asks `solve_univariate_inequality`. The
 //! polynomial relations of degree one and two with rational coefficients
-//! are solved here with the same case analysis; the others are not ported.
+//! are solved here with the same case analysis; the others ask it by name.
 
 use super::arith::{quadratic_roots, rational_coeffs};
 use super::{
     complement, finite_set, intersection, interval_with, reals, union, universal_set,
     whole_interval,
 };
-use crate::basic::{Pattern, atoms};
-use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::basic::{Pattern, SubsArgs, atoms, subs};
+use crate::error::{ErrorKind, catch_kind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::{ClassId as C, Tag};
@@ -43,13 +43,35 @@ pub fn as_set(e: &Expr) -> Expr {
     };
     if x.is_commutative() == Some(true) {
         // x.kind is NumberKind
+        let mut reps = Vec::new();
         for r in atoms(e, &[Pattern::Tag(Tag::Relational)]) {
-            // periodicity(r, x) is None
-            if !not_periodic(&r, x) {
-                not_ported("periodicity of a relation that is not a polynomial one");
+            let period = || crate::calculus::util::periodicity(&r, x, false);
+            if not_periodic(&r, x) || period().is_none_or(|p| p.is_cls(C::Zero)) {
+                continue;
             }
+            let set = relational(&r, x);
+            if set == s::empty_set() || set == universal_set() || set == reals() {
+                reps.push((r, super::as_relational(&set, std::slice::from_ref(x))));
+                continue;
+            }
+            raise(
+                ErrorKind::NotImplementedError,
+                "\nas_set is not implemented for relationals with periodic solutions",
+            );
+        }
+        if !reps.is_empty() {
+            let new = subs(e, SubsArgs::Unordered(reps), false);
+            if new.cls() != e.cls() {
+                return as_set(&new); // restart with new obj
+            }
+            return eval_as_set(&new, x);
         }
     }
+    eval_as_set(e, x)
+}
+
+/// `e._eval_as_set()`, `x` is its only free symbol.
+fn eval_as_set(e: &Expr, x: &Expr) -> Expr {
     let each = || e.args().iter().map(as_set).collect::<Vec<Expr>>();
     match e.cls() {
         C::And => intersection(each()),
@@ -82,10 +104,24 @@ fn not_periodic(r: &Expr, x: &Expr) -> bool {
     rational_coeffs(&a, x).is_some() && rational_coeffs(&b, x).is_some()
 }
 
-/// `solve_univariate_inequality(expr, gen, relational=False)`.
-fn relational(e: &Expr, gen_: &Expr) -> Expr {
+/// `Relational._eval_as_set()`.
+fn relational(e: &Expr, x: &Expr) -> Expr {
+    if let Some(set) = polynomial_relational(e, x) {
+        return set;
+    }
+    // solve_univariate_inequality raises NotImplementedError for
+    // unsolvable equations/inequalities.
+    catch_kind(ErrorKind::NotImplementedError, || {
+        crate::polyhooks::solve_univariate_inequality(e, x, false, &reals())
+    })
+    .unwrap_or_else(|| super::conditionset::new(x, e, &reals()))
+}
+
+/// `solve_univariate_inequality(expr, gen, relational=False)` where no
+/// solver is needed.
+fn polynomial_relational(e: &Expr, gen_: &Expr) -> Option<Expr> {
     if gen_.is_extended_real() == Some(false) {
-        return s::empty_set();
+        return Some(s::empty_set());
     }
     // This keeps the function independent of the assumptions about `gen`.
     let (mut expr, mut x) = (e.clone(), gen_.clone());
@@ -102,40 +138,36 @@ fn relational(e: &Expr, gen_: &Expr) -> Expr {
         expr = new;
     }
     if expr.is_cls(C::BooleanTrue) {
-        return reals();
+        return Some(reals());
     } else if expr.is_cls(C::BooleanFalse) {
-        return s::empty_set();
+        return Some(s::empty_set());
     }
     let (a, b) = (lhs(&expr), rhs(&expr));
     if is_oo(&a) || is_oo(&b) {
-        return match expr.cls() {
+        return Some(match expr.cls() {
             C::Equality => s::empty_set(),
             C::Unequality => reals(),
             _ => whole_interval(),
-        };
+        });
     }
     let diff = ops::sub(&a, &b);
     let zero = s::zero();
     if !diff.free_symbols().contains(&x) {
         // period == S.Zero
         let c = new_rel(expr.cls(), &diff, &zero);
-        return if c.is_cls(C::BooleanTrue) {
+        return Some(if c.is_cls(C::BooleanTrue) {
             reals()
         } else {
             s::empty_set()
-        };
+        });
     }
-    let Some(p) = rational_coeffs(&diff, &x) else {
-        not_ported("solve_univariate_inequality");
-    };
+    let p = rational_coeffs(&diff, &x)?;
     // the solutions of diff == 0, in order
     let roots: Vec<Expr> = match p.as_slice() {
         [c, b] => vec![Expr::from_rational(
             &-&c.div(b).expect("a nonzero coefficient"),
         )],
-        _ => quadratic_roots(&p).unwrap_or_else(|| {
-            not_ported("solve_univariate_inequality of a higher degree or a constant")
-        }),
+        _ => quadratic_roots(&p)?,
     };
     // the sign of diff in the i-th of the intervals between the roots
     let lead = p.last().expect("not a constant").signum();
@@ -168,5 +200,5 @@ fn relational(e: &Expr, gen_: &Expr) -> Expr {
     if valid(sign(roots.len())) {
         sol_sets.push(interval_with(&start, &s::infinity(), true, true));
     }
-    intersection(vec![union(sol_sets), reals(), reals()])
+    Some(intersection(vec![union(sol_sets), reals(), reals()]))
 }
