@@ -94,12 +94,14 @@ pub mod sets;
 pub mod simplify;
 pub mod simptools;
 pub mod specialpolys;
+pub mod strategies;
 pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;
 pub mod traversal;
+pub mod unify;
 pub mod univariate;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};

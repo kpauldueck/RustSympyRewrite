@@ -64,7 +64,7 @@ fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
-fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
+pub(super) fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
     Obj::Dict(Rc::new(RefCell::new(d.map(|(k, v)| (key(k), v)).collect())))
 }
 
@@ -73,7 +73,7 @@ fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
@@ -109,7 +109,7 @@ fn sympified(o: Option<Obj>) -> Expr {
 
 /// A SymPy object, for a function that calls its methods without
 /// sympifying it first.
-fn basic(o: Option<Obj>, what: &str) -> Expr {
+pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
     match o.expect("required") {
         Obj::Expr(e) => e,
         o => not_ported(format!("{what} of a {}", type_name(&o))),
@@ -117,7 +117,7 @@ fn basic(o: Option<Obj>, what: &str) -> Expr {
 }
 
 /// The items of a list, tuple or set of SymPy objects.
-fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
+pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
     let items: Vec<Obj> = match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
@@ -995,7 +995,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => return Err(args),
+        _ => return super::routes_strat::call_function(target, args),
     })
 }
 
