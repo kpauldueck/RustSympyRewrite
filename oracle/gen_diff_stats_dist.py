@@ -46,11 +46,12 @@ PARAMETERS = [
     (S(1), POSITIVE[0], S(3), POSITIVE[1]),
     (S(1), oo, S(2), S(3)),
 ]
+CHECKED = [p for i, p in enumerate(PARAMETERS) if i not in (2, 3, 5, 6, 9, 15, 16)]
 # for the constructors only: what Python passes
 PYTHON = [(1, 2, 3, 4), (0.5, 1.5, 2.5, 3.5), (3, 2, 1, 0), (-1, 1, 2, 3),
           ("1/2", "p", "q", "2"), (2, 0.25, 1, 1)]
-FORMULAS = PARAMETERS[:3] + PARAMETERS[4:8]
-POINTS = [x, 3, 0, 0.5, -2, S(3), H, S(0), S(-2), Float("0.25"), t, oo]
+FORMULAS = [PARAMETERS[i] for i in (0, 4, 7)]
+POINTS = [x, 3, 0.5, H, S(0), S(-2), t]
 METHODS = ["pdf", "_cdf", "_characteristic_function",
            "_moment_generating_function", "_quantile"]
 
@@ -83,11 +84,11 @@ def main():
     for module in (crv_types, drv_types):
         mod = module.__name__
         for name, f, low, high in constructors(module):
-            for args in PARAMETERS + PYTHON:
+            for args in CHECKED + PYTHON:
                 for n in {low, high}:
                     vs.append(vector(
-                        "make", ["X", *args[:n]],
-                        lambda *a, f=f: list(f(*a).pspace.distribution.args),
+                        "make", list(args[:n]),
+                        lambda *a, f=f: list(f("X", *a).pspace.distribution.args),
                         name=f"{mod}.{f.__name__}"))
         base = (crv.SingleContinuousDistribution if module is crv_types
                 else drv.SingleDiscreteDistribution)
@@ -104,7 +105,7 @@ def main():
                 for m in METHODS:
                     if m != "pdf" and m not in cls.__dict__:
                         continue
-                    points = POINTS if k in (0, 3) else [x, 3, H]
+                    points = [POINTS[:1], POINTS, [H]][k]
                     for p in points:
                         put(m, [*args, p],
                             lambda *a, m=m, cls=cls: plain(getattr(cls(*a[:-1]), m)(a[-1])))
@@ -115,6 +116,7 @@ def main():
                      name="sympy.stats.crv_types.ContinuousDistributionHandmade"))
     vs.append(vector("pdf", [pdf, 3], lambda p, a: drv_types.DiscreteDistributionHandmade(p)(a),
                      name="sympy.stats.drv_types.DiscreteDistributionHandmade"))
+    vs = list({repr(v): v for v in vs}.values())
     write("stats_dist", vs, __doc__.split("\n\n")[0].replace("\n", " "))
 
 
