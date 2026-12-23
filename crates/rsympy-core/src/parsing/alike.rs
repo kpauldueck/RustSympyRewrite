@@ -34,6 +34,24 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
         }
         (Obj::Inst(x), Obj::Inst(y)) => instances(x, y),
         (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
+        (Obj::Lambda(x), Obj::Lambda(y)) => {
+            let names = |f: &super::eval::PyLambda| {
+                let names = f.names().map(|v| v.borrow().clone()).unwrap_or_default();
+                // (one that calls itself does not end)
+                let inside = |(_, v): &(String, Obj)| !matches!(v, Obj::Lambda(_));
+                names.into_iter().filter(inside).collect::<Vec<_>>()
+            };
+            let named = |x: &[(String, Obj)], y: &[(String, Obj)]| {
+                let one = |((k, v), (l, w)): (&(String, Obj), &(String, Obj))| k == l && alike(v, w);
+                x.len() == y.len() && x.iter().zip(y).all(one)
+            };
+            let ((p, k), (q, l)) = (x.defaults(), y.defaults());
+            x.source.is_some()
+                && x.source == y.source
+                && all(p, q)
+                && named(k, l)
+                && named(&names(x), &names(y))
+        }
         _ => false,
     }
 }

@@ -124,6 +124,87 @@ pub enum ErrorKind {
 }
 
 impl ErrorKind {
+    const ALL: [ErrorKind; 70] = {
+        use ErrorKind::*;
+        [
+            TypeError,
+            ValueError,
+            ZeroDivisionError,
+            RuntimeError,
+            NotImplementedError,
+            AttributeError,
+            NameError,
+            UnboundLocalError,
+            NoConvergence,
+            SyntaxError,
+            IndentationError,
+            TabError,
+            TokenError,
+            UnicodeDecodeError,
+            SympifyError,
+            PrecisionExhausted,
+            InconsistentAssumptions,
+            ComplexResult,
+            PolificationFailed,
+            RecursionError,
+            MemoryError,
+            OverflowError,
+            IndexError,
+            KeyError,
+            AssertionError,
+            BadSignatureError,
+            BadArgumentsError,
+            ArgumentIndexError,
+            PolynomialError,
+            NonCommutativeExpression,
+            UnhandledInput,
+            IndexException,
+            IndexConformanceException,
+            PrintMethodNotImplementedError,
+            AssignmentError,
+            CodeGenError,
+            CodeGenArgumentListError,
+            ReorderError,
+            BasePolynomialError,
+            ExactQuotientFailed,
+            PolynomialDivisionFailed,
+            OperationNotSupported,
+            HeuristicGCDFailed,
+            ModularGCDFailed,
+            HomomorphismFailed,
+            IsomorphismFailed,
+            ExtraneousFactors,
+            EvaluationFailed,
+            RefinementFailed,
+            CoercionFailed,
+            NotInvertible,
+            NotReversible,
+            NotAlgebraic,
+            DomainError,
+            UnificationFailed,
+            UnsolvableFactorError,
+            GeneratorsError,
+            GeneratorsNeeded,
+            ComputationFailed,
+            UnivariatePolynomialError,
+            MultivariatePolynomialError,
+            OptionError,
+            FlagError,
+            PolyNonlinearError,
+            MatrixError,
+            DMShapeError,
+            ShapeError,
+            NonSquareMatrixError,
+            NonInvertibleMatrixError,
+            NonPositiveDefiniteMatrixError,
+        ]
+    };
+
+    /// The exception of this class name.
+    pub fn from_python_name(name: &str) -> Option<ErrorKind> {
+        ErrorKind::ALL.into_iter().find(|k| k.python_name() == name)
+    }
+
     /// The Python class name, as the golden cases record it.
     pub fn python_name(self) -> &'static str {
         match self {
