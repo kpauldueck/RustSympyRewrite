@@ -292,7 +292,11 @@ fn frel(f: &Expr, other: &Expr, op: CmpOp) -> Option<Expr> {
         return Some(boolean(op.mpf(m, o)));
     }
     if other.is_comparable() && !other.is_cls(C::Infinity) && !other.is_cls(C::NegativeInfinity) {
-        not_ported("Float._Frel against a comparable non-Number (needs evalf)");
+        let (_, prec) = f.as_float().expect("a Float");
+        let other = crate::evalf::evalf(other, mlib::prec_to_dps(prec));
+        if numbers::num_prec(&other) > 1 && other.is_Number() {
+            return Some(boolean(op.mpf(m, &numbers::as_mpf_val(&other, prec))));
+        }
     }
     None
 }
@@ -1235,41 +1239,16 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
 
 /// `_n2(a, b)`: `(a - b).evalf(2)` if `a` and `b` are comparable and the
 /// result is too, else `None`.
-fn n2(a: &Expr, b: &Expr) -> Option<Expr> {
+pub fn n2(a: &Expr, b: &Expr) -> Option<Expr> {
     // /!\ it is very important (see issue 8245) not to
     // use a re-evaluated number in the calculation of dif
     if a.is_comparable() && b.is_comparable() {
-        let dif = number_evalf_2(&ops::sub(a, b));
+        let dif = crate::evalf::evalf(&ops::sub(a, b), 2);
         if dif.is_comparable() {
             return Some(dif);
         }
     }
     None
-}
-
-/// `n.evalf(2)` for a Number `n`: `EvalfMixin.evalf` runs the Number's
-/// `evalf_table` entry at `prec + 4` bits (`Infinity` has none and goes
-/// through `_eval_evalf`), then `Float._new(re, max(min(prec, re_acc), 1))`.
-fn number_evalf_2(n: &Expr) -> Expr {
-    if !n.is_Number() {
-        not_ported("_n2: evalf of a non-Number difference");
-    }
-    let prec = mlib::dps_to_prec(2);
-    let wp = prec + 4;
-    let re = match n.cls() {
-        C::Zero => return s::zero(),
-        C::NaN => return s::nan(),
-        C::Infinity => return s::infinity(),
-        C::NegativeInfinity => return s::negative_infinity(),
-        C::Float => n.as_float().expect("a Float").0.clone(),
-        C::Integer | C::One | C::NegativeOne => mlib::from_int(&n.p(), wp, mlib::ROUND_FAST),
-        C::Rational | C::Half => {
-            mlib::from_rational(&n.p(), &n.q(), wp, mlib::ROUND_FAST).expect("q > 0")
-        }
-        _ => unreachable!("{} is not a Number", n.class_name()),
-    };
-    // re_acc is the working precision, so p = min(prec, wp) = prec
-    numbers::float_new(re, prec, true)
 }
 
 #[cfg(test)]

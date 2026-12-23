@@ -78,7 +78,7 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
 
 /// Calls `type(obj)._prop_handler[fact](obj)`. Only reached for facts the
 /// generated table says the class handles.
-fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
+pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
     use ClassId as C;
     match obj.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne | C::Rational | C::Half => {

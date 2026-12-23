@@ -1,6 +1,7 @@
 //! Port of the mathematical constants in `mpmath.libmp.libelefun`: pi
 //! (Chudnovsky), e, ln 2, ln 10, the golden ratio, the degree, sqrt(pi)
-//! and ln(sqrt(2*pi)).
+//! and ln(sqrt(2*pi)); and of Euler's and Catalan's constants from
+//! `mpmath.libmp.gammazeta`.
 //!
 //! mpmath memoizes each constant's fixed-point value at the highest
 //! precision asked for so far (`constant_memo`) and serves lower precisions
@@ -25,9 +26,11 @@ enum Constant {
     Phi,
     SqrtPi,
     LnSqrt2Pi,
+    Euler,
+    Catalan,
 }
 
-const NCONST: usize = 7;
+const NCONST: usize = 9;
 
 thread_local! {
     static MEMO: RefCell<[Option<(i64, Int)>; NCONST]> = const { RefCell::new([const { None }; NCONST]) };
@@ -224,6 +227,74 @@ pub fn mpf_ln10(prec: i64, rnd: Rnd) -> Mpf {
 
 pub fn mpf_phi(prec: i64, rnd: Rnd) -> Mpf {
     mpf_constant(phi_fixed, prec, rnd)
+}
+
+fn euler_raw(prec: i64) -> Int {
+    let extra = 30;
+    let prec = prec + extra;
+    // choose p such that exp(-4*(2**p)) < 2**-n
+    let ln2 = std::f64::consts::LN_2;
+    let p = ((prec as f64 / 4.0 * ln2).ln() / ln2) as i64 + 1;
+    let n2 = &Int::ONE << (2 * p) as u64;
+    let mut a = &Int::from(-p) * &ln2_fixed(prec);
+    let mut b = &Int::ONE << prec as u64;
+    let (mut u, mut v) = (a.clone(), b.clone());
+    let div = |x: &Int, y: &Int| x.floor_div(y).expect("k > 0");
+    let limit = Int::from(100);
+    let mut k = Int::ONE;
+    loop {
+        b = div(&(&b * &n2), &(&k * &k));
+        a = div(&(&div(&(&a * &n2), &k) + &b), &k);
+        u = &u + &a;
+        v = &v + &b;
+        if a.abs() < limit && b.abs() < limit {
+            break;
+        }
+        k = &k + 1;
+    }
+    div(&(&u << (prec - extra) as u64), &v)
+}
+
+/// `euler_fixed(prec)`: the Euler-Mascheroni constant.
+pub fn euler_fixed(prec: i64) -> Int {
+    memoized(Constant::Euler, prec, euler_raw)
+}
+
+fn catalan_raw(prec: i64) -> Int {
+    let prec = prec + 20;
+    let mut a = &Int::ONE << prec as u64;
+    let (mut s, mut n) = (Int::ZERO, 1i64);
+    loop {
+        let odd = Int::from(2 * n - 1);
+        let n3 = Int::from(n).pow(3);
+        a = &(&a * &(&Int::from(32) * &n3)) * &odd;
+        let d = Int::from(3 - 16 * n + 16 * n * n);
+        a = a.floor_div(&(&d * &d)).expect("d > 0");
+        let mut num = &a * &Int::from(40 * n * n - 24 * n + 3);
+        if n % 2 == 0 {
+            num = -num;
+        }
+        let t = num.floor_div(&(&n3 * &odd)).expect("n > 0");
+        s = &s + &t;
+        n += 1;
+        if t.is_zero() {
+            break;
+        }
+    }
+    &s >> (20 + 6)
+}
+
+/// `catalan_fixed(prec)`: Catalan's constant.
+pub fn catalan_fixed(prec: i64) -> Int {
+    memoized(Constant::Catalan, prec, catalan_raw)
+}
+
+pub fn mpf_euler(prec: i64, rnd: Rnd) -> Mpf {
+    mpf_constant(euler_fixed, prec, rnd)
+}
+
+pub fn mpf_catalan(prec: i64, rnd: Rnd) -> Mpf {
+    mpf_constant(catalan_fixed, prec, rnd)
 }
 
 pub fn mpf_degree(prec: i64, rnd: Rnd) -> Mpf {

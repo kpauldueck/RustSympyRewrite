@@ -18,7 +18,6 @@ use std::any::Any;
 use std::cmp::Ordering;
 use std::panic::{self, AssertUnwindSafe};
 
-use rsympy_mpf as mlib;
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
@@ -1520,99 +1519,7 @@ fn complex_mul(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
 // complex() and float()
 // ===========================================================================
 
-/// `x.evalf()` with the default 15 digits, for the atoms whose entry in
-/// `evalf_table` (or `_eval_evalf`) needs nothing else; other expressions
-/// go to `evalf::evalf`.
-fn evalf15(x: &Expr) -> Expr {
-    // Infinity.evalf and NegativeInfinity.evalf return
-    // self._eval_evalf(prec), Float('inf') / Float('-inf'): themselves.
-    if x.is_cls(C::Infinity) || x.is_cls(C::NegativeInfinity) {
-        return x.clone();
-    }
-    let prec = mlib::dps_to_prec(15);
-    // result = evalf(self, prec + 4, options)
-    let wp = prec + 4;
-    let fast = mlib::ROUND_FAST;
-    type Parts = (
-        Option<mlib::Mpf>,
-        Option<mlib::Mpf>,
-        Option<i64>,
-        Option<i64>,
-    );
-    let real = |m: mlib::Mpf| -> Parts { (Some(m), None, Some(wp), None) };
-    let result: Parts = match x.cls() {
-        C::Float => real(x.as_float().expect("Float").0.clone()),
-        C::Rational => real(mlib::from_rational(&x.p(), &x.q(), wp, fast).expect("q > 0")),
-        C::Integer => real(mlib::from_int(&x.p(), wp, fast)),
-        C::Zero => (None, None, Some(wp), None),
-        C::One => real(mlib::FONE),
-        C::Half => real(mlib::FHALF),
-        C::Pi => real(mlib::mpf_pi(wp, fast)),
-        C::Exp1 => real(mlib::mpf_e(wp, fast)),
-        C::ImaginaryUnit => (None, Some(mlib::FONE), None, Some(wp)),
-        C::NegativeOne => real(mlib::FNONE),
-        C::ComplexInfinity => return s::complex_infinity(),
-        C::NaN => real(mlib::FNAN),
-        // Not in evalf_table: xe = x._eval_evalf(prec), here
-        // NumberSymbol._eval_evalf = Float._new(self._as_mpf_val(prec),
-        // prec); then re, im = xe.as_real_imag() is (xe, 0) and
-        // re._to_mpmath(prec) is Float._as_mpf_val(prec).
-        C::GoldenRatio | C::EulerGamma | C::Catalan => {
-            let xe = numbers::float_new(numbers::as_mpf_val(x, wp), wp, true);
-            if !xe.is_Float() {
-                not_ported("evalf: a NumberSymbol that is not a Float at this precision");
-            }
-            real(numbers::as_mpf_val(&xe, wp))
-        }
-        _ => return crate::evalf::evalf(x, 15),
-    };
-    let (re, im, re_acc, im_acc) = result;
-    let re = match re {
-        Some(m) => {
-            let p = prec.min(re_acc.expect("re_acc")).max(1);
-            numbers::float_new(m, p, true)
-        }
-        None => s::zero(),
-    };
-    match im {
-        Some(m) => {
-            let p = prec.min(im_acc.expect("im_acc")).max(1);
-            let im = numbers::float_new(m, p, true);
-            crate::ops::add(&re, &crate::ops::mul(&im, &s::imaginary_unit()))
-        }
-        None => re,
-    }
-}
-
-/// `x.as_real_imag()` (`(re(x), im(x))`) for an evalf result.
-fn as_real_imag(x: &Expr) -> (Expr, Expr) {
-    if !crate::ctx::evaluate() {
-        not_ported("Expr.as_real_imag under evaluate(False)");
-    }
-    // re.eval / im.eval
-    if x.is_cls(C::NaN) || x.is_cls(C::ComplexInfinity) {
-        return (s::nan(), s::nan());
-    }
-    if x.is_Number() && x.is_extended_real() == Some(true) {
-        return (x.clone(), s::zero());
-    }
-    x.as_real_imag()
-}
-
-/// `float(x)` for an expression: `Number.__float__`, else `Expr.__float__`.
-pub fn py_float(x: &Expr) -> f64 {
-    if x.is_Number() {
-        return numbers::number_float(x);
-    }
-    not_ported(format!("Expr.__float__ of {}", x.class_name()))
-}
-
-/// `complex(x)`: `Expr.__complex__`.
-pub fn py_complex(x: &Expr) -> (f64, f64) {
-    let result = evalf15(x);
-    let (re, im) = as_real_imag(&result);
-    (py_float(&re), py_float(&im))
-}
+pub use crate::rounding::{py_complex, py_float};
 
 // ===========================================================================
 // ordered

@@ -844,11 +844,14 @@ fn log_eval(arg: &Expr) -> Option<Expr> {
 /// key is in neither; for the others the cancelled form is needed.
 fn atan_table_angle(q: &Expr) -> Option<(Expr, bool)> {
     let table = log_atan_table();
-    let near = crate::approx::approx(q).is_none_or(|v| {
-        table.iter().any(|(k, _)| {
-            crate::approx::approx(k)
-                .is_none_or(|k| (k.value - v.value.abs()).abs() <= 1e-9 + 4.0 * (k.error + v.error))
-        })
+    let value = |x: &Expr| {
+        let v = crate::evalf::evalf(x, 15);
+        v.is_Number().then(|| crate::numbers::number_float(&v).abs())
+    };
+    let near = value(q).is_none_or(|v| {
+        table
+            .iter()
+            .any(|(k, _)| value(k).is_none_or(|k| (k - v).abs() <= 1e-9))
     });
     if !near {
         return None;

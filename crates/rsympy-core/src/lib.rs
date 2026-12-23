@@ -18,7 +18,7 @@
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
-//! | [`evalf`] | `core.evalf` |
+//! | [`evalf`], [`rounding`] | `core.evalf`; `Expr.round`, `__int__`, `__float__`, `__complex__` |
 //! | [`printing`] | `printing.str`, `printing.repr`, `printing.precedence` |
 //! | [`parsing`], [`sympify`] | `parsing.sympy_parser`, `core.sympify` |
 //! | [`relational`] | `core.relational`: `Eq`, `Lt`, ..., the fuzzy comparisons (`is_ge`, `is_eq`, ...) and Python's `<`, `<=`, ... |
@@ -37,7 +37,6 @@
 #![allow(clippy::if_same_then_else)]
 
 pub mod add;
-mod approx;
 pub mod assume;
 pub mod basic;
 pub mod compare;
@@ -66,6 +65,7 @@ pub mod printing;
 pub mod py;
 pub mod relational;
 pub mod simplify;
+pub mod rounding;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;

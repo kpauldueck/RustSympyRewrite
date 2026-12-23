@@ -107,6 +107,40 @@ impl std::error::Error for MpfError {}
 
 pub type MpfResult<T> = Result<T, MpfError>;
 
+/// The panic payload of a result this port cannot represent: mpmath's
+/// exponents are unbounded ints, this port's are `i64`. It also stands for
+/// a shift so large that Python would run out of memory. It is not a Python
+/// exception; `rsympy-core` reports it as `NotPortedYet`.
+#[derive(Clone, Copy, Debug)]
+pub struct ExponentRange;
+
+/// Raises [`ExponentRange`].
+pub(crate) fn exponent_range() -> ! {
+    std::panic::panic_any(ExponentRange)
+}
+
+/// Largest exponent magnitude a result may have, small enough that sums of
+/// a few exponents cannot overflow.
+const MAX_EXP: u64 = 1 << 60;
+
+/// Largest left shift performed (8 GB of mantissa).
+const MAX_SHIFT: i64 = 1 << 36;
+
+fn check_exp(exp: i64) -> i64 {
+    if exp.unsigned_abs() > MAX_EXP {
+        exponent_range();
+    }
+    exp
+}
+
+/// `n`, if a left shift by `n` bits can be stored.
+pub(crate) fn check_shift(n: i64) -> u64 {
+    if n > MAX_SHIFT {
+        exponent_range();
+    }
+    n as u64
+}
+
 /// A raw mpf: `(sign, man, exp, bc)`.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Mpf {
@@ -207,7 +241,7 @@ fn strip_trailing(man: Int, exp: i64, bc: i64) -> (Int, i64, i64) {
     if man.is_one() {
         bc = 1;
     }
-    (man, exp, bc)
+    (man, check_exp(exp), bc)
 }
 
 /// `normalize(sign, man, exp, bc, prec, rnd)`.
@@ -232,6 +266,7 @@ pub fn normalize1(sign: u8, man: Int, exp: i64, bc: i64, prec: i64, rnd: Rnd) ->
         return FZERO;
     }
     if bc <= prec {
+        check_exp(exp);
         return Mpf { sign, man, exp, bc };
     }
     let n = bc - prec;
@@ -316,7 +351,7 @@ pub fn to_int(s: &Mpf, rnd: Option<Rnd>) -> MpfResult<Int> {
     }
     let signed = if s.sign == 1 { -&s.man } else { s.man.clone() };
     if s.exp >= 0 {
-        return Ok(&signed << s.exp as u64);
+        return Ok(&signed << check_shift(s.exp));
     }
     let n = -s.exp;
     match rnd {
@@ -523,7 +558,7 @@ pub fn to_fixed(s: &Mpf, prec: i64) -> Int {
     let offset = s.exp + prec;
     let man = if s.sign == 1 { -&s.man } else { s.man.clone() };
     if offset >= 0 {
-        &man << offset as u64
+        &man << check_shift(offset)
     } else {
         &man >> offset.unsigned_abs()
     }
@@ -866,7 +901,7 @@ pub fn mpf_mul(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
         return Mpf {
             sign,
             man,
-            exp: s.exp + t.exp,
+            exp: check_exp(s.exp + t.exp),
             bc,
         };
     }
@@ -918,7 +953,7 @@ pub fn mpf_shift(s: &Mpf, n: i64) -> Mpf {
         return s.clone();
     }
     Mpf {
-        exp: s.exp + n,
+        exp: check_exp(s.exp.checked_add(n).unwrap_or(i64::MAX)),
         ..s.clone()
     }
 }
@@ -1080,7 +1115,7 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
             return Ok(Mpf {
                 sign: 0,
                 man: Int::ONE,
-                exp: s.exp + s.exp,
+                exp: check_exp(s.exp + s.exp),
                 bc: 1,
             });
         }
@@ -1097,32 +1132,35 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     }
     let result_sign = s.sign & u8::from(n.is_odd());
     if s.man.is_one() {
-        let e = n
+        let e = (&Int::from(s.exp) * n)
             .as_i64()
-            .and_then(|n| s.exp.checked_mul(n))
-            .expect("exponent fits in i64");
+            .unwrap_or_else(|| exponent_range());
         return Ok(Mpf {
             sign: result_sign,
             man: Int::ONE,
-            exp: e,
+            exp: check_exp(e),
             bc: 1,
         });
     }
-    let nn = n.as_i64().expect("power fits in i64");
-    if s.bc.saturating_mul(nn) < 1000 {
+    if s.man.is_zero() {
+        return Ok(FZERO);
+    }
+    if let Some(nn) = n.as_i64().filter(|nn| s.bc.saturating_mul(*nn) < 1000) {
         let man = s.man.pow(nn as u64);
         let bc = bitcount(&man);
-        return Ok(normalize1(result_sign, man, s.exp * nn, bc, prec, rnd));
+        let exp = s.exp.checked_mul(nn).unwrap_or_else(|| exponent_range());
+        return Ok(normalize1(result_sign, man, exp, bc, prec, rnd));
     }
     let rounds_down = rnd == Rnd::Nearest || rnd.shifts_down(result_sign);
     let workprec = prec + 4 * bitcount(n) + 4;
     let (mut pm, mut pe, mut pbc) = (Int::ONE, 0i64, 1i64);
     let (mut man, mut exp, mut bc) = (s.man.clone(), s.exp, s.bc);
-    let mut n = nn;
+    let mut n = n.clone();
+    let grow = |a: i64, b: i64| a.checked_add(b).unwrap_or_else(|| exponent_range());
     loop {
-        if n & 1 == 1 {
+        if n.is_odd() {
             pm = &pm * &man;
-            pe += exp;
+            pe = grow(pe, exp);
             pbc += bc - 2;
             pbc += bitcount(&(&pm >> pbc as u64));
             if pbc > workprec {
@@ -1132,16 +1170,16 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
                 } else {
                     -(&(-&pm) >> d)
                 };
-                pe += pbc - workprec;
+                pe = grow(pe, pbc - workprec);
                 pbc = workprec;
             }
-            n -= 1;
-            if n == 0 {
+            n = &n - 1;
+            if n.is_zero() {
                 break;
             }
         }
         man = &man * &man;
-        exp += exp;
+        exp = grow(exp, exp);
         bc = bc + bc - 2;
         bc += bitcount(&(&man >> bc as u64));
         if bc > workprec {
@@ -1151,10 +1189,10 @@ pub fn mpf_pow_int(s: &Mpf, n: &Int, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
             } else {
                 -(&(-&man) >> d)
             };
-            exp += bc - workprec;
+            exp = grow(exp, bc - workprec);
             bc = workprec;
         }
-        n /= 2;
+        n = &n >> 1;
     }
     Ok(normalize(result_sign, pm, pe, pbc, prec, rnd))
 }

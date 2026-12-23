@@ -41,28 +41,36 @@ impl Expr {
             // NaN, and Symbol's class attribute `is_comparable = False`
             "NaN" | "Symbol" => false,
             "Basic" => {
+                // Basic._eval_is_comparable is False, Expr's overrides it
+                if !self.is_a(Tag::Expr) {
+                    return false;
+                }
                 if self.is_extended_real() == Some(false) {
                     return false;
                 }
                 if !self.is_number() {
                     return false;
                 }
-                // n, i = self.as_real_imag(), evaluated to 2 digits
-                if self.is_Rational() {
-                    return true;
+                // XXX: as_real_imag() can be a very expensive operation. It
+                // should not be used here because is_comparable is used
+                // implicitly in many places.
+                let (mut n, mut i) = self.as_real_imag();
+                for part in [&mut n, &mut i] {
+                    if !part.is_Number() {
+                        *part = crate::evalf::evalf(part, 2);
+                        if !part.is_Number() {
+                            return false;
+                        }
+                    }
                 }
-                if let Some((_, prec)) = self.as_float() {
-                    return prec != 1;
+                if i.truthy() {
+                    // if _prec = 1 we can't decide and if not,
+                    // the answer is False because numbers with
+                    // imaginary parts can't be compared
+                    // so return False
+                    return false;
                 }
-                if self.is_NumberSymbol() {
-                    // re(c) = c and im(c) = 0 for the real constants, and c
-                    // evaluates to a Float with 2 digits.
-                    return true;
-                }
-                if crate::approx::approx(self).is_some_and(|v| v.is_nonzero()) {
-                    return true;
-                }
-                not_ported(format!("{}.is_comparable (needs evalf)", self.class_name()))
+                crate::numbers::num_prec(&n) != 1
             }
             // class attributes `is_comparable = False`
             "exp_polar" | "polar_lift" | "principal_branch" => false,

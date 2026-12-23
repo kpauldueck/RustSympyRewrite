@@ -34,14 +34,14 @@ pub fn rshift(x: &Int, n: i64) -> Int {
     if n >= 0 {
         x >> n as u64
     } else {
-        x << n.unsigned_abs()
+        x << crate::mpf::check_shift(-n)
     }
 }
 
 /// `lshift(x, n)`: `x << n`, or `x >> -n` for negative `n`.
 pub fn lshift(x: &Int, n: i64) -> Int {
     if n >= 0 {
-        x << n as u64
+        x << crate::mpf::check_shift(n)
     } else {
         x >> n.unsigned_abs()
     }

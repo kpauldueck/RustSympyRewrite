@@ -6,8 +6,11 @@
 use std::fmt;
 use std::sync::Arc;
 
+use rsympy_mpf::ctx as mp;
+
 use crate::ctx;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::evalf::Mpm;
 use crate::expr::{Data, Expr, UndefData, WildFunctionData, WildFunctionName};
 use crate::facts::{Fact, Kb};
 use crate::functions::{Head, hook_owner};
@@ -269,7 +272,6 @@ pub fn function_class_key(name: &str, nargs: &Nargs) -> (i32, i32, String) {
 
 /// `Function._eval_evalf(prec)`.
 pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Option<Expr> {
-    let _ = prec;
     // _eval_mpmath = getattr(self, '_eval_mpmath', None)
     let eval_mpmath = hook_owner(h, Hook::EvalMpmath);
     if !eval_mpmath.is_empty() {
@@ -290,7 +292,47 @@ pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Opti
         }
         return None;
     }
-    not_ported(format!("Function._eval_evalf: mpmath.{func}"))
+    // Convert all args to mpf or mpc
+    // Convert the arguments to *higher* precision than requested for the
+    // final result. A ValueError gives None.
+    // (SymPy also looks for args that "failed to compute to a finite
+    // precision", a mantissa of one bit that is not 1: no mpf has one.)
+    let args = catch_kind(ErrorKind::ValueError, || {
+        e.args()
+            .iter()
+            .map(|arg| match crate::evalf::to_mpmath(arg, prec + 5, true) {
+                Mpm::Int(i) => mp::convert_int(&i),
+                Mpm::Mpf(m) => mp::Value::Mpf(m),
+                Mpm::Mpc(re, im) => mp::Value::Mpc((re, im)),
+            })
+            .collect::<Vec<_>>()
+    })?;
+    let v = mp::workprec(prec, || mpmath_call(func, &args));
+    Some(crate::evalf::from_mpmath(&v, prec))
+}
+
+/// `mpmath.<func>(*args)`.
+fn mpmath_call(func: &str, args: &[mp::Value]) -> mp::Value {
+    let x = &args[0];
+    let r = match (func, args.len()) {
+        ("log", 1) => mp::log(x, None),
+        ("log", 2) => mp::log(x, Some(&args[1])),
+        ("cot", 1) => mp::cot(x),
+        ("sec", 1) => mp::sec(x),
+        ("csc", 1) => mp::csc(x),
+        ("coth", 1) => mp::coth(x),
+        ("acot", 1) => mp::acot(x),
+        ("sign", 1) => mp::sign(x),
+        ("arg", 1) => mp::arg(x),
+        ("fabs", 1) => Ok(mp::fabs(x)),
+        ("re", 1) => Ok(mp::re(x)),
+        ("im", 1) => Ok(mp::im(x)),
+        ("conj", 1) => Ok(mp::conj(x)),
+        ("atan2", 2) => mp::atan2(x, &args[1]),
+        (f, 1) if let Some(b) = mp::Builtin::from_name(f) => mp::builtin(b, x),
+        _ => not_ported(format!("Function._eval_evalf: mpmath.{func}")),
+    };
+    r.unwrap_or_else(|e| crate::error::raise_ctx(e))
 }
 
 // ---------------------------------------------------------------------------

@@ -915,7 +915,7 @@ fn monotonic_shortcut(
 /// `Add._eval_is_extended_positive`.
 fn eval_is_extended_positive(e: &Expr) -> Option<bool> {
     if e.is_number() {
-        return crate::functions::expr_eval_is_extended_positive_negative(e);
+        return crate::functions::expr_eval_is_extended_positive_negative(e, true);
     }
     if monotonic_shortcut(
         e,
@@ -936,7 +936,7 @@ fn eval_is_extended_positive(e: &Expr) -> Option<bool> {
 /// `Add._eval_is_extended_negative`.
 fn eval_is_extended_negative(e: &Expr) -> Option<bool> {
     if e.is_number() {
-        return crate::functions::expr_eval_is_extended_positive_negative(e);
+        return crate::functions::expr_eval_is_extended_positive_negative(e, false);
     }
     if monotonic_shortcut(
         e,

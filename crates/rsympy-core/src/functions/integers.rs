@@ -1,15 +1,14 @@
 //! `sympy.functions.elementary.integers`: `floor` and `ceiling`
 //! (`RoundFunction`): `eval` and the assumption handlers.
 //!
-//! A numerical part is rounded with `get_integer_part` (`core.evalf`) in
-//! SymPy. Here [`crate::approx`] does it when its error bound settles the
-//! integer; otherwise that step is not ported yet. `frac`, the comparison
+//! A numerical part is rounded with `get_integer_part` ([`crate::evalf`]).
+//! `frac`, the comparison
 //! methods and the series methods are not ported.
 
 use rsympy_num::Int;
 
 use crate::assume::fuzzy_and;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, catch_kind, not_ported};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{Head, Hints, call, call_with, default_eval_is, im};
@@ -196,15 +195,6 @@ fn imaginary(arg: &Expr) -> bool {
 
 /// `RoundFunction.eval(arg)`.
 fn round_eval(cls: C, arg: &Expr) -> Option<Expr> {
-    // SymPy asks the numerical questions first; when one of them needs
-    // evalf, the certified value below answers all of them.
-    if arg.is_number()
-        && !arg.is_Number()
-        && !arg.is_NumberSymbol()
-        && let Some(n) = certified(cls, arg)
-    {
-        return Some(n);
-    }
     if let Some(v) = eval_number(cls, arg) {
         return Some(v);
     }
@@ -259,15 +249,10 @@ fn round_eval(cls: C, arg: &Expr) -> Option<Expr> {
             || npart.is_real() == Some(true) && imaginary(&spart)
             || npart.is_imaginary() == Some(true) && spart.is_real() == Some(true))
     {
-        let r = match certified(cls, &npart) {
-            Some(r) => r,
-            None => not_ported(format!(
-                "{}.eval: get_integer_part (evalf)",
-                crate::generated::CLASSES[cls as usize].name
-            )),
-        };
-        ipart = ops::add(&ipart, &r);
-        npart = s::zero();
+        if let Some(r) = integer_part(cls, &npart) {
+            ipart = ops::add(&ipart, &r);
+            npart = s::zero();
+        }
     }
 
     let spart = ops::add(&spart, &npart);
@@ -283,14 +268,20 @@ fn round_eval(cls: C, arg: &Expr) -> Option<Expr> {
     })
 }
 
-/// The integer part of a real number whose approximation settles it.
-fn certified(cls: C, x: &Expr) -> Option<Expr> {
-    if cls == C::Floor {
-        crate::approx::approx(x)?.floor().map(Expr::integer)
-    } else {
-        let f = crate::approx::approx(&ops::neg(x))?.floor()?;
-        Some(Expr::integer(-f))
-    }
+/// `get_integer_part(npart, cls._dir, {}, return_ints=True)` as
+/// `Integer(r) + Integer(i)*I`; `None` when it gives up
+/// (`PrecisionExhausted` or `NotImplementedError`).
+fn integer_part(cls: C, x: &Expr) -> Option<Expr> {
+    let dir = if cls == C::Floor { -1 } else { 1 };
+    let (re, im) = catch_kind(ErrorKind::PrecisionExhausted, || {
+        catch_kind(ErrorKind::NotImplementedError, || {
+            crate::evalf::integer_part_ints(x, dir)
+        })
+    })??;
+    Some(ops::add(
+        &Expr::integer(re),
+        &ops::mul(&Expr::integer(im), &s::imaginary_unit()),
+    ))
 }
 
 /// `floor._eval_rewrite_as_ceiling(arg)`: `-ceiling(-arg)`, and
