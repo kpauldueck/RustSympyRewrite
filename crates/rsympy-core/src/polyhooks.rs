@@ -24,7 +24,7 @@ pub fn cancel(e: &Expr) -> Expr {
     }
     if !e.has_cls(C::Piecewise) {
         let e = expand_generators(e);
-        if is_cancelled(&e) {
+        if is_cancelled(&e) || is_quotient(&e) {
             return e;
         }
     }
@@ -100,24 +100,55 @@ fn is_gaussian(t: &Expr) -> bool {
     t.mul_args().iter().all(known)
 }
 
+/// Whether `e` is `S/(g*h**2*..)` for a sum `S` with integer coefficients
+/// and generators `g`, `h` that are not in `S`: that has no common factor.
+fn is_quotient(e: &Expr) -> bool {
+    let (sums, others): (Vec<&Expr>, Vec<&Expr>) = e.mul_args().iter().partition(|f| f.is_Add());
+    let [sum] = sums[..] else {
+        return false;
+    };
+    let term = |t: &Expr| {
+        // (1/log(5) is a generator like another: `expand` made it)
+        t.mul_args().iter().all(|f| {
+            let base = if f.is_Pow() && f.arg(1).is_Integer() {
+                f.arg(0)
+            } else {
+                f
+            };
+            f.is_Integer() || is_generator(base)
+        })
+    };
+    let denominator = |f: &&Expr| {
+        f.is_Pow()
+            && f.arg(1).is_Integer()
+            && f.arg(1).p().is_negative()
+            && is_generator(f.arg(0))
+            && !sum.has(f.arg(0))
+    };
+    !others.is_empty() && others.iter().all(denominator) && sum.args().iter().all(term)
+}
+
+/// What a Poly has as a generator, if it has no `expand` hint left to follow.
+fn is_generator(g: &Expr) -> bool {
+    g.is_commutative() == Some(true)
+        && !g.is_Number()
+        && !g.is_cls(C::ImaginaryUnit)
+        && (g.is_Atom()
+            || g.is_Function()
+                && !g.is_a(Tag::ExpBase)
+                && !g.is_Piecewise()
+                && g.expand(true, &Hints::default()) == *g)
+}
+
 /// A rational times a product of rational powers of atoms and functions,
 /// each a polynomial generator.
 fn is_term(e: &Expr, denominators: bool) -> bool {
-    let generator = |g: &Expr| {
-        g.is_commutative() == Some(true)
-            && !g.is_Number()
-            && (g.is_Atom()
-                || g.is_Function()
-                    && !g.is_a(Tag::ExpBase)
-                    && !g.is_Piecewise()
-                    && g.expand(true, &Hints::default()) == *g)
-    };
     e.mul_args().iter().all(|f| {
         let power = f.is_Pow()
             && f.arg(1).is_Rational()
             && (denominators || f.arg(1).p().is_positive())
-            && (f.arg(0).is_Integer() || generator(f.arg(0)));
-        f.is_Rational() || generator(f) || power
+            && (f.arg(0).is_Integer() || is_generator(f.arg(0)));
+        f.is_Rational() || f.is_cls(C::ImaginaryUnit) || is_generator(f) || power
     })
 }
 
