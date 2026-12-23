@@ -2,7 +2,7 @@
 //! `pytorch`: the printers of Python code, and of code for the modules it
 //! is used with.
 
-use super::codeprinter::CodePrinter;
+use super::codeprinter::{CodePrinter, Target};
 use super::{items, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -79,6 +79,24 @@ impl CodePrinter {
         }
     }
 
+    /// `AbstractPythonCodePrinter._print_Piecewise`.
+    pub(super) fn print_python_piecewise(&self, e: &Expr, target: Target<'_>) -> String {
+        let mut result = String::from("(");
+        let mut ends_true = false;
+        for (i, p) in e.args().iter().enumerate() {
+            if i > 0 {
+                result += " else ";
+            }
+            result += &format!("({})", self.print_piece(p.arg(0), target));
+            let c = self.print(p.arg(1));
+            ends_true = i + 1 == e.args().len() && c == "True";
+            if !ends_true {
+                result += &format!(" if {c}");
+            }
+        }
+        result + if ends_true { ")" } else { " else None)" }
+    }
+
     /// `_print_known_func` and `_print_known_const`.
     fn print_known(&self, name: &str, e: &Expr) -> String {
         if name == "_print_known_func" {
@@ -118,22 +136,7 @@ impl CodePrinter {
                 }
                 format!("{} % {}", args[0], args[1])
             }
-            "_print_Piecewise" => {
-                let mut result = String::from("(");
-                let mut ends_true = false;
-                for (i, p) in e.args().iter().enumerate() {
-                    if i > 0 {
-                        result += " else ";
-                    }
-                    result += &format!("({})", self.print(p.arg(0)));
-                    let c = self.print(p.arg(1));
-                    ends_true = i + 1 == e.args().len() && c == "True";
-                    if !ends_true {
-                        result += &format!(" if {c}");
-                    }
-                }
-                result + if ends_true { ")" } else { " else None)" }
-            }
+            "_print_Piecewise" => self.print_python_piecewise(e, Target::Expression),
             "_print_Relational" => {
                 let (lhs, rhs) = (self.print(e.arg(0)), self.print(e.arg(1)));
                 format!("({lhs} {} {rhs})", rel_op(e))

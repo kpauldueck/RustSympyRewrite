@@ -3,7 +3,8 @@
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::printing::codeprinter::CodePrinter;
+use crate::generated::{ClassId as C, Tag};
+use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::obj_from_py;
 use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::str::FullPrec;
@@ -113,33 +114,40 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
     let p = CodePrinter::new(class, settings);
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
-        Obj::List(_) | Obj::Tuple(_) => {
-            let to = match assign_to {
-                Obj::List(v) => Some(v.borrow().clone()),
-                to => items(to),
-            };
-            let (Some(e), Some(to)) = (items(expr), to) else {
-                not_ported("assigning the items of this object")
-            };
-            if e.len() != to.len() {
-                raise(
-                    ErrorKind::ValueError,
-                    format!(
-                        "Failed to assign an expression of length {} to {} variables",
-                        e.len(),
-                        to.len()
-                    ),
-                );
-            }
-            let pairs: Vec<(Expr, Expr)> = e
-                .iter()
-                .zip(&to)
-                .map(|(e, to)| (sympify_expr(e), target(e, to)))
-                .collect();
-            p.doprint_block(&pairs)
-        }
+        Obj::List(_) | Obj::Tuple(_) => p.doprint_block(&code_block(expr, assign_to)),
         to => p.doprint_assign(&sympify_expr(expr), &target(expr, to)),
     })
+}
+
+/// The assignments of the items of `expr` to those of the list (or tuple)
+/// `assign_to`.
+fn code_block(expr: &Obj, assign_to: &Obj) -> Vec<Statement> {
+    let to = match assign_to {
+        Obj::List(v) => Some(v.borrow().clone()),
+        to => items(to),
+    };
+    if matches!(expr, Obj::Expr(e) if !e.is_a(Tag::Set) && !e.is_cls(C::Dict) && !e.is_cls(C::Tuple))
+    {
+        raise(ErrorKind::TypeError, "object has no len()");
+    }
+    let (Some(e), Some(to)) = (items(expr), to) else {
+        not_ported("assigning the items of this object")
+    };
+    if e.len() != to.len() {
+        raise(
+            ErrorKind::ValueError,
+            format!(
+                "Failed to assign an expression of length {} to {} variables",
+                e.len(),
+                to.len()
+            ),
+        );
+    }
+    let assign = |(e, to): (&Obj, &Obj)| match to {
+        Obj::List(_) | Obj::Tuple(_) => Statement::Block(code_block(e, to)),
+        to => Statement::Assign(target(e, to), sympify_expr(e)),
+    };
+    e.iter().zip(&to).map(assign).collect()
 }
 
 /// The items of a list, tuple or Tuple.
@@ -148,7 +156,7 @@ fn items(o: &Obj) -> Option<Vec<Obj>> {
         // _convert_python_lists: List(*items), which sympifies them
         Obj::List(v) => Some(v.borrow().iter().map(sympify).collect()),
         Obj::Tuple(v) => Some(v.to_vec()),
-        Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => {
+        Obj::Expr(e) if e.is_cls(C::Tuple) => {
             Some(e.args().iter().cloned().map(Obj::Expr).collect())
         }
         _ => None,

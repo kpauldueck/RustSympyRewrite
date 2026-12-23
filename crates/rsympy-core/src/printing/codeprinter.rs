@@ -101,6 +101,25 @@ pub(super) enum Target<'a> {
 
 // ===========================================================================
 
+/// An item of a `CodeBlock`.
+pub enum Statement {
+    /// `Assignment(lhs, rhs)`.
+    Assign(Expr, Expr),
+    Block(Vec<Statement>),
+}
+
+/// The block with what `doprint` does to its expressions before printing.
+fn checked_block(block: &[Statement]) -> Vec<Statement> {
+    let check = |x: &Statement| match x {
+        Statement::Assign(lhs, rhs) => {
+            check_assignable(lhs);
+            Statement::Assign(handle_unevaluated_expr(lhs), handle_unevaluated_expr(rhs))
+        }
+        Statement::Block(b) => Statement::Block(checked_block(b)),
+    };
+    block.iter().map(check).collect()
+}
+
 /// An instance of a subclass of `CodePrinter`.
 pub struct CodePrinter {
     pub(super) base: StrPrinter,
@@ -623,32 +642,26 @@ impl CodePrinter {
 
     /// `self.doprint(exprs, assign_to)` for lists: a `CodeBlock` of
     /// assignments.
-    pub fn doprint_block(&self, pairs: &[(Expr, Expr)]) -> Obj {
-        let pairs: Vec<(Expr, Expr)> = pairs
-            .iter()
-            .map(|(e, to)| {
-                check_assignable(to);
-                (handle_unevaluated_expr(to), handle_unevaluated_expr(e))
-            })
-            .collect();
-        self.finish(|| self.base.nested(|| self.print_block(&pairs)))
+    pub fn doprint_block(&self, block: &[Statement]) -> Obj {
+        let block = checked_block(block);
+        self.finish(|| self.base.nested(|| self.print_block(&block)))
     }
 
-    /// `_print_CodeBlock` for assignments.
-    fn print_block(&self, pairs: &[(Expr, Expr)]) -> String {
+    /// `_print_CodeBlock`.
+    fn print_block(&self, block: &[Statement]) -> String {
         let of_c = match self.find_method("CodeBlock") {
             Some("CodePrinter._print_CodeBlock" | "TensorflowPrinter._print_CodeBlock") => false,
             Some("C89CodePrinter._print_CodeBlock") => true,
             f => not_ported(format!("a list of assignments with {f:?}")),
         };
-        let lines: Vec<String> = pairs
-            .iter()
-            .map(|(lhs, rhs)| {
-                let line = self.print_assignment(lhs, rhs);
-                if of_c { self.statement(line) } else { line }
-            })
-            .collect();
-        lines.join("\n")
+        let print = |x: &Statement| {
+            let line = match x {
+                Statement::Assign(lhs, rhs) => self.print_assignment(lhs, rhs),
+                Statement::Block(b) => self.base.nested(|| self.print_block(b)),
+            };
+            if of_c { self.statement(line) } else { line }
+        };
+        block.iter().map(print).collect::<Vec<_>>().join("\n")
     }
 
     /// `doprint` from where the lines are printed.
@@ -1085,6 +1098,7 @@ impl CodePrinter {
             "C89CodePrinter._print_Piecewise"
             | "JavascriptCodePrinter._print_Piecewise"
             | "GLSLPrinter._print_Piecewise" => self.print_c_piecewise(e, target),
+            "AbstractPythonCodePrinter._print_Piecewise" => self.print_python_piecewise(e, target),
             "FCodePrinter._print_Piecewise" => self.print_fortran_piecewise(e, target),
             "JuliaCodePrinter._print_Piecewise" => self.print_matlab_piecewise(e, target, true),
             "OctaveCodePrinter._print_Piecewise" => self.print_matlab_piecewise(e, target, false),
