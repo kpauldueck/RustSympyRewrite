@@ -6,7 +6,7 @@ use crate::basic::{SubsArgs, subs};
 use crate::expand::expand_mul;
 use crate::functions::chebyshev::{chebyshevt, chebyshevu};
 use crate::functions::re as real_part;
-use crate::logic::boolalg::combinations;
+use crate::specialpolys::symmetric_poly;
 
 /// `Add.as_two_terms()`.
 fn add_as_two_terms(arg: &Expr) -> (Expr, Expr) {
@@ -66,18 +66,6 @@ pub(super) fn sin_expand_trig(e: &Expr, _h: &Hints) -> Expr {
 /// `cos._eval_expand_trig(**hints)`.
 pub(super) fn cos_expand_trig(e: &Expr, _h: &Hints) -> Expr {
     cos_trig(e.arg(0))
-}
-
-/// `symmetric_poly(i, Y)`.
-fn symmetric_poly(i: usize, y: &[Expr]) -> Expr {
-    if i == 0 {
-        return s::one();
-    }
-    let terms = combinations(y.len(), i)
-        .into_iter()
-        .map(|c| crate::mul::mul(c.into_iter().map(|k| y[k].clone()).collect()))
-        .collect();
-    crate::add::add(terms)
 }
 
 /// `(p[0]/p[1]).subs(list(zip(Y, TX)))` for the sums `p[parity(i)] +=
