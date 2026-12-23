@@ -242,9 +242,14 @@ fn diff(y: &Obj, x: &Expr) -> Obj {
     }
 }
 
+/// `isinstance(o, (Iterable, MatrixBase, NDimArray))`.
+fn is_arraylike(o: &Obj) -> bool {
+    crate::parsing::matobj::matrix(o).is_some() || is_iterable(o)
+}
+
 /// `derive_by_array(expr, dx)`.
 pub fn derive_by_array(e: &Obj, dx: &Obj) -> Obj {
-    let by = is_iterable(dx).then(|| {
+    let by = is_arraylike(dx).then(|| {
         let by = NDimArray::new(Class::DENSE, Some(dx), None);
         for i in by.rows() {
             if !matches!(&i, Obj::Expr(i) if diff_wrt(i)) {
@@ -254,7 +259,7 @@ pub fn derive_by_array(e: &Obj, dx: &Obj) -> Obj {
         by
     });
     let by_items = |by: &NDimArray| -> Vec<Expr> { by.flat().iter().map(sympify_strict).collect() };
-    if !is_iterable(e) {
+    if !is_arraylike(e) {
         let e = sympify_strict(e);
         return Obj::Expr(match by {
             Some(by) => {
