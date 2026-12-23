@@ -76,10 +76,10 @@ ROOTS = (
 
 
 SURDS = (
-    "sqrt(2)", "sqrt(3)", "sqrt(2) + 1", "sqrt(2) + sqrt(3)", "2*sqrt(6)", "-sqrt(5)/3", "2**Rational(1, 3)", "I", "I + 1", "sqrt(2)*I", "sqrt(2) + I", "5**Rational(1, 4)", "sqrt(1 + sqrt(2))", "3**Rational(2, 3)", "1/(sqrt(2) + 1)", "sqrt(Rational(1, 2))", "(-1)**Rational(1, 3)", "Integer(3)", "Rational(2, 3)", "sqrt(3) - 2**Rational(1, 3)",
+    "sqrt(2)", "sqrt(3)", "sqrt(2) + 1", "sqrt(2) + sqrt(3)", "2*sqrt(6)", "-sqrt(5)/3", "2**Rational(1, 3)", "I", "I + 1", "sqrt(2)*I", "sqrt(2) + I", "5**Rational(1, 4)", "sqrt(1 + sqrt(2))", "3**Rational(2, 3)", "1/(sqrt(2) + 1)", "sqrt(Rational(1, 2))", "(-1)**Rational(1, 3)", "Integer(3)", "Rational(2, 3)",
 )
 NUMBERS = SURDS + (
-    "0", "GoldenRatio", "TribonacciConstant", "sin(pi/7)", "sin(pi/9)", "sin(2*pi/9)", "sin(pi/15)", "sin(pi/16)", "cos(pi/7)", "cos(pi/9)", "cos(2*pi/7)", "cos(2*pi/15)", "cos(pi/17)", "tan(pi/7)", "tan(2*pi/9)", "tan(pi/16)", "exp(I*pi/3)", "exp(2*I*pi/5)", "exp(I*pi/7)", "exp(I*pi/4)", "exp(4*I*pi/9)", "exp(-I*pi/10)", "pi", "E", "sin(1)", "x", "sqrt(x)", "1/x", "sqrt(x + 1) + sqrt(2)", "x**2 + sqrt(y)", "2**x", "sqrt(2)*3**Rational(1, 3)", "(sqrt(2) + sqrt(3))**3", "sqrt(2 + sqrt(3))/2", "sqrt(5 - 2*sqrt(6))", "(1 + I)**Rational(1, 3)", "sqrt(2) + sqrt(3) + sqrt(5)", "(2 + sqrt(3))**Rational(1, 3)*2", "2**Rational(1, 3) + 2**Rational(2, 3)", "sqrt(2)*sqrt(3)*I", "7**Rational(3, 4)",
+    "sqrt(3) - 2**Rational(1, 3)", "0", "GoldenRatio", "TribonacciConstant", "sin(pi/7)", "sin(pi/9)", "sin(2*pi/9)", "sin(pi/15)", "sin(pi/16)", "cos(pi/7)", "cos(pi/9)", "cos(2*pi/7)", "cos(2*pi/15)", "cos(pi/17)", "tan(pi/7)", "tan(2*pi/9)", "tan(pi/16)", "exp(I*pi/3)", "exp(2*I*pi/5)", "exp(I*pi/7)", "exp(I*pi/4)", "exp(4*I*pi/9)", "exp(-I*pi/10)", "pi", "E", "sin(1)", "x", "sqrt(x)", "1/x", "sqrt(x + 1) + sqrt(2)", "x**2 + sqrt(y)", "2**x", "sqrt(2)*3**Rational(1, 3)", "(sqrt(2) + sqrt(3))**3", "sqrt(2 + sqrt(3))/2", "sqrt(5 - 2*sqrt(6))", "(1 + I)**Rational(1, 3)", "sqrt(2) + sqrt(3) + sqrt(5)", "(2 + sqrt(3))**Rational(1, 3)*2", "2**Rational(1, 3) + 2**Rational(2, 3)", "sqrt(2)*sqrt(3)*I", "7**Rational(3, 4)",
 )
 
 
