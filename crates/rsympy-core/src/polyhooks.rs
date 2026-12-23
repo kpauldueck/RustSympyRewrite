@@ -18,12 +18,14 @@ pub fn cancel(e: &Expr) -> Expr {
         });
         return crate::add::add(terms.collect());
     }
-    if e.is_Number()
-        || e.is_Relational()
-        || !e.is_a(Tag::Expr)
-        || !e.has_cls(C::Piecewise) && is_cancelled(e)
-    {
+    if e.is_Number() || e.is_Relational() || !e.is_a(Tag::Expr) {
         return e.clone();
+    }
+    if !e.has_cls(C::Piecewise) {
+        let e = expand_generators(e);
+        if is_cancelled(&e) {
+            return e;
+        }
     }
     not_ported("cancel (sympy.polys)")
 }
@@ -36,6 +38,35 @@ pub fn factor(e: &Expr) -> Expr {
         return e.clone();
     }
     not_ported("factor (sympy.polys)")
+}
+
+/// `e` with the functions among its factors expanded, which happens to them
+/// on the way into a Poly: `log(4)/x` is `2*log(2)/x` there.
+fn expand_generators(e: &Expr) -> Expr {
+    let term = |t: &Expr| {
+        let expands = |f: &Expr| f.is_Function() && !f.is_a(Tag::ExpBase);
+        if !t.mul_args().iter().any(expands) {
+            return t.clone();
+        }
+        let old = t.mul_args().to_vec();
+        let expand = |f: &Expr| match expands(f) {
+            true => f.expand(true, &Hints::default()),
+            false => f.clone(),
+        };
+        let factors: Vec<Expr> = old.iter().map(expand).collect();
+        match factors == old {
+            true => t.clone(),
+            false => crate::mul::mul(factors),
+        }
+    };
+    if !e.is_Add() {
+        return term(e);
+    }
+    let terms: Vec<Expr> = e.args().iter().map(term).collect();
+    match terms == e.args() {
+        true => e.clone(),
+        false => crate::add::add(terms),
+    }
 }
 
 /// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
@@ -70,7 +101,6 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
                 || g.is_Function()
                     && !g.is_a(Tag::ExpBase)
                     && !g.is_Piecewise()
-                    // a Poly expands its expression: log(4) is 2*log(2) there
                     && g.expand(true, &Hints::default()) == *g
                     && g.args().iter().all(|a| {
                         a.is_a(Tag::Expr) && factor_terms(a, true, false, false, true) == *a
