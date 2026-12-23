@@ -361,7 +361,11 @@ impl Mat {
                 .collect();
         }
         let det = f[0][0].clone();
-        if n.is_multiple_of(2) { ops::neg(&det) } else { det }
+        if n.is_multiple_of(2) {
+            ops::neg(&det)
+        } else {
+            det
+        }
     }
 
     /// The matrix without a row and a column.

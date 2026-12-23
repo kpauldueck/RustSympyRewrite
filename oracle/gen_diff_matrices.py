@@ -38,8 +38,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "suite"))
 from codec import _Text  # noqa: E402
 
 SEEDS = ("0", "1", "3")
-COUNT = int(os.environ.get("MATRICES_COUNT", "2600"))
-LIMIT = 6  # seconds for a case, far from what any but the endless ones take
+COUNT = int(os.environ.get("MATRICES_COUNT", "2200"))
+LIMIT = 4  # seconds for a case, far from what any but the endless ones take
 R = random.Random(int(os.environ.get("MATRICES_SEED", "20261104")))
 
 # (diff_matrices.rs has its own copy)

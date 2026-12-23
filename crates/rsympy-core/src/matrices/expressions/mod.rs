@@ -207,7 +207,10 @@ pub fn int_shape(e: &Expr) -> (bool, bool) {
         C::MatMul => {
             let mut m = e.args().iter().filter(|a| is_matrix(a));
             let first = m.next().expect("a matrix");
-            (int_shape(first).0, int_shape(m.next_back().unwrap_or(first)).1)
+            (
+                int_shape(first).0,
+                int_shape(m.next_back().unwrap_or(first)).1,
+            )
         }
         C::KroneckerProduct | C::BlockDiagMatrix => {
             let all: Vec<_> = e.args().iter().map(int_shape).collect();
