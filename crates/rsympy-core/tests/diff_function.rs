@@ -211,5 +211,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn function_matches_sympy() {
-    run_partial("function", 2986, dispatch);
+    run_partial("function", 2988, dispatch);
 }

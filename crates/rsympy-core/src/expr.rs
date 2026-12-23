@@ -318,7 +318,7 @@ impl Expr {
         }
     }
 
-    pub(crate) fn undef_data(&self) -> Option<&Arc<UndefData>> {
+    pub fn undef_data(&self) -> Option<&Arc<UndefData>> {
         match &self.0.data {
             Data::Undef(u) => Some(u),
             _ => None,
@@ -406,6 +406,14 @@ impl Expr {
     pub fn is_number(&self) -> bool {
         match self.info().is_number {
             Some(v) => v,
+            // ExprWithLimits.is_number
+            None if matches!(
+                self.cls(),
+                ClassId::Integral | ClassId::Sum | ClassId::Product
+            ) =>
+            {
+                self.free_symbols().is_empty()
+            }
             None => self.args().iter().all(Expr::is_number),
         }
     }

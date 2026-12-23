@@ -539,8 +539,7 @@ impl StrPrinter {
         } else {
             ".Ropen"
         };
-        // str.format prints a and b with str(), not with this printer
-        format!("Interval{m}({}, {})", str_of(a), str_of(b))
+        format!("Interval{m}({}, {})", format_of(a), format_of(b))
     }
 
     /// `_print_Lambda`.
@@ -819,6 +818,57 @@ impl StrPrinter {
             format!("{{{args}}}")
         }
     }
+}
+
+/// `format(e, "")`, which `str.format` prints `e` with: `str(e)`, but
+/// `str(Decimal(str(e)))` for a Float.
+fn format_of(e: &Expr) -> String {
+    let s = str_of(e);
+    if !e.is_Float() {
+        return s;
+    }
+    // Decimal.__str__
+    let (sign, body) = match s.strip_prefix('-') {
+        Some(body) => ("-", body),
+        None => ("", s.as_str()),
+    };
+    if body == "inf" {
+        return format!("{sign}Infinity");
+    }
+    let (mantissa, exp) = body.split_once('e').unwrap_or((body, "0"));
+    let mut exp: i64 = exp.parse().expect("a decimal exponent");
+    let (int, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    exp -= frac.len() as i64;
+    let digits = format!("{int}{frac}");
+    let digits = match digits.trim_start_matches('0') {
+        "" => "0",
+        d => d,
+    };
+    let n = digits.len() as i64;
+    let leftdigits = exp + n;
+    let dotplace = if exp <= 0 && leftdigits > -6 {
+        leftdigits
+    } else {
+        1
+    };
+    let (int, frac) = if dotplace <= 0 {
+        (
+            "0".to_string(),
+            format!(".{}{digits}", "0".repeat(-dotplace as usize)),
+        )
+    } else if dotplace >= n {
+        let zeros = "0".repeat((dotplace - n) as usize);
+        (format!("{digits}{zeros}"), String::new())
+    } else {
+        let (a, b) = digits.split_at(dotplace as usize);
+        (a.to_string(), format!(".{b}"))
+    };
+    let exp = if leftdigits == dotplace {
+        String::new()
+    } else {
+        format!("E{:+}", leftdigits - dotplace)
+    };
+    format!("{sign}{int}{frac}{exp}")
 }
 
 /// `sstr(expr, **settings)`.

@@ -43,14 +43,17 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) {
             ),
         );
     }
-    for x in [a, b] {
+    for (x, other) in [(a, b), (b, a)] {
         if x.is_a(Tag::BooleanAtom) {
             raise(
                 ErrorKind::TypeError,
                 "BooleanAtom not allowed in this context.",
             );
         }
-        if !x.is_a(Tag::Expr) && !x.is_a(Tag::Boolean) {
+        // Sets and Tuples take each other for + and -, and are NotImplemented
+        // against anything else.
+        let scalar = |y: &Expr| y.is_a(Tag::Expr) || y.is_a(Tag::Boolean) || y.is_cls(C::Str);
+        if !scalar(x) && !(matches!(op, "add" | "sub") && scalar(other)) {
             not_ported(format!("{}.__{op}__ / __r{op}__", x.class_name()));
         }
     }

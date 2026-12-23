@@ -78597,6 +78597,21 @@
    "args": [
     {
      "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "Heaviside",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "Heaviside(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
     },
     {
      "expr": "Symbol('y')"
@@ -78629,6 +78644,21 @@
    },
    "out": {
     "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "Heaviside",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "Heaviside(Float('1.5', precision=53), Rational(1, 2))"
    }
   },
   {

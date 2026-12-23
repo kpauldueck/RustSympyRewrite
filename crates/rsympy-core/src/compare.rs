@@ -1596,6 +1596,21 @@ fn as_real_imag(x: &Expr) -> (Expr, Expr) {
     if x.is_Number() && x.is_extended_real() == Some(true) {
         return (x.clone(), s::zero());
     }
+    // evalf's form of a complex number: im*I or re + im*I
+    let imaginary = |x: &Expr| match x.args() {
+        [im, i] if x.is_Mul() && im.is_Float() && i.is_cls(C::ImaginaryUnit) => Some(im.clone()),
+        _ => None,
+    };
+    if let Some(im) = imaginary(x) {
+        return (s::zero(), im);
+    }
+    if let [re, im] = x.args()
+        && x.is_Add()
+        && re.is_Float()
+        && let Some(im) = imaginary(im)
+    {
+        return (re.clone(), im);
+    }
     not_ported(format!("as_real_imag of {}", x.class_name()))
 }
 

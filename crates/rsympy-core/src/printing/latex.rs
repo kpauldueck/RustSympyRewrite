@@ -177,7 +177,17 @@ fn percent(template: &str, arg: &str) -> String {
                 "not enough arguments for format string",
             ),
             None => raise(ErrorKind::ValueError, "incomplete format"),
-            Some(c) => not_ported(format!("'%{c}' in a function's name")),
+            // the numeric conversions and %c, for a string
+            Some('d' | 'i' | 'o' | 'u' | 'x' | 'X' | 'e' | 'E' | 'f' | 'F' | 'g' | 'G' | '(') => {
+                raise(ErrorKind::TypeError, "a real number is required, not str")
+            }
+            Some(c) if "rac#0-+ .*hlL123456789".contains(c) => {
+                not_ported(format!("'%{c}' in a function's name"))
+            }
+            Some(c) => raise(
+                ErrorKind::ValueError,
+                format!("unsupported format character '{c}'"),
+            ),
         }
     }
     if !used {

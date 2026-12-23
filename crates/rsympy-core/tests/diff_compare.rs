@@ -363,7 +363,7 @@ fn float_repr_matches_python() {
     }
 }
 
-/// 155 vectors reach code that is not ported yet:
+/// 84 vectors reach code that is not ported yet:
 /// - 50 `exp.as_base_exp`: the sort key of `E**x` builds `exp(x)`;
 /// - 36 `evalf`: `complex()` of a non-atom (`sqrt(2)`, `sin(1)`, ...);
 /// - 32 `as_real_imag` of a Mul (`complex()` of e.g. `2*I`);
@@ -374,5 +374,5 @@ fn float_repr_matches_python() {
 ///   each).
 #[test]
 fn compare_matches_sympy() {
-    run_partial("compare", 155, dispatch);
+    run_partial("compare", 84, dispatch);
 }

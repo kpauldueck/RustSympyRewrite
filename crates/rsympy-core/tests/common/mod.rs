@@ -173,6 +173,11 @@ pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) 
         });
         let (v, expected) = match decoded {
             Ok(x) => x,
+            // building an argument reads facts (is_commutative, ...)
+            Err(e) if e.kind == rsympy_core::ErrorKind::NotPortedYet => {
+                unported.push(format!("#{i} {}: not ported: {}", j["op"], e.message));
+                continue;
+            }
             Err(e) => {
                 failures.push(format!("#{i}: cannot decode: {e}"));
                 continue;

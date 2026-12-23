@@ -71,11 +71,33 @@ impl Obj {
                 }
                 info.name.to_string()
             }
-            Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) => {
-                not_ported("str() of a Python container")
+            Obj::List(v) => format!("[{}]", comma_reprs(v)),
+            Obj::Tuple(v) if v.len() == 1 => format!("({},)", v[0].py_repr()),
+            Obj::Tuple(v) => format!("({})", comma_reprs(v)),
+            Obj::Dict(d) => {
+                let items: Vec<String> = d
+                    .iter()
+                    .map(|(k, v)| format!("{}: {}", k.py_repr(), v.py_repr()))
+                    .collect();
+                format!("{{{}}}", items.join(", "))
             }
+            Obj::Set(_) => not_ported("str() of a set: Python's set order"),
         }
     }
+
+    /// `repr(obj)`: `str(obj)`, but for strings.
+    pub(crate) fn py_repr(&self) -> String {
+        match self {
+            Obj::Str(s) => crate::py::repr_str(s),
+            o => o.py_str(),
+        }
+    }
+}
+
+/// `", ".join(map(repr, v))`.
+fn comma_reprs(v: &[Obj]) -> String {
+    let v: Vec<String> = v.iter().map(Obj::py_repr).collect();
+    v.join(", ")
 }
 
 /// `str(e)`: `sstr(e, order=None)` with a printer of its own.
@@ -85,28 +107,44 @@ pub(crate) fn str_of(e: &Expr) -> String {
 
 /// `default_sort_key(item)` for a Python object.
 fn obj_sort_key(o: &Obj) -> SortKey {
+    // (cls_index, 0, item.__class__.__name__), args, S.One.sort_key(), S.One
+    let key = |index: i64, class: &str, args: Vec<SortKey>| {
+        SortKey::Tuple(vec![
+            SortKey::Tuple(vec![
+                SortKey::Int(index),
+                SortKey::Int(0),
+                SortKey::Str(class.to_string()),
+            ]),
+            SortKey::Tuple(vec![SortKey::Int(args.len() as i64), SortKey::Tuple(args)]),
+            compare::default_sort_key(&S::one(), None),
+            SortKey::Num(S::one()),
+        ])
+    };
+    let plain = |class: &str, o: &Obj| key(0, class, vec![SortKey::Str(o.py_str())]);
+    let container = |class: &str, args: Vec<SortKey>| key(10, class, args);
+    let sorted = |mut keys: Vec<SortKey>| {
+        compare::py_sort_by(&mut keys, compare::key_lt);
+        keys
+    };
     match o {
         Obj::Expr(e) => compare::default_sort_key(e, None),
         Obj::Int(i) => compare::default_sort_key(&Expr::integer(i.clone()), None),
         Obj::Bool(true) => compare::default_sort_key(&S::true_(), None),
         Obj::Bool(false) => compare::default_sort_key(&S::false_(), None),
         Obj::Float(x) => compare::default_sort_key(&crate::numbers::float_from_f64(*x), None),
-        // (cls_index, 0, item.__class__.__name__), args, S.One.sort_key(),
-        // S.One
-        Obj::Str(s) => SortKey::Tuple(vec![
-            SortKey::Tuple(vec![
-                SortKey::Int(0),
-                SortKey::Int(0),
-                SortKey::Str("str".to_string()),
-            ]),
-            SortKey::Tuple(vec![
-                SortKey::Int(1),
-                SortKey::Tuple(vec![SortKey::Str(s.clone())]),
-            ]),
-            compare::default_sort_key(&S::one(), None),
-            SortKey::Num(S::one()),
-        ]),
-        _ => not_ported("default_sort_key of a Python object"),
+        Obj::Str(_) => plain("str", o),
+        Obj::None => plain("NoneType", o),
+        Obj::UndefFunction(_) => plain("UndefinedFunction", o),
+        Obj::Class(_) => plain("FunctionClass", o),
+        Obj::List(v) => container("list", v.iter().map(obj_sort_key).collect()),
+        Obj::Tuple(v) => container("tuple", v.iter().map(obj_sort_key).collect()),
+        // the items' keys, sorted
+        Obj::Set(v) => container("set", sorted(v.iter().map(obj_sort_key).collect())),
+        Obj::Dict(d) => {
+            let item =
+                |(k, v): &(Obj, Obj)| container("tuple", vec![obj_sort_key(k), obj_sort_key(v)]);
+            container("dict", sorted(d.iter().map(item).collect()))
+        }
     }
 }
 
