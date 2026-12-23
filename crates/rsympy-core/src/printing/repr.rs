@@ -62,6 +62,7 @@ impl ReprPrinter {
             "_print_BooleanFalse" => "false".to_string(),
             "_print_EmptySet"
             | "_print_UniversalSet"
+            | "_print_EmptySequence"
             | "_print_Naturals"
             | "_print_Naturals0"
             | "_print_Integers"

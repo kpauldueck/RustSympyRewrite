@@ -11,7 +11,8 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
+use crate::series::{sequences, series_class};
 
 use super::ast::Kind;
 use super::calls;
@@ -162,6 +163,15 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
+        Obj::Expr(e) if e.is_cls(C::FiniteFourierSeries) => {
+            series_class::terms(e).map(Obj::Expr).collect()
+        }
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
+            not_ported("iterating over a series that never ends")
+        }
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) => {
+            sequences::terms(e).into_iter().map(Obj::Expr).collect()
+        }
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
