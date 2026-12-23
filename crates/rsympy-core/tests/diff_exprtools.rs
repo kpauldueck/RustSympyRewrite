@@ -351,9 +351,6 @@ fn canon_renumbers_dummies() {
     );
 }
 
-// Unported: exp.as_base_exp; evalf; the eval of exp, re, sin and Abs; Sum,
-// Integral and Interval rebuilding; and factor_nc of an Add
-// (expand_power_exp, polys factor).
 #[test]
 fn exprtools_matches_sympy() {
     run_partial("exprtools", 151, dispatch);

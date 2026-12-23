@@ -17,9 +17,6 @@ fn coeff_and_args((c, args): (Expr, Vec<Expr>)) -> Value {
     ])
 }
 
-// Unported: the eval of re, Abs, exp, arg and log; Float powers with a
-// non-integer exponent (mpf_pow); is_comparable (evalf); and
-// Expr.is_polynomial in _monotonic_sign (exprtools' stand-in).
 #[test]
 fn arith_matches_sympy() {
     run_partial("arith", 0, |v| {

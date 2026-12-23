@@ -151,7 +151,8 @@ pub fn run(area: &str, f: impl Fn(&Vector) -> Value) {
 /// Like [`run`], but exactly `not_ported` vectors are expected to reach
 /// unported code (`NotPortedYet`). A wrong answer always fails. The count
 /// is a ratchet: when porting makes more vectors pass, the test fails
-/// until the number is lowered to match.
+/// until the number is lowered to match. `RSYMPY_DIFF_UNPORTED=1` (with
+/// `--nocapture`) lists what the unported vectors wait for.
 pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) {
     let vectors = load(area);
     let mut failures = Vec::new();
@@ -208,6 +209,18 @@ pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) 
                 "#{i} {}({:?}):\n    expected {expected:?}\n         got {got:?}",
                 v.op, v.args
             ));
+        }
+    }
+    if std::env::var_os("RSYMPY_DIFF_UNPORTED").is_some() {
+        let mut reasons = std::collections::BTreeMap::<&str, usize>::new();
+        for u in &unported {
+            let reason = u.split_once("not ported: ").map_or(u.as_str(), |(_, r)| r);
+            *reasons.entry(reason).or_default() += 1;
+        }
+        let mut reasons: Vec<_> = reasons.into_iter().collect();
+        reasons.sort_by_key(|&(_, n)| std::cmp::Reverse(n));
+        for (reason, n) in reasons {
+            println!("{n:6} {reason}");
         }
     }
     if unported.len() != not_ported {

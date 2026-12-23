@@ -251,16 +251,6 @@ fn qm(op: &str, v: &Vector) -> Option<Value> {
     })
 }
 
-// The 1605 vectors that reach unported code (1378 of them among the first
-// 24756, before the section `review` of the generator):
-//    774 the evalf of a non-Number difference in `_n2` (pi - 1, ...)
-//    696 `Abs.eval`, mostly from the parity of integer sums and products
-//     82 `arg.eval`, `RoundFunction.eval` (floor, ceiling)
-//     26 `_eval_evalf`, `evalf`
-//     12 `simplify` of a Relational or of what it contains
-//      8 `Expr.equals` past atoms and rational multiples of a symbol
-//      4 `powsimp` of a Pow with an Add base (`as_content_primitive`)
-//      3 `as_real_imag`
 #[test]
 fn relational_matches_sympy() {
     run_partial("relational", 21, |v| {

@@ -363,13 +363,6 @@ fn float_repr_matches_python() {
     }
 }
 
-/// 84 vectors reach code that is not ported yet:
-/// - 36 `evalf`: `complex()` of a non-atom (`sqrt(2)`, `sin(1)`, ...), and
-///   one `_eval_evalf`;
-/// - 29 `exp.eval`: the sort key of `E**x` builds `exp(x)`;
-/// - 14 `_nodes of a Derivative`, 2 `decompose_power` exponents beyond
-///   `i64`, and `EulerGamma._as_mpf_val` / `Catalan._as_mpf_val` (one
-///   each).
 #[test]
 fn compare_matches_sympy() {
     run_partial("compare", 2, dispatch);

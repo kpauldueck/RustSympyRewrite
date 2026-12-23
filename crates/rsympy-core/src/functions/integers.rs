@@ -248,11 +248,10 @@ fn round_eval(cls: C, arg: &Expr) -> Option<Expr> {
         && (!spart.truthy()
             || npart.is_real() == Some(true) && imaginary(&spart)
             || npart.is_imaginary() == Some(true) && spart.is_real() == Some(true))
+        && let Some(r) = integer_part(cls, &npart)
     {
-        if let Some(r) = integer_part(cls, &npart) {
-            ipart = ops::add(&ipart, &r);
-            npart = s::zero();
-        }
+        ipart = ops::add(&ipart, &r);
+        npart = s::zero();
     }
 
     let spart = ops::add(&spart, &npart);

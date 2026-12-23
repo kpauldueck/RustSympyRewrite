@@ -78,10 +78,6 @@ fn value(o: Obj) -> Value {
     }
 }
 
-// Unported: 7 `evaluate_false` vectors (NFKC normalization of identifiers
-// and `\N{...}`, which need Unicode tables), and the `parse_expr` vectors
-// whose code calls what later waves port: most of them `sin`, `exp`,
-// `factorial` and the other functions' `eval`.
 #[test]
 fn parser_matches_sympy() {
     run_partial("parser", 804, |v| match v.op.as_str() {
