@@ -335,9 +335,7 @@ fn same(got: &Json, want: &Json) -> bool {
         },
         // a dict's [key, value]
         (None, None) => match (got.as_array(), want.as_array()) {
-            (Some(x), Some(y)) => {
-                x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
-            }
+            (Some(x), Some(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q)),
             _ => false,
         },
         _ => false,
@@ -404,12 +402,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         unported("printing to the screen");
     }
     let func = ev.get("f").map(decode);
-    let args: Vec<Obj> = ev["a"]
-        .as_array()
-        .expect("a")
-        .iter()
-        .map(decode)
-        .collect();
+    let args: Vec<Obj> = ev["a"].as_array().expect("a").iter().map(decode).collect();
     let kwargs: Vec<(String, Obj)> = keywords
         .iter()
         .map(|(k, v)| (k.clone(), decode(v)))
@@ -475,7 +468,8 @@ fn replay(line: &str) -> Outcome {
     let Keywords(keywords) = serde_json::from_str(line).expect("JSON");
     ctx::reset();
     let want = &ev["r"];
-    let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords)))) {
+    let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))
+    {
         Ok(Ok(v)) => v,
         Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => return Outcome::NotPorted(e.message),
         // a generator that raises: rsympy gives no items before the error
@@ -493,7 +487,8 @@ fn replay(line: &str) -> Outcome {
     if got.get("set").is_some() && want.get("fset").is_some() {
         return Outcome::NotPorted("answers that are a frozenset".to_string());
     }
-    let got: Json = serde_json::from_str(&number_dummies(&got.to_string(), &input_dummies(&ev))).expect("JSON");
+    let got: Json =
+        serde_json::from_str(&number_dummies(&got.to_string(), &input_dummies(&ev))).expect("JSON");
     match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
         Ok(true) => Outcome::Pass,
         _ => Outcome::Wrong(got.to_string()),
@@ -728,7 +723,10 @@ fn show(line: &str, limit: usize) -> String {
                 .map(|(k, x)| format!("{k}={}", v(x))),
         )
         .collect();
-    let ctx = ev.get("c").map(|c| format!(" with {c}")).unwrap_or_default();
+    let ctx = ev
+        .get("c")
+        .map(|c| format!(" with {c}"))
+        .unwrap_or_default();
     clip(
         &format!(
             "{} {}({}){ctx} = {}",
@@ -1008,11 +1006,7 @@ fn print_tables(reports: &[Report], opts: &Options) {
         "(xfail: tests SymPy itself expects to fail; {} of {} have every event matching)",
         xfail.0, xfail.1
     );
-    table(
-        "Events (each once per test file)",
-        &EVENT_BUCKETS,
-        &events,
-    );
+    table("Events (each once per test file)", &EVENT_BUCKETS, &events);
     println!("\nNot ported: tests stopped, tests stopped by nothing else, events, reason");
     for (m, n) in ranked(tests_by_reason).into_iter().take(opts.top) {
         println!(
@@ -1182,5 +1176,8 @@ fn self_test() {
         ),
         "a dummy_index=7) dummy_index=1000000) dummy_index=1000001)"
     );
-    assert!(same(&json!({"int": Int::from(1).to_string()}), &json!({"int": "1"})));
+    assert!(same(
+        &json!({"int": Int::from(1).to_string()}),
+        &json!({"int": "1"})
+    ));
 }

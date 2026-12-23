@@ -24,7 +24,7 @@ use crate::exprtools;
 use crate::functions;
 use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
 use crate::logic::boolalg;
-use crate::matching::{ReplaceQuery, ReplaceValue, Repl};
+use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
 use crate::numbers::{self, s};
 use crate::powsimp;
 use crate::printing::latex::{LatexSettings, latex_obj};
@@ -185,10 +185,7 @@ const TAGS: [(&str, Tag); 28] = [
         "sympy.functions.elementary.trigonometric.ReciprocalTrigonometricFunction",
         Tag::ReciprocalTrigonometricFunction,
     ),
-    (
-        "sympy.logic.boolalg.BooleanFunction",
-        Tag::BooleanFunction,
-    ),
+    ("sympy.logic.boolalg.BooleanFunction", Tag::BooleanFunction),
 ];
 
 /// The class as `has`, `atoms`, `isinstance` and the like take it.
@@ -354,10 +351,7 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
     if given(assumptions).is_some() {
         not_ported("a relation with assumptions");
     }
-    fuzzy(f(
-        &basic(a, "a comparison"),
-        &basic(b, "a comparison"),
-    ))
+    fuzzy(f(&basic(a, "a comparison"), &basic(b, "a comparison")))
 }
 
 /// Calls the SymPy function (or class) called `target`; gives the arguments
@@ -457,10 +451,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             if given(approx).is_some() {
                 not_ported("is_same with approx");
             }
-            Obj::Bool(basic::is_same(
-                &basic(a, "is_same"),
-                &basic(b, "is_same"),
-            ))
+            Obj::Bool(basic::is_same(&basic(a, "is_same"), &basic(b, "is_same")))
         }
         // -------------------------------------------- sympy.core.function
         "sympy.core.function.expand" => {
@@ -540,9 +531,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (prim, clear, fraction) =
                 (flag(prim, false), flag(clear, true), flag(fraction, true));
             expr(match t.expect("required") {
-                Obj::Expr(e) if is_plain(&e) => {
-                    exprtools::gcd_terms(&e, prim, clear, fraction)
-                }
+                Obj::Expr(e) if is_plain(&e) => exprtools::gcd_terms(&e, prim, clear, fraction),
                 o => not_ported(format!("gcd_terms of a {}", type_name(&o))),
             })
         }
@@ -573,7 +562,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             let v: Vec<Int> = args.pos.iter().map(as_int).collect();
             let gcd = target.ends_with("igcd");
-            let f = |a: Int, b: &Int| if gcd { Int::gcd(&a, b) } else { Int::lcm(&a, b) };
+            let f = |a: Int, b: &Int| {
+                if gcd {
+                    Int::gcd(&a, b)
+                } else {
+                    Int::lcm(&a, b)
+                }
+            };
             Obj::Int(v[1..].iter().fold(v[0].clone(), f))
         }
         "sympy.core.intfunc.igcdex" => {
@@ -599,7 +594,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Int(Int::from(digits))
         }
         "sympy.core.intfunc.integer_nthroot" => {
-            let [y, n] = args.bind(["y", "n"], 2).map(|o| as_int(&o.expect("required")));
+            let [y, n] = args
+                .bind(["y", "n"], 2)
+                .map(|o| as_int(&o.expect("required")));
             if y.is_negative() {
                 raise(ErrorKind::ValueError, "y must be nonnegative");
             }
@@ -845,10 +842,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.logic.boolalg.to_nnf" => {
             let [e, simplify] = args.bind(["expr", "simplify"], 1);
-            expr(boolalg::to_nnf(
-                &basic(e, "to_nnf"),
-                flag(simplify, true),
-            ))
+            expr(boolalg::to_nnf(&basic(e, "to_nnf"), flag(simplify, true)))
         }
         "sympy.logic.boolalg.to_cnf" | "sympy.logic.boolalg.to_dnf" => {
             let [e, simplify, force] = args.bind(["expr", "simplify", "force"], 1);
@@ -857,11 +851,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             } else {
                 boolalg::to_dnf
             };
-            expr(f(
-                &sympified(e),
-                flag(simplify, false),
-                flag(force, false),
-            ))
+            expr(f(&sympified(e), flag(simplify, false), flag(force, false)))
         }
         "sympy.logic.boolalg.to_anf" => {
             let [e, deep] = args.bind(["expr", "deep"], 1);
@@ -906,8 +896,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Int(Int::from(n as i64))
         }
         "sympy.logic.boolalg.SOPform" | "sympy.logic.boolalg.POSform" => {
-            let [vars, minterms, dontcares] =
-                args.bind(["variables", "minterms", "dontcares"], 2);
+            let [vars, minterms, dontcares] = args.bind(["variables", "minterms", "dontcares"], 2);
             let vars = expr_items(&vars.expect("required"), "a normal form");
             let min = term_specs(&minterms.expect("required"));
             let dont = given(dontcares).map_or_else(Vec::new, |d| term_specs(&d));
@@ -1129,7 +1118,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // containers show their items' repr
             let o = one(&args);
             if matches!(&o, Obj::Expr(_)) {
-                return Ok(Obj::str(&sstr_obj(&obj_from_py(&o), StrSettings::default())));
+                return Ok(Obj::str(&sstr_obj(
+                    &obj_from_py(&o),
+                    StrSettings::default(),
+                )));
             }
             if name == "repr" || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
@@ -1264,9 +1256,8 @@ fn symbols(mut args: Args) -> Obj {
         args.kw = kw;
         bound
     };
-    let make = |name: &str, kw: &[(String, Obj)]| {
-        dispatch::call(&cls, vec![Obj::str(name)], kw.to_vec())
-    };
+    let make =
+        |name: &str, kw: &[(String, Obj)]| dispatch::call(&cls, vec![Obj::str(name)], kw.to_vec());
     let text = match names.expect("required") {
         Obj::Str(t) => t.to_string(),
         o @ (Obj::List(_) | Obj::Tuple(_)) => {
@@ -1536,9 +1527,7 @@ fn repl(r: Option<Repl>) -> Obj {
 fn query(o: &Obj) -> ReplaceQuery<'static> {
     match o {
         Obj::Lambda(_) => not_ported("a query that is a Python function"),
-        Obj::Entry(e) if e.kind != NsKind::Type => {
-            not_ported("a query that is a Python function")
-        }
+        Obj::Entry(e) if e.kind != NsKind::Type => not_ported("a query that is a Python function"),
         o => match pattern(o) {
             Pattern::Expr(e) => ReplaceQuery::Expr(e),
             class => ReplaceQuery::Type(class),
@@ -1779,9 +1768,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     }
                     _ => not_ported("replace with this class"),
                 },
-                Obj::Entry(_) | Obj::Lambda(_) => {
-                    not_ported("replace with a Python function")
-                }
+                Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
             expr(e.replace(&query(&q.expect("required")), &value))

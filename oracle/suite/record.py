@@ -595,8 +595,9 @@ class Fixtures:
     """The part of pytest's fixtures that SymPy's tests use: by name, with
     autouse, in a class or the module, returning or yielding."""
 
-    def __init__(self, module, obj):
-        self.module, self.obj, self.values, self.open = module, obj, {}, []
+    def __init__(self, module, obj, params):
+        # What parametrize gives counts as a fixture of that name.
+        self.module, self.obj, self.values, self.open = module, obj, dict(params), []
 
     @staticmethod
     def definition(f):
@@ -645,7 +646,8 @@ def run_test(module, name, cls):
     import pytest
     from sympy.testing import pytest as sp_pytest
     f = getattr(module, cls)().__getattribute__(name) if cls else getattr(module, name)
-    obj = getattr(f, "__self__", None) if cls else None
+    # A static method has no `__self__`; its class still has fixtures.
+    obj = (getattr(f, "__self__", None) or getattr(module, cls)()) if cls else None
     extra = _marks(getattr(module, cls)) if cls else []
     try:
         for mark in [*_marks(f), *extra]:
@@ -655,7 +657,7 @@ def run_test(module, name, cls):
         sets = parameter_sets(f, extra)
         for params in sets:
             fix = Fixtures(module, obj if len(sets) == 1 or not cls
-                           else getattr(module, cls)())
+                           else getattr(module, cls)(), params)
             f2 = getattr(fix.obj, name) if cls else f
             fix.autouse()
             wanted = inspect.signature(f2).parameters

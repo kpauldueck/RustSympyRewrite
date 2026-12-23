@@ -453,9 +453,7 @@ fn prp_base(name: &str, n: &Int, a: &Int) -> NtResult<Int> {
 }
 
 fn small_base<T>(name: &str) -> NtResult<T> {
-    value_err(format!(
-        "{name}() requires 'a' greater than or equal to 2"
-    ))
+    value_err(format!("{name}() requires 'a' greater than or equal to 2"))
 }
 
 /// `is_fermat_prp(n, a)`.

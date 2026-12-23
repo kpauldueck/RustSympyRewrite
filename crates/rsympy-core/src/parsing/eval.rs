@@ -984,9 +984,8 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 (Obj::Dict(x), Obj::Dict(y)) => {
                     let (x, y) = (x.borrow(), y.borrow());
                     x.len() == y.len()
-                        && x.iter().all(|(k, v)| {
-                            y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2))
-                        })
+                        && x.iter()
+                            .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
                 }
                 (Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_), _)
                 | (_, Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_)) => {
@@ -1063,7 +1062,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
         }
-        Obj::Entry(e) if e.kind == NsKind::Type || !is_opaque(e) => {
+        Obj::Entry(e) if matches!(e.kind, NsKind::Type | NsKind::Callable) || !is_opaque(e) => {
             not_ported(format!("membership in {}", e.target))
         }
         Obj::Bytes(_) | Obj::Dict(_) => {
@@ -1233,7 +1232,7 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         }
         Obj::Bytes(_) => not_ported("indexing bytes"),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
-        Obj::Entry(e) if e.kind == NsKind::Type || !is_opaque(e) => {
+        Obj::Entry(e) if matches!(e.kind, NsKind::Type | NsKind::Callable) || !is_opaque(e) => {
             not_ported(format!("indexing {}", e.target))
         }
         _ => type_error(format!("'{}' object is not subscriptable", type_name(obj))),
@@ -1476,16 +1475,19 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
                 Err(args) => args,
             };
             match basic_class(e) {
-            // _Inequality.__new__ returns NotImplemented for what sympify
-            // rejects.
-            Some(C::StrictLessThan | C::LessThan | C::StrictGreaterThan | C::GreaterThan)
-                if args.pos.len() == 2 && args.pos.iter().any(|a| convert(a).is_none()) =>
-            {
-                return Obj::from_entry(namespace::builtin("NotImplemented").expect("a builtin"));
+                // _Inequality.__new__ returns NotImplemented for what sympify
+                // rejects.
+                Some(C::StrictLessThan | C::LessThan | C::StrictGreaterThan | C::GreaterThan)
+                    if args.pos.len() == 2 && args.pos.iter().any(|a| convert(a).is_none()) =>
+                {
+                    return Obj::from_entry(
+                        namespace::builtin("NotImplemented").expect("a builtin"),
+                    );
+                }
+                Some(cls) => new_node(cls, args),
+                None => not_ported(format!("calling {}", e.target)),
             }
-            Some(cls) => new_node(cls, args),
-            None => not_ported(format!("calling {}", e.target)),
-        }}
+        }
     })
 }
 

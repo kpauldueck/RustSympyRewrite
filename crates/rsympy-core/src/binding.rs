@@ -120,12 +120,10 @@ pub(crate) fn subs_eq(a: &Expr, b: &Expr) -> bool {
     x == y
         && p.len() == q.len()
         && p.drain(..).all(|pair| {
-            q.iter()
-                .position(|other| *other == pair)
-                .is_some_and(|i| {
-                    q.swap_remove(i);
-                    true
-                })
+            q.iter().position(|other| *other == pair).is_some_and(|i| {
+                q.swap_remove(i);
+                true
+            })
         })
 }
 
