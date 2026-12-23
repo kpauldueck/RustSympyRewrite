@@ -1670,6 +1670,12 @@ fn new_node(cls: C, mut args: Args) -> Expr {
                 crate::sets::symmetric_difference_with(&a[0], &a[1], evaluate)
             };
         }
+        C::Integral | C::Sum | C::Product
+            if !unknown && evaluate.is_none() && !args.pos.is_empty() =>
+        {
+            let limits: Vec<_> = args.pos[1..].iter().map(limit_arg).collect();
+            return crate::concrete::new(cls, &sympify_expr(&args.pos[0]), &limits);
+        }
         C::Derivative | C::Integral | C::Sum | C::Product | C::Order if !unknown => {
             // (a None or a list among the args is NotPortedYet)
             let a = args.sympify();
@@ -1721,6 +1727,26 @@ fn new_node(cls: C, mut args: Args) -> Expr {
         }
     }
     functions::call_with(cls, a, evaluate.map(|v| cached_truthy(&v)))
+}
+
+/// One of the `*symbols` of `Integral(function, *symbols)`: a Python tuple
+/// or list may hold `None`.
+pub(super) fn limit_arg(o: &Obj) -> crate::concrete::Limit {
+    use crate::concrete::Limit;
+    let items: Vec<Obj> = match o {
+        Obj::Tuple(t) => t.to_vec(),
+        Obj::List(l) => l.borrow().clone(),
+        o => return Limit::Expr(sympify_expr(o)),
+    };
+    if !items.iter().any(|i| matches!(i, Obj::None)) {
+        return Limit::Expr(sympify_expr(o));
+    }
+    Limit::Seq(
+        items
+            .iter()
+            .map(|i| (!matches!(i, Obj::None)).then(|| sympify_expr(i)))
+            .collect(),
+    )
 }
 
 /// `Limit(e, z, z0, dir="+")`.

@@ -994,6 +994,7 @@ pub enum HintValue {
     Bool(bool),
     Int(Int),
     Expr(Expr),
+    Str(std::sync::Arc<str>),
     None,
 }
 
@@ -1268,6 +1269,11 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
         trigonometric::trig_expand_complex,
     ),
     ("binomial", "func", factorials::binomial_expand_func),
+    (
+        "DiracDelta",
+        "diracdelta",
+        crate::integrals::deltafunctions::expand_diracdelta,
+    ),
     ("gamma", "func", gamma::gamma_expand_func),
     ("polygamma", "func", gamma::polygamma_expand_func),
     ("digamma", "func", gamma::digamma_expand_func),
