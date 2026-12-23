@@ -59,6 +59,10 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    ImportError,
+    /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
+    /// subclass.
+    QuantumError,
     NotPortedYet,
 }
 
@@ -94,6 +98,8 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::ImportError => "ImportError",
+            ErrorKind::QuantumError => "QuantumError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

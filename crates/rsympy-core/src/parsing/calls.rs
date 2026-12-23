@@ -29,15 +29,17 @@ use super::pyobj::Obj;
 use super::routes;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 9] = [
+const METHODS: [&str; 11] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
     "evalf",
+    "doit",
     "expand",
     "has",
     "is_polynomial",
     "n",
+    "rewrite",
     "subs",
 ];
 
@@ -74,6 +76,16 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
+    if e.is_cls(C::Interval) {
+        // (the args are start, end, left_open, right_open)
+        let names = ["start", "end", "left_open", "right_open"];
+        if let Some(i) = names.iter().position(|n| *n == name) {
+            return Obj::Expr(e.arg(i).clone());
+        }
+    }
+    if name == "subs" && e.info().area {
+        return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+    }
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -92,7 +104,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         }
         "kind" => return crate::kind::kind(e).to_obj(),
         "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
-        "has" | "n" | "evalf" | "expand" | "subs" => {
+        "has" | "n" | "evalf" | "doit" | "expand" | "rewrite" | "subs" => {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
         }
         _ => {}
@@ -298,6 +310,30 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 }
             }
             Obj::Expr(e.expand(deep, &hints))
+        }
+        "doit" => {
+            if !args.pos.is_empty() {
+                not_ported("doit with positional arguments");
+            }
+            Obj::Expr(e.doit(&Hints::from_kwargs(&args.kw)))
+        }
+        "rewrite" => {
+            let deep = args.take("deep").is_none_or(|v| v.truthy());
+            let hints = Hints::from_kwargs(&args.kw);
+            let Some((rule, pattern)) = args.pos.split_last() else {
+                return Obj::Expr(e.clone());
+            };
+            if !pattern.is_empty() {
+                not_ported("rewrite with a pattern");
+            }
+            let rule = match rule {
+                Obj::Str(s) => s.to_string(),
+                Obj::Entry(t) if t.kind == super::namespace::NsKind::Type => {
+                    t.target.rsplit('.').next().expect("a name").to_string()
+                }
+                _ => not_ported("rewrite to this object"),
+            };
+            Obj::Expr(crate::rewrite::rewrite(e, &[], &rule, deep, &hints))
         }
         "conjugate" => {
             no_arguments(args);

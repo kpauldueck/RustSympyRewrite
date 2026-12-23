@@ -1336,6 +1336,10 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
         }
+        // Tuple.__getitem__
+        Obj::Expr(e) if e.is_cls(C::Tuple) && !matches!(idx, Obj::Slice(_)) => {
+            Obj::Expr(e.arg(pick(e.args().len())).clone())
+        }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {
             check_hashable(idx);
