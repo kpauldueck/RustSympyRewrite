@@ -9,6 +9,8 @@
 //! Not ported: results that need `AccumBounds`, `Piecewise` or a Bessel
 //! function, `taylor_term`, and the series methods.
 
+mod series;
+
 mod expand;
 mod inverse;
 mod period;
@@ -277,6 +279,12 @@ impl Head for SinHead {
             ops::mul(&cos(&re), &sinh(&im)),
         ))
     }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        nseries = series::nseries;
+        leading_term = series::leading_term;
+    }
 }
 
 /// `_eval_is_extended_real`, `_eval_is_finite`, `_eval_is_complex` of `sin`
@@ -490,6 +498,12 @@ impl Head for CosHead {
             ops::mul(&cos(&re), &cosh(&im)),
             ops::mul(&ops::neg(&sin(&re)), &sinh(&im)),
         ))
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        nseries = series::nseries;
+        leading_term = series::leading_term;
     }
 }
 
