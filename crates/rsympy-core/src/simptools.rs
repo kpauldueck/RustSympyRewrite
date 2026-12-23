@@ -293,7 +293,10 @@ fn collect_mask(expr: &Expr, syms: &[Expr]) -> Option<(Expr, Vec<Expr>, PyDict<E
 pub fn assumptions(expr: &Expr) -> Vec<(Fact, bool)> {
     if let Some(d) = expr.symbol_data() {
         let items = d.assumptions0.items(false);
-        return items.into_iter().map(|(f, v)| (f, v == Some(true))).collect();
+        return items
+            .into_iter()
+            .map(|(f, v)| (f, v == Some(true)))
+            .collect();
     }
     Fact::all()
         .filter_map(|f| expr.is(f).map(|v| (f, v)))
