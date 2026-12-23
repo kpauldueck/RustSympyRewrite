@@ -232,19 +232,18 @@ fn unify_now<L: Clone + PartialEq + 'static>(
                     let commutative = fns.is_commutative(&x) && fns.is_commutative(&y);
                     let fns = fns.clone();
                     let combs = allcombinations(&a.args, &b.args, a.seq == b.seq, commutative);
-                    let matches: Matches<L> =
-                        Box::new(combs.flat_map(move |(aaargs, bbargs)| {
-                            let pack = |c: &Compound<L>, args: Vec<Vec<Term<L>>>| {
-                                args.into_iter()
-                                    .map(|arg| {
-                                        unpack(Term::new_compound(c.op.clone(), c.seq, arg.into()))
-                                    })
-                                    .collect::<Rc<[_]>>()
-                            };
-                            let aa = pack(&a, aaargs);
-                            let bb = pack(&b, bbargs);
-                            unify_args(aa, bb, 0, true, sop.clone(), fns.clone())
-                        }));
+                    let matches: Matches<L> = Box::new(combs.flat_map(move |(aaargs, bbargs)| {
+                        let pack = |c: &Compound<L>, args: Vec<Vec<Term<L>>>| {
+                            args.into_iter()
+                                .map(|arg| {
+                                    unpack(Term::new_compound(c.op.clone(), c.seq, arg.into()))
+                                })
+                                .collect::<Rc<[_]>>()
+                        };
+                        let aa = pack(&a, aaargs);
+                        let bb = pack(&b, bbargs);
+                        unify_args(aa, bb, 0, true, sop.clone(), fns.clone())
+                    }));
                     matches
                 } else if cx.args.len() == cy.args.len() {
                     let same = cx.seq == cy.seq;
@@ -334,19 +333,21 @@ pub fn allcombinations<T: Clone + PartialEq + 'static>(
     commutative: bool,
 ) -> Box<dyn Iterator<Item = (Parts<T>, Parts<T>)>> {
     let (a, b) = (a.to_vec(), b.to_vec());
-    let (sm, bg) = if a.len() < b.len() { (&a, &b) } else { (&b, &a) };
+    let (sm, bg) = if a.len() < b.len() {
+        (&a, &b)
+    } else {
+        (&b, &a)
+    };
     // `if bg == B` compares the items: with A == B it is B that is regrouped
     let regroup_b = a.len() < b.len() || (same_type && *bg == b);
     let singles = |v: &[T]| v.iter().map(|x| vec![x.clone()]).collect::<Parts<T>>();
-    Box::new(
-        kbins(bg.len(), sm.len(), commutative).map(move |part| {
-            if regroup_b {
-                (singles(&a), partition(&b, &part))
-            } else {
-                (partition(&a, &part), singles(&b))
-            }
-        }),
-    )
+    Box::new(kbins(bg.len(), sm.len(), commutative).map(move |part| {
+        if regroup_b {
+            (singles(&a), partition(&b, &part))
+        } else {
+            (partition(&a, &part), singles(&b))
+        }
+    }))
 }
 
 /// `partition(it, part)`: the items at these places.

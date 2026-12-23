@@ -1,5 +1,5 @@
 //! Routes of `sympy.strategies` and `sympy.unify`: the calls whose
-//! arguments are objects. (Most of the strategies take Python functions,
+//! arguments are objects (see `parsing::areas`). (Most of the strategies take Python functions,
 //! which no recording can hold; tests/diff_strategies.rs has those.)
 
 use crate::error::not_ported;
@@ -8,9 +8,12 @@ use crate::py::PyDict;
 use crate::strategies::rl;
 use crate::unify;
 
-use super::eval::{self, Args, type_name};
-use super::pyobj::Obj;
-use super::routes::{basic, dict, expr_items, given};
+use crate::parsing::areas::Area;
+use crate::parsing::eval::{self, Args, type_name};
+use crate::parsing::pyobj::Obj;
+use crate::parsing::routes::{basic, dict, expr_items, given};
+
+pub(crate) static AREA: Area = Area { call, ..Area::NONE };
 
 /// `e` for a function that gives other objects back as they are.
 fn object(o: Option<Obj>, f: impl Fn(&Expr) -> Expr, what: &str) -> Obj {
@@ -19,7 +22,7 @@ fn object(o: Option<Obj>, f: impl Fn(&Expr) -> Expr, what: &str) -> Obj {
 
 /// Calls the function called `target`; gives the arguments back if there
 /// is no route for it.
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
         "sympy.strategies.rl.rebuild" => {
             let [e] = args.bind(["expr"], 1);
@@ -152,10 +155,7 @@ fn allcombinations(a: &Obj, b: &Obj, ordered: &Obj) -> Obj {
                 .map(|g| seq(tuple, g.into_iter().map(|x| x.0).collect()));
             seq(tuple, groups.collect())
         };
-        Obj::tuple(vec![
-            side(pa, b_grouped || ta),
-            side(pb, !b_grouped || tb),
-        ])
+        Obj::tuple(vec![side(pa, b_grouped || ta), side(pb, !b_grouped || tb)])
     });
     Obj::list(out.collect())
 }

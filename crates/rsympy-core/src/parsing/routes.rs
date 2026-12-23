@@ -48,37 +48,37 @@ use super::eval::{
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 
-fn expr(e: Expr) -> Obj {
+pub(crate) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
 }
 
-fn fuzzy(b: Option<bool>) -> Obj {
+pub(crate) fn fuzzy(b: Option<bool>) -> Obj {
     b.map_or(Obj::None, Obj::Bool)
 }
 
-fn exprs(v: Vec<Expr>) -> Vec<Obj> {
+pub(crate) fn exprs(v: Vec<Expr>) -> Vec<Obj> {
     v.into_iter().map(Obj::Expr).collect()
 }
 
-fn pair(a: Expr, b: Expr) -> Obj {
+pub(crate) fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
-pub(super) fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
+pub(crate) fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
     Obj::Dict(Rc::new(RefCell::new(d.map(|(k, v)| (key(k), v)).collect())))
 }
 
 /// A flag parameter with its default.
-fn flag(o: Option<Obj>, default: bool) -> bool {
+pub(crate) fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
+pub(crate) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
 /// `as_int(n)`.
-fn as_int(o: &Obj) -> Int {
+pub(crate) fn as_int(o: &Obj) -> Int {
     let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
     match o {
         Obj::Bool(_) => bad(),
@@ -87,14 +87,14 @@ fn as_int(o: &Obj) -> Int {
     }
 }
 
-fn small(o: &Obj, what: &str) -> i64 {
+pub(crate) fn small(o: &Obj, what: &str) -> i64 {
     match index(o).and_then(|i| i.as_i64()) {
         Some(i) if i.unsigned_abs() < 1 << 31 => i,
         _ => not_ported(format!("{what} of this type or size")),
     }
 }
 
-fn string(o: &Obj, what: &str) -> String {
+pub(crate) fn string(o: &Obj, what: &str) -> String {
     match o {
         Obj::Str(t) => t.to_string(),
         _ => not_ported(format!("{what} that is no string")),
@@ -103,13 +103,13 @@ fn string(o: &Obj, what: &str) -> String {
 
 /// A SymPy object as it is; a Python number converted. (For the functions
 /// that sympify their argument.)
-fn sympified(o: Option<Obj>) -> Expr {
+pub(crate) fn sympified(o: Option<Obj>) -> Expr {
     sympify_expr(&o.expect("required"))
 }
 
 /// A SymPy object, for a function that calls its methods without
 /// sympifying it first.
-pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
+pub(crate) fn basic(o: Option<Obj>, what: &str) -> Expr {
     match o.expect("required") {
         Obj::Expr(e) => e,
         o => not_ported(format!("{what} of a {}", type_name(&o))),
@@ -117,7 +117,7 @@ pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
 }
 
 /// The items of a list, tuple or set of SymPy objects.
-pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
+pub(crate) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
     let items: Vec<Obj> = match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
@@ -200,7 +200,7 @@ fn class_pattern(e: &NsEntry) -> Pattern {
 }
 
 /// An argument of `has`, `atoms`, `find`, ...
-pub(super) fn pattern(o: &Obj) -> Pattern {
+pub(crate) fn pattern(o: &Obj) -> Pattern {
     match o {
         Obj::Entry(e) if e.kind == NsKind::Type => class_pattern(e),
         Obj::UndefFunction(f) => Pattern::Undef(f.clone()),
@@ -212,7 +212,7 @@ pub(super) fn pattern(o: &Obj) -> Pattern {
 }
 
 /// `type(e)`.
-fn class_of(e: &Expr) -> Obj {
+pub(crate) fn class_of(e: &Expr) -> Obj {
     if e.is_a(Tag::AppliedUndef) {
         return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
     }
@@ -224,7 +224,7 @@ fn class_of(e: &Expr) -> Obj {
 }
 
 /// `isinstance(o, class)`.
-fn isinstance(o: &Obj, class: &Obj) -> bool {
+pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     let e = match class {
         Obj::Tuple(classes) => return classes.iter().any(|c| isinstance(o, c)),
         Obj::UndefFunction(f) => {
@@ -247,6 +247,7 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
         };
     }
     match o {
+        Obj::Expr(x) if e.target.starts_with("sympy.") => x.is_instance(e.target),
         Obj::Expr(x) => class_pattern(e).isinstance(x),
         Obj::Entry(_) | Obj::UndefFunction(_) => {
             // (a class is an instance of its metaclass)
@@ -356,7 +357,7 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return call_builtin(name, args);
     }
@@ -995,7 +996,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => return super::routes_strat::call_function(target, args),
+        _ => return Err(args),
     })
 }
 
@@ -1478,7 +1479,7 @@ fn split_ranges(name: &str) -> Vec<String> {
 // methods
 
 /// The methods of [`call_method`]. Sorted by what they do, not by name.
-pub(super) const METHODS: &[&str] = &[
+pub(crate) const METHODS: &[&str] = &[
     "adjoint",
     "args_cnc",
     "as_base_exp",
@@ -1533,12 +1534,12 @@ const OF_BASIC: [&str; 11] = [
 ];
 
 /// Whether `e.name` can be handed out as a bound method.
-pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
+pub(crate) fn is_method_of(e: &Expr, name: &str) -> bool {
     METHODS.contains(&name) && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
 }
 
 /// `{key: value}` of a Python dict of expressions.
-fn rule(o: &Obj, what: &str) -> Repl {
+pub(crate) fn rule(o: &Obj, what: &str) -> Repl {
     let Obj::Dict(d) = o else {
         not_ported(format!("{what} with a {}", type_name(o)));
     };
@@ -1575,7 +1576,7 @@ fn query(o: &Obj) -> ReplaceQuery<'static> {
 }
 
 /// `e.name(*args, **kwargs)` for [`METHODS`].
-pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     let none = |args: &mut Args| {
         args.bind::<0>([], 0);
     };
@@ -1833,7 +1834,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 // attributes
 
 /// `e.name` for the attributes [`super::calls`] does not have.
-pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if name == "func" || name == "__class__" {
         return Some(class_of(e));
     }

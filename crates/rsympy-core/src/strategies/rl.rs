@@ -71,10 +71,7 @@ pub fn glom(
 }
 
 /// `sort(key, new)`: sorts the args by a key.
-pub fn sort<K: PyLt + 'static>(
-    key: impl Fn(&Expr) -> K + 'static,
-    new: New<Expr>,
-) -> Rule<Expr> {
+pub fn sort<K: PyLt + 'static>(key: impl Fn(&Expr) -> K + 'static, new: New<Expr>) -> Rule<Expr> {
     rule(move |expr: &Expr| {
         let mut args: Vec<(K, Expr)> = expr.args().iter().map(|a| (key(a), a.clone())).collect();
         py_sort_by(&mut args, |a, b| a.0.py_lt(&b.0));

@@ -137,10 +137,7 @@ pub fn condition<T: Clone + 'static>(
 }
 
 /// `sfilter(pred, brule)`: the results that satisfy `pred`.
-pub fn sfilter<T: Clone + 'static>(
-    pred: impl Fn(&T) -> bool + 'static,
-    brl: BRule<T>,
-) -> BRule<T> {
+pub fn sfilter<T: Clone + 'static>(pred: impl Fn(&T) -> bool + 'static, brl: BRule<T>) -> BRule<T> {
     let pred = Rc::new(pred);
     Rc::new(move |expr| {
         let (pred, brl, expr) = (pred.clone(), brl.clone(), expr.clone());

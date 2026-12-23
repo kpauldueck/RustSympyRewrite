@@ -62,10 +62,8 @@ pub fn sympy_associative(e: &Expr) -> bool {
 
 /// `sympy_commutative(type(e))`.
 pub fn sympy_commutative(e: &Expr) -> bool {
-    matches!(
-        e.cls(),
-        C::Add | C::Union | C::Intersection | C::FiniteSet
-    ) || is_mat_op(e, &["MatAdd"])
+    matches!(e.cls(), C::Add | C::Union | C::Intersection | C::FiniteSet)
+        || is_mat_op(e, &["MatAdd"])
 }
 
 /// The matrix expression classes, by name.

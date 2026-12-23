@@ -15,10 +15,15 @@ live SymPy objects, so the Rust side never retypes SymPy's tables:
 
 CI regenerates the file and fails if it differs from what is committed.
 To model a new SymPy class, add it to CLASSES (and, if code needs to test
-for it, an abstract base to TAGS), rerun, then port its handlers.
+for it, an abstract base to TAGS), rerun, then port its handlers. The classes
+of one area of SymPy (sympy.geometry, sympy.stats, ...) are in a file of their
+own, oracle/core_classes/<area>.py, with a CLASSES and a TAGS list like those
+here; the files are read in alphabetical order.
 """
 
+import json
 import pathlib
+import runpy
 import subprocess
 
 import sympy as sp
@@ -208,6 +213,8 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    # An object of Basic itself: Basic(x, y).
+    ("Basic", sp.Basic),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
@@ -243,6 +250,19 @@ TAGS = [
     ("BooleanFunction", sp.logic.boolalg.BooleanFunction),
 ]
 
+# The classes above, before the areas add theirs.
+CORE_CLASSES = list(CLASSES)
+
+# The areas' own lists.
+for _file in sorted((pathlib.Path(__file__).parent / "core_classes").glob("*.py")):
+    _area = runpy.run_path(str(_file))
+    CLASSES += _area["CLASSES"]
+    TAGS += _area["TAGS"]
+assert len({n for n, _ in CLASSES}) == len(CLASSES), "two ClassId variants of one name"
+assert len({c for _, c in CLASSES}) == len(CLASSES), "a class listed twice"
+assert len({n for n, _ in TAGS}) == len(TAGS), "two tags of one name"
+assert len(TAGS) <= 128, "tags are bits of a u128"
+
 # SymPy's facts plus `polar`, which has a property but no inference rules.
 FACTS = sorted(_assume_defined)
 FIDX = {f: i for i, f in enumerate(FACTS)}
@@ -263,6 +283,11 @@ def mask(facts):
 def camel(fact):
     return "".join(p.capitalize() for p in fact.split("_"))
 
+
+_FLAGS_AND_FACTS = {*FLAGS, *("is_" + f for f in FACTS), "default_assumptions"}
+
+NAMESPACE = {}
+exec("from sympy import *", NAMESPACE)
 
 # Methods whose defining class the Rust port dispatches on, so that a
 # class overriding one we have not ported raises NotPortedYet instead of
@@ -410,10 +435,21 @@ def lines():
     out.append("pub(crate) struct ClassInfo {")
     out.append("    /// `cls.__name__`.")
     out.append("    pub name: &'static str,")
+    out.append("    /// `cls.__module__ + '.' + cls.__qualname__`.")
+    out.append("    pub path: &'static str,")
+    out.append("    /// The SymPy classes in `cls.__mro__`, by path, itself first.")
+    out.append("    pub mro: &'static [&'static str],")
+    out.append("    /// Whether an area (oracle/core_classes/*.py) lists the class.")
+    out.append("    pub area: bool,")
+    out.append("    /// For a class of an area: what it does not have from Basic, Expr and")
+    out.append("    /// their like, sorted. The core cannot answer for these names.")
+    out.append("    pub own: &'static [&'static str],")
+    out.append("    /// Whether `from sympy import *` gives this class by its name.")
+    out.append("    pub in_namespace: bool,")
     out.append("    /// `cls.class_key()[:2]` (the third entry is the name).")
     out.append("    pub class_key: (i32, i32),")
     out.append("    /// Bit `Tag as u8` is set when the class is a subclass of that tag.")
-    out.append("    pub tags: u64,")
+    out.append("    pub tags: u128,")
     out.append("    /// Bit `Flag as u8` is set when `cls.is_<Flag>` is true.")
     out.append("    pub flags: u64,")
     out.append("    /// `cls.is_number` when it is a plain class attribute (`None`: the")
@@ -461,6 +497,15 @@ def lines():
         out.append(f"    // {cls.__module__}.{cls.__qualname__}")
         out.append("    ClassInfo {")
         out.append(f'        name: "{cls.__name__}",')
+        out.append(f'        path: "{cls.__module__}.{cls.__qualname__}",')
+        mro = [f"{c.__module__}.{c.__qualname__}" for c in cls.__mro__
+               if c.__module__.split(".")[0] == "sympy"]
+        out.append(f"        mro: &[{', '.join(map(json.dumps, mro))}],")
+        area = (name, cls) not in CORE_CLASSES
+        own = own_names(cls) if area else []
+        out.append(f"        area: {str(area).lower()},")
+        out.append(f"        own: &[{', '.join(map(json.dumps, own))}],")
+        out.append(f"        in_namespace: {str(NAMESPACE.get(cls.__name__) is cls).lower()},")
         out.append(f"        class_key: ({ck[0]}, {ck[1]}),")
         out.append(f"        tags: {tags:#x},")
         out.append(f"        flags: {flags:#x},")
@@ -484,6 +529,23 @@ def method_variant(m):
     underscore, so `as_coeff_Add` -> `AsCoeff_Add` stays distinct."""
     return "".join("_" + w if w[:1].isupper() and i else w[:1].upper() + w[1:]
                    for i, w in enumerate(m.strip("_").split("_")))
+
+
+COMMON = {"Basic", "Expr", "AtomicExpr", "Atom", "EvalfMixin", "Printable", "Boolean", "object"}
+PYTHON = {"__module__", "__doc__", "__slots__", "__dict__", "__weakref__", "__firstlineno__",
+          "__static_attributes__", "__new__", "__init__", "__hash__", "__orig_bases__",
+          "__annotations__", "__parameters__", "__class_getitem__"}
+
+
+def own_names(cls):
+    """The names of `cls` that a class other than Basic, Expr, ... defines."""
+    found = {}
+    for klass in reversed(cls.__mro__):
+        for m in vars(klass):
+            found[m] = klass.__name__ not in COMMON
+    # (`is_foo` are facts and flags, which are in the tables)
+    return sorted(m for m, own in found.items() if own and m not in PYTHON
+                  and m not in _FLAGS_AND_FACTS)
 
 
 def method_owner(cls, m):
