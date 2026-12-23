@@ -28,7 +28,7 @@ use rsympy_num::Int;
 
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{AttrValue, Data, Expr, WildData, WildProperty};
+use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
@@ -143,8 +143,8 @@ pub fn class_by_path(path: &str) -> Option<C> {
     CLASS_BY_PATH.get(path).copied()
 }
 
-/// A name, its `fact=bool` keywords and its integer keywords.
-type NamedArgs = (String, Vec<(Fact, bool)>, Vec<(String, Int)>);
+/// A name, its `assumption=bool` keywords and its integer keywords.
+type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 
 /// A `Function`'s name, its `fact=bool` keywords and its `nargs=`.
 type FunctionArgs = (
@@ -1091,8 +1091,7 @@ impl Parser<'_> {
         for a in &args[1..] {
             match (&a.key, &a.val) {
                 (Some(k), Val::Bool(b)) => {
-                    let f = fact(k);
-                    facts.push((f, *b));
+                    facts.push((AssumptionKey::new(k), *b));
                 }
                 (Some(k), Val::Int(i)) if extra.contains(&k.as_str()) => {
                     ints.push((k.clone(), i.clone()));
@@ -1123,13 +1122,13 @@ impl Parser<'_> {
             false
         });
         let (name, facts, _) = self.name_and_assumptions(&args, &[]);
-        symbol::wild_with(&name, exclude, properties, &facts)
+        symbol::wild_keys(&name, exclude, properties, &facts)
     }
 
     fn symbol(&self, cls: &str, args: &[Arg]) -> Expr {
         let (name, facts, ints) = self.name_and_assumptions(args, &["dummy_index"]);
         match cls {
-            "Symbol" => symbol::symbol_with(&name, &facts),
+            "Symbol" => symbol::symbol_keys(&name, &facts),
             _ => {
                 let [(_, index)] = ints.as_slice() else {
                     self.fail("Dummy needs dummy_index")
@@ -1138,7 +1137,7 @@ impl Parser<'_> {
                     .as_i64()
                     .and_then(|i| u64::try_from(i).ok())
                     .unwrap_or_else(|| self.fail("dummy_index"));
-                symbol::dummy_with_index(&name, index, &facts)
+                symbol::dummy_keys(Some(&name), Some(index), &facts)
             }
         }
     }
@@ -1184,8 +1183,8 @@ fn write_expr(out: &mut String, e: &Expr) {
             if let Some(w) = &d.wild {
                 write_wild_data(out, w);
             }
-            for &(f, v) in &d.assumptions_orig {
-                out.push_str(&format!(", {}={}", f.name(), py_bool(v)));
+            for (f, v) in &d.assumptions_orig {
+                out.push_str(&format!(", {}={}", f.name(), py_bool(*v)));
             }
             if let Some(i) = d.dummy_index {
                 out.push_str(&format!(", dummy_index={i}"));
@@ -1233,6 +1232,8 @@ fn write_expr(out: &mut String, e: &Expr) {
                         attrs.iter().map(|(k, v)| (*k, v.to_obj())).collect();
                     instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
                 }
+                // (the recorder writes a node with its state if anything in it
+                // needs that)
                 _ if needs_state(e) => {
                     instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
                 }
@@ -1266,12 +1267,10 @@ fn write_symbol_state(
         .map(|(f, v)| (Obj::str(f.name()), py(*v)))
         .collect();
     // sorted(assumptions.items()) without the ones that are None
-    let all = crate::generated::ALL_FACTS
+    let all = d
+        .assumptions0_items()
         .into_iter()
-        .filter_map(|f| {
-            let v = d.assumptions0.get(f)?;
-            Some(Obj::tuple(vec![Obj::str(f.name()), py(v)]))
-        })
+        .map(|(k, v)| Obj::tuple(vec![Obj::str(k), py(v)]))
         .collect();
     let mut attrs = vec![
         ("name", Obj::str(&d.name)),
@@ -1293,23 +1292,19 @@ fn write_symbol_state(
     instance::write_expr_state(out, e.address(), path, &[], &attrs);
 }
 
-/// The recorder's `needs_state`, for a class outside its namespace: calling
-/// the class on the args does not give the object back.
+/// The recorder's `needs_state`: whether the args of `e`, or of something in
+/// it, do not rebuild it.
 fn needs_state(e: &Expr) -> bool {
-    match e.data() {
-        Data::Attrs(_) => {
-            if !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D) {
-                return true;
-            }
-        }
-        _ if matches!(e.cls(), C::CoordinateSym | C::Pauli) => return true,
-        _ => {}
-    }
-    // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
-    if e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one() {
-        return true;
-    }
-    e.args().iter().any(needs_state)
+    let vector = matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D);
+    let attrs = e
+        .attrs()
+        .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
+    e.symbol_data().is_some_and(|d| d.extra.is_some())
+        || attrs && !vector
+        || matches!(e.cls(), C::CoordinateSym | C::Pauli)
+        // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
+        || e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one()
+        || e.args().iter().any(needs_state)
 }
 
 /// The inverse of `Parser::area_node`.
@@ -1358,8 +1353,8 @@ fn write_area_node(out: &mut String, e: &Expr) {
     out.push(')');
 }
 
-/// `below_fermi` and other keywords that SymPy stores without knowing them as
-/// facts have no place in a [`Fact`] list.
+/// `below_fermi` and other keywords that no rule knows are not ported for
+/// functions.
 fn fact(name: &str) -> Fact {
     Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
 }

@@ -68,10 +68,7 @@ const MIMO: [C; 4] = [
 pub(super) fn is_system(c: C) -> bool {
     MIMO.contains(&c)
         || TF.contains(&c)
-        || matches!(
-            c,
-            C::Series | C::Parallel | C::Feedback | C::StateSpace
-        )
+        || matches!(c, C::Series | C::Parallel | C::Feedback | C::StateSpace)
 }
 
 /// `x.is_StateSpace_object`.
@@ -97,10 +94,7 @@ fn class(name: &str) -> Obj {
 }
 
 fn node(c: C, args: Vec<V>) -> V {
-    v(crate::construct::raw(
-        c,
-        args.iter().map(V::expr).collect(),
-    ))
+    v(crate::construct::raw(c, args.iter().map(V::expr).collect()))
 }
 
 /// `list(e.args)`.
@@ -180,11 +174,7 @@ fn new_pid(mut a: Args) -> V {
     let kd = strict(&sym(kd, "kd").0);
     let tf = strict(&or(tf, 0));
     let var = sym(var, "s");
-    let num = &kp * &tf * var.pow(2)
-        + &kp * &var
-        + &ki * &tf * &var
-        + &ki
-        + &kd * var.pow(2);
+    let num = &kp * &tf * var.pow(2) + &kp * &var + &ki * &tf * &var + &ki + &kd * var.pow(2);
     let den = &tf * var.pow(2) + &var;
     new_tf(
         &num.0,
@@ -547,8 +537,7 @@ pub(super) fn class_method(class: &str, name: &str, mut a: Args) -> Result<Obj, 
             tf(num, den, &var)
         }
         ("TransferFunction", "from_zpk") => {
-            let [zeros, poles, gain, var] =
-                a.bind(["zeros", "poles", "gain", "var"], 4).map(need);
+            let [zeros, poles, gain, var] = a.bind(["zeros", "poles", "gain", "var"], 4).map(need);
             let poly = |roots: &V| {
                 let roots = roots.items();
                 roots.iter().fold(v(1), |p, r| p * (&var - r))
@@ -701,10 +690,9 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 _ => return None,
             },
             (C::Series | C::Parallel | C::MIMOSeries | C::MIMOParallel, "var") => var(&arg(0)),
-            (
-                C::Series | C::Parallel,
-                "is_proper" | "is_strictly_proper" | "is_biproper",
-            ) => doit(&this()).attr(name),
+            (C::Series | C::Parallel, "is_proper" | "is_strictly_proper" | "is_biproper") => {
+                doit(&this()).attr(name)
+            }
             (C::MIMOSeries, "num_inputs") => arg(0).attr(name),
             (C::MIMOSeries, "num_outputs") => last().attr(name),
             (C::MIMOParallel, "num_inputs" | "num_outputs") => arg(0).attr(name),
@@ -722,9 +710,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 let loop_ = loop_series(e);
                 parallel(vec![unit, if arg(2) == 1 { -loop_ } else { loop_ }])
             }
-            (C::Feedback, "sensitivity") => {
-                1 / (1 - arg(2) * to_expr(&arg(0)) * to_expr(&arg(1)))
-            }
+            (C::Feedback, "sensitivity") => 1 / (1 - arg(2) * to_expr(&arg(0)) * to_expr(&arg(1))),
             (C::MIMOFeedback, "num_inputs" | "num_outputs") => arg(0).attr(name),
             (C::MIMOFeedback, "sensitivity") => {
                 let sys1 = mat_of(&doit(&arg(0)));
@@ -938,8 +924,8 @@ fn eval_doit(e: &Expr, a: &mut Args) -> V {
         C::MIMOFeedback => {
             let cancel = flag(a, "cancel", 0, true);
             let expand = flag(a, "expand", 1, false);
-            let mat = V(attribute(e, "sensitivity").expect("its property"))
-                * mat_of(&doit(&args[0]));
+            let mat =
+                V(attribute(e, "sensitivity").expect("its property")) * mat_of(&doit(&args[0]));
             let mut out = to_tfm(&mat, &var());
             if cancel {
                 out = simplify(&out);
@@ -955,10 +941,7 @@ fn eval_doit(e: &Expr, a: &mut Args) -> V {
 
 /// `Feedback.doit()` and `MIMOFeedback.doit()` with a StateSpace.
 fn feedback_state_space(e: &Expr) -> V {
-    let (sys1, sys2) = (
-        as_state_space(&v(e.arg(0))),
-        as_state_space(&v(e.arg(1))),
-    );
+    let (sys1, sys2) = (as_state_space(&v(e.arg(0))), as_state_space(&v(e.arg(1))));
     let sign = || v(e.arg(2));
     let [a1, b1, c1, d1] = ["A", "B", "C", "D"].map(|n| sys1.attr(n));
     let [a2, b2, c2, d2] = ["A", "B", "C", "D"].map(|n| sys2.attr(n));
@@ -972,10 +955,7 @@ fn feedback_state_space(e: &Expr) -> V {
     let t1 = i_outputs + sign() * &d1 * &e_d2;
     let t2 = i_inputs + sign() * &e_d2 * &d1;
     let a = vstack(
-        hstack(
-            a1 + sign() * &b1 * &e_d2 * &c1,
-            sign() * &b1 * &e_c2,
-        ),
+        hstack(a1 + sign() * &b1 * &e_d2 * &c1, sign() * &b1 * &e_c2),
         hstack(&b2 * &t1 * &c1, a2 + sign() * &b2 * &d1 * &e_c2),
     );
     let b = vstack(b1 * &t2, b2 * &d1 * &t2);
@@ -1051,7 +1031,11 @@ fn expand_system(e: &Expr, kw: Vec<(&str, Obj)>) -> V {
 /// `_roots(Poly(p, var), var)`.
 fn roots(p: &Expr, var: &Expr) -> V {
     let poly = f("Poly", args![p, var]);
-    let r = fk("roots", args![poly, var], vec![("multiple", Obj::Bool(true))]);
+    let r = fk(
+        "roots",
+        args![poly, var],
+        vec![("multiple", Obj::Bool(true))],
+    );
     let n = int_of(&f("degree", args![poly]));
     let len = r.items().len() as i64;
     if len != n {
@@ -1069,7 +1053,13 @@ fn eval_evalf(x: &Expr, prec: i64) -> Obj {
 /// `self._eval_evalf(prec)`.
 fn evalf(e: &Expr, prec: i64) -> V {
     let dps = rsympy_mpf::prec_to_dps(prec);
-    let n = |x: V| x.mk("evalf", vec![], vec![("n", crate::parsing::instance::int(dps))]);
+    let n = |x: V| {
+        x.mk(
+            "evalf",
+            vec![],
+            vec![("n", crate::parsing::instance::int(dps))],
+        )
+    };
     match e.cls() {
         C::TransferFunction | C::PIDController => new_tf(
             &eval_evalf(e.arg(0), prec),
@@ -1137,7 +1127,12 @@ fn state_space_rewrite(e: &Expr) -> V {
         .m("tolist", vec![])
         .items()
         .iter()
-        .map(|r| r.items().iter().map(|x| from_expression(&x.0, Some(&s))).collect())
+        .map(|r| {
+            r.items()
+                .iter()
+                .map(|x| from_expression(&x.0, Some(&s)))
+                .collect()
+        })
         .collect();
     v(rows)
 }
@@ -1197,10 +1192,7 @@ fn dsolve(e: &Expr, initial: &V, input: &V, var: &V) -> V {
         vec![],
     );
     let (r1, r2) = (eqs.at(0), eqs.at(1));
-    let sols = f(
-        "linsolve",
-        vec![Obj::tuple(args![r1, initial + r2])],
-    );
+    let sols = f("linsolve", vec![Obj::tuple(args![r1, initial + r2])]);
     let values = match sols.items().first() {
         Some(x) => list_of(x),
         None => not_ported("StateSpace.dsolve without a solution"),
@@ -1350,16 +1342,10 @@ fn to_expr_always(e: &Expr) -> V {
 fn state_space_method(e: &Expr, name: &str, mut a: Args) -> Result<Obj, Args> {
     let [am, bm, cm, dm] = [0, 1, 2, 3].map(|i: usize| v(e.arg(i)));
     let n = int_of(&am.attr("rows"));
-    let observability = || {
-        (1..n).fold(cm.clone(), |ob, i| {
-            ob.m("col_join", args![&cm * am.pow(i)])
-        })
-    };
-    let controllability = || {
-        (1..n).fold(bm.clone(), |co, i| {
-            co.m("row_join", args![am.pow(i) * &bm])
-        })
-    };
+    let observability =
+        || (1..n).fold(cm.clone(), |ob, i| ob.m("col_join", args![&cm * am.pow(i)]));
+    let controllability =
+        || (1..n).fold(bm.clone(), |co, i| co.m("row_join", args![am.pow(i) * &bm]));
     Ok(match name {
         "observability_matrix" => observability(),
         "observable_subspace" => observability().m("columnspace", vec![]),
@@ -1384,8 +1370,7 @@ fn state_space_method(e: &Expr, name: &str, mut a: Args) -> Result<Obj, Args> {
             )
         }
         "dsolve" => {
-            let [initial, input, var] =
-                a.bind(["initial_conditions", "input_vector", "var"], 0);
+            let [initial, input, var] = a.bind(["initial_conditions", "input_vector", "var"], 0);
             dsolve(
                 e,
                 &V(or(initial, Obj::None)),
@@ -1563,9 +1548,7 @@ fn tf_special(a: &V, name: &str, b: &V) -> Option<V> {
                 vec![]
             };
             match parts.as_slice() {
-                [first, second]
-                    if is_tf(first) && (is_tf(second) || is(second, &[C::Series])) =>
-                {
+                [first, second] if is_tf(first) && (is_tf(second) || is(second, &[C::Series])) => {
                     same_variable(a, b);
                     let minus = v(-1).0;
                     if second == a {
@@ -1803,11 +1786,7 @@ fn gbt(sys: &V, t: &V, alpha: &V) -> V {
         );
     }
     let z = var(sys);
-    let coeffs = |p: V| {
-        p.m("as_poly", args![z])
-            .m("all_coeffs", vec![])
-            .items()
-    };
+    let coeffs = |p: V| p.m("as_poly", args![z]).m("all_coeffs", vec![]).items();
     let (np, dp) = (coeffs(sys.attr("num")), coeffs(sys.attr("den")));
     let alpha = f("Rational", args![alpha]).m("limit_denominator", args![1000]);
     let n = np.len().max(dp.len()) as i64 - 1;
@@ -1865,8 +1844,7 @@ fn phase_margin(system: &V) -> V {
         Some(wcp) => {
             let half = || sympify(&v(180).0);
             let angle = f("arg", args![w_expr]) * half() / v(s::pi());
-            (angle.m("subs", args![Obj::dict(vec![(w.0, wcp.0.clone())])]) + half())
-                .op("%", 360)
+            (angle.m("subs", args![Obj::dict(vec![(w.0, wcp.0.clone())])]) + half()).op("%", 360)
         }
     };
     if pm.cmp(">=", 180) { pm - 360 } else { pm }

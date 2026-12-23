@@ -37,7 +37,7 @@ fn i() -> Expr {
 
 /// `cls(name)`.
 fn sigma(cls: C, name: &Expr) -> Expr {
-    construct(cls, &[name.clone()])
+    construct(cls, std::slice::from_ref(name))
 }
 
 fn is_sigma(e: &Expr) -> bool {

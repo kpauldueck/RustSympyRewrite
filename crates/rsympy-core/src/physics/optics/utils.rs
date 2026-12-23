@@ -77,14 +77,15 @@ fn magnitude(m: &V) -> V {
 
 /// `float(x)`, or `None` where that is a `TypeError`.
 fn to_float(x: &V) -> Option<f64> {
-    if is_sequence(x) || matches!(x.0, Obj::None | Obj::Inst(_)) || x.is_a(RAY) || x.is_a(MATRIX)
-    {
+    if is_sequence(x) || matches!(x.0, Obj::None | Obj::Inst(_)) || x.is_a(RAY) || x.is_a(MATRIX) {
         return None;
     }
     if let Obj::Float(x) = x.0 {
         return Some(x);
     }
-    let x = catch_kind(ErrorKind::TypeError, || call("builtins.float", args![x], vec![]))?;
+    let x = catch_kind(ErrorKind::TypeError, || {
+        call("builtins.float", args![x], vec![])
+    })?;
     match x.0 {
         Obj::Float(x) => Some(x),
         _ => unreachable!("float() gives a float"),
@@ -201,9 +202,7 @@ fn fresnel_coefficients(angle: &V, m1: &Obj, m2: &Obj) -> V {
     let root = i() * sqrt(sin(angle).pow(2) - n.pow(2));
     let cancel = |x: V| f("cancel", args![x]);
     let r_s = cancel((cos(angle) - &root) / (cos(angle) + &root));
-    let r_p = cancel(
-        (n.pow(2) * cos(angle) - &root) / (n.pow(2) * cos(angle) + &root),
-    );
+    let r_p = cancel((n.pow(2) * cos(angle) - &root) / (n.pow(2) * cos(angle) + &root));
     v(vec![r_p, r_s])
 }
 
@@ -277,7 +276,13 @@ fn formula(mirror: bool, given: [Option<Obj>; 3]) -> V {
     let Some(missing) = all.iter().position(|x| x.is_none()) else {
         return V(Obj::None);
     };
-    let value = |k: usize| if is_oo(all[k]) { var(k) } else { all[k].clone() };
+    let value = |k: usize| {
+        if is_oo(all[k]) {
+            var(k)
+        } else {
+            all[k].clone()
+        }
+    };
     let body = match (missing, mirror) {
         (0, true) => value(2) * value(1) / (value(2) + value(1)),
         (0, false) => value(2) * value(1) / (value(1) - value(2)),
@@ -355,9 +360,10 @@ pub(super) fn function(name: &str, mut a: Args) -> Result<Obj, Args> {
                 &or(d, 0),
             )
         }
-        "mirror_formula" | "lens_formula" => {
-            formula(name == "mirror_formula", a.bind(["focal_length", "u", "v"], 0))
-        }
+        "mirror_formula" | "lens_formula" => formula(
+            name == "mirror_formula",
+            a.bind(["focal_length", "u", "v"], 0),
+        ),
         "hyperfocal_distance" => {
             let [x, n, c] = a.bind(["f", "N", "c"], 3).map(|o| sympify(&need(o)));
             1 / (n * c) * x.pow(2)

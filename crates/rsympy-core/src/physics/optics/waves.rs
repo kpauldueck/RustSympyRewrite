@@ -55,19 +55,21 @@ pub(super) fn new(mut a: Args) -> Obj {
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let own = |name: &str| get(e, name);
     let pi = || v(crate::numbers::s::pi());
-    Some(match name {
-        "amplitude" => v(e.arg(0)),
-        "frequency" => v(e.arg(1)),
-        "phase" => v(e.arg(2)),
-        "time_period" => v(e.arg(3)),
-        "n" => v(e.arg(4)),
-        "wavelength" => c() / (own("frequency") * own("n")),
-        "speed" => own("wavelength") * own("frequency"),
-        "angular_velocity" => 2 * pi() * own("frequency"),
-        "wavenumber" => 2 * pi() / own("wavelength"),
-        _ => return None,
-    }
-    .0)
+    Some(
+        match name {
+            "amplitude" => v(e.arg(0)),
+            "frequency" => v(e.arg(1)),
+            "phase" => v(e.arg(2)),
+            "time_period" => v(e.arg(3)),
+            "n" => v(e.arg(4)),
+            "wavelength" => c() / (own("frequency") * own("n")),
+            "speed" => own("wavelength") * own("frequency"),
+            "angular_velocity" => 2 * pi() * own("frequency"),
+            "wavenumber" => 2 * pi() / own("wavelength"),
+            _ => return None,
+        }
+        .0,
+    )
 }
 
 fn get(e: &Expr, name: &str) -> V {
@@ -77,10 +79,13 @@ fn get(e: &Expr, name: &str) -> V {
 /// `TWave.__str__` and `TWave.__repr__`.
 pub(super) fn text(e: &Expr) -> String {
     let args = e.args().iter().cloned().map(Obj::Expr).collect();
-    format!("TWave{}", sstr_obj(
+    format!(
+        "TWave{}",
+        sstr_obj(
             &crate::printing::obj_from_py(&Obj::tuple(args)),
             StrSettings::default()
-        ))
+        )
+    )
 }
 
 fn is_wave(o: &Obj) -> bool {
@@ -152,36 +157,38 @@ fn mul(e: &Expr, other: &Obj) -> V {
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     // -1*other
     let negated = |o: &Obj| -1 * V(o.clone());
-    Some(match (a, b) {
-        (Obj::Expr(e), _) if is_wave(a) => match op {
-            Kind::Add => add(e, b),
-            Kind::Sub => add(e, &negated(b).0),
-            Kind::Mult => mul(e, b),
-            _ => return None,
-        },
-        // Expr.__add__ and the others make an Add or a Mul of it
-        (Obj::Expr(x), Obj::Expr(e)) if is_wave(b) => {
-            let g = match op {
-                Kind::Add => crate::ops::add,
-                Kind::Sub => crate::ops::sub,
-                Kind::Mult => crate::ops::mul,
+    Some(
+        match (a, b) {
+            (Obj::Expr(e), _) if is_wave(a) => match op {
+                Kind::Add => add(e, b),
+                Kind::Sub => add(e, &negated(b).0),
+                Kind::Mult => mul(e, b),
                 _ => return None,
-            };
-            if !x.is_a(Tag::Expr) || x.info().area {
-                return None;
+            },
+            // Expr.__add__ and the others make an Add or a Mul of it
+            (Obj::Expr(x), Obj::Expr(e)) if is_wave(b) => {
+                let g = match op {
+                    Kind::Add => crate::ops::add,
+                    Kind::Sub => crate::ops::sub,
+                    Kind::Mult => crate::ops::mul,
+                    _ => return None,
+                };
+                if !x.is_a(Tag::Expr) || x.info().area {
+                    return None;
+                }
+                v(g(x, e))
             }
-            v(g(x, e))
-        }
-        (_, Obj::Expr(e)) if is_wave(b) => match op {
-            Kind::Add => add(e, a),
-            Kind::Mult => mul(e, a),
-            // (-self).__radd__(other)
-            Kind::Sub => add(&mul(e, &(-v(1)).0).expr(), a),
+            (_, Obj::Expr(e)) if is_wave(b) => match op {
+                Kind::Add => add(e, a),
+                Kind::Mult => mul(e, a),
+                // (-self).__radd__(other)
+                Kind::Sub => add(&mul(e, &(-v(1)).0).expr(), a),
+                _ => return None,
+            },
             _ => return None,
-        },
-        _ => return None,
-    }
-    .0)
+        }
+        .0,
+    )
 }
 
 /// `-wave`.
@@ -199,8 +206,7 @@ pub(super) fn rewrite(e: &Expr, a: Args) -> Obj {
     };
     let own = |name: &str| get(e, name);
     let sym = |name: &str| v(crate::symbol::symbol(name));
-    let angle =
-        || own("wavenumber") * sym("x") - own("angular_velocity") * sym("t") + own("phase");
+    let angle = || own("wavenumber") * sym("x") - own("angular_velocity") * sym("t") + own("phase");
     match rule.as_str() {
         "sin" => {
             let x = angle() + v(crate::numbers::s::pi()) / 2;

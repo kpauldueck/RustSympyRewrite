@@ -65,6 +65,10 @@ pub enum ErrorKind {
     QuantumError,
     /// `sympy.matrices.exceptions.ShapeError` (a `ValueError` subclass).
     ShapeError,
+    /// `sympy.physics.secondquant.SecondQuantizationError`'s subclasses.
+    ContractionAppliesOnlyToFermions,
+    SubstitutionOfAmbigousOperatorFailed,
+    ViolationOfPauliPrinciple,
     NotPortedYet,
 }
 
@@ -103,6 +107,11 @@ impl ErrorKind {
             ErrorKind::ImportError => "ImportError",
             ErrorKind::QuantumError => "QuantumError",
             ErrorKind::ShapeError => "ShapeError",
+            ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
+            ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
+                "SubstitutionOfAmbigousOperatorFailed"
+            }
+            ErrorKind::ViolationOfPauliPrinciple => "ViolationOfPauliPrinciple",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

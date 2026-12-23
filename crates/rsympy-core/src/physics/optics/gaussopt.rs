@@ -36,21 +36,23 @@ pub(super) fn new_beam(mut a: Args) -> Obj {
 /// The properties of a `BeamParameter`.
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let own = |name: &str| V(attribute(e, name).expect("a property of a BeamParameter"));
-    Some(match name {
-        "wavelen" => v(e.arg(0)),
-        "z" => v(e.arg(1)),
-        "z_r" => v(e.arg(2)),
-        "n" => v(e.arg(3)),
-        "q" => own("z") + v(crate::numbers::s::imaginary_unit()) * own("z_r"),
-        "radius" => own("z") * (1 + (own("z_r") / own("z")).pow(2)),
-        "w" => own("w_0") * sqrt(1 + (own("z") / own("z_r")).pow(2)),
-        "w_0" => sqrt(own("z_r") / (pi() * own("n")) * own("wavelen")),
-        "divergence" => own("wavelen") / pi() / own("w_0"),
-        "gouy" => f("atan2", args![own("z"), own("z_r")]),
-        "waist_approximation_limit" => 2 * own("wavelen") / pi(),
-        _ => return None,
-    }
-    .0)
+    Some(
+        match name {
+            "wavelen" => v(e.arg(0)),
+            "z" => v(e.arg(1)),
+            "z_r" => v(e.arg(2)),
+            "n" => v(e.arg(3)),
+            "q" => own("z") + v(crate::numbers::s::imaginary_unit()) * own("z_r"),
+            "radius" => own("z") * (1 + (own("z_r") / own("z")).pow(2)),
+            "w" => own("w_0") * sqrt(1 + (own("z") / own("z_r")).pow(2)),
+            "w_0" => sqrt(own("z_r") / (pi() * own("n")) * own("wavelen")),
+            "divergence" => own("wavelen") / pi() / own("w_0"),
+            "gouy" => f("atan2", args![own("z"), own("z_r")]),
+            "waist_approximation_limit" => 2 * own("wavelen") / pi(),
+            _ => return None,
+        }
+        .0,
+    )
 }
 
 /// `waist2rayleigh(w, wavelen, n)`.

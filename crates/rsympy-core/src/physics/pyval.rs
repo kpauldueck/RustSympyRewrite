@@ -229,7 +229,10 @@ fn f_builtin(name: &str, args: Vec<Obj>) -> Obj {
 }
 
 fn owned(kwargs: Vec<(&str, Obj)>) -> Vec<(String, Obj)> {
-    kwargs.into_iter().map(|(k, v)| (k.to_string(), v)).collect()
+    kwargs
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect()
 }
 
 pub(crate) fn v(x: impl Py) -> V {

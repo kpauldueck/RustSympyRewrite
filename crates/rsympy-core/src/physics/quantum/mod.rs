@@ -631,6 +631,20 @@ fn hook_contains(obj: &Obj, item: &Obj) -> Option<bool> {
     Some(call(e, "__contains__", vec![item.clone()], &vec![]).truthy())
 }
 
+/// `len(e)`.
+fn hook_len(obj: &Obj) -> Option<usize> {
+    let e = obj.as_expr().filter(|e| is_quantum(e))?;
+    lookup(e.cls(), "__len__")?;
+    crate::parsing::eval::index(&call(e, "__len__", vec![], &vec![]))?.as_usize()
+}
+
+/// `e[index]`.
+fn hook_subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
+    let e = obj.as_expr().filter(|e| is_quantum(e))?;
+    lookup(e.cls(), "__getitem__")?;
+    Some(call(e, "__getitem__", vec![index.clone()], &vec![]))
+}
+
 fn hook_call_object(obj: &Obj, a: Args) -> Result<Obj, Args> {
     match obj {
         Obj::Expr(e) if is_quantum(e) && lookup(e.cls(), "__call__").is_some() => {
@@ -641,6 +655,9 @@ fn hook_call_object(obj: &Obj, a: Args) -> Result<Obj, Args> {
 }
 
 fn hook_latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
+    if e.is_cls(C::Dagger) {
+        return Some(p.adjoint_latex(e, exp));
+    }
     if exp.is_some() && is_quantum(e) && lookup(e.cls(), "_latex").is_some() {
         not_ported(format!("{}._latex with exp", e.class_name()));
     }
@@ -655,6 +672,8 @@ pub(crate) static AREA: Area = Area {
     binop: hook_binop,
     eq: hook_eq,
     contains: hook_contains,
+    len: hook_len,
+    subscript: hook_subscript,
     call_object: hook_call_object,
     sympystr: |p, e| printed(e, "_sympystr", Printer::Str(p)),
     sympyrepr: |p, e| printed(e, "_sympyrepr", Printer::Repr(p)),
@@ -665,5 +684,7 @@ pub(crate) static AREA: Area = Area {
 /// The classes that are not `Basic`.
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.physics.quantum.",
+    method: qasm::method,
+    function: qasm::function,
     ..ObjectArea::NONE
 };

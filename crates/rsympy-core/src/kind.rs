@@ -103,7 +103,7 @@ pub fn kind(e: &Expr) -> Kind {
         C::Add => combine(args.iter().map(kind), |_, _| Kind::Undefined),
         C::Pow if kind(&args[1]) == Kind::Number => kind(&args[0]),
         C::Pow => Kind::Undefined,
-        C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem => Kind::Number,
+        C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem | C::HBar => Kind::Number,
         // self.exp.kind
         C::Exp | C::ExpPolar | C::Derivative | C::Integral | C::Sum | C::Product => kind(&args[0]),
         _ if e.is_a(Tag::Number) || e.is_a(Tag::NumberSymbol) => Kind::Number,

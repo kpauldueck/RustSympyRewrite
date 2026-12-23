@@ -123,31 +123,17 @@ pub(super) fn function(name: &str, mut a: Args) -> Result<Obj, Args> {
                 args![j, j.m("conjugate", vec![])],
                 vec![],
             );
-            f(
-                "simplify",
-                args![&a * product * a.m("inv", vec![])],
-            )
+            f("simplify", args![&a * product * a.m("inv", vec![])])
         }
         "polarizing_beam_splitter" => {
-            let [tp, rs, ts, rp, phia, phib] =
-                a.bind(["Tp", "Rs", "Ts", "Rp", "phia", "phib"], 0);
+            let [tp, rs, ts, rp, phia, phib] = a.bind(["Tp", "Rs", "Ts", "Rp", "phia", "phib"], 0);
             let [tp, rs] = [tp, rs].map(|o| V(or(o, 1)));
             let [ts, rp, phia, phib] = [ts, rp, phia, phib].map(|o| V(or(o, 0)));
             rows([
                 [sqrt(&tp), v(0), i() * sqrt(&rp), v(0)],
-                [
-                    v(0),
-                    sqrt(&ts),
-                    v(0),
-                    -i() * sqrt(&rs) * exp(i() * phia),
-                ],
+                [v(0), sqrt(&ts), v(0), -i() * sqrt(&rs) * exp(i() * phia)],
                 [i() * sqrt(&rp), v(0), sqrt(&tp), v(0)],
-                [
-                    v(0),
-                    -i() * sqrt(&rs) * exp(i() * phib),
-                    v(0),
-                    sqrt(&ts),
-                ],
+                [v(0), -i() * sqrt(&rs) * exp(i() * phib), v(0), sqrt(&ts)],
             ])
         }
         _ => return Err(a),

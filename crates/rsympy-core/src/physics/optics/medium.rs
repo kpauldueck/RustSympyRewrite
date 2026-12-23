@@ -7,11 +7,9 @@ use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, f, strict, v};
 
-const SECOND: &str =
-    "sympy.physics.units.quantities.Quantity(Symbol('second'), Symbol('s'))";
+const SECOND: &str = "sympy.physics.units.quantities.Quantity(Symbol('second'), Symbol('s'))";
 const METER: &str = "sympy.physics.units.quantities.Quantity(Symbol('meter'), Symbol('m'))";
-const AMPERE: &str =
-    "sympy.physics.units.quantities.Quantity(Symbol('ampere'), Symbol('A'))";
+const AMPERE: &str = "sympy.physics.units.quantities.Quantity(Symbol('ampere'), Symbol('A'))";
 /// (Objects read from texts are told apart by number: one that no recording
 /// uses.)
 const KILOGRAM: &str = "New_(4000000001, 'sympy.physics.units.quantities.Quantity', \
@@ -74,9 +72,7 @@ pub(super) fn new(mut a: Args) -> Obj {
             ErrorKind::ValueError,
             "Specifying all of permittivity, permeability, and n is not allowed",
         ),
-        (Some(n), None, None) => {
-            Obj::Expr(crate::construct::raw(C::MediumN, vec![name, n.expr()]))
-        }
+        (Some(n), None, None) => Obj::Expr(crate::construct::raw(C::MediumN, vec![name, n.expr()])),
         (None, Some(e), Some(mu)) => medium_pp(name, e.expr(), mu.expr()),
         (None, None, None) => {
             let (e, mu) = vacuum();
@@ -94,24 +90,20 @@ pub(super) fn new(mut a: Args) -> Obj {
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let pp = e.is_cls(C::MediumPP);
     let own = |name: &str| V(attribute(e, name).expect("a property of a Medium"));
-    Some(match name {
-        "name" => v(e.arg(0)),
-        "speed" => c() / own("n"),
-        "refractive_index" => c() / own("speed"),
-        "n" if pp => {
-            c() * f(
-                "sqrt",
-                args![own("permittivity") * own("permeability")],
-            )
+    Some(
+        match name {
+            "name" => v(e.arg(0)),
+            "speed" => c() / own("n"),
+            "refractive_index" => c() / own("speed"),
+            "n" if pp => c() * f("sqrt", args![own("permittivity") * own("permeability")]),
+            "n" => v(e.arg(1)),
+            "intrinsic_impedance" if pp => {
+                f("sqrt", args![own("permeability") / own("permittivity")])
+            }
+            "permittivity" if pp => v(e.arg(1)),
+            "permeability" if pp => v(e.arg(2)),
+            _ => return None,
         }
-        "n" => v(e.arg(1)),
-        "intrinsic_impedance" if pp => f(
-            "sqrt",
-            args![own("permeability") / own("permittivity")],
-        ),
-        "permittivity" if pp => v(e.arg(1)),
-        "permeability" if pp => v(e.arg(2)),
-        _ => return None,
-    }
-    .0)
+        .0,
+    )
 }

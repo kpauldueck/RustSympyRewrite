@@ -8,8 +8,8 @@ use crate::evalf::pure_complex;
 use crate::expr::Expr;
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
-use crate::py::PyDict;
 use crate::physics::pyval::{V, args, call, f, strict, sympify, v};
+use crate::py::PyDict;
 
 /// `pure_complex(v, or_real)` for any Python value.
 fn complex_parts(x: &V, or_real: bool) -> Option<(Expr, Expr)> {
@@ -107,7 +107,11 @@ fn digits(mut a: V, mut b: V) -> V {
         crate::error::not_ported("comp of a number without a precision");
     }
     let p = precision(&ea);
-    let p = if eb.is_Float() { p.min(precision(&eb)) } else { p };
+    let p = if eb.is_Float() {
+        p.min(precision(&eb))
+    } else {
+        p
+    };
     let tol = v(10).pow(prec_to_dps(p));
     let x = f("Abs", args![a - b]) * tol;
     v(call("builtins.int", args![x], vec![]).cmp("<=", 5))
@@ -158,7 +162,8 @@ impl Tolerance {
         if [x, y].iter().any(|e| e.is_Add() || e.is_Mul()) {
             return self.terms(x, y);
         }
-        if x.is_a(crate::generated::Tag::AppliedUndef) || y.is_a(crate::generated::Tag::AppliedUndef)
+        if x.is_a(crate::generated::Tag::AppliedUndef)
+            || y.is_a(crate::generated::Tag::AppliedUndef)
         {
             crate::error::not_ported("all_close of undefined functions");
         }
@@ -188,9 +193,8 @@ impl Tolerance {
                 return false;
             }
             // (reading the key 1 has put it in both)
-            let length = |d: &PyDict<Expr, Expr>| {
-                d.iter().count() + usize::from(d.get(&one).is_none())
-            };
+            let length =
+                |d: &PyDict<Expr, Expr>| d.iter().count() + usize::from(d.get(&one).is_none());
             if length(&c1) != length(&c2) {
                 return false;
             }
@@ -235,13 +239,20 @@ impl Tolerance {
         if s1.is_empty() {
             return true;
         }
-        if !s1.iter().chain(&s2).any(|e| e.has_cls(crate::generated::ClassId::Float)) {
+        if !s1
+            .iter()
+            .chain(&s2)
+            .any(|e| e.has_cls(crate::generated::ClassId::Float))
+        {
             return false;
         }
         // factors might not be matching, e.g.
         // x != x**1.0, exp(x) != exp(1.0*x), etc...
         let pairs = |s: &[Expr]| -> Vec<(Expr, Expr)> {
-            crate::compare::ordered(s.to_vec()).iter().map(Expr::as_base_exp).collect()
+            crate::compare::ordered(s.to_vec())
+                .iter()
+                .map(Expr::as_base_exp)
+                .collect()
         };
         let (s1, s2) = (pairs(&s1), pairs(&s2));
         let mut unmatched: Vec<usize> = (0..s1.len()).collect();

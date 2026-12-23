@@ -225,7 +225,9 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 i: i.as_i64().unwrap_or_else(|| unknown()),
                 label: std::sync::Arc::from(&**label),
             };
-            symbol_subclass(C::Pauli, name, &assumptions(), extra)
+            let e = symbol_subclass(C::Pauli, name, &assumptions(), extra);
+            crate::physics::paulialgebra::remember(&e);
+            e
         }
         _ => {
             let Some(cls) = crate::testing::class_by_path(path) else {
