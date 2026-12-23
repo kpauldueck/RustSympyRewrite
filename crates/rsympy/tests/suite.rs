@@ -262,10 +262,27 @@ fn encode(o: &Obj) -> Json {
     }
 }
 
+const KEY: &str = "dummy_index=";
+
+/// The number `text` starts with, and its length.
+fn leading_number(text: &str) -> (u64, usize) {
+    let end = text
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(text.len());
+    (text[..end].parse().expect("an index"), end)
+}
+
+/// The indices of the Dummies in an event's inputs.
+fn input_dummies(ev: &Json) -> HashSet<u64> {
+    let text = json!([ev["f"], ev["a"], ev["k"]]).to_string();
+    text.match_indices(KEY)
+        .map(|(i, _)| leading_number(&text[i + KEY.len()..]).0)
+        .collect()
+}
+
 /// Numbers the Dummies an answer brings in as the recorder does: from
 /// 1000000, in the order they appear.
-fn number_dummies(text: &str) -> String {
-    const KEY: &str = "dummy_index=";
+fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
     const NEW: u64 = 1_000_000;
     let mut seen: Vec<u64> = Vec::new();
     let mut out = String::with_capacity(text.len());
@@ -273,11 +290,8 @@ fn number_dummies(text: &str) -> String {
     while let Some(i) = rest.find(KEY) {
         let (head, tail) = rest.split_at(i + KEY.len());
         out.push_str(head);
-        let end = tail
-            .find(|c: char| !c.is_ascii_digit())
-            .unwrap_or(tail.len());
-        let n: u64 = tail[..end].parse().expect("an index");
-        if n < NEW {
+        let (n, end) = leading_number(tail);
+        if inputs.contains(&n) {
             out.push_str(&tail[..end]);
         } else {
             let at = seen.iter().position(|x| *x == n).unwrap_or_else(|| {
@@ -417,6 +431,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         ("assuming", "facts set with assuming()"),
         ("dotprodsimp", "with dotprodsimp(True)"),
         ("polys", "polys configuration settings"),
+        ("seterr", "seterr(divide=True)"),
     ] {
         if ev["c"].get(k).is_some() {
             unported(what);
@@ -475,7 +490,7 @@ fn replay(line: &str) -> Outcome {
     if got.get("set").is_some() && want.get("fset").is_some() {
         return Outcome::NotPorted("answers that are a frozenset".to_string());
     }
-    let got: Json = serde_json::from_str(&number_dummies(&got.to_string())).expect("JSON");
+    let got: Json = serde_json::from_str(&number_dummies(&got.to_string(), &input_dummies(&ev))).expect("JSON");
     match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
         Ok(true) => Outcome::Pass,
         _ => Outcome::Wrong(got.to_string()),
@@ -1158,7 +1173,10 @@ fn self_test() {
         "not_ported",
     );
     assert_eq!(
-        number_dummies("a dummy_index=7) dummy_index=1000009) dummy_index=1000004)"),
+        number_dummies(
+            "a dummy_index=7) dummy_index=1000009) dummy_index=1000004)",
+            &HashSet::from([7])
+        ),
         "a dummy_index=7) dummy_index=1000000) dummy_index=1000001)"
     );
     assert!(same(&json!({"int": Int::from(1).to_string()}), &json!({"int": "1"})));

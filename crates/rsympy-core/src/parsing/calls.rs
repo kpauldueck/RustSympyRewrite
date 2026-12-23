@@ -299,6 +299,8 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let patterns: Vec<crate::basic::Pattern> = args
                 .pos
                 .iter()
+                // _sympify refuses a string: Basic won't have this in it
+                .filter(|o| !matches!(o, Obj::Str(_)))
                 .map(|o| match o {
                     Obj::Expr(p) => crate::basic::Pattern::Expr(p.clone()),
                     o => routes::pattern(o),

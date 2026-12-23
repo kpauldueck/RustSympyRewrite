@@ -203,8 +203,11 @@ impl Node {
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
         data.hash(&mut h);
-        for a in args {
-            h.write_u64(a.0.hash);
+        // (equal Subs can have different args: see `binding::subs_eq`)
+        if cls != ClassId::Subs {
+            for a in args {
+                h.write_u64(a.0.hash);
+            }
         }
         h.finish()
     }
@@ -521,6 +524,9 @@ impl PartialEq for Expr {
             return true;
         }
         let (a, b) = (&*self.0, &*other.0);
+        if a.cls == ClassId::Subs && b.cls == ClassId::Subs {
+            return a.args == b.args || crate::binding::subs_eq(self, other);
+        }
         a.hash == b.hash && a.cls == b.cls && a.data == b.data && a.args == b.args
     }
 }

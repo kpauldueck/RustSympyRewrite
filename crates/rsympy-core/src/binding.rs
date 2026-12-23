@@ -74,6 +74,61 @@ pub fn canonical_variables(e: &Expr) -> PyDict<Expr, Expr> {
     reps
 }
 
+/// `Subs.__eq__`: `Subs(f(x), x, 0) == Subs(f(y), y, 0)`. It compares
+/// `_hashable_content()`: the expression with a Symbol named after its value
+/// in place of each variable, and the pairs whose variable is not in it.
+pub(crate) fn subs_eq(a: &Expr, b: &Expr) -> bool {
+    fn content(e: &Expr) -> (Expr, Vec<(Expr, Expr)>) {
+        let (expr, variables, point) = (e.arg(0), e.arg(1).args(), e.arg(2).args());
+        // Subs.__new__ picks the names, `_` and the value's text
+        let mystr = |p: &Expr| match p.symbol_data().and_then(|d| d.dummy_index) {
+            Some(i) => format!("{p}{i}"),
+            None if has(p, &[Pattern::Class(C::Dummy)]) => {
+                not_ported("comparing Subs at a value with a Dummy")
+            }
+            None => p.to_string(),
+        };
+        let free = expr.free_symbols();
+        let mut pre = "_".to_string();
+        let new = |pre: &str, p: &Expr| symbol(&format!("{pre}{}", mystr(p)));
+        while point.iter().any(|p| {
+            let r = new(&pre, p);
+            free.contains(&r)
+                && variables
+                    .iter()
+                    .position(|v| *v == r)
+                    .is_some_and(|i| new(&pre, &point[i]) != r)
+        }) {
+            pre.push('_');
+        }
+        let reps: PyDict<Expr, Expr> = variables
+            .iter()
+            .zip(point)
+            .map(|(v, p)| (v.clone(), new(&pre, p)))
+            .collect();
+        let gone = variables
+            .iter()
+            .zip(point)
+            .filter(|(v, _)| !has(expr, &[Pattern::Expr((*v).clone())]))
+            .map(|(v, p)| (v.clone(), p.clone()))
+            .collect();
+        let named = xreplace(expr, &reps);
+        (xreplace(&named, &canonical_variables(e)), gone)
+    }
+    let ((x, mut p), (y, mut q)) = (content(a), content(b));
+    // `ordered` pairs: compared without regard to their order
+    x == y
+        && p.len() == q.len()
+        && p.drain(..).all(|pair| {
+            q.iter()
+                .position(|other| *other == pair)
+                .is_some_and(|i| {
+                    q.swap_remove(i);
+                    true
+                })
+        })
+}
+
 /// `e.as_dummy()`: `e` with every object with bound symbols rewritten in
 /// terms of the canonical symbols (for a Symbol, `Symbol.as_dummy`).
 pub fn as_dummy(e: &Expr) -> Expr {

@@ -407,6 +407,13 @@ pub(super) fn basic_class(e: &NsEntry) -> Option<C> {
     if !module.starts_with("sympy.") {
         return None;
     }
+    // another class of the same name (sympy.core.logic.And)
+    if let Some(own) = super::namespace::default_global(name)
+        && own.target != e.target
+        && own.kind == NsKind::Type
+    {
+        return None;
+    }
     let i = CLASSES.iter().position(|c| c.name == name)?;
     Some(ALL_CLASSES[i])
 }
@@ -582,6 +589,15 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
     }
     if num(o).is_some() {
         let o = sympify_strict(o);
+        // With evaluate(False) Integer.__radd__ and __rmul__ end in
+        // Rational.__add__ and __mul__: Add(self, other).
+        if !left
+            && e.is_Rational()
+            && matches!(op, Kind::Add | Kind::Mult)
+            && !crate::ctx::evaluate()
+        {
+            return Obj::Expr(expr_binop(op, e, &o));
+        }
         return Obj::Expr(if left {
             expr_binop(op, e, &o)
         } else {

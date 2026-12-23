@@ -409,6 +409,18 @@ impl Parser<'_> {
         if self.peek() != Some(b'(') {
             not_ported(format!("the object {name} in an encoded expression"));
         }
+        if name == "New_" {
+            // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
+            self.expect(b'(');
+            self.int();
+            self.expect(b',');
+            let class = match self.peek() {
+                Some(b'\'') => self.string(),
+                _ => "an object of a class made at run time".to_string(),
+            };
+            let class = class.rsplit('.').next().unwrap_or_default();
+            not_ported(format!("class {class} in an encoded expression"));
+        }
         const BUILDERS: [&str; 9] = [
             "Integer",
             "Rational",

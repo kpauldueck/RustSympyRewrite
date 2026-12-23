@@ -1497,6 +1497,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "as_independent" => {
             let as_add = args.take("as_Add");
+            args.take("strict"); // (a hint nothing reads)
             args.no_more_keywords();
             let deps: Vec<Pattern> = args.pos.iter().map(pattern).collect();
             let (i, d) = e.as_independent(&deps, as_add.map(|v| v.truthy()));

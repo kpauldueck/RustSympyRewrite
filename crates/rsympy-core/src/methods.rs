@@ -758,12 +758,14 @@ impl Expr {
     }
 
     /// `self.extract_branch_factor()`: `self` as `exp_polar(2*pi*I*n)*z`,
-    /// returned as `(z, n)`. rsympy has no `exp_polar` node yet, so no
-    /// factor ever contributes to `n`: `z` is the product of the factors and
-    /// `n` is 0 (with `allow_half` too).
+    /// returned as `(z, n)`. Without a factor `exp_polar`, `z` is the
+    /// product of the factors and `n` is 0 (with `allow_half` too).
     pub fn extract_branch_factor(&self) -> (Expr, Expr) {
-        let res = self
-            .mul_args()
+        let args = self.mul_args();
+        if args.iter().any(|a| a.is_cls(C::ExpPolar)) {
+            crate::error::not_ported("Expr.extract_branch_factor of an exp_polar");
+        }
+        let res = args
             .iter()
             .fold(s::one(), |res, arg| crate::ops::mul(&res, arg));
         (res, s::zero())

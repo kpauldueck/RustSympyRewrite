@@ -47,6 +47,7 @@ from sympy.combinatorics.permutations import Cycle, Permutation
 from sympy.core.assumptions import StdFactKB
 from sympy.core.basic import Basic
 from sympy.core.function import UndefinedFunction
+from sympy.core import numbers
 from sympy.core.singleton import S, Singleton
 from sympy.external.pythonmpq import PythonMPQ
 from sympy.matrices.matrixbase import MatrixBase
@@ -1084,10 +1085,13 @@ def settings():
                if polyconfig._default_config[k] != v}
     if changed:
         out["polys"] = changed
+    if numbers._errdict["divide"]:
+        out["seterr"] = True  # 0/0 raises
     return out
 
 
 def apply_settings(ctx):
+    numbers._errdict["divide"] = ctx.get("seterr", False)
     from sympy.matrices.utilities import _dotprodsimp_state as dps
     from sympy.polys import polyconfig
     dps.state = ctx.get("dotprodsimp")
