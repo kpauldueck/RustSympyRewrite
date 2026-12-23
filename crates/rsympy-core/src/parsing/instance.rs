@@ -189,6 +189,7 @@ thread_local! {
 /// The numbers in the texts that follow are for other objects.
 pub fn forget() {
     READ.with(|r| r.borrow_mut().clear());
+    super::objects::forget();
 }
 
 /// Whether [`parse`] is for this text; the others are expressions

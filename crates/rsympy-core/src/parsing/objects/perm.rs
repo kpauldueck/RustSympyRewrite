@@ -5,7 +5,7 @@ use rsympy_num::Int;
 
 use crate::combinatorics::perm::{self as pm, Af, permutation};
 use crate::expr::Expr;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::numbers;
 
 use super::super::calls;
@@ -311,36 +311,7 @@ pub(super) fn new(args: &[Obj], size: Option<Obj>) -> Af {
 
 /// `perm.apply(x)`.
 fn apply(e: &Expr, i: &Obj) -> Obj {
-    let a = e.permutation().expect("a Permutation");
-    let i = sympify_strict(i);
-    let fail = || {
-        raise(
-            ErrorKind::NotImplementedError,
-            format!("{i:?} should be an integer between 0 and {}", a.len() as i64 - 1),
-        )
-    };
-    if i.is_integer() == Some(false) {
-        fail();
-    }
-    if i.is_a(Tag::Integer) {
-        return match i.p().as_usize().filter(|i| *i < a.len()) {
-            Some(i) => expr(Expr::integer(Int::from(a[i] as i64))),
-            None => fail(),
-        };
-    }
-    let is_true = |o: Obj| matches!(&o, Obj::Expr(e) if *e == s::true_()) || matches!(o, Obj::Bool(true));
-    let n = expr(Expr::integer(Int::from(a.len() as i64)));
-    let x = Obj::Expr(i.clone());
-    if is_true(super::super::eval::order(CmpOp::Lt, &x, &expr(s::zero())))
-        || is_true(super::super::eval::order(CmpOp::Ge, &x, &n))
-    {
-        fail();
-    }
-    applied(vec![e.clone(), i.clone()])
-}
-
-fn applied(args: Vec<Expr>) -> Obj {
-    expr(crate::construct::raw(C::AppliedPermutation, args))
+    expr(pm::apply(e, &sympify_strict(i)))
 }
 
 /// `AppliedPermutation(perm, x)`.
@@ -348,13 +319,7 @@ fn new_applied(args: &mut Args) -> Obj {
     let [p, x, evaluate] = args.bind(["perm", "x", "evaluate"], 2);
     let evaluate = given(evaluate).map_or_else(crate::ctx::evaluate, |e| e.truthy());
     let (p, x) = (sympify_strict(&required(p)), sympify_strict(&required(x)));
-    if p.permutation().is_none() {
-        value_error(format!("{p:?} must be a Permutation instance."));
-    }
-    if evaluate && x.is_a(Tag::Integer) {
-        return apply(&p, &Obj::Expr(x));
-    }
-    applied(vec![p, x])
+    expr(pm::applied(&p, &x, evaluate))
 }
 
 /// `p(*i)`.
@@ -542,8 +507,14 @@ fn static_method(name: &str, args: &mut Args) -> Option<Obj> {
             af_obj(pm::from_inversion_vector(&v))
         }
         "random" => {
-            // (the generator of Python, not SymPy's)
-            not_ported("random numbers of Python's random module")
+            let [n] = args.bind(["n"], 1);
+            let mut a = pm::identity(point(&required(n)));
+            // random.shuffle
+            for i in (1..a.len()).rev() {
+                let j = crate::ctx::with_py_random(|r| r.randbelow(&Int::from(i as i64 + 1)));
+                a.swap(i, j.as_usize().expect("an index"));
+            }
+            af_obj(a)
         }
         _ => return None,
     })

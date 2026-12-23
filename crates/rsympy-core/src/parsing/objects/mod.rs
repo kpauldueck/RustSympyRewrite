@@ -7,6 +7,8 @@
 
 mod crypto;
 mod discrete;
+mod fp;
+mod free;
 mod groups;
 mod nt;
 mod perm;
@@ -54,6 +56,8 @@ const STATEFUL: &[&str] = &[
     small::GRAY,
     small::POLYHEDRON,
     small::SUBSET,
+    free::GROUP,
+    free::ELEMENT,
 ];
 
 /// Those of them that are `Basic`.
@@ -61,7 +65,12 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path)
+    STATEFUL.contains(&path) || fp::OURS.contains(&path)
+}
+
+/// Forgets the objects that SymPy keeps one of.
+pub(super) fn forget() {
+    free::forget();
 }
 
 pub(super) fn is_basic(path: &str) -> bool {
@@ -94,6 +103,12 @@ pub(super) fn involved(o: &Obj) -> bool {
 pub(super) fn has_static(o: &Obj, _name: &str) -> bool {
     matches!(o, Obj::Entry(e) if e.kind == NsKind::Type
         && e.target.starts_with("sympy.combinatorics."))
+        || is_galois(o)
+}
+
+/// Whether `o` is a member of an enumeration of `galois`.
+fn is_galois(o: &Obj) -> bool {
+    matches!(o, Obj::Entry(e) if e.target.starts_with("sympy.combinatorics.galois."))
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +209,20 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         return perm::call(name, args);
     }
     if let Some(name) = target.strip_prefix("sympy.combinatorics.") {
+        let mut args = args;
+        if let Some((module, f)) = name.split_once('.') {
+            let v = match module {
+                "free_groups" => free::call(f, &mut args),
+                "fp_groups" | "coset_table" | "homomorphisms" | "pc_groups" => {
+                    fp::call(module, f, &mut args)
+                }
+                _ => None,
+            };
+            if let Some(v) = v {
+                args.no_more_keywords();
+                return Ok(v);
+            }
+        }
         return small::call(name, args).or_else(|args| groups::call(name, args));
     }
     Err(args)
@@ -204,6 +233,8 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
     match f {
         Obj::Expr(e) => return perm::call_perm(e, &args),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_call(i, &args),
+        Obj::Inst(i) if fp::ours(i) => return fp::call_inst(i, &args),
+        Obj::MadeClass(_) => return free::make(f, args),
         _ => {}
     }
     not_ported(format!("calling a {}", type_name(f)))
@@ -225,9 +256,15 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if i.path().starts_with("sympy.ntheory.") => nt::method(i, name, args),
         Obj::Inst(i) if i.is(CYCLE) => perm::method(i, name, args),
         Obj::Inst(i) if i.path().starts_with("sympy.combinatorics.perm_groups.") => {
-            groups::method(i, name, args)
+            let mut args = args;
+            match i.is(groups::GROUP).then(|| fp::group_method(i, name, &mut args)) {
+                Some(Some(v)) => Some(v),
+                _ => groups::method(i, name, args),
+            }
         }
         Obj::Inst(i) if small::ours(i) => small::method(i, name, args),
+        Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
+        Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
         _ => None,
     };
     r.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))))
@@ -240,6 +277,13 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     }
     if let Obj::Expr(e) = o {
         return perm::attribute(e, name);
+    }
+    if let Obj::Entry(e) = o
+        && is_galois(o)
+        && let Some(class) = e.target.split('.').nth(3)
+        && crate::combinatorics::named::galois(class, name).is_some()
+    {
+        return Some(super::dispatch::object(&format!("{}.{name}", e.target), false));
     }
     if let Obj::Inst(i) = o
         && i.is(CYCLE)
@@ -260,6 +304,15 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Inst(i) = o
+        && let Some(v) = match () {
+            () if free::ours(i) => free::attribute(i, name),
+            () if fp::ours(i) => fp::attribute(i, name),
+            () => None,
+        }
+    {
+        return Some(v);
+    }
+    if let Obj::Inst(i) = o
         && let Some(v) = i.find(name)
     {
         return Some(v);
@@ -272,6 +325,11 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
         && c.is(CYCLE)
     {
         return perm::cycle_item(c, i);
+    }
+    if let Obj::Inst(w) = o
+        && free::ours(w)
+    {
+        return free::item(w, i);
     }
     if groups::is_group(o) {
         return super::eval::subscript(&Obj::list(items(o)), i);
@@ -301,6 +359,9 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return perm::binop(op, a, b);
     }
+    if let Some(v) = free::binop(op, a, b) {
+        return Some(v);
+    }
     if let Some(v) = small::binop(op, a, b) {
         return Some(v);
     }
@@ -329,9 +390,19 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     if !matches!((a, b), (_, Obj::Inst(_)) | (Obj::Inst(_), _)) {
         return perm::eq(a, b);
     }
+    for (x, y) in [(a, b), (b, a)] {
+        if let Obj::Inst(x) = x
+            && free::ours(x)
+        {
+            return free::eq(x, y);
+        }
+    }
     if let (Obj::Inst(x), Obj::Inst(y)) = (a, b) {
         if Rc::ptr_eq(x, y) {
             return true;
+        }
+        if x.path() != y.path() && is_basic(&x.path()) && is_basic(&y.path()) {
+            return false;
         }
         if x.is("sympy.ntheory.ecm.Point") && y.is("sympy.ntheory.ecm.Point") {
             return nt::point_eq(x, y);
@@ -346,6 +417,16 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
         }
     }
+    // Basic.__eq__ and PermutationGroup.__eq__ of a number, string or None
+    if let (Obj::Inst(i), o) | (o, Obj::Inst(i)) = (a, b)
+        && is_basic(&i.path())
+        && matches!(
+            o,
+            Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Expr(_)
+        )
+    {
+        return false;
+    }
     not_ported(format!(
         "comparing a {} with a {}",
         type_name(a),
@@ -354,6 +435,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
 }
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = free::order(op, a, b) {
+        return v;
+    }
     if let Some(v) = small::order(op, a, b) {
         return v;
     }
@@ -372,6 +456,16 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
         && i.path().starts_with("sympy.combinatorics.perm_groups.")
     {
         return groups::contains(i, x);
+    }
+    if let Obj::Inst(i) = o
+        && free::ours(i)
+    {
+        return free::contains(i, x);
+    }
+    if let Obj::Inst(i) = o
+        && fp::ours(i)
+    {
+        return fp::contains(i, x);
     }
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
@@ -394,6 +488,11 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
     {
         return groups::iterate(i);
     }
+    if let Obj::Inst(i) = o
+        && free::ours(i)
+    {
+        return free::iterate(i);
+    }
     if global(o) == Some("Sieve") {
         // (it never ends)
         return ints(rsympy_ntheory::primerange(
@@ -411,6 +510,10 @@ pub(super) fn len(o: &Obj) -> Obj {
             type_error("object of type 'Permutation' has no len()")
         }
         _ if groups::is_group(o) => int(items(o).len() as i64),
+        _ if matches!(o, Obj::Inst(i) if free::ours(i)) => match o {
+            Obj::Inst(i) => int(free::len(i) as i64),
+            _ => unreachable!(),
+        },
         _ if matches!(o, Obj::Inst(i) if i.is(CYCLE)) => match o {
             Obj::Inst(i) => int(items(&i.base()).len() as i64),
             _ => unreachable!(),
@@ -425,7 +528,15 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return i.base().truthy();
     }
-    if groups::is_group(o) {
+    if let Obj::Inst(i) = o
+        && free::ours(i)
+    {
+        return free::len(i) != 0;
+    }
+    if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
+        return true;
+    }
+    if matches!(o, Obj::Inst(i) if fp::ours(i) && !i.is(fp::DEQUE)) {
         return true;
     }
     not_ported(format!("bool() of a {}", type_name(o)))
@@ -440,6 +551,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         o if groups::is_group(o) => {
             let gens: Vec<String> = items(o).iter().map(|g| format!("    {}", py_str(g, false))).collect();
             return format!("PermutationGroup([\n{}])", gens.join(",\n"));
+        }
+        Obj::Inst(i) if free::ours(i) => return free::py_str(i),
+        Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {
+            return fp::py_str(i).unwrap_or_default();
         }
         Obj::Inst(i) if small::py_str(i).is_some() && !repr => {
             return small::py_str(i).unwrap_or_default();

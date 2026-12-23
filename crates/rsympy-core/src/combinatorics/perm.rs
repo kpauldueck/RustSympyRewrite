@@ -4,9 +4,12 @@ use std::sync::Arc;
 
 use rsympy_num::Int;
 
+use crate::construct::raw;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
-use crate::generated::ClassId;
+use crate::generated::{ClassId, ClassId as C, Tag};
+use crate::numbers::s;
+use crate::relational::{CmpOp, richcmp};
 
 /// `Permutation._array_form`.
 pub type Af = Vec<usize>;
@@ -620,4 +623,44 @@ pub fn array_latex(a: &[usize]) -> String {
         row(&mut (0..a.len())),
         row(&mut a.iter().copied())
     )
+}
+
+/// `p.apply(i)`.
+pub fn apply(p: &Expr, i: &Expr) -> Expr {
+    let a = p.permutation().expect("a Permutation");
+    let n = a.len() as i64;
+    let fail = || {
+        raise(
+            ErrorKind::NotImplementedError,
+            format!("{i:?} should be an integer between 0 and {}", n - 1),
+        )
+    };
+    if i.is_integer() == Some(false) {
+        fail();
+    }
+    if i.is_a(Tag::Integer) {
+        return match i.p().as_usize().and_then(|i| a.get(i)) {
+            Some(&k) => Expr::integer(Int::from(k as i64)),
+            None => fail(),
+        };
+    }
+    let holds = |b: &Expr, op| richcmp(i, b, op) == s::true_();
+    if holds(&s::zero(), CmpOp::Lt) || holds(&Expr::integer(Int::from(n)), CmpOp::Ge) {
+        fail();
+    }
+    raw(C::AppliedPermutation, vec![p.clone(), i.clone()])
+}
+
+/// `AppliedPermutation(p, x, evaluate=evaluate)`.
+pub fn applied(p: &Expr, x: &Expr, evaluate: bool) -> Expr {
+    if p.permutation().is_none() {
+        raise(
+            ErrorKind::ValueError,
+            format!("{p:?} must be a Permutation instance."),
+        );
+    }
+    if evaluate && x.is_a(Tag::Integer) {
+        return apply(p, x);
+    }
+    raw(C::AppliedPermutation, vec![p.clone(), x.clone()])
 }

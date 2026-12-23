@@ -900,7 +900,9 @@ fn gray_n(i: &Instance) -> usize {
 }
 
 fn new_gray(n: &Obj, start: Option<Obj>, rank: Option<Obj>) -> Obj {
-    let n = index(n).unwrap_or_else(|| not_ported("a GrayCode of a fractional size"));
+    let n = index(n).unwrap_or_else(|| {
+        value_error("Gray code dimension must be a positive integer")
+    });
     if !n.is_positive() {
         value_error(format!(
             "Gray code dimension must be a positive integer, not {n}"

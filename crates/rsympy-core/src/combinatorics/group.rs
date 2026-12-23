@@ -439,6 +439,8 @@ pub struct Data {
     transitivity_degree: Cell<Option<usize>>,
     bsgs: RefCell<Rc<Bsgs>>,
     random_gens: RefCell<Vec<Af>>,
+    /// `_fp_presentation`.
+    pub presentation: OnceCell<super::homs::Gp>,
 }
 
 #[derive(Clone)]

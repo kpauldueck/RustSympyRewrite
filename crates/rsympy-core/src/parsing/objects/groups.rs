@@ -936,10 +936,17 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported(format!("the function {name}")),
             })
         }
-        ("galois", _) => match named::galois("", f) {
-            Some(g) => obj(&g),
-            None => not_ported(format!("the function {name}")),
-        },
+        ("galois", _) => {
+            // `Class.member.get_perm_group()`, or a function
+            let (class, member) = match f.strip_suffix(".get_perm_group") {
+                Some(f) => f.split_once('.').unwrap_or(("", f)),
+                None => ("", f),
+            };
+            match named::galois(class, member) {
+                Some(g) => obj(&g),
+                None => not_ported(format!("the function {name}")),
+            }
+        }
         ("group_numbers", "_holder_formula") => {
             let [v] = a.bind(["prime_factors"], 1);
             let v: Vec<Int> = items(&required(v)).iter().map(as_int).collect();

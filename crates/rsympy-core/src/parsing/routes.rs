@@ -959,8 +959,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let st = latex_settings(&mut args);
             Obj::str(&latex_obj(&printed(&args), st))
         }
-        "sympy.srepr" | "sympy.printing.repr.srepr" if args.kw.is_empty() => {
-            Obj::str(&srepr_obj(&printed(&args), ReprSettings::default()))
+        "sympy.srepr" | "sympy.printing.repr.srepr"
+            if args.kw.iter().all(|k| k.0 == "perm_cyclic") =>
+        {
+            let st = ReprSettings {
+                perm_cyclic: args.take("perm_cyclic").is_none_or(|v| v.truthy()),
+                ..ReprSettings::default()
+            };
+            Obj::str(&srepr_obj(&printed(&args), st))
         }
         "sympy.printing.precedence.precedence" => {
             let [e] = args.bind(["item"], 1);
@@ -1155,7 +1161,27 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "list" | "tuple" => {
+            let v = match args.pos.as_slice() {
+                [] => vec![],
+                [Obj::Set(_) | Obj::Dict(_)] => not_ported(format!("{name}() of a set or dict")),
+                [Obj::Expr(e)] if e.is_a(Tag::Set) => match e.is_cls(C::FiniteSet) {
+                    true => exprs(e.args().to_vec()),
+                    false => not_ported(format!("{name}() of a {}", e.class_name())),
+                },
+                [o] => dispatch::iterate(o),
+                _ => type_error(format!("{name} expected at most 1 argument")),
+            };
+            if name == "list" {
+                Obj::list(v)
+            } else {
+                Obj::tuple(v)
+            }
+        }
         "len" => match one(&args) {
+            Obj::Expr(e) if e.is_cls(C::FiniteSet) => {
+                Obj::Int(Int::from(e.args().len() as i64))
+            }
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Expr(e) if is_plain(&e) => {
