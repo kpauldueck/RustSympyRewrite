@@ -47,6 +47,7 @@ use super::eval::{
 };
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::routes_gaps;
 
 fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -358,7 +359,10 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
 /// back if there is no route for it.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
-        return call_builtin(name, args);
+        return match routes_gaps::function(target, args) {
+            Ok(v) => Ok(v),
+            Err(args) => call_builtin(name, args),
+        };
     }
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
@@ -995,7 +999,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => return Err(args),
+        _ => return routes_gaps::function(target, args),
     })
 }
 

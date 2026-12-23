@@ -11,7 +11,6 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId as C;
 
 use super::ast::Kind;
 use super::calls;
@@ -19,6 +18,7 @@ use super::eval;
 use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
 use super::namespace::{NsEntry, NsKind, Truth};
 use super::pyobj::Obj;
+use super::routes_gaps;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
 static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
@@ -85,8 +85,12 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if obj.as_expr().is_none() {
+        return eval::call_class_method(obj, name, args, kwargs);
+    }
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
+        && !routes_gaps::has_method(e, name)
     {
         // An attribute that raises does it first; any other is a method
         // without a route.
@@ -161,11 +165,27 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
-        Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
+        Obj::Set(v) => v.to_vec(),
+        Obj::Expr(e) if !eval::is_plain(e) => match routes_gaps::iterate(e, usize::MAX) {
+            Some((v, _)) => v,
+            None => not_ported(format!("iterating over a {}", e.class_name())),
+        },
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
         ),
         o => not_ported(format!("iterating over a {}", eval::type_name(o))),
     }
+}
+
+/// The first items of `for x in obj`, at most `limit`, and whether there
+/// are no more.
+pub fn iterate_some(obj: &Obj, limit: usize) -> (Vec<Obj>, bool) {
+    if let Obj::Expr(e) = obj
+        && !eval::is_plain(e)
+        && let Some(v) = routes_gaps::iterate(e, limit)
+    {
+        return v;
+    }
+    (iterate(obj), true)
 }

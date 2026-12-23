@@ -19,6 +19,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod routes;
+mod routes_gaps;
 
 pub mod ast;
 pub mod dispatch;
@@ -85,6 +86,26 @@ pub const TRANSFORMATIONS: [Transformation; 12] = [
     Transformation::FunctionExponentiation,
     Transformation::Rationalize,
 ];
+
+/// The transformation that is the function `name` of `sympy_parser`.
+pub fn transformation(name: &str) -> Option<Transformation> {
+    Some(match name {
+        "lambda_notation" => Transformation::LambdaNotation,
+        "auto_symbol" => Transformation::AutoSymbol,
+        "repeated_decimals" => Transformation::RepeatedDecimals,
+        "auto_number" => Transformation::AutoNumber,
+        "factorial_notation" => Transformation::FactorialNotation,
+        "implicit_multiplication_application" => Transformation::ImplicitMultiplicationApplication,
+        "convert_xor" => Transformation::ConvertXor,
+        "implicit_application" => Transformation::ImplicitApplication,
+        "implicit_multiplication" => Transformation::ImplicitMultiplication,
+        "convert_equals_signs" => Transformation::ConvertEqualsSigns,
+        "function_exponentiation" => Transformation::FunctionExponentiation,
+        "rationalize" => Transformation::Rationalize,
+        "split_symbols" => Transformation::SplitSymbols,
+        _ => return None,
+    })
+}
 
 /// `parse_expr`'s `transformations` given as a group name: `'all'` is
 /// `T[:]` and `'implicit'` is `T[:6]`.

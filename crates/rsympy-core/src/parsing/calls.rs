@@ -27,6 +27,7 @@ use super::eval::{
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -70,6 +71,12 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
+    if routes_gaps::has_method(e, name) {
+        return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+    }
+    if let Some(v) = routes_gaps::attribute(e, name) {
+        return v;
+    }
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -171,6 +178,12 @@ pub(super) fn missing_singleton(name: &str) -> ! {
 pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     let e = obj.as_expr().expect("a method of a SymPy object");
     args.name = name.to_string();
+    if name != "has" && !(name == "subs" && args.kw.is_empty()) && !matches!(name, "evalf" | "n") {
+        args = match routes_gaps::method(e, name, args) {
+            Ok(v) => return v,
+            Err(args) => args,
+        };
+    }
     let no_arguments = |mut args: Args| {
         args.bind::<0>([], 0);
     };

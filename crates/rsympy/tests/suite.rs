@@ -421,7 +421,11 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
-        "iter" => Obj::list(dispatch::iterate(&args[0])),
+        "iter" => {
+            // one item more than the test took, to see that there are more
+            let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
+            Obj::list(dispatch::iterate_some(&args[0], taken.map_or(usize::MAX, |n| n + 1)).0)
+        }
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
@@ -759,6 +763,7 @@ struct Options {
     top: usize,
     test: Option<String>,
     reason: Option<String>,
+    dump: Option<PathBuf>,
 }
 
 fn options() -> Options {
@@ -771,6 +776,7 @@ fn options() -> Options {
         top: 25,
         test: None,
         reason: None,
+        dump: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -783,6 +789,7 @@ fn options() -> Options {
             "--top" => o.top = value().parse().expect("a number"),
             "--test" => o.test = Some(value()),
             "--reason" => o.reason = Some(value()),
+            "--dump" => o.dump = Some(value().into()),
             // cargo test's own arguments
             _ if a.starts_with('-') => {}
             _ => o.files.push(a),
@@ -888,6 +895,35 @@ fn print_details(reports: &[Report], opts: &Options) {
                 }
             }
         }
+    }
+    if let Some(path) = &opts.dump {
+        // one JSON line for each test: its bucket, and its events that are
+        // not passed with what they wait for
+        let mut out = String::new();
+        for r in reports {
+            for t in &r.shard.tests {
+                let waits: Vec<Json> = events_of(t)
+                    .into_iter()
+                    .filter(|i| r.outcomes[*i] != Outcome::Pass)
+                    .map(|i| {
+                        let why = match &r.outcomes[i] {
+                            Outcome::NotPorted(m) | Outcome::Label(_, m) | Outcome::Wrong(m) => m,
+                            o => &format!("{o:?}"),
+                        };
+                        json!([why, show(&r.shard.events[i], 1500)])
+                    })
+                    .collect();
+                let line = json!({
+                    "file": r.shard.file,
+                    "test": t["t"],
+                    "bucket": test_bucket(t, &r.outcomes),
+                    "waits": waits,
+                });
+                out.push_str(&line.to_string());
+                out.push('\n');
+            }
+        }
+        std::fs::write(path, out).expect("the dump is written");
     }
     if let Some(reason) = &opts.reason {
         for r in reports {

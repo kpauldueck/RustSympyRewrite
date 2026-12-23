@@ -78,6 +78,7 @@ pub mod logic;
 pub mod matching;
 pub mod methods;
 pub mod mul;
+pub mod number_methods;
 pub mod numbers;
 pub mod ops;
 pub mod order;
