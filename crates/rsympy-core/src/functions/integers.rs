@@ -5,6 +5,8 @@
 //! `frac`, the comparison
 //! methods and the series methods are not ported.
 
+mod series;
+
 use rsympy_num::Int;
 
 use crate::assume::fuzzy_and;
@@ -35,6 +37,11 @@ impl Head for FloorHead {
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
         round_eval_is(e, fact)
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
+    }
 }
 
 impl Head for CeilingHead {
@@ -48,6 +55,11 @@ impl Head for CeilingHead {
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
         round_eval_is(e, fact)
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
     }
 }
 

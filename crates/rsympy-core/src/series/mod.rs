@@ -6,5 +6,6 @@
 //! `taylor_term` (see `functions`).
 
 pub mod gruntz;
+pub mod hooks;
 pub mod meromorphic;
 pub mod protocol;
