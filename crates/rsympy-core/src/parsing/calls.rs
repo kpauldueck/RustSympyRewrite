@@ -29,10 +29,12 @@ use super::pyobj::Obj;
 use super::routes;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 9] = [
+const METHODS: [&str; 11] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
+    "diff",
+    "doit",
     "evalf",
     "expand",
     "has",
@@ -170,6 +172,31 @@ pub(super) fn missing_singleton(name: &str) -> ! {
     not_ported(format!("S.{name}"))
 }
 
+/// The keywords as the hints of `method`.
+fn hints(args: &Args, method: &str) -> Hints {
+    let mut hints = Hints::default();
+    for (k, v) in &args.kw {
+        match v {
+            Obj::Bool(b) if k != "modulus" => hints.set(k, HintValue::Bool(*b)),
+            _ => not_ported(format!("{method} with the hint {k}")),
+        }
+    }
+    hints
+}
+
+/// The options of `diff`, taken from the keywords.
+pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options {
+    let mut flag = |k: &str| args.take(k).is_none_or(|v| v.truthy());
+    let options = crate::derivative::Options {
+        evaluate: flag("evaluate"),
+        simplify: flag("simplify"),
+    };
+    if !args.kw.is_empty() {
+        not_ported("diff with these options");
+    }
+    options
+}
+
 /// `obj.name(*args, **kwargs)`.
 pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     let e = obj.as_expr().expect("a method of a SymPy object");
@@ -281,20 +308,22 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 evalf_with(e, n, &options)
             })
         }
+        "doit" => {
+            if !args.pos.is_empty() {
+                type_error("doit() takes 1 positional argument");
+            }
+            Obj::Expr(e.doit(&hints(&args, "doit")))
+        }
+        "diff" => {
+            let options = derivative_options(&mut args);
+            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
+        }
         "expand" => {
             if !args.pos.is_empty() {
                 not_ported("expand with positional arguments");
             }
-            let mut deep = true;
-            let mut hints = Hints::default();
-            for (k, v) in &args.kw {
-                match (k.as_str(), v) {
-                    ("deep", v) => deep = v.truthy(),
-                    ("modulus", _) => not_ported("expand with a modulus"),
-                    (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
-                    _ => not_ported("expand with this hint"),
-                }
-            }
+            let deep = args.take("deep").is_none_or(|v| v.truthy());
+            let hints = hints(&args, "expand");
             Obj::Expr(e.expand(deep, &hints))
         }
         "conjugate" => {

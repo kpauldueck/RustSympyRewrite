@@ -80,7 +80,7 @@ impl Mat {
             let normalize = |row: &mut Vec<Expr>, c: usize, val: &Expr| {
                 row[c] = s::one();
                 for e in &mut row[c + 1..] {
-                    *e = simp::dotprodsimp(&ops::div(e, val));
+                    *e = simp::isimp(&ops::div(e, val));
                 }
             };
             if !how.normalize_last {
@@ -97,7 +97,7 @@ impl Mat {
                 }
                 for p in 0..cols {
                     let e = ops::sub(&ops::mul(&val, &mat[row][p]), &ops::mul(&v, &mat[pr][p]));
-                    mat[row][p] = simp::dotprodsimp(&e);
+                    mat[row][p] = simp::isimp(&e);
                 }
             }
             pr += 1;
@@ -107,7 +107,7 @@ impl Mat {
                 let val = mat[i][*c].clone();
                 mat[i][*c] = s::one();
                 for e in &mut mat[i][c + 1..] {
-                    *e = simp::dotprodsimp(&ops::div(e, &val));
+                    *e = simp::isimp(&ops::div(e, &val));
                 }
             }
         }

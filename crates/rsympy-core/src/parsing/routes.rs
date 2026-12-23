@@ -467,6 +467,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Bool(basic::is_same(&basic(a, "is_same"), &basic(b, "is_same")))
         }
         // -------------------------------------------- sympy.core.function
+        "sympy.core.function.diff" => {
+            if let Some(o) = args.pos.first()
+                && super::matobj::is_matrix(o)
+            {
+                let o = args.pos.remove(0);
+                return Ok(super::matobj::method(&o, "diff", args.pos, args.kw));
+            }
+            let options = super::calls::derivative_options(&mut args);
+            let a = args.sympify();
+            let Some((f, symbols)) = a.split_first() else {
+                type_error("diff() missing 1 required positional argument: 'f'");
+            };
+            expr(crate::derivative::diff_function(f, symbols, options))
+        }
         "sympy.core.function.expand" => {
             let e = match args.pos.as_slice() {
                 [e] => e.clone(),
@@ -1192,6 +1206,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "list" | "tuple" if args.pos.len() == 1 => {
+            let v = super::dispatch::iterate(&one(&args));
+            if name == "list" {
+                Obj::list(v)
+            } else {
+                Obj::tuple(v)
+            }
+        }
         "len" => match one(&args) {
             o if super::matobj::is_matrix(&o) => {
                 let m = super::matobj::matrix(&o).expect("a matrix");

@@ -129,7 +129,10 @@ impl Expr {
 
 /// `_derivative_dispatch(expr, *variables, **options)`.
 pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Expr {
-    let array = |i: &Expr| i.is_cls(C::Tuple);
+    let array = |i: &Expr| i.is_cls(C::Tuple) || i.is_a(Tag::MatrixExpr);
+    if expr.is_a(Tag::MatrixExpr) && options.evaluate {
+        return crate::matrices::expressions::derivatives::diff_by(expr, variables);
+    }
     if array(expr) {
         not_ported("ArrayDerivative");
     }
@@ -140,6 +143,8 @@ pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Exp
                 Some(_) => {}
                 None => raise(ErrorKind::IndexError, "tuple index out of range"),
             }
+        } else if i.is_a(Tag::MatrixExpr) {
+            not_ported("ArrayDerivative");
         }
     }
     derivative_with(expr, variables, options)
@@ -677,6 +682,14 @@ fn mul_n_times(e: &Expr, v: &Expr, n: &Expr) -> Expr {
 pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_derivative(e, v);
+    }
+    if e.is_a(Tag::MatrixExpr)
+        || matches!(
+            e.cls(),
+            C::MatrixElement | C::MatTrace | C::MatDeterminant | C::MatPermanent
+        )
+    {
+        return crate::matrices::expressions::derivatives::eval(e, v);
     }
     let one_zero = |b: bool| Some(if b { s::one() } else { s::zero() });
     match e.method_owner(Method::EvalDerivative) {

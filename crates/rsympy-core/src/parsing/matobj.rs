@@ -2101,7 +2101,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             } else {
                 m.scalar_rmul(&sympify_expr(&b))
             };
-            wrap(if given(dps).is_some_and(|v| v.truthy()) && is_matrix(&b) {
+            wrap(if given(dps).is_some_and(|v| v.truthy())
+                && is_matrix(&b)
+                && !simp::intermediate(false)
+            {
                 let flat = r.flat().iter().map(simp::dotprodsimp).collect();
                 Mat::new(r.cls, r.rows(), r.cols(), flat)
             } else {

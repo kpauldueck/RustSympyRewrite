@@ -911,6 +911,12 @@ impl Expr {
             );
         }
         let args = self.mul_args();
+        if self.is_cls(C::MatMul) {
+            // MatMul.args_cnc
+            return args
+                .into_iter()
+                .partition(|a| a.is_commutative() == Some(true));
+        }
         let split = args
             .iter()
             .position(|a| a.is_commutative() != Some(true))

@@ -50,7 +50,7 @@ impl Mat {
         self.add(&other.neg())
     }
 
-    /// `self * other` for a matrix, without `dotprodsimp`.
+    /// `self * other` for a matrix.
     pub fn matmul(&self, other: &Mat) -> Mat {
         let (a, b) = self.unify(other);
         if a.cols() != b.rows() {
@@ -60,7 +60,16 @@ impl Mat {
                 b.shape()
             ));
         }
-        Mat::from_rep(a.cls, a.rep.matmul(&b.rep))
+        Mat::from_rep(a.cls, a.rep.matmul(&b.rep)).simplified_products()
+    }
+
+    /// What `multiply` does to a product with `dotprodsimp(True)`.
+    pub fn simplified_products(self) -> Mat {
+        if !simp::intermediate(false) {
+            return self;
+        }
+        let flat = self.flat().iter().map(simp::dotprodsimp).collect();
+        Mat::new(self.cls, self.rows(), self.cols(), flat)
     }
 
     /// `self._eval_scalar_mul(e)`: `self * e`.
@@ -147,7 +156,10 @@ impl Mat {
         let e = e
             .as_u64()
             .unwrap_or_else(|| not_ported("Matrix.pow with a huge exponent"));
-        if method == Some("multiply") {
+        if method == Some("multiply") || method.is_none() && !simp::intermediate(true) {
+            if method.is_none() && e > 10_000 {
+                not_ported("Matrix.pow by the characteristic polynomial");
+            }
             a.pow_by_recursion(e)
         } else {
             a.pow_by_recursion_dotprodsimp(e, &mut vec![true; self.len()])

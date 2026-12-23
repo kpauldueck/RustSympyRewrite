@@ -218,6 +218,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         | "GenericIdentity" | "GenericZeroMatrix" | "ZeroMatrix" | "HadamardPower"
         | "BlockDiagMatrix" | "DiagonalMatrix" | "DiagonalOf" | "DiagMatrix" | "DotProduct"
         | "MatrixSet" => {
+            if name == "MatrixSet" {
+                let [n, m, set] = args.bind(["n", "m", "set"], 3);
+                let set = match set.expect("a set") {
+                    Obj::Set(v) => {
+                        crate::sets::finite_set_with(v.iter().map(sympify_strict).collect(), true)
+                    }
+                    o => strict(Some(o)),
+                };
+                return Ok(expr(others::matrix_set(&strict(n), &strict(m), &set)));
+            }
             if !args.kw.is_empty() {
                 not_ported(format!("{name} with keywords"));
             }

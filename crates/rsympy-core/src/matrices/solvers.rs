@@ -71,7 +71,7 @@ impl Mat {
                         let e = ops::sub(&x.get(i, j), &ops::mul(v, &x.get(*u, j)));
                         x.set(i, j, e);
                     }
-                    let e = ops::div(&x.get(i, j), &d);
+                    let e = simp::dps(ops::div(&x.get(i, j), &d));
                     x.set(i, j, e);
                     continue;
                 }
@@ -85,7 +85,7 @@ impl Mat {
                 }
                 let ks = if lower { 0..i } else { i + 1..n };
                 let sum = py_sum(ks.map(|k| ops::mul(&self.get(i, k), &x.get(k, j))));
-                let e = ops::div(&ops::sub(&rhs.get(i, j), &sum), &d);
+                let e = simp::dps(ops::div(&ops::sub(&rhs.get(i, j), &sum), &d));
                 x.set(i, j, e);
             }
         }
@@ -166,7 +166,7 @@ impl Mat {
         let eliminate = |b: &mut Vec<Vec<Expr>>, i: usize, j: usize| {
             let scale = a.get(i, j);
             for k in 0..rhs.cols() {
-                b[i][k] = ops::sub(&b[i][k], &ops::mul(&scale, &b[j][k]));
+                b[i][k] = simp::dps(ops::sub(&b[i][k], &ops::mul(&scale, &b[j][k])));
             }
         };
         for i in 0..m {
@@ -186,7 +186,7 @@ impl Mat {
             }
             let scale = a.get(i, i).powi(-1);
             for e in &mut b[i] {
-                *e = ops::mul(&scale, e);
+                *e = simp::dps(ops::mul(&scale, e));
             }
         }
         let flat = b.into_iter().flatten().collect();
@@ -204,17 +204,23 @@ impl Mat {
             for k in j + 1..n {
                 tmp = tmp.sub(&x[n - 1 - k].scalar_rmul(&r.get(j, k)));
             }
-            tmp = tmp.applyfunc(&mut simp::expand_mul);
+            if !simp::intermediate(false) {
+                tmp = tmp.applyfunc(&mut simp::expand_mul);
+            }
             x.push(tmp.scalar_div(&r.get(j, j)));
         }
         x.reverse();
-        // (dps gives immutable matrices)
+        let x = Mat::vstack(self.cls, &x);
+        if simp::intermediate(false) {
+            return x;
+        }
+        // (expand_mul gives immutable matrices)
         let cls = if b.cls.is_sparse() {
             MatClass::ImmutableSparse
         } else {
             MatClass::ImmutableDense
         };
-        Mat::vstack(self.cls, &x).convert(cls)
+        x.convert(cls)
     }
 
     /// `self.gauss_jordan_solve(B, freevar=True)`.

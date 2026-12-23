@@ -164,7 +164,7 @@ impl Mat {
             match self.rows() {
                 0 => return s::one(),
                 1 => return self.e(0, 0),
-                2 => return simp::dotprodsimp(&self.det2()),
+                2 => return simp::isimp(&self.det2()),
                 3 => {
                     let t = |a: (usize, usize), b: (usize, usize), c: (usize, usize)| {
                         ops::mul(
@@ -178,7 +178,7 @@ impl Mat {
                     m = ops::sub(&m, &t((0, 2), (1, 1), (2, 0)));
                     m = ops::sub(&m, &t((0, 0), (1, 2), (2, 1)));
                     m = ops::sub(&m, &t((0, 1), (1, 0), (2, 2)));
-                    return simp::dotprodsimp(&m);
+                    return simp::isimp(&m);
                 }
                 _ => {}
             }
@@ -238,7 +238,11 @@ impl Mat {
                     &ops::mul(&val, &next.get(i, j + 1)),
                     &ops::mul(&mat.get(pos, j + 1), &next.get(i, 0)),
                 );
-                simp::dotprodsimp(&ops::div(&ret, cumm))
+                let ret = ops::div(&ret, cumm);
+                if !simp::intermediate(true) && !ret.is_Atom() {
+                    return simp::cancel(&ret);
+                }
+                simp::isimp(&ret)
             });
             ops::reflected::mul(&sign, &bareiss(&m, &val))
         }

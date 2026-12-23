@@ -168,5 +168,6 @@ impl Mat {
                 py_sum((0..other.cols()).map(|k| ops::mul(&other.get(i, k), &self.get(k, j))))
             },
         )
+        .simplified_products()
     }
 }

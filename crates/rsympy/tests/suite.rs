@@ -39,6 +39,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use rsympy::core::kind::Kind;
+use rsympy::core::matrices::simp::with_dotprodsimp;
 use rsympy::core::parsing::{Obj, dispatch, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
@@ -229,9 +230,26 @@ fn decode(j: &Json) -> Obj {
         {
             matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
         }
+        "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
         "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
         _ => panic!("unknown value tag {tag}"),
     }
+}
+
+/// `range(start, stop)`, as the list of its items.
+fn range(text: &str) -> Obj {
+    let ends = text
+        .strip_prefix("range(")
+        .and_then(|t| t.strip_suffix(')'))
+        .expect("a range");
+    let v: Vec<i64> = ends
+        .split(", ")
+        .map(|n| n.parse().expect("an integer"))
+        .collect();
+    let [start, stop] = v[..] else {
+        unported("a range with a step");
+    };
+    Obj::list((start..stop).map(|i| Obj::Int(Int::from(i))).collect())
 }
 
 /// A `Kind` as codec.py writes it, if `text` is one.
@@ -516,7 +534,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
         ("assuming", "facts set with assuming()"),
-        ("dotprodsimp", "with dotprodsimp(True)"),
         ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
         ("class", "attributes set on a class"),
@@ -531,7 +548,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     }
     let answer = ctx::with_evaluate(flag("evaluate").unwrap_or(true), || {
         ctx::with_distribute(flag("distribute").unwrap_or(true), || {
-            ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
+            ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), || {
+                with_dotprodsimp(flag("dotprodsimp"), run)
+            })
         })
     });
     // (nothing is recorded for a statement)

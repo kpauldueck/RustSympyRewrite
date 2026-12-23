@@ -130,7 +130,7 @@ impl Mat {
                             }
                         }
                         let e = ops::div(&ops::sub(&l[i][j], &summ), &l[j][j]);
-                        l[i][j] = simp::expand_mul(&e);
+                        l[i][j] = simp::dps_expand(&e);
                     } else {
                         for &k in rows[j].iter().take_while(|k| **k < j) {
                             let t = if hermitian {
@@ -140,7 +140,7 @@ impl Mat {
                             };
                             summ = ops::add(&summ, &t);
                         }
-                        let c = simp::expand_mul(&ops::sub(&self.get(j, j), &summ));
+                        let c = simp::dps_expand(&ops::sub(&self.get(j, j), &summ));
                         if hermitian && c.is_positive() == Some(false) {
                             not_positive();
                         }
@@ -200,12 +200,12 @@ impl Mat {
                             }
                         }
                         let e = ops::div(&ops::sub(&l[i][j], &summ), &d[j][j]);
-                        l[i][j] = simp::expand_mul(&e);
+                        l[i][j] = simp::dps_expand(&e);
                     } else {
                         for &k in rows[i].iter().take_while(|k| **k < i) {
                             summ = ops::add(&summ, &square(&l[i][k], &d[k][k]));
                         }
-                        d[i][i] = simp::expand_mul(&ops::sub(&self.get(i, i), &summ));
+                        d[i][i] = simp::dps_expand(&ops::sub(&self.get(i, i), &summ));
                         if hermitian && d[i][i].is_positive() == Some(false) {
                             not_positive();
                         }
@@ -291,10 +291,10 @@ impl Mat {
                 a[pc..].swap_with_slice(&mut b[pc..]);
             }
             for row in pr + 1..rows {
-                let f = ops::div(&lu[row][pc], &lu[pr][pc]);
+                let f = simp::dps(ops::div(&lu[row][pc], &lu[pr][pc]));
                 lu[row][pr] = f.clone();
                 for c in pc + 1..cols {
-                    lu[row][c] = ops::sub(&lu[row][c], &ops::mul(&f, &lu[pr][c]));
+                    lu[row][c] = simp::dps(ops::sub(&lu[row][c], &ops::mul(&f, &lu[pr][c])));
                 }
             }
             if pr != pc {
@@ -379,11 +379,14 @@ impl Mat {
                     continue;
                 }
                 let e = ops::div(&qi.dot(&a.col(j), Some(true)), &qi.dot(&qi, Some(true)));
-                r[i][j] = simp::expand_mul(&e);
+                r[i][j] = simp::dps_expand(&e);
                 let v = a.col(j).sub(&qi.scalar_mul(&r[i][j]));
                 set_col(&mut a, j, &v);
             }
-            let v = a.col(j).applyfunc(&mut simp::expand_mul);
+            let mut v = a.col(j);
+            if !simp::intermediate(false) {
+                v = v.applyfunc(&mut simp::expand_mul);
+            }
             set_col(&mut a, j, &v);
             if v.is_zero_matrix() != Some(true) {
                 ranked.push(j);

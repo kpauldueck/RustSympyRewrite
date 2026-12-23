@@ -1,6 +1,8 @@
 //! The simplifying steps of `matrices/utilities.py`. What needs the
 //! polynomial `cancel`, or all of `simplify`, raises `NotPortedYet` here.
 
+use std::cell::Cell;
+
 use rsympy_num::Int;
 
 use crate::error::not_ported;
@@ -143,6 +145,55 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
 /// `_dotprodsimp(expr)`.
 pub fn dotprodsimp(expr: &Expr) -> Expr {
     dotprodsimp_with(expr).0
+}
+
+thread_local! {
+    /// `_dotprodsimp_state.state`.
+    static STATE: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+/// `with dotprodsimp(x): f()`.
+pub fn with_dotprodsimp<T>(x: Option<bool>, f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<bool>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            STATE.set(self.0);
+        }
+    }
+    let _restore = Restore(STATE.replace(x));
+    f()
+}
+
+/// `_get_intermediate_simp_bool(default)`.
+pub fn intermediate(default: bool) -> bool {
+    STATE.get().unwrap_or(default)
+}
+
+/// `_get_intermediate_simp(_dotprodsimp)(expr)`.
+pub fn isimp(expr: &Expr) -> Expr {
+    if intermediate(true) {
+        dotprodsimp(expr)
+    } else {
+        expr.clone()
+    }
+}
+
+/// `_get_intermediate_simp()(expr)`.
+pub fn dps(expr: Expr) -> Expr {
+    if intermediate(false) {
+        dotprodsimp(&expr)
+    } else {
+        expr
+    }
+}
+
+/// `_get_intermediate_simp(expand_mul, expand_mul)(expr)`.
+pub fn dps_expand(expr: &Expr) -> Expr {
+    if intermediate(false) {
+        dotprodsimp(expr)
+    } else {
+        expand_mul(expr)
+    }
 }
 
 /// `a.equals(b)`.

@@ -10,6 +10,7 @@
 
 pub mod asks;
 pub mod blockmatrix;
+pub(crate) mod derivatives;
 pub mod hadamard;
 pub mod kronecker;
 pub mod matadd;
