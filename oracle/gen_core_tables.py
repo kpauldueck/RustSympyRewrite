@@ -208,6 +208,18 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("LaplaceTransform", sp.LaplaceTransform),
+    ("InverseLaplaceTransform", sp.InverseLaplaceTransform),
+    ("MellinTransform", sp.MellinTransform),
+    ("InverseMellinTransform", sp.InverseMellinTransform),
+    ("FourierTransform", sp.FourierTransform),
+    ("InverseFourierTransform", sp.InverseFourierTransform),
+    ("SineTransform", sp.SineTransform),
+    ("InverseSineTransform", sp.InverseSineTransform),
+    ("CosineTransform", sp.CosineTransform),
+    ("InverseCosineTransform", sp.InverseCosineTransform),
+    ("HankelTransform", sp.HankelTransform),
+    ("InverseHankelTransform", sp.InverseHankelTransform),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
