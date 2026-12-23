@@ -2104,12 +2104,13 @@ fn negative_exponent_is_constant(ex: &Expr) -> bool {
                     None => powers.push((b, n)),
                 }
             } else if !((f.is_Rational() || f.is_NumberSymbol()) && f.is_zero() == Some(false)) {
-                not_ported("fraction(exact=True): Expr.is_constant (needs simplify)");
+                return crate::rounding::by_name("is_constant", vec![ex.clone()], vec![])
+                    == Some(true);
             }
         }
         powers.sort_by(|a, b| crate::compare::compare(&a.0, &b.0));
         if !powers.is_empty() && monomials.contains(&powers) {
-            not_ported("fraction(exact=True): Expr.is_constant (needs simplify)");
+            return crate::rounding::by_name("is_constant", vec![ex.clone()], vec![]) == Some(true);
         }
         monomials.push(powers);
     }

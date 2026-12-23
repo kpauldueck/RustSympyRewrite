@@ -5,12 +5,16 @@
 
 use rsympy_core::basic::{Pattern, SubsArgs, Transform, has, subs, xreplace_with};
 use rsympy_core::compare::{SortKey, default_sort_key, key_lt, py_sort_by};
-use rsympy_core::error::{catch, catch_kind, not_ported, reraise};
+use rsympy_core::error::{catch, catch_any, catch_kind, not_ported, reraise};
 use rsympy_core::evalf::{EvalfOptions, evalf, evalf_with, pure_complex};
 use rsympy_core::expand::{expand_mul, expand_multinomial};
 use rsympy_core::exprtools::factor_terms;
+use rsympy_core::nsimplify::{NsimplifyOptions, nsimplify};
 use rsympy_core::numbers::{as_mpf_val, float_new, s};
+use rsympy_core::numerically::{Rect, random_complex_number};
 use rsympy_core::ops;
+use rsympy_core::parsing::Obj;
+use rsympy_core::parsing::eval::Args;
 use rsympy_core::py::PyDict;
 use rsympy_core::{ClassId as C, ErrorKind, Expr, Fact, Tag};
 
@@ -111,9 +115,44 @@ fn is_number_kind(sym: &Expr) -> bool {
     sym.is_commutative() == Some(true)
 }
 
+/// `Pow.is_constant`.
+fn pow_is_constant(pow: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
+    let expr = if simplify {
+        need::simplify(pow)
+    } else {
+        pow.clone()
+    };
+    let (b, e) = expr.as_base_exp();
+    let zero = s::zero();
+    if equals(&b, &zero) == Some(true) {
+        // recalculate with assumptions in case it's unevaluated
+        let new = b.pow(&e);
+        if new != expr {
+            return is_constant(&new, &[], true);
+        }
+    }
+    let econ = is_constant(&e, wrt, true);
+    match is_constant(&b, wrt, true) {
+        Some(true) => {
+            if econ == Some(true) {
+                return Some(true);
+            }
+            if equals(&b, &zero) == Some(false) {
+                return Some(false);
+            }
+        }
+        Some(false) => {}
+        None => return None,
+    }
+    equals(&e, &zero)
+}
+
 /// `e.is_constant(*wrt, simplify=simplify, failing_number=failing_number)`.
 fn is_constant_with(e: &Expr, wrt: &[Expr], simplify: bool, failing_number: bool) -> Constant {
     let known = |b: bool| Constant::Known(Some(b));
+    if e.is_Pow() {
+        return Constant::Known(pow_is_constant(e, wrt, simplify));
+    }
     if e.is_number() {
         return known(true);
     }
@@ -147,34 +186,34 @@ fn is_constant_with(e: &Expr, wrt: &[Expr], simplify: bool, failing_number: bool
     let mut failing = None;
     if wrt_number.len() == free.len() && free.iter().all(|f| wrt_number.contains(&f)) {
         // try 0 (for a) and 1 (for b)
-        let at = |value: Expr| {
+        let at = |value: Expr, range: [i64; 4]| {
             catch_kind(ErrorKind::ZeroDivisionError, || {
                 let pairs = free.iter().map(|f| (f.clone(), value.clone())).collect();
                 let r = subs(&expr, SubsArgs::Sequence(pairs), true);
                 if r.is_cls(C::NaN) {
                     // evaluation may succeed when substitution fails
-                    return random_number(&expr);
+                    return random_number(&expr, range);
                 }
                 Some(r)
             })
             .flatten()
             .filter(|r| !r.is_cls(C::NaN))
         };
-        if let Some(a) = at(s::zero()) {
-            if let Some(b) = at(s::one())
+        if let Some(a) = at(s::zero(), [0; 4]) {
+            if let Some(b) = at(s::one(), [1, 0, 1, 0])
                 && equals(&b, &a) == Some(false)
             {
                 return known(false);
             }
             // try random real
-            if let Some(b) = random_number(&expr)
+            if let Some(b) = random_number(&expr, [-1, 0, 1, 0])
                 && !b.is_cls(C::NaN)
                 && equals(&b, &a) == Some(false)
             {
                 return known(false);
             }
             // try random complex
-            if let Some(b) = random_number(&expr)
+            if let Some(b) = random_number(&expr, [-1, -1, 1, 1])
                 && !b.is_cls(C::NaN)
             {
                 if equals(&b, &a) == Some(false) {
@@ -204,23 +243,49 @@ fn is_constant_with(e: &Expr, wrt: &[Expr], simplify: bool, failing_number: bool
     Constant::Known(rsympy_core::assume::fuzzy_not(any_zero))
 }
 
-/// `e._random(...)`: `e` evaluated with random numbers for its free
-/// symbols. Only the case without free symbols is here: the random numbers
-/// go through `nsimplify`.
-fn random_number(e: &Expr) -> Option<Expr> {
-    if !e.free_symbols().is_empty() {
-        not_ported("Expr._random (needs nsimplify)");
-    }
+/// `e._random(None, re_min, im_min, re_max, im_max)`: `e` evaluated with
+/// random numbers for its free symbols.
+fn random_number(e: &Expr, [re_min, im_min, re_max, im_max]: [i64; 4]) -> Option<Expr> {
+    let rect = Rect {
+        a: Expr::integer(re_min),
+        b: Expr::integer(im_min),
+        c: Expr::integer(re_max),
+        d: Expr::integer(im_max),
+    };
+    let rational = NsimplifyOptions {
+        rational: Some(true),
+        ..NsimplifyOptions::default()
+    };
+    let free = e.free_symbols();
+    let bound = !free.is_empty();
+    let reps: Vec<(Expr, Expr)> = free
+        .into_iter()
+        .map(|x| (x, nsimplify(&random_complex_number(&rect), &rational)))
+        .collect();
+    let options = EvalfOptions {
+        subs: bound.then_some(reps),
+        ..EvalfOptions::default()
+    };
+    let at = |n: i64| evalf_with(e, n, &options);
     let mut prec = 1;
     // (`hasattr(nmag, '_prec')`: a Float)
     let precision = |x: &Expr| x.as_float().map(|(_, p)| p);
-    let mut nmag = precision(&ops::abs(&evalf(e, 2)))?;
+    let first = catch_any(&[ErrorKind::ValueError, ErrorKind::TypeError], || {
+        ops::abs(&at(2))
+    });
+    let first = match first {
+        Ok(v) => v,
+        // an out of range value resulted in evalf problems
+        Err(_) if bound => return None,
+        Err(e) => reraise(e),
+    };
+    let mut nmag = precision(&first)?;
     if nmag == 1 {
         // increase the precision up to the default maximum
         // precision to see if we can get any significance
         for p in giant_steps(2, 333) {
             prec = p;
-            let Some(n) = precision(&ops::abs(&evalf(e, p))) else {
+            let Some(n) = precision(&ops::abs(&at(p))) else {
                 not_ported("Expr._random: a value without a precision");
             };
             nmag = n;
@@ -230,7 +295,7 @@ fn random_number(e: &Expr) -> Option<Expr> {
         }
     }
     if nmag != 1 {
-        return Some(evalf(e, prec.max(15)));
+        return Some(at(prec.max(15)));
     }
     // never got any significance
     None
@@ -295,7 +360,7 @@ pub fn equals(this: &Expr, other: &Expr) -> Option<bool> {
     }
     if matches!(constant, Constant::Known(Some(true))) {
         // this gives a number whether there are free symbols or not
-        if let Some(ndiff) = random_number(&diff)
+        if let Some(ndiff) = random_number(&diff, [-1, -1, 1, 1])
             && ndiff.truthy()
             && ndiff.is_comparable()
         {
@@ -471,4 +536,25 @@ fn to_float(x: &Expr, n: i64) -> Expr {
         return x.clone();
     }
     float_new(as_mpf_val(x, prec), prec, false)
+}
+
+/// What the core asks for by name: `Expr.equals` and `Expr.is_constant`.
+pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
+    let e: Vec<Expr> = args
+        .pos
+        .iter()
+        .map_while(|o| o.as_expr().cloned())
+        .collect();
+    if e.len() != args.pos.len() {
+        return Err(args);
+    }
+    let fuzzy = |b: Option<bool>| b.map_or(Obj::None, Obj::Bool);
+    Ok(match (name, e.as_slice()) {
+        ("equals", [e, other]) => fuzzy(equals(e, other)),
+        ("is_constant", [e, wrt @ ..]) => {
+            let quick = args.kw.iter().any(|(k, v)| k == "simplify" && !v.truthy());
+            fuzzy(is_constant(e, wrt, !quick))
+        }
+        _ => return Err(args),
+    })
 }

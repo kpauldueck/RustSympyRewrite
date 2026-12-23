@@ -58,6 +58,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
     match module {
         "simplify.simplify" if name.starts_with("hypersim") => need::combsimp::route(name, args),
         "simplify.simplify" | "simplify.trigsimp" => need::simplify::route(name, args),
+        "core.expr.Expr" => exprs::route(name, args),
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
         "solvers.deutils" => deutils::route(name, args),

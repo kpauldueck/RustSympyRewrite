@@ -91,11 +91,7 @@ fn simplified(e: &Expr, dom: &Dom) -> Expr {
     } else if e.is_Atom() {
         e.clone()
     } else {
-        crate::parsing::eval::sympify_expr(&crate::parsing::dispatch::call(
-            &crate::parsing::dispatch::object("sympy.simplify.simplify.simplify", false),
-            vec![crate::parsing::Obj::Expr(e.clone())],
-            vec![],
-        ))
+        crate::logic::simplify::by_name(e, vec![])
     }
 }
 
