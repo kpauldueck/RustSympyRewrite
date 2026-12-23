@@ -301,6 +301,11 @@ pub(super) fn dimension_attribute(e: &Expr, name: &str) -> Option<Obj> {
 
 pub(super) fn dimension_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
+        "_eval_power" => {
+            let [other] = args.bind(["other"], 1);
+            let other = sympify_expr(&other.expect("required"));
+            Obj::Expr(eval_power(e, &other))
+        }
         "has_integer_powers" => {
             let [dim_sys] = args.bind(["dim_sys"], 1);
             let deps = dim_sys

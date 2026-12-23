@@ -170,7 +170,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let system = system.unwrap_or_else(|| Obj::str("SI"));
             super::util::convert_to(&Obj::Expr(e.clone()), &other.expect("required"), &system)
         }
-        "_eval_is_constant" => Obj::Bool(true),
+        "_eval_is_constant" | "_eval_is_positive" => Obj::Bool(true),
+        "_eval_Abs" => Obj::Expr(e.clone()),
         _ => return Err(args),
     })
 }
