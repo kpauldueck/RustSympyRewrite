@@ -77565,6 +77565,116 @@
    "op": "class_key",
    "args": [],
    "params": {
+    "cls": "Rem"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "Rem"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "Rem"
+   },
+   "out": {
+    "str": "{2}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "Rem",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "Rem",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "Rem",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "Rem(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "Rem",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "Rem",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
     "cls": "asinh"
    },
    "out": {
