@@ -12,7 +12,7 @@ mod convert;
 pub(crate) mod function;
 pub(crate) mod numerical;
 pub(crate) mod operators;
-mod py;
+pub(crate) mod py;
 pub mod recurrence;
 pub(crate) mod ring;
 mod sequence;

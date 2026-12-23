@@ -18,6 +18,7 @@ mod concrete;
 mod holonomic;
 mod hyper;
 mod integrals;
+mod intpoly;
 mod manual;
 mod meijer;
 mod quad;
@@ -66,6 +67,12 @@ const GROUPS: &[Group] = &[
         methods: integrals::METHODS,
         call_method: integrals::call_method,
         attribute: integrals::attribute,
+    },
+    Group {
+        functions: intpoly::call_function,
+        methods: intpoly::METHODS,
+        call_method: intpoly::call_method,
+        attribute: intpoly::attribute,
     },
     Group {
         functions: manual::call_function,

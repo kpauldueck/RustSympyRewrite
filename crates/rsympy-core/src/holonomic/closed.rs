@@ -750,16 +750,28 @@ fn max_root(sol: &RecurrenceOperator, n: &Expr, smallest_n: i64) -> Obj {
 }
 
 /// `nsimplify(e)`. (It is SymPy's simplify that is missing here: this has
-/// the small fractions, which it leaves alone.)
+/// the small fractions, which it leaves alone or finds in a Float.)
 pub(super) fn nsimplify(e: &Expr) -> Expr {
     let small = |q: &rsympy_num::Rational| {
         let within = |i: &rsympy_num::Int, n: i64| i.as_i64().is_some_and(|i| i.abs() <= n);
         within(q.numer(), 100) && within(q.denom(), 100)
     };
     match e.as_rational() {
-        Some(q) if small(&q) => e.clone(),
-        _ => not_ported("nsimplify"),
+        Some(q) if small(&q) => return e.clone(),
+        _ => {}
     }
+    if e.is_Float() {
+        for q in 1..=20 {
+            let p = crate::rounding::py_float(&ops::mul(e, &Expr::integer(q))).round();
+            if p.abs() <= 60.0 {
+                let v = Expr::rational(p as i64, q);
+                if crate::evalf::evalf(&v, 15) == *e {
+                    return v;
+                }
+            }
+        }
+    }
+    not_ported("nsimplify")
 }
 
 /// `e.simplify()`, for what has nothing to simplify.
