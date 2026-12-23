@@ -355,12 +355,16 @@ pub fn transformation_to_normal(var: &[V], coeff: &DefaultDict) -> Mat {
         T.entries[5] = (&-c / &a).s();
         return if swap { T.swapped(0, 1) } else { T };
     }
-    if sq(x).eq(0) {
+    if sq(x).equals(0) {
         // If the coefficient of x is zero change the variables
-        return if sq(y).eq(0) { swap(0, 2) } else { swap(0, 1) };
+        return if sq(y).equals(0) {
+            swap(0, 2)
+        } else {
+            swap(0, 1)
+        };
     }
     // Apply the transformation x --> X - (B*Y + C*Z)/(2*A)
-    if !c(x, y).eq(0) || !c(x, z).eq(0) {
+    if !c(x, y).equals(0) || !c(x, z).equals(0) {
         let (A, B, C) = (sq(x), c(x, y), c(x, z));
         let T_0 = transformation_to_normal(var, &without_x_terms(coeff, x, y, z));
         let mut m = int(&[1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -368,12 +372,12 @@ pub fn transformation_to_normal(var: &[V], coeff: &DefaultDict) -> Mat {
         m.entries[2] = over(&-C, &(2 * &A)).s();
         return m.mul(&T_0);
     }
-    if !c(y, z).eq(0) {
-        if !sq(y).eq(0) {
+    if !c(y, z).equals(0) {
+        if !sq(y).equals(0) {
             // A*x**2 + D*y**2 + E*y*z + F*z**2 = 0, F may be zero
             return swap(0, 1);
         }
-        if sq(z).eq(0) {
+        if sq(z).equals(0) {
             // Equations of the form A*x**2 + E*yz = 0.
             // Apply transformation y -> Y + Z ans z -> Y - Z
             return int(&[1, 0, 0, 0, 1, 1, 0, 1, -1]);
@@ -400,17 +404,17 @@ pub fn parametrize_ternary_quadratic(eq: &Expr) -> Obj {
 #[allow(non_snake_case)]
 pub fn parametrize(solution: &[V; 3], var: &[V], coeff: &DefaultDict) -> [V; 3] {
     // called for a*x**2 + b*y**2 + c*z**2 + d*x*y + e*y*z + f*x*z = 0
-    if coeff.0.borrow().iter().any(|(k, _)| V(k.clone()).eq(1)) {
+    if coeff.0.borrow().iter().any(|(k, _)| V(k.clone()).equals(1)) {
         raise(ErrorKind::AssertionError, "");
     }
     let [x_0, y_0, z_0] = solution;
-    if x_0.is_none() || solution.iter().filter(|v| v.eq(0)).count() >= 2 {
+    if x_0.is_none() || solution.iter().filter(|v| v.equals(0)).count() >= 2 {
         // if there are 2 zeros the equation reduces to k*X**2 == 0 where
         // X is x, y, or z so X must be zero, too. So there is only the
         // trivial solution.
         return [V::NONE, V::NONE, V::NONE];
     }
-    if x_0.eq(0) {
+    if x_0.equals(0) {
         let mut v = var.to_vec();
         v.swap(0, 1);
         let swapped = [y_0.clone(), x_0.clone(), z_0.clone()];

@@ -93,7 +93,7 @@ impl SolutionSet {
                 (Some(x), Some(m)) if m.is_Symbol() => (m.clone(), x.clone()),
                 _ => continue,
             };
-            if args.iter().any(|a| a.eq(&minus)) {
+            if args.iter().any(|a| a.equals(&minus)) {
                 continue;
             }
             for s in &mut solution {
@@ -216,8 +216,8 @@ impl PyObject for SolutionSet {
         !self.is_empty()
     }
 
-    fn len(&self) -> usize {
-        SolutionSet::len(self)
+    fn length(&self) -> usize {
+        self.len()
     }
 
     fn attribute(&self, name: &str) -> Option<Obj> {

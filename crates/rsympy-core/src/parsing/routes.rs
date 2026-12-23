@@ -1184,7 +1184,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             eval::new_set(dispatch::iterate(&one(&args)))
         }
         "len" => match one(&args) {
-            Obj::Py(o) => Obj::Int(Int::from(o.len() as i64)),
+            Obj::Py(o) => Obj::Int(Int::from(o.length() as i64)),
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))

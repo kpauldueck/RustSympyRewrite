@@ -163,12 +163,12 @@ pub fn diophantine(eq: &Expr, param: &V, syms: Option<&Obj>, permute: bool) -> T
                 type_error("syms should be given as a sequence, e.g. a list");
             }
             let mut syms = items(syms);
-            syms.retain(|i| var.iter().any(|v| v.eq(i)));
-            let same = syms.len() == var.len() && syms.iter().zip(&var).all(|(a, b)| a.eq(b));
+            syms.retain(|i| var.iter().any(|v| v.equals(i)));
+            let same = syms.len() == var.len() && syms.iter().zip(&var).all(|(a, b)| a.equals(b));
             if !same {
                 let index: Vec<Option<usize>> = var
                     .iter()
-                    .map(|v| syms.iter().rposition(|i| i.eq(v)))
+                    .map(|v| syms.iter().rposition(|i| i.equals(v)))
                     .collect();
                 let sols = diophantine(&eq, param, None, permute);
                 let pick = |t: &Obj| {
@@ -300,7 +300,7 @@ pub fn diophantine(eq: &Expr, param: &V, syms: Option<&Obj>, permute: bool) -> T
             Permute::FewSigns => {
                 let product = &v[1] * &v[0];
                 for t in permute_signs(&v) {
-                    if (&t[0] * &t[1]).eq(&product) {
+                    if (&t[0] * &t[1]).equals(&product) {
                         final_soln.add(tuple(&t));
                     }
                 }
@@ -343,7 +343,8 @@ fn permutation_of(c: &Equation) -> Permute {
             // c is dict(coeff): a missing key counts as 0 and is not added
             let has = |k: &V| {
                 let c = c.coeff.0.borrow();
-                c.iter().any(|(k2, v)| V(k2.clone()).eq(k) && v.truthy())
+                c.iter()
+                    .any(|(k2, v)| V(k2.clone()).equals(k) && v.truthy())
             };
             let pairs = (0..v.len()).flat_map(|i| (i + 1..v.len()).map(move |j| (i, j)));
             let xy_coeff = pairs.fold(true, |all, (i, j)| all && has(&(&v[i] * &v[j])));
@@ -362,7 +363,7 @@ fn permutation_of(c: &Equation) -> Permute {
 
 /// `permute_signs(t)` (`sympy.utilities.iterables`)
 pub fn permute_signs(t: &[V]) -> Vec<Vec<V>> {
-    let zero = |i: &V| i.eq(0);
+    let zero = |i: &V| i.equals(0);
     let n = t.iter().filter(|i| !zero(i)).count();
     // product((1, -1), ...), whose last sign goes to the first number
     (0..1u64 << n)
@@ -392,7 +393,7 @@ fn multiset_permutations(m: &[V]) -> Vec<Vec<V>> {
     let mut groups: Vec<(V, usize)> = vec![];
     for i in m {
         match groups.last_mut() {
-            Some((k, n)) if k.eq(&i) => *n += 1,
+            Some((k, n)) if k.equals(&i) => *n += 1,
             _ => groups.push((i, 1)),
         }
     }
@@ -435,7 +436,7 @@ pub fn merge_solution(var: &[V], var_t: &[V], solution: &[V]) -> Obj {
     let mut n = 0;
     let mut sol = vec![];
     for v in var {
-        if var_t.iter().any(|t| t.eq(v)) {
+        if var_t.iter().any(|t| t.equals(v)) {
             match solution.next() {
                 Some(x) => sol.push(x.clone()),
                 None => not_ported("merge_solution: StopIteration"),
@@ -576,5 +577,5 @@ pub fn is_solution_quad(var: &[V], coeff: &DefaultDict, u: &V, v: &V) -> bool {
         let i = i.as_expr().expect("a term").xreplace(&reps);
         (V(j.clone()) * V::from(i)).s()
     });
-    mexpand(&add::add(terms.collect()).into()).eq(0)
+    mexpand(&add::add(terms.collect()).into()).equals(0)
 }

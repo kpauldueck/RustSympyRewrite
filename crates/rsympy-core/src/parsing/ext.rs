@@ -109,7 +109,7 @@ pub trait PyObject {
     }
 
     /// `len(obj)`.
-    fn len(&self) -> usize {
+    fn length(&self) -> usize {
         not_ported(format!("len() of a {}", self.class()))
     }
 
@@ -258,7 +258,10 @@ pub fn parse_text(text: &str) -> Option<Obj> {
 }
 
 /// The class, base and attributes of a `New_(...)`.
-pub fn parse_new(text: &str) -> Option<(String, Obj, Vec<(String, Obj)>)> {
+pub type NewParts = (String, Obj, Vec<(String, Obj)>);
+
+/// Reads a `New_(...)`.
+pub fn parse_new(text: &str) -> Option<NewParts> {
     let parts = split_text(text.strip_prefix("New_(")?.strip_suffix(')')?, ',')?;
     let [_, class, base, attributes] = parts[..] else {
         return None;
@@ -350,7 +353,7 @@ impl PyObject for DefaultDict {
         !self.0.borrow().is_empty()
     }
 
-    fn len(&self) -> usize {
+    fn length(&self) -> usize {
         self.0.borrow().len()
     }
 

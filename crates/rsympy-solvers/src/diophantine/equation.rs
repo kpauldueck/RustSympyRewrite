@@ -184,7 +184,7 @@ impl Equation {
             type_error("Coefficients should be Integers");
         }
         let vars = items(&free_symbols);
-        let has = |k: &V| coeff.0.borrow().iter().any(|(c, _)| V(c.clone()).eq(k));
+        let has = |k: &V| coeff.0.borrow().iter().any(|(c, _)| V(c.clone()).equals(k));
         Equation {
             kind,
             total_degree: total_degree(&equation, &coeff),
@@ -225,7 +225,7 @@ impl Equation {
         let ternary = self.total_degree == 2 && self.dimension == 3;
         let general = self.total_degree == 2 && self.dimension >= 3;
         let any_mul = || self.terms().iter().any(|(k, _)| is(k, Expr::is_Mul));
-        let all_one = || self.terms().iter().all(|(k, c)| k.eq(1) || c.eq(1));
+        let all_one = || self.terms().iter().all(|(k, c)| k.equals(1) || c.equals(1));
         let normal = || {
             let terms = self.terms();
             let nonzero: Vec<&V> = terms
@@ -236,7 +236,7 @@ impl Equation {
             nonzero.len() == 3
                 && self.vars().iter().all(|i| {
                     let sq = i.pow(2);
-                    nonzero.iter().any(|k| k.eq(&sq))
+                    nonzero.iter().any(|k| k.equals(&sq))
                 })
         };
         match self.kind {
@@ -275,15 +275,16 @@ impl Equation {
                 // all but one has the same sign
                 // e.g. 4*x**2 + y**2 - 4*z**2
                 let sum = terms.iter().fold(V::from(0), |a, (_, c)| a + c.sign());
-                sum.abs().eq(self.dimension as i64 - 2)
+                sum.abs().equals(self.dimension as i64 - 2)
             }
             Kind::CubicThue => self.total_degree == 3 && self.dimension == 2,
             Kind::GeneralSumOfEvenPowers => {
                 let even = self.total_degree > 3 && self.total_degree % 2 == 0;
                 even && self.terms().iter().all(|(k, _)| {
-                    k.eq(1)
-                        || k.expr()
-                            .is_some_and(|e| e.is_Pow() && V::from(e.arg(1)).eq(self.total_degree))
+                    k.equals(1)
+                        || k.expr().is_some_and(|e| {
+                            e.is_Pow() && V::from(e.arg(1)).equals(self.total_degree)
+                        })
                 }) && all_one()
             }
         }
@@ -371,7 +372,7 @@ impl Equation {
         self.pre_solve(parameters);
         let var = self.vars();
         let one = V::from(1);
-        let has_one = self.terms().iter().any(|(k, _)| k.eq(1));
+        let has_one = self.terms().iter().any(|(k, _)| k.equals(1));
         // negate coeff[] because input is of the form: ax + by + c ==  0
         //                              but is used as: ax + by     == -c
         let mut c = if has_one { -self.c(&one) } else { 0.into() };
@@ -421,7 +422,7 @@ impl Equation {
                     // example: t_0 -> k = 1
                     let (k, p) = arg.as_coeff_Mul(false);
                     let p = V::from(p);
-                    let Some(at) = params.iter().position(|q| q.eq(&p)) else {
+                    let Some(at) = params.iter().position(|q| q.equals(&p)) else {
                         raise(ErrorKind::ValueError, "tuple.index(x): x not in tuple")
                     };
                     let pnew = params.get(at + 1).cloned().unwrap_or_else(|| {
@@ -493,9 +494,9 @@ impl Equation {
         // (1) Simple-Hyperbolic case: A = C = 0, B != 0
         // In this case equation can be converted to (Bx + E)(By + D) = DE - BF
         // We consider two cases; DE - BF = 0 and DE - BF != 0
-        if A.eq(0) && C.eq(0) && !B.eq(0) {
+        if A.equals(0) && C.equals(0) && !B.equals(0) {
             let de_bf = D * E - B * F;
-            if de_bf.eq(0) {
+            if de_bf.equals(0) {
                 let (q, r) = E.divmod(B);
                 if !r.truthy() {
                     result.add(&[-q, t.clone()]);
@@ -527,8 +528,8 @@ impl Equation {
         // (2) Parabolic case: B**2 - 4*A*C = 0
         // There are two subcases to be considered in this case.
         // sqrt(c)D - sqrt(a)E = 0 and sqrt(c)D - sqrt(a)E != 0
-        else if discr.eq(0) {
-            if A.eq(0) {
+        else if discr.equals(0) {
+            if A.equals(0) {
                 swapped(tu());
             } else {
                 let g = A.sign() * V::from(igcd(&[A, C]));
@@ -581,7 +582,7 @@ impl Equation {
         // p. 6 of the below paper by John P. Robertson.
         // https://web.archive.org/web/20160323033111/http://www.jpr2718.org/ax2p.pdf
         else if rsympy_ntheory::is_square(&discr.as_int()) {
-            if !A.eq(0) {
+            if !A.equals(0) {
                 let r = &sqrt(&discr);
                 let (u, v) = (&integer_symbol("u"), &integer_symbol("v"));
                 let eq = mexpand(
@@ -681,7 +682,7 @@ impl Equation {
         let L = V::from(ilcm(&q.iter().collect::<Vec<_>>()));
         let mut k = 1;
         let (mut T_k, mut U_k) = (T.clone(), U.clone());
-        while !((&T_k - 1) % &L).eq(0) || !(&U_k % &L).eq(0) {
+        while !((&T_k - 1) % &L).equals(0) || !(&U_k % &L).equals(0) {
             (T_k, U_k) = (&T_k * T + &D * &U_k * U, &T_k * U + &U_k * T);
             k += 1;
         }
@@ -727,9 +728,9 @@ impl Equation {
         let (x_0, y_0, z_0) = three(remove_gcd(&[x_0 * &q, y_0 * &q, z_0]));
         // Holzer reduction
         let (aa, ab, ac) = (&a_2.abs(), &b_2.abs(), &c_2.abs());
-        let (x_0, y_0, z_0) = if a.sign().eq(b.sign()) {
+        let (x_0, y_0, z_0) = if a.sign().equals(b.sign()) {
             holzer(&x_0, &y_0, &z_0, aa, ab, ac)
-        } else if a.sign().eq(c.sign()) {
+        } else if a.sign().equals(c.sign()) {
             let (x, z, y) = holzer(&x_0, &z_0, &y_0, aa, ac, ab);
             (x, y, z)
         } else {
@@ -791,9 +792,13 @@ impl Equation {
             return result;
         }
 
-        let (x_0, y_0, z_0) = if sq(x).eq(0) {
+        let (x_0, y_0, z_0) = if sq(x).equals(0) {
             // If the coefficient of x is zero change the variables
-            if sq(y).eq(0) { swap(0, 2) } else { swap(0, 1) }
+            if sq(y).equals(0) {
+                swap(0, 2)
+            } else {
+                swap(0, 1)
+            }
         } else if c(x, y).truthy() || c(x, z).truthy() {
             // Apply the transformation x --> X - (B*y + C*z)/(2*A)
             let (A, B, C) = (&sq(x), &c(x, y), &c(x, z));
@@ -804,9 +809,9 @@ impl Equation {
             }
             let (p, q) = rational_pq(&(B * &y_0 + C * &z_0), &(2 * A));
             (x_0 * &q - p, y_0 * &q, z_0 * &q)
-        } else if !c(z, y).eq(0) {
-            if sq(y).eq(0) {
-                if sq(z).eq(0) {
+        } else if !c(z, y).equals(0) {
+            if sq(y).equals(0) {
+                if sq(z).equals(0) {
                     // Equations of the form A*x**2 + E*yz = 0.
                     let (b, a) = rational_pq(&-c(y, z), &sq(x));
                     (b.clone(), a, b)
@@ -861,7 +866,7 @@ impl Equation {
                 .collect();
             result.add(&t);
             took += 1;
-            if limit.eq(took) {
+            if limit.equals(took) {
                 ControlFlow::Break(())
             } else {
                 ControlFlow::Continue(())
@@ -884,7 +889,7 @@ impl Equation {
         let result = self.result();
         let mut index = 0;
         for i in 0..n {
-            if sq(i).sign().eq(-1) {
+            if sq(i).sign().equals(-1) {
                 index = i;
             }
         }

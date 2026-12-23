@@ -103,12 +103,12 @@ pub fn nint_or_floor(p: &V, q: &V) -> V {
 
 /// `_odd(i)`
 pub fn odd(i: &V) -> bool {
-    !(i % 2).eq(0)
+    !(i % 2).equals(0)
 }
 
 /// `_even(i)`
 pub fn even(i: &V) -> bool {
-    (i % 2).eq(0)
+    (i % 2).equals(0)
 }
 
 /// `divisible(a, b)`
@@ -120,7 +120,7 @@ pub fn divisible(a: &V, b: &V) -> bool {
 pub fn base_solution_linear(c: &V, a: &V, b: &V, t: Option<&V>) -> Option<(V, V)> {
     let (a, b, c) = three(remove_gcd(&[a.clone(), b.clone(), c.clone()]));
     let signed = |t: &V| if b.lt(0) { -t } else { t.clone() };
-    if c.eq(0) {
+    if c.equals(0) {
         let Some(t) = t else {
             return Some((0.into(), 0.into()));
         };
@@ -154,7 +154,7 @@ pub(super) fn integer_symbol(name: &str) -> V {
 #[allow(non_snake_case)]
 pub fn diop_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
     if D.lt(0) {
-        if N.eq(0) {
+        if N.equals(0) {
             return vec![(0.into(), 0.into())];
         }
         if N.lt(0) {
@@ -167,18 +167,18 @@ pub fn diop_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
             for (x, y) in cornacchia(&Int::ONE, &(-D).to_int(), &m) {
                 let (x, y) = (V::from(x), V::from(y));
                 sol.push((&d * &x, &d * &y));
-                if D.eq(-1) {
+                if D.equals(-1) {
                     sol.push((&d * &y, &d * &x));
                 }
             }
         }
         return sol;
     }
-    if D.eq(0) {
+    if D.equals(0) {
         if N.lt(0) {
             return vec![];
         }
-        if N.eq(0) {
+        if N.equals(0) {
             return vec![(0.into(), t.clone())];
         }
         let (s, exact) = sqrt_exact(N);
@@ -192,7 +192,7 @@ pub fn diop_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
     let (sD, exact) = sqrt_exact(D);
     let sD = V::from(sD);
     if exact {
-        if N.eq(0) {
+        if N.equals(0) {
             return vec![(&sD * t, t.clone())];
         }
         let mut sol = vec![];
@@ -216,11 +216,11 @@ pub fn diop_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
         // It is much faster to call `_special_diop_DN`.
         return special_diop_DN(D, N);
     }
-    if N.eq(0) {
+    if N.equals(0) {
         return vec![(0.into(), 0.into())];
     }
     let mut sol = vec![];
-    if N.abs().eq(1) {
+    if N.abs().equals(1) {
         let mut pqa = PQa::new(&0.into(), &1.into(), D);
         let first = pqa.step();
         let (mut prev_B, mut prev_G) = (first.B, first.G);
@@ -229,19 +229,19 @@ pub fn diop_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
         loop {
             let s = pqa.step();
             (last_B, last_G) = (s.B, s.G);
-            if s.a.eq(2 * &sD) {
+            if s.a.equals(2 * &sD) {
                 break;
             }
             (prev_B, prev_G) = (last_B, last_G);
             j += 1;
         }
         if j % 2 == 1 {
-            if N.eq(1) {
+            if N.equals(1) {
                 sol.push((prev_G, prev_B));
             }
             return sol;
         }
-        if N.eq(-1) {
+        if N.equals(-1) {
             return vec![(prev_G, prev_B)];
         }
         for _ in 0..j {
@@ -266,8 +266,8 @@ pub fn diop_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
             let (mut prev_B, mut prev_G) = (first.B, first.G);
             for _ in 1..length(&z, &am, D) {
                 let s = pqa.step();
-                if s.Q.abs().eq(1) {
-                    if (prev_G.pow(2) - D * prev_B.pow(2)).eq(&m) {
+                if s.Q.abs().equals(1) {
+                    if (prev_G.pow(2) - D * prev_B.pow(2)).equals(&m) {
                         sol.push((&f * &prev_G, &f * &prev_B));
                     } else if let Some((a, b)) = diop_DN(D, &(-1).into(), t).first() {
                         sol.push((
@@ -310,11 +310,11 @@ pub fn special_diop_DN(D: &V, N: &V) -> Vec<(V, V)> {
             (G0, G1) = (G1.clone(), &a * &G1 + &G0);
             (B0, B1) = (B1.clone(), &a * &B1 + &B0);
             let s = G1.pow(2) - D * B1.pow(2);
-            if let Some((_, f)) = F.iter().find(|(k, _)| k.eq(&s)) {
+            if let Some((_, f)) = F.iter().find(|(k, _)| k.equals(&s)) {
                 solutions.push((f * &G1, f * &B1));
             }
         }
-        if Q.eq(1) {
+        if Q.equals(1) {
             return solutions;
         }
     }
@@ -457,11 +457,11 @@ pub fn diop_bf_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
     let Some((u, _)) = a.first() else {
         raise(ErrorKind::IndexError, "list index out of range")
     };
-    if N.eq(0) {
+    if N.equals(0) {
         if D.lt(0) {
             return vec![zero()];
         }
-        if D.eq(0) {
+        if D.equals(0) {
             return vec![(0.into(), t.clone())];
         }
         let (sD, exact) = sqrt_exact(D);
@@ -471,7 +471,7 @@ pub fn diop_bf_DN(D: &V, N: &V, t: &V) -> Vec<(V, V)> {
         }
         return vec![zero()];
     }
-    if N.abs().eq(1) {
+    if N.abs().equals(1) {
         return diop_DN(D, N, &default_t());
     }
     // integer_nthroot(int(a/b), 2)
@@ -627,7 +627,7 @@ pub fn reconstruct(A: &V, B: &V, z: &V) -> V {
 /// `ldescent(A, B)`
 #[allow(non_snake_case)]
 pub fn ldescent(A: &V, B: &V) -> Option<(V, V, V)> {
-    if A.eq(0) || B.eq(0) {
+    if A.equals(0) || B.equals(0) {
         raise(ErrorKind::ValueError, "A and B must be non-zero integers");
     }
     let unpack = |v: Option<(V, V, V)>| {
@@ -637,18 +637,18 @@ pub fn ldescent(A: &V, B: &V) -> Option<(V, V, V)> {
         let (w, y, x) = unpack(ldescent(B, A));
         return Some((w, x, y));
     }
-    if A.eq(1) {
+    if A.equals(1) {
         return Some((1.into(), 1.into(), 0.into()));
     }
-    if B.eq(1) {
+    if B.equals(1) {
         return Some((1.into(), 0.into(), 1.into()));
     }
-    if B.eq(-1) {
+    if B.equals(-1) {
         return None;
     }
     let r = V::from(sqrt_mod(A, B)?);
     let Q = (r.pow(2) - A).fdiv(B);
-    if Q.eq(0) {
+    if Q.equals(0) {
         return Some((r, (-1).into(), 0.into()));
     }
     for i in divisors(&Q) {
@@ -673,16 +673,16 @@ pub fn descent(A: &V, B: &V) -> (V, V, V) {
         let (x, y, z) = descent(B, A);
         return (x, z, y);
     }
-    if B.eq(1) {
+    if B.equals(1) {
         return (1.into(), 0.into(), 1.into());
     }
-    if A.eq(1) {
+    if A.equals(1) {
         return (1.into(), 1.into(), 0.into());
     }
-    if B.eq(-A) {
+    if B.equals(-A) {
         return (0.into(), 1.into(), 1.into());
     }
-    if B.eq(A) {
+    if B.equals(A) {
         let (x, z, y) = descent(&(-1).into(), A);
         return (A * y, z, x);
     }
@@ -743,7 +743,7 @@ pub fn holzer(x: &V, y: &V, z: &V, a: &V, b: &V, c: &V) -> (V, V, V) {
     loop {
         let (t1, t2, t3) = (a * x.pow(2), b * y.pow(2), c * z.pow(2));
         // check that it's a solution
-        if !(&t1 + &t2).eq(&t3) {
+        if !(&t1 + &t2).equals(&t3) {
             if step == 0 {
                 raise(ErrorKind::ValueError, "bad starting solution");
             }
@@ -759,7 +759,7 @@ pub fn holzer(x: &V, y: &V, z: &V, a: &V, b: &V, c: &V) -> (V, V, V) {
         };
         let p = -(a * &u * &x_0 + b * &v * &y_0);
         let q = c * &z_0;
-        if q.eq(0) || k.eq(0) {
+        if q.equals(0) || k.equals(0) {
             not_ported("holzer: a zero denominator");
         }
         // abs(w - Rational(p, q)) <= bound/2

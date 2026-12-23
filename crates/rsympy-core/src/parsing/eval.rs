@@ -357,6 +357,7 @@ pub fn convert(o: &Obj) -> Option<Expr> {
         // Tuple(*tup), which sympifies its items (not strictly)
         Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
         Obj::Dict(_) => not_ported("sympify of a dict"),
+        Obj::Py(p) if p.as_any().is::<super::ext::DefaultDict>() => not_ported("sympify of a dict"),
         // lambda x: FiniteSet(*x)
         Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -1074,7 +1075,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("membership in {}", e.target))
         }
-        Obj::Bytes(_) | Obj::Dict(_) => {
+        Obj::Bytes(_) | Obj::Dict(_) | Obj::Py(_) => {
             not_ported(format!("membership in a {}", type_name(container)))
         }
         _ => type_error(format!(

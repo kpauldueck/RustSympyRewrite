@@ -202,7 +202,7 @@ impl V {
     }
 
     /// `a == b`
-    pub fn eq(&self, b: impl Into<V>) -> bool {
+    pub fn equals(&self, b: impl Into<V>) -> bool {
         let b = b.into();
         match (&self.0, &b.0) {
             (Obj::None, Obj::None) => true,
