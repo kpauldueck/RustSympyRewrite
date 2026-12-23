@@ -127,6 +127,12 @@ pub(super) fn rewrite_reciprocal(e: &Expr, target: &str, arg: &Expr) -> Option<E
     // Special handling for rewrite functions. If reciprocal rewrite returns
     // unmodified expression, then return None
     let o = reciprocal_of(e.cls(), e.arg(0));
+    if o.is_Pow() && matches!(target, "exp" | "sqrt") {
+        raise(
+            ErrorKind::TypeError,
+            format!("Pow._eval_rewrite_as_{target}() missing 1 required positional argument"),
+        );
+    }
     let t = eval_rewrite_as_of(&o, target, std::slice::from_ref(arg), &Hints::default())
         .unwrap_or_else(|| no_attribute(&o, &format!("_eval_rewrite_as_{target}")))?;
     (t != reciprocal_of(e.cls(), arg)).then(|| s::one() / t)

@@ -1,9 +1,13 @@
 //! `Basic.rewrite`: rewriting an expression in terms of other functions,
-//! through the `_eval_rewrite_as_<rule>` methods of its nodes.
+//! through the `_eval_rewrite_as_<rule>` methods of its nodes; and those methods of `Pow` and `E`.
 
 use crate::basic::{Pattern, has};
 use crate::expr::Expr;
-use crate::functions::{Hints, eval_rewrite_as_of, eval_rewrite_of};
+use crate::functions::{
+    Hints, call_with, eval_rewrite_as_of, eval_rewrite_of, exp, exponential, log,
+};
+use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
 
 impl Expr {
     /// `self.rewrite(rule)` for a rule named `rule` (`rule.__name__`:
@@ -54,4 +58,69 @@ fn rewrite_node(e: &Expr, pattern: &[Pattern], rule: &str, deep: bool, hints: &H
         return e.clone();
     }
     e.func(args)
+}
+
+// ---------------------------------------------------------------------------
+// the rewrites of Pow and Exp1
+
+/// `Pow._eval_rewrite_as_exp(base, expo)`.
+pub(crate) fn pow_rewrite_exp(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (base, expo) = (&args[0], &args[1]);
+    let has_exp = |e: &Expr| has(e, &[Pattern::Class(C::Exp)]);
+    if base.is_zero() == Some(true) || has_exp(base) || has_exp(expo) {
+        return Some(base.pow(expo));
+    }
+    let has_symbol = |e: &Expr| e.has_a(Tag::Symbol);
+    // delay evaluation if expo is non symbolic
+    // (as exp(x*log(5)) automatically reduces to x**5)
+    let evaluate = has_symbol(expo);
+    if !has_symbol(base) {
+        let i = s::imaginary_unit();
+        let v = log(&crate::functions::abs(base)) + i * crate::functions::arg(base);
+        return Some(exp(&(v * expo)));
+    }
+    let x = log(base) * expo;
+    Some(if crate::ctx::exp_is_pow() {
+        crate::power::pow_with(&s::exp1(), &x, evaluate)
+    } else {
+        call_with(C::Exp, vec![x], Some(evaluate))
+    })
+}
+
+/// The exponent of a power of `E`.
+fn exponent_of_e(e: &Expr) -> Option<&Expr> {
+    e.arg(0).is_cls(C::Exp1).then(|| e.arg(1))
+}
+
+/// `Pow._eval_rewrite_as_sin(base, exp)`: `exp`'s, for `E**x`.
+pub(crate) fn pow_rewrite_sin(e: &Expr, _args: &[Expr], h: &Hints) -> Option<Expr> {
+    exponential::exp_rewrite_sin(e, &[exponent_of_e(e)?.clone()], h)
+}
+
+/// `Pow._eval_rewrite_as_cos(base, exp)`: `exp`'s, for `E**x`.
+pub(crate) fn pow_rewrite_cos(e: &Expr, _args: &[Expr], h: &Hints) -> Option<Expr> {
+    exponential::exp_rewrite_cos(e, &[exponent_of_e(e)?.clone()], h)
+}
+
+/// `Pow._eval_rewrite_as_tanh(base, exp)`: `exp`'s, for `E**x`.
+pub(crate) fn pow_rewrite_tanh(e: &Expr, _args: &[Expr], h: &Hints) -> Option<Expr> {
+    exponential::exp_rewrite_tanh(e, &[exponent_of_e(e)?.clone()], h)
+}
+
+/// `Pow._eval_rewrite_as_sqrt(base, exp)`: `exp`'s, for `E**x`.
+pub(crate) fn pow_rewrite_sqrt(e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
+    if !args[0].is_cls(C::Exp1) {
+        return None;
+    }
+    exponential::exp_rewrite_sqrt(e, &args[1..], h)
+}
+
+/// `Exp1._eval_rewrite_as_sin()`: `exp`'s, for `E = exp(1)`.
+pub(crate) fn exp1_rewrite_sin(e: &Expr, _args: &[Expr], h: &Hints) -> Option<Expr> {
+    exponential::exp_rewrite_sin(e, &[s::one()], h)
+}
+
+/// `Exp1._eval_rewrite_as_cos()`: `exp`'s, for `E = exp(1)`.
+pub(crate) fn exp1_rewrite_cos(e: &Expr, _args: &[Expr], h: &Hints) -> Option<Expr> {
+    exponential::exp_rewrite_cos(e, &[s::one()], h)
 }

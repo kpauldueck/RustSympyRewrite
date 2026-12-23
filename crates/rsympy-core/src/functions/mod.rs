@@ -950,6 +950,13 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 /// target, function).
 pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Mod", "floor", core_mod::eval_rewrite_as_floor),
+    ("Pow", "exp", crate::rewrite::pow_rewrite_exp),
+    ("Exp1", "sin", crate::rewrite::exp1_rewrite_sin),
+    ("Exp1", "cos", crate::rewrite::exp1_rewrite_cos),
+    ("Pow", "sin", crate::rewrite::pow_rewrite_sin),
+    ("Pow", "cos", crate::rewrite::pow_rewrite_cos),
+    ("Pow", "tanh", crate::rewrite::pow_rewrite_tanh),
+    ("Pow", "sqrt", crate::rewrite::pow_rewrite_sqrt),
     ("exp", "sin", exponential::exp_rewrite_sin),
     ("exp", "cos", exponential::exp_rewrite_cos),
     ("exp", "tanh", exponential::exp_rewrite_tanh),
