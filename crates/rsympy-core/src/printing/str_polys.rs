@@ -377,7 +377,7 @@ impl LatexPrinter {
         }
         let mut args = vec![terms.join(" ")];
         args.extend(p.gens.iter().map(|g| self.print(g)));
-        args.push(format!("domain={}", self.latex_domain(&p.dom())));
+        args.push(format!("domain={}", self.latex_domain(p.dom())));
         let class = if p.pure { "PurePoly" } else { "Poly" };
         format!(
             r"\operatorname{{{class}}}{{\left( {} \right)}}",

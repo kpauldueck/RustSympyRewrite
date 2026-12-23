@@ -43,18 +43,22 @@ const METHODS: [&str; 11] = [
 ];
 
 /// Whether [`call_method`] knows the method `name`.
-pub(super) fn has_method(name: &str) -> bool {
+pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
         || routes::METHODS.contains(&name)
         || super::routes_special::METHODS.contains(&name)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
-pub(super) fn check_attribute(e: &Expr, name: &str) {
+pub(crate) fn check_attribute(e: &Expr, name: &str) {
     let has = ATTRIBUTES
         .binary_search(&name)
         .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
     // (a WildFunction sets some of its attributes itself)
+    if !has && e.info().area {
+        // (what its __init__ sets is not in the table)
+        not_ported(format!("the attribute {name} of a {}", e.class_name()));
+    }
     if !has && !e.is_cls(C::WildFunction) {
         raise(
             ErrorKind::AttributeError,
@@ -64,7 +68,7 @@ pub(super) fn check_attribute(e: &Expr, name: &str) {
 }
 
 /// `getattr(e, name)` for a SymPy object.
-pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
+pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if name == "name" && e.is_a(Tag::AppliedUndef) {
         return Obj::str(e.class_name()); // set on each undefined function
     }
@@ -132,7 +136,7 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
 }
 
 /// `getattr(o, name)` for a Python number.
-pub(super) fn number_attribute(o: &Obj, name: &str) -> Obj {
+pub(crate) fn number_attribute(o: &Obj, name: &str) -> Obj {
     let int = |i: &Int| match name {
         "real" | "numerator" => Some(Obj::Int(i.clone())),
         "imag" => Some(Obj::Int(Int::from(0))),
@@ -169,7 +173,7 @@ pub(super) fn number_attribute(o: &Obj, name: &str) -> Obj {
 }
 
 /// `S.<name>` for a name the evaluator does not know.
-pub(super) fn missing_singleton(name: &str) -> ! {
+pub(crate) fn missing_singleton(name: &str) -> ! {
     if SINGLETON_ATTRIBUTES.binary_search(&name).is_err() {
         raise(
             ErrorKind::AttributeError,
@@ -205,9 +209,13 @@ pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options 
 }
 
 /// `obj.name(*args, **kwargs)`.
-pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
-    let e = obj.as_expr().expect("a method of a SymPy object");
+pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
+    args = match super::areas::method(obj, name, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
+    let e = obj.as_expr().expect("a method of a SymPy object");
     args = match super::routes_matrices::method(e, name, args) {
         Ok(v) => return v,
         Err(args) => args,
@@ -412,7 +420,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
 }
 
 /// `sympify(a, locals, convert_xor, strict, rational, evaluate)`.
-pub(super) fn call_sympify(mut args: Args) -> Obj {
+pub(crate) fn call_sympify(mut args: Args) -> Obj {
     let names = [
         "a",
         "locals",
@@ -464,7 +472,7 @@ pub(super) fn call_sympify(mut args: Args) -> Obj {
 
 /// `type(a)([sympify(x) for x in a])` in `sympify`: a `TypeError` in there
 /// means that `a` cannot be sympified.
-pub(super) fn sympify_items(a: &Obj, items: &[Obj], sympify: &dyn Fn(&Obj) -> Obj) -> Obj {
+pub(crate) fn sympify_items(a: &Obj, items: &[Obj], sympify: &dyn Fn(&Obj) -> Obj) -> Obj {
     let all = || Obj::list(items.iter().map(sympify).collect());
     crate::error::catch_kind(ErrorKind::TypeError, all).unwrap_or_else(|| sympify_error(a))
 }
@@ -481,7 +489,7 @@ fn sympify_with(a: &Obj, options: &SympifyOptions, bad_locals: bool) -> Obj {
 }
 
 /// `Float(num, dps=None, precision=None)`.
-pub(super) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Expr {
+pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Expr {
     let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
     let (dps, precision) = (given(dps), given(precision));
     if dps.is_some() && precision.is_some() {
@@ -655,7 +663,7 @@ fn float_of_mpf(t: &[Obj], precision: i64) -> Expr {
 
 /// `factorint(n, limit, use_trial, use_rho, use_pm1, use_ecm, verbose,
 /// visual, multiple)`.
-pub(super) fn call_factorint(mut args: Args) -> Obj {
+pub(crate) fn call_factorint(mut args: Args) -> Obj {
     let names = [
         "n",
         "limit",
@@ -739,7 +747,7 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
 }
 
 /// `int(s)` for a stripped string.
-pub(super) fn int_of_str(s: &str) -> Int {
+pub(crate) fn int_of_str(s: &str) -> Int {
     if !s.is_ascii() || s.len() > 4300 {
         not_ported("int() of this string");
     }
@@ -756,7 +764,7 @@ pub(super) fn int_of_str(s: &str) -> Int {
 }
 
 /// `UndefinedFunction(name, bases, __dict__)` with a sound `name`.
-pub(super) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
+pub(crate) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
     match dict {
         None => {}
         Some(d) if !d.truthy() => {}
@@ -778,7 +786,7 @@ pub(super) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
 /// `text % value` for conversions without flags, a width or a precision:
 /// `%s`, `%r`, `%d`, `%i` and `%%`. Every value must be used, unless it is
 /// a mapping.
-pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
+pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
     let mut values = match value {
         Obj::Tuple(t) => t.to_vec(),
         v => vec![v.clone()],
@@ -873,7 +881,7 @@ pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
 }
 
 /// `(a + b*j)/(c + d*j)`, CPython's `_Py_c_quot`.
-pub(super) fn complex_div((ar, ai): (f64, f64), (br, bi): (f64, f64)) -> Obj {
+pub(crate) fn complex_div((ar, ai): (f64, f64), (br, bi): (f64, f64)) -> Obj {
     let (abs_re, abs_im) = (br.abs(), bi.abs());
     if abs_re >= abs_im {
         if abs_re == 0.0 {
@@ -894,7 +902,7 @@ pub(super) fn complex_div((ar, ai): (f64, f64), (br, bi): (f64, f64)) -> Obj {
 
 /// `Interval.open`, `Interval.Lopen` and `Interval.Ropen`: which ends are
 /// open.
-pub(super) fn interval_method(name: &str) -> Option<(bool, bool)> {
+pub(crate) fn interval_method(name: &str) -> Option<(bool, bool)> {
     match name {
         "open" => Some((true, true)),
         "Lopen" => Some((true, false)),

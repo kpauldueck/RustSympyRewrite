@@ -12,6 +12,7 @@ use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 
+use super::areas;
 use super::ast::Kind;
 use super::calls;
 use super::eval;
@@ -119,6 +120,17 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    let (args, kwargs) = {
+        let args = eval::Args {
+            name: name.to_string(),
+            pos: args,
+            kw: kwargs,
+        };
+        match areas::method(obj, name, args) {
+            Ok(v) => return v,
+            Err(args) => (args.pos, args.kw),
+        }
+    };
     if matobj::is_matrix(obj)
         || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
     {
@@ -139,6 +151,11 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
     if obj.as_expr().is_none() {
         return eval::call_class_method(obj, name, args, kwargs);
     }
+    let args = eval::Args {
+        name: name.to_string(),
+        pos: args,
+        kw: kwargs,
+    };
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
         && !routes_gaps::has_method(e, name)
@@ -149,7 +166,7 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
         calls::check_attribute(e, name);
         not_ported(format!("the method {name}"));
     }
-    eval::call(&attribute(obj, name), args, kwargs)
+    eval::call(&attribute(obj, name), args.pos, args.kw)
 }
 
 /// `obj.name`.
@@ -222,6 +239,9 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
+    if let Some(v) = areas::iterate(obj) {
+        return v;
+    }
     if objects::involved(obj) {
         return objects::iterate(obj);
     }

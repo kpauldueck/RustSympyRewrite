@@ -225,7 +225,7 @@
   ],
   "core/tests/test_args.py": [
     283,
-    3491
+    3925
   ],
   "core/tests/test_arit.py": [
     89,
@@ -349,7 +349,7 @@
   ],
   "core/tests/test_sympify.py": [
     28,
-    488
+    493
   ],
   "core/tests/test_traversal.py": [
     1,
@@ -505,39 +505,39 @@
   ],
   "geometry/tests/test_curve.py": [
     0,
-    71
+    88
   ],
   "geometry/tests/test_ellipse.py": [
     0,
-    375
+    400
   ],
   "geometry/tests/test_entity.py": [
     0,
-    21
+    56
   ],
   "geometry/tests/test_geometrysets.py": [
     0,
-    9
+    27
   ],
   "geometry/tests/test_line.py": [
     0,
-    245
+    320
   ],
   "geometry/tests/test_parabola.py": [
     0,
-    69
+    75
   ],
   "geometry/tests/test_plane.py": [
     0,
-    101
+    130
   ],
   "geometry/tests/test_point.py": [
     0,
-    108
+    113
   ],
   "geometry/tests/test_polygon.py": [
     0,
-    335
+    362
   ],
   "geometry/tests/test_util.py": [
     0,
@@ -565,7 +565,7 @@
   ],
   "integrals/tests/test_integrals.py": [
     13,
-    4057
+    4060
   ],
   "integrals/tests/test_intpoly.py": [
     0,
@@ -1081,7 +1081,7 @@
   ],
   "physics/optics/tests/test_utils.py": [
     0,
-    114
+    117
   ],
   "physics/optics/tests/test_waves.py": [
     0,
@@ -1301,7 +1301,7 @@
   ],
   "physics/vector/tests/test_output.py": [
     0,
-    1
+    3
   ],
   "physics/vector/tests/test_point.py": [
     0,
@@ -1341,7 +1341,7 @@
   ],
   "plotting/tests/test_utils.py": [
     0,
-    34
+    35
   ],
   "polys/agca/tests/test_extensions.py": [
     0,
@@ -1613,7 +1613,7 @@
   ],
   "printing/pretty/tests/test_pretty.py": [
     105,
-    2274
+    2279
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1669,7 +1669,7 @@
   ],
   "printing/tests/test_latex.py": [
     118,
-    2887
+    2898
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1681,7 +1681,7 @@
   ],
   "printing/tests/test_mathml.py": [
     41,
-    564
+    574
   ],
   "printing/tests/test_numpy.py": [
     1,
@@ -1713,7 +1713,7 @@
   ],
   "printing/tests/test_repr.py": [
     33,
-    262
+    264
   ],
   "printing/tests/test_rust.py": [
     21,
@@ -1725,7 +1725,7 @@
   ],
   "printing/tests/test_str.py": [
     76,
-    1110
+    1122
   ],
   "printing/tests/test_tableform.py": [
     0,
@@ -1977,55 +1977,55 @@
   ],
   "stats/tests/test_compound_rv.py": [
     0,
-    92
+    101
   ],
   "stats/tests/test_continuous_rv.py": [
     0,
-    2363
+    2370
   ],
   "stats/tests/test_discrete_rv.py": [
     0,
-    436
+    443
   ],
   "stats/tests/test_error_prop.py": [
     0,
-    25
+    26
   ],
   "stats/tests/test_finite_rv.py": [
     0,
-    1335
+    1344
   ],
   "stats/tests/test_joint_rv.py": [
     0,
-    331
+    336
   ],
   "stats/tests/test_matrix_distributions.py": [
     0,
-    236
+    238
   ],
   "stats/tests/test_mix.py": [
     0,
-    88
+    92
   ],
   "stats/tests/test_random_matrix.py": [
     0,
-    134
+    162
   ],
   "stats/tests/test_rv.py": [
     0,
-    163
+    181
   ],
   "stats/tests/test_stochastic_process.py": [
     0,
-    615
+    686
   ],
   "stats/tests/test_symbolic_multivariate.py": [
     0,
-    23
+    56
   ],
   "stats/tests/test_symbolic_probability.py": [
     0,
-    97
+    142
   ],
   "strategies/branch/tests/test_tools.py": [
     0,
@@ -2125,7 +2125,7 @@
   ],
   "tensor/tests/test_tensor.py": [
     0,
-    422
+    424
   ],
   "tensor/tests/test_tensor_element.py": [
     0,
@@ -2181,7 +2181,7 @@
   ],
   "utilities/tests/test_lambdify.py": [
     1,
-    350
+    351
   ],
   "utilities/tests/test_misc.py": [
     7,
@@ -2189,27 +2189,27 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    9845
+    9863
   ],
   "utilities/tests/test_wester.py": [
     96,
-    3760
+    3780
   ],
   "vector/tests/test_coordsysrect.py": [
     0,
-    251
+    417
   ],
   "vector/tests/test_dyadic.py": [
     0,
-    78
+    97
   ],
   "vector/tests/test_field_functions.py": [
     0,
-    19
+    320
   ],
   "vector/tests/test_functions.py": [
     0,
-    43
+    83
   ],
   "vector/tests/test_implicitregion.py": [
     0,
@@ -2217,22 +2217,22 @@
   ],
   "vector/tests/test_integrals.py": [
     0,
-    107
+    142
   ],
   "vector/tests/test_operators.py": [
     0,
-    3
+    31
   ],
   "vector/tests/test_parametricregion.py": [
     0,
-    60
+    68
   ],
   "vector/tests/test_printing.py": [
     0,
-    25
+    32
   ],
   "vector/tests/test_vector.py": [
     0,
-    97
+    159
   ]
 }
