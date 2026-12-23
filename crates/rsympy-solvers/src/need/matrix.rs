@@ -1,34 +1,36 @@
-//! A placeholder for `Matrix`, with the methods that `ode/systems.rs`
-//! calls, named as in SymPy. No value of the type exists: whatever makes
-//! one raises `NotPortedYet`.
+//! The explicit matrices of `rsympy_core::matrices`, with the methods that
+//! `ode/systems.rs` calls, named as in SymPy.
+//!
+//! The Jordan form and `Matrix.exp` are not in the core yet: they are called
+//! as methods by their SymPy names, and work as soon as the core has them.
 
-use std::convert::Infallible;
-
-use rsympy_core::error::not_ported;
+use rsympy_core::ClassId as C;
+use rsympy_core::basic::Pattern;
+use rsympy_core::derivative;
+use rsympy_core::error::{ErrorKind, raise};
 use rsympy_core::expr::Expr;
-use rsympy_core::parsing::Obj;
-use rsympy_core::parsing::eval::type_name;
+use rsympy_core::functions::call;
+use rsympy_core::matrices::{Mat, MatClass, special};
+use rsympy_core::parsing::{Obj, dispatch, matobj};
+
+use crate::solveset::linear_eq_to_rows;
+
+const DENSE: MatClass = MatClass::Dense;
 
 /// A `MatrixBase` (`MutableDenseMatrix` or `ImmutableDenseMatrix`).
 #[derive(Clone, Debug)]
-pub(crate) struct Matrix(Infallible);
-
-fn missing() -> ! {
-    not_ported("class Matrix")
-}
+pub(crate) struct Matrix(Mat);
 
 /// What makes a matrix.
 impl Matrix {
     /// `Matrix(rows, cols, items)`
     pub(crate) fn new(rows: usize, cols: usize, items: Vec<Expr>) -> Matrix {
-        let _ = (rows, cols, items);
-        missing()
+        Matrix(Mat::new(DENSE, rows, cols, items))
     }
 
     /// `Matrix(rows, cols, f)`
     pub(crate) fn from_fn(rows: usize, cols: usize, f: impl Fn(usize, usize) -> Expr) -> Matrix {
-        let _ = (rows, cols, f);
-        missing()
+        Matrix(Mat::from_fn(DENSE, rows, cols, f))
     }
 
     /// `Matrix(items)`: a column
@@ -38,179 +40,191 @@ impl Matrix {
 
     /// `zeros(rows, cols)`
     pub(crate) fn zeros(rows: usize, cols: usize) -> Matrix {
-        let _ = (rows, cols);
-        missing()
+        Matrix(special::zeros(DENSE, rows, cols))
     }
 
     /// `eye(n)`
     pub(crate) fn eye(n: usize) -> Matrix {
-        let _ = n;
-        missing()
+        Matrix(special::eye(DENSE, n, n))
     }
 
     /// `Matrix.diag(*blocks)`
     pub(crate) fn diag(blocks: &[Matrix]) -> Matrix {
-        let _ = blocks;
-        missing()
+        let blocks: Vec<Mat> = blocks.iter().map(|b| b.0.clone()).collect();
+        Matrix(special::block_diag(DENSE, &blocks))
     }
 
     /// `Matrix.jordan_block(size, eigenvalue)`
     pub(crate) fn jordan_block(size: usize, eigenvalue: &Expr) -> Matrix {
-        let _ = (size, eigenvalue);
-        missing()
+        Matrix(special::jordan_block(DENSE, size, eigenvalue, false))
     }
 
-    /// The matrix that a Python object is; `None` for something else.
+    /// The `MatrixBase` that a Python object is; `None` for something else.
     pub(crate) fn from_obj(o: &Obj) -> Option<Matrix> {
-        match o {
-            Obj::Expr(e) if e.is_Matrix() => missing(),
-            Obj::Py(p) if p.class().starts_with("sympy.matrices.") => {
-                not_ported(format!("a {} from another crate", type_name(o)))
-            }
-            _ => None,
-        }
+        matobj::matrix(o).map(Matrix)
     }
 }
 
-#[allow(clippy::unused_self)]
 impl Matrix {
     pub(crate) fn into_obj(self) -> Obj {
-        match self.0 {}
+        matobj::wrap(self.0)
     }
 
     /// `M.shape`
     pub(crate) fn shape(&self) -> (usize, usize) {
-        match self.0 {}
+        self.0.shape()
     }
 
     /// `M[i, j]`
-    pub(crate) fn get(&self, _i: usize, _j: usize) -> Expr {
-        match self.0 {}
+    pub(crate) fn get(&self, i: usize, j: usize) -> Expr {
+        self.0.get(i, j)
     }
 
     /// `list(M)`: the items, row by row
     pub(crate) fn flat(&self) -> Vec<Expr> {
-        match self.0 {}
+        self.0.flat()
     }
 
     /// `M[:, j]`
-    pub(crate) fn col(&self, _j: usize) -> Matrix {
-        match self.0 {}
+    pub(crate) fn col(&self, j: usize) -> Matrix {
+        Matrix(self.0.col(j))
     }
 
     pub(crate) fn is_zero_matrix(&self) -> Option<bool> {
-        match self.0 {}
+        self.0.is_zero_matrix()
     }
 
     /// `M.is_Identity`
-    pub(crate) fn is_identity(&self) -> Option<bool> {
-        match self.0 {}
+    pub(crate) fn is_identity(&self) -> bool {
+        self.0.is_identity()
     }
 
-    pub(crate) fn has(&self, _e: &Expr) -> bool {
-        match self.0 {}
+    pub(crate) fn has(&self, e: &Expr) -> bool {
+        self.0.has(&[Pattern::Expr(e.clone())])
     }
 
     /// `M == other`
-    pub(crate) fn equals(&self, _other: &Matrix) -> bool {
-        match self.0 {}
+    pub(crate) fn equals(&self, other: &Matrix) -> bool {
+        self.0 == other.0
     }
 
     /// `M.atoms(exp)`
     pub(crate) fn atoms_exp(&self) -> Vec<Expr> {
-        match self.0 {}
+        self.0.atoms(&[Pattern::Class(C::Exp)])
     }
 
-    pub(crate) fn applyfunc(&self, _f: impl Fn(&Expr) -> Expr) -> Matrix {
-        match self.0 {}
+    pub(crate) fn applyfunc(&self, f: impl Fn(&Expr) -> Expr) -> Matrix {
+        Matrix(self.0.applyfunc(&mut |e| f(e)))
     }
 
-    pub(crate) fn subs(&self, _old: &Expr, _new: &Expr) -> Matrix {
-        match self.0 {}
+    pub(crate) fn subs(&self, old: &Expr, new: &Expr) -> Matrix {
+        self.applyfunc(|e| e.subs(old, new))
+    }
+
+    /// `f(sympify(M))`: an immutable matrix
+    fn sympified(&self, f: impl Fn(&Expr) -> Expr) -> Matrix {
+        Matrix(self.0.as_immutable()).applyfunc(f)
     }
 
     /// `simplify(M)`
     pub(crate) fn simplify(&self) -> Matrix {
-        match self.0 {}
+        self.sympified(super::simplify)
     }
 
     /// `integrate(M, x)`
-    pub(crate) fn integrate(&self, _x: &Expr) -> Matrix {
-        match self.0 {}
+    pub(crate) fn integrate(&self, x: &Expr) -> Matrix {
+        self.sympified(|e| super::integrate(e, x))
     }
 
     /// `M.diff(x, n)`
-    pub(crate) fn diff(&self, _x: &Expr, _n: i64) -> Matrix {
-        match self.0 {}
+    pub(crate) fn diff(&self, x: &Expr, n: i64) -> Matrix {
+        let wrt = [x.clone(), Expr::integer(n)];
+        self.applyfunc(|e| derivative::diff(e, &wrt))
     }
 
     /// `re(M)`
     pub(crate) fn re(&self) -> Matrix {
-        match self.0 {}
+        self.sympified(|e| call(C::Re, vec![e.clone()]))
     }
 
     /// `im(M)`
     pub(crate) fn im(&self) -> Matrix {
-        match self.0 {}
+        self.sympified(|e| call(C::Im, vec![e.clone()]))
     }
 
     /// `-M`
     pub(crate) fn neg(&self) -> Matrix {
-        match self.0 {}
+        Matrix(self.0.neg())
     }
 
     /// `M + other`
-    pub(crate) fn add(&self, _other: &Matrix) -> Matrix {
-        match self.0 {}
+    pub(crate) fn add(&self, other: &Matrix) -> Matrix {
+        Matrix(self.0.add(&other.0))
     }
 
     /// `M - other`
-    pub(crate) fn sub(&self, _other: &Matrix) -> Matrix {
-        match self.0 {}
+    pub(crate) fn sub(&self, other: &Matrix) -> Matrix {
+        Matrix(self.0.sub(&other.0))
     }
 
     /// `M * other`
-    pub(crate) fn mul(&self, _other: &Matrix) -> Matrix {
-        match self.0 {}
+    pub(crate) fn mul(&self, other: &Matrix) -> Matrix {
+        Matrix(self.0.matmul(&other.0))
     }
 
     /// `M * e`
-    pub(crate) fn scale(&self, _e: &Expr) -> Matrix {
-        match self.0 {}
+    pub(crate) fn scale(&self, e: &Expr) -> Matrix {
+        Matrix(self.0.scalar_mul(e))
     }
 
     /// `e * M`
-    pub(crate) fn rscale(&self, _e: &Expr) -> Matrix {
-        match self.0 {}
+    pub(crate) fn rscale(&self, e: &Expr) -> Matrix {
+        Matrix(self.0.scalar_rmul(e))
     }
 
     /// `M / e`
-    pub(crate) fn div(&self, _e: &Expr) -> Matrix {
-        match self.0 {}
+    pub(crate) fn div(&self, e: &Expr) -> Matrix {
+        Matrix(self.0.scalar_div(e))
     }
 
     pub(crate) fn inv(&self) -> Matrix {
-        match self.0 {}
+        Matrix(self.0.inv(None, false))
+    }
+
+    /// `M.name()`, for a method that the core may not have yet
+    fn method(&self, name: &str) -> Obj {
+        dispatch::method(&self.clone().into_obj(), name, vec![], vec![])
     }
 
     pub(crate) fn exp(&self) -> Matrix {
-        match self.0 {}
+        expect_matrix(&self.method("exp"))
     }
 
     /// `(P, blocks)`
     pub(crate) fn jordan_cells(&self) -> (Matrix, Vec<Matrix>) {
-        match self.0 {}
+        let (p, j) = self.jordan_form();
+        (p, j.0.get_diag_blocks().into_iter().map(Matrix).collect())
     }
 
     /// `(P, J)`
     pub(crate) fn jordan_form(&self) -> (Matrix, Matrix) {
-        match self.0 {}
+        match &dispatch::iterate(&self.method("jordan_form"))[..] {
+            [p, j] => (expect_matrix(p), expect_matrix(j)),
+            _ => raise(ErrorKind::ValueError, "not enough values to unpack"),
+        }
     }
+}
+
+fn expect_matrix(o: &Obj) -> Matrix {
+    Matrix::from_obj(o).unwrap_or_else(|| raise(ErrorKind::TypeError, "not a matrix"))
 }
 
 /// `linear_eq_to_matrix(eqs, symbols)` (`solveset.py`). Raises
 /// `NonlinearError`.
 pub(crate) fn linear_eq_to_matrix(eqs: &[Expr], symbols: &[Expr]) -> (Matrix, Matrix) {
-    let _ = (eqs, symbols);
-    not_ported("linear_eq_to_matrix")
+    let (a, b) = linear_eq_to_rows(eqs, symbols);
+    (
+        Matrix::new(a.len(), symbols.len(), a.concat()),
+        Matrix::column(b),
+    )
 }

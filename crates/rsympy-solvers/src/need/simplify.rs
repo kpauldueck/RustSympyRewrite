@@ -8,6 +8,7 @@
 //! `product_simplify`.
 
 use super::combsimp::combsimp;
+use super::trigsimp::{through_hyper_as_trig, trigsimp};
 use rsympy_core::basic::{Pattern, Transform, atoms, has, xreplace_with};
 use rsympy_core::error::not_ported;
 use rsympy_core::expand::{expand_log, expand_mul, expand_power_exp, mexpand};
@@ -26,8 +27,7 @@ use rsympy_core::powsimp::{Combine, powsimp, powsimp_deep_exp};
 use rsympy_core::py::PyDict;
 use rsympy_core::radsimp::{collect_abs, normal, radsimp};
 use rsympy_core::simplify::{logcombine, signsimp};
-use rsympy_core::simptools::{collect, count_ops};
-use rsympy_core::symbol::dummy;
+use rsympy_core::simptools::count_ops;
 use rsympy_core::traversal::{Keys, bottom_up, preorder_traversal};
 use rsympy_core::{ClassId as C, Expr, Tag, fu, ops, relational};
 
@@ -195,7 +195,7 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
         &expr,
         &[Tag::TrigonometricFunction, Tag::HyperbolicFunction],
     ) {
-        expr = trigsimp_deep(&expr);
+        expr = super::trigsimp(&expr);
     }
     if has_cls(&expr, &[C::Log]) {
         let logs = expand_log(&expr, true, false, false);
@@ -280,13 +280,6 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
         expr = original_expr;
     }
     done(&expr)
-}
-
-/// `trigsimp(expr, deep=True)`
-fn trigsimp_deep(expr: &Expr) -> Expr {
-    let kw = vec![("deep".to_string(), Obj::Bool(true))];
-    let r = super::call_by_name("sympy.simplify.trigsimp.trigsimp", &[expr], kw);
-    super::sympify_expr(&r)
 }
 
 const TRIGS: [Tag; 2] = [Tag::TrigonometricFunction, Tag::HyperbolicFunction];
@@ -390,16 +383,7 @@ pub(crate) fn exptrigsimp(expr: &Expr) -> Expr {
 
     // sin/cos and sinh/cosh ratios to tan and tanh, respectively
     if has_tag(&newexpr, &[Tag::HyperbolicFunction]) {
-        // hyper_as_trig: mask off trig functions
-        let trigs = atoms(&newexpr, &[Pattern::Tag(Tag::TrigonometricFunction)]);
-        let reps: Vec<(Expr, Expr)> = trigs.into_iter().map(|t| (t, dummy(None, &[]))).collect();
-        let masked = newexpr.xreplace(&reps.iter().cloned().collect());
-        // get inversion substitutions in place
-        let back = reps.into_iter().map(|(t, d)| (d, t)).collect();
-        let d = dummy(None, &[]);
-        let trig = fu::tr2i(&fu::osborne(&masked, &d), false);
-        let trig = fu::osbornei(&trig, &d).xreplace(&back);
-        newexpr = collect(&signsimp(&trig, None), &[s::imaginary_unit()], None, false);
+        newexpr = through_hyper_as_trig(&newexpr, |e| fu::tr2i(e, false));
     }
     if has_tag(&newexpr, &[Tag::TrigonometricFunction]) {
         newexpr = fu::tr2i(&newexpr, false);
@@ -546,6 +530,7 @@ pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
             };
             nsimplify(&e, &options)
         }
+        "trigsimp" if one => trigsimp(&e),
         "separatevars" if one => separatevars(&e, false),
         "separatevars" if args.pos.len() == 1 && args.kw.len() == 1 && flag("force") => {
             separatevars(&e, true)

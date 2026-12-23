@@ -26,6 +26,7 @@ use rsympy_core::logic::boolalg::in_true_false;
 use rsympy_core::matching::{self, ReplaceOptions, ReplaceQuery, ReplaceValue};
 use rsympy_core::numbers::{float_from_f64, s};
 use rsympy_core::ops;
+use rsympy_core::polys::poly::Poly;
 use rsympy_core::py::PyDict;
 use rsympy_core::relational;
 use rsympy_core::symbol::dummy;
@@ -44,6 +45,7 @@ mod system;
 mod unrad;
 
 pub use invert::invert;
+pub(crate) use invert::with_diffx;
 pub use nsolve::{Fs, NsolveArgs, NsolveResult, X0, nsolve};
 pub(crate) use routes::route;
 pub(crate) use single::poly;
@@ -392,8 +394,8 @@ pub fn checksol_dict(f: &Expr, sol: &mut Sol, flags: &Flags) -> Option<bool> {
         return f.is_zero();
     }
     let mut f = f.clone();
-    if f.flag(rsympy_core::Flag::Poly) {
-        not_ported("checksol of a Poly");
+    if let Some(p) = Poly::of(&f) {
+        f = p.as_expr();
     } else if matches!(f.cls(), C::Equality | C::Unequality) {
         if in_true_false(f.arg(1)) {
             f = relational::reversed(&f);
@@ -666,8 +668,8 @@ pub fn solve(eqs: Eqs, symbols: Syms, mut flags: Flags) -> Solution {
         }
 
         // convert Poly to expression
-        if fi.flag(rsympy_core::Flag::Poly) {
-            not_ported("solve of a Poly");
+        if let Some(p) = Poly::of(&fi) {
+            f[i] = p.as_expr();
         }
 
         // rewrite hyperbolics in terms of exp if they have symbols of
