@@ -150,7 +150,7 @@ pub fn double_coset_can_rep(
             .iter()
             .map(|t| low(&t.2))
             .min()
-            .unwrap_or_else(|| index_error());
+            .unwrap_or_else(|| value_error("min() arg is an empty sequence"));
         let dx: Option<Vec<Af>> = (!dsgs.is_empty()).then(|| {
             let t = Transversal::new(size, &dsgs, p_i);
             t.items().map(|(_, p)| pm::invert(p)).collect()
@@ -585,14 +585,22 @@ pub fn canonicalize_bases(
 pub fn canonicalize_naive(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Option<Af> {
     let (size, _, sgens) = gens_products(&counted(v));
     let dgens = match dummies {
-        Dummies::One(d, s) => dummy_sgs(d, *s, size - 2),
-        // dummy_sgs(dummies, sym, size - 2) comes first, with the lists
-        Dummies::Many(..) => {
-            raise(
-                ErrorKind::TypeError,
-                "list indices must be integers or slices, not list",
-            );
+        Dummies::One(d, s) => {
+            let gens = dummy_sgs(d, *s, size - 2);
+            if s.is_none() {
+                raise(
+                    ErrorKind::TypeError,
+                    "object of type 'NoneType' has no len()",
+                );
+            }
+            gens
         }
+        // `dummy_sgs` is first called with the lists themselves
+        Dummies::Many(d, _) if !d.is_empty() => raise(
+            ErrorKind::TypeError,
+            "list indices must be integers or slices, not list",
+        ),
+        Dummies::Many(..) => vec![],
     };
     let s = Group::new(sgens);
     let d = Group::new(dgens.into_iter().map(Rc::new).collect());
