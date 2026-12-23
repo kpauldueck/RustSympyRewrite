@@ -515,6 +515,13 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         args.name = name.to_string();
         return Ok(super::mateig::normal_forms(name, args));
     }
+    if let Some(name) = target
+        .strip_prefix("sympy.matrices.determinant._det_")
+        .or_else(|| target.strip_prefix("sympy.matrices.eigen._is_"))
+    {
+        args.name = target.rsplit('.').next().expect("a name").to_string();
+        return super::mateig::private(name, args);
+    }
     let Some(path) = target.strip_prefix("sympy.polys.matrices.") else {
         return Err(args);
     };

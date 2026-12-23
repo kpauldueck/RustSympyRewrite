@@ -347,6 +347,30 @@ pub(super) fn attribute(m: &Mat, name: &str) -> Option<Obj> {
     })
 }
 
+/// `_det_bareiss`, ... of `sympy.matrices.determinant` and
+/// `_is_positive_semidefinite_cholesky` of `sympy.matrices.eigen`, by what
+/// follows `_det_` or `_is_`.
+pub(super) fn private(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let det: Option<fn(&Mat) -> Expr> = match name {
+        "bareiss" => Some(|m| m.det_bareiss(&crate::matrices::simp::is_zero_after_expand_mul)),
+        "berkowitz" => Some(Mat::det_berkowitz),
+        "bird" => Some(Mat::det_bird),
+        "laplace" => Some(Mat::det_laplace),
+        "LU" => Some(|m| m.det_lu(&crate::matrices::simp::iszero)),
+        "positive_semidefinite_cholesky" => None,
+        _ => return Err(args),
+    };
+    if args.pos.len() != 1 || !args.kw.is_empty() {
+        return Err(args);
+    }
+    let [m] = args.bind(["M"], 1);
+    let m = matrix(&required(m)).unwrap_or_else(|| not_ported(format!("{name} of this object")));
+    Ok(match det {
+        Some(det) => Obj::Expr(det(&m)),
+        None => fuzzy(m.is_positive_semidefinite_cholesky()),
+    })
+}
+
 /// The functions of `sympy.matrices.normalforms`.
 pub(super) fn normal_forms(name: &str, mut args: Args) -> Obj {
     let mat = |o: Option<Obj>| {

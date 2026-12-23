@@ -42,6 +42,7 @@ from gen_diff_matrices import Endless, Skip, enc, timeout  # noqa: E402
 SEEDS = ("0", "1", "3")
 COUNT = int(os.environ.get("DOMMAT_COUNT", "500"))
 LIMIT = 2  # seconds for a case, far from what any but the endless ones take
+LONG = 20_000  # characters of an answer
 R = random.Random(int(os.environ.get("DOMMAT_SEED", "20261223")))
 
 # (diff_dommat.rs has its own copy)
@@ -287,6 +288,13 @@ def cases():
 # answers
 
 
+def coded(v):
+    try:
+        return {"str": f"{type_path(type(v))} {Codec().text(v)}"}
+    except Unencodable:
+        raise Skip from None
+
+
 def text(v):
     """The value as JSON; diff_dommat.rs has the same function."""
     if isinstance(v, (DomainMatrix, DDM, SDM, DomainScalar)) and v.domain == sp.EXRAW:
@@ -296,6 +304,8 @@ def text(v):
         name = f"EXRAW {type(v).__name__} {rep.fmt}"
         items = {(i, j): e for i, row in rep.to_dod().items() for j, e in row.items()}
         return {"list": [{"str": name}, text(v.shape), text(dict(sorted(items.items())))]}
+    if isinstance(v, (DDM, SDM)):  # (a list, a dict)
+        return coded(v)
     if isinstance(v, MatrixBase):
         if v.atoms(sp.Dummy):
             raise Skip
@@ -314,10 +324,7 @@ def text(v):
         return {"list": [text(e) for e in v]}
     if isinstance(v, dict):
         return {"list": [{"list": [text(k), text(e)]} for k, e in v.items()]}
-    try:
-        return {"str": f"{type_path(type(v))} {Codec().text(v)}"}
-    except Unencodable:
-        raise Skip from None
+    return coded(v)
 
 
 BASE = {}  # the names of PRELUDE and HIDDEN
@@ -340,6 +347,8 @@ def run(op, code, names):
             for name, source in names:
                 scope[name] = parse_expr(source, scope, transformations=())
             vec["out"] = text(parse_expr(code, scope, transformations=()))
+            if len(json.dumps(vec["out"])) > LONG:
+                return None
     except (Skip, Endless, sp.utilities.exceptions.SymPyDeprecationWarning, RecursionError):
         return None
     except Exception as exc:  # noqa: BLE001: the exception is the answer
