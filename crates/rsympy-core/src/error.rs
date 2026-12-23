@@ -59,6 +59,9 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.concrete.expr_with_intlimits.ReorderError` (a
+    /// `NotImplementedError` subclass).
+    ReorderError,
     NotPortedYet,
 }
 
@@ -94,6 +97,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::ReorderError => "ReorderError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -116,6 +120,7 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
             )
     }
 }

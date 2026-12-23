@@ -6,13 +6,14 @@
 pub mod delta;
 pub mod gosper;
 pub mod guess;
+pub(crate) mod hooks;
 pub mod products;
 pub mod summations;
 pub mod with_int_limits;
 
 use crate::assume::fuzzy_and;
 use crate::basic::{_subs, Pattern, atoms, has, xreplace};
-use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt, is_deep};
+use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -43,7 +44,7 @@ impl From<Expr> for Limit {
 }
 
 /// What `_process_limits` makes of one limit: the Tuple's items.
-type Limits = Vec<Vec<Expr>>;
+pub(crate) type Limits = Vec<Vec<Expr>>;
 
 fn bad_limits() -> ! {
     raise(ErrorKind::ValueError, "Invalid limits given")
@@ -99,7 +100,7 @@ fn range_limits(x: &Expr, r: &Expr) -> Vec<Option<Expr>> {
 
 /// `_process_limits(*symbols, discrete=discrete)`: the limits and the
 /// orientation, -1 when an odd number of limits had no upper bound.
-fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
+pub(crate) fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
     let mut limits: Limits = Vec::new();
     let mut orientation = 1;
     let type_error = || -> ! {
@@ -323,6 +324,11 @@ pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
 pub fn with_limits(cls: C, function: &Expr, limits: &[Expr]) -> Expr {
     let symbols: Vec<Limit> = limits.iter().cloned().map(Limit::Expr).collect();
     new(cls, function, &symbols)
+}
+
+/// The limit `(i, a, b)` as the Tuple it becomes.
+pub fn limit3(i: &Expr, a: &Expr, b: &Expr) -> Expr {
+    tuple(vec![i.clone(), a.clone(), b.clone()])
 }
 
 /// `Integral(function, *symbols)`.
@@ -690,15 +696,59 @@ pub(crate) fn product_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
     ))
 }
 
-/// `Sum.doit(**hints)`: only as far as it does not sum.
-pub(crate) fn sum_doit(e: &Expr, hints: &Hints) -> Expr {
-    if is_deep(hints) {
-        e.arg(0).doit(hints);
-    }
-    not_ported("Sum.doit")
+/// `e.bound_symbols`: the variables that have bounds.
+pub fn bound_symbols(e: &Expr) -> Vec<Expr> {
+    limits(e)
+        .iter()
+        .filter(|l| l.args().len() != 1)
+        .map(|l| l.arg(0).clone())
+        .collect()
 }
 
-/// `Product.doit(**hints)`.
-pub(crate) fn product_doit(_e: &Expr, _hints: &Hints) -> Expr {
-    not_ported("Product.doit")
+/// `e._eval_interval(x, a, b)`: `e` with `(x, a, b)` for each limit of `x`.
+pub fn eval_interval(e: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Expr {
+    let limits: Vec<Expr> = limits(e)
+        .iter()
+        .map(|i| {
+            if i.arg(0) != x {
+                i.clone()
+            } else {
+                limit3(x, a, b)
+            }
+        })
+        .collect();
+    with_limits(e.cls(), e.arg(0), &limits)
+}
+
+/// `AddWithLimits._eval_factor()`.
+pub fn eval_factor(e: &Expr) -> Expr {
+    let lims = limits(e);
+    let (last, inner) = lims.split_last().expect("a limit");
+    if inner.is_empty() {
+        let summand = hooks::factor(e.arg(0));
+        if summand.is_Mul() {
+            let vars = variables(e);
+            let (out, rest): (Vec<Expr>, Vec<Expr>) =
+                summand.args().iter().cloned().partition(|w| {
+                    w.is_commutative() == Some(true)
+                        && !w.free_symbols().iter().any(|v| vars.contains(v))
+                });
+            return ops::mul(
+                &crate::mul::mul(out),
+                &with_limits(e.cls(), &crate::mul::mul(rest), lims),
+            );
+        }
+    } else {
+        let summand = hooks::factor(&with_limits(e.cls(), e.arg(0), inner));
+        let one_limit = std::slice::from_ref(last);
+        if !summand.has(last.arg(0)) {
+            return ops::mul(
+                &with_limits(e.cls(), &s::one(), one_limit).doit(&Hints::default()),
+                &summand,
+            );
+        } else if summand.is_Mul() {
+            return hooks::factor(&with_limits(e.cls(), &summand, one_limit));
+        }
+    }
+    e.clone()
 }
