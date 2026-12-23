@@ -16,11 +16,14 @@ pub mod bivariate;
 pub mod decompogen;
 pub mod deutils;
 pub mod diophantine;
+pub mod exprs;
 pub mod inequalities;
 #[allow(dead_code)]
 mod need;
 #[allow(dead_code)]
 mod need_dioph;
+#[allow(dead_code)]
+mod need_solve;
 pub mod ode;
 pub mod pde;
 pub mod polysys;
@@ -47,6 +50,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     match module {
+        "core.function" if name == "nfloat" => Ok(solvers::route_nfloat(args)),
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
         "solvers.deutils" => deutils::route(name, args),

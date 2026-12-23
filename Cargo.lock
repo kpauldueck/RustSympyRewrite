@@ -162,6 +162,7 @@ name = "rsympy-solvers"
 version = "0.0.0"
 dependencies = [
  "rsympy-core",
+ "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
  "serde_json",

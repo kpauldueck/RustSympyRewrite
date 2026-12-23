@@ -1,0 +1,194 @@
+//! What the solvers call in packages that other people are porting: polys,
+//! matrices, simplify, integrals, series.
+//!
+//! Every function here is a placeholder that raises `NotPortedYet`, with the
+//! arguments of SymPy's function. When the real one lands, its body becomes
+//! a call to it (or the callers are changed over and it goes away). No
+//! algorithm is implemented here.
+
+pub(crate) mod solvers;
+
+use rsympy_core::error::not_ported;
+use rsympy_core::expr::Expr;
+use rsympy_core::py::PyDict;
+
+/// Hints or options, as `(name, value)`.
+pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
+
+/// `simplify(e)`: core has it for atoms, Relationals and Booleans.
+pub(crate) fn simplify(e: &Expr) -> Expr {
+    rsympy_core::logic::simplify::simplify(e)
+}
+
+/// `together(e)`
+pub(crate) fn together(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("together")
+}
+
+/// `cancel(e)`
+pub(crate) fn cancel(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("cancel")
+}
+
+/// `factor(e)`
+pub(crate) fn factor(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("factor")
+}
+
+/// `radsimp(e)`
+pub(crate) fn radsimp(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("radsimp")
+}
+
+/// `ratsimp(e)`
+pub(crate) fn ratsimp(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("ratsimp")
+}
+
+/// `nsimplify(e)`
+pub(crate) fn nsimplify(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("nsimplify")
+}
+
+/// `sqrtdenest(e)`
+pub(crate) fn sqrtdenest(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("sqrtdenest")
+}
+
+/// `besselsimp(e)`
+pub(crate) fn besselsimp(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("besselsimp")
+}
+
+/// `hyperexpand(e)`
+pub(crate) fn hyperexpand(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("hyperexpand")
+}
+
+/// `trigsimp(e)`
+pub(crate) fn trigsimp(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("trigsimp")
+}
+
+/// `TR1(e)`
+pub(crate) fn tr1(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("TR1")
+}
+
+/// `TR2i(e)`
+pub(crate) fn tr2i(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("TR2i")
+}
+
+/// `TR10(e)`
+pub(crate) fn tr10(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("TR10")
+}
+
+/// `TR11(e)`
+pub(crate) fn tr11(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("TR11")
+}
+
+/// `factor(e, *gens, **opts)`
+pub(crate) fn factor_gens(e: &Expr, gens: &[Expr], opts: Opts) -> Expr {
+    let _ = (e, gens, opts);
+    not_ported("factor")
+}
+
+/// `powdenest(e, force=force)`
+pub(crate) fn powdenest(e: &Expr, force: bool) -> Expr {
+    let _ = (e, force);
+    not_ported("powdenest")
+}
+
+/// `separatevars(e, symbols, dict, force)`
+pub(crate) fn separatevars(
+    e: &Expr,
+    symbols: &[Expr],
+    dict: bool,
+    force: bool,
+) -> Option<PyDict<Expr, Expr>> {
+    let _ = (e, symbols, dict, force);
+    not_ported("separatevars")
+}
+
+/// `separatevars(e, force=force)`
+pub(crate) fn separatevars_expr(e: &Expr, force: bool) -> Expr {
+    let _ = (e, force);
+    not_ported("separatevars")
+}
+
+/// `posify(e)`
+pub(crate) fn posify(e: &Expr) -> (Expr, PyDict<Expr, Expr>) {
+    let _ = e;
+    not_ported("posify")
+}
+
+/// `hypersimp(f, k)`
+pub(crate) fn hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
+    let _ = (f, k);
+    not_ported("hypersimp")
+}
+
+/// `hypersimilar(f, g, k)`
+pub(crate) fn hypersimilar(f: &Expr, g: &Expr, k: &Expr) -> bool {
+    let _ = (f, g, k);
+    not_ported("hypersimilar")
+}
+
+/// `roots(f, *gens, **opts)`
+pub(crate) fn roots(f: &Expr, gens: &[Expr], opts: Opts) -> PyDict<Expr, usize> {
+    let _ = (f, gens, opts);
+    not_ported("roots")
+}
+
+/// `gcd(a, b)`
+pub(crate) fn gcd(a: &Expr, b: &Expr) -> Expr {
+    let _ = (a, b);
+    not_ported("gcd")
+}
+
+/// `div(f, g, *gens)`
+pub(crate) fn div(f: &Expr, g: &Expr, gens: &[Expr]) -> (Expr, Expr) {
+    let _ = (f, g, gens);
+    not_ported("div")
+}
+
+/// `integrate(f, x)`
+pub(crate) fn integrate(f: &Expr, x: &Expr) -> Expr {
+    let _ = (f, x);
+    not_ported("integrate")
+}
+
+/// `limit(e, z, z0, dir)`
+pub(crate) fn limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
+    let _ = (e, z, z0, dir);
+    not_ported("limit")
+}
+
+/// `series(e, x, x0, n)`
+pub(crate) fn series(e: &Expr, x: &Expr, x0: &Expr, n: i64) -> Expr {
+    let _ = (e, x, x0, n);
+    not_ported("series")
+}
+
+/// `factor_list(f, *gens)`
+pub(crate) fn factor_list(f: &Expr, gens: &[Expr]) -> (Expr, Vec<(Expr, usize)>) {
+    let _ = (f, gens);
+    not_ported("factor_list")
+}
