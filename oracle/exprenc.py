@@ -62,11 +62,29 @@ def _mpmath_caches():
     guard bits of later results (rsympy-mpf's `clear_constant_cache`)."""
     from mpmath.libmp import gammazeta
 
+    from mpmath import mp
+    from mpmath.functions import bessel
+
+    mp.stieltjes_cache = {}
     return [gammazeta.bernoulli_cache, gammazeta.zeta_int_cache,
-            gammazeta.gamma_taylor_cache]
+            gammazeta.gamma_taylor_cache, mp._misc_const_cache,
+            mp.stieltjes_cache, mp._tanh_sinh.standard_cache,
+            mp._tanh_sinh.transformed_cache, mp._tanh_sinh.interval_count,
+            bessel.bessel_zero.__defaults__[-1]]
 
 
 _CACHES = _mpmath_caches()
+
+
+def reset_mpmath():
+    """mpmath as a fresh process has it: no memoized constants or values."""
+    from mpmath.libmp import libelefun
+
+    for f in _MEMOS:
+        f.memo_prec = -1
+        f.memo_val = None
+    for cache in _CACHES + [libelefun.atan_taylor_cache, libelefun.log_int_cache]:
+        cache.clear()
 
 
 def fresh_state():

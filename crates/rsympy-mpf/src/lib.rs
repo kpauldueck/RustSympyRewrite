@@ -26,9 +26,13 @@
 mod constants;
 pub mod ctx;
 pub mod ctx_bessel;
+pub mod ctx_elliptic;
 pub mod ctx_expint;
 pub mod ctx_gamma;
 pub mod ctx_hyper;
+pub mod ctx_orthogonal;
+pub mod ctx_quad;
+pub mod ctx_zeta;
 mod elefun;
 mod gammazeta;
 pub mod hyper;
@@ -38,6 +42,7 @@ mod mpc;
 mod mpf;
 mod pyfloat;
 pub mod pynum;
+pub mod special;
 
 pub use constants::*;
 pub use elefun::*;

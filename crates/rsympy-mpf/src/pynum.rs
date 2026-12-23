@@ -613,9 +613,9 @@ pub fn mag(x: &N) -> N {
     match x {
         N::I(n) => int_mag(n),
         // p, q = x._mpq_: 1 + bitcount(abs(p)) - bitcount(q)
-        N::Q(p, q) if !p.is_zero() => N::from(
-            1 + crate::intmath::bitcount(&p.abs()) - crate::intmath::bitcount(q),
-        ),
+        N::Q(p, q) if !p.is_zero() => {
+            N::from(1 + crate::intmath::bitcount(&p.abs()) - crate::intmath::bitcount(q))
+        }
         _ => match ctx::mag(&x.value()) {
             Mag::Finite(n) => N::from(n),
             Mag::NegInf => ninf(),

@@ -720,10 +720,7 @@ pub fn mpf_besseljn(n: i64, x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
     let mut s = if n == 0 {
         unit(wp)
     } else {
-        sh(
-            &fdiv(&x.pow(n as u64), &ifac(n as u64)),
-            (n - 1) * wp + n,
-        )
+        sh(&fdiv(&x.pow(n as u64), &ifac(n as u64)), (n - 1) * wp + n)
     };
     let mut t = s.clone();
     let mut k = 1;

@@ -2,6 +2,11 @@
 //! and the zeros of Bessel functions, with the root finders of
 //! `calculus/optimization.py` they use.
 
+// Python idioms the ports keep: `0 * x` makes a zero of the type of `x`,
+// and nan makes `a < b` and `b >= a` differ.
+#![allow(clippy::erasing_op, clippy::cloned_ref_to_slice_refs)]
+#![allow(clippy::manual_range_contains, clippy::neg_cmp_op_on_partial_ord)]
+
 use crate::ctx::{self, prec, set_prec, workprec};
 use crate::ctx_hyper::{Kw, Term, hypercomb};
 use crate::pynum::*;
@@ -10,7 +15,8 @@ use crate::{ns, term};
 /// `ctx.prec + m` as the `prec` argument of `fmul`: infinite is exact.
 fn prec_plus(m: &N) -> i64 {
     let p = m + prec();
-    if p == inf() {
+    // (`max(0, nan)` is 0)
+    if p == inf() || isnan(&p) {
         return EXACT;
     }
     p.small().max(0)
@@ -67,7 +73,7 @@ pub fn besselj(n: &N, z: &N, derivative: i64) -> N {
     }
     // Fast case: J_n(x), n int, appropriate magnitude for fixed-point calculation
     if n_isint && m.abs() < 10 && n.abs() < 20 {
-        return besselj_int(n.small(), z).pos();
+        return besselj_int(n.small(), z);
     }
     let v = if !z.truthy() {
         if !n.truthy() {
@@ -199,8 +205,15 @@ pub fn besselk(n: &N, z: &N) -> N {
                 // to very bad cancellation (of exponentially large terms)
                 // for large real z
                 // Instead represent in terms of 2F0
-                vec![term!([pi() / 2, z, exp(&-z)], [0.5, -0.5, 1], [], [],
-                           [n + 0.5, 0.5 - n], [], -1 / (2 * z))]
+                vec![term!(
+                    [pi() / 2, z, exp(&-z)],
+                    [0.5, -0.5, 1],
+                    [],
+                    [],
+                    [n + 0.5, 0.5 - n],
+                    [],
+                    -1 / (2 * z)
+                )]
             }
         };
         hypercomb(&h, &[n.clone()], &Kw::default())

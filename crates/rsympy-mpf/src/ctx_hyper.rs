@@ -4,7 +4,12 @@
 //! Not ported: the paths that need numerical summation (`nsum`) or
 //! quadrature, near `|z| = 1` for `p = q + 1 > 2` and for divergent series.
 
-use crate::ctx::{self, HypsumOpts, Value, prec, set_prec, workprec};
+// Python idioms the ports keep: `0 * x` makes a zero of the type of `x`,
+// and nan makes `a < b` and `b >= a` differ.
+#![allow(clippy::erasing_op, clippy::cloned_ref_to_slice_refs)]
+#![allow(clippy::manual_range_contains, clippy::neg_cmp_op_on_partial_ord)]
+
+use crate::ctx::{self, CtxError, HypsumOpts, Value, prec, set_prec, workprec};
 use crate::hyper::HypParam;
 use crate::pynum::*;
 
@@ -87,9 +92,7 @@ fn check_need_perturb(terms: &[Term]) -> (bool, bool, i64, Vec<usize>) {
                 }
                 if d == ninf() {
                     // OK if we have a polynomial
-                    if data_index == 2
-                        && t.a.iter().any(|u| isnpint(u) && *u >= N::I(n.clone()))
-                    {
+                    if data_index == 2 && t.a.iter().any(|u| isnpint(u) && *u >= N::I(n.clone())) {
                         continue;
                     }
                     pole_count[data_index] += 1;
@@ -116,7 +119,9 @@ pub fn hypercomb(function: &dyn Fn(&[N]) -> Vec<Term>, params: &[N], kw: &Kw) ->
 }
 
 fn hypercomb_(function: &dyn Fn(&[N]) -> Vec<Term>, orig_params: &[N], kw: &Kw, orig: i64) -> N {
-    let maxprec = kw.maxprec.unwrap_or_else(|| ctx::default_hyper_maxprec(orig));
+    let maxprec = kw
+        .maxprec
+        .unwrap_or_else(|| ctx::default_hyper_maxprec(orig));
     let mut kw = kw.clone();
     kw.maxprec = Some(maxprec);
     let kw = &kw;
@@ -179,9 +184,7 @@ fn hypercomb_(function: &dyn Fn(&[N]) -> Vec<Term>, orig_params: &[N], kw: &Kw, 
         let sum_magnitude = mag(&sumvalue);
         let cancellation = &max_magnitude - &sum_magnitude;
         let precision_ok = cancellation < prec() - orig;
-        let zero_ok = kw
-            .zeroprec
-            .is_some_and(|z| &max_magnitude - prec() < -z);
+        let zero_ok = kw.zeroprec.is_some_and(|z| &max_magnitude - prec() < -z);
         let inf_ok = kw.infprec.is_some_and(|i| max_magnitude > i);
         if (precision_ok && !perturb) || isnan(&cancellation) {
             return sumvalue;
@@ -297,16 +300,17 @@ fn try_series(f: impl FnOnce() -> N) -> Option<N> {
     unless_no_convergence(|| workprec(orig, f))
 }
 
+/// What `ctx.mag(z) // 2` raises for an infinite `z`.
+fn inf_floordiv() -> CtxError {
+    CtxError::Type("unsupported operand type(s) for //: 'mpf' and 'int'".into())
+}
+
 fn hyp0f1_(b_s: &P, z: &N, kw: &Kw) -> N {
     let b = &b_s.0;
     let magz = if z.truthy() { mag(z) } else { N::from(0) };
     if magz >= 8 && !kw.force_series {
-        if isinf(z) || isnan(z) {
-            if z.is_real() && *z == inf() {
-                // (ctx.prec = inf)
-                raise(crate::mpf::MpfError::Value("cannot convert inf or nan to int".into()));
-            }
-            not_ported("hyp0f1 at an infinite argument");
+        if isinf(&magz) {
+            raise(inf_floordiv());
         }
         let magz = magz.small();
         // http://functions.wolfram.com/HypergeometricFunctions/
@@ -322,10 +326,24 @@ fn hyp0f1_(b_s: &P, z: &N, kw: &Kw) -> N {
                 let c = N::from((1, 2)) - b;
                 let e = exp(&(2 * &jw));
                 vec![
-                    term!([-&jw, &e], [&c, -1], [], [],
-                          [b - N::from((1, 2)), N::from((3, 2)) - b], [], -&u),
-                    term!([&jw, &e], [&c, 1], [], [],
-                          [b - N::from((1, 2)), N::from((3, 2)) - b], [], &u),
+                    term!(
+                        [-&jw, &e],
+                        [&c, -1],
+                        [],
+                        [],
+                        [b - N::from((1, 2)), N::from((3, 2)) - b],
+                        [],
+                        -&u
+                    ),
+                    term!(
+                        [&jw, &e],
+                        [&c, 1],
+                        [],
+                        [],
+                        [b - N::from((1, 2)), N::from((3, 2)) - b],
+                        [],
+                        &u
+                    ),
                 ]
             };
             let v = hypercomb(&h, &[], &force_series());
@@ -413,8 +431,7 @@ fn hyp2f1_gosper(a: &N, b: &N, c: &N, z: &N, kw: &Kw) -> N {
         let f1 = loop {
             let kn = N::from(k);
             let kch = &kn + &ch;
-            let kakbz =
-                (&kn + a) * (&kn + b) * z / (N::from(4 * (k + 1)) * &kch * (&kn + &c1h));
+            let kakbz = (&kn + a) * (&kn + b) * z / (N::from(4 * (k + 1)) * &kch * (&kn + &c1h));
             let d1 = &kakbz * (&e - (&kn + &cba) * &d * &g);
             let e1 = &kakbz * (&d * &abg + (&kn + c) * &e);
             let ft = &d * (&kn * (&cba * z + &kn * &z2 - c) - &abz) / (2 * &kch * &nz);
@@ -488,8 +505,24 @@ fn hyp2f1_(a_s: &[P], c_: &P, z: &N, kw: &Kw) -> N {
                 let ab = a - b;
                 let rz = 1 / z;
                 vec![
-                    term!([-z], [-a], [c, -&ab], [b, c - a], [a, &t + a], [&one + &ab], &rz),
-                    term!([-z], [-b], [c, &ab], [a, c - b], [b, &t + b], [&one - &ab], &rz),
+                    term!(
+                        [-z],
+                        [-a],
+                        [c, -&ab],
+                        [b, c - a],
+                        [a, &t + a],
+                        [&one + &ab],
+                        &rz
+                    ),
+                    term!(
+                        [-z],
+                        [-b],
+                        [c, &ab],
+                        [a, c - b],
+                        [b, &t + b],
+                        [&one - &ab],
+                        &rz
+                    ),
                 ]
             };
             hypercomb(&h, &[a.clone(), b.clone()], kw)
@@ -504,7 +537,15 @@ fn hyp2f1_(a_s: &[P], c_: &P, z: &N, kw: &Kw) -> N {
                 let rz = 1 - z;
                 vec![
                     term!([], [], [c, &t], [&ca, &cb], [a, b], [1 - &t], &rz),
-                    term!([&rz], [&t], [c, a + b - c], [a, b], [&ca, &cb], [1 + &t], &rz),
+                    term!(
+                        [&rz],
+                        [&t],
+                        [c, a + b - c],
+                        [a, b],
+                        [&ca, &cb],
+                        [1 + &t],
+                        &rz
+                    ),
                 ]
             };
             hypercomb(&h, &[a.clone(), b.clone()], kw)
@@ -706,12 +747,7 @@ fn asymptotic_kw() -> Kw {
 
 /// Runs the asymptotic expansion `h` with `extra` more bits: `None` when it
 /// does not converge.
-fn asymptotic(
-    h: &dyn Fn(&[N]) -> Vec<Term>,
-    params: &[&P],
-    z: &N,
-    extra: &N,
-) -> Option<N> {
+fn asymptotic(h: &dyn Fn(&[N]) -> Vec<Term>, params: &[&P], z: &N, extra: &N) -> Option<N> {
     try_series(|| {
         set_prec(prec() + extra.small());
         let params: Vec<N> = params.iter().map(|p| p.0.clone()).collect();
@@ -747,8 +783,7 @@ fn hyp2f2_(a_s: &[P], b_s: &[P], z: &N, kw: &Kw) -> N {
                         + b1 * b2
                         + (2 * &bb2 - 3 * (&aa2 + 1)) * &kn
                         + N::from(2 * k * k);
-                    let uu2 =
-                        (&kn - &aa2 + b1 - 1) * (&kn - &aa2 + b2 - 1) * (&kn - &x - 2);
+                    let uu2 = (&kn - &aa2 + b1 - 1) * (&kn - &aa2 + b2 - 1) * (&kn - &x - 2);
                     let (c1, c2) = (&c[k as usize - 1], &c[k as usize - 2]);
                     c.push(one() / k * (uu1 * c1 - uu2 * c2));
                 }
@@ -763,10 +798,24 @@ fn hyp2f2_(a_s: &[P], b_s: &[P], z: &N, kw: &Kw) -> N {
             let s = exp(z) * &s1;
             vec![
                 term!([z, &s], [&x, 1], [b1, b2], [a1, a2], [], [], 0),
-                term!([-z], [-a1], [b1, b2, a2 - a1], [a2, b1 - a1, b2 - a1],
-                      [a1, a1 - b1 + 1, a1 - b2 + 1], [a1 - a2 + 1], -1 / z),
-                term!([-z], [-a2], [b1, b2, a1 - a2], [a1, b1 - a2, b2 - a2],
-                      [a2, a2 - b1 + 1, a2 - b2 + 1], [-a1 + a2 + 1], -1 / z),
+                term!(
+                    [-z],
+                    [-a1],
+                    [b1, b2, a2 - a1],
+                    [a2, b1 - a1, b2 - a1],
+                    [a1, a1 - b1 + 1, a1 - b2 + 1],
+                    [a1 - a2 + 1],
+                    -1 / z
+                ),
+                term!(
+                    [-z],
+                    [-a2],
+                    [b1, b2, a1 - a2],
+                    [a1, b1 - a2, b2 - a2],
+                    [a2, a2 - b1 + 1, a2 - b2 + 1],
+                    [-a1 + a2 + 1],
+                    -1 / z
+                ),
             ]
         };
         let params = [&a_s[0], &a_s[1], &b_s[0], &b_s[1]];
@@ -781,6 +830,9 @@ fn hyp2f2_(a_s: &[P], b_s: &[P], z: &N, kw: &Kw) -> N {
 /// extra precision they take.
 fn can_use_asymptotic(z: &N, kw: &Kw) -> Option<N> {
     let absz = z.abs();
+    if isinf(&absz) || isnan(&absz) {
+        raise(inf_floordiv());
+    }
     let orig = prec();
     let can = !kw.force_series && mag(&absz) > 19 && sqrt(&absz) > 1.5 * orig as f64;
     if !can {
@@ -812,8 +864,7 @@ fn hyp1f2_(a_: &P, b_s: &[P], z: &N, kw: &Kw) -> N {
             let mut c = vec![
                 one(),
                 2 * (q(1, 4) * (3 * a1 + b1 + b2 - 2) * (a1 - b1 - b2) + b1 * b2 - q(3, 16)),
-                2 * (b1 * b2 + q(1, 4) * (a1 - b1 - b2) * (3 * a1 + b1 + b2 - 2) - q(3, 16))
-                    .pow(2)
+                2 * (b1 * b2 + q(1, 4) * (a1 - b1 - b2) * (3 * a1 + b1 + b2 - 2) - q(3, 16)).pow(2)
                     + q(1, 16)
                         * (-16 * (2 * a1 - 3) * b1 * b2
                             + 4 * (a1 - b1 - b2) * (-8 * a1.pow(2) + 11 * a1 + b1 + b2 - 2)
@@ -825,12 +876,11 @@ fn hyp1f2_(a_: &P, b_s: &[P], z: &N, kw: &Kw) -> N {
             loop {
                 if k as usize >= c.len() {
                     let kn = N::from(k);
-                    let uu1 = N::from(3 * k * k)
-                        + (-6 * a1 + 2 * b1 + 2 * b2 - 4) * &kn
-                        + 3 * a1.pow(2)
-                        - (b1 - b2).pow(2)
-                        - 2 * a1 * (b1 + b2 - 2)
-                        + q(1, 4);
+                    let uu1 =
+                        N::from(3 * k * k) + (-6 * a1 + 2 * b1 + 2 * b2 - 4) * &kn + 3 * a1.pow(2)
+                            - (b1 - b2).pow(2)
+                            - 2 * a1 * (b1 + b2 - 2)
+                            + q(1, 4);
                     let uu2 = (&kn - a1 + b1 - b2 - q(1, 2))
                         * (&kn - a1 - b1 + b2 - q(1, 2))
                         * (&kn - a1 + b1 + b2 - q(5, 2));
@@ -849,9 +899,24 @@ fn hyp1f2_(a_: &P, b_s: &[P], z: &N, kw: &Kw) -> N {
             }
             let s = oscillation(&x, z, &s1, &s2);
             vec![
-                term!([0.5 * &s, pi(), -z], [1, -0.5, &x], [b1, b2], [a1], [], [], 0),
-                term!([-z], [-a1], [b1, b2], [b1 - a1, b2 - a1],
-                      [a1, a1 - b1 + 1, a1 - b2 + 1], [], 1 / z),
+                term!(
+                    [0.5 * &s, pi(), -z],
+                    [1, -0.5, &x],
+                    [b1, b2],
+                    [a1],
+                    [],
+                    [],
+                    0
+                ),
+                term!(
+                    [-z],
+                    [-a1],
+                    [b1, b2],
+                    [b1 - a1, b2 - a1],
+                    [a1, a1 - b1 + 1, a1 - b2 + 1],
+                    [],
+                    1 / z
+                ),
             ]
         };
         if let Some(v) = asymptotic(&h, &[a_, &b_s[0], &b_s[1]], z, &extra) {
@@ -872,8 +937,7 @@ fn hyp2f3_(a_s: &[P], b_s: &[P], z: &N, kw: &Kw) -> N {
             let a = a1 * a2;
             let b = b1 * b2 + b3 * b2 + b1 * b3;
             let r = b1 * b2 * b3;
-            let c1 = 2
-                * (&b - &a + q(1, 4) * (3 * &aa2 + &bb3 - 2) * (&aa2 - &bb3) - q(3, 16));
+            let c1 = 2 * (&b - &a + q(1, 4) * (3 * &aa2 + &bb3 - 2) * (&aa2 - &bb3) - q(3, 16));
             let c2 = q(1, 2) * c1.pow(2)
                 + q(1, 16)
                     * (-16 * (2 * &aa2 - 3) * (&b - &a)
@@ -901,13 +965,10 @@ fn hyp2f3_(a_s: &[P], b_s: &[P], z: &N, kw: &Kw) -> N {
                         - 4 * (4 * &b + &bb3 - 1) * &x
                         + 2 * &bb3
                         - 1;
-                    let uu3 = N::from(5 * k1 * k1)
-                        + 2 * (-10 * &x + &aa2 - 3 * &bb3 + 3) * k1
-                        + 2 * &c1;
+                    let uu3 =
+                        N::from(5 * k1 * k1) + 2 * (-10 * &x + &aa2 - 3 * &bb3 + 3) * k1 + 2 * &c1;
                     let n = k as usize;
-                    c.push(
-                        one() / (2 * k) * (uu1 * &c[n - 3] - uu2 * &c[n - 2] + uu3 * &c[n - 1]),
-                    );
+                    c.push(one() / (2 * k) * (uu1 * &c[n - 3] - uu2 * &c[n - 2] + uu3 * &c[n - 1]));
                 }
                 let w = &c[k as usize] * power(&-z, &N::from(-0.5 * k as f64));
                 let (t1, t2) = half_powers(k, &w);
@@ -921,11 +982,33 @@ fn hyp2f3_(a_s: &[P], b_s: &[P], z: &N, kw: &Kw) -> N {
             }
             let s = oscillation(&x, z, &s1, &s2);
             vec![
-                term!([0.5 * &s, pi(), -z], [1, -0.5, &x], [b1, b2, b3], [a1, a2], [], [], 0),
-                term!([-z], [-a1], [b1, b2, b3, a2 - a1], [a2, b1 - a1, b2 - a1, b3 - a1],
-                      [a1, a1 - b1 + 1, a1 - b2 + 1, a1 - b3 + 1], [a1 - a2 + 1], 1 / z),
-                term!([-z], [-a2], [b1, b2, b3, a1 - a2], [a1, b1 - a2, b2 - a2, b3 - a2],
-                      [a2, a2 - b1 + 1, a2 - b2 + 1, a2 - b3 + 1], [-a1 + a2 + 1], 1 / z),
+                term!(
+                    [0.5 * &s, pi(), -z],
+                    [1, -0.5, &x],
+                    [b1, b2, b3],
+                    [a1, a2],
+                    [],
+                    [],
+                    0
+                ),
+                term!(
+                    [-z],
+                    [-a1],
+                    [b1, b2, b3, a2 - a1],
+                    [a2, b1 - a1, b2 - a1, b3 - a1],
+                    [a1, a1 - b1 + 1, a1 - b2 + 1, a1 - b3 + 1],
+                    [a1 - a2 + 1],
+                    1 / z
+                ),
+                term!(
+                    [-z],
+                    [-a2],
+                    [b1, b2, b3, a1 - a2],
+                    [a1, b1 - a2, b2 - a2, b3 - a2],
+                    [a2, a2 - b1 + 1, a2 - b2 + 1, a2 - b3 + 1],
+                    [-a1 + a2 + 1],
+                    1 / z
+                ),
             ]
         };
         let params = [&a_s[0], &a_s[1], &b_s[0], &b_s[1], &b_s[2]];
@@ -954,9 +1037,24 @@ fn hyp2f0_(a_s: &[P], z: &N, kw: &Kw) -> N {
         let w = sinpi(b);
         let rz = -1 / z;
         vec![
-            term!([pi(), &w, &rz], [1, -1, a], [], [a - b + 1, b], [a], [b], &rz),
-            term!([-pi(), &w, &rz], [1, -1, 1 + a - b], [], [a, 2 - b],
-                  [a - b + 1], [2 - b], &rz),
+            term!(
+                [pi(), &w, &rz],
+                [1, -1, a],
+                [],
+                [a - b + 1, b],
+                [a],
+                [b],
+                &rz
+            ),
+            term!(
+                [-pi(), &w, &rz],
+                [1, -1, 1 + a - b],
+                [],
+                [a, 2 - b],
+                [a - b + 1],
+                [2 - b],
+                &rz
+            ),
         ]
     };
     hypercomb(&h, &[a.clone(), 1 + a - b], kw)
@@ -991,7 +1089,15 @@ pub fn hyperu(a: impl Into<N>, b: impl Into<N>, z: &N) -> N {
         let w = sinpi(b);
         vec![
             term!([pi(), &w], [1, -1], [], [a - b + 1, b], [a], [b], z),
-            term!([-pi(), &w, z], [1, -1, 1 - b], [], [a, 2 - b], [a - b + 1], [2 - b], z),
+            term!(
+                [-pi(), &w, z],
+                [1, -1, 1 - b],
+                [],
+                [a, 2 - b],
+                [a - b + 1],
+                [2 - b],
+                z
+            ),
         ]
     };
     hypercomb(&h, &[a.clone(), b.clone()], &Kw::default())
@@ -1038,11 +1144,7 @@ pub fn meijerg(an: &[N], ap: &[N], bm: &[N], bq: &[N], z: &N, r: &N) -> N {
             (0..n)
                 .map(|k| {
                     let ak = &a[k];
-                    let e = if *r == 1 {
-                        ak - 1
-                    } else {
-                        (ak - 1) / r.conv()
-                    };
+                    let e = if *r == 1 { ak - 1 } else { (ak - 1) / r.conv() };
                     let mut gn: Vec<N> = not(n, k).map(|j| ak - &a[j]).collect();
                     gn.extend(b[..m].iter().map(|b| 1 - ak + b));
                     let mut gd: Vec<N> = b[m..].iter().map(|b| ak - b).collect();

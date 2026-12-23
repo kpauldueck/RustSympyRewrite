@@ -2,18 +2,23 @@
 //! `betainc` and the exponential, logarithmic, trigonometric and Fresnel
 //! integrals.
 
-use crate::ctx::{self, Value, prec, set_prec, workprec};
+// Python idioms the ports keep: `0 * x` makes a zero of the type of `x`,
+// and nan makes `a < b` and `b >= a` differ.
+#![allow(clippy::erasing_op, clippy::cloned_ref_to_slice_refs)]
+#![allow(clippy::manual_range_contains, clippy::neg_cmp_op_on_partial_ord)]
+
+use std::cell::Cell;
+
+use crate::ctx::{self, CtxError, Value, prec, set_prec, workprec};
 use crate::ctx_bessel::findroot_secant;
-use crate::ctx_hyper::{
-    Kw, beta, force_series, hyp1f1, hyp1f2, hyp2f1, hypercomb, hyperu,
-};
+use crate::ctx_hyper::{Kw, beta, force_series, hyp1f1, hyp1f2, hyp2f1, hypercomb, hyperu};
 use crate::libhyper as lib;
 use crate::mpf::{MpfError, MpfResult, Rnd};
 use crate::pynum::*;
 use crate::{mpc::Mpc, mpf::FZERO, mpf::Mpf, ns, term};
 
 /// A function made by `_wrap_libmp_function`.
-fn wrap(
+pub(crate) fn wrap(
     x: &N,
     real: fn(&Mpf, i64, Rnd) -> MpfResult<Mpf>,
     complex: fn(&Mpc, i64, Rnd) -> MpfResult<Mpc>,
@@ -166,8 +171,25 @@ pub fn betainc(a: &N, b: &N, x1: &N, x2: &N, regularized: bool) -> N {
     })
 }
 
+thread_local! {
+    /// The depth of calls of [`gammainc`]: some infinite limits recurse
+    /// without end.
+    static DEPTH: Cell<u32> = const { Cell::new(0) };
+}
+
 /// `ctx.gammainc(z, a, b, regularized)`.
 pub fn gammainc(z: &N, a: &N, b: Option<&N>, regularized: bool) -> N {
+    let depth = DEPTH.get();
+    if depth > 50 {
+        raise(CtxError::Recursion);
+    }
+    DEPTH.set(depth + 1);
+    let r = attempt(|| gammainc_(z, a, b, regularized));
+    DEPTH.set(depth);
+    ok(r)
+}
+
+fn gammainc_(z: &N, a: &N, b: Option<&N>, regularized: bool) -> N {
     let (z, a) = (&z.conv(), &a.conv());
     let lower_modified = a.truthy();
     let b = b.map_or_else(inf, N::conv);
@@ -245,9 +267,7 @@ fn upper_gamma(z: &N, a: &N, regularized: bool) -> N {
             if isnpint(z) {
                 return z.retype(zero());
             }
-            workprec(prec() + 10, || {
-                gamma_upper_int(z, a).map(|v| v / gamma(z))
-            })
+            workprec(prec() + 10, || gamma_upper_int(z, a).map(|v| v / gamma(z)))
         } else {
             gamma_upper_int(z, a)
         };
