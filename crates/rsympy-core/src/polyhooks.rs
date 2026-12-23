@@ -16,6 +16,7 @@ use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
 use crate::generated::{ClassId as C, Tag};
+use crate::py::PyDict;
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -138,7 +139,6 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 // ---------------------------------------------------------------------------
 // the hooks
-use crate::py::PyDict;
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
@@ -477,6 +477,7 @@ pub fn lcm_list(seq: &[Expr]) -> Expr {
 /// `nsimplify(e)` with its defaults.
 pub fn nsimplify(e: &Expr) -> Expr {
     crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
+    crate::nsimplify::nsimplify(e, &Default::default())
 }
 
 /// `ratsimp(e)`; raises `PolynomialError`.
@@ -495,33 +496,49 @@ pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
 }
 
 /// `solveset(f, symbol, domain)`.
-pub fn solveset(_f: &Expr, _symbol: Option<&Expr>, _domain: &Expr) -> Expr {
-    not_ported("solveset (sympy.solvers)")
+pub fn solveset(f: &Expr, symbol: Option<&Expr>, domain: &Expr) -> Expr {
+    let args: Vec<Expr> = [Some(f), symbol, Some(domain)]
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect();
+    hook_of("sympy.solvers", "solveset", &args)
 }
 
-/// `solveset_real(f, symbol)`.
+/// `solveset(f, symbol, S.Reals)`.
 pub fn solveset_real(f: &Expr, symbol: &Expr) -> Expr {
     solveset(f, Some(symbol), &crate::sets::reals())
 }
 
 /// `solve_univariate_inequality(expr, gen, relational, domain)`.
 pub fn solve_univariate_inequality(
-    _expr: &Expr,
-    _gen: &Expr,
-    _relational: bool,
-    _domain: &Expr,
+    expr: &Expr,
+    generator: &Expr,
+    relational: bool,
+    domain: &Expr,
 ) -> Expr {
-    not_ported("solve_univariate_inequality (sympy.solvers)")
+    let name = "solve_univariate_inequality";
+    let args = [expr.clone(), generator.clone(), domain.clone()];
+    let relational = if relational { "True" } else { "False" };
+    match recorded(name, &args, &[relational]).as_deref() {
+        Some([one]) => testing::parse(one),
+        Some(_) => panic!("the recorded answer of {name} is no expression"),
+        None => not_ported(format!("{name} (sympy.solvers)")),
+    }
 }
 
 /// `decompogen(f, symbol)`.
-pub fn decompogen(_f: &Expr, _symbol: &Expr) -> Vec<Expr> {
-    not_ported("decompogen (sympy.solvers)")
+pub fn decompogen(f: &Expr, symbol: &Expr) -> Vec<Expr> {
+    match recorded("decompogen", &[f.clone(), symbol.clone()], &[]) {
+        Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
+        None => not_ported("decompogen (sympy.solvers)"),
+    }
 }
 
 /// `compogen(g_s, symbol)`.
-pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
-    not_ported("compogen (sympy.solvers)")
+pub fn compogen(g_s: &[Expr], symbol: &Expr) -> Expr {
+    let args: Vec<Expr> = g_s.iter().chain([symbol]).cloned().collect();
+    hook_of("sympy.solvers", "compogen", &args)
 }
 
 /// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
