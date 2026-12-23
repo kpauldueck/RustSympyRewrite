@@ -1,16 +1,39 @@
 //! `sympy.physics.vector`: reference frames, vectors and points.
 
 pub(crate) mod dyadic;
+pub(crate) mod fieldfunctions;
+pub(crate) mod frame;
 pub(crate) mod functions;
+pub(crate) mod point;
 mod text;
 pub(crate) mod vector;
 
 use crate::parsing::areas::Area;
+use crate::parsing::instance::obj_by_id;
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 
 /// The `Basic` classes and the functions.
-pub(crate) static AREA: Area = Area { ..Area::NONE };
+pub(crate) static AREA: Area = Area {
+    call: |path, args| match path {
+        frame::COORDINATE => Ok(frame::new_coordinate(args)),
+        _ => Err(args),
+    },
+    attribute: |o, name| match o {
+        Obj::Expr(e) if name == "frame" => {
+            frame::coordinate_id(e).map(|(frame, _)| obj_by_id(frame))
+        }
+        _ => None,
+    },
+    eq: |a, b| {
+        let id = |o: &Obj| o.as_expr().and_then(|e| frame::coordinate_id(&e));
+        match (id(a), id(b)) {
+            (None, None) => None,
+            (a, b) => Some(a == b),
+        }
+    },
+    ..Area::NONE
+};
 
 /// The classes that are not `Basic`, each ported in the module of its name.
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
@@ -18,16 +41,20 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     method: |owner, name, obj, args| match owner {
         vector::VECTOR => vector::method(name, obj, args),
         dyadic::DYADIC => dyadic::method(name, obj, args),
+        frame::FRAME => frame::method(name, obj, args),
+        point::POINT => point::method(name, obj, args),
         _ => None,
     },
-    property: |owner, name, _| match owner {
+    property: |owner, name, obj| match owner {
         vector::VECTOR => vector::property(name),
         dyadic::DYADIC => dyadic::property(name),
+        frame::FRAME => frame::property(name, obj),
         _ => None,
     },
     function: |path, args| {
         let (module, name) = path.rsplit_once('.')?;
         match module {
+            "sympy.physics.vector.fieldfunctions" => fieldfunctions::function(name, args),
             "sympy.physics.vector.functions" => functions::function(name, args),
             _ => None,
         }
