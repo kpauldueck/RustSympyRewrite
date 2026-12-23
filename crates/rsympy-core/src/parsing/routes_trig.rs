@@ -3,12 +3,15 @@
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::fu::{self, PowerLimit};
-use crate::functions::head;
+use crate::functions::{application::FunctionClass, head, hook_owner};
+use crate::generated::CLASSES;
+use crate::generated_function::Hook;
 use crate::random::{self, Comparison, Region};
 use crate::trigsimp::{self, GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions};
 
+use super::dispatch;
 use super::eval::{Args, basic_class, is_plain, sympify_expr, type_error, type_name};
-use super::namespace::NsKind;
+use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 use super::routes::{basic, expr, expr_items, flag, given, small, string, sympified};
 
@@ -237,6 +240,39 @@ fn call_fu(name: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// The methods of [`call_method`].
 pub(super) const METHODS: &[&str] = &["trigsimp"];
+
+/// The modules of the classes [`class_inverse`] knows.
+const INVERSE_MODULES: [&str; 2] = [
+    "sympy.functions.elementary.trigonometric.",
+    "sympy.functions.elementary.hyperbolic.",
+];
+
+/// Whether `inverse` of this class is one of those that do not use `self`.
+pub(super) fn has_inverse(e: &NsEntry) -> bool {
+    INVERSE_MODULES.iter().any(|m| e.target.starts_with(m))
+        && basic_class(e).is_some_and(|c| {
+            head(c).class_id() == c && !hook_owner(head(c), Hook::Inverse).is_empty()
+        })
+}
+
+/// `cls.inverse(self, argindex=1)`, called on the class.
+pub(super) fn class_inverse(class: &Obj, mut args: Args) -> Obj {
+    let [_self, argindex] = args.bind(["self", "argindex"], 1);
+    let argindex = argindex.map_or(1, |i| small(&i, "argindex"));
+    let Obj::Entry(entry) = class else {
+        unreachable!("getattr made it for a class");
+    };
+    let class = basic_class(entry).expect("has_inverse");
+    let argindex = usize::try_from(argindex).unwrap_or(usize::MAX);
+    match head(class).inverse(&crate::numbers::s::zero(), argindex) {
+        FunctionClass::Defined(c) => {
+            let name = CLASSES[c as usize].name;
+            let module = entry.target.rsplit_once('.').expect("a path").0;
+            dispatch::object(&format!("{module}.{name}"), true)
+        }
+        FunctionClass::Undefined(_) => unreachable!("the inverse of a known function"),
+    }
+}
 
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {

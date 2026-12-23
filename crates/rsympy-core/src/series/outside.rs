@@ -5,7 +5,6 @@ use crate::basic::Pattern;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
-use crate::generated::Tag;
 use crate::numbers::s;
 
 /// `e.limit(x, x0, dir)`.
@@ -23,12 +22,7 @@ pub(crate) fn limit_at_zero(e: &Expr, x: &Expr) -> Expr {
 pub(crate) use crate::trigsimp::trigsimp;
 
 /// `e.simplify()`.
-pub(crate) fn simplify(e: &Expr) -> Expr {
-    if e.is_Atom() && e.is_a(Tag::Expr) {
-        return e.clone();
-    }
-    not_ported("simplify")
-}
+pub(crate) use crate::simplify::simplify;
 
 /// `integrate(e, *limits)`.
 pub(crate) fn integrate(e: &Expr, limits: &[Expr]) -> Expr {
