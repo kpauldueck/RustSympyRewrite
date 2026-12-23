@@ -4,7 +4,9 @@
 use std::rc::Rc;
 
 use super::{dict, required};
-use crate::codegen::routine::{Argument, ArgumentKind, CodeGen, DataType, Dimensions, Expressions, Routine};
+use crate::codegen::routine::{
+    Argument, ArgumentKind, CodeGen, DataType, Dimensions, Expressions, Routine,
+};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::parsing::dispatch::iterate;

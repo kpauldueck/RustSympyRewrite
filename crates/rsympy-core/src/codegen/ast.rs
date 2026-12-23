@@ -144,7 +144,8 @@ pub(crate) fn items(o: &Obj) -> Vec<Obj> {
             type_error(format!("'{}' object is not iterable", eval::type_name(o)))
         }
         // (the order of a larger one is Python's)
-        Obj::Set(v) if v.len() <= 1 => v.to_vec(),
+        Obj::Set(v) | Obj::FrozenSet(v) if v.len() <= 1 => v.to_vec(),
+        Obj::Set(_) | Obj::FrozenSet(_) => not_ported("the order of a set in a node"),
         o => dispatch::iterate(o),
     }
 }
@@ -197,7 +198,7 @@ pub(crate) fn iterable(o: &Obj) -> bool {
         Obj::Tuple(_) | Obj::List(_) | Obj::Set(_) => true,
         // (exclude=(str, dict, NotIterable))
         Obj::Expr(e) => match e.cls() {
-            C::Tuple | C::CodegenList | C::PyList | C::CodeBlock | C::FiniteSet => true,
+            C::Tuple | C::CodegenList | C::PyList | C::CodeBlock | C::FiniteSet | C::Range => true,
             // (these define neither __iter__ nor __getitem__)
             _ if e.is_a(Tag::CodegenAST) && !e.is_cls(C::Pointer) => false,
             _ if e.is_a(Tag::Expr) && !e.is_cls(C::IndexedBase) => false,
@@ -479,9 +480,7 @@ fn check_args(lhs: &Expr, rhs: &Expr) {
     match (shape(lhs), shape(rhs)) {
         (Some(_), None) => value_error("Cannot assign a scalar to a matrix."),
         (Some(Some(l)), Some(Some(r))) if l == r => {}
-        (Some(Some(_)), Some(Some(_))) => {
-            value_error("Dimensions of lhs and rhs do not align.")
-        }
+        (Some(Some(_)), Some(Some(_))) => value_error("Dimensions of lhs and rhs do not align."),
         (Some(_), Some(_)) => not_ported("AssignmentBase._check_args: the shape of an array"),
         (None, Some(_)) => value_error("Cannot assign a matrix to a scalar."),
         (None, None) => {}
@@ -603,8 +602,17 @@ pub fn cse(block: &Expr) -> Expr {
         canonical: true,
         ignore: vec![],
     };
-    let rhs: Vec<Option<Expr>> = sides(block, 1).into_iter().map(Some).collect();
-    let (replacements, reduced) = crate::cse::cse(&rhs, options);
+    // cse(): a matrix as the Tuple of its elements
+    let rhs = sides(block, 1);
+    let flat = |e: &Expr| e.as_mat().map(|m| containers::tuple(m.flat().to_vec()));
+    let flattened: Vec<Option<Expr>> = rhs.iter().map(|e| flat(e).or(Some(e.clone()))).collect();
+    let (replacements, mut reduced) = crate::cse::cse(&flattened, options);
+    for (new, old) in reduced.iter_mut().zip(&rhs) {
+        if let (Some(m), Some(e)) = (old.as_mat(), new.as_ref()) {
+            let m = crate::matrices::Mat::new(m.cls, m.rows(), m.cols(), e.args().to_vec());
+            *new = Some(m.to_expr());
+        }
+    }
     let new = replacements.iter().map(|(var, e)| assign(var, e));
     let reduced = reduced.iter().flatten();
     let new = new.chain(lhs.iter().zip(reduced).map(|(var, e)| assign(var, e)));

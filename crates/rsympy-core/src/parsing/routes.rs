@@ -234,7 +234,9 @@ pub(super) fn class_named(cls: C) -> Obj {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
-        _ if CLASSES[cls as usize].area => super::dispatch::object(CLASSES[cls as usize].path, true),
+        _ if CLASSES[cls as usize].area => {
+            super::dispatch::object(CLASSES[cls as usize].path, true)
+        }
         _ => dispatch::hidden_class(name)
             .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
     }
@@ -1409,6 +1411,14 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     .expect("one")
                     .clone(),
             ),
+            Obj::Str(t) => {
+                let digits = t.trim();
+                let plain = digits.strip_prefix(['+', '-']).unwrap_or(digits);
+                if plain.is_empty() || !plain.bytes().all(|b| b.is_ascii_digit()) {
+                    not_ported("int() of a str that is no plain decimal number");
+                }
+                Obj::Int(digits.parse().expect("digits"))
+            }
             o => not_ported(format!("int() of a {}", type_name(&o))),
         },
         "float" | "complex" => match one(&args) {

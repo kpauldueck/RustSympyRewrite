@@ -319,6 +319,15 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         // ------------------------------------------------------ sympy.core
+        "math.isnan" => {
+            let [x] = args.bind(["x"], 1);
+            match required(x) {
+                Obj::Float(x) => Obj::Bool(x.is_nan()),
+                Obj::Int(_) | Obj::Bool(_) => Obj::Bool(false),
+                Obj::Expr(e) if e.is_Number() => Obj::Bool(e.is_cls(C::NaN)),
+                x => not_ported(format!("math.isnan of a {}", eval::type_name(&x))),
+            }
+        }
         "math.trunc" => {
             let [x] = args.bind(["x"], 1);
             match required(x) {

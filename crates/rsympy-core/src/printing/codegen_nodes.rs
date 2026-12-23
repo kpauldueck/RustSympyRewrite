@@ -40,7 +40,9 @@ fn table(
             .collect()
     });
     static NONE: Vec<(Expr, &str)> = Vec::new();
-    all.iter().find(|(p, _)| *p == printer).map_or(&NONE, |t| &t.1)
+    all.iter()
+        .find(|(p, _)| *p == printer)
+        .map_or(&NONE, |t| &t.1)
 }
 
 /// `d.get(key)` for a setting that is a dict of types.
@@ -61,7 +63,9 @@ fn is_none(e: &Expr) -> bool {
 /// Whether an attribute of this name and without parameters is in the
 /// `attrs` of `node`.
 fn has_attr(node: &Expr, name: &str) -> bool {
-    get(node, "attrs").args().contains(&ast::attribute(name, vec![]))
+    get(node, "attrs")
+        .args()
+        .contains(&ast::attribute(name, vec![]))
 }
 
 fn only_range() -> ! {
@@ -151,7 +155,11 @@ impl CodePrinter {
     /// `_print_Type`.
     fn print_type(&self, t: &Expr) -> String {
         let fortran = self.language() == "Fortran";
-        let t = &if fortran { self.type_alias(t) } else { t.clone() };
+        let t = &if fortran {
+            self.type_alias(t)
+        } else {
+            t.clone()
+        };
         if !fortran {
             self.require_for_type("type_headers", "headers", t);
             self.require_for_type("type_macros", "macros", t);
@@ -307,7 +315,10 @@ impl CodePrinter {
                     true => "%s\n".to_string(),
                     false => self.print(format),
                 };
-                format!("{out}{format}, {})", self.comma(get(e, "print_args").args()))
+                format!(
+                    "{out}{format}, {})",
+                    self.comma(get(e, "print_args").args())
+                )
             }
             "_print_Stream" => text(get(e, "name")).to_string(),
             "_print_FunctionPrototype" => self.print_c_prototype(e),
@@ -349,10 +360,7 @@ impl CodePrinter {
                 if is_none(alias) {
                     format!("using {}", str_of(t))
                 } else if class == "_CXXCodePrinterBase" {
-                    raise(
-                        ErrorKind::ValueError,
-                        "C++98 does not support type aliases",
-                    )
+                    raise(ErrorKind::ValueError, "C++98 does not support type aliases")
                 } else {
                     let t = self.print(t);
                     format!("using {} = {t}", self.print(alias))
@@ -394,11 +402,23 @@ impl CodePrinter {
                 "C does not support untyped variables",
             );
         }
-        let constant = if has_attr(var, "value_const") { "const " } else { "" };
+        let constant = if has_attr(var, "value_const") {
+            "const "
+        } else {
+            ""
+        };
         let (t, s) = (self.print(t), self.print(get(var, "symbol")));
         let mut result = if var.is_cls(C::Pointer) {
-            let pointer = if has_attr(var, "pointer_const") { " const" } else { "" };
-            let restrict = if has_attr(var, "restrict") { "restrict " } else { "" };
+            let pointer = if has_attr(var, "pointer_const") {
+                " const"
+            } else {
+                ""
+            };
+            let restrict = if has_attr(var, "restrict") {
+                "restrict "
+            } else {
+                ""
+            };
             format!("{constant}{t} *{pointer} {restrict}{s}")
         } else {
             format!("{constant}{t} {s}")
@@ -434,9 +454,8 @@ impl CodePrinter {
         Some(match name {
             "_print_AugmentedAssignment" => {
                 let (lhs, rhs) = (self.print(e.arg(0)), self.print(e.arg(1)));
-                let op = ast::binop(e.cls()).unwrap_or_else(|| {
-                    raise(ErrorKind::AttributeError, "no attribute 'binop'")
-                });
+                let op = ast::binop(e.cls())
+                    .unwrap_or_else(|| raise(ErrorKind::AttributeError, "no attribute 'binop'"));
                 self.statement(format!("{lhs} = {lhs} {op} {rhs}"))
             }
             "_print_sum_" | "_print_product_" => {
@@ -496,7 +515,10 @@ impl CodePrinter {
                     format!("go to ({}), {}", self.comma(labels), self.print(expr))
                 } else {
                     let [label] = labels else {
-                        raise(ErrorKind::ValueError, "too many values to unpack (expected 1)")
+                        raise(
+                            ErrorKind::ValueError,
+                            "too many values to unpack (expected 1)",
+                        )
                     };
                     format!("go to {}", self.print(label))
                 }
@@ -586,7 +608,10 @@ impl CodePrinter {
             }
             "_print_SubroutineCall" => {
                 let name = print("name");
-                format!("call {name}({})", self.comma(get(e, "subroutine_args").args()))
+                format!(
+                    "call {name}({})",
+                    self.comma(get(e, "subroutine_args").args())
+                )
             }
             "_print_use_rename" => {
                 let local = self.print(e.arg(0));
@@ -620,9 +645,7 @@ impl CodePrinter {
         let dimension = ast::attr_params(var, "dimension");
         let intents: Vec<&str> = ["in", "out", "inout"]
             .into_iter()
-            .filter(|i| {
-                has_attr(var, &format!("intent_{i}"))
-            })
+            .filter(|i| has_attr(var, &format!("intent_{i}")))
             .collect();
         let intent = match intents[..] {
             [] => String::new(),

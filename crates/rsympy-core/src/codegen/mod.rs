@@ -14,8 +14,8 @@ pub mod matrix_nodes;
 pub mod numpy_nodes;
 pub(crate) mod printing;
 pub mod rewriting;
-pub mod routine;
 pub(crate) mod routes;
+pub mod routine;
 pub mod scipy_nodes;
 
 use crate::error::{ErrorKind, not_ported, raise};

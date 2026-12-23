@@ -360,6 +360,11 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
                 e.clone()
             }
         }
+        // Basic.doit
+        C::MatrixSolve => match deep {
+            true => crate::codegen::ast::rebuild(e, doit_args(e, hints)),
+            false => e.clone(),
+        },
         C::MatAdd => matadd::canonicalize(&mat_add(doit_args(e, hints))),
         C::MatMul => matmul::canonicalize(&mat_mul(doit_args(e, hints))),
         C::MatPow => matpow::doit(e, hints),

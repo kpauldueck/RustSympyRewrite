@@ -40,8 +40,10 @@ pub(crate) const REPLACE_OPTIM: &str = "sympy.codegen.rewriting.ReplaceOptim";
 /// declarations=(), printer_settings=None)`.
 fn fortran_module(mut args: Args) -> Obj {
     use crate::printing::obj_from_py;
-    let [definitions, name, declarations, settings] =
-        args.bind(["definitions", "name", "declarations", "printer_settings"], 2);
+    let [definitions, name, declarations, settings] = args.bind(
+        ["definitions", "name", "declarations", "printer_settings"],
+        2,
+    );
     let (definitions, name) = (definitions.expect("required"), name.expect("required"));
     if matches!(&definitions, Obj::Expr(e) if e.is_cls(C::Module)) {
         crate::error::raise(
@@ -157,12 +159,17 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             fnodes::bind_c(name.as_ref())
         }
         "algorithms.newtons_method" => {
-            let options = newton_options(&mut args, ["atol", "delta"]);
-            let [expr, wrt] = args.bind(["expr", "wrt"], 2).map(required);
+            let mut options = newton_options(&mut args);
+            let [expr, wrt, atol, delta] = args.bind(["expr", "wrt", "atol", "delta"], 2);
+            let [expr, wrt] = [expr, wrt].map(required);
+            if let Some(atol) = given(&atol) {
+                options.atol = sympify_expr(atol);
+            }
+            options.delta = given(&delta).map(sympify_expr).or(options.delta);
             algorithms::newtons_method(&sympify_expr(&expr), &sympify_expr(&wrt), &options)
         }
         "algorithms.newtons_method_function" => {
-            let options = newton_options(&mut args, ["", ""]);
+            let options = newton_options(&mut args);
             let [expr, wrt, params, func_name, attrs] =
                 args.bind(["expr", "wrt", "params", "func_name", "attrs"], 2);
             let params: Option<Vec<Expr>> =
@@ -211,12 +218,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     }))
 }
 
-/// The keyword arguments of `newtons_method`. The positional `atol` and
-/// `delta` are only taken by keyword.
-fn newton_options(args: &mut Args, positional: [&str; 2]) -> NewtonOptions {
-    if !positional[0].is_empty() && args.pos.len() > 2 {
-        not_ported("newtons_method with a positional atol");
-    }
+/// The keyword arguments of `newtons_method`.
+fn newton_options(args: &mut Args) -> NewtonOptions {
     let mut o = NewtonOptions::default();
     let mut take = |k: &str| args.take(k).filter(|v| !matches!(v, Obj::None));
     if take("delta_fn").is_some() {
@@ -403,6 +406,11 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let items = items.into_iter().map(|(k, v)| (Obj::str(&k), v)).collect();
             Obj::Dict(Rc::new(std::cell::RefCell::new(items)))
         }
+        "diff" if e.is_cls(C::MatrixSolve) => {
+            args.no_more_keywords();
+            let by: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            Obj::Expr(crate::derivative::diff(e, &by))
+        }
         "cse" if e.is_cls(C::CodeBlock) => {
             if !args.pos.is_empty() || !args.kw.is_empty() {
                 not_ported("CodeBlock.cse with arguments");
@@ -462,6 +470,10 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         }
         "func" if ast::is_string(e) => return bound(),
         "func" | "__class__" => return Some(routes::class_of(e)),
+        "shape" if e.is_cls(C::MatrixSolve) => {
+            let (rows, cols) = crate::matrices::expressions::shape(e);
+            return Some(Obj::tuple(vec![Obj::Expr(rows), Obj::Expr(cols)]));
+        }
         "text" if ast::is_string(e) => return Some(Obj::str(ast::text(e))),
         // Token.is_Atom: len(self._fields) == 0
         "is_Atom" if e.is_a(Tag::Token) => {

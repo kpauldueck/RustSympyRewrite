@@ -1,8 +1,6 @@
 //! `sympy.codegen.rewriting`: optimizations that rewrite an expression in
 //! terms of functions that are faster or more precise.
 //!
-//! Not ported:
-//! `create_expand_pow_optimization` (`UnevaluatedExpr`).
 
 use std::rc::Rc;
 
@@ -109,6 +107,40 @@ pub(crate) fn replace_optim(rule: Rule) -> ReplaceOptim {
         rule,
         cost_function: None,
         priority: 1,
+    }
+}
+
+/// What [`create_expand_pow_optimization`] makes.
+struct ExpandPow {
+    limit: i64,
+    base_req: fn(&Expr) -> bool,
+}
+
+/// `create_expand_pow_optimization(limit, base_req=...)`: powers of a base
+/// that `base_req` holds for, with an integer exponent up to `limit`, as
+/// products.
+pub fn create_expand_pow_optimization(limit: i64, base_req: fn(&Expr) -> bool) -> Optim {
+    Rc::new(ExpandPow { limit, base_req })
+}
+
+impl Optimization for ExpandPow {
+    fn apply(&self, expr: &Expr) -> Expr {
+        let exponent = |e: &Expr| match e.is_Pow() && (self.base_req)(e.arg(0)) {
+            true => e.arg(1).as_int().and_then(|n| n.as_i64()),
+            false => None,
+        };
+        let query = |e: &Expr| exponent(e).is_some_and(|n| n.abs() <= self.limit);
+        let value = |e: &Expr| {
+            let n = exponent(e).expect("found by the query");
+            let factors = vec![e.arg(0).clone(); n.unsigned_abs() as usize];
+            let product = crate::mul::mul_with(factors, false);
+            let product = crate::construct::raw(C::UnevaluatedExpr, vec![product]);
+            match n > 0 {
+                true => product,
+                false => ops::div(&s::one(), &product),
+            }
+        };
+        replace_where(expr, &query, &value)
     }
 }
 
