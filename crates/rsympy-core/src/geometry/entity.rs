@@ -76,6 +76,31 @@ pub(crate) trait Entity: Sync {
     fn translate(&self, e: &Expr, x: &Expr, y: &Expr) -> Expr {
         default_translate(e, x, y)
     }
+    /// `self.vertices` (polygons).
+    fn vertices(&self, e: &Expr) -> Vec<Expr> {
+        no_attribute(e, "vertices")
+    }
+    /// `self.area` (polygons, ellipses).
+    fn area(&self, e: &Expr) -> Expr {
+        no_attribute(e, "area")
+    }
+    /// `self.centroid` (polygons).
+    fn centroid(&self, e: &Expr) -> Expr {
+        no_attribute(e, "centroid")
+    }
+    /// `self.center` (ellipses, regular polygons).
+    fn center(&self, e: &Expr) -> Expr {
+        no_attribute(e, "center")
+    }
+    /// `self.hradius` (ellipses).
+    fn hradius(&self, e: &Expr) -> Expr {
+        no_attribute(e, "hradius")
+    }
+    /// `self.contains(o)`, the method (as a truth value): `Set.contains`
+    /// but for the linear entities.
+    fn contains_method(&self, e: &Expr, o: &Expr) -> bool {
+        self.contains(e, o)
+    }
     /// `self._eval_evalf(prec)`.
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Expr {
         default_eval_evalf(e, prec)
