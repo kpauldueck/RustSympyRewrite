@@ -143,6 +143,8 @@ pub(crate) fn items(o: &Obj) -> Vec<Obj> {
         Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
             type_error(format!("'{}' object is not iterable", eval::type_name(o)))
         }
+        // (the order of a larger one is Python's)
+        Obj::Set(v) if v.len() <= 1 => v.to_vec(),
         o => dispatch::iterate(o),
     }
 }
@@ -609,7 +611,8 @@ pub fn from_expr(o: &Obj) -> Expr {
     let is = |fact| matches!(o, Obj::Expr(e) if e.is(fact) == Some(true));
     let instance = |f: fn(&Expr) -> bool| matches!(o, Obj::Expr(e) if f(e));
     use crate::facts::Fact;
-    if matches!(o, Obj::Entry(_)) {
+    // (a class has the properties `is_integer` and so on, which are true)
+    if matches!(o, Obj::Entry(e) if !e.target.starts_with("builtins.")) {
         not_ported("Type.from_expr of this object");
     }
     if matches!(o, Obj::Float(_)) || instance(Expr::is_Float) {

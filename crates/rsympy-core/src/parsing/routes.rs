@@ -1170,15 +1170,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported("issubclass() with these arguments"),
             }
         }
-        "hasattr" => match args.pos.as_slice() {
-            // (what `sympy.utilities.decorator.deprecated` sets on functions)
-            [Obj::Entry(e), Obj::Str(name)]
-                if basic_class(e).is_some() && &**name == "_sympy_deprecated_func" =>
-            {
-                Obj::Bool(false)
-            }
-            _ => not_ported("hasattr() with these arguments"),
-        },
         "str" | "repr" => {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
@@ -1268,6 +1259,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     not_ported(format!("hasattr with {name}"));
                 }
                 Obj::Bool(has)
+            }
+            // (what `sympy.utilities.decorator.deprecated` sets on functions)
+            [Obj::Entry(e), Obj::Str(name)]
+                if basic_class(e).is_some() && &**name == "_sympy_deprecated_func" =>
+            {
+                Obj::Bool(false)
             }
             _ => not_ported("hasattr of this object"),
         },

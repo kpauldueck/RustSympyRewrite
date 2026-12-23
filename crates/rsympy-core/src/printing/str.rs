@@ -271,6 +271,7 @@ impl StrPrinter {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
+            "_print_List" => format!("[{}]", self.stringify(e.args(), ", ", 0)),
             "Token._sympystr" => Printer::Str(self).token(e, ", "),
             "CodeBlock._sympystr" => Printer::Str(self).code_block(e),
             "String._sympystr" => crate::codegen::ast::text(e).to_string(),

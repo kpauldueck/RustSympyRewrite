@@ -26,6 +26,7 @@ pub(crate) static AREA: Area = Area {
     binop,
     eq: ast::eq,
     subscript,
+    contains,
     iterate,
     ..Area::NONE
 };
@@ -395,6 +396,10 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     if e.is_cls(C::CodeBlock) {
         match name {
             "left_hand_sides" => return Some(Obj::Expr(ast::left_hand_sides(e))),
+            "free_symbols" => {
+                let free = e.free_symbols().into_iter().map(Obj::Expr).collect();
+                return Some(Obj::Set(Rc::new(free)));
+            }
             "right_hand_sides" => return Some(Obj::Expr(ast::right_hand_sides(e))),
             _ => {}
         }
@@ -443,6 +448,16 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
     match obj {
         Obj::Expr(e) if e.is_cls(C::Pointer) => Some(Obj::Expr(ast::pointer_item(e, index))),
+        _ => None,
+    }
+}
+
+/// `item in obj` for a Tuple (`item in self.args`) and a node of this
+/// package.
+fn contains(obj: &Obj, item: &Obj) -> Option<bool> {
+    let ours = |e: &Expr| is_ours(e.cls());
+    match (obj, item) {
+        (Obj::Expr(t), Obj::Expr(i)) if t.is_cls(C::Tuple) && ours(i) => Some(t.args().contains(i)),
         _ => None,
     }
 }
