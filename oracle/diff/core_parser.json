@@ -394819,6 +394819,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "(x + 1)! - 1"
     }
    ],
@@ -398264,6 +398279,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -398813,6 +398843,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -402234,6 +402279,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -402783,6 +402843,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -406204,6 +406279,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -406753,6 +406843,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -410279,6 +410384,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -410828,6 +410963,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -414354,6 +414504,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -414903,6 +415083,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -418444,6 +418639,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -418993,6 +419203,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -422399,6 +422624,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -422948,6 +423203,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -426369,6 +426639,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -426918,6 +427203,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -430414,6 +430714,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -430963,6 +431278,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -434504,6 +434834,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -435053,6 +435398,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -438504,6 +438864,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -439053,6 +439428,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -442579,6 +442969,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -443128,6 +443548,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -446648,6 +447083,36 @@
    },
    "out": {
     "expr": "sin(factorial(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": true
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
    }
   },
   {
@@ -452228,6 +452693,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "(x + 1)! - 1"
     }
    ],
@@ -455538,6 +456018,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -456087,6 +456582,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -459448,6 +459958,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -459997,6 +460522,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -463358,6 +463898,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -463907,6 +464462,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -467313,6 +467883,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -467817,6 +468417,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -471283,6 +471898,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -471832,6 +472477,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -475313,6 +475973,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -475862,6 +476537,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -479208,6 +479898,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -479757,6 +480477,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -483118,6 +483853,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -483667,6 +484417,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -487028,6 +487793,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -487577,6 +488357,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -490998,6 +491793,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -491502,6 +492312,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -494818,6 +495643,21 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -495367,6 +496207,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -498833,6 +499688,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "x * sin(x)"
     }
    ],
@@ -499382,6 +500267,21 @@
    },
    "out": {
     "expr": "factorial(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "factorial2(Symbol('x'))"
    }
   },
   {
@@ -502782,6 +503682,36 @@
    },
    "out": {
     "expr": "sin(factorial(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin x!!"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sin(factorial2(x))"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sin(factorial2(Symbol('x')))"
    }
   },
   {

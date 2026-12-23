@@ -185,8 +185,41 @@ fn is_mod(e: &Expr) -> bool {
     e.is_cls(C::Mod)
 }
 
+thread_local! {
+    static EVAL_LEVELS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of `Mod.eval` calling itself. Reducing the terms of
+/// `(x + pi) % (pi/2 - 1)` one by one puts new terms in their place
+/// forever, and SymPy recurses until Python gives up with a
+/// RecursionError.
+struct EvalLevel;
+
+impl EvalLevel {
+    const LIMIT: u32 = 60;
+
+    fn enter() -> EvalLevel {
+        let level = EVAL_LEVELS.get() + 1;
+        if level > Self::LIMIT {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        EVAL_LEVELS.set(level);
+        EvalLevel
+    }
+}
+
+impl Drop for EvalLevel {
+    fn drop(&mut self) {
+        EVAL_LEVELS.set(EVAL_LEVELS.get() - 1);
+    }
+}
+
 /// `Mod.eval(p, q)`.
 pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
+    let _level = EvalLevel::enter();
     if let Some(rv) = number_eval(p, q) {
         return Some(rv);
     }
@@ -281,7 +314,7 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
 
     // extract gcd; any further simplification should be done by the user
     let mut g = match crate::error::catch_kind(ErrorKind::PolynomialError, || {
-        let g = polys_gcd(&p, &q);
+        let g = crate::functions::small_gcd::polys_gcd(&p, &q);
         let pq = if !equal_valued(&g, &s::one()) {
             Some(
                 [&p, &q]
@@ -367,12 +400,6 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
     }
     let evaluate = !(eq(&p, &pwas) && eq(&q, &qwas));
     Some(ops::mul(&g, &call_with(C::Mod, vec![p, q], Some(evaluate))))
-}
-
-/// `sympy.polys.polytools.gcd(p, q)`.
-fn polys_gcd(p: &Expr, q: &Expr) -> Expr {
-    let _ = (p, q);
-    not_ported("Mod.eval: gcd(p, q) (sympy.polys)")
 }
 
 /// `e.count(Mod)`: the number of `Mod` nodes in a preorder traversal.

@@ -1,0 +1,196 @@
+//! `sympy.functions.special.delta_functions`: `DiracDelta` and `Heaviside`.
+//!
+//! Not ported: `DiracDelta._eval_expand_diracdelta` (polys roots),
+//! `is_simple`, and the rewrites to `SingularityFunction`.
+
+use crate::assume::fuzzy_not;
+use crate::error::{ErrorKind, raise};
+use crate::expr::Expr;
+use crate::functions::exponential::argument_index_error;
+use crate::functions::factorials::{piecewise, yes};
+use crate::functions::{Head, Hints, application, call, call_with, im, sign};
+use crate::generated::ClassId as C;
+use crate::numbers::{py_eq, s};
+use crate::ops;
+use crate::relational::{equality, unequality};
+
+/// `DiracDelta(x)`.
+fn dirac_delta(x: &Expr) -> Expr {
+    call(C::DiracDelta, vec![x.clone()])
+}
+
+/// The head of `DiracDelta`.
+pub struct DiracDeltaHead;
+
+impl Head for DiracDeltaHead {
+    fn class_id(&self) -> C {
+        C::DiracDelta
+    }
+
+    fn eval(&self, args: &[Expr]) -> Option<Expr> {
+        let arg = &args[0];
+        let k = args.get(1).cloned().unwrap_or_else(s::zero);
+        if !k.is_Integer() || k.p().is_negative() {
+            raise(
+                ErrorKind::ValueError,
+                "Error: the second argument of DiracDelta must be a non-negative integer",
+            );
+        }
+        if arg.is_cls(C::NaN) {
+            return Some(s::nan());
+        }
+        if yes(arg.is_nonzero()) {
+            return Some(s::zero());
+        }
+        if yes(fuzzy_not(im(arg).is_zero())) {
+            raise(
+                ErrorKind::ValueError,
+                "Function defined only for Real Values.",
+            );
+        }
+        let (c, _) = arg.args_cnc(true);
+        if c.first().is_some_and(|c| c.is_cls(C::NegativeOne)) {
+            // keep this fast and simple instead of using
+            // could_extract_minus_sign
+            let neg = ops::neg(arg);
+            Some(if k.p().is_odd() {
+                -call(C::DiracDelta, vec![neg, k])
+            } else if k.is_cls(C::Zero) {
+                dirac_delta(&neg)
+            } else {
+                call(C::DiracDelta, vec![neg, k])
+            })
+        } else if k.is_cls(C::Zero) {
+            Some(call_with(C::DiracDelta, vec![arg.clone()], Some(false)))
+        } else {
+            None
+        }
+    }
+
+    fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
+        if argindex != 1 {
+            argument_index_error(e, argindex);
+        }
+        let k = e.args().get(1).cloned().unwrap_or_else(s::zero);
+        call(C::DiracDelta, vec![e.arg(0).clone(), k + 1])
+    }
+}
+
+/// `DiracDelta._eval_rewrite_as_Piecewise(*args)`.
+pub(crate) fn dirac_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    (args.len() == 1).then(|| {
+        let zero = s::zero();
+        piecewise(vec![
+            (dirac_delta(&zero), equality(&args[0], &zero)),
+            (zero.clone(), s::true_()),
+        ])
+    })
+}
+
+/// The head of `Heaviside`.
+pub struct HeavisideHead;
+
+/// `Heaviside(0, H0=H0)`.
+fn heaviside_at_zero(h0: &Expr) -> Expr {
+    call(C::Heaviside, vec![s::zero(), h0.clone()])
+}
+
+impl Head for HeavisideHead {
+    fn class_id(&self) -> C {
+        C::Heaviside
+    }
+
+    /// `Heaviside.__new__(arg, H0=S.Half)`: the node always has both args.
+    fn new(&self, mut args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
+        match args.len() {
+            0 => raise(
+                ErrorKind::TypeError,
+                "Heaviside.__new__() missing 1 required positional argument: 'arg'",
+            ),
+            1 => args.push(s::half()),
+            2 => {
+                if args[1].is_cls(C::Heaviside) && args[1].args().len() == 1 {
+                    args[1] = s::half();
+                }
+            }
+            n => raise(
+                ErrorKind::TypeError,
+                format!(
+                    "Heaviside.__new__() takes from 2 to 3 positional arguments but {} were given",
+                    n + 1
+                ),
+            ),
+        }
+        application::function_new(self, args, evaluate)
+    }
+
+    fn eval(&self, args: &[Expr]) -> Option<Expr> {
+        let (arg, h0) = (&args[0], &args[1]);
+        if yes(arg.is_extended_negative()) {
+            Some(s::zero())
+        } else if yes(arg.is_extended_positive()) {
+            Some(s::one())
+        } else if yes(arg.is_zero()) {
+            Some(h0.clone())
+        } else if arg.is_cls(C::NaN) {
+            Some(s::nan())
+        } else if yes(fuzzy_not(im(arg).is_zero())) {
+            raise(
+                ErrorKind::ValueError,
+                "Function defined only for Real Values.",
+            )
+        } else {
+            None
+        }
+    }
+
+    fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
+        if argindex != 1 {
+            argument_index_error(e, argindex);
+        }
+        dirac_delta(e.arg(0))
+    }
+}
+
+/// `Heaviside._eval_rewrite_as_Piecewise(arg, H0=None)`.
+pub(crate) fn heaviside_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (arg, zero, one) = (&args[0], s::zero(), s::one());
+    let h0 = args.get(1);
+    let last = (one.clone(), s::true_());
+    Some(piecewise(match h0 {
+        Some(h0) if py_eq(h0, &zero) => vec![(zero.clone(), ops::le(arg, &zero)), last],
+        Some(h0) if py_eq(h0, &one) => vec![(zero.clone(), ops::lt(arg, &zero)), last],
+        _ => {
+            // (`Piecewise((None, cond))` fails to sympify None)
+            let Some(h0) = h0 else {
+                raise(
+                    ErrorKind::TypeError,
+                    "Second argument must be a Boolean, not None",
+                )
+            };
+            vec![
+                (zero.clone(), ops::lt(arg, &zero)),
+                (h0.clone(), equality(arg, &zero)),
+                last,
+            ]
+        }
+    }))
+}
+
+/// `Heaviside._eval_rewrite_as_sign(arg, H0=S.Half)`.
+pub(crate) fn heaviside_rewrite_sign(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let arg = &args[0];
+    let h0 = args.get(1).cloned().unwrap_or_else(s::half);
+    if !yes(arg.is_extended_real()) {
+        return None;
+    }
+    let value = (sign(arg) + 1) / 2;
+    let pw1 = piecewise(vec![
+        (value.clone(), unequality(arg, &s::zero())),
+        (heaviside_at_zero(&h0), s::true_()),
+    ]);
+    Some(piecewise(vec![
+        (value, equality(&heaviside_at_zero(&h0), &s::half())),
+        (pw1, s::true_()),
+    ]))
+}

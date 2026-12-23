@@ -585,6 +585,85 @@ impl LatexPrinter {
                 };
                 do_exponent(tex, exp)
             }
+            "_print_bernoulli" => self.print_number_polynomial(e, "B", exp),
+            "_print_fibonacci" => self.print_number_polynomial(e, "F", exp),
+            "_print_genocchi" => self.print_number_polynomial(e, "G", exp),
+            "_print_tribonacci" => self.print_number_polynomial(e, "T", exp),
+            "_print_euler" => self.print_number_polynomial(e, "E", exp),
+            "_print_bell" if e.args().len() == 3 => {
+                let sub = self.print_all(&e.args()[..2]).join(", ");
+                let args = self.print_all(e.arg(2).args()).join(", ");
+                let tex = with_exp(format!("B_{{{sub}}}"), exp);
+                format!(r"{tex}\left({args}\right)")
+            }
+            "_print_bell" => self.print_number_polynomial(e, "B", exp),
+            "_print_catalan" => with_exp(format!("C_{{{}}}", self.print(arg(e, 0))), exp),
+            "_print_lucas" => with_exp(format!("L_{{{}}}", self.print(arg(e, 0))), exp),
+            "_print_factorial2" => with_exp(
+                format!("{}!!", self.parenthesize(arg(e, 0), PREC_FUNC, false)),
+                exp,
+            ),
+            "_print_subfactorial" => do_exponent(
+                format!("!{}", self.parenthesize(arg(e, 0), PREC_FUNC, false)),
+                exp,
+            ),
+            "_print_LambertW" => {
+                let mut tex = with_exp("W".to_string(), exp);
+                if let Some(k) = e.args().get(1) {
+                    tex += &format!("_{{{}}}", self.print(k));
+                }
+                format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
+            }
+            "_print_divisor_sigma" => {
+                let mut tex = with_exp(r"\sigma".to_string(), exp);
+                if let Some(k) = e.args().get(1) {
+                    tex += &format!("_{}", self.print(k));
+                }
+                format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
+            }
+            m @ ("_print_zeta" | "_print_uppergamma" | "_print_lowergamma" | "_print_mobius") => {
+                let head = match m {
+                    "_print_zeta" => r"\zeta",
+                    "_print_uppergamma" => r"\Gamma",
+                    "_print_lowergamma" => r"\gamma",
+                    _ => r"\mu",
+                };
+                let args = self.print_all(e.args()).join(", ");
+                format!(r"{}\left({args}\right)", with_exp(head.to_string(), exp))
+            }
+            m @ ("_print_primenu"
+            | "_print_primeomega"
+            | "_print_totient"
+            | "_print_reduced_totient") => {
+                let head = match m {
+                    "_print_primenu" => r"\nu",
+                    "_print_primeomega" => r"\Omega",
+                    "_print_totient" => r"\phi",
+                    _ => r"\lambda",
+                };
+                do_exponent(
+                    format!(r"{head}\left({}\right)", self.print(arg(e, 0))),
+                    exp,
+                )
+            }
+            m @ ("_print_chebyshevt" | "_print_chebyshevu") => {
+                let head = if m == "_print_chebyshevt" { "T" } else { "U" };
+                let (n, x) = (self.print(arg(e, 0)), self.print(arg(e, 1)));
+                do_exponent(format!(r"{head}_{{{n}}}\left({x}\right)"), exp)
+            }
+            "_print_polar_lift" => {
+                let func = with_exp(r"\operatorname{polar\_lift}".to_string(), exp);
+                format!(r"{func}{{\left({} \right)}}", self.print(arg(e, 0)))
+            }
+            "_print_LeviCivita" => {
+                let sep = if e.args().iter().all(|a| a.is_Atom()) {
+                    " "
+                } else {
+                    ", "
+                };
+                let indices = self.print_all(e.args()).join(sep);
+                do_exponent_if_any(format!(r"\varepsilon_{{{indices}}}"), exp)
+            }
 
             "_print_Piecewise" => self.print_Piecewise(e),
             "_print_Tuple" => self.print_tuple(self.print_all(e.args())),
@@ -637,6 +716,15 @@ impl LatexPrinter {
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
             m => not_ported(format!("LatexPrinter.{m}")),
+        }
+    }
+
+    /// `__print_number_polynomial(expr, letter, exp)`, and `_print_euler`.
+    fn print_number_polynomial(&self, e: &Expr, letter: &str, exp: Option<&str>) -> String {
+        let tex = with_exp(format!("{letter}_{{{}}}", self.print(e.arg(0))), exp);
+        match e.args().get(1) {
+            Some(x) => format!(r"{tex}\left({}\right)", self.print(x)),
+            None => tex,
         }
     }
 
