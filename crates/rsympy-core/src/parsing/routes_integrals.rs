@@ -99,6 +99,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Err(args)
 }
 
+/// See [`super::dispatch::decode_object`].
+pub(super) fn decode_object(class_path: &str, text: &str) -> Option<Obj> {
+    manual::decode_object(class_path, text)
+}
+
 fn area_of(e: &Expr, name: &str) -> Option<&'static Area> {
     AREAS
         .iter()

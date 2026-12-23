@@ -78,6 +78,12 @@ fn enum_member(target: &str) -> bool {
     member && parts.next().is_some_and(upper)
 }
 
+/// The object of a class that is no `Basic` whose recorded text is `text`
+/// (see `oracle/suite/codec.py`), if rsympy has the class.
+pub fn decode_object(class_path: &str, text: &str) -> Option<Obj> {
+    super::routes_integrals::decode_object(class_path, text)
+}
+
 /// `f(*args, **kwargs)`.
 pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
     eval::call(f, args, kwargs)

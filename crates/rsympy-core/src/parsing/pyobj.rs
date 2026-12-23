@@ -16,6 +16,27 @@ use crate::generated::Tag;
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::namespace::{NsEntry, NsKind, Truth};
 
+/// An object of a SymPy class that is no `Basic` (a `Rule` of
+/// `manualintegrate`, ...).
+pub trait PyObject {
+    /// `module.qualname` of its class.
+    fn class_path(&self) -> String;
+
+    /// The text `oracle/suite/codec.py` writes for it.
+    fn text(&self) -> String;
+
+    /// `self.<name>`; `None` when there is no such data attribute.
+    fn attribute(&self, name: &str) -> Option<Obj>;
+
+    /// `self.<name>(*args)`; `None` when there is no such method.
+    fn call_method(&self, name: &str, args: &[Obj]) -> Option<Obj>;
+
+    /// `self == other`.
+    fn py_eq(&self, other: &Obj) -> bool;
+
+    fn as_any(&self) -> &dyn std::any::Any;
+}
+
 /// A Python object.
 #[derive(Clone)]
 pub enum Obj {
@@ -48,6 +69,8 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// An object of another SymPy class.
+    Object(Rc<dyn PyObject>),
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +97,7 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::Object(o) => f.write_str(&o.text()),
         }
     }
 }
@@ -124,6 +148,7 @@ impl Obj {
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::Object(o) => not_ported(format!("bool() of a {}", o.class_path())),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

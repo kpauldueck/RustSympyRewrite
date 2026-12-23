@@ -213,7 +213,11 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
         "bytes" => unported("bytes"),
-        "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+        "obj" => {
+            let (class, text) = (v[0].as_str().expect("a type"), v[1].as_str().expect("text"));
+            dispatch::decode_object(class, text)
+                .unwrap_or_else(|| unported(format!("objects of {class}")))
+        }
         _ => panic!("unknown value tag {tag}"),
     }
 }
@@ -261,6 +265,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
+        Obj::Object(o) => json!({"obj": [o.class_path(), o.text()]}),
         Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
             unported(format!("the answer {o:?}"))
         }

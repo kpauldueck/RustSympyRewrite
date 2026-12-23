@@ -324,6 +324,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
+        Obj::Object(o) => o.class_path(),
     }
 }
 
@@ -937,6 +938,7 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 /// `a == b`, as a `bool`.
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
+        (Obj::Object(x), y) | (y, Obj::Object(x)) => x.py_eq(y),
         (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
             Obj::Bool(v) => boolalg::eq_py_bool(e, *v),
@@ -1191,6 +1193,11 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Expr(e) => calls::expr_attribute(e, name),
+        // (a name that is no attribute is taken for a method: calling it
+        // says so if it is none)
+        Obj::Object(o) => o
+            .attribute(name)
+            .unwrap_or_else(|| Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
         }
@@ -1382,6 +1389,12 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        Obj::Method(m) if matches!(m.0, Obj::Object(_)) => {
+            args.no_more_keywords();
+            let Obj::Object(o) = &m.0 else { unreachable!() };
+            o.call_method(&m.1, &args.pos)
+                .unwrap_or_else(|| not_ported(format!("{}.{}", o.class_path(), m.1)))
         }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
