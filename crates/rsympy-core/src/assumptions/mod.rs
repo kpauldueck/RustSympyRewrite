@@ -166,6 +166,14 @@ pub fn undefined_predicate(name: &str) -> Expr {
     Expr::make(C::UndefinedPredicate, Data::None, vec![name])
 }
 
+/// `e.name` of a Predicate.
+pub fn predicate_name(e: &Expr) -> &str {
+    match P::of(e) {
+        Some(p) => p.name(),
+        None => e.arg(0).name().expect("a Str"),
+    }
+}
+
 /// `isinstance(e, Predicate)`.
 pub fn is_predicate(e: &Expr) -> bool {
     P::of(e).is_some() || e.is_cls(C::UndefinedPredicate)

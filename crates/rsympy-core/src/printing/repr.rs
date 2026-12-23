@@ -3,6 +3,7 @@
 use rsympy_mpf as mlib;
 
 use super::{Obj, str_of, wild_function_name};
+use crate::assumptions;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
@@ -93,6 +94,8 @@ impl ReprPrinter {
             "_print_WildFunction" => {
                 format!("WildFunction('{}')", wild_function_name(e, false))
             }
+            "_print_Predicate" => format!("Q.{}", assumptions::predicate_name(e)),
+            "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
             m => not_ported(format!("ReprPrinter.{m}")),
         }
     }
