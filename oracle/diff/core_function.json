@@ -80892,6 +80892,556 @@
    }
   },
   {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "acoth"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "acoth"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "acoth"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "acoth",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "acoth",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acoth(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "acoth",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "acoth",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "acoth",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acoth(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "sech"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "sech"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "sech"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "sech",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "sech",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "sech",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "sech",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "sech",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "csch"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "csch"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "csch"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "csch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "csch",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "csch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "csch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "csch",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "asech"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "asech"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "asech"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "asech",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "asech",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "asech",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "asech",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "asech",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "acsch"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "acsch"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "acsch"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "acsch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "acsch",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "acsch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "acsch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "acsch",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Float('1.5', precision=53))"
+   }
+  },
+  {
    "op": "eval_conjugate",
    "args": [
     {
