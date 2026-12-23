@@ -1,21 +1,302 @@
 //! Routes of `simplify.powsimp`, `radsimp` and `sqrtdenest`: see [`super::routes`].
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expand::mexpand;
 use crate::expr::Expr;
+use crate::powsimp::{self, Combine, PowsimpOptions};
+use crate::radsimp::{self, CollectOptions, Collected, Exact};
+use crate::series::protocol;
+use crate::sqrtdenest;
 
-use super::eval::Args;
+use super::calls::expand_hints;
+use super::eval::{self, Args, index, sympify_expr, type_name};
 use super::pyobj::Obj;
+use super::routes::{basic, dict, expr, expr_items, exprs, flag, given, pair, small, sympified};
+
+/// `f(expr)` for a callable `f` given as an argument.
+fn callback(f: &Obj) -> impl Fn(&Expr) -> Expr {
+    move |e| match eval::call(f, vec![expr(e.clone())], vec![]) {
+        Obj::Expr(e) => e,
+        o => not_ported(format!("a func that returns a {}", type_name(&o))),
+    }
+}
 
 /// The functions of this area by module path.
-pub(super) fn call_function(_target: &str, args: Args) -> Result<Obj, Args> {
-    Err(args)
+pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("sympy.simplify.radsimp.") {
+        return radsimp_function(name, args);
+    }
+    if let Some(name) = target.strip_prefix("sympy.simplify.sqrtdenest.") {
+        return sqrtdenest_function(name, args);
+    }
+    Ok(match target {
+        "sympy.simplify.powsimp.powsimp" => powsimp(args),
+        "sympy.simplify.powsimp.powdenest" => {
+            let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
+            let (force, polar) = (flag(force, false), flag(polar, false));
+            expr(powsimp::powdenest_with(&sympified(e), force, polar))
+        }
+        "sympy.core.function._mexpand" => {
+            let [e, recursive] = args.bind(["expr", "recursive"], 1);
+            if flag(recursive, false) {
+                not_ported("_mexpand with recursive");
+            }
+            expr(mexpand(&basic(e, "_mexpand")))
+        }
+        _ => return Err(args),
+    })
+}
+
+fn powsimp(mut args: Args) -> Obj {
+    let [e, deep, combine, force, measure] =
+        args.bind(["expr", "deep", "combine", "force", "measure"], 1);
+    let combine = match &combine {
+        None => Combine::All,
+        Some(Obj::Str(t)) => match &**t {
+            "all" => Combine::All,
+            "base" => Combine::Base,
+            "exp" => Combine::Exp,
+            _ => not_ported("powsimp with this combine"),
+        },
+        Some(_) => not_ported("powsimp with this combine"),
+    };
+    let measured = |b: &Expr, q: &Expr| {
+        let f = measure.as_ref().expect("called with a measure only");
+        let v = eval::call(f, vec![pair(b.clone(), q.clone())], vec![]);
+        match index(&v).and_then(|i| i.as_i64()) {
+            Some(i) => i,
+            None => not_ported("powsimp with a measure that is no small integer"),
+        }
+    };
+    let options = PowsimpOptions {
+        deep: flag(deep, false),
+        combine,
+        force: flag(force, false),
+        measure: measure.is_some().then_some(&measured),
+    };
+    expr(powsimp::powsimp_with(&sympified(e), options))
+}
+
+fn collect(mut args: Args) -> Obj {
+    let [e, syms, func, evaluate, exact, order] = args.bind(
+        [
+            "expr",
+            "syms",
+            "func",
+            "evaluate",
+            "exact",
+            "distribute_order_term",
+        ],
+        2,
+    );
+    // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
+    let syms = match syms.expect("required") {
+        Obj::Set(v) if v.len() < 2 => v.iter().map(sympify_expr).collect(),
+        Obj::Set(_) => not_ported("collect with a set"),
+        Obj::Dict(d) => d.borrow().iter().map(|(k, _)| sympify_expr(k)).collect(),
+        Obj::Expr(e) if e.is_a(crate::generated::Tag::Set) => {
+            not_ported("collect with a SymPy set")
+        }
+        o @ (Obj::List(_) | Obj::Tuple(_)) => expr_items(&o, "collect"),
+        Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => e.args().to_vec(),
+        o => vec![sympify_expr(&o)],
+    };
+    let func = given(func);
+    let func = func.as_ref().map(callback);
+    let options = CollectOptions {
+        func: func.as_ref().map(|f| f as &dyn Fn(&Expr) -> Expr),
+        evaluate: given(evaluate).map(|v| v.truthy()),
+        exact: match exact {
+            None => Exact::No,
+            Some(Obj::None) => Exact::Containing,
+            Some(v) => v.truthy().into(),
+        },
+        distribute_order_term: flag(order, true),
+    };
+    match radsimp::collect_with(&sympified(e), &syms, &options) {
+        Collected::Expr(e) => expr(e),
+        Collected::Dict(d) => dict(
+            d.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
+            Obj::Expr,
+        ),
+    }
+}
+
+/// `sympy.simplify.radsimp.<name>(*args)`.
+fn radsimp_function(name: &str, mut args: Args) -> Result<Obj, Args> {
+    // f(expr, **hints)
+    let expanded = |f: fn(&Expr, bool, &crate::functions::Hints) -> Expr, args: Args| {
+        let [e] = args.pos.as_slice() else {
+            raise(ErrorKind::TypeError, "one positional argument expected");
+        };
+        let e = basic(Some(e.clone()), name);
+        let (deep, hints) = expand_hints(args.kw);
+        expr(f(&e, deep, &hints))
+    };
+    Ok(match name {
+        "fraction" => {
+            let [e, exact] = args.bind(["expr", "exact"], 1);
+            let (n, d) = radsimp::fraction(&sympified(e), flag(exact, false));
+            pair(n, d)
+        }
+        "numer" | "denom" => {
+            let [e, exact] = args.bind(["expr", "exact"], 1);
+            let (n, d) = radsimp::fraction(&sympified(e), flag(exact, false));
+            expr(if name == "numer" { n } else { d })
+        }
+        "fraction_expand" => expanded(radsimp::fraction_expand, args),
+        "numer_expand" => expanded(radsimp::numer_expand, args),
+        "denom_expand" => expanded(radsimp::denom_expand, args),
+        "collect" => collect(args),
+        "rcollect" => {
+            if args.pos.is_empty() {
+                raise(ErrorKind::TypeError, "missing argument: 'expr'");
+            }
+            args.no_more_keywords();
+            let e = basic(Some(args.pos.remove(0)), name);
+            expr(radsimp::rcollect(&e, &args.sympify()))
+        }
+        "collect_sqrt" => {
+            let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
+            let e = basic(e, name);
+            let evaluate = given(evaluate).map(|v| v.truthy());
+            if evaluate.unwrap_or_else(crate::ctx::evaluate) {
+                expr(radsimp::collect_sqrt(&e))
+            } else {
+                let (terms, count) = radsimp::collect_sqrt_terms(&e);
+                Obj::tuple(vec![Obj::tuple(exprs(terms)), Obj::Int(count.into())])
+            }
+        }
+        "collect_abs" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(radsimp::collect_abs(&basic(e, name)))
+        }
+        "collect_const" => {
+            let numbers = flag(args.take("Numbers"), true);
+            args.no_more_keywords();
+            if args.pos.is_empty() {
+                raise(ErrorKind::TypeError, "missing argument: 'expr'");
+            }
+            let e = basic(Some(args.pos.remove(0)), name);
+            expr(radsimp::collect_const(&e, &args.sympify(), numbers))
+        }
+        "radsimp" => {
+            let [e, symbolic, max_terms] = args.bind(["expr", "symbolic", "max_terms"], 1);
+            let max_terms = max_terms.map_or(4, |n| small(&n, "max_terms").max(0) as usize);
+            let e = basic(e, name);
+            expr(radsimp::radsimp(&e, flag(symbolic, true), max_terms))
+        }
+        "rad_rationalize" => {
+            let [num, den] = args.bind(["num", "den"], 2);
+            let (n, d) = radsimp::rad_rationalize(&basic(num, name), &basic(den, name));
+            pair(n, d)
+        }
+        "split_surds" => {
+            let [e] = args.bind(["expr"], 1);
+            let (g, a, b) = radsimp::split_surds(&basic(e, name));
+            Obj::tuple(exprs(vec![g, a, b]))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `sympy.simplify.sqrtdenest.<name>(*args)`.
+fn sqrtdenest_function(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let optional = |e: Option<Expr>| e.map_or(Obj::None, expr);
+    Ok(match name {
+        "sqrtdenest" => {
+            let [e, max_iter] = args.bind(["expr", "max_iter"], 1);
+            let max_iter = max_iter.map_or(3, |n| small(&n, "max_iter").max(0) as usize);
+            expr(sqrtdenest::sqrtdenest(&sympified(e), max_iter))
+        }
+        "is_sqrt" | "is_algebraic" => {
+            let [e] = args.bind(["expr"], 1);
+            let e = basic(e, name);
+            Obj::Bool(if name == "is_sqrt" {
+                sqrtdenest::is_sqrt(&e)
+            } else {
+                sqrtdenest::is_algebraic(&e)
+            })
+        }
+        "sqrt_depth" => {
+            let [e] = args.bind(["p"], 1);
+            Obj::Int(sqrtdenest::sqrt_depth(&basic(e, name)).into())
+        }
+        "_subsets" => {
+            let [n] = args.bind(["n"], 1);
+            let n = small(&n.expect("required"), "_subsets");
+            if n > 20 {
+                not_ported("_subsets of this size");
+            }
+            let row = |v: Vec<bool>| {
+                Obj::list(v.iter().map(|b| Obj::Int(i64::from(*b).into())).collect())
+            };
+            let rows = sqrtdenest::subsets(n.max(0) as usize).into_iter().map(row);
+            Obj::list(rows.collect())
+        }
+        "_sqrt_match" => {
+            let [e] = args.bind(["p"], 1);
+            let found = sqrtdenest::sqrt_match(&basic(e, name));
+            Obj::list(found.map_or(vec![], |m| exprs(vec![m.a, m.b, m.r])))
+        }
+        "_sqrtdenest_rec" => {
+            let [e] = args.bind(["expr"], 1);
+            match sqrtdenest::sqrtdenest_rec(&basic(e, name)) {
+                Ok(e) => expr(e),
+                Err(_) => not_ported("raising SqrtdenestStopIteration"),
+            }
+        }
+        "_sqrt_symbolic_denest" => {
+            let [a, b, r] = args.bind(["a", "b", "r"], 3).map(sympified);
+            optional(sqrtdenest::sqrt_symbolic_denest(&a, &b, &r))
+        }
+        "_sqrt_numeric_denest" => {
+            let [a, b, r, d2] = args.bind(["a", "b", "r", "d2"], 4).map(sympified);
+            optional(sqrtdenest::sqrt_numeric_denest(&a, &b, &r, &d2))
+        }
+        "sqrt_biquadratic_denest" => {
+            let [e, a, b, r, d2] = args.bind(["expr", "a", "b", "r", "d2"], 5).map(sympified);
+            optional(sqrtdenest::sqrt_biquadratic_denest(&e, &a, &b, &r, &d2))
+        }
+        _ => return Err(args),
+    })
 }
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &[];
+pub(super) const METHODS: &[&str] = &[
+    "collect", "getO", "normal", "powsimp", "radsimp", "removeO", "separate",
+];
 
-pub(super) fn call_method(_e: &Expr, name: &str, _args: Args) -> Obj {
-    not_ported(format!("the method {name}"))
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    if matches!(name, "getO" | "normal" | "removeO") {
+        let [] = args.bind([], 0);
+        return match name {
+            "getO" => protocol::get_o(e).map_or(Obj::None, expr),
+            "normal" => expr(e.normal()),
+            _ => expr(protocol::remove_o(e)),
+        };
+    }
+    args.pos.insert(0, expr(e.clone()));
+    match name {
+        "collect" => {
+            // def collect(self, syms, func=None, evaluate=True, ...)
+            if args.pos.len() < 4 && !args.kw.iter().any(|(k, _)| k == "evaluate") {
+                args.kw.push(("evaluate".to_string(), Obj::Bool(true)));
+            }
+            collect(args)
+        }
+        "powsimp" => powsimp(args),
+        "radsimp" => {
+            radsimp_function(name, args).unwrap_or_else(|_| unreachable!("radsimp is routed"))
+        }
+        "separate" => {
+            let [e, deep, force] = args.bind(["self", "deep", "force"], 1);
+            let e = basic(e, name);
+            let (deep, force) = (flag(deep, false), flag(force, false));
+            expr(crate::expand::expand_power_base(&e, deep, force))
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
 }
 
 /// `e.name` for the attributes of this area.

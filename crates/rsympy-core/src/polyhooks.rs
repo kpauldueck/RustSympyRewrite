@@ -241,6 +241,17 @@ pub fn ratsimpmodprime_zz(
     }
 }
 
+/// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
+/// `PolynomialError`.
+pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
+    catch_kind(ErrorKind::PolynomialError, || {
+        match recorded("poly_all_coeffs", &[e.clone(), generator.clone()], &[]) {
+            Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
+            None => not_ported("Poly.all_coeffs (sympy.polys)"),
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

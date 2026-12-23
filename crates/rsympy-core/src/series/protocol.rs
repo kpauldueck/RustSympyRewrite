@@ -59,13 +59,27 @@ pub fn aseries(_e: &Expr, _x: Option<&Expr>, _n: i64, _bound: i64, _hir: bool) -
 }
 
 /// `e.removeO()`.
-pub fn remove_o(_e: &Expr) -> Expr {
-    not_ported("Expr.removeO")
+pub fn remove_o(e: &Expr) -> Expr {
+    if e.is_Order() {
+        return crate::numbers::s::zero();
+    }
+    if !e.is_Add() {
+        return e.clone();
+    }
+    let args = e.args().iter().filter(|a| !a.is_Order());
+    crate::add::new_rawargs(e, args.cloned().collect())
 }
 
 /// `e.getO()`.
-pub fn get_o(_e: &Expr) -> Option<Expr> {
-    not_ported("Expr.getO")
+pub fn get_o(e: &Expr) -> Option<Expr> {
+    if e.is_Order() {
+        return Some(e.clone());
+    }
+    if !e.is_Add() {
+        return None;
+    }
+    let args: Vec<Expr> = e.args().iter().filter(|a| a.is_Order()).cloned().collect();
+    (!args.is_empty()).then(|| crate::add::new_rawargs(e, args))
 }
 
 /// `e.getn()`: the order of the Order term.

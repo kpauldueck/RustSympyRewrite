@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::exprtools::Exponent;
 use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
+use crate::ops;
 use crate::py::PyDict;
 
 impl Expr {
@@ -872,9 +873,9 @@ impl Expr {
         if d.is_cls(C::One) {
             n
         } else if d.is_Number() {
-            crate::mul::unevaluated_mul(vec![n, crate::ops::div(&s::one(), &d)])
+            crate::mul::unevaluated_mul(vec![n, ops::div(&s::one(), &d)])
         } else {
-            crate::ops::div(&n, &d)
+            ops::div(&n, &d)
         }
     }
 
