@@ -1,4 +1,5 @@
-//! `sympy.core.numbers.comp`: whether two numbers agree in their digits.
+//! `sympy.core.numbers.comp` and `all_close`: whether numbers, or the numbers
+//! in two expressions, agree in their digits.
 
 use rsympy_mpf::prec_to_dps;
 
@@ -7,7 +8,8 @@ use crate::evalf::pure_complex;
 use crate::expr::Expr;
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
-use crate::physics::pyval::{V, args, call, f, sympify, v};
+use crate::py::PyDict;
+use crate::physics::pyval::{V, args, call, f, strict, sympify, v};
 
 /// `pure_complex(v, or_real)` for any Python value.
 fn complex_parts(x: &V, or_real: bool) -> Option<(Expr, Expr)> {
@@ -114,4 +116,147 @@ fn digits(mut a: V, mut b: V) -> V {
 /// `x._prec` of a Float.
 fn precision(e: &Expr) -> i64 {
     e.as_float().expect("a Float").1
+}
+
+/// `all_close(expr1, expr2, rtol=1e-5, atol=1e-8)`.
+pub(crate) fn all_close(mut a: Args) -> Obj {
+    let [x, y, rtol, atol] = a.bind(["expr1", "expr2", "rtol", "atol"], 2);
+    let tolerance = Tolerance {
+        rtol: V(rtol.unwrap_or(Obj::Float(1e-5))),
+        atol: V(atol.unwrap_or(Obj::Float(1e-8))),
+    };
+    Obj::Bool(tolerance.objects(&x.expect("required"), &y.expect("required")))
+}
+
+struct Tolerance {
+    rtol: V,
+    atol: V,
+}
+
+impl Tolerance {
+    /// `_all_close(obj1, obj2)`.
+    fn objects(&self, x: &Obj, y: &Obj) -> bool {
+        let all = |x: &[Obj], y: &[Obj]| {
+            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| self.objects(x, y))
+        };
+        match (x, y) {
+            (Obj::List(x), Obj::List(y)) => all(&x.borrow(), &y.borrow()),
+            (Obj::Tuple(x), Obj::Tuple(y)) => all(x, y),
+            _ => self.exprs(&strict(x).expr(), &strict(y).expr()),
+        }
+    }
+
+    /// `_all_close_expr(expr1, expr2)`.
+    fn exprs(&self, x: &Expr, y: &Expr) -> bool {
+        let num = |e: &Expr| e.is_Rational() || e.is_Float();
+        if num(x) != num(y) {
+            return false;
+        }
+        if num(x) {
+            return self.numbers(x, y);
+        }
+        if [x, y].iter().any(|e| e.is_Add() || e.is_Mul()) {
+            return self.terms(x, y);
+        }
+        if x.is_a(crate::generated::Tag::AppliedUndef) || y.is_a(crate::generated::Tag::AppliedUndef)
+        {
+            crate::error::not_ported("all_close of undefined functions");
+        }
+        x.cls() == y.cls()
+            && x.args().len() == y.args().len()
+            && x.args().iter().zip(y.args()).all(|(x, y)| self.exprs(x, y))
+    }
+
+    /// `_close_num(num1, num2)`.
+    fn numbers(&self, x: &Expr, y: &Expr) -> bool {
+        let abs = |x: V| call("builtins.abs", args![x], vec![]);
+        abs(v(x) - y).cmp("<=", &self.atol + &self.rtol * abs(v(y)))
+    }
+
+    /// `_all_close_ac(expr1, expr2)`: compares sums and products by the
+    /// coefficients of their terms.
+    fn terms(&self, x: &Expr, y: &Expr) -> bool {
+        if !x.is_Mul() && !y.is_Mul() {
+            let (c1, c2) = (x.as_coefficients_dict(&[]), y.as_coefficients_dict(&[]));
+            // this test will assure that the key of 1 is in
+            // each dict and that they have equal values
+            let one = crate::numbers::s::one();
+            let zero = crate::numbers::s::zero();
+            let constant = |d: &PyDict<Expr, Expr>| d.get(&one).unwrap_or(&zero).clone();
+            let (k1, k2) = (constant(&c1), constant(&c2));
+            if !self.numbers(&k1, &k2) {
+                return false;
+            }
+            // (reading the key 1 has put it in both)
+            let length = |d: &PyDict<Expr, Expr>| {
+                d.iter().count() + usize::from(d.get(&one).is_none())
+            };
+            if length(&c1) != length(&c2) {
+                return false;
+            }
+            for (k, c) in c1.iter() {
+                if c2.get(k).is_some_and(|d| !self.numbers(c, d)) {
+                    return false;
+                }
+            }
+            // the terms that are not in both might have Floats in a factor
+            for (k1, c) in c1.iter().filter(|(k, _)| **k != one) {
+                if c2.get(k1).is_some() {
+                    continue;
+                }
+                let close = c2
+                    .iter()
+                    .filter(|(k, _)| **k != one && c1.get(k).is_none())
+                    .find(|(k2, _)| self.exprs(k1, k2));
+                if !close.is_some_and(|(_, d)| self.numbers(c, d)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        // as_coeff_mul automatically will supply coeff of 1
+        let split = |e: &Expr| {
+            if e.is_Mul() {
+                crate::mul::as_coeff_mul(e, false)
+            } else if e.is_Number() {
+                (e.clone(), vec![])
+            } else {
+                (crate::numbers::s::one(), vec![e.clone()])
+            }
+        };
+        let ((c1, e1), (c2, e2)) = (split(x), split(y));
+        if !self.numbers(&c1, &c2) {
+            return false;
+        }
+        let without = |a: &[Expr], b: &[Expr]| -> Vec<Expr> {
+            a.iter().filter(|x| !b.contains(x)).cloned().collect()
+        };
+        let (s1, s2) = (without(&e1, &e2), without(&e2, &e1));
+        if s1.is_empty() {
+            return true;
+        }
+        if !s1.iter().chain(&s2).any(|e| e.has_cls(crate::generated::ClassId::Float)) {
+            return false;
+        }
+        // factors might not be matching, e.g.
+        // x != x**1.0, exp(x) != exp(1.0*x), etc...
+        let pairs = |s: &[Expr]| -> Vec<(Expr, Expr)> {
+            crate::compare::ordered(s.to_vec()).iter().map(Expr::as_base_exp).collect()
+        };
+        let (s1, s2) = (pairs(&s1), pairs(&s2));
+        let mut unmatched: Vec<usize> = (0..s1.len()).collect();
+        for (b1, e1) in &s1 {
+            let found = unmatched.iter().position(|&i| {
+                let Some((b2, e2)) = s2.get(i) else {
+                    raise(ErrorKind::IndexError, "list index out of range")
+                };
+                self.exprs(b1, b2) && self.exprs(e1, e2)
+            });
+            match found {
+                Some(i) => drop(unmatched.remove(i)),
+                None => return false,
+            }
+        }
+        unmatched.is_empty()
+    }
 }
