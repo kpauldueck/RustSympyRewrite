@@ -433,8 +433,19 @@ pub(crate) fn pow_eval_expand_multinomial(p: &Expr, hints: &Hints) -> Expr {
         }
         let n = exp.p();
         if base.is_commutative() == Some(true) {
-            if base.args().iter().any(Expr::is_Order) {
-                not_ported("Pow._eval_expand_multinomial with an Order term");
+            let (order_terms, other_terms): (Vec<Expr>, Vec<Expr>) =
+                base.args().iter().cloned().partition(Expr::is_Order);
+            if !order_terms.is_empty() {
+                // (f(x) + O(x^n))^m -> f(x)^m + m*f(x)^{m-1} *O(x^n)
+                let (f, o) = (add(other_terms), add(order_terms));
+                let two = Expr::integer(2);
+                if *exp == two {
+                    let square = expand_multinomial(&pow(&f, exp), false);
+                    return ops::add(&square, &ops::mul(&ops::mul(exp, &f), &o));
+                }
+                let g = expand_multinomial(&pow(&f, &ops::sub(exp, &Expr::integer(1))), false);
+                let power = expand_mul(&ops::mul(&f, &g), false);
+                return ops::add(&power, &ops::mul(&ops::mul(exp, &g), &o));
             }
             if base.is_number() {
                 // Efficiently expand expressions of the form (a + b*I)**n
