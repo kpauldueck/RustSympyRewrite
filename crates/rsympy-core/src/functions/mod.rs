@@ -117,9 +117,10 @@
 //! - `complexes`: `re`, `im`, `sign`, `Abs`, `arg`, `conjugate`,
 //!   `transpose`, `adjoint`, the polar numbers;
 //! - `trigonometric`: `sin`, `cos`, `atan`, `atan2`;
-//! - `hyperbolic`: `sinh`, `cosh`, `tanh`, `atanh`;
+//! - `hyperbolic`: the hyperbolic functions and their inverses (with its
+//!   own `REWRITES` and `EXPANDS` tables);
 //! - `integers`: `floor`, `ceiling`;
-//! - later: the rest of `trigonometric` and `hyperbolic`, `combinatorial`.
+//! - later: the rest of `trigonometric`, `combinatorial`.
 
 pub mod application;
 pub mod complexes;
@@ -477,7 +478,15 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Sinh => &hyperbolic::SinhHead,
         ClassId::Cosh => &hyperbolic::CoshHead,
         ClassId::Tanh => &hyperbolic::TanhHead,
+        ClassId::Coth => &hyperbolic::CothHead,
+        ClassId::Csch => &hyperbolic::CschHead,
+        ClassId::Sech => &hyperbolic::SechHead,
+        ClassId::Asinh => &hyperbolic::AsinhHead,
+        ClassId::Acosh => &hyperbolic::AcoshHead,
         ClassId::Atanh => &hyperbolic::AtanhHead,
+        ClassId::Acoth => &hyperbolic::AcothHead,
+        ClassId::Asech => &hyperbolic::AsechHead,
+        ClassId::Acsch => &hyperbolic::AcschHead,
         ClassId::Floor => &integers::FloorHead,
         ClassId::Ceiling => &integers::CeilingHead,
         _ => &GENERIC[cls as usize],
@@ -961,18 +970,6 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
     ("sin", "Pow", trigonometric::sin_rewrite_pow),
     ("cos", "Pow", trigonometric::cos_rewrite_pow),
-    ("sinh", "exp", hyperbolic::sinh_rewrite_exp),
-    ("sinh", "sin", hyperbolic::sinh_rewrite_sin),
-    ("sinh", "cosh", hyperbolic::sinh_rewrite_cosh),
-    ("sinh", "tanh", hyperbolic::sinh_rewrite_tanh),
-    ("cosh", "exp", hyperbolic::cosh_rewrite_exp),
-    ("cosh", "cos", hyperbolic::cosh_rewrite_cos),
-    ("cosh", "sinh", hyperbolic::cosh_rewrite_sinh),
-    ("cosh", "tanh", hyperbolic::cosh_rewrite_tanh),
-    ("tanh", "exp", hyperbolic::tanh_rewrite_exp),
-    ("tanh", "sinh", hyperbolic::tanh_rewrite_sinh),
-    ("tanh", "cosh", hyperbolic::tanh_rewrite_cosh),
-    ("atanh", "log", hyperbolic::atanh_rewrite_log),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
 ];
@@ -1000,10 +997,6 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
         "complex",
         trigonometric::trig_expand_complex,
     ),
-    ("sinh", "complex", crate::expand::expr_eval_expand_complex),
-    ("cosh", "complex", crate::expand::expr_eval_expand_complex),
-    ("sinh", "trig", hyperbolic::sinh_expand_trig),
-    ("cosh", "trig", hyperbolic::cosh_expand_trig),
 ];
 
 type Registry<F> = RwLock<Vec<(&'static str, &'static str, F)>>;
@@ -1029,12 +1022,13 @@ pub fn register_expand(owner: &'static str, hint: &'static str, f: ExpandFn) {
 }
 
 fn lookup<F: Copy>(
-    builtin: &[(&str, &str, F)],
+    builtin: &[&[(&str, &str, F)]],
     extra: &Registry<F>,
     owner: &str,
     name: &str,
 ) -> Option<F> {
-    if let Some(&(_, _, f)) = builtin.iter().find(|(o, n, _)| *o == owner && *n == name) {
+    let mut builtin = builtin.iter().flat_map(|t| t.iter());
+    if let Some(&(_, _, f)) = builtin.find(|(o, n, _)| *o == owner && *n == name) {
         return Some(f);
     }
     let extra = extra.read().expect("registry");
@@ -1054,7 +1048,12 @@ pub fn default_eval_rewrite_as(
 ) -> Option<Option<Expr>> {
     let rewrites = FUNCTION_INFO[e.cls() as usize].rewrites;
     let &(_, owner) = rewrites.iter().find(|(t, _)| *t == target)?;
-    match lookup(BUILTIN_REWRITES, &EXTRA_REWRITES, owner, target) {
+    match lookup(
+        &[BUILTIN_REWRITES, hyperbolic::REWRITES],
+        &EXTRA_REWRITES,
+        owner,
+        target,
+    ) {
         Some(f) => Some(f(e, args, hints)),
         None => not_ported(format!("{owner}._eval_rewrite_as_{target}")),
     }
@@ -1075,7 +1074,12 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
     let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
     let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
-    match lookup(BUILTIN_EXPANDS, &EXTRA_EXPANDS, owner, hint) {
+    match lookup(
+        &[BUILTIN_EXPANDS, hyperbolic::EXPANDS],
+        &EXTRA_EXPANDS,
+        owner,
+        hint,
+    ) {
         Some(f) => Some(f(e, hints)),
         None => not_ported(format!("{owner}._eval_expand_{hint}")),
     }

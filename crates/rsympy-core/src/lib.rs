@@ -75,6 +75,7 @@ pub mod rounding;
 mod sets_range;
 pub mod simplify;
 pub mod simptools;
+pub mod specialpolys;
 pub mod subs_class;
 pub mod symbol;
 pub mod sympify;

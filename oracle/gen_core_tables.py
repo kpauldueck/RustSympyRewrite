@@ -150,6 +150,11 @@ CLASSES = [
     ("PolarLift", sp.polar_lift),
     ("PeriodicArgument", sp.periodic_argument),
     ("PrincipalBranch", sp.principal_branch),
+    ("Acoth", sp.acoth),
+    ("Sech", sp.sech),
+    ("Csch", sp.csch),
+    ("Asech", sp.asech),
+    ("Acsch", sp.acsch),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
