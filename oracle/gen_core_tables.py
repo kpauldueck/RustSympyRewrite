@@ -25,6 +25,8 @@ import exprenc
 import sympy as sp
 from sympy.assumptions.wrapper import AssumptionsWrapper
 import sympy.combinatorics
+import sympy.sets.ordinals
+import sympy.sets.setexpr
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.core.singleton import Singleton
@@ -228,6 +230,21 @@ CLASSES = [
     ("FloatCeiling", rust.float_ceiling),
     ("Permutation", sp.combinatorics.Permutation),
     ("AppliedPermutation", sp.combinatorics.permutations.AppliedPermutation),
+    ("UnevaluatedExpr", sp.UnevaluatedExpr),
+    ("Frac", sp.frac),
+    ("UdivisorSigma", sp.functions.combinatorial.numbers.udivisor_sigma),
+    ("DisjointUnion", sp.sets.sets.DisjointUnion),
+    ("Ordinal", sp.sets.ordinals.Ordinal),
+    ("OmegaPower", sp.sets.ordinals.OmegaPower),
+    ("OrdinalZero", sp.sets.ordinals.OrdinalZero),
+    ("OrdinalOmega", sp.sets.ordinals.OrdinalOmega),
+    ("SetExpr", sp.sets.setexpr.SetExpr),
+    ("PolarComplexRegion", sp.sets.fancysets.PolarComplexRegion),
+    # `Expr(x)`, ...: instances of the base classes themselves
+    ("AtomBase", sp.Atom),
+    ("ExprBase", sp.Expr),
+    ("BooleanBase", sp.logic.boolalg.Boolean),
+    ("SetBase", sp.Set),
 ]
 
 

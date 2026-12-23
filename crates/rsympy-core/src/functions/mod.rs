@@ -377,7 +377,10 @@ pub trait Head: Send + Sync {
     /// The default is `Function`'s, the chain rule over [`Head::fdiff`].
     fn eval_derivative(&self, e: &Expr, sym: &Expr) -> Option<Expr> {
         match hook_owner(self, Hook::EvalDerivative) {
-            "Function" => Some(crate::derivative::function_eval_derivative(self, e, sym)),
+            // (`MinMaxBase`'s is the same)
+            "Function" | "MinMaxBase" => {
+                Some(crate::derivative::function_eval_derivative(self, e, sym))
+            }
             "BooleanFunction" => crate::derivative::boolean_eval_derivative(e, sym),
             o => not_ported(format!("{o}._eval_derivative")),
         }
@@ -526,6 +529,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::FloatFloor => &crate::printing::rust::FloatFloorHead,
         ClassId::FloatCeiling => &crate::printing::rust::FloatCeilingHead,
         ClassId::Ceiling => &integers::CeilingHead,
+        ClassId::Frac => &integers::FracHead,
         ClassId::Factorial => &factorials::FactorialHead,
         ClassId::Subfactorial => &factorials::SubfactorialHead,
         ClassId::Factorial2 => &factorials::Factorial2Head,
@@ -559,6 +563,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Partition => &combnumbers::NumberHead(ClassId::Partition),
         ClassId::Motzkin => &combnumbers::NumberHead(ClassId::Motzkin),
         ClassId::DivisorSigma => &combnumbers::NumberHead(ClassId::DivisorSigma),
+        ClassId::UdivisorSigma => &combnumbers::NumberHead(ClassId::UdivisorSigma),
         ClassId::LegendreSymbol => &combnumbers::NumberHead(ClassId::LegendreSymbol),
         ClassId::JacobiSymbol => &combnumbers::NumberHead(ClassId::JacobiSymbol),
         ClassId::KroneckerSymbol => &combnumbers::NumberHead(ClassId::KroneckerSymbol),
@@ -1074,6 +1079,10 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
+    ("floor", "frac", integers::rewrite_with_frac),
+    ("ceiling", "frac", integers::rewrite_with_frac),
+    ("frac", "floor", integers::frac_rewrite_floor),
+    ("frac", "ceiling", integers::frac_rewrite_ceiling),
     ("factorial", "gamma", factorials::factorial_rewrite_gamma),
     (
         "factorial",
@@ -1333,6 +1342,7 @@ pub fn default_eval_rewrite_as(
         BUILTIN_REWRITES,
         trigonometric::REWRITES,
         hyperbolic::REWRITES,
+        crate::rewrite_sums::REWRITES,
     ];
     match lookup(builtin, &EXTRA_REWRITES, owner, target) {
         Some(f) => Some(f(e, args, hints)),
@@ -1355,7 +1365,12 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
     let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
     let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
-    let builtin = &[BUILTIN_EXPANDS, trigonometric::EXPANDS, hyperbolic::EXPANDS];
+    let builtin = &[
+        BUILTIN_EXPANDS,
+        trigonometric::EXPANDS,
+        hyperbolic::EXPANDS,
+        crate::rewrite_sums::EXPANDS,
+    ];
     match lookup(builtin, &EXTRA_EXPANDS, owner, hint) {
         Some(f) => Some(f(e, hints)),
         None => not_ported(format!("{owner}._eval_expand_{hint}")),

@@ -511,7 +511,13 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         .map(|(k, v)| (k.clone(), decode(v)))
         .collect();
     let member = || name.rsplit('.').next().expect("a name");
+    let some_items = || {
+        // one item more than the test took, to see that there are more
+        let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
+        Obj::list(dispatch::iterate_some(&args[0], taken.map_or(usize::MAX, |n| n + 1)).0)
+    };
     let run = || match op {
+        "call" if name == "builtins.iter" && ev["r"].get("iter").is_some() => some_items(),
         "call" => dispatch::call(func.as_ref().expect("f"), args.clone(), kwargs.clone()),
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
@@ -520,7 +526,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
-        "iter" => Obj::list(dispatch::iterate(&args[0])),
+        "iter" => some_items(),
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
@@ -631,21 +637,54 @@ fn replay(line: &str) -> Outcome {
     }
 }
 
+/// Importing `sympy.physics.quantum.dagger` renames the class `adjoint` to
+/// `Dagger` for the whole Python process, which only the tests of that
+/// package do: there, printing one is not what SymPy alone prints.
+fn renames_adjoint(path: &str, event: &str) -> bool {
+    path.contains("physics/quantum")
+        && event.contains("adjoint(")
+        && ["\"builtins.str\"", "\"builtins.repr\"", "\"sympy.printing"]
+            .iter()
+            .any(|n| event.contains(&format!("\"n\":{n}")))
+}
+
 // ---------------------------------------------------------------------------
 // workers
+
+/// The CPU time this process has used, in milliseconds: an event's limit is
+/// on that, so that a busy machine does not change what passes. (Real time
+/// where `/proc` does not tell.)
+fn cpu_millis() -> u64 {
+    static CLOCK: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
+    let read = || {
+        let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+        // after `pid (name) `: field 3 on; utime and stime are 14 and 15,
+        // in ticks of 1/100 s
+        let mut fields = stat.rsplit(") ").next()?.split(' ').skip(11);
+        let mut ticks = || fields.next()?.parse::<u64>().ok();
+        Some((ticks()? + ticks()?) * 10)
+    };
+    read().unwrap_or_else(|| CLOCK.elapsed().as_millis() as u64)
+}
 
 /// The worker process: reads `path start` lines and answers with one line
 /// for each event from `start` on, then `done`. An event over [`LIMIT`]
 /// ends the process with the line `timeout`.
 fn worker() {
+    // when the event started, in CPU time and in real time (0: none runs)
     static STARTED: AtomicU64 = AtomicU64::new(0);
+    static STARTED_REAL: AtomicU64 = AtomicU64::new(0);
     let clock = Instant::now();
     std::panic::set_hook(Box::new(|_| {}));
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(Duration::from_millis(100));
             let t = STARTED.load(Ordering::Relaxed);
-            if t != 0 && clock.elapsed().as_millis() as u64 > t + LIMIT * 1000 {
+            let real = STARTED_REAL.load(Ordering::Relaxed);
+            let over = cpu_millis() > t + LIMIT * 1000
+                || clock.elapsed().as_millis() as u64 > real + 6 * LIMIT * 1000;
+            // (still the same event)
+            if t != 0 && over && STARTED.load(Ordering::Relaxed) == t {
                 println!("timeout");
                 std::process::exit(3);
             }
@@ -659,8 +698,14 @@ fn worker() {
                 let (start, path) = line.split_once(' ').expect("start path");
                 let shard = load(Path::new(path));
                 for ev in &shard.events[start.parse().expect("a number")..] {
-                    STARTED.store(clock.elapsed().as_millis() as u64 + 1, Ordering::Relaxed);
-                    let r = replay(ev);
+                    STARTED_REAL.store(clock.elapsed().as_millis() as u64, Ordering::Relaxed);
+                    STARTED.store(cpu_millis() + 1, Ordering::Relaxed);
+                    let r = match renames_adjoint(path, ev) {
+                        true => Outcome::NotPorted(
+                            "printing adjoint after sympy.physics.quantum renamed it".to_string(),
+                        ),
+                        false => replay(ev),
+                    };
                     STARTED.store(0, Ordering::Relaxed);
                     println!("{}", r.write());
                 }
@@ -889,6 +934,7 @@ struct Options {
     top: usize,
     test: Option<String>,
     reason: Option<String>,
+    dump: Option<PathBuf>,
 }
 
 fn options() -> Options {
@@ -901,6 +947,7 @@ fn options() -> Options {
         top: 25,
         test: None,
         reason: None,
+        dump: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -913,6 +960,7 @@ fn options() -> Options {
             "--top" => o.top = value().parse().expect("a number"),
             "--test" => o.test = Some(value()),
             "--reason" => o.reason = Some(value()),
+            "--dump" => o.dump = Some(value().into()),
             // cargo test's own arguments
             _ if a.starts_with('-') => {}
             _ => o.files.push(a),
@@ -1018,6 +1066,35 @@ fn print_details(reports: &[Report], opts: &Options) {
                 }
             }
         }
+    }
+    if let Some(path) = &opts.dump {
+        // one JSON line for each test: its bucket, and its events that are
+        // not passed with what they wait for
+        let mut out = String::new();
+        for r in reports {
+            for t in &r.shard.tests {
+                let waits: Vec<Json> = events_of(t)
+                    .into_iter()
+                    .filter(|i| r.outcomes[*i] != Outcome::Pass)
+                    .map(|i| {
+                        let why = match &r.outcomes[i] {
+                            Outcome::NotPorted(m) | Outcome::Label(_, m) | Outcome::Wrong(m) => m,
+                            o => &format!("{o:?}"),
+                        };
+                        json!([why, show(&r.shard.events[i], 1500)])
+                    })
+                    .collect();
+                let line = json!({
+                    "file": r.shard.file,
+                    "test": t["t"],
+                    "bucket": test_bucket(t, &r.outcomes),
+                    "waits": waits,
+                });
+                out.push_str(&line.to_string());
+                out.push('\n');
+            }
+        }
+        std::fs::write(path, out).expect("the dump is written");
     }
     if let Some(reason) = &opts.reason {
         for r in reports {

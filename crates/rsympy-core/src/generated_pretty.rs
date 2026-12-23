@@ -263,6 +263,20 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "_print_Function",
     "_print_Permutation",
     "emptyPrinter",
+    "_print_UnevaluatedExpr",
+    "_print_Function",
+    "_print_Function",
+    "emptyPrinter",
+    "emptyPrinter",
+    "emptyPrinter",
+    "emptyPrinter",
+    "emptyPrinter",
+    "_print_SetExpr",
+    "_print_ComplexRegion",
+    "_print_Atom",
+    "emptyPrinter",
+    "emptyPrinter",
+    "emptyPrinter",
 ];
 
 /// `_xobj_unicode`.

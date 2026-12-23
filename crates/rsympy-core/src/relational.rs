@@ -184,6 +184,7 @@ pub fn rich_method(a: &Expr, b: &Expr, op: CmpOp) -> Option<Expr> {
         "Tuple" => Some(tuple_rich(a, b, op)),
         "floor" => Some(round_rich(a, b, op, true)),
         "ceiling" => Some(round_rich(a, b, op, false)),
+        "frac" => Some(frac_rich(a, b, op)),
         // FiniteSet.__lt__ etc.
         "FiniteSet" => {
             if !b.is_a(Tag::Set) {
@@ -317,6 +318,28 @@ fn tuple_rich(a: &Expr, other: &Expr, op: CmpOp) -> Expr {
         }
     }
     boolean(op.ord(&x.len(), &y.len()))
+}
+
+/// `frac.__lt__` / `__le__` / `__gt__` / `__ge__`.
+fn frac_rich(a: &Expr, other: &Expr, op: CmpOp) -> Expr {
+    use crate::functions::integers::frac_reached_by;
+    if a.is_extended_real() == Some(true) {
+        let below = match op {
+            // Check if other <= 0
+            CmpOp::Lt | CmpOp::Ge => other.is_extended_nonpositive(),
+            // Check if other < 0
+            CmpOp::Le | CmpOp::Gt => other.is_extended_negative(),
+        };
+        let less = matches!(op, CmpOp::Lt | CmpOp::Le);
+        if below == Some(true) {
+            return boolean(!less);
+        }
+        // Check if other >= 1
+        if frac_reached_by(other) {
+            return boolean(less);
+        }
+    }
+    raw_rel(op.class(), a, other)
 }
 
 /// `floor.__lt__` / `__le__` / `__gt__` / `__ge__` (`floor` true) and
@@ -1123,6 +1146,34 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
             (Some(a), Some(b)) if a.len() == b.len() => Fuzzy::Py(Some(a == b)),
             _ => Fuzzy::Py(None),
         },
+        // is_eq(lhs.rewrite(other), rhs) or is_eq(lhs.rewrite(frac), rhs)
+        "integers(floor, Expr)" | "integers(ceiling, Basic)" => {
+            use crate::functions::integers::{rewrite_as_other, rewrite_with_frac};
+            let none = crate::functions::Hints::default();
+            let other = rewrite_as_other(lhs, lhs.args(), &none).expect("a rewrite");
+            let first = is_eq_exact(&other, rhs);
+            if first.fuzzy_bool() == Some(true) {
+                return first;
+            }
+            let frac = rewrite_with_frac(lhs, lhs.args(), &none).expect("a rewrite");
+            is_eq_exact(&frac, rhs)
+        }
+        "integers(frac, Basic)" => {
+            use crate::functions::integers::{
+                frac_reached_by, frac_rewrite_ceiling, frac_rewrite_floor,
+            };
+            let none = crate::functions::Hints::default();
+            let same = [frac_rewrite_floor, frac_rewrite_ceiling]
+                .iter()
+                .any(|f| f(lhs, lhs.args(), &none).as_ref() == Some(rhs));
+            Fuzzy::Py(if same {
+                Some(true)
+            } else if rhs.is_extended_negative() == Some(true) || frac_reached_by(rhs) {
+                Some(false)
+            } else {
+                None
+            })
+        }
         other => not_ported(format!("_eval_is_eq {other}")),
     }
 }

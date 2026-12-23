@@ -305,6 +305,8 @@ impl StrPrinter {
             "_print_Limit" => self.print_Limit(e),
             "_print_Order" => self.print_Order(e),
             "_print_Lambda" => self.print_Lambda(e),
+            "_print_Ordinal" => crate::sets::ordinals::text(e),
+            "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Interval" => self.print_Interval(e),
             "_print_AccumulationBounds" => {
                 format!(

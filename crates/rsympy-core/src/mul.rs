@@ -101,6 +101,14 @@ fn number_gcd(a: &Expr, b: &Expr) -> Expr {
     Expr::rational(a.p().gcd(&b.p()), a.q().lcm(&b.q()))
 }
 
+/// `Mul.flatten(seq)`: `(c_part, nc_part, order_symbols)`.
+#[allow(clippy::type_complexity)]
+pub fn flatten_parts(seq: Vec<Expr>) -> (Vec<Expr>, Vec<Expr>, Option<Vec<(Expr, Expr)>>) {
+    let mut order_symbols = None;
+    let (c, nc) = flatten(seq, &mut order_symbols);
+    (c, nc, order_symbols)
+}
+
 /// `Mul.flatten(seq)`. The third value it returns, the `(variable, point)`
 /// pairs of the Orders among the factors, goes to `order_symbols`.
 fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) -> Flattened {

@@ -176,6 +176,9 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         C::AppliedPermutation if args.len() == 2 => {
             crate::combinatorics::perm::applied(&args[0], &args[1], crate::ctx::evaluate())
         }
+        // Basic.__new__(cls, *args)
+        C::Basic => raw(C::Basic, args),
+        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

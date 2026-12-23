@@ -47,6 +47,7 @@ use super::eval::{
 };
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::routes_gaps;
 
 pub(super) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -216,14 +217,20 @@ fn class_of(e: &Expr) -> Obj {
     if e.is_a(Tag::AppliedUndef) {
         return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
     }
-    let name = CLASSES[e.cls() as usize].name;
+    class_named(e.cls())
+}
+
+/// The class `cls` as an object.
+pub(super) fn class_named(cls: C) -> Obj {
+    let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
-        Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),
         _ if name == "Permutation" || name == "AppliedPermutation" => {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
-        _ => not_ported(format!("the class {name} as an object")),
+        _ => dispatch::hidden_class(name)
+            .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
     }
 }
 
@@ -251,6 +258,9 @@ pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
         };
     }
     match o {
+        Obj::Expr(x) if e.target == "sympy.core.relational._Inequality" => {
+            super::routes_misc::is_inequality(x)
+        }
         Obj::Expr(x) => class_pattern(e).isinstance(x),
         Obj::Inst(i) if i.is(e.target) => true,
         Obj::Entry(_) | Obj::UndefFunction(_) => {
@@ -295,10 +305,24 @@ fn str_settings(args: &mut Args) -> StrSettings {
             ("sympy_integers", v) => st.sympy_integers = v.truthy(),
             ("abbrev", v) => st.abbrev = v.truthy(),
             ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
-            _ => not_ported(format!("sstr with this {k}")),
+            ("min", v) => st.min = fixed(v, "min"),
+            ("max", v) => st.max = fixed(v, "max"),
+            ("order" | "full_prec" | "dps" | "symbols", _) => {
+                not_ported(format!("sstr with this {k}"))
+            }
+            _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }
     st
+}
+
+/// The `min` and `max` settings.
+fn fixed(v: &Obj, what: &str) -> Option<i64> {
+    match v {
+        Obj::None => None,
+        Obj::Int(i) => i.as_i64(),
+        _ => not_ported(format!("printing with this {what}")),
+    }
 }
 
 fn latex_settings(args: &mut Args) -> LatexSettings {
@@ -346,7 +370,17 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
                     st.symbol_names.insert(e.clone(), text(k, name));
                 }
             }
-            _ => not_ported(format!("latex with {k}")),
+            "full_prec" => {
+                st.full_prec = match &v {
+                    Obj::Str(t) if &**t == "auto" => FullPrec::Auto,
+                    v if v.truthy() => FullPrec::True,
+                    _ => FullPrec::False,
+                }
+            }
+            "min" => st.min = fixed(&v, k),
+            "max" => st.max = fixed(&v, k),
+            "mat_delim" | "mat_str" => not_ported(format!("latex with {k}")),
+            _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }
     st
@@ -374,7 +408,10 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
 /// back if there is no route for it.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
-        return call_builtin(name, args);
+        return match routes_gaps::function(target, args) {
+            Ok(v) => Ok(v),
+            Err(args) => call_builtin(name, args),
+        };
     }
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
@@ -480,12 +517,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.functions.elementary.miscellaneous.root" => {
             let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
-            if given(evaluate).is_some() || k.is_some_and(|k| k.truthy()) {
-                not_ported("root with k or evaluate");
-            }
-            let n = sympified(n);
-            let inverse = crate::ops::div(&crate::numbers::s::one(), &n);
-            expr(crate::power::pow(&sympified(arg), &inverse))
+            let k = k.map_or_else(s::zero, |k| sympify_expr(&k));
+            let evaluate = given(evaluate).map(|v| v.truthy());
+            expr(functions::misc::root(
+                &sympified(arg),
+                &sympified(n),
+                &k,
+                evaluate,
+            ))
         }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
@@ -517,7 +556,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
-            let e = sympified(e);
+            // (a list counts as the Tuple of its items)
+            let e = match e.expect("required") {
+                Obj::List(l) => {
+                    // (what is no Basic counts nothing)
+                    let items = l.borrow();
+                    let some = items.iter().filter(|o| !matches!(o, Obj::None));
+                    sympify_expr(&Obj::tuple(some.cloned().collect()))
+                }
+                e => sympified(Some(e)),
+            };
             if flag(visual, false) {
                 expr(simptools::count_ops_visual(&e))
             } else {
@@ -554,13 +602,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.exprtools.factor_terms" => {
             let [e, radical, clear, fraction, sign] =
                 args.bind(["expr", "radical", "clear", "fraction", "sign"], 1);
-            expr(exprtools::factor_terms(
-                &sympified(e),
-                flag(radical, false),
-                flag(clear, false),
-                flag(fraction, false),
-                flag(sign, true),
-            ))
+            let (radical, clear) = (flag(radical, false), flag(clear, false));
+            let (fraction, sign) = (flag(fraction, false), flag(sign, true));
+            let one = |e: &Expr| expr(exprtools::factor_terms(e, radical, clear, fraction, sign));
+            match e {
+                Some(Obj::List(l)) if l.borrow().iter().all(|o| o.as_expr().is_some()) => {
+                    Obj::list(l.borrow().iter().map(|o| one(&sympify_expr(o))).collect())
+                }
+                e => one(&sympified(e)),
+            }
         }
         "sympy.core.exprtools.factor_nc" => {
             let [e] = args.bind(["expr"], 1);
@@ -765,21 +815,29 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.simplify.powsimp.powsimp" => {
             let [e, deep, combine, force, measure] =
                 args.bind(["expr", "deep", "combine", "force", "measure"], 1);
-            if flag(deep, false) || flag(force, false) || measure.is_some() {
-                not_ported("powsimp with deep, force or a measure");
+            let deep = flag(deep, false);
+            if flag(force, false) || measure.is_some() {
+                not_ported("powsimp with force or a measure");
             }
             let combine = match given(combine).as_ref() {
                 None => powsimp::Combine::All,
                 Some(Obj::Str(t)) if &**t == "all" => powsimp::Combine::All,
                 Some(Obj::Str(t)) if &**t == "base" => powsimp::Combine::Base,
-                Some(_) => not_ported("powsimp with this combine"),
+                Some(Obj::Str(t)) if &**t == "exp" => powsimp::Combine::Exp,
+                Some(_) => raise(
+                    ErrorKind::ValueError,
+                    "combine must be one of ('all', 'exp', 'base').",
+                ),
             };
-            expr(powsimp::powsimp(&sympified(e), combine))
+            expr(powsimp::powsimp_with(&sympified(e), combine, deep))
         }
         "sympy.simplify.powsimp.powdenest" => {
             let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
-            if flag(force, false) || flag(polar, false) {
-                not_ported("powdenest with force or polar");
+            if flag(polar, false) {
+                not_ported("powdenest with polar");
+            }
+            if flag(force, false) {
+                return Ok(expr(powsimp::powdenest_force(&sympified(e))));
             }
             expr(powsimp::powdenest(&sympified(e)))
         }
@@ -852,7 +910,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             // sympify(x, rational=True).evalf(n, **options)
             let x = match args.pos.first() {
                 Some(Obj::Expr(e)) => e.clone(),
-                Some(o @ Obj::Int(_)) => sympify_expr(o),
+                // (rational=True only matters for a str)
+                Some(o @ (Obj::Int(_) | Obj::Bool(_) | Obj::Complex(..) | Obj::Float(_))) => {
+                    sympify_expr(o)
+                }
+                Some(o @ Obj::Str(_)) => {
+                    let rational = vec![("rational".to_string(), Obj::Bool(true))];
+                    let sympify = super::dispatch::object("sympy.core.sympify.sympify", false);
+                    sympify_expr(&super::dispatch::call(&sympify, vec![o.clone()], rational))
+                }
                 _ => not_ported("N of a Python object"),
             };
             args.pos.remove(0);
@@ -975,13 +1041,17 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let st = latex_settings(&mut args);
             Obj::str(&latex_obj(&printed(&args), st))
         }
-        "sympy.srepr" | "sympy.printing.repr.srepr"
-            if args.kw.iter().all(|k| k.0 == "perm_cyclic") =>
-        {
-            let st = ReprSettings {
-                perm_cyclic: args.take("perm_cyclic").is_none_or(|v| v.truthy()),
-                ..ReprSettings::default()
-            };
+        "sympy.srepr" | "sympy.printing.repr.srepr" => {
+            let mut st = ReprSettings::default();
+            for (k, v) in std::mem::take(&mut args.kw) {
+                match (k.as_str(), &v) {
+                    ("order", Obj::None) => st.order = None,
+                    ("order", Obj::Str(t)) => st.order = Some(t.to_string()),
+                    ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
+                    ("order", _) => not_ported("srepr with this order"),
+                    _ => type_error(format!("Unknown setting '{k}'.")),
+                }
+            }
             Obj::str(&srepr_obj(&printed(&args), st))
         }
         "sympy.printing.precedence.precedence" => {
@@ -996,10 +1066,17 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => match super::objects::call_function(target, args) {
-            Ok(v) => v,
-            Err(args) => return super::routes_util::call_function(target, args),
-        },
+        _ => {
+            let args = match super::objects::call_function(target, args) {
+                Ok(v) => return Ok(v),
+                Err(args) => args,
+            };
+            let args = match super::routes_util::call_function(target, args) {
+                Ok(v) => return Ok(v),
+                Err(args) => args,
+            };
+            return routes_gaps::function(target, args);
+        }
     })
 }
 
@@ -1587,10 +1664,13 @@ fn rule(o: &Obj, what: &str) -> Repl {
     };
     let mut out = PyDict::new();
     for (k, v) in d.borrow().iter() {
-        let (Obj::Expr(k), Obj::Expr(v)) = (k, v) else {
-            not_ported(format!("{what} with Python objects in its dict"));
+        let v = match v {
+            Obj::Expr(v) => v.clone(),
+            Obj::Int(_) | Obj::Float(_) => sympify_expr(v),
+            _ => not_ported(format!("{what} with Python objects in its dict")),
         };
-        out.insert(k.clone(), v.clone());
+        // (a Python number as the key equals the SymPy one)
+        out.insert(sympify_expr(k), v);
     }
     out
 }
@@ -1640,11 +1720,26 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             expr(e.transpose())
         }
         "args_cnc" => {
-            let [cset, _warn, split_1] = args.bind(["cset", "warn", "split_1"], 0);
-            if flag(cset, false) {
-                not_ported("args_cnc with cset");
-            }
+            let [cset, warn, split_1] = args.bind(["cset", "warn", "split_1"], 0);
             let (c, nc) = e.args_cnc(flag(split_1, true));
+            if flag(cset, false) {
+                let mut unique: Vec<Expr> = Vec::new();
+                let mut repeated: Vec<Expr> = Vec::new();
+                for x in &c {
+                    if !unique.contains(x) {
+                        unique.push(x.clone());
+                    } else if !repeated.contains(x) {
+                        repeated.push(x.clone());
+                    }
+                }
+                if !repeated.is_empty() && flag(warn, true) {
+                    raise(
+                        ErrorKind::ValueError,
+                        format!("repeated commutative arguments: {repeated:?}"),
+                    );
+                }
+                return Obj::list(vec![Obj::Set(Rc::new(exprs(unique))), Obj::list(exprs(nc))]);
+            }
             Obj::list(vec![Obj::list(exprs(c)), Obj::list(exprs(nc))])
         }
         "as_base_exp" => {
@@ -1663,8 +1758,16 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             pair(a, b)
         }
         "as_coeff_add" | "as_coeff_mul" => {
-            if !args.kw.is_empty() {
-                not_ported(format!("{name} with keywords"));
+            // as_coeff_mul(*deps, rational=True): only Mul's and Number's
+            // look at it
+            let rational = name == "as_coeff_add" || flag(args.take("rational"), true);
+            args.no_more_keywords();
+            if !rational && args.pos.is_empty() {
+                if e.is_Mul() && e.arg(0).is_Number() {
+                    return coeffs((e.arg(0).clone(), e.args()[1..].to_vec()));
+                } else if e.is_Number() {
+                    return coeffs((e.clone(), vec![]));
+                }
             }
             let deps: Vec<Pattern> = args.pos.iter().map(pattern).collect();
             coeffs(if name == "as_coeff_add" {
@@ -1843,7 +1946,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if flag(map, false) || !flag(simultaneous, true) || given(exact).is_some() {
                 not_ported("replace with map, simultaneous or exact");
             }
-            let v = v.expect("required");
+            let (q, v) = (q.expect("required"), v.expect("required"));
+            if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
+                type_error("an argument to replace() must be a type, an expression or a callable");
+            }
             let value = match &v {
                 Obj::UndefFunction(f) => {
                     ReplaceValue::Type(functions::application::FunctionClass::Undefined(f.clone()))
@@ -1857,7 +1963,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            expr(e.replace(&query(&q.expect("required")), &value))
+            expr(e.replace(&query(&q), &value))
         }
         "round" => {
             let [n] = args.bind(["n"], 0);
@@ -1866,7 +1972,18 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
-            expr(e.xreplace(&rule(&r.expect("required"), name)))
+            let r = r.expect("required");
+            // (a value for the whole of `e` comes back as it is; elsewhere
+            // `e.func` sympifies it)
+            let whole = match &r {
+                Obj::Dict(d) => d
+                    .borrow()
+                    .iter()
+                    .find(|(k, _)| matches!(k, Obj::Expr(k) if k == e))
+                    .map(|(_, v)| v.clone()),
+                _ => None,
+            };
+            whole.unwrap_or_else(|| expr(e.xreplace(&rule(&r, name))))
         }
         _ => not_ported(format!("the method {name}")),
     }

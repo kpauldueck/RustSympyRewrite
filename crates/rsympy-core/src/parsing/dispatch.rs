@@ -11,7 +11,6 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::generated::ClassId as C;
 
 use super::ast::Kind;
 use super::calls;
@@ -20,6 +19,7 @@ use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
 use super::namespace::{NsEntry, NsKind, Truth};
 use super::objects;
 use super::pyobj::Obj;
+use super::routes_gaps;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
 static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
@@ -70,6 +70,35 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     Obj::Entry(entry)
 }
 
+/// The class `name` (a [`ClassId`](crate::generated::ClassId)'s) that
+/// `from sympy import *` does not bring in.
+pub(super) fn hidden_class(name: &str) -> Option<Obj> {
+    let module = match name {
+        "Zero" | "One" | "NegativeOne" | "Half" | "Infinity" | "NegativeInfinity" | "NaN"
+        | "ComplexInfinity" | "ImaginaryUnit" | "Exp1" | "Pi" | "EulerGamma" | "Catalan"
+        | "GoldenRatio" | "TribonacciConstant" => "sympy.core.numbers",
+        "Str" => "sympy.core.symbol",
+        "ExprCondPair" => "sympy.functions.elementary.piecewise",
+        "IdentityFunction" => "sympy.functions.elementary.miscellaneous",
+        "udivisor_sigma" => "sympy.functions.combinatorial.numbers",
+        "BooleanTrue" | "BooleanFalse" | "Xnor" | "Exclusive" | "Boolean" => "sympy.logic.boolalg",
+        "EmptySet" | "UniversalSet" => "sympy.sets.sets",
+        "AccumulationBounds" => "sympy.calculus.accumulationbounds",
+        "Naturals"
+        | "Naturals0"
+        | "Integers"
+        | "Rationals"
+        | "Reals"
+        | "Complexes"
+        | "CartesianComplexRegion"
+        | "PolarComplexRegion" => "sympy.sets.fancysets",
+        "OrdinalZero" | "OrdinalOmega" => "sympy.sets.ordinals",
+        "SetExpr" => "sympy.sets.setexpr",
+        _ => return None,
+    };
+    Some(object(&format!("{module}.{name}"), true))
+}
+
 /// `module.Class.MEMBER`: an IntEnum's members are numbers, unlike the
 /// functions of a module.
 fn enum_member(target: &str) -> bool {
@@ -90,8 +119,12 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
         let method = Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
         return eval::call(&method, args, kwargs);
     }
+    if obj.as_expr().is_none() {
+        return eval::call_class_method(obj, name, args, kwargs);
+    }
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
+        && !routes_gaps::has_method(e, name)
     {
         // An attribute that raises does it first; any other is a method
         // without a route.
@@ -177,11 +210,16 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::Set(v) | Obj::FrozenSet(v) => set_order(v),
-        Obj::Iter(it) => std::iter::from_fn(|| it.next()).collect(),
+        Obj::Iter(_) => match iterate_some(obj, ENDLESS) {
+            (v, true) => v,
+            _ => not_ported("listing the items of a long generator"),
+        },
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
-        Obj::Expr(e) if e.is_cls(C::Tuple) || e.is_cls(C::FiniteSet) => {
-            e.args().iter().cloned().map(Obj::Expr).collect()
-        }
+        Obj::Expr(e) if !eval::is_plain(e) => match routes_gaps::iterate(e, ENDLESS) {
+            Some((v, true)) => v,
+            Some(_) => not_ported(format!("listing the items of a large {}", e.class_name())),
+            None => not_ported(format!("iterating over a {}", e.class_name())),
+        },
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
@@ -189,6 +227,9 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         o => not_ported(format!("iterating over a {}", eval::type_name(o))),
     }
 }
+
+/// So many items that Python would hardly get to the end either.
+const ENDLESS: usize = 200_000;
 
 /// The items of a set in an order that Python may have: CPython's for a set
 /// of ints; of all others the order depends on the hashes of strings, which
@@ -205,4 +246,22 @@ fn set_order(items: &[Obj]) -> Vec<Obj> {
     let set: crate::py::PyIntSet = ints.iter().cloned().collect();
     let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");
     set.iter().map(|i| items[at(i)].clone()).collect()
+}
+
+/// The first items of `for x in obj`, at most `limit`, and whether there
+/// are no more.
+pub fn iterate_some(obj: &Obj, limit: usize) -> (Vec<Obj>, bool) {
+    if let Obj::Expr(e) = obj
+        && !eval::is_plain(e)
+        && let Some(v) = routes_gaps::iterate(e, limit)
+    {
+        return v;
+    }
+    if let Obj::Iter(it) = obj {
+        // (it may not end)
+        let v: Vec<Obj> = (0..limit).map_while(|_| it.next()).collect();
+        let done = v.len() < limit;
+        return (v, done);
+    }
+    (iterate(obj), true)
 }

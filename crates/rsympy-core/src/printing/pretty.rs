@@ -1588,13 +1588,22 @@ impl PrettyPrinter {
         self.vseparator(variables, c, &SET)
     }
 
-    /// `_print_ComplexRegion`, for one in rectangular form.
+    /// `_print_ComplexRegion`.
     fn print_ComplexRegion(&self, e: &Expr) -> Pict {
         let inn = self.sym.atom_or("SmallElementOf", "in");
-        // expr = x + I*y for Dummies x and y
-        let [x, y] = ["x", "y"].map(|n| crate::symbol::dummy(Some(n), &[]));
+        // expr = x + I*y for Dummies x and y, or r*(cos(theta) + I*sin(theta))
+        let polar = e.is_cls(C::PolarComplexRegion);
+        let names = if polar { ["r", "theta"] } else { ["x", "y"] };
+        let [x, y] = names.map(|n| crate::symbol::dummy(Some(n), &[]));
+        let i = s::imaginary_unit();
+        let expr = if polar {
+            use crate::functions::{cos, sin};
+            ops::mul(&x, &ops::add(&cos(&y), &ops::mul(&i, &sin(&y))))
+        } else {
+            ops::add(&x, &ops::mul(&i, &y))
+        };
         let variables = self.print_seq(vec![(&x).into(), (&y).into()], &SEQ);
-        let expr = self.print(&ops::add(&x, &ops::mul(&s::imaginary_unit(), &y)));
+        let expr = self.print(&expr);
         let sets = self.print(arg(e, 0));
         let c = self.print_seq(
             vec![variables.into(), inn.into(), sets.into()],

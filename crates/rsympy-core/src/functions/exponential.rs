@@ -131,7 +131,7 @@ pub(crate) fn eval_expand_power_exp(e: &Expr, _hints: &Hints) -> Expr {
     if arg.is_Add() && arg.is_commutative() == Some(true) {
         return mul(arg.args().iter().map(func).collect());
     } else if arg.is_cls(C::Sum) && arg.is_commutative() == Some(true) {
-        not_ported("ExpBase._eval_expand_power_exp of a Sum");
+        return crate::rewrite_sums::exp_of_sum(arg, func);
     }
     func(arg)
 }
@@ -1104,7 +1104,11 @@ pub(crate) fn eval_expand_log(e: &Expr, hints: &Hints) -> Expr {
             );
         }
     } else if arg.is_cls(C::Product) {
-        not_ported("log._eval_expand_log of a Product");
+        let f = arg.arg(0);
+        if force || f.is_positive() == Some(true) {
+            let log = call(C::Log, vec![f.clone()]);
+            return crate::concrete::with_limits(C::Sum, &log, &arg.args()[1..]);
+        }
     }
 
     log(&arg)

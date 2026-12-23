@@ -1191,7 +1191,7 @@ pub fn to_nnf(expr: &Expr, simplify: bool) -> Expr {
 }
 
 /// `expr.to_nnf(simplify)`, dispatched on its class.
-fn to_nnf_method(e: &Expr, simplify: bool) -> Expr {
+pub(crate) fn to_nnf_method(e: &Expr, simplify: bool) -> Expr {
     match e.method_owner(Method::ToNnf) {
         // Boolean.to_nnf: override where necessary
         "Boolean" => e.clone(),

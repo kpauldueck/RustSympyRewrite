@@ -1436,6 +1436,24 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "iproduct" => {
             args.no_more_keywords();
+            // sets may be infinite
+            let sets: Option<Vec<crate::Expr>> = args
+                .pos
+                .iter()
+                .map(|a| match a {
+                    Obj::Expr(e)
+                        if e.is_a(Tag::Set) && !e.is_cls(crate::generated::ClassId::ProductSet) =>
+                    {
+                        Some(e.clone())
+                    }
+                    _ => None,
+                })
+                .collect();
+            if let Some(sets) = sets.filter(|s| !s.is_empty()) {
+                let tuples = crate::sets::iter::iproduct(sets)
+                    .map(|t| Obj::tuple(t.into_iter().map(Obj::Expr).collect()));
+                return Ok(Obj::Iter(Rc::new(PyIter::new(tuples))));
+            }
             fn pairs(a: &[Obj], b: &[Vec<Obj>]) -> Vec<Vec<Obj>> {
                 // along the diagonals, as _iproduct2 goes
                 let mut out = Vec::new();

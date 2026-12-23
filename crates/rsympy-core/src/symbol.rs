@@ -58,6 +58,11 @@ pub fn symbol_with(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Symbol, name, assumptions, None)
 }
 
+/// `Str(name)`.
+pub fn str(name: &str) -> Expr {
+    Expr::make(C::Str, Data::Str(Arc::from(name)), vec![])
+}
+
 /// `Dummy(name, **assumptions)`.
 pub fn dummy(name: Option<&str>, assumptions: &[(Fact, bool)]) -> Expr {
     let count = ctx::next_dummy_index();

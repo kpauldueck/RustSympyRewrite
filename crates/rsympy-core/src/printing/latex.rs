@@ -628,6 +628,20 @@ impl LatexPrinter {
                 }
                 format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
             }
+            "_print_frac" => with_exp(
+                format!(
+                    r"\operatorname{{frac}}{{\left({}\right)}}",
+                    self.print(arg(e, 0))
+                ),
+                exp,
+            ),
+            "_print_udivisor_sigma" => {
+                let mut tex = with_exp(r"\sigma^*".to_string(), exp);
+                if let Some(k) = e.args().get(1) {
+                    tex += &format!("_{}", self.print(k));
+                }
+                format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
+            }
             "_print_divisor_sigma" => {
                 let mut tex = with_exp(r"\sigma".to_string(), exp);
                 if let Some(k) = e.args().get(1) {
@@ -767,6 +781,39 @@ impl LatexPrinter {
                 }
             }
             "_print_PowerSet" => format!(r"\mathcal{{P}}\left({}\right)", self.print(arg(e, 0))),
+            "_print_ComplexRegion" if e.is_cls(C::PolarComplexRegion) => {
+                // expr = r*(cos(theta) + I*sin(theta)) for Dummies r, theta
+                use crate::functions::{cos, sin};
+                let [r, t] = ["r", "theta"].map(|n| crate::symbol::dummy(Some(n), &[]));
+                let i = crate::numbers::s::imaginary_unit();
+                let turn = ops::add(&cos(&t), &ops::mul(&i, &sin(&t)));
+                format!(
+                    r"\left\{{{}\; \middle|\; {}, {} \in {} \right\}}",
+                    self.print(&ops::mul(&r, &turn)),
+                    self.print(&r),
+                    self.print(&t),
+                    self.print(arg(e, 0))
+                )
+            }
+            "_print_UnevaluatedExpr" => self.print(arg(e, 0)),
+            "_print_OrdinalOmega" => r"\omega".to_string(),
+            "_print_OmegaPower" => {
+                // (its exp and mult print with str)
+                let (exp, mult) = (arg(e, 0), arg(e, 1).p());
+                let mut tex = r"\omega".to_string();
+                if !crate::sets::ordinals::eq(exp, &Expr::integer(1)) {
+                    tex += &format!("^{{{}}}", crate::sets::ordinals::text(exp));
+                }
+                if mult == Int::ONE {
+                    tex
+                } else {
+                    format!("{mult} {tex}")
+                }
+            }
+            "_print_Ordinal" => {
+                let args: Vec<String> = e.args().iter().map(|a| self.print(a)).collect();
+                args.join(" + ")
+            }
             "_print_ComplexRegion" => {
                 // expr = x + I*y for Dummies x and y
                 let [x, y] = ["x", "y"].map(|n| crate::symbol::dummy(Some(n), &[]));
@@ -790,6 +837,7 @@ impl LatexPrinter {
                 let [x, set] = unpack(e);
                 format!(r"{} \in {}", self.print(x), self.print(set))
             }
+            "SetExpr._latex" => format!(r"SetExpr\left({}\right)", self.print(arg(e, 0))),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Range" => self.print_Range(e),
             "_print_Indexed" => format!(

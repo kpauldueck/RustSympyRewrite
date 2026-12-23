@@ -184,6 +184,10 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
         } else if s.is_Add() {
             // we just re-create the unevaluated Mul
             newseq.push(crate::mul::mul_with(vec![c.clone(), s.clone()], false));
+        } else if c.is_Rational() && is_plain_power(s) {
+            // (Mul's machinery would give exactly this)
+            let args = vec![c.clone(), s.clone()];
+            newseq.push(crate::mul::from_args(args, Some(s.is_commutative())));
         } else {
             // alternatively we have to call all Mul's machinery (slow)
             newseq.push(crate::mul::mul(vec![c.clone(), s.clone()]));
@@ -237,6 +241,17 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
     } else {
         (newseq, vec![])
     }
+}
+
+/// Whether `s` is a symbol or an integer power (not 0 or 1) of one, which
+/// `Mul(c, s)` leaves alone for a nonzero Rational `c` other than 1.
+fn is_plain_power(s: &Expr) -> bool {
+    let symbol = |e: &Expr| matches!(e.cls(), C::Symbol | C::Dummy);
+    symbol(s)
+        || s.is_Pow()
+            && symbol(s.arg(0))
+            && s.arg(1).is_Integer()
+            && !matches!(s.arg(1).cls(), C::Zero | C::One)
 }
 
 /// `Add._from_args(args, is_commutative)`: no evaluation, args as given.

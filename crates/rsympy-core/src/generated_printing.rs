@@ -1954,6 +1954,118 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // UnevaluatedExpr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_UnevaluatedExpr",
+        latex_exp: false,
+        precedence: Precedence::UnevaluatedExpr,
+        traditional: None,
+    },
+    // Frac
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_frac",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // UdivisorSigma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_udivisor_sigma",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // DisjointUnion
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Ordinal
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Ordinal",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OmegaPower
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_OmegaPower",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OrdinalZero
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Ordinal",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OrdinalOmega
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_OrdinalOmega",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SetExpr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "SetExpr._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PolarComplexRegion
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ComplexRegion",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AtomBase
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(1000),
+    },
+    // ExprBase
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BooleanBase
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SetBase
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

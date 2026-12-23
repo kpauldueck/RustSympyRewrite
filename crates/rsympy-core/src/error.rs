@@ -75,6 +75,9 @@ pub enum ErrorKind {
     CodeGenError,
     /// `sympy.utilities.codegen.CodeGenArgumentListError`.
     CodeGenArgumentListError,
+    /// `sympy.concrete.expr_with_intlimits.ReorderError` (a
+    /// `NotImplementedError` subclass).
+    ReorderError,
     NotPortedYet,
 }
 
@@ -118,6 +121,7 @@ impl ErrorKind {
             ErrorKind::AssignmentError => "AssignmentError",
             ErrorKind::CodeGenError => "CodeGenError",
             ErrorKind::CodeGenArgumentListError => "CodeGenArgumentListError",
+            ErrorKind::ReorderError => "ReorderError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -129,6 +133,7 @@ impl ErrorKind {
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
+                    | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)

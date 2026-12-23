@@ -370,11 +370,34 @@ fn all_nonneg_or_nonppos(e: &Expr) -> bool {
     true
 }
 
+/// `e.expand(deep=deep, modulus=modulus, **hints)`.
+pub fn expand_modulus(e: &Expr, deep: bool, hints: &Hints, modulus: &Expr) -> Expr {
+    if hints.is_set("frac") || hints.is_set("numer") || hints.is_set("denom") {
+        not_ported("expand of a fraction with a modulus");
+    }
+    let expanded = e.expand(deep, hints);
+    if !modulus.is_Integer() || modulus.is_positive() != Some(true) {
+        crate::error::raise(
+            crate::error::ErrorKind::ValueError,
+            format!("modulus must be a positive integer, got {modulus}"),
+        );
+    }
+    let mut terms = Vec::new();
+    for term in expanded.add_args() {
+        let (coeff, tail) = term.as_coeff_Mul(true);
+        let coeff = ops::rem(&coeff, modulus);
+        if coeff.truthy() {
+            terms.push(ops::mul(&coeff, &tail));
+        }
+    }
+    crate::add::add(terms)
+}
+
 /// `Pow._eval_expand_power_exp(**hints)`: `a**(n + m) -> a**n*a**m`.
 pub(crate) fn pow_eval_expand_power_exp(p: &Expr, hints: &Hints) -> Expr {
     let (b, e) = (p.arg(0), p.arg(1));
-    if b == &s::exp1() && e.is_cls(C::Sum) {
-        not_ported("Pow._eval_expand_power_exp of a Sum");
+    if b == &s::exp1() && e.is_cls(C::Sum) && e.is_commutative() == Some(true) {
+        return crate::rewrite_sums::exp_of_sum(e, |x| pow(b, x));
     }
     if e.is_Add()
         && (hints.is_set("force") || b.is_zero() == Some(false) || all_nonneg_or_nonppos(e))

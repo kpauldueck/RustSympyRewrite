@@ -1256,7 +1256,6 @@ fn check_assignable(lhs: &Expr) {
 }
 
 /// `CodePrinter._handle_UnevaluatedExpr`: evaluates every `re(...)` again.
-/// (There are no `UnevaluatedExpr`s, which this is about.)
 fn handle_unevaluated_expr(e: &Expr) -> Expr {
     use crate::basic::Pattern;
     use crate::matching::{ReplaceQuery, ReplaceValue};
@@ -1265,7 +1264,16 @@ fn handle_unevaluated_expr(e: &Expr) -> Expr {
     }
     e.replace(
         &ReplaceQuery::Type(Pattern::Class(C::Re)),
-        &ReplaceValue::Args(&|args| Some(crate::functions::re(&args[0]))),
+        &ReplaceValue::Args(&|args| {
+            let a = &args[0];
+            Some(
+                if a.is_cls(C::UnevaluatedExpr) && a.arg(0).is_real() == Some(true) {
+                    a.clone()
+                } else {
+                    crate::functions::re(a)
+                },
+            )
+        }),
     )
 }
 

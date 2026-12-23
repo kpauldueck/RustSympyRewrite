@@ -17,7 +17,7 @@
   ],
   "assumptions/tests/test_query.py": [
     62,
-    4320
+    4322
   ],
   "assumptions/tests/test_refine.py": [
     13,
@@ -36,12 +36,12 @@
     50
   ],
   "assumptions/tests/test_wrapper.py": [
-    2,
-    26
+    3,
+    27
   ],
   "calculus/tests/test_accumulationbounds.py": [
-    0,
-    376
+    11,
+    482
   ],
   "calculus/tests/test_euler.py": [
     5,
@@ -49,19 +49,19 @@
   ],
   "calculus/tests/test_finite_diff.py": [
     1,
-    287
+    290
   ],
   "calculus/tests/test_singularities.py": [
     0,
-    132
+    138
   ],
   "calculus/tests/test_util.py": [
     0,
-    714
+    741
   ],
   "categories/tests/test_baseclasses.py": [
     0,
-    5
+    6
   ],
   "categories/tests/test_drawing.py": [
     0,
@@ -73,7 +73,7 @@
   ],
   "codegen/tests/test_algorithms.py": [
     0,
-    45
+    46
   ],
   "codegen/tests/test_approximations.py": [
     0,
@@ -81,11 +81,11 @@
   ],
   "codegen/tests/test_ast.py": [
     0,
-    199
+    205
   ],
   "codegen/tests/test_cfunctions.py": [
     0,
-    134
+    145
   ],
   "codegen/tests/test_cnodes.py": [
     0,
@@ -101,7 +101,7 @@
   ],
   "codegen/tests/test_numpy_nodes.py": [
     0,
-    42
+    69
   ],
   "codegen/tests/test_pynodes.py": [
     0,
@@ -109,11 +109,11 @@
   ],
   "codegen/tests/test_rewriting.py": [
     0,
-    235
+    245
   ],
   "codegen/tests/test_scipy_nodes.py": [
     0,
-    53
+    106
   ],
   "combinatorics/tests/test_coset_table.py": [
     0,
@@ -204,40 +204,40 @@
     92
   ],
   "concrete/tests/test_delta.py": [
-    0,
-    767
+    20,
+    948
   ],
   "concrete/tests/test_gosper.py": [
     0,
-    520
+    521
   ],
   "concrete/tests/test_guess.py": [
     0,
     123
   ],
   "concrete/tests/test_products.py": [
-    1,
-    469
+    12,
+    564
   ],
   "concrete/tests/test_sums_products.py": [
-    9,
-    3511
+    26,
+    3735
   ],
   "core/tests/test_args.py": [
-    132,
-    2750
+    191,
+    2898
   ],
   "core/tests/test_arit.py": [
-    74,
-    4758
+    84,
+    4916
   ],
   "core/tests/test_assumptions.py": [
-    56,
-    1059
+    66,
+    1071
   ],
   "core/tests/test_basic.py": [
-    1,
-    209
+    12,
+    353
   ],
   "core/tests/test_complex.py": [
     18,
@@ -248,16 +248,16 @@
     2
   ],
   "core/tests/test_containers.py": [
-    2,
-    140
+    6,
+    196
   ],
   "core/tests/test_count_ops.py": [
-    1,
-    288
+    3,
+    302
   ],
   "core/tests/test_diff.py": [
-    1,
-    243
+    6,
+    312
   ],
   "core/tests/test_equal.py": [
     4,
@@ -268,56 +268,60 @@
     123
   ],
   "core/tests/test_evalf.py": [
-    22,
-    1948
+    37,
+    2120
   ],
   "core/tests/test_expand.py": [
-    12,
-    1100
+    14,
+    1108
   ],
   "core/tests/test_expr.py": [
-    45,
-    5241
+    55,
+    5329
   ],
   "core/tests/test_exprtools.py": [
-    2,
-    800
+    6,
+    838
   ],
   "core/tests/test_function.py": [
-    15,
-    1557
+    53,
+    2046
   ],
   "core/tests/test_kind.py": [
     0,
     11
   ],
+  "core/tests/test_logic.py": [
+    6,
+    121
+  ],
   "core/tests/test_match.py": [
-    34,
-    993
+    39,
+    1014
   ],
   "core/tests/test_multidimensional.py": [
     0,
-    17
+    26
   ],
   "core/tests/test_noncommutative.py": [
-    5,
-    192
+    7,
+    199
   ],
   "core/tests/test_numbers.py": [
-    65,
-    3796
+    89,
+    4345
   ],
   "core/tests/test_operations.py": [
     1,
-    35
+    36
   ],
   "core/tests/test_parameters.py": [
     4,
     130
   ],
   "core/tests/test_power.py": [
-    26,
-    1517
+    31,
+    1596
   ],
   "core/tests/test_priority.py": [
     0,
@@ -328,28 +332,28 @@
     19
   ],
   "core/tests/test_relational.py": [
-    38,
-    2734
+    48,
+    2799
   ],
   "core/tests/test_singleton.py": [
     0,
-    5599
+    5606
   ],
   "core/tests/test_subs.py": [
-    41,
-    1722
+    52,
+    1760
   ],
   "core/tests/test_symbol.py": [
-    8,
-    13093
+    10,
+    13105
   ],
   "core/tests/test_sympify.py": [
-    24,
-    468
+    25,
+    479
   ],
   "core/tests/test_traversal.py": [
     0,
-    72
+    80
   ],
   "core/tests/test_truediv.py": [
     3,
@@ -365,11 +369,11 @@
   ],
   "diffgeom/tests/test_diffgeom.py": [
     0,
-    38
+    39
   ],
   "diffgeom/tests/test_function_diffgeom_book.py": [
     0,
-    88
+    107
   ],
   "diffgeom/tests/test_hyperbolic_space.py": [
     0,
@@ -404,48 +408,48 @@
     1
   ],
   "functions/combinatorial/tests/test_comb_factorials.py": [
-    5,
-    2647
+    11,
+    2691
   ],
   "functions/combinatorial/tests/test_comb_numbers.py": [
-    11,
-    4479
+    18,
+    4732
   ],
   "functions/elementary/tests/test_complexes.py": [
-    13,
-    1490
+    20,
+    1548
   ],
   "functions/elementary/tests/test_exponential.py": [
-    22,
-    2374
+    34,
+    2501
   ],
   "functions/elementary/tests/test_hyperbolic.py": [
-    28,
-    2800
+    46,
+    2891
   ],
   "functions/elementary/tests/test_integers.py": [
-    5,
-    723
+    6,
+    895
   ],
   "functions/elementary/tests/test_interface.py": [
     0,
     7
   ],
   "functions/elementary/tests/test_miscellaneous.py": [
-    7,
-    1618
+    17,
+    1764
   ],
   "functions/elementary/tests/test_piecewise.py": [
-    9,
-    2634
+    20,
+    2991
   ],
   "functions/elementary/tests/test_trigonometric.py": [
-    27,
-    13298
+    46,
+    13680
   ],
   "functions/special/tests/test_bessel.py": [
     0,
-    1206
+    1207
   ],
   "functions/special/tests/test_beta_functions.py": [
     0,
@@ -453,11 +457,11 @@
   ],
   "functions/special/tests/test_bsplines.py": [
     0,
-    266
+    270
   ],
   "functions/special/tests/test_delta_functions.py": [
     0,
-    197
+    213
   ],
   "functions/special/tests/test_elliptic_integrals.py": [
     0,
@@ -465,11 +469,11 @@
   ],
   "functions/special/tests/test_error_functions.py": [
     0,
-    902
+    908
   ],
   "functions/special/tests/test_gamma_functions.py": [
-    5,
-    1337
+    9,
+    1376
   ],
   "functions/special/tests/test_hyper.py": [
     0,
@@ -485,7 +489,7 @@
   ],
   "functions/special/tests/test_spec_polynomials.py": [
     0,
-    624
+    626
   ],
   "functions/special/tests/test_spherical_harmonics.py": [
     0,
@@ -493,11 +497,11 @@
   ],
   "functions/special/tests/test_tensor_functions.py": [
     0,
-    96
+    97
   ],
   "functions/special/tests/test_zeta_functions.py": [
-    1,
-    418
+    3,
+    424
   ],
   "geometry/tests/test_curve.py": [
     0,
@@ -505,7 +509,7 @@
   ],
   "geometry/tests/test_ellipse.py": [
     0,
-    367
+    368
   ],
   "geometry/tests/test_entity.py": [
     0,
@@ -529,7 +533,7 @@
   ],
   "geometry/tests/test_point.py": [
     0,
-    104
+    105
   ],
   "geometry/tests/test_polygon.py": [
     0,
@@ -537,11 +541,11 @@
   ],
   "geometry/tests/test_util.py": [
     0,
-    126
+    128
   ],
   "holonomic/tests/test_holonomic.py": [
     0,
-    1049
+    1051
   ],
   "holonomic/tests/test_recurrence.py": [
     0,
@@ -557,11 +561,11 @@
   ],
   "integrals/tests/test_heurisch.py": [
     0,
-    704
+    708
   ],
   "integrals/tests/test_integrals.py": [
-    7,
-    3749
+    13,
+    3827
   ],
   "integrals/tests/test_intpoly.py": [
     0,
@@ -569,7 +573,7 @@
   ],
   "integrals/tests/test_laplace.py": [
     0,
-    1571
+    1580
   ],
   "integrals/tests/test_lineintegrals.py": [
     0,
@@ -577,15 +581,15 @@
   ],
   "integrals/tests/test_manual.py": [
     0,
-    2248
+    2378
   ],
   "integrals/tests/test_meijerint.py": [
     0,
-    1361
+    1399
   ],
   "integrals/tests/test_prde.py": [
     0,
-    200
+    202
   ],
   "integrals/tests/test_quadrature.py": [
     0,
@@ -593,7 +597,7 @@
   ],
   "integrals/tests/test_rationaltools.py": [
     0,
-    446
+    447
   ],
   "integrals/tests/test_rde.py": [
     0,
@@ -601,7 +605,7 @@
   ],
   "integrals/tests/test_risch.py": [
     0,
-    1355
+    1356
   ],
   "integrals/tests/test_singularityfunctions.py": [
     0,
@@ -609,7 +613,7 @@
   ],
   "integrals/tests/test_transforms.py": [
     0,
-    1042
+    1043
   ],
   "integrals/tests/test_trigonometry.py": [
     0,
@@ -660,8 +664,8 @@
     18
   ],
   "logic/tests/test_boolalg.py": [
-    43,
-    16723
+    73,
+    28486
   ],
   "logic/tests/test_dimacs.py": [
     4,
@@ -693,7 +697,7 @@
   ],
   "matrices/expressions/tests/test_derivatives.py": [
     0,
-    22
+    24
   ],
   "matrices/expressions/tests/test_determinant.py": [
     0,
@@ -725,7 +729,7 @@
   ],
   "matrices/expressions/tests/test_indexing.py": [
     0,
-    53
+    55
   ],
   "matrices/expressions/tests/test_inverse.py": [
     0,
@@ -741,7 +745,7 @@
   ],
   "matrices/expressions/tests/test_matexpr.py": [
     0,
-    74
+    82
   ],
   "matrices/expressions/tests/test_matmul.py": [
     0,
@@ -765,11 +769,11 @@
   ],
   "matrices/expressions/tests/test_special.py": [
     0,
-    34
+    38
   ],
   "matrices/expressions/tests/test_trace.py": [
     0,
-    15
+    16
   ],
   "matrices/expressions/tests/test_transpose.py": [
     0,
@@ -809,11 +813,11 @@
   ],
   "matrices/tests/test_matrices.py": [
     0,
-    1301
+    1317
   ],
   "matrices/tests/test_matrixbase.py": [
     0,
-    1267
+    1283
   ],
   "matrices/tests/test_normalforms.py": [
     0,
@@ -864,8 +868,8 @@
     67
   ],
   "ntheory/tests/test_factor_.py": [
-    31,
-    75321
+    32,
+    75323
   ],
   "ntheory/tests/test_generate.py": [
     7,
@@ -904,8 +908,8 @@
     13
   ],
   "parsing/tests/test_implicit_multiplication_application.py": [
-    0,
-    83
+    4,
+    216
   ],
   "parsing/tests/test_latex_lark.py": [
     0,
@@ -920,8 +924,8 @@
     52
   ],
   "parsing/tests/test_sympy_parser.py": [
-    0,
-    2169
+    20,
+    2349
   ],
   "physics/biomechanics/tests/test_activation.py": [
     0,
@@ -929,7 +933,7 @@
   ],
   "physics/biomechanics/tests/test_curve.py": [
     0,
-    268
+    367
   ],
   "physics/biomechanics/tests/test_musculotendon.py": [
     0,
@@ -961,7 +965,7 @@
   ],
   "physics/hep/tests/test_gamma_matrices.py": [
     0,
-    2
+    7
   ],
   "physics/mechanics/tests/test_actuator.py": [
     0,
@@ -973,7 +977,7 @@
   ],
   "physics/mechanics/tests/test_functions.py": [
     0,
-    78
+    79
   ],
   "physics/mechanics/tests/test_inertia.py": [
     0,
@@ -981,7 +985,7 @@
   ],
   "physics/mechanics/tests/test_joint.py": [
     0,
-    432
+    433
   ],
   "physics/mechanics/tests/test_jointsmethod.py": [
     0,
@@ -989,11 +993,11 @@
   ],
   "physics/mechanics/tests/test_kane.py": [
     0,
-    192
+    193
   ],
   "physics/mechanics/tests/test_kane2.py": [
     0,
-    109
+    141
   ],
   "physics/mechanics/tests/test_kane3.py": [
     0,
@@ -1013,7 +1017,7 @@
   ],
   "physics/mechanics/tests/test_lagrange2.py": [
     0,
-    10
+    12
   ],
   "physics/mechanics/tests/test_linearity_of_velocity_constraints.py": [
     0,
@@ -1021,7 +1025,7 @@
   ],
   "physics/mechanics/tests/test_linearize.py": [
     0,
-    92
+    97
   ],
   "physics/mechanics/tests/test_loads.py": [
     0,
@@ -1049,7 +1053,7 @@
   ],
   "physics/mechanics/tests/test_system_class.py": [
     0,
-    158
+    163
   ],
   "physics/mechanics/tests/test_wrapping_geometry.py": [
     0,
@@ -1069,7 +1073,7 @@
   ],
   "physics/optics/tests/test_utils.py": [
     0,
-    82
+    109
   ],
   "physics/optics/tests/test_waves.py": [
     0,
@@ -1105,11 +1109,11 @@
   ],
   "physics/quantum/tests/test_dagger.py": [
     0,
-    22
+    25
   ],
   "physics/quantum/tests/test_density.py": [
     0,
-    59
+    81
   ],
   "physics/quantum/tests/test_fermion.py": [
     0,
@@ -1117,7 +1121,7 @@
   ],
   "physics/quantum/tests/test_gate.py": [
     0,
-    28
+    30
   ],
   "physics/quantum/tests/test_grover.py": [
     0,
@@ -1165,11 +1169,11 @@
   ],
   "physics/quantum/tests/test_printing.py": [
     0,
-    10
+    11
   ],
   "physics/quantum/tests/test_qapply.py": [
     0,
-    11
+    12
   ],
   "physics/quantum/tests/test_qexpr.py": [
     0,
@@ -1197,7 +1201,7 @@
   ],
   "physics/quantum/tests/test_spin.py": [
     0,
-    491
+    493
   ],
   "physics/quantum/tests/test_state.py": [
     0,
@@ -1241,7 +1245,7 @@
   ],
   "physics/tests/test_sho.py": [
     0,
-    49
+    55
   ],
   "physics/units/tests/test_dimensions.py": [
     0,
@@ -1297,11 +1301,11 @@
   ],
   "physics/vector/tests/test_printing.py": [
     0,
-    37
+    42
   ],
   "physics/vector/tests/test_vector.py": [
     0,
-    156
+    159
   ],
   "plotting/intervalmath/tests/test_interval_membership.py": [
     0,
@@ -1329,7 +1333,7 @@
   ],
   "plotting/tests/test_utils.py": [
     0,
-    31
+    34
   ],
   "polys/agca/tests/test_extensions.py": [
     0,
@@ -1377,7 +1381,7 @@
   ],
   "polys/matrices/tests/test_inverse.py": [
     0,
-    33
+    60
   ],
   "polys/matrices/tests/test_linsolve.py": [
     0,
@@ -1409,7 +1413,7 @@
   ],
   "polys/numberfields/tests/test_minpoly.py": [
     0,
-    901
+    902
   ],
   "polys/numberfields/tests/test_modules.py": [
     0,
@@ -1497,7 +1501,7 @@
   ],
   "polys/tests/test_partfrac.py": [
     0,
-    392
+    395
   ],
   "polys/tests/test_polyclasses.py": [
     0,
@@ -1517,11 +1521,11 @@
   ],
   "polys/tests/test_polyroots.py": [
     0,
-    1516
+    1536
   ],
   "polys/tests/test_polytools.py": [
     1,
-    2793
+    2805
   ],
   "polys/tests/test_polyutils.py": [
     0,
@@ -1537,7 +1541,7 @@
   ],
   "polys/tests/test_ring_series.py": [
     0,
-    566
+    583
   ],
   "polys/tests/test_rings.py": [
     0,
@@ -1545,7 +1549,7 @@
   ],
   "polys/tests/test_rootoftools.py": [
     0,
-    504
+    517
   ],
   "polys/tests/test_specialpolys.py": [
     0,
@@ -1556,12 +1560,12 @@
     125
   ],
   "printing/pretty/tests/test_pretty.py": [
-    64,
-    1691
+    75,
+    1750
   ],
   "printing/tests/test_c.py": [
-    25,
-    670
+    26,
+    685
   ],
   "printing/tests/test_codeprinter.py": [
     0,
@@ -1577,15 +1581,15 @@
   ],
   "printing/tests/test_cxx.py": [
     2,
-    16
+    17
   ],
   "printing/tests/test_dot.py": [
-    6,
-    50
+    7,
+    52
   ],
   "printing/tests/test_fortran.py": [
-    22,
-    454
+    24,
+    486
   ],
   "printing/tests/test_glsl.py": [
     23,
@@ -1608,24 +1612,24 @@
     261
   ],
   "printing/tests/test_lambdarepr.py": [
-    2,
-    83
+    3,
+    87
   ],
   "printing/tests/test_latex.py": [
-    67,
-    2150
+    91,
+    2292
   ],
   "printing/tests/test_maple.py": [
     19,
     250
   ],
   "printing/tests/test_mathematica.py": [
-    8,
-    175
+    9,
+    177
   ],
   "printing/tests/test_mathml.py": [
-    18,
-    407
+    21,
+    431
   ],
   "printing/tests/test_numpy.py": [
     0,
@@ -1644,8 +1648,8 @@
     4
   ],
   "printing/tests/test_pycode.py": [
-    7,
-    178
+    8,
+    185
   ],
   "printing/tests/test_python.py": [
     9,
@@ -1653,11 +1657,11 @@
   ],
   "printing/tests/test_rcode.py": [
     22,
-    245
+    246
   ],
   "printing/tests/test_repr.py": [
-    20,
-    190
+    24,
+    197
   ],
   "printing/tests/test_rust.py": [
     19,
@@ -1668,8 +1672,8 @@
     150
   ],
   "printing/tests/test_str.py": [
-    53,
-    764
+    60,
+    779
   ],
   "printing/tests/test_tableform.py": [
     0,
@@ -1701,7 +1705,7 @@
   ],
   "series/tests/test_formal.py": [
     0,
-    1038
+    1040
   ],
   "series/tests/test_fourier.py": [
     0,
@@ -1716,12 +1720,12 @@
     71
   ],
   "series/tests/test_limits.py": [
-    1,
-    1809
+    2,
+    1841
   ],
   "series/tests/test_limitseq.py": [
     0,
-    242
+    246
   ],
   "series/tests/test_lseries.py": [
     0,
@@ -1729,11 +1733,11 @@
   ],
   "series/tests/test_nseries.py": [
     0,
-    1121
+    1140
   ],
   "series/tests/test_order.py": [
-    8,
-    1495
+    17,
+    1551
   ],
   "series/tests/test_residues.py": [
     0,
@@ -1745,43 +1749,43 @@
   ],
   "series/tests/test_series.py": [
     0,
-    952
+    976
   ],
   "sets/tests/test_conditionset.py": [
-    0,
-    176
+    8,
+    340
   ],
   "sets/tests/test_contains.py": [
-    0,
-    33
+    5,
+    52
   ],
   "sets/tests/test_fancysets.py": [
-    0,
-    4534
+    36,
+    9110
   ],
   "sets/tests/test_ordinals.py": [
-    0,
-    1
+    8,
+    102
   ],
   "sets/tests/test_powerset.py": [
-    0,
-    39
+    9,
+    161
   ],
   "sets/tests/test_setexpr.py": [
-    0,
-    190
+    11,
+    532
   ],
   "sets/tests/test_sets.py": [
-    9,
-    1655
+    79,
+    2807
   ],
   "simplify/tests/test_combsimp.py": [
     0,
     162
   ],
   "simplify/tests/test_cse.py": [
-    1,
-    845
+    26,
+    1003
   ],
   "simplify/tests/test_cse_diff.py": [
     0,
@@ -1792,8 +1796,8 @@
     43
   ],
   "simplify/tests/test_fu.py": [
-    0,
-    1302
+    18,
+    1525
   ],
   "simplify/tests/test_function.py": [
     0,
@@ -1805,39 +1809,39 @@
   ],
   "simplify/tests/test_hyperexpand.py": [
     0,
-    2436
+    2509
   ],
   "simplify/tests/test_powsimp.py": [
-    10,
-    927
+    13,
+    959
   ],
   "simplify/tests/test_radsimp.py": [
-    3,
-    1208
+    9,
+    1282
   ],
   "simplify/tests/test_ratsimp.py": [
     0,
     158
   ],
   "simplify/tests/test_rewrite.py": [
-    1,
-    66
+    2,
+    88
   ],
   "simplify/tests/test_simplify.py": [
     6,
-    2332
+    2344
   ],
   "simplify/tests/test_sqrtdenest.py": [
-    0,
-    534
+    12,
+    592
   ],
   "simplify/tests/test_trigsimp.py": [
     1,
-    1003
+    1008
   ],
   "solvers/diophantine/tests/test_diophantine.py": [
     0,
-    1426
+    1661
   ],
   "solvers/ode/tests/test_lie_group.py": [
     0,
@@ -1845,7 +1849,7 @@
   ],
   "solvers/ode/tests/test_ode.py": [
     0,
-    1105
+    1125
   ],
   "solvers/ode/tests/test_riccati.py": [
     0,
@@ -1853,15 +1857,15 @@
   ],
   "solvers/ode/tests/test_single.py": [
     0,
-    1212
+    1221
   ],
   "solvers/ode/tests/test_subscheck.py": [
     0,
-    740
+    749
   ],
   "solvers/ode/tests/test_systems.py": [
     0,
-    4089
+    4111
   ],
   "solvers/tests/test_constantsimp.py": [
     0,
@@ -1873,7 +1877,7 @@
   ],
   "solvers/tests/test_inequalities.py": [
     0,
-    819
+    827
   ],
   "solvers/tests/test_numeric.py": [
     0,
@@ -1885,7 +1889,7 @@
   ],
   "solvers/tests/test_polysys.py": [
     0,
-    359
+    361
   ],
   "solvers/tests/test_recurr.py": [
     0,
@@ -1897,11 +1901,11 @@
   ],
   "solvers/tests/test_solvers.py": [
     0,
-    5142
+    5194
   ],
   "solvers/tests/test_solveset.py": [
     0,
-    7213
+    7838
   ],
   "stats/sampling/tests/test_sample_continuous_rv.py": [
     0,
@@ -1921,11 +1925,11 @@
   ],
   "stats/tests/test_continuous_rv.py": [
     0,
-    1960
+    2103
   ],
   "stats/tests/test_discrete_rv.py": [
     0,
-    399
+    424
   ],
   "stats/tests/test_error_prop.py": [
     0,
@@ -1933,11 +1937,11 @@
   ],
   "stats/tests/test_finite_rv.py": [
     0,
-    1060
+    1112
   ],
   "stats/tests/test_joint_rv.py": [
     0,
-    265
+    287
   ],
   "stats/tests/test_matrix_distributions.py": [
     0,
@@ -1945,7 +1949,7 @@
   ],
   "stats/tests/test_mix.py": [
     0,
-    85
+    88
   ],
   "stats/tests/test_random_matrix.py": [
     0,
@@ -1953,11 +1957,11 @@
   ],
   "stats/tests/test_rv.py": [
     0,
-    156
+    162
   ],
   "stats/tests/test_stochastic_process.py": [
     0,
-    457
+    486
   ],
   "stats/tests/test_symbolic_multivariate.py": [
     0,
@@ -1969,27 +1973,27 @@
   ],
   "strategies/branch/tests/test_tools.py": [
     0,
-    107
+    114
   ],
   "strategies/branch/tests/test_traverse.py": [
     0,
-    31
+    52
   ],
   "strategies/tests/test_core.py": [
     0,
     2
   ],
   "strategies/tests/test_rl.py": [
-    0,
-    32
+    2,
+    44
   ],
   "strategies/tests/test_tools.py": [
     0,
-    6
+    14
   ],
   "strategies/tests/test_traverse.py": [
     0,
-    16
+    31
   ],
   "tensor/array/expressions/tests/test_array_expressions.py": [
     0,
@@ -2037,7 +2041,7 @@
   ],
   "tensor/array/tests/test_immutable_ndim_array.py": [
     0,
-    85
+    87
   ],
   "tensor/array/tests/test_mutable_ndim_array.py": [
     0,
@@ -2056,8 +2060,8 @@
     180
   ],
   "tensor/tests/test_indexed.py": [
-    22,
-    528
+    24,
+    601
   ],
   "tensor/tests/test_printing.py": [
     0,
@@ -2065,7 +2069,7 @@
   ],
   "tensor/tests/test_tensor.py": [
     0,
-    341
+    350
   ],
   "tensor/tests/test_tensor_element.py": [
     0,
@@ -2077,11 +2081,11 @@
   ],
   "unify/tests/test_rewrite.py": [
     0,
-    63
+    69
   ],
   "unify/tests/test_sympy.py": [
-    4,
-    117
+    10,
+    138
   ],
   "unify/tests/test_unify.py": [
     1,
@@ -2089,7 +2093,7 @@
   ],
   "utilities/tests/test_autowrap.py": [
     0,
-    23
+    26
   ],
   "utilities/tests/test_codegen.py": [
     18,
@@ -2109,7 +2113,7 @@
   ],
   "utilities/tests/test_decorator.py": [
     1,
-    20
+    21
   ],
   "utilities/tests/test_enumerative.py": [
     0,
@@ -2117,11 +2121,11 @@
   ],
   "utilities/tests/test_iterables.py": [
     23,
-    798
+    929
   ],
   "utilities/tests/test_lambdify.py": [
     0,
-    310
+    320
   ],
   "utilities/tests/test_misc.py": [
     7,
@@ -2129,11 +2133,11 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    8680
+    8685
   ],
   "utilities/tests/test_wester.py": [
-    43,
-    2897
+    53,
+    2958
   ],
   "vector/tests/test_coordsysrect.py": [
     0,
@@ -2145,7 +2149,7 @@
   ],
   "vector/tests/test_field_functions.py": [
     0,
-    17
+    19
   ],
   "vector/tests/test_functions.py": [
     0,
@@ -2169,7 +2173,7 @@
   ],
   "vector/tests/test_printing.py": [
     0,
-    14
+    25
   ],
   "vector/tests/test_vector.py": [
     0,

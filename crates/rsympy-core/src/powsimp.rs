@@ -62,6 +62,103 @@ pub fn powdenest(eq: &Expr) -> Expr {
     )
 }
 
+/// `powdenest(eq, force=True)`.
+pub fn powdenest_force(eq: &Expr) -> Expr {
+    fn denest(b: &Expr, e: &Expr) -> (Option<bool>, Expr) {
+        if !(b.is_Pow() || is_exp(b)) {
+            return (b.is_positive(), crate::power::pow_with(b, e, false));
+        }
+        let (base, exp) = base_exp(b);
+        denest(&base, &ops::mul(&exp, e))
+    }
+    let types = [
+        crate::basic::Pattern::Class(C::Pow),
+        crate::basic::Pattern::Class(C::Exp),
+    ];
+    let mut reps = Vec::new();
+    for p in crate::basic::atoms(eq, &types) {
+        let (b, e) = base_exp(&p);
+        if b.is_Pow() || is_exp(&b) {
+            let (ok, dp) = denest(&b, &e);
+            if ok != Some(false) {
+                reps.push((p, dp));
+            }
+        }
+    }
+    let mut eq = eq.clone();
+    if !reps.is_empty() {
+        let new = crate::exprtools::via::subs_list(&eq, &reps);
+        // SymPy's order is that of a set
+        reps.reverse();
+        if reps.len() > 1 && crate::exprtools::via::subs_list(&eq, &reps) != new {
+            not_ported("powdenest(force=True): the hash order of a set of powers");
+        }
+        eq = new;
+    }
+    let (eq, back) = posify(&eq);
+    powdenest(&eq).xreplace(&back)
+}
+
+/// `p.base` and `p.exp` of a Pow or an exp.
+fn base_exp(p: &Expr) -> (Expr, Expr) {
+    if p.is_Pow() {
+        (p.arg(0).clone(), p.arg(1).clone())
+    } else {
+        (s::exp1(), p.arg(0).clone())
+    }
+}
+
+/// `posify(eq)` for an expression: `eq` with positive Dummy symbols for the
+/// ones whose sign is not known, and the way back.
+pub fn posify(eq: &Expr) -> (Expr, PyDict<Expr, Expr>) {
+    let (reps, back) = posify_reps(eq);
+    (crate::exprtools::via::subs_dict(eq, &reps), back)
+}
+
+/// The `reps` of [`posify`], and the same reversed.
+fn posify_reps(eq: &Expr) -> (Vec<(Expr, Expr)>, PyDict<Expr, Expr>) {
+    let (mut reps, mut back) = (Vec::new(), PyDict::new());
+    for x in eq.free_symbols() {
+        if x.is_positive().is_some() {
+            continue;
+        }
+        let Some(data) = x.symbol_data() else {
+            not_ported("posify of a free symbol that is not a Symbol");
+        };
+        let mut facts = vec![(crate::facts::Fact::Positive, true)];
+        let known = data.assumptions0.items(false).into_iter();
+        facts.extend(known.filter_map(|(f, v)| Some((f, v?))));
+        let r = crate::symbol::dummy(Some(&data.name), &facts);
+        back.insert(r.clone(), x.clone());
+        reps.push((x, r));
+    }
+    (reps, back)
+}
+
+/// `posify(eq)` for a list or tuple.
+pub fn posify_seq(eq: &[Expr]) -> (Vec<Expr>, PyDict<Expr, Expr>) {
+    let mut syms: Vec<Expr> = Vec::new();
+    for e in eq {
+        for x in crate::basic::atoms(e, &[]) {
+            if x.is_Symbol() && !syms.contains(&x) {
+                syms.push(x);
+            }
+        }
+    }
+    let (mut reps, mut back) = (Vec::new(), PyDict::new());
+    for x in &syms {
+        for (d, x) in posify_reps(x).1.iter() {
+            reps.push((x.clone(), d.clone()));
+            back.insert(d.clone(), x.clone());
+        }
+    }
+    let new = eq
+        .iter()
+        .map(|e| crate::exprtools::via::subs_dict(e, &reps))
+        .collect();
+    (new, back)
+}
+
 /// `powsimp(expr, combine=combine)`.
 pub fn powsimp(expr: &Expr, combine: Combine) -> Expr {
     powsimp_with(expr, combine, false)
@@ -72,7 +169,7 @@ pub fn powsimp_deep_exp(expr: &Expr) -> Expr {
     powsimp_with(expr, Combine::Exp, true)
 }
 
-fn powsimp_with(expr: &Expr, combine: Combine, deep: bool) -> Expr {
+pub fn powsimp_with(expr: &Expr, combine: Combine, deep: bool) -> Expr {
     if expr.is_Atom() {
         return expr.clone();
     }

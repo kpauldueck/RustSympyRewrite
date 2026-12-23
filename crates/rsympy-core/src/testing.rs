@@ -415,7 +415,7 @@ impl Parser<'_> {
             }
             self.fail("unary minus is only written for -oo");
         }
-        let name = self.ident();
+        let mut name = self.ident();
         match name.as_str() {
             "oo" => return s::infinity(),
             "zoo" => return s::complex_infinity(),
@@ -434,17 +434,22 @@ impl Parser<'_> {
         if self.src.get(self.pos) == Some(&b'.') {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
+            const PORTED: [&str; 5] = ["core", "sets", "functions", "concrete", "logic"];
             let mut path = name;
             while self.eat(b'.') {
                 path = format!("{path}.{}", self.ident());
             }
-            let class = path.rsplit('.').next().unwrap_or_default();
-            match class_by_name(class) {
-                Some(c) if CLASSES[c as usize].path == path => {
-                    let args = self.args();
-                    return crate::construct::raw(c, self.exprs(args));
+            name = path.rsplit('.').next().unwrap_or_default().to_string();
+            let ported = path.split('.').nth(1).is_some_and(|p| PORTED.contains(&p))
+                && name != "AppliedUndef";
+            if !ported {
+                match class_by_name(&name) {
+                    Some(c) if CLASSES[c as usize].path == path => {
+                        let args = self.args();
+                        return crate::construct::raw(c, self.exprs(args));
+                    }
+                    _ => not_ported(format!("class {name} in an encoded expression")),
                 }
-                _ => not_ported(format!("class {class} in an encoded expression")),
             }
         }
         if self.peek() != Some(b'(') {
@@ -784,7 +789,7 @@ fn write_expr(out: &mut String, e: &Expr) {
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)
-    if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
+    if !(e.is_Atom() && e.args().is_empty() && !e.is_cls(C::AtomBase) || number_set(e.cls())) {
         write_args(out, e.args());
     }
 }
