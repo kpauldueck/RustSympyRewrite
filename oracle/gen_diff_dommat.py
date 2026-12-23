@@ -137,7 +137,7 @@ A.extract([-1, 0], [0]) | A[0, 0] | A[0, :] | A[:, 0] | A[-1, -1] | A == A.to_sp
 A.to_field() | A.convert_to(QQ) | A.convert_to(EX) | A.to_sparse().unify(A.to_dense(), fmt='dense') | A.copy()
 A.rep.rref() | A.rep.nullspace() | A.to_field().rep.nullspace() | A.to_field().rep.particular() | A.rep.to_ddm()
 A.rep.to_sdm() | A.rep.transpose() | A.rep.is_upper() | A.rep.is_lower() | A.rep.nnz() | A.to_field().rep.lu()
-A.rep.to_dok() | A.rep.to_list_flat() | str(A) | repr(A) | str(A.rep) | list(A.iter_values()) | list(A.iter_items())
+A.rep.to_dok() | A.rep.to_list_flat() | str(A) | repr(A) | str(A.rep) | repr(A.rep) | list(A.iter_values()) | list(A.iter_items())
 A.to_sdm().rref() | A.to_ddm().rref() | A.to_field().to_ddm().rref() | A.to_field().to_sdm().rref() | A.rep.neg()"""
 DM_SQUARE = """A.det() | A.to_field().det() | A.charpoly() | A.to_field().charpoly() | A.charpoly_base() | A.charpoly_berk()
 A.charpoly_factor_list() | A.charpoly_factor_blocks() | A.inv() | A.to_field().inv() | A.to_field().inv()
@@ -322,7 +322,7 @@ def text(v):
         return {"str": "'" + v}
     if isinstance(v, (list, tuple)):
         return {"list": [text(e) for e in v]}
-    if isinstance(v, dict):
+    if type(v) is dict:  # (a PolyElement is one, too)
         return {"list": [{"list": [text(k), text(e)]} for k, e in v.items()]}
     return coded(v)
 

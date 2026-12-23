@@ -3060,18 +3060,7 @@
     "names": []
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "int": "2"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[1, 2]], (1, 2), ZZ)"
    }
   },
   {
@@ -3099,29 +3088,7 @@
     "names": []
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 2)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {1: MPQ_(1, 2)}}, (2, 2), QQ)"
    }
   },
   {
@@ -3135,71 +3102,7 @@
     "names": []
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "2"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: MPQ_(1, 1)}, 1: {1: MPQ_(1, 1)}, 2: {2: MPQ_(1, 1)}}, (3, 3), QQ)"
    }
   },
   {
@@ -3213,28 +3116,7 @@
     "names": []
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "int": "0"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "int": "1"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[1, 0], [0, 1]], (2, 2), ZZ)"
    }
   },
   {
@@ -3248,7 +3130,7 @@
     "names": []
    },
    "out": {
-    "list": []
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({}, (0, 3), QQ)"
    }
   },
   {
@@ -3712,60 +3594,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 2)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 3)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: MPQ_(2, 1)}, 1: {0: MPQ_(1, 2), 1: MPQ_(-2, 3)}}, (2, 2), QQ)"
    }
   },
   {
@@ -4263,7 +4092,7 @@
    "out": {
     "list": [
      {
-      "list": []
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({}, (0, 3), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
      },
      {
       "list": []
@@ -4306,50 +4135,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FF_(1, 2, True)}, 1: {1: FF_(1, 2, True)}}, (2, 2), GF_(2, True))"
    }
   },
   {
@@ -4511,47 +4297,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), ((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 5), ((1,), 4), ((0,), -1), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 5), ((1,), 4), ((0,), -1), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 1), ((1,), 3), ((0,), 2), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 5), ((1,), 4), ((0,), -1), )))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), -2), ((2,), -3), ((1,), -2), ((0,), -1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 4), ((1,), 3), ((0,), -1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 1), ((1,), -2), ((0,), -3), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), -2), ((1,), -3), ((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), -2), ((1,), -1), ((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), ((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 5), ((1,), 4), ((0,), -1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 5), ((1,), 4), ((0,), -1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 1), ((1,), 3), ((0,), 2), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 5), ((1,), 4), ((0,), -1), )))], [FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), -2), ((2,), -3), ((1,), -2), ((0,), -1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 4), ((1,), 3), ((0,), -1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 1), ((1,), -2), ((0,), -3), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))], [FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), -2), ((1,), -3), ((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((3,), 2), ((2,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), -2), ((1,), -1), ((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 2), ((3,), 3), ((2,), -1), ((1,), -5), ((0,), 1), )))]], (3, 3), FracDomain_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex')))"
    }
   },
   {
@@ -4589,24 +4335,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))]], (1, 4), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
    }
   },
   {
@@ -5383,7 +5112,7 @@
     ]
    },
    "out": {
-    "list": []
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({}, (1, 1), PolyDomain_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex')))"
    }
   },
   {
@@ -5663,7 +5392,7 @@
     ]
    },
    "out": {
-    "list": []
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({}, (1, 1), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
    }
   },
   {
@@ -5776,130 +5505,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "3"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "4"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "3"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "4"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), ))), 1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 3: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 4: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 1: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 3: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 4: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}}, (2, 5), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
    }
   },
   {
@@ -8970,29 +8576,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(4, 5)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: MPQ_(4, 5)}}, (1, 1), QQ)"
    }
   },
   {
@@ -9299,47 +8883,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(54, 185), MPQ_(9, 185))"
-       },
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(19, 185), MPQ_(-3, 185))"
-       },
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(18, 185), MPQ_(3, 185))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(82, 185), MPQ_(-48, 185))"
-       },
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(22, 185), MPQ_(16, 185))"
-       },
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(89, 185), MPQ_(-16, 185))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(-67, 185), MPQ_(-42, 185))"
-       },
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(-27, 185), MPQ_(14, 185))"
-       },
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(-84, 185), MPQ_(-14, 185))"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[GaussianRational_(MPQ_(54, 185), MPQ_(9, 185)), GaussianRational_(MPQ_(19, 185), MPQ_(-3, 185)), GaussianRational_(MPQ_(18, 185), MPQ_(3, 185))], [GaussianRational_(MPQ_(82, 185), MPQ_(-48, 185)), GaussianRational_(MPQ_(22, 185), MPQ_(16, 185)), GaussianRational_(MPQ_(89, 185), MPQ_(-16, 185))], [GaussianRational_(MPQ_(-67, 185), MPQ_(-42, 185)), GaussianRational_(MPQ_(-27, 185), MPQ_(14, 185)), GaussianRational_(MPQ_(-84, 185), MPQ_(-14, 185))]], (3, 3), QQ_I)"
    }
   },
   {
@@ -9632,101 +9176,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "2"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FF_(1, 2, True), 1: FF_(1, 2, True)}, 1: {0: FF_(1, 2, True)}, 2: {0: FF_(1, 2, True), 1: FF_(1, 2, True), 2: FF_(1, 2, True)}}, (3, 3), GF_(2, True))"
    }
   },
   {
@@ -10493,15 +9943,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[FF_(0, 7, True)]], (1, 1), GF_(7, True))"
    }
   },
   {
@@ -10941,7 +10383,7 @@
    "out": {
     "list": [
      {
-      "list": []
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({}, (0, 2), RR_(53))"
      },
      {
       "list": []
@@ -11441,50 +10883,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: EXElement_(Integer(1))}, 1: {1: EXElement_(Integer(1))}}, (2, 2), EX)"
      },
      {
       "list": [
@@ -11661,47 +11060,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         },
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         },
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         },
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         },
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         },
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         },
-         {
-          "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.ddm.DDM DDM_([[FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))], [FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))], [FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))]], (3, 3), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
      },
      {
       "list": [
@@ -12530,60 +11889,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(0, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.ddm.DDM DDM_([[MPQ_(1, 1), MPQ_(0, 1), MPQ_(0, 1)], [MPQ_(0, 1), MPQ_(1, 1), MPQ_(0, 1)], [MPQ_(0, 1), MPQ_(0, 1), MPQ_(1, 1)], [MPQ_(0, 1), MPQ_(0, 1), MPQ_(0, 1)]], (4, 3), QQ)"
      },
      {
       "list": [
@@ -13099,28 +12405,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 2, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 2, True)"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 2, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 2, True)"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[FF_(1, 2, True), FF_(0, 2, True)], [FF_(0, 2, True), FF_(0, 2, True)]], (2, 2), GF_(2, True))"
    }
   },
   {
@@ -13812,121 +13097,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "2"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), ))), 1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 2: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 1: {1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}}, (3, 3), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
    }
   },
   {
@@ -13947,90 +13118,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(1, 1), MPQ_(0, 1))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(71, 61), MPQ_(12, 61))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "3"
-             },
-             {
-              "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(50, 61), MPQ_(60, 61))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(1, 1), MPQ_(0, 1))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(-4, 61), MPQ_(-17, 61))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "3"
-             },
-             {
-              "str": "sympy.polys.domains.gaussiandomains.GaussianRational GaussianRational_(MPQ_(-20, 61), MPQ_(-24, 61))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: GaussianRational_(MPQ_(1, 1), MPQ_(0, 1)), 2: GaussianRational_(MPQ_(71, 61), MPQ_(12, 61)), 3: GaussianRational_(MPQ_(50, 61), MPQ_(60, 61))}, 1: {1: GaussianRational_(MPQ_(1, 1), MPQ_(0, 1)), 2: GaussianRational_(MPQ_(-4, 61), MPQ_(-17, 61)), 3: GaussianRational_(MPQ_(-20, 61), MPQ_(-24, 61))}}, (3, 4), QQ_I)"
      },
      {
       "list": [
@@ -14548,70 +13636,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((1, 2573485501354569, -51, 52), 53)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((0, 7720456504063707, -52, 53), 53)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((0, 2573485501354569, -54, 52), 53)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((0, 2573485501354569, -53, 52), 53)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: RealElement_((1, 2573485501354569, -51, 52), 53), 1: RealElement_((0, 7720456504063707, -52, 53), 53)}, 1: {0: RealElement_((0, 2573485501354569, -54, 52), 53), 1: RealElement_((0, 2573485501354569, -53, 52), 53)}}, (2, 2), RR_(53))"
    }
   },
   {
@@ -15574,15 +14599,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "float": "1.0"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.ddm.DDM New_(1, 'sympy.polys.matrices.ddm.DDM', [[float('1.0')]], {'shape': (1, 1, ), 'rows': 1, 'cols': 1, 'domain': ZZ})"
      },
      {
       "list": [
@@ -15946,29 +14963,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "3"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: 3}}, (1, 1), ZZ)"
    }
   },
   {
@@ -16751,91 +15746,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(3, 1)), ((2,), MPQ_(2, 1)), ((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(1, 1)), )))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "3"
-             },
-             {
-              "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 1: {1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(3, 1)), ((2,), MPQ_(2, 1)), ((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(1, 1)), )))}, 2: {3: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}}, (3, 4), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
      },
      {
       "list": [
@@ -17158,84 +16069,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(3, 7, True)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(6, 7, True)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(0, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-         },
-         {
-          "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(2, 7, True)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.ddm.DDM DDM_([[FF_(1, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(3, 7, True)], [FF_(0, 7, True), FF_(1, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(6, 7, True)], [FF_(0, 7, True), FF_(0, 7, True), FF_(1, 7, True), FF_(0, 7, True), FF_(0, 7, True)], [FF_(0, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(1, 7, True), FF_(2, 7, True)]], (4, 5), GF_(7, True))"
      },
      {
       "list": [
@@ -17513,24 +16347,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))"
-       },
-       {
-        "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )))]], (1, 4), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
    }
   },
   {
@@ -17944,29 +16761,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.fields.FracElement FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))}}, (3, 1), FracDomain_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex')))"
      },
      {
       "list": [
@@ -18154,7 +16949,7 @@
     ]
    },
    "out": {
-    "list": []
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({}, (1, 1), ZZ)"
    }
   },
   {
@@ -19638,46 +18433,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(3, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(3, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(6, 7, True)"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(3, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(3, 7, True)"
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(6, 7, True)"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[FF_(3, 7, True), FF_(5, 7, True), FF_(5, 7, True), FF_(3, 7, True), FF_(6, 7, True)], [FF_(3, 7, True), FF_(5, 7, True), FF_(5, 7, True), FF_(3, 7, True), FF_(6, 7, True)]], (2, 5), GF_(7, True))"
    }
   },
   {
@@ -20157,178 +18913,10 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Pow(Add(Integer(1), Symbol('x')), Integer(-1)))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Mul(Symbol('x'), Pow(sin(Symbol('x')), Integer(-1))))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: EXElement_(Integer(1))}, 1: {1: EXElement_(Integer(1))}, 2: {0: EXElement_(Pow(Add(Integer(1), Symbol('x')), Integer(-1))), 1: EXElement_(Mul(Symbol('x'), Pow(sin(Symbol('x')), Integer(-1)))), 2: EXElement_(Integer(1))}}, (3, 3), EX)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Add(Integer(1), Symbol('x')))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(sin(Symbol('x')))"
-             }
-            ]
-           },
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Symbol('x'))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "2"
-             },
-             {
-              "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Pow(Add(Mul(Symbol('x'), sin(Symbol('x'))), sin(Symbol('x'))), Integer(-1))), Mul(Integer(-1), Pow(Symbol('x'), Integer(3)), Pow(Add(Mul(Symbol('x'), sin(Symbol('x'))), sin(Symbol('x'))), Integer(-1))), Mul(Integer(-1), Pow(Add(Mul(Symbol('x'), sin(Symbol('x'))), sin(Symbol('x'))), Integer(-1)), sin(Symbol('x')))))"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: EXElement_(Add(Integer(1), Symbol('x'))), 2: EXElement_(Integer(1))}, 1: {1: EXElement_(sin(Symbol('x'))), 2: EXElement_(Symbol('x'))}, 2: {2: EXElement_(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Pow(Add(Mul(Symbol('x'), sin(Symbol('x'))), sin(Symbol('x'))), Integer(-1))), Mul(Integer(-1), Pow(Symbol('x'), Integer(3)), Pow(Add(Mul(Symbol('x'), sin(Symbol('x'))), sin(Symbol('x'))), Integer(-1))), Mul(Integer(-1), Pow(Add(Mul(Symbol('x'), sin(Symbol('x'))), sin(Symbol('x'))), Integer(-1)), sin(Symbol('x')))))}}, (3, 3), EX)"
      },
      {
       "list": []
@@ -20539,233 +19127,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             },
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-               }
-              ]
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-               }
-              ]
-             },
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-               }
-              ]
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "2"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             },
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             }
-            ]
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-               }
-              ]
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {1: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), )), 2: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), ))}, 1: {0: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), )), 1: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(2, 1)), ))}, 2: {1: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), )), 2: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), ))}}, (3, 3), PolyDomain_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex')))"
    }
   },
   {
@@ -21593,29 +19955,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.polyclasses.ANP ANP_([MPQ_(1, 1)], [MPQ_(1, 1), MPQ_(0, 1), MPQ_(-2, 1)], QQ)"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: ANP_([MPQ_(1, 1)], [MPQ_(1, 1), MPQ_(0, 1), MPQ_(-2, 1)], QQ)}}, (1, 1), AlgField_(QQ, (Pow(Integer(2), Rational(1, 2)), ), None))"
      },
      {
       "list": [
@@ -21968,7 +20308,7 @@
    "out": {
     "list": [
      {
-      "list": []
+      "str": "sympy.polys.matrices.ddm.DDM DDM_([], (0, 3), QQ)"
      },
      {
       "list": []
@@ -22207,29 +20547,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-             }
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FF_(1, 7, True)}}, (1, 1), GF_(7, True))"
      },
      {
       "list": [
@@ -24535,7 +22853,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "M.orthogonalize(*M.columnspace())"
+     "str": "GramSchmidt(M.columnspace())"
     }
    ],
    "params": {
@@ -25626,7 +23944,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "M.orthogonalize(*M.columnspace())"
+     "str": "GramSchmidt(M.columnspace())"
     }
    ],
    "params": {
@@ -25640,10 +23958,10 @@
    "out": {
     "list": [
      {
-      "str": "ImmutableSparseMatrix(2, 1, (Integer(-1), Integer(1), ))"
+      "str": "MutableDenseMatrix(2, 1, (Integer(-1), Integer(1), ))"
      },
      {
-      "str": "ImmutableSparseMatrix(2, 1, (Integer(1), Integer(1), ))"
+      "str": "MutableDenseMatrix(2, 1, (Integer(1), Integer(1), ))"
      }
     ]
    }
@@ -30573,7 +28891,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "M.orthogonalize(*M.columnspace())"
+     "str": "GramSchmidt(M.columnspace())"
     }
    ],
    "params": {
@@ -30587,7 +28905,7 @@
    "out": {
     "list": [
      {
-      "str": "ImmutableDenseMatrix(2, 1, (Integer(1), Integer(0), ))"
+      "str": "MutableDenseMatrix(2, 1, (Integer(1), Integer(0), ))"
      }
     ]
    }
@@ -31856,7 +30174,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "M.orthogonalize(*M.columnspace())"
+     "str": "GramSchmidt(M.columnspace())"
     }
    ],
    "params": {
@@ -35203,7 +33521,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "M.orthogonalize(*M.columnspace())"
+     "str": "GramSchmidt(M.columnspace())"
     }
    ],
    "params": {

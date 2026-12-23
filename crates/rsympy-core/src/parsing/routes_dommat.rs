@@ -445,6 +445,14 @@ fn factors_obj(k: &Dom, v: &[(Vec<El>, i64)]) -> Obj {
     Obj::list(v.iter().map(one).collect())
 }
 
+/// `to_str(x, ctx._repr_digits)`.
+fn repr_digits(k: &Dom, x: &rsympy_mpf::Mpf) -> String {
+    let (Dom::RR(prec) | Dom::CC(prec)) = k else {
+        unreachable!("a float of a field of floats")
+    };
+    rsympy_mpf::to_str(x, rsympy_mpf::repr_dps(*prec), true, None, None, false)
+}
+
 /// `str(a)` or `repr(a)` of an element.
 fn elem_text(k: &Dom, a: &El, repr: bool) -> String {
     match (repr, a) {
@@ -453,13 +461,27 @@ fn elem_text(k: &Dom, a: &El, repr: bool) -> String {
         (true, El::Ex(_)) if k.is_ex() => {
             format!("EX({})", elem_text(k, a, false))
         }
-        (true, El::GaussZ(_) | El::GaussQ(_) | El::Real(_) | El::Cplx(_) | El::Ff(_)) => {
-            not_ported(format!("repr() of an element of {}", domain_name(k)))
+        (true, El::GaussZ(z)) => format!("ZZ_I({}, {})", z.0, z.1),
+        (true, El::GaussQ(z)) => format!("QQ_I({}, {})", z.0, z.1),
+        (true, El::Ff(v)) => {
+            let Dom::FF(f) = k else {
+                unreachable!("an element of GF(p)")
+            };
+            let kind = if f.symmetric { "Symmetric" } else { "" };
+            format!("{kind}ModularIntegerMod{}({v})", f.modulus)
         }
-        (_, a) => match eval::call_global("str", vec![elem(k, a.clone())], vec![]) {
-            Obj::Str(s) => s.to_string(),
-            _ => unreachable!("str() gives a str"),
-        },
+        (true, El::Real(x)) => format!("mpf('{}')", repr_digits(k, x)),
+        (true, El::Cplx(z)) => {
+            let part = |x| repr_digits(k, x);
+            format!("mpc(real='{}', imag='{}')", part(&z.0), part(&z.1))
+        }
+        (_, a) => {
+            let str = super::namespace::builtin("str").expect("a builtin");
+            match eval::call(&Obj::from_entry(str), vec![elem(k, a.clone())], vec![]) {
+                Obj::Str(s) => s.to_string(),
+                _ => unreachable!("str() gives a str"),
+            }
+        }
     }
 }
 
@@ -2372,6 +2394,10 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     // a matrix or a scalar on the left
     if let Some(v) = x.as_ref().and_then(|x| forward(op, x, b)) {
         return Some(v);
+    }
+    if op == Kind::Mult && matches!(a, Obj::Elem(e) if e.0.is_ex()) {
+        // `Expression.__mul__` sympifies the matrix
+        type_error("'method' object is not iterable");
     }
     // `__rmul__`
     if op == Kind::Mult

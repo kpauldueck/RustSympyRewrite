@@ -799,10 +799,19 @@ impl DomainMatrix {
         let Some((first, rest)) = p.split_first() else {
             return DomainMatrix::zeros(self.shape(), k);
         };
+        self.check_scalar();
         let eye = DomainMatrix::eye(self.shape(), k);
         rest.iter().fold(eye.scalarmul(first, true), |v, c| {
             self.times(&v).plus(&eye.scalarmul(c, true))
         })
+    }
+
+    /// `c * self` for an element `c`: `Expression.__mul__` sympifies the
+    /// matrix, which fails.
+    fn check_scalar(&self) {
+        if self.domain().is_ex() {
+            raise(ErrorKind::TypeError, "'method' object is not iterable");
+        }
     }
 
     /// `self.eval_poly_mul(p, B)`.
@@ -822,6 +831,7 @@ impl DomainMatrix {
         let Some((first, rest)) = p.split_first() else {
             return DomainMatrix::zeros(b.shape(), b.domain());
         };
+        self.check_scalar();
         rest.iter().fold(b.scalarmul(first, true), |v, c| {
             self.times(&v).plus(&b.scalarmul(c, true))
         })
