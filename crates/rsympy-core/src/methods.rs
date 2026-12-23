@@ -699,6 +699,12 @@ impl Expr {
     /// `self.args_cnc(split_1=split_1)`: commutative and non-commutative
     /// factors, keeping order.
     pub fn args_cnc(&self, split_1: bool) -> (Vec<Expr>, Vec<Expr>) {
+        if !self.is_a(Tag::Expr) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'args_cnc'", self.class_name()),
+            );
+        }
         let args = self.mul_args();
         let split = args
             .iter()
@@ -988,6 +994,15 @@ impl Expr {
     pub fn extract_additively(&self, c: &Expr) -> Option<Expr> {
         use crate::exprtools::{py_ge, py_gt, py_le, py_lt};
         use crate::ops;
+        if !self.is_a(Tag::Expr) {
+            raise(
+                ErrorKind::AttributeError,
+                format!(
+                    "'{}' object has no attribute 'extract_additively'",
+                    self.class_name()
+                ),
+            );
+        }
         if self.is_cls(C::NaN) {
             return None;
         }
@@ -1024,6 +1039,18 @@ impl Expr {
         // `x or y` on SymPy objects: `x` unless it is falsy.
         let or_else = |x: Option<Expr>, y: Expr| x.filter(|x| x.truthy()).unwrap_or(y);
         let one = s::one();
+        // `diff.extract_additively(c) or diff`: when the coefficient found is
+        // no help (`0*zoo` is nan, which is true), `diff` is `self` again and
+        // SymPy recurses until Python gives up.
+        let extract_rest = |diff: &Expr| -> Expr {
+            if diff == self {
+                raise(
+                    ErrorKind::RecursionError,
+                    "maximum recursion depth exceeded",
+                );
+            }
+            or_else(diff.extract_additively(c), diff.clone())
+        };
 
         // handle the args[0].is_Number case separately
         // since we will have trouble looking for the coeff of
@@ -1034,7 +1061,7 @@ impl Expr {
             let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
             if xa0.truthy() {
                 let diff = ops::sub(self, &ops::mul(&co, c));
-                let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+                let rv = ops::add(&xa0, &extract_rest(&diff));
                 return rv.truthy().then_some(rv);
             }
             // term-wise
@@ -1062,7 +1089,7 @@ impl Expr {
         };
         let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
         if xa0.truthy() {
-            let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+            let rv = ops::add(&xa0, &extract_rest(&diff));
             return rv.truthy().then_some(rv);
         }
         // term-wise

@@ -522,6 +522,48 @@ fn one_exp() -> Exponent {
     Exponent::Expr(s::one())
 }
 
+/// How `Factors(e)` fails for a `Basic` with args that is not an Expr: it
+/// is copied and used like a dict. A Tuple can be iterated and indexed, so
+/// one that holds 1, -1 or I gets as far as popping an item.
+fn non_expr_error(e: &Expr) -> ! {
+    if e.class_name() == "Dict" {
+        not_ported("Factors of a Dict");
+    }
+    if e.is_cls(C::Tuple) {
+        for k in e.args() {
+            if k.is_cls(C::ImaginaryUnit) {
+                raise(
+                    ErrorKind::TypeError,
+                    "tuple indices must be integers or slices",
+                );
+            }
+            let index = if k.is_cls(C::One) {
+                1
+            } else if k.is_cls(C::NegativeOne) {
+                e.args().len() - 1
+            } else {
+                continue;
+            };
+            match e.args().get(index) {
+                None => raise(ErrorKind::IndexError, "tuple index out of range"),
+                Some(v) if v.is_Number() => raise(
+                    ErrorKind::AttributeError,
+                    "'Tuple' object has no attribute 'pop'",
+                ),
+                Some(_) => {}
+            }
+        }
+    }
+    raise(ErrorKind::TypeError, "expecting Expr or dictionary")
+}
+
+/// Whether sorting `e` among other expressions can raise: a nan (which
+/// does not compare) or an object that is not an Expr (which an Add or a
+/// Mul cannot order) somewhere in it.
+fn sorting_can_fail(e: &Expr) -> bool {
+    e.is_cls(C::NaN) || !e.is_a(Tag::Expr) || e.args().iter().any(sorting_can_fail)
+}
+
 /// `del d[k]`.
 fn del(d: &mut PyDict<Expr, Exponent>, k: &Expr) {
     if d.remove(k).is_none() {
@@ -605,8 +647,7 @@ impl Factors {
             };
         }
         if !factors.is_a(Tag::Expr) {
-            // `factors.copy()` (Basic.copy) and then indexing it as a dict
-            not_ported("Factors of a non-Expr Basic with args");
+            non_expr_error(factors);
         }
         let (mut c, nc) = factors.args_cnc(true);
         let i = c.iter().filter(|a| a.is_cls(C::ImaginaryUnit)).count();
@@ -655,6 +696,21 @@ impl Factors {
     /// made canonical.
     pub fn from_dict(d: &PyDict<Expr, Exponent>, defaultdict: bool) -> Factors {
         let mut factors = d.clone();
+
+        // `factors in (None, S.One)` compares the dict with 1, which
+        // sympifies it: `Dict(factors)` sorts the items, and that can fail.
+        if factors.len() > 1
+            && factors
+                .iter()
+                .any(|(k, v)| sorting_can_fail(k) || sorting_can_fail(&v.to_expr()))
+        {
+            crate::compare::ordered(
+                factors
+                    .iter()
+                    .map(|(k, v)| crate::construct::raw(C::Tuple, vec![k.clone(), v.to_expr()]))
+                    .collect(),
+            );
+        }
 
         // tidy up -/+1 and I exponents if Rational
 
@@ -1641,7 +1697,7 @@ pub fn mask_nc(eq: &Expr, name: Option<&str>) -> (Expr, Vec<(Expr, Expr)>, Vec<E
     let mut nc_syms: Vec<Expr> = Vec::new();
     // (`rep` is still empty during the traversal, so no subtree is skipped
     // for matching one of its keys, and the order of the traversal does not
-    // matter for the sets it fills)
+    // matter for the sets it fills; but sorting the args can raise)
     fn visit(a: &Expr, nc_obj: &mut Vec<Expr>, nc_syms: &mut Vec<Expr>) {
         if a.is_commutative() != Some(true) {
             if a.is_symbol() {
@@ -1655,6 +1711,10 @@ pub fn mask_nc(eq: &Expr, name: Option<&str>) -> (Expr, Vec<(Expr, Expr)>, Vec<E
                 }
                 return;
             }
+        }
+        if a.args().iter().any(sorting_can_fail) {
+            let key = |e: &Expr| crate::compare::default_sort_key(e, None);
+            crate::compare::ordered_with(a.args().to_vec(), &[&key], false);
         }
         for b in a.args() {
             visit(b, nc_obj, nc_syms);

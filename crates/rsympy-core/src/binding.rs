@@ -182,6 +182,7 @@ pub fn dummy_eq(e: &Expr, other: &Expr, sym: Option<&Expr>) -> bool {
     };
     // tmp = dummy.__class__()
     let tmp = dummy(None, &[]);
-    let rule = |k: &Expr| -> PyDict<Expr, Expr> { [(k.clone(), tmp.clone())].into_iter().collect() };
+    let rule =
+        |k: &Expr| -> PyDict<Expr, Expr> { [(k.clone(), tmp.clone())].into_iter().collect() };
     xreplace(&s, &rule(d)) == xreplace(&o, &rule(&sym))
 }

@@ -73,5 +73,7 @@ pub fn find(e: &Expr, query: &dyn Fn(&Expr) -> bool) -> Vec<(Expr, usize)> {
 
 /// `e.count(query)`: the number of matching subexpressions.
 pub fn count(e: &Expr, query: &dyn Fn(&Expr) -> bool) -> usize {
-    preorder_traversal(e, Keys::None).filter(|x| query(x)).count()
+    preorder_traversal(e, Keys::None)
+        .filter(|x| query(x))
+        .count()
 }
