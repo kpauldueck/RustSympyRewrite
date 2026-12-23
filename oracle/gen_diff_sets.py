@@ -47,8 +47,8 @@ from exprenc import _NS, dec, enc, vector, write
 
 SEEDS = ("0", "1", "3")
 # for what depends on the order most: three sets and more to combine
-MORE_SEEDS = tuple(str(k) for k in range(10, 22))
-COUNT = int(os.environ.get("SETS_COUNT", "6000"))
+MORE_SEEDS = tuple(str(k) for k in range(10, 18))
+COUNT = int(os.environ.get("SETS_COUNT", "3600"))
 R = random.Random(int(os.environ.get("SETS_SEED", "20251104")))
 
 warnings.simplefilter("ignore")

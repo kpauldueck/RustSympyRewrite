@@ -44,6 +44,39 @@ pub(crate) fn linear(e: &Expr, v: &Expr) -> Option<(Expr, Expr)> {
     }
 }
 
+/// The real roots of a polynomial of degree two, in order, or `None` for
+/// another degree.
+pub(crate) fn quadratic_roots(p: &[Rational]) -> Option<Vec<Expr>> {
+    let [c, b, a] = p else {
+        return None;
+    };
+    let four = Rational::from(4);
+    let disc = &(b * b) - &(&(&four * a) * c);
+    let (a, b) = (Expr::from_rational(a), Expr::from_rational(b));
+    let two_a = ops::mul(&Expr::integer(2), &a);
+    let mid = ops::neg(&ops::div(&b, &two_a));
+    Some(match disc.signum() {
+        -1 => vec![],
+        0 => vec![mid],
+        _ => {
+            let root = ops::pow(&Expr::from_rational(&disc), &s::half());
+            let half = ops::div(&root, &ops::abs(&two_a));
+            vec![ops::sub(&mid, &half), ops::add(&mid, &half)]
+        }
+    })
+}
+
+/// `(a, b)` with `e == a*v + b`, both real numbers that can be compared
+/// with zero and `a` not zero.
+pub(crate) fn real_linear(e: &Expr, v: &Expr) -> Option<(Expr, Expr)> {
+    if !e.is_a(Tag::Expr) || e.is_polynomial(std::slice::from_ref(v)) != Some(true) {
+        return None;
+    }
+    let a = diff_polynomial(e, v);
+    let b = e.subs(v, &s::zero());
+    (a.is_comparable() && b.is_comparable() && a.is_nonzero() == Some(true)).then_some((a, b))
+}
+
 // ===========================================================================
 // imageset
 // ===========================================================================
@@ -205,7 +238,30 @@ fn interval_image(f: &Expr, x: &Expr) -> Option<Expr> {
         return None;
     }
     // A polynomial has no singularities, and its limits are its values.
-    let Some(p) = rational_coeffs(&expr, var) else {
+    let p = rational_coeffs(&expr, var);
+    if p.is_none()
+        && let Some((lead, _)) = real_linear(&expr, var)
+    {
+        // the derivative has no zeros
+        if expr.has_cls(C::Float)
+            && [(&a, left_open(x)), (&b, right_open(x))]
+                .iter()
+                .any(|(end, open)| *open && end.is_finite() == Some(true))
+        {
+            not_ported("the image of an Interval (needs limit)"); // (rationalizes Floats)
+        }
+        let value = |at: &Expr| match at.cls() {
+            C::Infinity | C::NegativeInfinity => ops::mul(&lead, at),
+            _ => call1(f, at),
+        };
+        let (start_, end_) = (value(&a), value(&b));
+        return Some(if ops::le(&start_, &end_).truthy() {
+            interval_with(&start_, &end_, left_open(x), right_open(x))
+        } else {
+            interval_with(&end_, &start_, right_open(x), left_open(x))
+        });
+    }
+    let Some(p) = p else {
         not_ported("the image of an Interval (needs singularities, limit and solveset)");
     };
     let solns: Vec<Expr> = match p.as_slice() {

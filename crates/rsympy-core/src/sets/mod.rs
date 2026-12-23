@@ -1180,19 +1180,30 @@ fn image_set_contains(slf: &Expr, other: &Expr) -> Option<Expr> {
             return None;
         }
     }
-    // One linear equation with rational coefficients has one solution, and
-    // the question is whether the base set holds it.
+    // One equation in one variable of a real number: a linear one, or a
+    // quadratic one with rational coefficients. The question is whether the
+    // base set holds a solution.
     if let ([(e, c)], [v]) = (
         equations.as_slice(),
         lambda::variables(slf.arg(0)).as_slice(),
-    ) && c.is_Rational()
-        && v.is_extended_real() != Some(false)
-        && v.is_integer().is_none()
-        && let Some((a, b)) = arith::linear(e, v)
+    ) && c.is_comparable()
+        && c.is_finite() == Some(true)
+        && !c.has_cls(C::Float)
     {
-        let sol = ops::div(&ops::sub(c, &b), &a);
-        if let base @ Some(_) = fuzzy_opt(contains_(slf.arg(1), &sol)) {
-            return tfn(base);
+        let base = slf.arg(1);
+        let holds = |sol: &Expr| fuzzy_opt(contains_(base, sol));
+        if let Some((a, b)) = arith::real_linear(e, v) {
+            if let known @ Some(_) = holds(&ops::div(&ops::sub(c, &b), &a)) {
+                return tfn(known);
+            }
+        } else if c.is_Rational()
+            && let Some(roots) = arith::rational_coeffs(&ops::sub(e, c), v)
+                .as_deref()
+                .and_then(arith::quadratic_roots)
+            && (!roots.is_empty() || is_subset(base, &reals()) == Some(true))
+            && let known @ Some(_) = fuzzy_or(roots.iter().map(holds))
+        {
+            return tfn(known);
         }
     }
     not_ported("ImageSet._contains (needs _solveset_multi)")

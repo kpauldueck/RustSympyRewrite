@@ -2,11 +2,10 @@
 //! Boolean holds.
 //!
 //! `Relational._eval_as_set` asks `solve_univariate_inequality`. The
-//! polynomial relations of degree one, and of degree two with rational
-//! roots, are solved here with the same case analysis; the others are not
-//! ported.
+//! polynomial relations of degree one and two with rational coefficients
+//! are solved here with the same case analysis; the others are not ported.
 
-use super::arith::rational_coeffs;
+use super::arith::{quadratic_roots, rational_coeffs};
 use super::{
     complement, finite_set, intersection, interval_with, reals, union, universal_set,
     whole_interval,
@@ -21,7 +20,6 @@ use crate::ops;
 use crate::py::PyDict;
 use crate::relational::{lhs, new_rel, rhs};
 use crate::symbol::dummy;
-use rsympy_num::{Int, Rational};
 
 /// `e.as_set()`.
 pub fn as_set(e: &Expr) -> Expr {
@@ -84,15 +82,6 @@ fn not_periodic(r: &Expr, x: &Expr) -> bool {
     rational_coeffs(&a, x).is_some() && rational_coeffs(&b, x).is_some()
 }
 
-/// The square root of a nonnegative rational, if it is rational.
-fn rational_sqrt(r: &Rational) -> Option<Rational> {
-    let root = |n: &Int| {
-        let q = n.isqrt()?;
-        (&q * &q == *n).then_some(q)
-    };
-    Rational::new(root(r.numer())?, root(r.denom())?).ok()
-}
-
 /// `solve_univariate_inequality(expr, gen, relational=False)`.
 fn relational(e: &Expr, gen_: &Expr) -> Expr {
     if gen_.is_extended_real() == Some(false) {
@@ -140,35 +129,22 @@ fn relational(e: &Expr, gen_: &Expr) -> Expr {
         not_ported("solve_univariate_inequality");
     };
     // the solutions of diff == 0, in order
-    let two = Rational::from(2);
-    let roots: Vec<Rational> = match p.as_slice() {
-        [c, b] => vec![-&c.div(b).expect("a nonzero coefficient")],
-        [c, b, a] => {
-            let disc = &(b * b) - &(&(&Rational::from(4) * a) * c);
-            if disc.signum() < 0 {
-                vec![]
-            } else {
-                let Some(root) = rational_sqrt(&disc) else {
-                    not_ported("solve_univariate_inequality with irrational roots");
-                };
-                let at = |r: Rational| {
-                    (&-b + &r)
-                        .div(&(&two * a))
-                        .expect("a nonzero leading coefficient")
-                };
-                let mut v = vec![at(-&root), at(root)];
-                v.dedup();
-                v.sort();
-                v
-            }
-        }
-        _ => not_ported("solve_univariate_inequality of a higher degree or a constant"),
+    let roots: Vec<Expr> = match p.as_slice() {
+        [c, b] => vec![Expr::from_rational(
+            &-&c.div(b).expect("a nonzero coefficient"),
+        )],
+        _ => quadratic_roots(&p).unwrap_or_else(|| {
+            not_ported("solve_univariate_inequality of a higher degree or a constant")
+        }),
     };
-    let sign = |at: &Rational| {
-        p.iter()
-            .rev()
-            .fold(Rational::from(0), |acc, c| &(&acc * at) + c)
-            .signum()
+    // the sign of diff in the i-th of the intervals between the roots
+    let lead = p.last().expect("not a constant").signum();
+    let sign = |i: usize| match roots.len() {
+        0 => lead,
+        // (degree one, or a double root)
+        1 if p.len() == 2 && i == 0 => -lead,
+        2 if i == 1 => -lead,
+        _ => lead,
     };
     let valid = |sign: i32| match expr.cls() {
         C::Equality => sign == 0,
@@ -178,26 +154,18 @@ fn relational(e: &Expr, gen_: &Expr) -> Expr {
         C::StrictGreaterThan => sign > 0,
         _ => sign >= 0,
     };
-    // the points between which the relation keeps its truth value
-    let one = Rational::from(1);
     let mut sol_sets = vec![s::empty_set()];
     let mut start = s::negative_infinity();
-    for (i, r) in roots.iter().enumerate() {
-        let before = match i {
-            0 => r - &one,
-            _ => (&roots[i - 1] + r).div(&two).expect("two is not zero"),
-        };
-        let end = Expr::from_rational(r);
-        if valid(sign(&before)) {
-            sol_sets.push(interval_with(&start, &end, true, true));
+    for (i, end) in roots.iter().enumerate() {
+        if valid(sign(i)) {
+            sol_sets.push(interval_with(&start, end, true, true));
         }
         if valid(0) {
             sol_sets.push(finite_set(vec![end.clone()]));
         }
-        start = end;
+        start = end.clone();
     }
-    let after = roots.last().map_or(Rational::from(0), |r| r + &one);
-    if valid(sign(&after)) {
+    if valid(sign(roots.len())) {
         sol_sets.push(interval_with(&start, &s::infinity(), true, true));
     }
     intersection(vec![union(sol_sets), reals(), reals()])
