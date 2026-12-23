@@ -1017,6 +1017,10 @@ class Codec:
         if t is str:
             if len(v) > MAX_TEXT:
                 raise Unencodable("a very large object")
+            try:
+                v.encode()
+            except UnicodeEncodeError:
+                raise Unencodable("a string that is not valid Unicode") from None
             return {"str": v}
         if t is complex:
             return {"complex": [repr(v.real), repr(v.imag)]}

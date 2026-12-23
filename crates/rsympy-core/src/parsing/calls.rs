@@ -83,7 +83,7 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             ));
         }
         "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
-        "has" | "n" | "evalf" | "expand" => {
+        "has" | "n" | "evalf" | "expand" | "subs" => {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
         }
         _ => {}

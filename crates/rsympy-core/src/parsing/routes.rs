@@ -471,6 +471,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos.clear();
             calls::call_method(&expr(sympify_expr(&e)), "expand", args)
         }
+        "sympy.functions.elementary.miscellaneous.root" => {
+            let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
+            if given(evaluate).is_some() || k.is_some_and(|k| k.truthy()) {
+                not_ported("root with k or evaluate");
+            }
+            let n = sympified(n);
+            let inverse = crate::ops::div(&crate::numbers::s::one(), &n);
+            expr(crate::power::pow(&sympified(arg), &inverse))
+        }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
         "sympy.core.function.expand_func" => deep(expand::expand_func, args),
@@ -572,6 +581,23 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (g, x, y) = rsympy_ntheory::gcdext(&a, &b);
             Obj::tuple(vec![Obj::Int(x), Obj::Int(y), Obj::Int(g)])
         }
+        "sympy.core.intfunc.num_digits" => {
+            let [n, base] = args.bind(["n", "base"], 1);
+            let base = given(base).map_or(Int::from(10), |b| as_int_plain(&Some(b)));
+            let n = as_int_plain(&n).abs();
+            if base.is_negative() {
+                raise(ErrorKind::ValueError, "base must be int greater than 1");
+            }
+            if base < Int::from(2) && !n.is_zero() {
+                not_ported("integer_log to base 0 or 1");
+            }
+            let (mut digits, mut power) = (1, base.clone());
+            while power <= n {
+                digits += 1;
+                power = &power * &base;
+            }
+            Obj::Int(Int::from(digits))
+        }
         "sympy.core.intfunc.integer_nthroot" => {
             let [y, n] = args.bind(["y", "n"], 2).map(|o| as_int(&o.expect("required")));
             if y.is_negative() {
@@ -595,6 +621,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.numbers.equal_valued" => {
             let [x, y] = args.bind(["x", "y"], 2);
             Obj::Bool(numbers::equal_valued(&sympified(x), &sympified(y)))
+        }
+        // ------------------------------------------ sympy.external.ntheory
+        t if t.starts_with("sympy.external.ntheory.") => {
+            return external_ntheory(&t["sympy.external.ntheory.".len()..], args);
         }
         // ------------------------------------------------- sympy.ntheory
         "sympy.ntheory.primetest.isprime" => {
@@ -949,6 +979,96 @@ fn as_int_plain(o: &Option<Obj>) -> Int {
         Obj::Expr(e) if e.is_Integer() => e.as_int().expect("an Integer").clone(),
         _ => not_ported(format!("an integer function of a {}", type_name(o))),
     }
+}
+
+/// The functions of `sympy.external.ntheory`, on Python ints.
+fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
+    use rsympy_ntheory as nt;
+    args.no_more_keywords();
+    let Some(v) = args
+        .pos
+        .iter()
+        .map(|o| match o {
+            Obj::Int(i) => Some(i.clone()),
+            _ => None,
+        })
+        .collect::<Option<Vec<Int>>>()
+    else {
+        return Err(args);
+    };
+    let int = |i: Int| Obj::Int(i);
+    let small = |i: u64| Obj::Int(Int::from(i));
+    let ok = |r: nt::NtResult<Obj>| {
+        r.unwrap_or_else(|e| {
+            let kind = match e {
+                nt::NtError::Value(_) => ErrorKind::ValueError,
+                nt::NtError::ZeroDivision(_) => ErrorKind::ZeroDivisionError,
+            };
+            raise(kind, e.to_string())
+        })
+    };
+    let bool = |r: nt::NtResult<bool>| ok(r.map(Obj::Bool));
+    let symbol = |r: nt::NtResult<i32>| ok(r.map(|i| Obj::Int(Int::from(i64::from(i)))));
+    // bit_scan1(x, n=0): abs(x >> n)
+    let scan = |x: &Int, n: u64| nt::bit_scan1(&(x >> n)).map(|i| i + n);
+    Ok(match (name, v.as_slice()) {
+        ("bit_scan1" | "bit_scan0", [x, rest @ ..]) if rest.len() < 2 => {
+            let n = match rest.first().map_or(Some(0), Int::as_u64) {
+                Some(n) if n < 1 << 20 => n,
+                _ => return Err(args),
+            };
+            let x = if name == "bit_scan0" {
+                x + &(&Int::ONE << n)
+            } else {
+                x.clone()
+            };
+            if x.is_zero() {
+                return Ok(Obj::None);
+            }
+            match scan(&x, n) {
+                Some(i) => small(i),
+                None => return Err(args), // (it never returns)
+            }
+        }
+        ("remove", [x, f]) => ok(nt::remove(x, f).map(|(y, m)| Obj::tuple(vec![int(y), small(m)]))),
+        ("sqrt", [x]) if !x.is_negative() => int(nt::sqrtrem(x).0),
+        ("sqrtrem", [x]) if !x.is_negative() => {
+            let (s, r) = nt::sqrtrem(x);
+            Obj::tuple(vec![int(s), int(r)])
+        }
+        ("gcdext", [a, b]) => {
+            let (g, x, y) = nt::gcdext(a, b);
+            Obj::tuple(vec![int(g), int(x), int(y)])
+        }
+        ("is_square", [x]) => Obj::Bool(nt::is_square(x)),
+        ("invert", [x, m]) => ok(nt::invert(x, m).map(int)),
+        ("legendre", [x, y]) => symbol(nt::legendre(x, y)),
+        ("jacobi", [x, y]) => symbol(nt::jacobi(x, y)),
+        ("kronecker", [x, y]) => symbol(nt::kronecker(x, y)),
+        ("iroot", [y, n]) => {
+            if y.is_negative() || *n < 1 {
+                raise(ErrorKind::ValueError, "y must be nonnegative, n positive");
+            }
+            // (any n beyond the number's length gives 1)
+            let n = n.as_u64().unwrap_or(u64::MAX);
+            ok(nt::iroot(y, n).map(|(r, exact)| Obj::tuple(vec![int(r), Obj::Bool(exact)])))
+        }
+        ("is_fermat_prp", [n, a]) => bool(nt::is_fermat_prp(n, a)),
+        ("is_euler_prp", [n, a]) => bool(nt::is_euler_prp(n, a)),
+        ("is_strong_prp", [n, a]) => bool(nt::is_strong_prp(n, a)),
+        ("_lucas_sequence", [n, p, q, k]) if n.is_positive() && !k.is_negative() => {
+            let (u, v, qk) = nt::lucas_sequence(n, p, q, k);
+            Obj::tuple(vec![int(u), int(v), int(qk)])
+        }
+        ("is_fibonacci_prp", [n, p, q]) => bool(nt::is_fibonacci_prp(n, p, q)),
+        ("is_lucas_prp", [n, p, q]) => bool(nt::is_lucas_prp(n, p, q)),
+        ("is_strong_lucas_prp", [n, p, q]) => bool(nt::is_strong_lucas_prp(n, p, q)),
+        ("is_selfridge_prp", [n]) => bool(nt::is_selfridge_prp(n)),
+        ("is_strong_selfridge_prp", [n]) => bool(nt::is_strong_selfridge_prp(n)),
+        ("is_bpsw_prp", [n]) => bool(nt::is_bpsw_prp(n)),
+        ("is_strong_bpsw_prp", [n]) => bool(nt::is_strong_bpsw_prp(n)),
+        _ => return Err(args),
+    })
 }
 
 /// Positional arguments that are used as they are.
@@ -1349,6 +1469,7 @@ pub(super) const METHODS: &[&str] = &[
     "could_extract_minus_sign",
     "count",
     "count_ops",
+    "dummy_eq",
     "extract_additively",
     "extract_branch_factor",
     "extract_multiplicatively",
@@ -1367,11 +1488,12 @@ pub(super) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 10] = [
+const OF_BASIC: [&str; 11] = [
     "atoms",
     "compare",
     "count",
     "count_ops",
+    "dummy_eq",
     "find",
     "has_free",
     "has_xfree",
@@ -1435,6 +1557,12 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "adjoint" => {
             none(&mut args);
             expr(e.adjoint())
+        }
+        "dummy_eq" => {
+            let [other, symbol] = args.bind(["other", "symbol"], 1);
+            let symbol = given(symbol).map(|s| sympify_expr(&s));
+            let other = super::eval::sympify_strict(&other.expect("required"));
+            Obj::Bool(crate::binding::dummy_eq(e, &other, symbol.as_ref()))
         }
         "transpose" => {
             none(&mut args);
@@ -1681,6 +1809,11 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     }
     if let Some(f) = name.strip_prefix("is_").and_then(class_flag) {
         return Some(Obj::Bool(e.flag(f)));
+    }
+    if name == "_prec"
+        && let Some((_, prec)) = e.as_float()
+    {
+        return Some(Obj::Int(Int::from(prec)));
     }
     if e.is_cls(C::Pow) {
         match name {

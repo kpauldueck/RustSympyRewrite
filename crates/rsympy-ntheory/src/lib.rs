@@ -13,8 +13,10 @@ mod generate;
 mod primetest;
 
 pub use external::{
-    NtError, NtResult, bit_scan1, gcdext, invert, iroot, is_square, is_strong_bpsw_prp,
-    is_strong_prp, jacobi, lucas_sequence, remove, sqrtrem,
+    NtError, NtResult, bit_scan1, gcdext, invert, iroot, is_bpsw_prp, is_euler_prp, is_fermat_prp,
+    is_fibonacci_prp, is_lucas_prp, is_selfridge_prp, is_square, is_strong_bpsw_prp,
+    is_strong_lucas_prp, is_strong_prp, is_strong_selfridge_prp, jacobi, kronecker, legendre,
+    lucas_sequence, remove, sqrtrem,
 };
 pub use factor::{
     FactorCache, FactorOpts, Factors, NtCtx, divisors, factorint, multiplicity, perfect_power,
