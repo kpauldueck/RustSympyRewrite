@@ -14,6 +14,7 @@ use rsympy_core::basic::{Pattern, Transform, atoms, has, xreplace_with};
 use rsympy_core::error::not_ported;
 use rsympy_core::expand::{expand_log, expand_mul, expand_power_exp, mexpand};
 use rsympy_core::exprtools::{Exponent, factor_terms, fraction};
+use rsympy_core::functions::exponential::is_exp;
 use rsympy_core::functions::piecewise::piecewise_fold;
 use rsympy_core::functions::{HintValue, Hints, call, exp};
 use rsympy_core::matching::replace_filter;
@@ -293,7 +294,8 @@ pub(crate) fn simplify_opts(expr: &Expr, ratio: f64, doit: bool) -> Expr {
             Tag::HyperbolicFunction,
             Tag::ExpBase,
         ],
-    ) {
+    ) || preorder_traversal(&short, Keys::None).any(|e| is_exp(&e))
+    {
         short = exptrigsimp(&short);
     }
 
@@ -342,7 +344,7 @@ fn signlog(e: &Expr) -> Option<(i64, Expr)> {
     fn log(e: &Expr) -> Option<Expr> {
         if e.is_cls(C::Exp1) {
             Some(s::one())
-        } else if rsympy_core::functions::exponential::is_exp(e) {
+        } else if is_exp(e) {
             Some(e.arg(e.args().len() - 1).clone())
         } else {
             None

@@ -10,12 +10,14 @@ use rsympy_core::functions::Hints;
 use rsympy_core::logic::boolalg::{and, or};
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::dispatch::iterate;
-use rsympy_core::parsing::eval::{Args, py_eq as obj_eq, sympify_expr};
+use rsympy_core::parsing::eval::{Args, py_eq as obj_eq, sympify_expr, type_name};
+use rsympy_core::parsing::ext;
+use rsympy_core::polys::options::Options;
 use rsympy_core::relational::equality;
 use rsympy_core::symbol::dummy;
 use rsympy_core::{ClassId as C, Tag, s};
 
-use crate::need_systems::{self as need, Domain, Poly, PolyArgs, PolyOptions, Rep};
+use crate::need_systems::{self as need, Domain, Poly, PolyArgs, Rep};
 
 /// A solution: a value for each generator.
 pub type Solution = Vec<Expr>;
@@ -75,7 +77,7 @@ pub(crate) fn solve_poly_system(
             .chain(g.degree_list())
             .all(|i| i <= Some(2))
     {
-        match catch(|| solve_biquadratic(f, g, &opt)) {
+        match catch(|| solve_biquadratic(f, g, &opt.gens)) {
             Ok(v) => return v,
             Err(e) if e.kind == ErrorKind::SolveFailed => {}
             Err(e) => reraise(e),
@@ -83,11 +85,11 @@ pub(crate) fn solve_poly_system(
     }
 
     let polys: Vec<Expr> = polys.into_iter().map(|p| p.0).collect();
-    solve_generic(&polys, &opt, strict)
+    solve_generic(&polys, &opt.gens, strict)
 }
 
-/// `solve_biquadratic(f, g, opt)`
-pub(crate) fn solve_biquadratic(f: &Poly, g: &Poly, opt: &PolyOptions) -> Option<Vec<Solution>> {
+/// `solve_biquadratic(f, g, opt)`, which reads `opt.gens`
+pub(crate) fn solve_biquadratic(f: &Poly, g: &Poly, gens: &[Expr]) -> Option<Vec<Solution>> {
     let basis = need::groebner(&[f.0.clone(), g.0.clone()], &[]);
 
     if let [g0] = &basis[..]
@@ -100,7 +102,7 @@ pub(crate) fn solve_biquadratic(f: &Poly, g: &Poly, opt: &PolyOptions) -> Option
         raise(ErrorKind::SolveFailed, "");
     };
 
-    let [x, y] = &opt.gens[..] else {
+    let [x, y] = gens else {
         raise(ErrorKind::ValueError, "expected 2 values to unpack");
     };
     if !p.gcd(q).is_ground() {
@@ -218,13 +220,9 @@ fn solve_reduced_system(
     Some(solutions)
 }
 
-/// `solve_generic(polys, opt, strict)`
-pub(crate) fn solve_generic(
-    polys: &[Expr],
-    opt: &PolyOptions,
-    strict: bool,
-) -> Option<Vec<Solution>> {
-    match catch(|| solve_reduced_system(polys, &opt.gens, true, strict)) {
+/// `solve_generic(polys, opt, strict)`, which reads `opt.gens`
+pub(crate) fn solve_generic(polys: &[Expr], gens: &[Expr], strict: bool) -> Option<Vec<Solution>> {
+    match catch(|| solve_reduced_system(polys, gens, true, strict)) {
         Ok(result) => result.map(sort_solutions),
         Err(e) if e.kind == ErrorKind::CoercionFailed => raise(ErrorKind::NotImplementedError, ""),
         Err(e) => reraise(e),
@@ -654,6 +652,36 @@ fn systems(v: Vec<Vec<Expr>>) -> Obj {
     Obj::list(v.into_iter().map(list).collect())
 }
 
+/// `opt.gens`
+fn option_gens(opt: &Obj) -> Vec<Expr> {
+    match opt {
+        Obj::Options(o) => o.gens.clone(),
+        o => not_ported(format!("a {} as Options", type_name(o))),
+    }
+}
+
+/// Reads an `Options` object as `oracle/suite/codec.py` writes it: a dict
+/// of what was given and what followed from it.
+pub(crate) fn read(class: &str, text: &str) -> Option<Obj> {
+    if class != "sympy.polys.polyoptions.Options" {
+        return None;
+    }
+    // (the names of these domains are no expressions)
+    let text = ["ZZ", "QQ"].iter().fold(text.to_string(), |t, d| {
+        t.replace(&format!("'domain': {d}"), &format!("'domain': '{d}'"))
+    });
+    let (_, Obj::Dict(d), _) = ext::parse_new(&text)? else {
+        return None;
+    };
+    let d = d.borrow();
+    let kw = d.iter().map(|(k, v)| match k {
+        Obj::Str(k) => Some((k.to_string(), v.clone())),
+        _ => None,
+    });
+    let kw = kw.collect::<Option<Vec<_>>>()?;
+    Some(Obj::Options(Rc::new(Options::build(&[], &kw))))
+}
+
 /// The functions of this module, by the name after `sympy.solvers.polysys.`.
 pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
@@ -714,7 +742,22 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                     .collect(),
             ))
         }
-        // solve_biquadratic and solve_generic take an Options object
+        "solve_biquadratic" => {
+            let [f, g, opt] = args
+                .bind(["f", "g", "opt"], 3)
+                .map(|o| o.expect("required"));
+            let (Some(f), Some(g)) = (is_poly(&f), is_poly(&g)) else {
+                not_ported("solve_biquadratic of no Polys");
+            };
+            solutions(solve_biquadratic(&f, &g, &option_gens(&opt)))
+        }
+        "solve_generic" => {
+            let [polys, opt, strict] = args.bind(["polys", "opt", "strict"], 2);
+            let polys = sympified(&items(&polys.expect("required")));
+            let strict = strict.is_some_and(|s| s.truthy());
+            let gens = option_gens(&opt.expect("required"));
+            solutions(solve_generic(&polys, &gens, strict))
+        }
         _ => return Err(args),
     })
 }

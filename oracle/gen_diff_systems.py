@@ -2,19 +2,23 @@
 (crates/rsympy-solvers/tests/diff_systems.rs).
 
 An op is the full name of a function; its two arguments are the tuple of
-positional and the dict of keyword arguments. Two files:
+positional and the dict of keyword arguments. Three files:
 
     core_simplex.json   simplex.py
     core_systems.json   the other three; many of these wait for Poly,
                         simplify, ..., and test the code around those as soon
                         as they are there
+    core_combsimp.json  combsimp, hypersimp and hypersimilar, which recurr
+                        calls
 """
 
 import random
+import sys
 
 import sympy as sp
-from sympy import (Abs, Eq, Function, Ge, Gt, I, Interval, Le, Lt, Ne, Rational,
-                   S, Symbol, binomial, exp, factorial, log, oo, pi, sin, sqrt,
+from sympy import (Abs, Eq, Function, Ge, Gt, I, Integer, Interval, Le, Lt, Mul,
+                   Ne, Piecewise, Rational, S, Symbol, binomial, catalan, exp,
+                   factorial, ff, gamma, harmonic, log, oo, pi, rf, sin, sqrt,
                    symbols, zoo)
 from sympy.solvers import inequalities, polysys, recurr, simplex
 
@@ -327,7 +331,71 @@ def systems_vectors():
     return out
 
 
+def combsimp_vectors():
+    rnd = random.Random(7)
+    comb = sys.modules["sympy.simplify.combsimp"]
+    simp = sys.modules["sympy.simplify.simplify"]
+    out = []
+
+    def add(name, *args):
+        out.append(call(comb if name == "combsimp" else simp, name, *args))
+
+    i, j = symbols("i j")
+    p = Symbol("p", positive=True)
+
+    def term(v):
+        """A factor of a hypergeometric term in v."""
+        o = rnd.randint(-2, 3)
+        return rnd.choice([
+            factorial(v + o), factorial(2*v + o), binomial(v + o, rnd.randint(0, 3)),
+            binomial(2*v, v), binomial(n + 1, v), binomial(v, k + o), gamma(v + o),
+            gamma(v + S.Half), rf(v, rnd.randint(1, 3)), rf(a, v), ff(v, 2), ff(a, v),
+            Integer(rnd.randint(2, 4))**v, v + o, 1/(v + o + 4), a**v, (-1)**v,
+            Rational(1, rnd.randint(2, 5))**(v + 1), v**2 + 1, catalan(v)])
+
+    for e in [x, S(3), factorial(n), factorial(n)/factorial(n - 3),
+              binomial(n + 1, k + 1)/binomial(n, k), binomial(n, k)*factorial(k),
+              gamma(n)/gamma(n - 2), gamma(x)/gamma(x - 3), gamma(p + 1)/gamma(p),
+              factorial(n)*n, factorial(n)*(n + 1), factorial(x)*(x + 1)*(x + 2),
+              factorial(n)**2/(n*factorial(n - 1)), 3*factorial(2), rf(n, 3), ff(n, 3),
+              binomial(n, k)*binomial(k, m), sqrt(factorial(n))*n,
+              exp(factorial(n)/factorial(n - 1)), factorial(n)**a*n**a,
+              factorial(n + 1)/factorial(n) + factorial(k)/factorial(k - 1),
+              Piecewise((factorial(n)/factorial(n - 1), n > 1), (1, True)),
+              sin(binomial(n, k)*k/n), gamma(n + S.Half)/gamma(n - S.Half),
+              gamma(2*x)*gamma(1 - 2*x), 6*factorial(3*n)/factorial(n)]:
+        add("combsimp", e)
+    for _ in range(60):
+        v = rnd.choice([n, k, x])
+        e = Mul(*[term(v)**rnd.choice([1, 1, -1, 2]) for _ in range(rnd.randint(1, 3))])
+        if rnd.random() < 0.3:
+            e += term(v)
+        add("combsimp", e)
+
+    for f, v in [(n, n), (S(1), n), (S(0), n), (factorial(n), n), (sin(n), n), (n**n, n),
+                 (factorial(n), k), (2**(n**2), n), (exp(n), n), (x**i, i), (1/i, i),
+                 (binomial(n, k), k), (binomial(n, k), n), (factorial(2*n + 1), n),
+                 (catalan(n), n), (gamma(x/2), x), (log(n), n), (sqrt(n), n), (oo, n),
+                 (Piecewise((n, n > 0), (n**2, True)), n), (harmonic(n), n),
+                 (rf(a, i)*rf(b, i)/rf(c, i)/factorial(i)*x**i, i)]:
+        add("hypersimp", f, v)
+    for _ in range(70):
+        v = rnd.choice([n, k, i])
+        e = Mul(*[term(v)**rnd.choice([1, 1, -1]) for _ in range(rnd.randint(1, 3))])
+        add("hypersimp", e, v)
+    for f, g, v in [(n, n**2, n), (factorial(n), factorial(n + 3), n), (sin(n), n, n),
+                    (2**n, 3**n, n), (factorial(n), gamma(n), n), (n, S(0), n),
+                    (binomial(n, k), binomial(n + 1, k), n), (j**i, j**(i + 1), i)]:
+        add("hypersimilar", f, g, v)
+    for _ in range(30):
+        v = rnd.choice([n, i])
+        add("hypersimilar", term(v), term(v), v)
+    return out
+
+
 if __name__ == "__main__":
     write("simplex", simplex_vectors(), "sympy.solvers.simplex")
     write("systems", systems_vectors(),
           "sympy.solvers' inequalities, polysys and recurr")
+    write("combsimp", combsimp_vectors(),
+          "combsimp, hypersimp and hypersimilar of sympy.simplify")

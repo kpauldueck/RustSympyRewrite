@@ -13,10 +13,11 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions, evalf_with, n_with};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::functions::{HintValue, Hints};
+use crate::functions::{FunctionClass, HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers;
 use crate::py::PyDict;
+use crate::subs_class::SubsItem;
 use crate::sympify::{SympifyOptions, sympify_str_with};
 
 use super::eval::{
@@ -208,6 +209,24 @@ pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options 
     options
 }
 
+/// The pair `(old, new)` of `subs`, if one of them is a function class and
+/// the other a function class or a SymPy object.
+fn class_pair(old: &Obj, new: &Obj) -> Option<(SubsItem, SubsItem)> {
+    let class = |o: &Obj| match o {
+        Obj::UndefFunction(f) => Some(FunctionClass::Undefined(f.clone())),
+        o => super::eval::application_class(o).map(FunctionClass::Defined),
+    };
+    if class(old).is_none() && class(new).is_none() {
+        return None;
+    }
+    let item = |o: &Obj| match class(o) {
+        Some(c) => Some(SubsItem::Class(c)),
+        None if matches!(o, Obj::Str(_)) => None,
+        None => convert(o).map(SubsItem::Expr),
+    };
+    Some((item(old)?, item(new)?))
+}
+
 /// `obj.name(*args, **kwargs)`.
 pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
@@ -240,7 +259,22 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         }
         "subs" => {
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
-            if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
+            if !args.kw.iter().any(|(k, _)| k.starts_with("arg"))
+                && !(1..=2).contains(&args.pos.len())
+            {
+                type_error("subs() takes 1 or 2 positional arguments");
+            }
+            if let [o, n] = args.pos.as_slice()
+                && args.kw.is_empty()
+                && let Some(pair) = class_pair(o, n)
+            {
+                return match crate::subs_class::subs(e, vec![pair], false, simultaneous) {
+                    SubsItem::Expr(e) => Obj::Expr(e),
+                    // the class took the place of the whole expression
+                    SubsItem::Class(_) => n.clone(),
+                };
+            }
+            if !args.kw.is_empty() || args.pos.is_empty() {
                 not_ported("subs called with other than (old, new) or (pairs)");
             }
             let strict = |o: &Obj| {

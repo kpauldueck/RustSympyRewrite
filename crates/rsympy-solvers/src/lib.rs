@@ -46,6 +46,7 @@ pub fn install() {
     ext::register(route);
     ode::single::install();
     ext::register_reader(diophantine::read);
+    ext::register_reader(polysys::read);
 }
 
 fn route(target: &str, args: Args) -> Result<Obj, Args> {

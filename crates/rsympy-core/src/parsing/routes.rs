@@ -1365,6 +1365,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
+            Obj::Py(o) => Obj::Int(Int::from(o.length() as i64)),
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
             }
@@ -1710,6 +1711,7 @@ pub(crate) const METHODS: &[&str] = &[
     "find",
     "has_free",
     "has_xfree",
+    "is_hypergeometric",
     "is_rational_function",
     "match",
     "matches",
@@ -2011,6 +2013,11 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 }
                 _ => type_error("expecting a set argument"),
             }
+        }
+        "is_hypergeometric" => {
+            let [k] = args.bind(["k"], 1);
+            let k = sympify_expr(&k.expect("required"));
+            fuzzy(crate::concrete::hooks::is_hypergeometric(e, &k))
         }
         "is_rational_function" => {
             args.no_more_keywords();
