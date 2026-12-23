@@ -2,6 +2,8 @@
 //! `fdiff`, `expand(func=True)` and the rewrite to `bernoulli`. (Its evalf
 //! and the other zeta functions are not ported.)
 
+mod series;
+
 use crate::assume::fuzzy_not;
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -85,6 +87,10 @@ impl Head for ZetaHead {
             Some("zeta._eval_is_finite") => fuzzy_not((e.arg(0) - 1).is_zero()),
             _ => default_eval_is(e, fact),
         }
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = |e, x, logx, _| series::leading_term(e, x, logx);
     }
 }
 

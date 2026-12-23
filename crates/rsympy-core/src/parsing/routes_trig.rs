@@ -4,12 +4,13 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::fu::{self, PowerLimit};
 use crate::functions::head;
+use crate::random::{self, Comparison, Region};
 use crate::trigsimp::{self, GroebnerOptions, Hint, OldOptions, TrigsimpMethod, TrigsimpOptions};
 
 use super::eval::{Args, basic_class, is_plain, sympify_expr, type_error, type_name};
 use super::namespace::NsKind;
 use super::pyobj::Obj;
-use super::routes::{basic, expr, flag, given, small, string, sympified};
+use super::routes::{basic, expr, expr_items, flag, given, small, string, sympified};
 
 /// The functions of this area by module path.
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
@@ -19,7 +20,82 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.simplify.trigsimp.") {
         return call_trigsimp(name, args);
     }
-    Err(args)
+    match target {
+        "sympy.core.random.verify_numerically"
+        | "sympy.core.random.random_complex_number"
+        | "sympy.core.numbers.comp" => Ok(call_random(target, args)),
+        _ => Err(args),
+    }
+}
+
+/// `core.random` and `core.numbers.comp`, which tests check results with.
+fn call_random(target: &str, mut args: Args) -> Obj {
+    let result = |c: Comparison| match c {
+        Comparison::Python(b) => Obj::Bool(b),
+        Comparison::Sympy(e) => expr(e),
+    };
+    let region = |bounds: [Option<Obj>; 4]| {
+        let default = Region::default();
+        let number = |o: Option<Obj>, default: f64| {
+            o.map_or(default, |o| crate::rounding::py_float(&sympify_expr(&o)))
+        };
+        let [a, b, c, d] = bounds;
+        Region {
+            a: number(a, default.a),
+            b: number(b, default.b),
+            c: number(c, default.c),
+            d: number(d, default.d),
+        }
+    };
+    match target {
+        "sympy.core.random.verify_numerically" => {
+            let [f, g, z, tol, a, b, c, d] =
+                args.bind(["f", "g", "z", "tol", "a", "b", "c", "d"], 2);
+            let z = given(z).map(|z| match &z {
+                Obj::Expr(x) if x.is_Symbol() => vec![x.clone()],
+                z => expr_items(z, "verify_numerically"),
+            });
+            let tol = tol.map_or_else(
+                || crate::numbers::float_from_f64(1e-6),
+                |t| sympify_expr(&t),
+            );
+            let (f, g) = (sympified(f), sympified(g));
+            result(random::verify_numerically(
+                &f,
+                &g,
+                z,
+                &tol,
+                region([a, b, c, d]),
+            ))
+        }
+        "sympy.core.random.random_complex_number" => {
+            let [a, b, c, d, rational, _tolerance] =
+                args.bind(["a", "b", "c", "d", "rational", "tolerance"], 0);
+            if flag(rational, false) {
+                not_ported("random_complex_number(rational=True): nsimplify");
+            }
+            expr(random::random_complex_number(region([a, b, c, d])))
+        }
+        _ => {
+            let [z1, z2, tol] = args.bind(["z1", "z2", "tol"], 2);
+            let (z1, z2) = (sympified(z1), z2.expect("required"));
+            if let Obj::Str(text) = &z2 {
+                if crate::evalf::pure_complex(&z1, true).is_none() {
+                    raise(
+                        ErrorKind::ValueError,
+                        "when z2 is a str z1 must be a Number",
+                    );
+                }
+                return Obj::Bool(z1.to_string() == **text);
+            }
+            let z2 = sympify_expr(&z2);
+            if matches!(tol, Some(Obj::Str(_))) {
+                not_ported("comp with tol=''");
+            }
+            let tol = given(tol).map(|t| sympify_expr(&t));
+            result(random::comp(&z1, &z2, tol.as_ref()))
+        }
+    }
 }
 
 /// The functions of `simplify.fu`.

@@ -1518,11 +1518,12 @@ pub(super) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 11] = [
+const OF_BASIC: [&str; 12] = [
     "atoms",
     "compare",
     "count",
     "count_ops",
+    "doit",
     "dummy_eq",
     "find",
     "has_free",

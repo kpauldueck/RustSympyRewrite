@@ -104,4 +104,5 @@ pub fn reset() {
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
     crate::functions::application::clear_eval_memo();
+    crate::series::gruntz::clear_cache();
 }
