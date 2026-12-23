@@ -10,13 +10,13 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::Hints;
 use crate::generated::ClassId as C;
-use crate::matrices::Mat;
+use super::matstub::Mat;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, sympify_strict, type_error, type_name};
-use crate::parsing::matobj::wrap;
+use super::matstub::wrap;
 
 pub(super) static MODULE: Module = Module {
     name: "qubit",
@@ -369,7 +369,7 @@ fn measure_all(m: Mat, normalize: bool) -> Obj {
         let x = m.nth(i);
         if x.truthy() {
             let state = construct(C::Qubit, &[int_qubit(i as i64, nqubits)]);
-            let conjugate = crate::functions::call(C::conjugate, vec![x.clone()]);
+            let conjugate = crate::functions::call(C::Conjugate, vec![x.clone()]);
             let probability = ops::mul(&x, &conjugate);
             results.push(Obj::tuple(vec![Obj::Expr(state), Obj::Expr(probability)]));
         }

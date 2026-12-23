@@ -1357,6 +1357,7 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
 // calls
 
 /// The arguments of a call.
+#[derive(Clone)]
 pub(crate) struct Args {
     /// What is called, for messages.
     pub(crate) name: String,

@@ -539,6 +539,11 @@ impl Parser<'_> {
                 path = format!("{path}.{}", self.ident());
             }
             let class = path.rsplit('.').next().expect("a name").to_string();
+            if class == "adjoint" {
+                // (written so once sympy.physics.quantum has renamed it)
+                let args = self.args();
+                return self.area_node(C::Adjoint, args);
+            }
             let Some(cls) = class_by_path(&path).filter(|c| CLASSES[*c as usize].area) else {
                 not_ported(format!("class {class} in an encoded expression"));
             };

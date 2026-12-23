@@ -13,14 +13,14 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{self, Hints, misc::sqrt};
 use crate::generated::ClassId as C;
-use crate::matrices::Mat;
+use super::matstub::Mat;
 use crate::mul::mul;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr, type_error, type_name};
-use crate::parsing::matobj::wrap;
+use super::matstub::wrap;
 use crate::relational::{gt, lt};
 use crate::symbol::{dummy, symbol};
 
@@ -457,7 +457,8 @@ fn rotate(e: &Expr, state: C, ket: &Expr, options: &Options) -> Expr {
         (d, construct(state, &v))
     };
     if j.is_number() {
-        let terms = m_values(j).1.iter().map(|mp| {
+        let mvals = m_values(j).1;
+        let terms = mvals.iter().map(|mp| {
             let (d, state) = term(mp);
             ops::mul(&eval_wignerd(&d), &state)
         });
@@ -474,11 +475,11 @@ fn rotate(e: &Expr, state: C, ket: &Expr, options: &Options) -> Expr {
 
 /// `binomial(n, k)`.
 fn binomial(n: &Expr, k: &Expr) -> Expr {
-    functions::call(C::binomial, vec![n.clone(), k.clone()])
+    functions::call(C::Binomial, vec![n.clone(), k.clone()])
 }
 
 fn factorial(n: &Expr) -> Expr {
-    functions::call(C::factorial, vec![n.clone()])
+    functions::call(C::Factorial, vec![n.clone()])
 }
 
 fn exp(e: &Expr) -> Expr {
@@ -546,8 +547,8 @@ fn eval_wignerd(e: &Expr) -> Expr {
         let mut r = zero;
         for mpp in &m_values(j).1 {
             let angle = ops::mul(&ops::neg(mpp), beta);
-            let cos = functions::call(C::cos, vec![angle.clone()]);
-            let sin = functions::call(C::sin, vec![angle]);
+            let cos = functions::call(C::Cos, vec![angle.clone()]);
+            let sin = functions::call(C::Sin, vec![angle]);
             let term = product(&[
                 &small_d(j, m, mpp),
                 &ops::add(&cos, &ops::mul(&i, &sin)),
@@ -570,7 +571,7 @@ fn eval_wignerd(e: &Expr) -> Expr {
 ///
 /// What it does to numbers is known without it: an atom comes back at once,
 /// and `p/q*sqrt(n)`, which is all that angles of whole quarter turns give,
-/// is never changed (checked on SymPy for 47 `n` and 132 fractions each).
+/// is never changed (checked on SymPy for 34 `n` with 132 fractions each).
 fn simplify(r: &Expr) -> Expr {
     let root = |e: &Expr| {
         e.is_Pow() && e.arg(0).is_Integer() && *e.arg(1) == s::half()

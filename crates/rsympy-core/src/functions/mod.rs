@@ -492,6 +492,8 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Conjugate => &complexes::ConjugateHead,
         ClassId::Transpose => &complexes::TransposeHead,
         ClassId::Adjoint => &complexes::AdjointHead,
+        ClassId::Dagger => &crate::physics::quantum::dagger::DaggerHead,
+        ClassId::Wavefunction => &crate::physics::quantum::state::WavefunctionHead,
         ClassId::PolarLift => &complexes::PolarLiftHead,
         ClassId::PeriodicArgument => &complexes::PeriodicArgumentHead,
         ClassId::PrincipalBranch => &complexes::PrincipalBranchHead,
@@ -935,6 +937,9 @@ pub fn eval_conjugate_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_conjugate(e);
     }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_conjugate", &[]) {
+        return v;
+    }
     match instance_hook_owner(e, Hook::EvalConjugate, "_eval_conjugate") {
         "Expr" => expr_eval_conjugate(e),
         o => crate::complexparts::eval_conjugate(e, o),
@@ -946,6 +951,9 @@ pub fn eval_transpose_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_transpose(e);
     }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_transpose", &[]) {
+        return v;
+    }
     match instance_hook_owner(e, Hook::EvalTranspose, "_eval_transpose") {
         "Expr" => expr_eval_transpose(e),
         o => crate::complexparts::eval_transpose(e, o),
@@ -956,6 +964,9 @@ pub fn eval_transpose_of(e: &Expr) -> Option<Expr> {
 pub fn eval_adjoint_of(e: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_adjoint(e);
+    }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_adjoint", &[]) {
+        return v;
     }
     match instance_hook_owner(e, Hook::EvalAdjoint, "_eval_adjoint") {
         "Expr" => expr_eval_adjoint_of(e),
@@ -973,6 +984,9 @@ pub(crate) fn expr_eval_adjoint_of(e: &Expr) -> Option<Expr> {
 pub fn eval_subs_of(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_subs(e, old, new);
+    }
+    if let Some(v) = crate::parsing::areas::overridden_expr(e, "_eval_subs", &[old, new]) {
+        return v;
     }
     match instance_hook_owner(e, Hook::EvalSubs, "_eval_subs") {
         "Basic" => None,
@@ -1015,6 +1029,19 @@ impl Hints {
     pub fn pop(&mut self, key: &str) -> Option<HintValue> {
         let i = self.0.iter().position(|(k, _)| k == key)?;
         Some(self.0.remove(i).1)
+    }
+}
+
+impl HintValue {
+    /// The Python object.
+    pub fn to_obj(&self) -> crate::parsing::Obj {
+        use crate::parsing::Obj;
+        match self {
+            HintValue::None => Obj::None,
+            HintValue::Bool(b) => Obj::Bool(*b),
+            HintValue::Int(i) => Obj::Int(i.clone()),
+            HintValue::Expr(e) => Obj::Expr(e.clone()),
+        }
     }
 }
 
@@ -1324,6 +1351,17 @@ pub fn default_eval_rewrite_as(
     args: &[Expr],
     hints: &Hints,
 ) -> Option<Option<Expr>> {
+    if e.info().area {
+        let args = args
+            .iter()
+            .cloned()
+            .map(crate::parsing::Obj::Expr)
+            .collect();
+        let name = format!("_eval_rewrite_as_{target}");
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, args, hints) {
+            return Some(crate::parsing::areas::optional(v, &name));
+        }
+    }
     let rewrites = FUNCTION_INFO[e.cls() as usize].rewrites;
     let &(_, owner) = rewrites.iter().find(|(t, _)| *t == target)?;
     let builtin = &[
@@ -1340,7 +1378,14 @@ pub fn default_eval_rewrite_as(
 /// `Basic._eval_rewrite(rule, args, **hints)` (`None`), for any
 /// expression whose class does not override it.
 pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) -> Option<Expr> {
-    let _ = (rule, args, hints);
+    if e.info().area {
+        use crate::parsing::{Obj, areas};
+        let args = args.iter().cloned().map(Obj::Expr).collect();
+        let args = vec![Obj::str(rule), Obj::tuple(args)];
+        if let Some(v) = areas::overridden(e, "_eval_rewrite", args, hints) {
+            return areas::optional(v, "_eval_rewrite");
+        }
+    }
     match FUNCTION_INFO[e.cls() as usize].hooks[Hook::EvalRewrite as usize] {
         "Basic" => None,
         o => not_ported(format!("{o}._eval_rewrite")),
@@ -1350,6 +1395,12 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 /// `getattr(e, "_eval_expand_" + hint, None)(**hints)`, for any
 /// expression: `None` when its class has no such method.
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
+    if e.info().area {
+        let name = format!("_eval_expand_{hint}");
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, vec![], hints) {
+            return crate::parsing::areas::optional(v, &name);
+        }
+    }
     let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
     let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
     let builtin = &[BUILTIN_EXPANDS, trigonometric::EXPANDS, hyperbolic::EXPANDS];

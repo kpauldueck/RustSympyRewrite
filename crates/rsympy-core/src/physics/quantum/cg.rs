@@ -1,8 +1,9 @@
 //! `sympy.physics.quantum.cg`: Clebsch-Gordan coefficients and Wigner's
 //! 3j, 6j and 9j symbols, kept unevaluated until `doit`.
 
+use super::{Module, Printer};
 use crate::basic::{SubsArgs, subs};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions::piecewise::piecewise;
 use crate::functions::{self, Hints};
@@ -10,21 +11,18 @@ use crate::generated::ClassId as C;
 use crate::matching::Repl;
 use crate::numbers::s;
 use crate::ops;
-use crate::parsing::areas::Area;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::relational;
 use crate::symbol::{symbol, wild};
 
-const MODULE: &str = "sympy.physics.quantum.cg.";
-
-pub(crate) static AREA: Area = Area {
-    call,
+pub(super) static MODULE: Module = Module {
+    name: "cg",
     method,
-    attribute,
-    latex,
-    ..Area::NONE
+    class_method,
+    print,
+    function,
 };
 
 /// `CG(j1, m1, j2, m2, j3, m3)`.
@@ -32,64 +30,48 @@ pub(crate) fn cg(args: [&Expr; 6]) -> Expr {
     crate::construct::raw(C::CG, args.into_iter().cloned().collect())
 }
 
-fn is_symbol_class(e: &Expr) -> bool {
-    matches!(e.cls(), C::CGWigner3j | C::CG | C::Wigner6j | C::Wigner9j)
-}
-
-fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
-    let Some(name) = target.strip_prefix(MODULE) else {
-        return Err(args);
-    };
-    fn new<const K: usize>(cls: C, args: &mut Args, names: [&str; K]) -> Obj {
-        let args = args.bind(names, K);
-        let args = args.map(|a| sympify_expr(&a.expect("required"))).to_vec();
-        Obj::Expr(crate::construct::raw(cls, args))
-    }
-    const W3: [&str; 6] = ["j1", "m1", "j2", "m2", "j3", "m3"];
-    const W6: [&str; 6] = ["j1", "j2", "j12", "j3", "j", "j23"];
-    Ok(match name {
-        "Wigner3j" => new(C::CGWigner3j, &mut args, W3),
-        "CG" => new(C::CG, &mut args, W3),
-        "Wigner6j" => new(C::Wigner6j, &mut args, W6),
-        "Wigner9j" => new(C::Wigner9j, &mut args, names::<9>(C::Wigner9j)),
-        "cg_simp" => {
-            let [e] = args.bind(["e"], 1).map(|a| a.expect("required"));
-            match &e {
-                Obj::Expr(e) => Obj::Expr(cg_simp(e)),
-                _ => e,
-            }
-        }
-        _ => return Err(args),
-    })
-}
-
 /// The names of the args, which are properties.
-fn names<const K: usize>(cls: C) -> [&'static str; K] {
-    let all: &[&'static str] = match cls {
+fn names(cls: C) -> &'static [&'static str] {
+    match cls {
         C::CGWigner3j | C::CG => &["j1", "m1", "j2", "m2", "j3", "m3"],
         C::Wigner6j => &["j1", "j2", "j12", "j3", "j", "j23"],
         _ => &["j1", "j2", "j12", "j3", "j4", "j34", "j13", "j24", "j"],
-    };
-    all.try_into().expect("as many names as args")
+    }
 }
 
-fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
-    let e = obj.as_expr().filter(|e| is_symbol_class(e))?;
-    if name == "is_symbolic" {
-        return Some(Obj::Bool(is_symbolic(e)));
+fn class_method(_class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
+    fn new<const K: usize>(cls: C, a: &Args) -> Obj {
+        let names: [&str; K] = names(cls).try_into().expect("as many names as args");
+        let v = a.clone().bind(names, K);
+        let v = v.map(|a| sympify_expr(&a.expect("required"))).to_vec();
+        Obj::Expr(crate::construct::raw(cls, v))
     }
-    let i = match e.cls() {
-        C::Wigner9j => names::<9>(e.cls()).iter().position(|n| *n == name),
-        _ => names::<6>(e.cls()).iter().position(|n| *n == name),
-    };
-    Some(Obj::Expr(e.arg(i?).clone()))
+    (name == "__new__").then(|| match cls {
+        C::Wigner9j => new::<9>(cls, a),
+        _ => new::<6>(cls, a),
+    })
 }
 
-fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
-    match obj {
-        Obj::Expr(e) if name == "doit" && is_symbol_class(e) => Ok(Obj::Expr(doit(e))),
-        _ => Err(args),
+fn function(name: &str, a: &Args) -> Option<Obj> {
+    if name != "cg_simp" {
+        return None;
     }
+    let [e] = a.clone().bind(["e"], 1);
+    Some(match e? {
+        Obj::Expr(e) => Obj::Expr(cg_simp(&e)),
+        e => e,
+    })
+}
+
+fn method(_class: &str, name: &str, e: &Expr, _: &Args) -> Option<Obj> {
+    Some(match name {
+        "is_symbolic" => Obj::Bool(is_symbolic(e)),
+        "doit" => Obj::Expr(doit(e)),
+        _ => {
+            let i = names(e.cls()).iter().position(|n| *n == name)?;
+            Obj::Expr(e.arg(i).clone())
+        }
+    })
 }
 
 fn is_symbolic(e: &Expr) -> bool {
@@ -117,12 +99,9 @@ pub(crate) fn doit(e: &Expr) -> Expr {
 }
 
 /// `_latex(printer)`.
-fn latex(p: &crate::printing::latex::LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
-    if !is_symbol_class(e) {
+fn print(_class: &str, name: &str, e: &Expr, p: &Printer) -> Option<String> {
+    if name != "_latex" {
         return None;
-    }
-    if exp.is_some() {
-        not_ported(format!("{}._latex with exp", e.class_name()));
     }
     let l: Vec<String> = e.args().iter().map(|a| p.print(a)).collect();
     Some(match e.cls() {

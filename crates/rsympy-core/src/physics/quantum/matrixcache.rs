@@ -4,7 +4,7 @@ use super::matrixutils::dense;
 use super::not_implemented;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
-use crate::matrices::Mat;
+use super::matstub::Mat;
 use crate::numbers::s;
 use crate::ops;
 

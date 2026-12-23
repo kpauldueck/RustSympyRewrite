@@ -450,9 +450,6 @@ impl<'de> serde::Deserialize<'de> for Keywords {
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
-    if ev.get("w").is_some() {
-        unported("SymPyDeprecationWarning");
-    }
     if ev.get("p").is_some() {
         unported("printing to the screen");
     }
@@ -499,6 +496,12 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
+    // `w`: SymPy gave a SymPyDeprecationWarning
+    match (ev.get("w").is_some(), ctx::take_deprecation_warning()) {
+        (true, false) => unported("SymPyDeprecationWarning"),
+        (false, true) => return json!({"answer": encode(&answer), "deprecation warning": true}),
+        _ => {}
+    }
     instance::begin_answer();
     let answer = encode(&answer);
     // An operation that changes its object: `m` is the object afterwards.
@@ -583,12 +586,19 @@ fn worker() {
                 let line = line.expect("stdin");
                 let (start, path) = line.split_once(' ').expect("start path");
                 let shard = load(Path::new(path));
-                for ev in &shard.events[start.parse().expect("a number")..] {
-                    STARTED.store(clock.elapsed().as_millis() as u64 + 1, Ordering::Relaxed);
-                    let r = replay(ev);
-                    STARTED.store(0, Ordering::Relaxed);
-                    println!("{}", r.write());
-                }
+                // importing sympy.physics.quantum renames `adjoint`
+                let quantum = shard
+                    .events
+                    .iter()
+                    .any(|ev| ev.contains("sympy.physics.quantum."));
+                ctx::with_adjoint_is_dagger(quantum, || {
+                    for ev in &shard.events[start.parse().expect("a number")..] {
+                        STARTED.store(clock.elapsed().as_millis() as u64 + 1, Ordering::Relaxed);
+                        let r = replay(ev);
+                        STARTED.store(0, Ordering::Relaxed);
+                        println!("{}", r.write());
+                    }
+                });
                 println!("done");
             }
         })

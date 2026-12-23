@@ -15,7 +15,7 @@ use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, type_error};
-use crate::parsing::matobj::matrix;
+use super::matstub::matrix;
 
 pub(super) static MODULE: Module = Module {
     name: "identitysearch",

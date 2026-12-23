@@ -10,7 +10,7 @@ use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::eval::{Args, sympify_expr};
-use crate::parsing::matobj::wrap;
+use super::matstub::wrap;
 
 pub(super) static MODULE: Module = Module {
     name: "qft",
@@ -81,7 +81,7 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
                 super::not_implemented(format!("Invalid format for the R_k gate: '{f}'"));
             }
             let k = e.arg(1);
-            let sign = crate::functions::call(C::sign, vec![k.clone()]);
+            let sign = crate::functions::call(C::Sign, vec![k.clone()]);
             let angle = mul(&[&sign, &int(2), &s::pi(), &s::imaginary_unit()]);
             let angle = ops::div(&angle, &ops::pow(&int(2), &ops::abs(k)));
             let last = crate::functions::exp(&angle);
@@ -91,10 +91,8 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
             super::call(e, "_represent_ZGate", vec![Obj::None], &a.kw)
         }
         ("Fourier", "_represent_ZGate") => represent(e, &a.kw),
-        ("Fourier", "targets") => {
-            let (start, finish) = bounds();
-            Obj::PyRange(start, finish, 1)
-        }
+        // `range` objects come with the matrices' branch
+        ("Fourier", "targets") => crate::error::not_ported("Fourier.targets: a range"),
         ("Fourier", "min_qubits") => Obj::Expr(e.arg(1).clone()),
         ("Fourier", "size") => Obj::Expr(size(e)),
         ("Fourier", "omega") => Obj::Expr(crate::symbol::symbol("omega")),

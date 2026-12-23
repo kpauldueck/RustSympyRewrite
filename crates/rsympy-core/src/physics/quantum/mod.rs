@@ -1,12 +1,612 @@
 //! `sympy.physics.quantum`: quantum mechanics.
+//!
+//! # How a module plugs in
+//!
+//! Every Python module of the package is one Rust file with a [`Module`]:
+//! the functions that run a method, a class method, a printing method or a
+//! function of that module. List it in [`MODULES`]. Nothing else has to be
+//! registered: classes and their members are in tables made from SymPy.
+//!
+//! Dispatch is Python's. [`call`]`(e, name, args, options)` looks `name` up
+//! along the `__mro__` of `e`'s class in `generated_members.rs` (the names in
+//! each class's own `__dict__`), and gives the module of the class that has
+//! it `(class, name, e, args)`, for example `("XOp", "_apply_operator_XKet",
+//! X, [|x>])`. The module matches on the pair; what it does not know
+//! (`None`) becomes `NotPortedYet`, never the method of a base class. So a
+//! subclass anywhere in the package supplies its own `_eval_commutator_Foo`,
+//! `_apply_operator_Foo`, `_apply_from_right_to_Foo`, `_represent_Foo`,
+//! `_eval_innerproduct_Foo`, `_print_contents`, ... by matching its name:
+//! the base classes find them through [`dispatch_method`] as in SymPy, and
+//! `qapply`, `represent`, `doit`, `Dagger` and the printers go through these.
+//!
+//! - `method`: methods, and properties (without arguments).
+//! - `class_method`: `@classmethod`s (`default_args`, `_eval_args`,
+//!   `_eval_hilbert_space`, `dual_class`, ...) and `__new__`; they get the
+//!   class they are called on. [`construct`]`(cls, args)` is `cls(*args)`.
+//!   A class whose `__new__` ends in `QExpr.__new__` calls [`qexpr::new`].
+//! - `print`: `_sympystr`, `_sympyrepr`, `_latex`, `_print_contents`,
+//!   `_print_label_latex`, ..., with the [`Printer`]; [`print`] calls one.
+//! - `function`: the module's functions, as `module.name`.
+//! - Class values that are strings, numbers or `None` (`lbracket`,
+//!   `_label_separator`) are in the table already: [`text_value`].
+//!
+//! "super()": call the Rust function of the base class, or [`call_owner`].
+//! `NotImplementedError` is raised and caught as in Python
+//! ([`not_implemented`], [`or_not_implemented`]). `Options` are the keyword
+//! arguments (`**options`, `**hints`).
+//!
+//! Core code reaches these methods too: `Pow` calls `_eval_power`, `adjoint`
+//! calls `_eval_adjoint`, `doit`, `expand`, `rewrite`, `kind` and
+//! `e.func(*args)` likewise (`areas::overridden` and `areas::construct`).
 
-pub(crate) mod cg;
-
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::functions::Hints;
+use crate::generated::{CLASSES, ClassId as C};
+use crate::kind::Kind;
+use crate::parsing::Obj;
 use crate::parsing::areas::Area;
+use crate::parsing::ast::Kind as Op;
+use crate::parsing::dispatch;
+use crate::parsing::eval::{Args, basic_class, type_name};
+use crate::parsing::instance::Member;
 use crate::parsing::objects::ObjectArea;
+use crate::printing::latex::LatexPrinter;
+use crate::printing::repr::ReprPrinter;
+use crate::printing::str::StrPrinter;
+
+pub(crate) mod anticommutator;
+mod cg;
+pub(crate) mod commutator;
+pub(crate) mod dagger;
+mod circuitutils;
+mod gate;
+mod grover;
+mod identitysearch;
+mod matrixcache;
+mod matrixutils;
+mod qasm;
+mod qft;
+mod qubit;
+mod shor;
+mod spin;
+mod matstub;
+mod generated_members;
+pub(crate) mod hilbert;
+pub(crate) mod innerproduct;
+pub(crate) mod operator;
+pub(crate) mod qexpr;
+pub(crate) mod state;
+pub(crate) mod tensorproduct;
+pub(crate) mod trace;
+pub(crate) mod transforms;
+
+use generated_members::MEMBERS;
+
+const PREFIX: &str = "sympy.physics.quantum.";
+
+/// Keyword arguments, in the order given.
+pub(crate) type Options = Vec<(String, Obj)>;
+
+/// The Rust side of one Python module.
+pub(crate) struct Module {
+    /// `state` for `sympy.physics.quantum.state`.
+    pub name: &'static str,
+    /// `Class.name(e, *args)`: (class, name, e, args).
+    pub method: fn(&str, &str, &Expr, &Args) -> Option<Obj>,
+    /// `Class.name(cls, *args)`, `cls` being `Class` or a subclass.
+    pub class_method: fn(&str, &str, C, &Args) -> Option<Obj>,
+    /// `Class.name(e, printer)` for the methods that print.
+    pub print: fn(&str, &str, &Expr, &Printer) -> Option<String>,
+    /// `module.name(*args)`.
+    pub function: fn(&str, &Args) -> Option<Obj>,
+}
+
+impl Module {
+    pub const NONE: Module = Module {
+        name: "",
+        method: |_, _, _, _| None,
+        class_method: |_, _, _, _| None,
+        print: |_, _, _, _| None,
+        function: |_, _| None,
+    };
+}
+
+static MODULES: &[&Module] = &[
+    &anticommutator::MODULE,
+    &commutator::MODULE,
+    &dagger::MODULE,
+    &hilbert::MODULE,
+    &innerproduct::MODULE,
+    &operator::MODULE,
+    &qexpr::MODULE,
+    &state::MODULE,
+    &tensorproduct::MODULE,
+    &trace::MODULE,
+    &cg::MODULE,
+    &circuitutils::MODULE,
+    &gate::MODULE,
+    &grover::MODULE,
+    &identitysearch::MODULE,
+    &matrixutils::MODULE,
+    &qft::MODULE,
+    &qubit::MODULE,
+    &shor::MODULE,
+    &spin::MODULE,
+];
+
+/// The module and the rest of `module.Class` (or `module.function`).
+fn split(path: &str) -> (Option<&'static Module>, &str) {
+    let (module, name) = path.split_once('.').unwrap_or(("", path));
+    (MODULES.iter().find(|m| m.name == module).copied(), name)
+}
+
+/// Where `name` is defined for objects of the class: `module.Class`, and
+/// what it is.
+pub(crate) fn lookup(cls: C, name: &str) -> Option<(&'static str, Member)> {
+    CLASSES[cls as usize].mro.iter().find_map(|p| {
+        let owner = p.strip_prefix(PREFIX)?;
+        let i = MEMBERS.binary_search_by(|(c, _)| (*c).cmp(owner)).ok()?;
+        let names = MEMBERS[i].1;
+        let j = names.binary_search_by(|(n, _)| (*n).cmp(name)).ok()?;
+        Some((owner, names[j].1))
+    })
+}
+
+/// Whether this is an object of a class of the package.
+pub(crate) fn is_quantum(e: &Expr) -> bool {
+    e.info().area && e.info().path.starts_with(PREFIX)
+}
+
+/// Positional and keyword arguments.
+pub(crate) fn args(pos: Vec<Obj>, options: &Options) -> Args {
+    Args {
+        name: String::new(),
+        pos,
+        kw: options.clone(),
+    }
+}
+
+/// Positional arguments only.
+pub(crate) fn plain_args(pos: Vec<Obj>) -> Args {
+    args(pos, &vec![])
+}
+
+/// The items of a tuple, a list or a `Tuple`.
+pub(crate) fn items(o: &Obj) -> Vec<Obj> {
+    match o {
+        Obj::Expr(e) if e.is_cls(C::Tuple) => objs(e.args()),
+        o => dispatch::iterate(o),
+    }
+}
+
+fn no_attribute(cls: C, name: &str) -> ! {
+    raise(
+        ErrorKind::AttributeError,
+        format!(
+            "'{}' object has no attribute '{name}'",
+            CLASSES[cls as usize].name
+        ),
+    )
+}
+
+/// The value of a member that is no function.
+fn plain_value(m: Member) -> Option<Obj> {
+    Some(match m {
+        Member::None => Obj::None,
+        Member::Bool(b) => Obj::Bool(b),
+        Member::Int(i) => Obj::Int(i.into()),
+        Member::Str(s) => Obj::str(s),
+        _ => return None,
+    })
+}
+
+/// `e.name(*args, **options)` (`e.name` for a property or a class value) for
+/// a method defined in the package.
+pub(crate) fn call(e: &Expr, name: &str, pos: Vec<Obj>, options: &Options) -> Obj {
+    match lookup(e.cls(), name) {
+        Some((owner, m)) => call_member(owner, m, name, e, &args(pos, options)),
+        None => no_attribute(e.cls(), name),
+    }
+}
+
+fn call_member(owner: &'static str, m: Member, name: &str, e: &Expr, a: &Args) -> Obj {
+    if let Some(v) = plain_value(m) {
+        return v;
+    }
+    let (module, class) = split(owner);
+    let v = module.and_then(|x| match m {
+        Member::Class | Member::Static => (x.class_method)(class, name, e.cls(), a),
+        _ => (x.method)(class, name, e, a),
+    });
+    v.unwrap_or_else(|| not_ported(format!("{class}.{name}")))
+}
+
+/// `Owner.name(e, *args)`, `owner` being `module.Class`: for `super()`.
+pub(crate) fn call_owner(owner: &str, name: &str, e: &Expr, a: &Args) -> Obj {
+    let (module, class) = split(owner);
+    module
+        .and_then(|x| (x.method)(class, name, e, a))
+        .unwrap_or_else(|| not_ported(format!("{class}.{name}")))
+}
+
+/// `cls.name(*args)` for a class method.
+pub(crate) fn class_call(cls: C, name: &str, a: &Args) -> Obj {
+    let Some((owner, _)) = lookup(cls, name) else {
+        no_attribute(cls, name)
+    };
+    let (module, class) = split(owner);
+    module
+        .and_then(|x| (x.class_method)(class, name, cls, a))
+        .unwrap_or_else(|| not_ported(format!("{class}.{name}")))
+}
+
+/// `cls(*args, **options)`.
+pub(crate) fn construct_with(cls: C, a: &Args) -> Obj {
+    let Some((owner, _)) = lookup(cls, "__new__") else {
+        not_ported(format!("calling {}", CLASSES[cls as usize].name))
+    };
+    let (module, class) = split(owner);
+    let v = module
+        .and_then(|x| (x.class_method)(class, "__new__", cls, a))
+        .unwrap_or_else(|| not_ported(format!("calling {}", CLASSES[cls as usize].name)));
+    // the only class of the package with an `__init__`
+    if is_subclass(cls, "sympy.physics.quantum.operator.IdentityOperator") {
+        operator::init_identity(a);
+    }
+    v
+}
+
+/// `cls(*args)`, where the answer is an expression.
+pub(crate) fn construct(cls: C, args_: &[Expr]) -> Expr {
+    expr(construct_with(cls, &args(objs(args_), &vec![])))
+}
+
+/// `dispatch_method(e, basename, arg, **options)`: `e._basename_Class(arg)`
+/// for the class of `arg`; `NotImplementedError` if there is none or it
+/// gives `None`.
+pub(crate) fn dispatch_method(e: &Expr, basename: &str, arg: &Obj, options: &Options) -> Obj {
+    let of = match arg {
+        Obj::Entry(_) => "type".to_string(),
+        o => type_name(o),
+    };
+    let name = format!("{basename}_{of}");
+    if lookup(e.cls(), &name).is_some() {
+        let result = call(e, &name, vec![arg.clone()], options);
+        if !matches!(result, Obj::None) {
+            return result;
+        }
+    }
+    not_implemented(format!(
+        "{}.{basename} cannot handle: {arg:?}",
+        e.class_name()
+    ))
+}
+
+/// `module.name(*args)`, a function of the package.
+pub(crate) fn function(module: &str, name: &str, pos: Vec<Obj>) -> Obj {
+    function_with(module, name, &plain_args(pos))
+}
+
+/// `module.name(*args, **options)`.
+pub(crate) fn function_with(module: &str, name: &str, a: &Args) -> Obj {
+    MODULES
+        .iter()
+        .find(|m| m.name == module)
+        .and_then(|m| (m.function)(name, a))
+        .unwrap_or_else(|| not_ported(format!("sympy.physics.quantum.{module}.{name}")))
+}
+
+// ---------------------------------------------------------------------------
+// small helpers of the ported methods
+
+pub(crate) fn not_implemented(msg: impl Into<String>) -> ! {
+    raise(ErrorKind::NotImplementedError, msg)
+}
+
+/// `try: f() except NotImplementedError: None`.
+pub(crate) fn or_not_implemented<T>(f: impl FnOnce() -> T) -> Option<T> {
+    crate::error::catch_kind(ErrorKind::NotImplementedError, f)
+}
+
+pub(crate) fn objs(v: &[Expr]) -> Vec<Obj> {
+    v.iter().cloned().map(Obj::Expr).collect()
+}
+
+/// The expression an object is (`NotPortedYet` for a matrix and others).
+pub(crate) fn expr(o: Obj) -> Expr {
+    match o {
+        Obj::Expr(e) => e,
+        o => crate::parsing::eval::sympify_expr(&o),
+    }
+}
+
+/// An expression or `None`.
+pub(crate) fn optional(o: Obj) -> Option<Expr> {
+    match o {
+        Obj::None => None,
+        o => Some(expr(o)),
+    }
+}
+
+/// `options.get(name)`.
+pub(crate) fn option<'a>(options: &'a Options, name: &str) -> Option<&'a Obj> {
+    options.iter().find(|(k, _)| k == name).map(|(_, v)| v)
+}
+
+/// `options[name] = value`.
+pub(crate) fn set_option(options: &mut Options, name: &str, value: Obj) {
+    match options.iter_mut().find(|(k, _)| k == name) {
+        Some(slot) => slot.1 = value,
+        None => options.push((name.to_string(), value)),
+    }
+}
+
+/// `options.pop(name, None)`.
+pub(crate) fn pop_option(options: &mut Options, name: &str) -> Option<Obj> {
+    let i = options.iter().position(|(k, _)| k == name)?;
+    Some(options.remove(i).1)
+}
+
+/// `options.get('format', 'sympy')`.
+pub(crate) fn format_of(options: &Options) -> String {
+    match option(options, "format") {
+        None => "sympy".to_string(),
+        Some(Obj::Str(s)) => s.to_string(),
+        Some(_) => not_ported("a format that is no string"),
+    }
+}
+
+/// `a * b` for objects of any kind.
+pub(crate) fn obj_mul(a: &Obj, b: &Obj) -> Obj {
+    crate::parsing::eval::binop(Op::Mult, a, b)
+}
+
+/// `eye(n)`.
+pub(crate) fn represent_eye(_n: &Expr) -> Obj {
+    not_ported("matrices: eye")
+}
+
+/// The class as a Python object.
+pub(crate) fn class_obj(cls: C) -> Obj {
+    dispatch::object(CLASSES[cls as usize].path, true)
+}
+
+/// The class a Python object is, if it is one of SymPy's.
+pub(crate) fn class_id(o: &Obj) -> Option<C> {
+    match o {
+        Obj::Entry(e) => basic_class(e),
+        _ => None,
+    }
+}
+
+/// `issubclass(cls, path)`.
+pub(crate) fn is_subclass(cls: C, path: &str) -> bool {
+    CLASSES[cls as usize].mro.contains(&path)
+}
+
+/// `isinstance(e, Class)`, by `module.Class` in this package.
+pub(crate) fn is(e: &Expr, class: &str) -> bool {
+    e.info().area
+        && e.info()
+            .mro
+            .iter()
+            .any(|p| p.strip_prefix(PREFIX) == Some(class))
+}
+
+pub(crate) fn is_ket(e: &Expr) -> bool {
+    is(e, "state.KetBase")
+}
+
+pub(crate) fn is_bra(e: &Expr) -> bool {
+    is(e, "state.BraBase")
+}
+
+pub(crate) fn is_operator(e: &Expr) -> bool {
+    is(e, "operator.Operator")
+}
+
+pub(crate) fn is_qexpr(e: &Expr) -> bool {
+    is(e, "qexpr.QExpr")
+}
+
+/// `**options` as the hints of core functions.
+pub(crate) fn hints(options: &Options) -> Hints {
+    use crate::functions::HintValue as V;
+    Hints(
+        options
+            .iter()
+            .map(|(k, v)| {
+                let v = match v {
+                    Obj::None => V::None,
+                    Obj::Bool(b) => V::Bool(*b),
+                    Obj::Int(i) => V::Int(i.clone()),
+                    Obj::Expr(e) => V::Expr(e.clone()),
+                    _ => not_ported(format!("the hint {k} with this value")),
+                };
+                (k.clone(), v)
+            })
+            .collect(),
+    )
+}
+
+/// `e.doit(**options)`.
+pub(crate) fn doit(e: &Expr, options: &Options) -> Expr {
+    e.doit(&hints(options))
+}
+
+/// `e.args_cnc()`.
+pub(crate) fn args_cnc(e: &Expr) -> (Vec<Expr>, Vec<Expr>) {
+    e.args_cnc(true)
+}
+
+pub(crate) fn kind_obj(k: Kind) -> Obj {
+    k.to_obj()
+}
+
+// ---------------------------------------------------------------------------
+// printing
+
+/// One of the printers.
+pub(crate) enum Printer<'a> {
+    Str(&'a StrPrinter),
+    Repr(&'a ReprPrinter),
+    Latex(&'a LatexPrinter),
+}
+
+impl Printer<'_> {
+    /// `printer._print(e)`.
+    pub fn print(&self, e: &Expr) -> String {
+        match self {
+            Printer::Str(p) => p.print(e),
+            Printer::Repr(p) => p.print(e),
+            Printer::Latex(p) => p.print(e),
+        }
+    }
+}
+
+/// `e.name(printer)` for a method that prints.
+pub(crate) fn print(e: &Expr, name: &str, p: &Printer) -> String {
+    let Some((owner, m)) = lookup(e.cls(), name) else {
+        no_attribute(e.cls(), name)
+    };
+    if let Member::Str(s) = m {
+        return s.to_string();
+    }
+    let (module, class) = split(owner);
+    module
+        .and_then(|x| (x.print)(class, name, e, p))
+        .unwrap_or_else(|| not_ported(format!("{class}.{name}")))
+}
+
+/// `getattr(e, name, '')` for a class value that is a string.
+pub(crate) fn text_value(e: &Expr, name: &str) -> &'static str {
+    match lookup(e.cls(), name) {
+        Some((_, Member::Str(s))) => s,
+        None => "",
+        Some((owner, _)) => not_ported(format!("{owner}.{name}")),
+    }
+}
+
+/// The printer's method `name` if the package defines it for `e`.
+fn printed(e: &Expr, name: &str, p: Printer) -> Option<String> {
+    (is_quantum(e) && lookup(e.cls(), name).is_some()).then(|| print(e, name, &p))
+}
+
+// ---------------------------------------------------------------------------
+// the evaluator's hooks
+
+fn hook_call(target: &str, a: Args) -> Result<Obj, Args> {
+    let Some(path) = target.strip_prefix(PREFIX) else {
+        return Err(a);
+    };
+    if let Some(cls) = crate::testing::class_by_path(target) {
+        return Ok(construct_with(cls, &a));
+    }
+    let (module, name) = split(path);
+    module.and_then(|m| (m.function)(name, &a)).ok_or(a)
+}
+
+fn hook_method(obj: &Obj, name: &str, a: Args) -> Result<Obj, Args> {
+    if let Obj::Expr(e) = obj {
+        if !is_quantum(e) {
+            return Err(a);
+        }
+        return match lookup(e.cls(), name) {
+            Some((owner, m)) => Ok(call_member(owner, m, name, e, &a)),
+            None => Err(a),
+        };
+    }
+    match class_id(obj) {
+        Some(c) if matches!(lookup(c, name), Some((_, Member::Class | Member::Static))) => {
+            Ok(class_call(c, name, &a))
+        }
+        _ => Err(a),
+    }
+}
+
+fn hook_attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Expr(e) = obj else {
+        let c = class_id(obj)?;
+        return plain_value(lookup(c, name)?.1);
+    };
+    if !is_quantum(e) {
+        return None;
+    }
+    let (owner, m) = lookup(e.cls(), name)?;
+    match m {
+        Member::Method | Member::Class | Member::Static => Some(Obj::Method(std::rc::Rc::new((
+            obj.clone(),
+            name.to_string(),
+        )))),
+        m => Some(call_member(owner, m, name, e, &args(vec![], &vec![]))),
+    }
+}
+
+/// The operators of the classes that are not `Expr` (`HilbertSpace`).
+fn hook_binop(op: Op, a: &Obj, b: &Obj) -> Option<Obj> {
+    let (name, reflected) = match op {
+        Op::Add => ("__add__", "__radd__"),
+        Op::Mult => ("__mul__", "__rmul__"),
+        Op::Pow => ("__pow__", "__rpow__"),
+        _ => return None,
+    };
+    for (o, name, other) in [(a, name, b), (b, reflected, a)] {
+        if let Obj::Expr(e) = o
+            && is_quantum(e)
+            && lookup(e.cls(), name).is_some()
+        {
+            return Some(call(e, name, vec![other.clone()], &vec![]));
+        }
+    }
+    None
+}
+
+/// `Tr`'s own `_hashable_content` is in its node; the kinds are singletons.
+fn hook_eq(a: &Obj, b: &Obj) -> Option<bool> {
+    match (a, b) {
+        (Obj::Expr(x), Obj::Expr(y)) if x.is_cls(C::Tr) || y.is_cls(C::Tr) => Some(x == y),
+        (Obj::Inst(_), Obj::Inst(_)) => Some(Kind::from_obj(a)? == Kind::from_obj(b)?),
+        _ => None,
+    }
+}
+
+fn hook_contains(obj: &Obj, item: &Obj) -> Option<bool> {
+    let e = obj.as_expr().filter(|e| is_quantum(e))?;
+    lookup(e.cls(), "__contains__")?;
+    Some(call(e, "__contains__", vec![item.clone()], &vec![]).truthy())
+}
+
+fn hook_call_object(obj: &Obj, a: Args) -> Result<Obj, Args> {
+    match obj {
+        Obj::Expr(e) if is_quantum(e) && lookup(e.cls(), "__call__").is_some() => {
+            Ok(call(e, "__call__", a.pos, &a.kw))
+        }
+        _ => Err(a),
+    }
+}
+
+fn hook_latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
+    if exp.is_some() && is_quantum(e) && lookup(e.cls(), "_latex").is_some() {
+        not_ported(format!("{}._latex with exp", e.class_name()));
+    }
+    printed(e, "_latex", Printer::Latex(p))
+}
 
 /// The `Basic` classes and the functions.
-pub(crate) static AREA: Area = Area { ..Area::NONE };
+pub(crate) static AREA: Area = Area {
+    call: hook_call,
+    method: hook_method,
+    attribute: hook_attribute,
+    binop: hook_binop,
+    eq: hook_eq,
+    contains: hook_contains,
+    call_object: hook_call_object,
+    sympystr: |p, e| printed(e, "_sympystr", Printer::Str(p)),
+    sympyrepr: |p, e| printed(e, "_sympyrepr", Printer::Repr(p)),
+    latex: hook_latex,
+    ..Area::NONE
+};
 
 /// The classes that are not `Basic`.
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
