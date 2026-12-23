@@ -802,6 +802,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Complement(ProductSet(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), ProductSet(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\times \\left\\{b\\right\\}\\right) \\setminus \\left(\\left\\{c\\right\\} \\times \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Complement(SymmetricDifference(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), SymmetricDifference(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\triangle \\left\\{b\\right\\}\\right) \\setminus \\left(\\left\\{c\\right\\} \\triangle \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Complement(Union(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Union(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
     },
     {
@@ -810,6 +838,62 @@
    ],
    "out": {
     "str": "\\left(\\left\\{a\\right\\} \\cup \\left\\{b\\right\\}\\right) \\setminus \\left(\\left\\{c\\right\\} \\cup \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ConditionSet(Symbol('x'), Equality(Pow(Symbol('x'), Integer(2)), Integer(1)), Reals)"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{x\\; \\middle|\\; x \\in \\mathbb{R} \\wedge x^{2} = 1 \\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ConditionSet(Symbol('x'), Equality(Pow(Symbol('x'), Integer(2)), Integer(1)), UniversalSet)"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{x\\; \\middle|\\; x^{2} = 1 \\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ConditionSet(Tuple(Symbol('x'), Symbol('a')), And(Equality(sin(Mul(Symbol('a'), Symbol('x'))), Integer(0)), Equality(cos(Mul(Symbol('a'), Symbol('x'))), Integer(0))), ProductSet(Complexes, Complexes))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{\\left( x, \\  a\\right)\\; \\middle|\\; \\left( x, \\  a\\right) \\in \\mathbb{C}^{2} \\wedge \\sin{\\left(a x \\right)} = 0 \\wedge \\cos{\\left(a x \\right)} = 0 \\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Contains(Symbol('x'), Naturals)"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "x \\in \\mathbb{N}"
    }
   },
   {
@@ -1122,6 +1206,20 @@
    ],
    "out": {
     "str": "\\frac{\\partial}{\\partial x} \\sin{\\left(x y \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(1), Integer(1)), Tuple(Symbol('x'), Integer(3)), Tuple(Pow(Symbol('x'), Integer(2)), Integer(2)), Tuple(Pow(Symbol('x'), Integer(3)), Integer(4)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{ 1 : 1, \\  x : 3, \\  x^{2} : 2, \\  x^{3} : 4\\right\\}"
    }
   },
   {
@@ -2028,6 +2126,48 @@
    "op": "latex",
    "args": [
     {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(2))), Naturals)"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{x^{2}\\; \\middle|\\; x \\in \\mathbb{N}\\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('x'), Symbol('y')), Add(Symbol('x'), Symbol('y'))), FiniteSet(Integer(1), Integer(2), Integer(3)), FiniteSet(Integer(3), Integer(4)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{x + y\\; \\middle|\\; x \\in \\left\\{1, 2, 3\\right\\}, y \\in \\left\\{3, 4\\right\\}\\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Tuple(Symbol('x'), Symbol('y'))), Add(Symbol('x'), Symbol('y'))), ProductSet(FiniteSet(Integer(1), Integer(2), Integer(3)), FiniteSet(Integer(3), Integer(4))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{x + y\\; \\middle|\\; \\left( x, \\  y\\right) \\in \\left\\{1, 2, 3\\right\\} \\times \\left\\{3, 4\\right\\}\\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Implies(Or(Symbol('x'), Symbol('y')), Symbol('z'))"
     },
     {
@@ -2568,6 +2708,34 @@
    ],
    "out": {
     "str": "\\left[0, 1\\right] \\cap \\left[x, y\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Intersection(ProductSet(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), ProductSet(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\times \\left\\{b\\right\\}\\right) \\cap \\left(\\left\\{c\\right\\} \\times \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Intersection(SymmetricDifference(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), SymmetricDifference(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\triangle \\left\\{b\\right\\}\\right) \\cap \\left(\\left\\{c\\right\\} \\triangle \\left\\{d\\right\\}\\right)"
    }
   },
   {
@@ -6500,6 +6668,76 @@
    "op": "latex",
    "args": [
     {
+     "expr": "ProductSet(Complement(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Complement(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\setminus \\left\\{b\\right\\}\\right) \\times \\left(\\left\\{c\\right\\} \\setminus \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ProductSet(FiniteSet(Symbol('a')), FiniteSet(Symbol('c')), FiniteSet(Symbol('d')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{a\\right\\} \\times \\left\\{c\\right\\} \\times \\left\\{d\\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ProductSet(Intersection(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Intersection(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\cap \\left\\{b\\right\\}\\right) \\times \\left(\\left\\{c\\right\\} \\cap \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ProductSet(SymmetricDifference(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), SymmetricDifference(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\triangle \\left\\{b\\right\\}\\right) \\times \\left(\\left\\{c\\right\\} \\triangle \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ProductSet(Union(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Union(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\cup \\left\\{b\\right\\}\\right) \\times \\left(\\left\\{c\\right\\} \\cup \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Range(-oo, Symbol('n', negative=True, integer=True), Integer(2))"
     },
     {
@@ -8846,6 +9084,76 @@
    "op": "latex",
    "args": [
     {
+     "expr": "SymmetricDifference(Complement(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Complement(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\setminus \\left\\{b\\right\\}\\right) \\triangle \\left(\\left\\{c\\right\\} \\setminus \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SymmetricDifference(FiniteSet(Symbol('a')), SymmetricDifference(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{a\\right\\} \\triangle \\left(\\left\\{c\\right\\} \\triangle \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SymmetricDifference(Intersection(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Intersection(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\cap \\left\\{b\\right\\}\\right) \\triangle \\left(\\left\\{c\\right\\} \\cap \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SymmetricDifference(ProductSet(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), ProductSet(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\times \\left\\{b\\right\\}\\right) \\triangle \\left(\\left\\{c\\right\\} \\times \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SymmetricDifference(Union(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Union(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\cup \\left\\{b\\right\\}\\right) \\triangle \\left(\\left\\{c\\right\\} \\cup \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Union(Complement(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), Complement(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
     },
     {
@@ -8882,6 +9190,34 @@
    ],
    "out": {
     "str": "\\left(\\left\\{a\\right\\} \\cap \\left\\{b\\right\\}\\right) \\cup \\left(\\left\\{c\\right\\} \\cap \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Union(ProductSet(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), ProductSet(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\times \\left\\{b\\right\\}\\right) \\cup \\left(\\left\\{c\\right\\} \\times \\left\\{d\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Union(SymmetricDifference(FiniteSet(Symbol('a')), FiniteSet(Symbol('b'))), SymmetricDifference(FiniteSet(Symbol('c')), FiniteSet(Symbol('d'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\left\\{a\\right\\} \\triangle \\left\\{b\\right\\}\\right) \\cup \\left(\\left\\{c\\right\\} \\triangle \\left\\{d\\right\\}\\right)"
    }
   },
   {
@@ -9974,6 +10310,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "CartesianComplexRegion(ProductSet(Interval(Integer(3), Integer(5), false, false), Interval(Integer(4), Integer(6), false, false)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left\\{x + y i\\; \\middle|\\; x, y \\in \\left[3, 5\\right] \\times \\left[4, 6\\right] \\right\\}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Catalan"
     },
     {
@@ -9982,6 +10332,34 @@
    ],
    "out": {
     "str": "G"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Complement(Reals, Naturals)"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{R} \\setminus \\mathbb{N}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Complexes"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{C}"
    }
   },
   {
@@ -10168,6 +10546,20 @@
    ],
    "out": {
     "str": "\\left( x \\mapsto x \\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Integers"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{Z}"
    }
   },
   {
@@ -10454,6 +10846,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Naturals"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{N}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Naturals0"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{N}_0"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(Integer(-1), Integer(-1))"
     },
     {
@@ -10644,6 +11064,62 @@
    ],
    "out": {
     "str": "\\operatorname{polar\\_lift}^{3}{\\left(0 \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "PowerSet(FiniteSet(Integer(1), Integer(2), Integer(3)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathcal{P}\\left(\\left\\{1, 2, 3\\right\\}\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ProductSet(Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left[0, 1\\right]^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ProductSet(Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(1), false, false))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left[0, 1\\right]^{10}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "ProductSet(Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Integer(10), false, false), FiniteSet(Integer(1), Integer(2), Integer(3)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left[0, 1\\right] \\times \\left[0, 10\\right] \\times \\left\\{1, 2, 3\\right\\}"
    }
   },
   {
@@ -10855,6 +11331,48 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Rationals"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{Q}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Reals"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{R}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "SymmetricDifference(Interval(Integer(2), Integer(5), false, false), Interval(Integer(4), Integer(7), false, false))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left[2, 5\\right] \\triangle \\left[4, 7\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "TribonacciConstant"
     },
     {
@@ -10891,6 +11409,20 @@
    ],
    "out": {
     "str": "\\left[0, 1\\right] \\cup \\left[2, 3\\right]"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "UniversalSet"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mathbb{U}"
    }
   },
   {
@@ -14188,6 +14720,20 @@
    "op": "srepr",
    "args": [
     {
+     "expr": "Complexes"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Complexes"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
      "expr": "E"
     },
     {
@@ -14314,6 +14860,48 @@
    "op": "srepr",
    "args": [
     {
+     "expr": "Integers"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Integers"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "Naturals"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Naturals"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "Naturals0"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Naturals0"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
      "expr": "Rational(-1, 3)"
     },
     {
@@ -14356,6 +14944,34 @@
    "op": "srepr",
    "args": [
     {
+     "expr": "Rationals"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Rationals"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "Reals"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Reals"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
      "expr": "TribonacciConstant"
     },
     {
@@ -14364,6 +14980,20 @@
    ],
    "out": {
     "str": "TribonacciConstant"
+   }
+  },
+  {
+   "op": "srepr",
+   "args": [
+    {
+     "expr": "UniversalSet"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "UniversalSet"
    }
   },
   {
@@ -15057,6 +15687,34 @@
    ],
    "out": {
     "str": "Derivative(x, y)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(1), Add(Integer(1), Symbol('x'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{1: x + 1}"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(1), Pow(Symbol('x'), Integer(2))), Tuple(Integer(2), Mul(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "{1: x**2, 2: x*y}"
    }
   },
   {
@@ -16790,6 +17448,20 @@
    "op": "sstr",
    "args": [
     {
+     "expr": "Complement(Reals, Naturals)"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "Complement(Reals, Naturals)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
      "expr": "E"
     },
     {
@@ -17891,6 +18563,20 @@
    "op": "sstr",
    "args": [
     {
+     "expr": "SymmetricDifference(Interval(Integer(2), Integer(3), false, false), Interval(Integer(3), Integer(4), false, false))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "SymmetricDifference(Interval(2, 3), Interval(3, 4))"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
      "expr": "TribonacciConstant"
     },
     {
@@ -17899,6 +18585,20 @@
    ],
    "out": {
     "str": "TribonacciConstant"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "UniversalSet"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "UniversalSet"
    }
   },
   {

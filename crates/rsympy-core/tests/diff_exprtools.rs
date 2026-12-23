@@ -358,5 +358,5 @@ fn exprtools_matches_sympy() {
 
 #[test]
 fn exprtools_review_matches_sympy() {
-    run_partial("exprtools_review", 4, dispatch);
+    run_partial("exprtools_review", 3, dispatch);
 }

@@ -137,13 +137,15 @@ def _namespace():
     from sympy.functions.elementary.miscellaneous import IdentityFunction
     from sympy.functions.elementary.piecewise import ExprCondPair
     from sympy.logic.boolalg import Exclusive, Xnor
+    from sympy.sets.fancysets import CartesianComplexRegion
 
     ns.update(Str=Str, Equality=Equality, Unequality=Unequality,
               IdentityFunction=IdentityFunction,
               Xnor=Xnor, Exclusive=Exclusive,
               StrictLessThan=StrictLessThan, LessThan=LessThan,
               StrictGreaterThan=StrictGreaterThan, GreaterThan=GreaterThan,
-              ExprCondPair=ExprCondPair, true=sp.true, false=sp.false,
+              CartesianComplexRegion=CartesianComplexRegion,
+              UniversalSet=sp.S.UniversalSet, ExprCondPair=ExprCondPair, true=sp.true, false=sp.false,
               EmptySet=sp.S.EmptySet, AccumulationBounds=sp.AccumBounds,
               **PROPERTIES)
     return ns
@@ -160,8 +162,12 @@ def _raw(cls):
         return lambda *args: cls._from_args(args)
     if cls is sp.Pow:
         return lambda b, e: sp.Pow(b, e, evaluate=False)
-    if cls in (sp.Xor, sp.Equivalent):
+    if cls in (sp.Xor, sp.Equivalent, sp.Union, sp.Intersection):
         return _raw_argset(cls)
+    if cls.__name__ == "IdentityFunction":
+        return lambda: sp.S.IdentityFunction  # (tested with `is`)
+    if cls in (sp.FiniteSet, sp.Dict):
+        return _raw_with_elements(cls)
     if cls is sp.Subs:
         # (its __eq__ needs the `_expr` that __new__ sets; __new__ does not
         # evaluate, and `enc` checks that the args come back)
@@ -187,13 +193,28 @@ def _raw_with_limits(cls):
 def _raw_argset(cls):
     """Xor and Equivalent answer `.args` from the `_argset` frozenset their
     `__new__` sets (`ordered(_argset)`, which is how `enc` prints them), and
-    Equivalent stores `(FiniteSet(*argset),)` as its `_args`."""
+    Equivalent stores `(FiniteSet(*argset),)` as its `_args`. Union and
+    Intersection only keep an `_argset` beside their args."""
     def build(*args):
         if cls is sp.Equivalent:
             obj = sp.Basic.__new__(cls, sp.FiniteSet(*args))
         else:
             obj = sp.Basic.__new__(cls, *args)
         obj._argset = frozenset(args)
+        return obj
+    return build
+
+
+def _raw_with_elements(cls):
+    """FiniteSet and Dict keep their elements in a frozenset (and a dict)
+    beside their args."""
+    def build(*args):
+        obj = sp.Basic.__new__(cls, *args)
+        if cls is sp.Dict:
+            obj.elements = frozenset(args)
+            obj._dict = dict(args)
+        else:
+            obj._args_set = set(args)
         return obj
     return build
 

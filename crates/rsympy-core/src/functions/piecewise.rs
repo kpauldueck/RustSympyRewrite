@@ -1,10 +1,9 @@
 //! `sympy.functions.elementary.piecewise`: `ExprCondPair`, `Piecewise`,
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
-//! Not ported: what needs sets (`as_expr_set_pairs`, the conditions
-//! `_eval_rewrite_as_ITE` turns into sets, `piecewise_simplify`), the
-//! solvers (`_intervals` for a relational that is not solved for the symbol
-//! already), and the derivative, series and integration methods.
+//! Not ported: `piecewise_simplify`, the solvers (`_intervals` for a
+//! relational that is not solved for the symbol already), and the series
+//! and integration methods.
 
 use crate::basic::{Pattern, atoms, has};
 use crate::compare::ordered;
@@ -339,10 +338,10 @@ pub(crate) fn piecewise_subs(p: &Expr, sub: &dyn Fn(&Expr) -> Expr) -> Expr {
 // Rewriting
 // ===========================================================================
 
-/// `Piecewise._eval_rewrite_as_ITE(*args)`. The sets that decide whether
-/// the conditions cover the reals are not ported.
+/// `Piecewise._eval_rewrite_as_ITE(*args)`.
 pub(crate) fn rewrite_ite(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let default = args.iter().any(|ec| is_true(ec.arg(1)));
+    let mut byfree: PyDict<Expr, Expr> = PyDict::new();
     let mut end = None;
     'pairs: for (i, ec) in args.iter().enumerate() {
         let (b, c) = (ec.arg(0), ec.arg(1));
@@ -363,26 +362,31 @@ pub(crate) fn rewrite_ite(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> 
             vec![c.clone()]
         };
         for c in &parts {
-            // Symbol.as_set() is UniversalSet, which collapses the ith
-            // condition to True; its complement is empty
-            if c.is_Symbol() {
-                end = Some(i);
-                break 'pairs;
-            }
-            if c.is_cls(C::Not) && c.arg(0).is_Symbol() {
-                continue;
-            }
-            match c.free_symbols().len() {
-                0 => raise(ErrorKind::KeyError, "pop from an empty set"),
-                1 => not_ported("Piecewise._eval_rewrite_as_ITE: Boolean.as_set"),
-                // as_set raises NotImplementedError for more than one symbol
-                _ if !default => raise(
+            // (which symbol `free.pop()` takes matters only when there are
+            // more, and then as_set raises)
+            let free = c.free_symbols();
+            let Some(x) = free.first() else {
+                raise(ErrorKind::KeyError, "pop from an empty set")
+            };
+            let known = byfree.get(x).cloned().unwrap_or_else(s::empty_set);
+            let new = crate::error::catch_kind(ErrorKind::NotImplementedError, || {
+                crate::sets::union(vec![known.clone(), crate::sets::as_set::as_set(c)])
+            });
+            if new.is_none() && !default {
+                raise(
                     ErrorKind::NotImplementedError,
                     "A method to determine whether a multivariate conditional is consistent \
                      with a complete coverage of all variables has not been implemented so the \
                      rewrite is being stopped.",
-                ),
-                _ => {}
+                );
+            }
+            let new = new.unwrap_or(known);
+            // collapse the ith condition to True and break
+            let all = new.is_cls(C::UniversalSet) || new == crate::sets::reals();
+            byfree.insert(x.clone(), new);
+            if all {
+                end = Some(i);
+                break 'pairs;
             }
         }
     }
@@ -880,15 +884,42 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     Some(out)
 }
 
-/// `self.as_expr_set_pairs()`: needs `Boolean.as_set`.
-pub fn as_expr_set_pairs(p: &Expr) -> Vec<(Expr, Expr)> {
-    if let Some(ec) = p.args().first()
-        && ec.arg(1).free_symbols().len() > 1
-    {
-        raise(
-            ErrorKind::NotImplementedError,
-            "multivariate conditions are not handled.",
-        );
+/// `self.as_expr_set_pairs(domain)` (`domain` defaults to the reals).
+pub fn as_expr_set_pairs(p: &Expr, domain: Option<&Expr>) -> Vec<(Expr, Expr)> {
+    let mut u = domain.cloned().unwrap_or_else(crate::sets::reals);
+    let complex = crate::sets::is_subset(&u, &crate::sets::reals()) != Some(true);
+    let mut exp_sets = Vec::new();
+    let mut cond_free: Vec<Expr> = Vec::new();
+    for ec in p.args() {
+        let (expr, cond) = (ec.arg(0), ec.arg(1));
+        for x in cond.free_symbols() {
+            if !cond_free.contains(&x) {
+                cond_free.push(x);
+            }
+        }
+        if cond_free.len() > 1 {
+            raise(
+                ErrorKind::NotImplementedError,
+                "multivariate conditions are not handled.",
+            );
+        }
+        if complex
+            && crate::basic::atoms(cond, &[Pattern::Tag(Tag::Relational)])
+                .iter()
+                .any(|i| !matches!(i.cls(), C::Equality | C::Unequality))
+        {
+            raise(
+                ErrorKind::ValueError,
+                "Inequalities in the complex domain are not supported. Try the real domain by \
+                 setting domain=S.Reals",
+            );
+        }
+        let cond_int =
+            crate::sets::intersection(vec![u.clone(), crate::sets::as_set::as_set(cond)]);
+        u = crate::sets::complement(&u, &cond_int);
+        if !cond_int.is_cls(C::EmptySet) {
+            exp_sets.push((expr.clone(), cond_int));
+        }
     }
-    not_ported("Piecewise.as_expr_set_pairs (needs Boolean.as_set)")
+    exp_sets
 }

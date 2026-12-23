@@ -5,7 +5,6 @@ use std::cell::OnceCell;
 
 use super::{half_i_pi, i_pi, int, one_arg, pi_times, sqrt, square, yes};
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::exponential::{argument_index_error, match_real_imag};
@@ -303,7 +302,7 @@ fn atanh_eval(arg: &Expr) -> Option<Expr> {
         }
     } else {
         if arg.is_cls(C::ComplexInfinity) {
-            not_ported("atanh.eval: AccumBounds(-pi/2, pi/2)");
+            return Some(i() * crate::accumbounds::half_turn());
         }
         if let Some(i_coeff) = imaginary_unit_as_coefficient(arg) {
             return Some(i() * atan(&i_coeff));
@@ -460,7 +459,7 @@ fn asech_eval(arg: &Expr) -> Option<Expr> {
     }
 
     if arg.is_cls(C::ComplexInfinity) {
-        not_ported("asech.eval: AccumBounds(-pi/2, pi/2)");
+        return Some(i() * crate::accumbounds::half_turn());
     }
 
     yes(arg.is_zero()).then(s::infinity)

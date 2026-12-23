@@ -6,10 +6,11 @@
 //! dispatch, and the `std::ops` impls at the bottom route Rust's operators
 //! through them.
 //!
-//! All `Expr`s share `_op_priority = 10.0`, so `call_highest_priority`
-//! never hands the operation to the right operand.
+//! All `Expr`s but `AccumBounds` share `_op_priority = 10.0`, so
+//! `call_highest_priority` hands the operation to the right operand only
+//! when that is one (`accumbounds::binary`).
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{self, s};
@@ -19,11 +20,14 @@ use crate::numbers::{self, s};
 /// `NotImplemented` for a non-`Expr` other (`@sympify_return`), so Python
 /// asks `other.__radd__`. `BooleanAtom` defines every arithmetic dunder as
 /// `_noop`, which raises TypeError; other Booleans (Relational, And, ...)
-/// define none, so Python raises TypeError itself. Other non-`Expr`
-/// objects (Tuple, sets) have their own operators, not ported yet.
-fn check_operands(a: &Expr, b: &Expr, op: &str) {
+/// define none, so Python raises TypeError itself. Tuples and sets have their own
+/// operators, whose result is returned.
+fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
     if a.is_a(Tag::Expr) && b.is_a(Tag::Expr) {
-        return;
+        return crate::accumbounds::binary(op, a, b);
+    }
+    if let r @ Some(_) = containers_op(a, b, op) {
+        return r;
     }
     // Tuple's only arithmetic dunders are `__add__`/`__radd__` and
     // `__mul__`/`__rmul__`, so its other operators with an Expr or a Tuple
@@ -43,19 +47,14 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) {
             ),
         );
     }
-    for (x, other) in [(a, b), (b, a)] {
+    for x in [a, b] {
         if x.is_a(Tag::BooleanAtom) {
             raise(
                 ErrorKind::TypeError,
                 "BooleanAtom not allowed in this context.",
             );
         }
-        // Sets and Tuples take each other for + and -, and are NotImplemented
-        // against anything else.
-        let scalar = |y: &Expr| y.is_a(Tag::Expr) || y.is_a(Tag::Boolean) || y.is_cls(C::Str);
-        if !scalar(x) && !(matches!(op, "add" | "sub") && scalar(other)) {
-            not_ported(format!("{}.__{op}__ / __r{op}__", x.class_name()));
-        }
+        // (Sets, Tuples, Dicts and Strs are NotImplemented here.)
     }
     raise(
         ErrorKind::TypeError,
@@ -65,6 +64,44 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) {
             b.class_name()
         ),
     )
+}
+
+/// The operators of `Set` and `Tuple`: `None` for `NotImplemented` (or
+/// where they have none).
+fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    use crate::{containers, sets};
+    let set = |e: &Expr| e.is_a(Tag::Set);
+    if set(a) && set(b) {
+        return match op {
+            "add" => Some(sets::union(vec![a.clone(), b.clone()])),
+            "sub" => Some(sets::complement(a, b)),
+            "mul" => Some(sets::product_set(vec![a.clone(), b.clone()])),
+            _ => None,
+        };
+    }
+    if set(a) && b.is_a(Tag::Expr) && op == "pow" {
+        let n = b
+            .as_int()
+            .filter(|n| n.signum() >= 0)
+            .and_then(|n| usize::try_from(n.as_u64()?).ok());
+        let Some(n) = n else {
+            raise(
+                ErrorKind::ValueError,
+                format!("{b}: Exponent must be a positive Integer"),
+            )
+        };
+        return Some(sets::product_set(vec![a.clone(); n]));
+    }
+    let tuple = |e: &Expr| e.is_cls(C::Tuple);
+    match op {
+        "add" if tuple(a) && tuple(b) => Some(containers::tuple_add(a, b)),
+        // Tuple.__mul__ (as_int of whatever is there), Tuple.__rmul__
+        "mul" if tuple(a) => Some(containers::tuple_mul(a, b)),
+        "mul" if tuple(b) && (a.is_a(Tag::Expr) || !set(a) && !a.is_a(Tag::BooleanAtom)) => {
+            Some(containers::tuple_mul(b, a))
+        }
+        _ => None,
+    }
 }
 
 /// Python's unary operators (`-a`, `abs(a)`) on a non-`Expr`: `Expr`
@@ -92,7 +129,9 @@ pub fn add(a: &Expr, b: &Expr) -> Expr {
         // NaN.__add__ returns self for anything sympify takes.
         return a.clone();
     }
-    check_operands(a, b, "add");
+    if let Some(r) = check_operands(a, b, "add") {
+        return r;
+    }
     if numeric(a) {
         return numbers::add(a, b);
     }
@@ -105,7 +144,9 @@ pub fn sub(a: &Expr, b: &Expr) -> Expr {
         // NaN.__sub__ returns self for anything sympify takes.
         return a.clone();
     }
-    check_operands(a, b, "sub");
+    if let Some(r) = check_operands(a, b, "sub") {
+        return r;
+    }
     if numeric(a) {
         return numbers::sub(a, b);
     }
@@ -118,7 +159,9 @@ pub fn mul(a: &Expr, b: &Expr) -> Expr {
         // NaN.__mul__ returns self for anything sympify takes.
         return a.clone();
     }
-    check_operands(a, b, "mul");
+    if let Some(r) = check_operands(a, b, "mul") {
+        return r;
+    }
     if numeric(a) {
         return numbers::mul(a, b);
     }
@@ -131,7 +174,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
         // NaN.__truediv__ returns self for anything sympify takes.
         return a.clone();
     }
-    check_operands(a, b, "truediv");
+    if let Some(r) = check_operands(a, b, "truediv") {
+        return r;
+    }
     if numeric(a) {
         return numbers::truediv(a, b);
     }
@@ -144,7 +189,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
 
 /// `a ** b`.
 pub fn pow(a: &Expr, b: &Expr) -> Expr {
-    check_operands(a, b, "pow");
+    if let Some(r) = check_operands(a, b, "pow") {
+        return r;
+    }
     crate::power::pow(a, b)
 }
 
@@ -167,7 +214,7 @@ pub fn neg(a: &Expr) -> Expr {
         C::Mul => crate::mul::neg(a),
         // Order.__neg__
         C::Order => a.clone(),
-        C::AccumulationBounds => not_ported("AccumulationBounds.__neg__"),
+        C::AccumulationBounds => crate::accumbounds::neg(a),
         // Expr.__neg__: a 2-arg Mul with -1 in the coefficient slot.
         _ => crate::mul::from_args(vec![s::negative_one(), a.clone()], Some(a.is_commutative())),
     }
@@ -176,6 +223,9 @@ pub fn neg(a: &Expr) -> Expr {
 /// `abs(a)`.
 pub fn abs(a: &Expr) -> Expr {
     check_unary(a, "abs");
+    if a.is_cls(C::AccumulationBounds) {
+        return crate::accumbounds::abs(a);
+    }
     if let Some(r) = numbers::abs(a) {
         return r;
     }
@@ -184,7 +234,9 @@ pub fn abs(a: &Expr) -> Expr {
 
 /// `a % b`.
 pub fn rem(a: &Expr, b: &Expr) -> Expr {
-    check_operands(a, b, "mod");
+    if let Some(r) = check_operands(a, b, "mod") {
+        return r;
+    }
     if numeric(a)
         && let Some(r) = numbers::rem(a, b)
     {
@@ -195,7 +247,9 @@ pub fn rem(a: &Expr, b: &Expr) -> Expr {
 
 /// `a // b`: `floor(a / b)`, or Python's `//` for two Integers.
 pub fn floordiv(a: &Expr, b: &Expr) -> Expr {
-    check_operands(a, b, "floordiv");
+    if let Some(r) = check_operands(a, b, "floordiv") {
+        return r;
+    }
     if let (Some(x), Some(y)) = (a.as_int(), b.as_int()) {
         let q = x.floor_div(y).unwrap_or_else(|_| {
             crate::error::raise(
@@ -221,7 +275,7 @@ pub mod reflected {
 
     /// Where the two orders of the operands mean the same thing.
     fn boolean(o: &Expr, e: &Expr) -> bool {
-        !o.is_a(Tag::Expr) || !e.is_a(Tag::Expr)
+        !o.is_a(Tag::Expr) || !e.is_a(Tag::Expr) || e.is_cls(C::AccumulationBounds)
     }
 
     fn infinite(e: &Expr) -> bool {

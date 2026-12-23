@@ -707,6 +707,68 @@ impl LatexPrinter {
             "_print_Union" => self.print_set_op(e, r" \cup "),
             "_print_Intersection" => self.print_set_op(e, r" \cap "),
             "_print_Complement" => self.print_set_op(e, r" \setminus "),
+            "_print_SymmetricDifference" => self.print_set_op(e, r" \triangle "),
+            "_print_ProductSet" => match e.args() {
+                // not has_variety(p.sets)
+                [first, rest @ ..] if rest.iter().all(|x| x == first) => {
+                    let prec = precedence_traditional(e);
+                    let base = self.parenthesize(first, prec, false);
+                    format!("{base}^{{{}}}", rest.len() + 1)
+                }
+                _ => self.print_set_op(e, r" \times "),
+            },
+            "_print_UniversalSet" => r"\mathbb{U}".to_string(),
+            "_print_Naturals" => r"\mathbb{N}".to_string(),
+            "_print_Naturals0" => r"\mathbb{N}_0".to_string(),
+            "_print_Integers" => r"\mathbb{Z}".to_string(),
+            "_print_Rationals" => r"\mathbb{Q}".to_string(),
+            "_print_Reals" => r"\mathbb{R}".to_string(),
+            "_print_Complexes" => r"\mathbb{C}".to_string(),
+            "_print_ImageSet" => {
+                use crate::functions::lambda;
+                let lamda = arg(e, 0);
+                let sig = lambda::signature(lamda);
+                let xinys: Vec<String> = sig
+                    .args()
+                    .iter()
+                    .zip(&e.args()[1..])
+                    .map(|(x, y)| format!(r"{} \in {}", self.print(x), self.print(y)))
+                    .collect();
+                format!(
+                    r"\left\{{{}\; \middle|\; {}\right\}}",
+                    self.print(&lambda::expr(lamda)),
+                    xinys.join(", ")
+                )
+            }
+            "_print_ConditionSet" => {
+                let [sym, condition, base] = unpack(e);
+                let (vars, condition) = (self.print(sym), self.print(condition));
+                if base.is_cls(C::UniversalSet) {
+                    format!(r"\left\{{{vars}\; \middle|\; {condition} \right\}}")
+                } else {
+                    format!(
+                        r"\left\{{{vars}\; \middle|\; {vars} \in {} \wedge {condition} \right\}}",
+                        self.print(base)
+                    )
+                }
+            }
+            "_print_PowerSet" => format!(r"\mathcal{{P}}\left({}\right)", self.print(arg(e, 0))),
+            "_print_ComplexRegion" => {
+                // expr = x + I*y for Dummies x and y
+                let [x, y] = ["x", "y"].map(|n| crate::symbol::dummy(Some(n), &[]));
+                let vars = format!("{}, {}", self.print(&x), self.print(&y));
+                let expr = ops::add(&x, &ops::mul(&crate::numbers::s::imaginary_unit(), &y));
+                format!(
+                    r"\left\{{{}\; \middle|\; {vars} \in {} \right\}}",
+                    self.print(&expr),
+                    self.print(arg(e, 0))
+                )
+            }
+            "_print_Contains" => {
+                let [x, set] = unpack(e);
+                format!(r"{} \in {}", self.print(x), self.print(set))
+            }
+            "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Range" => self.print_Range(e),
             "_print_Indexed" => format!(
                 "{{{}}}_{{{}}}",
@@ -1516,7 +1578,7 @@ impl LatexPrinter {
 
     /// `_print_Range`.
     fn print_Range(&self, e: &Expr) -> String {
-        use crate::sets_range as range;
+        use crate::sets::range;
         let [start, stop, step] = unpack(e);
         let infinite = |x: &Expr| x.is_infinite() == Some(true);
         const DOTS: &str = r"\ldots";
@@ -1538,7 +1600,7 @@ impl LatexPrinter {
             it.resize_with(2, || raise(ErrorKind::ValueError, "StopIteration"));
             vec![p(&it[0]), p(&it[1]), DOTS.into()]
         } else if range::is_empty(e).is_some() {
-            let size = range::size(e).expect("is_empty is known");
+            let size = range::size(e);
             if ops::lt(&size, &Expr::integer(4)).is_cls(C::BooleanTrue) {
                 range::first(e, 4).iter().map(p).collect()
             } else if range::is_iterable(e) {

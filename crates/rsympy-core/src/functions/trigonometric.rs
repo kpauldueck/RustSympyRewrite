@@ -290,6 +290,55 @@ fn real_or_complex(x: &Expr, fact: Fact) -> Option<bool> {
     v.then_some(true)
 }
 
+/// The part of `sin.eval` and `tan.eval` that moves an AccumBounds by whole
+/// periods: its new ends, and whether it meets the points of `sets`.
+fn shifted_bounds(arg: &Expr, period: &Expr, sets: &[&[Expr]]) -> (Expr, Expr, Vec<bool>) {
+    let (mut min, mut max) = (arg.arg(0).clone(), arg.arg(1).clone());
+    let d = call(C::Floor, vec![&min / period]);
+    if !min.is_cls(C::NegativeInfinity) {
+        min = &min - &d * period;
+    }
+    if !max.is_cls(C::Infinity) {
+        max = &max - &d * period;
+    }
+    let bounds = crate::accumbounds::new(&min, &max);
+    if !crate::accumbounds::is_bounds(&bounds) {
+        crate::error::raise(
+            crate::error::ErrorKind::AttributeError,
+            format!(
+                "'{}' object has no attribute 'intersection'",
+                bounds.class_name()
+            ),
+        );
+    }
+    let meets = sets
+        .iter()
+        .map(|points| {
+            let points = crate::sets::finite_set(points.to_vec());
+            crate::accumbounds::intersection(&bounds, &points)
+                .is_some_and(|common| !common.is_cls(C::EmptySet))
+        })
+        .collect();
+    (min, max, meets)
+}
+
+/// `sin.eval(arg)` of an AccumBounds.
+fn sin_bounds(arg: &Expr) -> Expr {
+    let top = [pi_times(1, 2), pi_times(5, 2)];
+    let bottom = [pi_times(3, 2), pi_times(7, 2)];
+    // (SymPy writes 8/2 here, where it has 7/2 above)
+    let bottom2 = [pi_times(3, 2), pi_times(8, 2)];
+    let (min, max, meets) = shifted_bounds(arg, &pi_times(2, 1), &[&top, &bottom, &bottom2]);
+    let ends = |cls| call(cls, vec![sin(&min), sin(&max)]);
+    let (lo, hi) = match meets[..] {
+        [true, true, _] => return crate::accumbounds::unit(),
+        [true, false, _] => (ends(C::Min), s::one()),
+        [_, _, true] => (s::negative_one(), ends(C::Max)),
+        _ => (ends(C::Min), ends(C::Max)),
+    };
+    crate::accumbounds::new(&lo, &hi)
+}
+
 /// `sin.eval(arg)`.
 fn sin_eval(arg: &Expr) -> Option<Expr> {
     if arg.is_Number() {
@@ -298,7 +347,7 @@ fn sin_eval(arg: &Expr) -> Option<Expr> {
         } else if yes(arg.is_zero()) {
             return Some(s::zero());
         } else if arg.is_cls(C::Infinity) || arg.is_cls(C::NegativeInfinity) {
-            not_ported("sin.eval: AccumBounds(-1, 1)");
+            return Some(crate::accumbounds::unit());
         }
     }
 
@@ -307,7 +356,7 @@ fn sin_eval(arg: &Expr) -> Option<Expr> {
     }
 
     if arg.is_cls(C::AccumulationBounds) {
-        not_ported("sin.eval of AccumBounds");
+        return Some(sin_bounds(arg));
     }
 
     if arg.could_extract_minus_sign() {
@@ -468,7 +517,7 @@ fn cos_eval(arg: &Expr) -> Option<Expr> {
         } else if yes(arg.is_zero()) {
             return Some(one);
         } else if arg.is_cls(C::Infinity) || arg.is_cls(C::NegativeInfinity) {
-            not_ported("cos.eval: AccumBounds(-1, 1)");
+            return Some(crate::accumbounds::unit());
         }
     }
 
@@ -477,11 +526,11 @@ fn cos_eval(arg: &Expr) -> Option<Expr> {
     }
 
     if arg.is_cls(C::AccumulationBounds) {
-        not_ported("cos.eval of AccumBounds");
+        return Some(sin(&(arg + pi_times(1, 2))));
     }
 
     if yes(arg.is_extended_real()) && arg.is_finite() == Some(false) {
-        not_ported("cos.eval: AccumBounds(-1, 1)");
+        return Some(crate::accumbounds::unit());
     }
 
     if arg.could_extract_minus_sign() {

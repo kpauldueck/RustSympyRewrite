@@ -68,19 +68,8 @@ fn idx_bounds(i: &Expr) -> (Option<Expr>, Option<Expr>) {
 /// `[lo, hi]`, or `[lo, hi, value]` with what replaces the symbol `x`, for
 /// the limit `(x, Range(...))`.
 fn range_limits(x: &Expr, r: &Expr) -> Vec<Option<Expr>> {
-    let (start, stop, step) = (r.arg(0), r.arg(1), r.arg(2));
-    if r.has_a(Tag::Symbol) {
-        not_ported("Range.inf of a symbolic Range");
-    }
-    if start == stop {
-        not_ported("Range.inf of an empty Range");
-    }
-    let last = ops::sub(stop, step);
-    let (lo, hi) = if step.is_positive() == Some(true) {
-        (start.clone(), last)
-    } else {
-        (last, start.clone())
-    };
+    let step = r.arg(2);
+    let (lo, hi) = (crate::sets::inf(r), crate::sets::sup(r));
     let dx = ops::abs(step); // direction doesn't matter
     if py_eq(&dx, &s::one()) {
         return vec![Some(lo), Some(hi)];
@@ -122,7 +111,13 @@ fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
                 if discrete {
                     type_error();
                 }
-                not_ported("a Relational as a limit: Boolean.as_set")
+                // variable = V.atoms(Symbol).pop(); as_set() refuses more
+                // than one
+                let set = crate::sets::as_set::as_set(e);
+                match e.free_symbols().first() {
+                    Some(x) => vec![Some(x.clone()), Some(set)],
+                    None => raise(ErrorKind::KeyError, "pop from an empty set"),
+                }
             }
             Limit::Expr(e) if e.is_Symbol() || has_diff_wrt(e) => {
                 limits.push(match idx_bounds(e) {
@@ -140,11 +135,11 @@ fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
         {
             let x = x.clone();
             let bounds = match set.cls() {
-                C::Interval => {
+                _ if crate::sets::is_interval(set) => {
                     if discrete {
                         type_error();
                     }
-                    vec![Some(set.arg(0).clone()), Some(set.arg(1).clone())]
+                    vec![Some(crate::sets::inf(set)), Some(crate::sets::sup(set))]
                 }
                 C::Range => {
                     if !discrete {
@@ -154,11 +149,10 @@ fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
                 }
                 // more complicated sets would require splitting, e.g.
                 // Union(Interval(1, 3), interval(6,10))
-                _ if matches!(set.cls(), C::FiniteSet | C::EmptySet | C::Union) => raise(
+                _ => raise(
                     ErrorKind::NotImplementedError,
                     "expecting Range, Relational or single Interval",
                 ),
-                _ => not_ported(format!("a {} as a limit", set.class_name())),
             };
             v = vec![Some(x)];
             v.extend(bounds);
@@ -282,7 +276,7 @@ fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limit
         function = xreplace(&function, &reps);
         // do the fold
         if has(&function, &[piecewise]) {
-            not_ported("piecewise_fold of an integrand or summand");
+            function = crate::functions::piecewise::piecewise_fold(&function, Some(true));
         }
         // remove the masking
         function = xreplace(

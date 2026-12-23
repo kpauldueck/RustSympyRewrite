@@ -4,8 +4,9 @@
 use rsympy_num::Int;
 
 use super::{half_i_pi, int};
-use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::functions::call;
+use crate::functions::combnumbers::bernoulli;
 use crate::functions::log;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
@@ -87,7 +88,16 @@ pub fn taylor_term(cls: C, n: i64, x: &Expr, previous: &[Expr]) -> Expr {
             let sign = if cls == C::Asech { -1 } else { 2 * (k % 2) - 1 };
             int(sign) * r / Expr::integer(f) * power() / 4
         }
-        C::Sech => not_ported("sech.taylor_term: euler"),
-        _ => not_ported("taylor_term: bernoulli"),
+        C::Sech => call(C::Euler, vec![int(n)]) / Expr::integer(factorial(n)) * power(),
+        _ => {
+            let b = bernoulli(&int(n + 1), None);
+            let f = Expr::integer(factorial(n + 1));
+            let a = ops::pow(&int(2), &int(n + 1));
+            match cls {
+                C::Tanh => &a * (&a - 1) * b / f * power(),
+                C::Coth => a * b / f * power(),
+                _ => int(2) * (int(1) - ops::pow(&int(2), &int(n))) * b / f * power(),
+            }
+        }
     }
 }

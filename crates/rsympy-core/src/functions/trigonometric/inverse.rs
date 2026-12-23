@@ -398,7 +398,7 @@ fn atan_eval(arg: &Expr) -> Option<Expr> {
         return Some(v);
     }
     if arg.is_cls(C::ComplexInfinity) {
-        not_ported("atan.eval: AccumBounds(-pi/2, pi/2)");
+        return Some(crate::accumbounds::half_turn());
     }
     if arg.could_extract_minus_sign() {
         return Some(-atan(&-arg));

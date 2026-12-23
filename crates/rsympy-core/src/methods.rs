@@ -27,10 +27,20 @@ impl Expr {
             ),
             "" => match self.method_owner(Method::Len) {
                 "" => true,
-                "Tuple" | "FiniteSet" => !self.args().is_empty(),
+                "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                // the product of the lengths, each of which may be missing
+                "ProductSet" => crate::sets::iter::len(self) != 0,
+                // 2**len(self.arg)
+                "PowerSet" => {
+                    crate::sets::iter::len(self.arg(0));
+                    true
+                }
                 o => not_ported(format!("{o}.__len__ for truthiness")),
             },
+            "Range" => crate::sets::range::truthy(self),
+            // all(self.sets)
+            "ProductSet" => self.args().iter().all(Expr::truthy),
             o => not_ported(format!("{o}.__bool__")),
         }
     }

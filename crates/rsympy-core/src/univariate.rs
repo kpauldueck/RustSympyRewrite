@@ -12,7 +12,7 @@ use crate::generated::ClassId as C;
 
 /// The coefficients of a univariate polynomial, constant term first, with
 /// no zero leading coefficient (empty for 0).
-type Coeffs = Vec<Rational>;
+pub(crate) type Coeffs = Vec<Rational>;
 
 fn trim(mut p: Coeffs) -> Coeffs {
     while p.last().is_some_and(Rational::is_zero) {
@@ -45,7 +45,7 @@ fn float_coeff(e: &Expr) -> Option<Rational> {
 }
 
 /// The coefficients of `e` as a polynomial in `x`, if they are rational.
-fn coeffs(e: &Expr, x: &Expr) -> Option<Coeffs> {
+pub(crate) fn coeffs(e: &Expr, x: &Expr) -> Option<Coeffs> {
     if e == x {
         return Some(vec![Rational::from(0), Rational::from(1)]);
     }

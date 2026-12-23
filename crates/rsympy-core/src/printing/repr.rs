@@ -60,7 +60,14 @@ impl ReprPrinter {
             "_print_AtomicExpr" | "_print_NumberSymbol" => str_of(e),
             "_print_BooleanTrue" => "true".to_string(),
             "_print_BooleanFalse" => "false".to_string(),
-            "_print_EmptySet" => "EmptySet".to_string(),
+            "_print_EmptySet"
+            | "_print_UniversalSet"
+            | "_print_Naturals"
+            | "_print_Naturals0"
+            | "_print_Integers"
+            | "_print_Rationals"
+            | "_print_Reals"
+            | "_print_Complexes" => e.class_name().to_string(),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Add" => {

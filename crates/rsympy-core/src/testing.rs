@@ -88,8 +88,13 @@ type FunctionArgs = (
 fn constant(c: C) -> bool {
     matches!(
         c,
-        C::EmptySet | C::EulerGamma | C::Catalan | C::GoldenRatio | C::TribonacciConstant
-    )
+        C::EulerGamma | C::Catalan | C::GoldenRatio | C::TribonacciConstant
+    ) || number_set(c)
+}
+
+/// A set that is a singleton and prints as its name.
+fn number_set(c: C) -> bool {
+    crate::sets::singleton(c).is_some()
 }
 
 /// The functions `oracle/exprenc.py` can put in a Wild's `properties`
@@ -374,10 +379,12 @@ impl Parser<'_> {
             "TribonacciConstant" => return s::tribonacci_constant(),
             "true" => return s::true_(),
             "false" => return s::false_(),
-            "EmptySet" => return s::empty_set(),
             _ => {}
         }
         if self.peek() != Some(b'(') {
+            if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
+                return e;
+            }
             self.fail(&format!("unknown name {name}"));
         }
         let args = self.args();
@@ -656,10 +663,10 @@ fn write_expr(out: &mut String, e: &Expr) {
         _ => e.class_name(),
     };
     out.push_str(name);
-    // Atoms (EulerGamma, ...) and the EmptySet singleton print bare;
+    // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)
-    if !(e.is_Atom() && e.args().is_empty() || e.is_cls(C::EmptySet)) {
+    if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
         write_args(out, e.args());
     }
 }

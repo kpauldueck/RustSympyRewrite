@@ -207,11 +207,12 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
                         return nan();
                     }
                 } else if coeff.is_cls(C::AccumulationBounds) {
-                    not_ported("Mul.flatten with AccumBounds");
+                    coeff = ops::mul(&coeff, o);
                 }
                 continue;
             } else if o.is_cls(C::AccumulationBounds) {
-                not_ported("Mul.flatten with AccumBounds");
+                coeff = crate::accumbounds::mul(o, &coeff);
+                continue;
             } else if o.is_cls(C::ComplexInfinity) {
                 if !coeff.truthy() {
                     // 0 * zoo = NaN

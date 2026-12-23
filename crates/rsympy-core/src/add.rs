@@ -112,11 +112,12 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
                     return nan();
                 }
             } else if coeff.is_cls(C::AccumulationBounds) {
-                not_ported("Add.flatten with AccumBounds");
+                coeff = ops::add(&coeff, &o);
             }
             continue;
         } else if o.is_cls(C::AccumulationBounds) {
-            not_ported("Add.flatten with AccumBounds")
+            coeff = crate::accumbounds::add(&o, &coeff);
+            continue;
         } else if o.is_cls(C::ComplexInfinity) {
             if coeff.is_finite() == Some(false) {
                 // we know for sure the result will be nan

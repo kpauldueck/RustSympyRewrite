@@ -149,7 +149,7 @@ fn tan_eval(arg: &Expr) -> Option<Expr> {
         } else if yes(arg.is_zero()) {
             return Some(s::zero());
         } else if arg.is_cls(C::Infinity) || arg.is_cls(C::NegativeInfinity) {
-            not_ported("tan.eval: AccumBounds(-oo, oo)");
+            return Some(crate::accumbounds::whole());
         }
     }
 
@@ -158,7 +158,13 @@ fn tan_eval(arg: &Expr) -> Option<Expr> {
     }
 
     if arg.is_cls(C::AccumulationBounds) {
-        not_ported("tan.eval of AccumBounds");
+        let poles = [pi_times(1, 2), pi_times(3, 2)];
+        let (min, max, meets) = shifted_bounds(arg, &s::pi(), &[&poles]);
+        return Some(if meets[0] {
+            crate::accumbounds::whole()
+        } else {
+            crate::accumbounds::new(&tan(&min), &tan(&max))
+        });
     }
 
     if arg.could_extract_minus_sign() {
@@ -295,7 +301,7 @@ fn cot_eval(arg: &Expr) -> Option<Expr> {
         if yes(arg.is_zero()) {
             return Some(s::complex_infinity());
         } else if arg.is_cls(C::Infinity) || arg.is_cls(C::NegativeInfinity) {
-            not_ported("cot.eval: AccumBounds(-oo, oo)");
+            return Some(crate::accumbounds::whole());
         }
     }
 
@@ -304,7 +310,7 @@ fn cot_eval(arg: &Expr) -> Option<Expr> {
     }
 
     if arg.is_cls(C::AccumulationBounds) {
-        not_ported("cot.eval of AccumBounds");
+        return Some(-tan(&(arg + pi_times(1, 2))));
     }
 
     if arg.could_extract_minus_sign() {
