@@ -261,7 +261,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
-        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
+        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => {
             unported(format!("the answer {o:?}"))
         }
     }
@@ -445,7 +445,14 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
-    let answer = encode(&answer);
+    let taken = ev["r"].get("iter").and_then(Json::as_array);
+    let answer = match (&answer, taken) {
+        // one more than the test took, to see whether it goes on
+        (Obj::Iter(it), Some(taken)) => encode(&Obj::list(
+            (0..=taken.len()).map_while(|_| it.next()).collect(),
+        )),
+        _ => encode(&answer),
+    };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
         let after = encode(&args[0]);
@@ -454,7 +461,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         }
     }
     // What the test took from a generator, against rsympy's list.
-    let Some(taken) = ev["r"].get("iter").and_then(Json::as_array) else {
+    let Some(taken) = taken else {
         return answer;
     };
     let Some(items) = answer.get("list").and_then(Json::as_array) else {

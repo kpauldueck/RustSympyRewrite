@@ -324,6 +324,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
+        Obj::Iter(_) => "generator".into(),
     }
 }
 
@@ -1165,9 +1166,8 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     }
     match (a, b) {
         (Obj::Str(x), Obj::Str(y)) => decide(Some(x.cmp(y))),
-        (Obj::Tuple(_), Obj::Tuple(_)) | (Obj::List(_), Obj::List(_)) => {
-            not_ported("ordering Python sequences")
-        }
+        (Obj::Tuple(x), Obj::Tuple(y)) => order_seq(op, x, y),
+        (Obj::List(x), Obj::List(y)) => order_seq(op, &x.borrow(), &y.borrow()),
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
@@ -1176,6 +1176,18 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             not_ported("ordering these Python objects")
         }
         _ => fail(),
+    }
+}
+
+/// `x < y` and the other orderings of two lists or tuples: the first items
+/// that differ decide, or else the lengths.
+fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
+    match x.iter().zip(y).find(|(a, b)| !py_eq(a, b)) {
+        Some((a, b)) => order(op, a, b),
+        None => {
+            let len = |v: &[Obj]| Obj::Int(Int::from(v.len() as i64));
+            order(op, &len(x), &len(y))
+        }
     }
 }
 

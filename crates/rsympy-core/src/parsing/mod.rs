@@ -19,6 +19,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod routes;
+mod routes_util;
 
 pub mod ast;
 pub mod dispatch;
@@ -30,6 +31,7 @@ pub mod pyobj;
 pub mod pyrepr;
 pub mod tokenize;
 pub mod transform;
+pub mod utilities;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

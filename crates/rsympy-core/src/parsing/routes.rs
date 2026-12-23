@@ -224,7 +224,7 @@ fn class_of(e: &Expr) -> Obj {
 }
 
 /// `isinstance(o, class)`.
-fn isinstance(o: &Obj, class: &Obj) -> bool {
+pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
     let e = match class {
         Obj::Tuple(classes) => return classes.iter().any(|c| isinstance(o, c)),
         Obj::UndefFunction(f) => {
@@ -995,7 +995,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => return Err(args),
+        _ => return super::routes_util::call_function(target, args),
     })
 }
 

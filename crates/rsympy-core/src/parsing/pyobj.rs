@@ -48,6 +48,23 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// A generator.
+    Iter(Rc<PyIter>),
+}
+
+/// The items a generator has yet to give.
+pub struct PyIter(RefCell<Box<dyn Iterator<Item = Obj>>>);
+
+impl PyIter {
+    pub fn new(it: impl Iterator<Item = Obj> + 'static) -> PyIter {
+        PyIter(RefCell::new(Box::new(it)))
+    }
+
+    /// `next(it)`; `None` at the end.
+    #[allow(clippy::should_implement_trait)]
+    pub fn next(&self) -> Option<Obj> {
+        self.0.borrow_mut().next()
+    }
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +91,7 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::Iter(_) => f.write_str("<generator>"),
         }
     }
 }
@@ -123,7 +141,7 @@ impl Obj {
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,
