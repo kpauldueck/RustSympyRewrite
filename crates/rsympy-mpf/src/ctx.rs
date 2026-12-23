@@ -192,41 +192,48 @@ pub fn reset_context() {
     set_rounding(Rnd::Nearest);
 }
 
+/// `finally: ctx.prec = orig`, also when the block unwinds.
+struct RestorePrec(i64);
+
+impl RestorePrec {
+    fn new() -> Self {
+        RestorePrec(prec())
+    }
+}
+
+impl Drop for RestorePrec {
+    fn drop(&mut self) {
+        set_prec(self.0);
+    }
+}
+
 /// `with ctx.workprec(n): f()`. The precision is restored however `f`
 /// returns.
 pub fn workprec<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
+    let _restore = RestorePrec::new();
     set_prec(n);
-    let r = f();
-    set_prec(orig);
-    r
+    f()
 }
 
 /// `with ctx.extraprec(n): f()`.
 pub fn extraprec<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
-    set_prec(orig + n);
-    let r = f();
-    set_prec(orig);
-    r
+    let _restore = RestorePrec::new();
+    set_prec(prec() + n);
+    f()
 }
 
 /// `with ctx.workdps(n): f()`.
 pub fn workdps<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
+    let _restore = RestorePrec::new();
     set_dps(n);
-    let r = f();
-    set_prec(orig);
-    r
+    f()
 }
 
 /// `with ctx.extradps(n): f()`.
 pub fn extradps<T>(n: i64, f: impl FnOnce() -> T) -> T {
-    let orig = prec();
+    let _restore = RestorePrec::new();
     set_dps(dps() + n);
-    let r = f();
-    set_prec(orig);
-    r
+    f()
 }
 
 // ---------------------------------------------------------------------
@@ -581,9 +588,15 @@ pub fn eq(x: &Value, y: &Value) -> bool {
     }
 }
 
-fn order(x: &Value, y: &Value, f: fn(&Mpf, &Mpf) -> bool) -> CtxResult<bool> {
+/// `reflected`: whether `mpc OP y` reaches `mpf.__OP__` of `y` with the
+/// sides swapped (`mpc` defines no `__lt__`).
+fn order(x: &Value, y: &Value, f: fn(&Mpf, &Mpf) -> bool, reflected: bool) -> CtxResult<bool> {
     match (x, y) {
         (Value::Mpf(s), Value::Mpf(t)) => Ok(f(s, t)),
+        // mpf_lt(nan, <mpc>) and the like return False before they unpack
+        // their second argument, which is what raises for other numbers.
+        (Value::Mpf(s), Value::Mpc(_)) if *s == FNAN => Ok(false),
+        (Value::Mpc(_), Value::Mpf(t)) if reflected && *t == FNAN => Ok(false),
         _ => Err(CtxError::Type(
             "no ordering relation is defined for complex numbers".into(),
         )),
@@ -592,22 +605,22 @@ fn order(x: &Value, y: &Value, f: fn(&Mpf, &Mpf) -> bool) -> CtxResult<bool> {
 
 /// `x < y`.
 pub fn lt(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_lt)
+    order(x, y, mpf_lt, true)
 }
 
 /// `x <= y`.
 pub fn le(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_le)
+    order(x, y, mpf_le, false)
 }
 
 /// `x > y`.
 pub fn gt(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_gt)
+    order(x, y, mpf_gt, false)
 }
 
 /// `x >= y`.
 pub fn ge(x: &Value, y: &Value) -> CtxResult<bool> {
-    order(x, y, mpf_ge)
+    order(x, y, mpf_ge, false)
 }
 
 // ---------------------------------------------------------------------
@@ -797,10 +810,7 @@ wrapped_builtins! {
 /// The `f_wrapped` that `defun_wrapped` makes: run `f` with 10 more bits,
 /// then round the result (`+retval`) at the caller's precision.
 fn defun_wrapped(f: impl FnOnce() -> CtxResult<Value>) -> CtxResult<Value> {
-    let p = prec();
-    set_prec(p + 10);
-    let r = f();
-    set_prec(p);
+    let r = extraprec(10, f);
     Ok(pos(&r?))
 }
 
@@ -1007,10 +1017,10 @@ pub fn root(x: &Value, n: i64, k: i64) -> CtxResult<Value> {
             return Ok(neg(&root(&neg(x), n, 0)?));
         }
         // Multiply by root of unity
-        let p = prec();
-        set_prec(p + 10);
-        let v = root(x, n, 0).and_then(|r| Ok(mul(&r, &rootof1(k, n)?)));
-        set_prec(p);
+        let v = extraprec(10, || {
+            let r = root(x, n, 0)?;
+            Ok::<_, CtxError>(mul(&r, &rootof1(k, n)?))
+        });
         return Ok(pos(&v?));
     }
     nthroot_impl(x, n)

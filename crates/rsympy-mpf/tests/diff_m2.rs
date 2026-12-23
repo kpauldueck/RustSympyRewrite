@@ -330,6 +330,7 @@ fn run_raw(f: &str, a: &[J], p: i64, rd: Rnd) -> J {
         return r(g(&c(&a[0]), p, rd), |x| jc(&x));
     }
     match f {
+        "mpf_pow_int" => r(mpf_pow_int(&m(&a[0]), &int(&a[1]), p, rd), |x| jm(&x)),
         "mpf_pow" => r(mpf_pow(&m(&a[0]), &m(&a[1]), p, rd), |x| jm(&x)),
         "mpf_nthroot" => r(mpf_nthroot(&m(&a[0]), i(&a[1]), p, rd), |x| jm(&x)),
         "mpf_cosh_sinh" => pair_m(mpf_cosh_sinh(&m(&a[0]), p, rd)),

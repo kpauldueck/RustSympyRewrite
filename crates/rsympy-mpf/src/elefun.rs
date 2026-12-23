@@ -69,9 +69,8 @@ fn pyf_pow(x: f64, y: f64) -> f64 {
 }
 
 /// Converts an exponent that Python keeps as an unbounded int.
-fn small(n: &Int, what: &str) -> i64 {
-    n.as_i64()
-        .unwrap_or_else(|| panic!("{what} {n} does not fit in i64"))
+fn small(n: &Int) -> i64 {
+    n.as_i64().unwrap_or_else(|| exponent_range())
 }
 
 fn floordiv(a: &Int, b: &Int) -> Int {
@@ -86,7 +85,7 @@ fn sh(a: &Int, n: i64) -> Int {
 
 fn shl(a: &Int, n: i64) -> Int {
     assert!(n >= 0, "negative shift count");
-    a << n as u64
+    a << check_shift(n)
 }
 
 fn and3(n: &Int) -> i64 {
@@ -1158,7 +1157,7 @@ pub fn mpf_exp(x: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
             let t = lshift(&man, offset);
             let lg2 = ln2_fixed(wpmod);
             let (n, t) = t.div_mod(&lg2).expect("ln2 > 0");
-            (sh(&t, mag), small(&n, "exp: quotient by ln 2"))
+            (sh(&t, mag), small(&n))
         } else {
             let offset = exp + wp;
             (lshift(&man, offset), 0)
@@ -1267,7 +1266,7 @@ fn cosh_sinh_impl(x: &Mpf, prec: i64, rnd: Rnd, tanh: bool) -> CoshSinh {
         let t = lshift(man, offset);
         let lg2 = ln2_fixed(wpmod);
         let (n, t) = t.div_mod(&lg2).expect("ln2 > 0");
-        (sh(&t, mag), small(&n, "cosh_sinh: quotient by ln 2"))
+        (sh(&t, mag), small(&n))
     } else {
         let offset = exp + wp;
         (lshift(man, offset), 0)
@@ -1513,7 +1512,7 @@ pub fn exp_fixed(x: &Int, prec: i64, ln2: Option<&Int>) -> Int {
         None => ln2_fixed(prec),
     };
     let (n, t) = x.div_mod(&ln2).expect("ln2 > 0");
-    let n = small(&n, "exp_fixed: quotient by ln 2");
+    let n = small(&n);
     let v = exp_basecase(&t, prec);
     if n >= 0 { shl(&v, n) } else { sh(&v, -n) }
 }

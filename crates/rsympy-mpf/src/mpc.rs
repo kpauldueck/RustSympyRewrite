@@ -314,7 +314,7 @@ pub fn mpc_pow(z: &Mpc, w: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
 /// `mpc_pow_mpf(z, p, prec, rnd)`.
 pub fn mpc_pow_mpf(z: &Mpc, p: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     if p.exp >= 0 {
-        let mut n = &p.man << p.exp as u64;
+        let mut n = &p.man << check_shift(p.exp);
         if p.sign == 1 {
             n = -n;
         }
