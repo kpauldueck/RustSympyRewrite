@@ -38,7 +38,10 @@ fn count(n: &Expr) -> i64 {
     if !n.is_Integer() {
         raise(
             ErrorKind::TypeError,
-            format!("'{}' object cannot be interpreted as an integer", n.class_name()),
+            format!(
+                "'{}' object cannot be interpreted as an integer",
+                n.class_name()
+            ),
         );
     }
     crate::functions::factorials::small(&n.p(), "a number of terms")
@@ -281,10 +284,8 @@ pub(super) fn log_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir:
             s_ = eval_nseries(&z, &t, n, logx, &one);
         }
         let s_ = remove_o(&s_);
-        attempt(&[ErrorKind::ValueError], || {
-            leadterm(&s_, &t, None, &one)
-        })
-        .unwrap_or_else(|| (as_leading_term(&s_, &t, None, &one), s::zero()))
+        attempt(&[ErrorKind::ValueError], || leadterm(&s_, &t, None, &one))
+            .unwrap_or_else(|| (as_leading_term(&s_, &t, None, &one), s::zero()))
     });
 
     let p = cancel(&(&z / (&a * ops::pow(&t, &b)) - 1));

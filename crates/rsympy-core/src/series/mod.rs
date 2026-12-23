@@ -16,6 +16,7 @@
 //! | [`aseries`] | `Expr.aseries` |
 //! | `outside` | calls into code that is not in this crate yet |
 
+pub mod gruntz;
 pub mod hooks;
 pub mod meromorphic;
 pub(crate) mod add;

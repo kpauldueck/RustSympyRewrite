@@ -75,10 +75,7 @@ fn s_of(c: C) -> Expr {
 
 /// `raise PoleError("Cannot expand %s around 0" % (self))`.
 pub(crate) fn cannot_expand(e: &Expr) -> ! {
-    raise(
-        ErrorKind::PoleError,
-        format!("Cannot expand {e} around 0"),
-    )
+    raise(ErrorKind::PoleError, format!("Cannot expand {e} around 0"))
 }
 
 /// `self.func(x)`.
@@ -124,7 +121,11 @@ pub(crate) fn own_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &E
 
 /// `e.limit(x, 0, dir='-' if re(cdir).is_negative else '+')`.
 pub(crate) fn limit_from(e: &Expr, x: &Expr, cdir: &Expr) -> Expr {
-    let dir = if yes(re(cdir).is_negative()) { "-" } else { "+" };
+    let dir = if yes(re(cdir).is_negative()) {
+        "-"
+    } else {
+        "+"
+    };
     limit(e, x, &s::zero(), dir)
 }
 
@@ -191,13 +192,7 @@ pub(crate) fn leading_by_log(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Exp
 }
 
 /// `self.rewrite(log)._eval_nseries(x, n, logx=logx, cdir=cdir)`.
-pub(crate) fn nseries_by_log(
-    e: &Expr,
-    x: &Expr,
-    n: i64,
-    logx: Option<&Expr>,
-    cdir: &Expr,
-) -> Expr {
+pub(crate) fn nseries_by_log(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     eval_nseries(&e.rewrite("log"), x, n, logx, cdir)
 }
 

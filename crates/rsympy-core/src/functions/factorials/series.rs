@@ -16,11 +16,6 @@ pub(super) fn factorial_leading_term(e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `binomial._eval_as_leading_term(x, logx, cdir)`.
-pub(super) fn binomial_leading_term(
-    e: &Expr,
-    x: &Expr,
-    logx: Option<&Expr>,
-    cdir: &Expr,
-) -> Expr {
+pub(super) fn binomial_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     own_leading_term(&e.rewrite("gamma"), x, logx, cdir)
 }

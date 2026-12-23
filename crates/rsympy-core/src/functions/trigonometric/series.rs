@@ -267,12 +267,7 @@ fn cut(e: &Expr, x0: &Expr, dir: &dyn Fn() -> Expr) -> Cut {
 }
 
 /// `_eval_as_leading_term` of the inverse functions.
-pub(super) fn inverse_leading_term(
-    e: &Expr,
-    x: &Expr,
-    logx: Option<&Expr>,
-    cdir: &Expr,
-) -> Expr {
+pub(super) fn inverse_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let cls = e.cls();
     let arg = e.arg(0);
     let x0 = value_at_zero(arg, x);

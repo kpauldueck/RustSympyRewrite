@@ -200,12 +200,7 @@ fn cut(e: &Expr, x0: &Expr, dir: &dyn Fn() -> Expr) -> Cut {
 }
 
 /// `_eval_as_leading_term` of the inverse functions.
-pub(super) fn inverse_leading_term(
-    e: &Expr,
-    x: &Expr,
-    logx: Option<&Expr>,
-    cdir: &Expr,
-) -> Expr {
+pub(super) fn inverse_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let cls = e.cls();
     let arg = e.arg(0);
     let x0 = value_at_zero(arg, x);
@@ -223,10 +218,7 @@ pub(super) fn inverse_leading_term(
             x0 == -s::imaginary_unit() || is_any(&x0, &[C::ImaginaryUnit, C::ComplexInfinity])
         }
         C::Acsch => x0 == -s::imaginary_unit() || is_any(&x0, &[C::ImaginaryUnit, C::Zero]),
-        C::Acosh | C::Asech => is_any(
-            &x0,
-            &[C::NegativeOne, C::Zero, C::One, C::ComplexInfinity],
-        ),
+        C::Acosh | C::Asech => is_any(&x0, &[C::NegativeOne, C::Zero, C::One, C::ComplexInfinity]),
         C::Atanh => is_any(&x0, &[C::NegativeOne, C::One, C::ComplexInfinity]),
         _ => is_any(&x0, &[C::NegativeOne, C::One, C::Zero]),
     };

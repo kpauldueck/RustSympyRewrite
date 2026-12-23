@@ -108,8 +108,8 @@ pub(super) fn polygamma_aseries(
     let mut fac = gamma(order_);
     let mut e0 = &fac + order_ * &fac / (int(2) * z);
     for k in 1..m {
-        fac = fac * (int(2 * k) + order_ - 1) * (int(2 * k) + order_ - 2)
-            / int(2 * k * (2 * k - 1));
+        fac =
+            fac * (int(2 * k) + order_ - 1) * (int(2 * k) + order_ - 2) / int(2 * k * (2 * k - 1));
         e0 = e0 + bernoulli_even(k) * &fac / ops::pow(z, &int(2 * k));
     }
     let o = match n {
@@ -171,9 +171,7 @@ pub(super) fn loggamma_aseries(
     let z = e.arg(0);
     let r = log(z) * (z - s::half()) - z + half_log_2pi();
     let terms = (1..n)
-        .map(|k| {
-            bernoulli_even(k) / (int(2 * k * (2 * k - 1)) * ops::pow(z, &int(2 * k - 1)))
-        })
+        .map(|k| bernoulli_even(k) / (int(2 * k * (2 * k - 1)) * ops::pow(z, &int(2 * k - 1))))
         .collect();
     let o = if n == 0 {
         big_o(&s::one(), x)

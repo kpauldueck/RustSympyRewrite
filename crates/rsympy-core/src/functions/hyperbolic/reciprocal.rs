@@ -1,8 +1,6 @@
 //! `ReciprocalHyperbolicFunction`, `csch` and `sech`.
 
-use super::{
-    CoshHead, SinhHead, cosh, coth, one_arg, real_or_signed, series, sinh, tanh, yes,
-};
+use super::{CoshHead, SinhHead, cosh, coth, one_arg, real_or_signed, series, sinh, tanh, yes};
 use crate::complexparts::RealImag;
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;

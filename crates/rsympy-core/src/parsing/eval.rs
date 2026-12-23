@@ -1064,9 +1064,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
-        // Order.__contains__
-        Obj::Expr(e) if e.is_Order() => crate::order::contains(e, &sympify_expr(item))
-            .unwrap_or_else(|| type_error("contains did not evaluate to a bool")),
+        Obj::Expr(e) if e.is_Order() => crate::order::is_in(&sympify_expr(item), e),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
