@@ -70,7 +70,10 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
-    if !is_plain(e) {
+    // (these two are Basic's for a Tuple and a FiniteSet)
+    let basic =
+        matches!(e.cls(), C::Tuple | C::FiniteSet) && matches!(name, "free_symbols" | "subs");
+    if !is_plain(e) && !basic {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -184,6 +187,11 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             }
         }
         "subs" => {
+            // def subs(self, arg1, arg2=None, **kwargs)
+            let named = args.kw.iter().any(|(k, _)| k == "arg1" || k == "arg2");
+            if args.pos.len() > 2 || args.pos.is_empty() && !named {
+                raise(ErrorKind::TypeError, "subs() takes 1 or 2 arguments");
+            }
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
                 not_ported("subs called with other than (old, new) or (pairs)");
             }
