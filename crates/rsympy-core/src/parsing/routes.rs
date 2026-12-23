@@ -361,7 +361,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         return call_builtin(name, args);
     }
     if let Some(name) = target.strip_prefix("sympy.assumptions.") {
-        return super::routes_assumptions::call(name, args);
+        return super::routes_assumptions::call(name, args)
+            .or_else(|args| super::routes_sat::call_assumptions(name, args));
+    }
+    if let Some(name) = target.strip_prefix("sympy.logic.")
+        && !name.starts_with("boolalg.")
+    {
+        return super::routes_sat::call_logic(name, args);
     }
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
@@ -1514,6 +1520,7 @@ pub(super) const METHODS: &[&str] = &[
     "match",
     "matches",
     "primitive",
+    "refine",
     "replace",
     "round",
     "transpose",
@@ -1521,7 +1528,7 @@ pub(super) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 11] = [
+const OF_BASIC: [&str; 12] = [
     "atoms",
     "compare",
     "count",
@@ -1531,6 +1538,7 @@ const OF_BASIC: [&str; 11] = [
     "has_free",
     "has_xfree",
     "match",
+    "refine",
     "replace",
     "xreplace",
 ];
@@ -1780,6 +1788,11 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "match" => {
             let [p, old] = args.bind(["pattern", "old"], 1);
             repl(e.match_with(&sympified(p), flag(old, false)))
+        }
+        "refine" => {
+            let [a] = args.bind(["assumption"], 0);
+            let a = a.map_or_else(s::true_, |a| sympify_expr(&a));
+            expr(crate::assumptions::refine::refine(e, &a))
         }
         "matches" => {
             let [x, d, old] = args.bind(["expr", "repl_dict", "old"], 1);

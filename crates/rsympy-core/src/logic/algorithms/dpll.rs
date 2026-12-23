@@ -63,7 +63,7 @@ pub fn dpll(
     mut symbols: Vec<Expr>,
     mut model: Assignment<Expr>,
 ) -> Option<Assignment<Expr>> {
-    let mut set = |model: &mut Assignment<Expr>, symbols: &mut Vec<Expr>, p: Expr, value: bool| {
+    let set = |model: &mut Assignment<Expr>, symbols: &mut Vec<Expr>, p: Expr, value: bool| {
         model.insert(p.clone(), value);
         match symbols.iter().position(|x| *x == p) {
             Some(i) => symbols.remove(i),
@@ -110,7 +110,7 @@ pub fn dpll_int_repr(
     mut symbols: PySet<i64>,
     mut model: Assignment<i64>,
 ) -> Option<Assignment<i64>> {
-    let mut set = |model: &mut Assignment<i64>, symbols: &mut PySet<i64>, p: i64, value: bool| {
+    let set = |model: &mut Assignment<i64>, symbols: &mut PySet<i64>, p: i64, value: bool| {
         model.insert(p, value);
         if !symbols.discard(&p) {
             raise(ErrorKind::KeyError, p.to_string());

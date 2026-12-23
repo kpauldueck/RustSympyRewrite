@@ -4,12 +4,12 @@ use super::algorithms::{dpll, dpll2};
 use super::boolalg::{and, conjuncts, in_true_false, not, to_cnf};
 use crate::assumptions::cnf::EncodedCNF;
 use crate::basic::{SubsArgs, atoms, subs};
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::Tag;
 use crate::numbers::s;
 use crate::py::PyDict;
-use crate::pyhash::PySet;
+use crate::pyhash::{PySet, expr_hash};
 
 /// A model: what each proposition is, in the order of SymPy's dict.
 pub type Model = PyDict<Expr, bool>;
@@ -32,18 +32,42 @@ pub fn literal_symbol(literal: &Expr) -> Expr {
 /// `satisfiable(expr, algorithm)`: a model, or `None` (SymPy: `False`) if
 /// there is none.
 pub fn satisfiable(expr: &Expr, algorithm: Option<&str>) -> Option<Model> {
-    match solver(algorithm, false) {
-        Solver::Dpll => dpll::dpll_satisfiable(expr),
-        Solver::Dpll2 => dpll2::dpll_satisfiable(&encoded(expr), false).next(),
-    }
+    satisfiable_models(expr, algorithm, false).next()
 }
 
-/// `satisfiable(expr, algorithm, all_models=True)`. With no models at all,
-/// SymPy's generator gives one `False`.
-pub fn all_models(expr: &Expr, algorithm: Option<&str>) -> dpll2::Models {
-    match solver(algorithm, false) {
-        Solver::Dpll => crate::error::not_ported("all_models with dpll (SymPy gives one model)"),
-        Solver::Dpll2 => dpll2::dpll_satisfiable(&encoded(expr), false),
+/// Whether `expr` has a model.
+pub fn is_satisfiable(expr: &Expr) -> bool {
+    dpll2::dpll_satisfiable(&encoded(expr), false).next().is_some()
+}
+
+/// `satisfiable(expr, algorithm, all_models=True, use_lra_theory)`. With no
+/// models at all, SymPy's generator gives one `False`.
+pub fn satisfiable_models(
+    expr: &Expr,
+    algorithm: Option<&str>,
+    use_lra_theory: bool,
+) -> Box<dyn Iterator<Item = Model>> {
+    if use_lra_theory && algorithm.is_some_and(|a| a != "dpll2") {
+        raise(
+            ErrorKind::ValueError,
+            "Currently only dpll2 can handle using lra theory.",
+        );
+    }
+    match algorithm {
+        // (pycosat, pysat and z3 are not installed)
+        None | Some("dpll2" | "minisat22" | "z3") => {
+            let cnf = encoded(expr);
+            let known = cnf.symbols.iter().all(|e| expr_hash(e).is_some());
+            let models = dpll2::dpll_satisfiable(&cnf, use_lra_theory);
+            Box::new(models.inspect(move |_| {
+                if !known {
+                    not_ported("satisfiable: the order of a set of these propositions");
+                }
+            }))
+        }
+        Some("dpll") => Box::new(dpll::dpll_satisfiable(expr).into_iter()),
+        Some("pycosat") => raise(ErrorKind::ImportError, "pycosat module is not present"),
+        Some(_) => raise(ErrorKind::NotImplementedError, ""),
     }
 }
 
@@ -54,30 +78,9 @@ pub fn encoded(expr: &Expr) -> EncodedCNF {
     exprs
 }
 
-/// The solvers there are when pycosat, pysat and z3 are not installed.
-pub(crate) enum Solver {
-    Dpll,
-    Dpll2,
-}
-
-/// The solver `satisfiable` takes for `algorithm`.
-pub(crate) fn solver(algorithm: Option<&str>, use_lra_theory: bool) -> Solver {
-    match algorithm {
-        None | Some("dpll2") => Solver::Dpll2,
-        Some(_) if use_lra_theory => raise(
-            ErrorKind::ValueError,
-            "Currently only dpll2 can handle using lra theory.",
-        ),
-        Some("minisat22" | "z3") => Solver::Dpll2,
-        Some("dpll") => Solver::Dpll,
-        Some("pycosat") => raise(ErrorKind::ImportError, "pycosat module is not present"),
-        Some(_) => raise(ErrorKind::NotImplementedError, ""),
-    }
-}
-
 /// `valid(expr)`.
 pub fn valid(expr: &Expr) -> bool {
-    satisfiable(&not(expr), None).is_none()
+    !is_satisfiable(&not(expr))
 }
 
 /// What `pl_true(expr, ...)` returns.
@@ -114,7 +117,7 @@ pub fn pl_true(expr: &Expr, model: &PyDict<Expr, Option<bool>>, deep: bool) -> P
             if valid(&result) {
                 return PlTrue::Bool(Some(true));
             }
-        } else if satisfiable(&result, None).is_none() {
+        } else if !is_satisfiable(&result) {
             return PlTrue::Bool(Some(false));
         }
     }
@@ -132,7 +135,7 @@ fn validate(expr: &Expr) -> bool {
 pub fn entails(expr: &Expr, formula_set: &[Expr]) -> bool {
     let mut formulas = formula_set.to_vec();
     formulas.push(not(expr));
-    satisfiable(&and(formulas), None).is_none()
+    !is_satisfiable(&and(formulas))
 }
 
 /// `PropKB`: a knowledge base for propositional logic.

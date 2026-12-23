@@ -31,6 +31,10 @@
 //! |---|---|
 //! | [`mod@ask`] | `ask.py` |
 //! | [`assume`] | `assume.py`: `Predicate.eval`, `global_assumptions` |
+//! | [`cnf`] | `cnf.py` |
+//! | [`satask`], [`sathandlers`] | `satask.py`, `sathandlers.py` |
+//! | [`lra_satask`] | `lra_satask.py` |
+//! | [`refine`] | `refine.py` |
 //! | [`facts`] | `facts.py` |
 //! | [`wrapper`] | `wrapper.py` |
 //! | `handlers` | `handlers/`, one file each |
@@ -38,9 +42,14 @@
 
 pub mod ask;
 pub mod assume;
+pub mod cnf;
 pub mod facts;
 pub(crate) mod handlers;
+pub mod lra_satask;
+pub mod refine;
 pub mod relation;
+pub mod satask;
+pub mod sathandlers;
 pub mod wrapper;
 
 use std::sync::{Arc, LazyLock};
