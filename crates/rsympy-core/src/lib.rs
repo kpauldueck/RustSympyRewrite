@@ -101,6 +101,7 @@ pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
 pub mod sympify;
+pub mod tensor;
 pub mod testing;
 pub mod traversal;
 pub mod univariate;

@@ -20,6 +20,7 @@ mod generated_namespace;
 mod lexer;
 mod routes;
 mod routes_assumptions;
+mod routes_tensor;
 mod routes_util;
 
 pub mod ast;

@@ -852,6 +852,13 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let args = e.args().iter().cloned().map(Hc::Basic);
+            let facts = crate::tensor::sorted_assumptions(e)
+                .into_iter()
+                .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]));
+            args.chain(facts).collect()
+        }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
             let i = e.symbol_data().and_then(|d| d.dummy_index).expect("index");

@@ -556,11 +556,7 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// An ordinary expression or Boolean: not a container, a set or another
 /// object with operators and methods of its own.
 pub(super) fn is_plain(e: &Expr) -> bool {
-    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
-        && !matches!(
-            e.cls(),
-            C::Order | C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
-        )
+    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean)) && !e.is_cls(C::Order)
 }
 
 /// `a op b` where one is the SymPy object `e` and the other the Python
@@ -1211,7 +1207,7 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
                 ),
             }
         }
-        Obj::Expr(e) => match super::routes_assumptions::attribute(e, name) {
+        Obj::Expr(e) => match super::routes_util::attribute(e, name) {
             Some(v) => v,
             None => calls::expr_attribute(e, name),
         },
@@ -1273,6 +1269,9 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
+        }
+        Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
+            Obj::Expr(super::routes_tensor::getitem(e, idx))
         }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {

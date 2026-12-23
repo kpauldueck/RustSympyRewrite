@@ -5,6 +5,7 @@
 use super::eval::{self, Args};
 use super::pyobj::Obj;
 use super::utilities;
+use crate::expr::Expr;
 
 /// The functions of the `operator` module, on whatever objects.
 fn operator(name: &str, args: Args) -> Result<Obj, Args> {
@@ -50,5 +51,14 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.utilities.") {
         return utilities::call(name, args);
     }
+    if target.starts_with("sympy.tensor.") {
+        return super::routes_tensor::call_function(target, args);
+    }
     super::routes_assumptions::call_function(target, args)
+}
+
+/// `getattr(e, name)` for the classes of these modules.
+pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    super::routes_assumptions::attribute(e, name)
+        .or_else(|| super::routes_tensor::attribute(e, name))
 }

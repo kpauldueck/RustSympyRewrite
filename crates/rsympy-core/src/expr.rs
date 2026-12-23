@@ -554,6 +554,8 @@ impl PartialEq for Expr {
             && a.data == b.data
             && (matches!(a.data, Data::Subs(_))
                 || a.args == b.args
+                    && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
+                        || a.facts.load().items(false) == b.facts.load().items(false))
                 || matches!(a.data, Data::SubsUnknown)
                     && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }

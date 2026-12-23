@@ -57,14 +57,6 @@ fn flatten(v: &[Option<Expr>]) -> Vec<Option<Expr>> {
     out
 }
 
-/// The bounds `(lower, upper)` of an Idx, `None` where it has none.
-fn idx_bounds(i: &Expr) -> (Option<Expr>, Option<Expr>) {
-    match i.args().get(1) {
-        Some(r) if r.args().len() == 2 => (Some(r.arg(0).clone()), Some(r.arg(1).clone())),
-        _ => (None, None),
-    }
-}
-
 /// `[lo, hi]`, or `[lo, hi, value]` with what replaces the symbol `x`, for
 /// the limit `(x, Range(...))`.
 fn range_limits(x: &Expr, r: &Expr) -> Vec<Option<Expr>> {
@@ -120,7 +112,7 @@ fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
                 }
             }
             Limit::Expr(e) if e.is_Symbol() || has_diff_wrt(e) => {
-                limits.push(match idx_bounds(e) {
+                limits.push(match crate::tensor::idx_bounds(e) {
                     (Some(lo), Some(hi)) if e.is_cls(C::Idx) => vec![e.clone(), lo, hi],
                     _ => vec![e.clone()],
                 });
@@ -186,7 +178,7 @@ fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64) {
                     // if the summation would try to give it a larger
                     // or smaller value than permitted. None and Symbolic
                     // values will not raise an error.
-                    let (lo, hi) = idx_bounds(&newsymbol);
+                    let (lo, hi) = crate::tensor::idx_bounds(&newsymbol);
                     let fails = |r: Expr| r == s::false_();
                     if lo.is_some_and(|lo| fails(ops::ge(a, &lo))) {
                         raise(
