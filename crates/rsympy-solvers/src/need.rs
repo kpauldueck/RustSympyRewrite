@@ -21,8 +21,10 @@ use rsympy_core::polys::polytools;
 pub(crate) mod combsimp;
 pub(crate) mod matrix;
 pub(crate) mod simplify;
+pub(crate) mod trigsimp;
 
 use crate::recorded;
+use crate::solvers::{self, Eqs, Syms};
 
 pub(crate) use combsimp::{hypersimilar, hypersimp};
 
@@ -130,9 +132,7 @@ pub(crate) fn hyperexpand(e: &Expr) -> Expr {
 
 /// `trigsimp(e)`
 pub(crate) fn trigsimp(e: &Expr) -> Expr {
-    recorded::or("trigsimp", &[e], || {
-        by_name("sympy.simplify.trigsimp.trigsimp", &[e])
-    })
+    recorded::or("trigsimp", &[e], || trigsimp::trigsimp(e))
 }
 
 /// `TR1(e)`
@@ -251,8 +251,7 @@ pub(crate) fn div(f: &Expr, g: &Expr, gens: &[Expr]) -> (Expr, Expr) {
 
 /// `solveset(f, symbol)` over the complex numbers
 pub(crate) fn solveset(f: &Expr, symbol: &Expr) -> Expr {
-    let complexes = rsympy_core::sets::complexes();
-    crate::solveset::solveset(f, Some(symbol), &complexes)
+    crate::solveset::solveset_complex(f, symbol)
 }
 
 /// What the systems of ODEs read of a `Poly`: `coeffs()`, `monoms()` and
@@ -265,15 +264,11 @@ pub(crate) struct PolyTerms {
 
 /// `Poly(f, *gens, expand=expand)`
 pub(crate) fn poly_terms(f: &Expr, gens: &[Expr], expand: bool) -> PolyTerms {
-    let opt = Options {
-        expand: Some(expand),
-        ..Options::with_gens(gens)
-    };
-    let p = Poly::from_basic(f, &opt);
+    let p = Poly::from_expr(f, &options(gens, &[("expand", expand)]));
     PolyTerms {
         coeffs: p.coeffs(None),
-        monoms: p.monoms(None).iter().map(|m| m.to_vec()).collect(),
-        gens: p.gens,
+        monoms: p.monoms(None),
+        gens: p.gens.clone(),
     }
 }
 
@@ -370,12 +365,12 @@ pub(crate) struct SolveFlags {
 /// function, or derivative): the list of solutions.
 pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr> {
     if !recorded::active() {
-        let flags = crate::solvers::Flags {
+        let flags = solvers::Flags {
             force: flags.force,
             rational: flags.rational,
             ..Default::default()
         };
-        return crate::solvers::solve_for(f, symbol, flags);
+        return solvers::solve_for(f, symbol, flags);
     }
     let flags = format!("{},{:?}", flags.force == Some(true), flags.rational);
     let rows = recorded::rows("solve", &[f, symbol], &flags);
@@ -387,12 +382,12 @@ pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr>
 /// of tuples for others; the callers here read either as dicts.)
 pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
     if !recorded::active() {
-        use crate::solvers::{Eqs, Flags, Syms, solve};
-        let flags = Flags {
+        let flags = solvers::Flags {
             dict: Some(true),
-            ..Flags::default()
+            ..Default::default()
         };
-        return solve(Eqs::Many(fs.to_vec()), Syms::Seq(symbols.to_vec()), flags).into_dicts();
+        let symbols = Syms::Seq(symbols.to_vec());
+        return solvers::solve(Eqs::Many(fs.to_vec()), symbols, flags).into_dicts();
     }
     // (sorted only to find the recorded answer: a real solve takes them in the
     // order given, which decides what stays free)
@@ -408,7 +403,7 @@ pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Exp
 /// `checksol(f, sol)` with a dict
 pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
     if !recorded::active() {
-        return crate::solvers::checksol_dict(f, &mut sol.clone(), &Default::default());
+        return solvers::checksol_dict(f, &mut sol.clone(), &Default::default());
     }
     let mut sol: Vec<(&Expr, &Expr)> = sol.iter().collect();
     sol.sort_by_key(|(k, _)| k.to_string());
@@ -419,16 +414,24 @@ pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
         .map(|r| r[0].truthy())
 }
 
-/// `p.as_dict()` of a univariate polynomial.
-fn as_dict(p: &Poly) -> PyDict<i64, Expr> {
-    let rep = p.rep.to_sympy_dict(false);
-    rep.iter().map(|(m, c)| (m[0], c.clone())).collect()
+/// `Poly(e, x)`
+fn univariate(e: &Expr, x: &Expr) -> Poly {
+    Poly::from_expr(e, &options(std::slice::from_ref(x), &[]))
+}
+
+/// `p.as_dict()` for one generator
+fn univariate_dict(p: &Poly) -> PyDict<i64, Expr> {
+    let terms = p.terms(None).into_iter().rev();
+    terms
+        .map(|(m, c)| (m[0], c))
+        .filter(|t| t.1.truthy())
+        .collect()
 }
 
 /// `Poly(e, x).degree()`; `None` for `-oo`
 pub(crate) fn poly_degree(e: &Expr, x: &Expr) -> Option<i64> {
     if !recorded::active() {
-        return Poly::with_gens(e, std::slice::from_ref(x)).degree(0);
+        return univariate(e, x).degree(0);
     }
     recorded::rows("Poly.degree", &[e, x], "")
         .first()
@@ -438,7 +441,7 @@ pub(crate) fn poly_degree(e: &Expr, x: &Expr) -> Option<i64> {
 /// `Poly(e, x).as_dict()`
 pub(crate) fn poly_as_dict(e: &Expr, x: &Expr) -> PyDict<i64, Expr> {
     if !recorded::active() {
-        return as_dict(&Poly::with_gens(e, std::slice::from_ref(x)));
+        return univariate_dict(&univariate(e, x));
     }
     let rows = recorded::rows("Poly.as_dict", &[e, x], "");
     recorded::pairs(&rows[0])
@@ -450,9 +453,10 @@ pub(crate) fn poly_as_dict(e: &Expr, x: &Expr) -> PyDict<i64, Expr> {
 /// `Poly([c1, c2, ...], x).as_dict()`
 pub(crate) fn poly_from_list_as_dict(coeffs: &[Expr], x: &Expr) -> PyDict<i64, Expr> {
     if !recorded::active() {
-        let opt = Options::with_gens(std::slice::from_ref(x));
-        let (dom, v) = rsympy_core::polys::poly::coefficients(coeffs.iter(), &opt);
-        return as_dict(&Poly::from_list(v, &dom, &opt));
+        let monoms = (0..coeffs.len() as i64).rev().map(|i| vec![i]);
+        let rep = monoms.zip(coeffs.iter().cloned()).collect();
+        let opt = options(std::slice::from_ref(x), &[]);
+        return univariate_dict(&Poly::from_rep(&rep, &opt));
     }
     let args: Vec<&Expr> = coeffs.iter().chain([x]).collect();
     let rows = recorded::rows("Poly.as_dict of a list", &args, "");
