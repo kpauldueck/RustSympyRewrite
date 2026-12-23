@@ -1506,7 +1506,7 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
                 Ok(v) => return v,
                 Err(args) => args,
             };
-            let args = match ext::call_function(e.target, args) {
+            let args = match ext::call(e.target, args) {
                 Ok(v) => return v,
                 Err(args) => args,
             };

@@ -266,6 +266,10 @@ pub fn _desolve(
         // classify_ode will set hints['default'] to None if no hints match.
         if !known(hint) && hint != "default" {
             not_recognized();
+        } else if hints.order == 0 && kind.dummy == "p" {
+            // classify_pde returns before it sets the key, which SymPy reads
+            // for hint="default" too; classify_ode always sets it.
+            raise(ErrorKind::KeyError, "ordered_hints");
         } else if hint != "default" && !hints.ordered_hints.iter().any(|h| h == hint) {
             no_match();
         } else if hints.order == 0 {

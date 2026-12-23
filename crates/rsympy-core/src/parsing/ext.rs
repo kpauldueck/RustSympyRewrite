@@ -26,7 +26,9 @@ pub fn register(route: FunctionRoute) {
     }
 }
 
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+/// Calls the function a crate registered as `target`, or hands the
+/// arguments back.
+pub fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     // (a route may call other routes, so the lock is not held meanwhile)
     let routes = ROUTES.read().expect("no panic while it is held").clone();
     for route in routes {
