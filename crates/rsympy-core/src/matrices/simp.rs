@@ -1,5 +1,5 @@
 //! The simplifying steps of `matrices/utilities.py`. What needs the
-//! polynomial `cancel`, or all of `simplify`, raises `NotPortedYet` here.
+//! general `simplify` raises `NotPortedYet` here.
 
 use std::cell::Cell;
 
@@ -7,10 +7,12 @@ use rsympy_num::Int;
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::exprtools::via;
 use crate::functions::{HintValue, Hints};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
+use crate::py::PyDict;
 
 /// `sympy.simplify.simplify.simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
@@ -23,10 +25,7 @@ pub fn simplify(e: &Expr) -> Expr {
 
 /// `sympy.polys.polytools.cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
-    if e.is_Rational() || e.is_Symbol() {
-        return e.clone();
-    }
-    not_ported("cancel")
+    crate::polys::polytools::cancel(e)
 }
 
 /// `expand_mul(e)`.
@@ -122,9 +121,20 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
     let mut simplified = expr2 != *expr;
     let expr = expr2;
     let (n, ratfunc) = count_ops_alg(&expr);
+    // empirically tested cutoff for expensive simplification
     if n >= 6 {
         if ratfunc {
-            not_ported("dotprodsimp: cancel");
+            let mut dummies = PyDict::new();
+            let expr2 = nonalg_subs_dummies(&expr, &mut dummies);
+            // check again after substitution
+            if dummies.is_empty() || count_ops_alg(&expr2).0 >= 6 {
+                let expr3 = cancel(&expr2);
+                if expr3 != expr2 {
+                    let back: Vec<(Expr, Expr)> =
+                        dummies.iter().map(|(e, d)| (d.clone(), e.clone())).collect();
+                    return (via::subs_list(&expr3, &back), true);
+                }
+            }
         }
     } else if n == 5
         && expr.is_Add()
@@ -135,11 +145,38 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
                     .is_some_and(|p| p.is_Pow() && p.arg(1).is_cls(C::NegativeOne))
         })
     {
-        not_ported("dotprodsimp: together");
+        // very special case: x/(x-1) - 1/(x-1) -> 1
+        let expr2 = crate::polys::rationaltools::together(&expr, false, true);
+        if count_ops_alg(&expr2).0 < n {
+            return (expr2, true);
+        }
     } else {
         simplified = true;
     }
     (expr, simplified)
+}
+
+/// Substitute dummy variables for non-algebraic expressions to avoid
+/// evaluation of non-algebraic terms that `cancel` does.
+fn nonalg_subs_dummies(expr: &Expr, dummies: &mut PyDict<Expr, Expr>) -> Expr {
+    if expr.args().is_empty() {
+        return expr.clone();
+    }
+    if expr.is_Add() || expr.is_Mul() || expr.is_Pow() {
+        let args: Vec<Expr> = (expr.args().iter())
+            .map(|a| nonalg_subs_dummies(a, dummies))
+            .collect();
+        if args == expr.args() {
+            return expr.clone();
+        }
+        return expr.func(args);
+    }
+    if let Some(d) = dummies.get(expr) {
+        return d.clone();
+    }
+    let d = crate::symbol::dummy(None, &[]);
+    dummies.insert(expr.clone(), d.clone());
+    d
 }
 
 /// `_dotprodsimp(expr)`.

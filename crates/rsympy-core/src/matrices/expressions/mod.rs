@@ -16,6 +16,7 @@ pub mod kronecker;
 pub mod matadd;
 pub mod matmul;
 pub mod matpow;
+pub(crate) mod named;
 pub mod others;
 pub(crate) mod permutation;
 pub mod special;
@@ -121,7 +122,7 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
     match e.cls() {
         C::MatrixSymbol => (arg(1), arg(2)),
         C::ZeroMatrix | C::OneMatrix | C::FunctionMatrix | C::MatrixSet => (arg(0), arg(1)),
-        C::Identity => (arg(0), arg(0)),
+        C::Identity | C::DFT | C::IDFT => (arg(0), arg(0)),
         C::GenericIdentity | C::GenericZeroMatrix => raise(
             ErrorKind::TypeError,
             format!("{} does not have a specified shape", e.class_name()),
@@ -131,7 +132,18 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
         | C::MatPow
         | C::MatInverse
         | C::DiagonalMatrix
-        | C::MatrixPermute => shape(e.arg(0)),
+        | C::MatrixPermute
+        | C::LofLU
+        | C::UofLU
+        | C::LofCholesky
+        | C::UofCholesky
+        | C::QofQR
+        | C::RofQR
+        | C::EigenVectors
+        | C::EigenValues
+        | C::UofSVD
+        | C::SofSVD
+        | C::VofSVD => shape(e.arg(0)),
         C::ElementwiseApplyFunction => shape(e.arg(1)),
         C::HadamardPower => {
             if e.arg(0).is_Matrix() {
@@ -182,7 +194,10 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
             let n = number(permutation::array(e).len());
             (n.clone(), n)
         }
-        C::CompanionMatrix => not_ported("CompanionMatrix.shape: Poly"),
+        C::CompanionMatrix => {
+            let n = number(named::companion_size(e));
+            (n.clone(), n)
+        }
         _ if is_matrix(e) => raise(ErrorKind::NotImplementedError, ""),
         _ => raise(
             ErrorKind::AttributeError,
@@ -228,6 +243,9 @@ pub fn int_shape(e: &Expr) -> (bool, bool) {
                 (0..blocks.cols()).all(|j| int_shape(&blocks.get(0, j)).1),
             )
         }
+        C::PermutationMatrix | C::CompanionMatrix => (true, true),
+        _ if named::factor_predicate(e.cls()).is_some() => int_shape(e.arg(0)),
+        C::MatrixPermute => int_shape(e.arg(0)),
         _ => {
             let int = e.as_mat().is_some_and(|m| !m.integer_size);
             (int, int)
@@ -352,6 +370,8 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
         | C::BlockDiagMatrix
         | C::MatrixSlice
         | C::FunctionMatrix
+        | C::DFT
+        | C::IDFT
         | C::CompanionMatrix => {
             // Basic.doit
             if deep && !e.args().is_empty() {
@@ -410,6 +430,13 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
         C::HadamardPower => e.clone(),
         C::PermutationMatrix => permutation::doit(e),
         C::MatrixPermute => permutation::permute_doit(e, deep, hints),
+        _ if named::factor_predicate(e.cls()).is_some() => {
+            if deep {
+                raw(e.cls(), doit_args(e, hints))
+            } else {
+                e.clone()
+            }
+        }
         _ => not_ported(format!("{}.doit", e.class_name())),
     }
 }
@@ -508,6 +535,9 @@ pub(crate) fn try_construct(cls: C, args: Vec<Expr>) -> Option<Expr> {
             others::matrix_set(&args[0], &args[1], &args[2])
         }
         C::PermutationMatrix => permutation::matrix(one()),
+        C::CompanionMatrix => named::companion(one()),
+        C::DFT | C::IDFT => named::fourier(cls, one()),
+        _ if named::factor_predicate(cls).is_some() => raw(cls, args),
         C::MatrixPermute => {
             count(2, 3);
             permutation::permute(&args[0], &args[1], args.get(2).unwrap_or(&s::zero()))
@@ -739,6 +769,8 @@ pub fn inverse(e: &Expr) -> Expr {
             raw(C::BlockDiagMatrix, e.args().iter().map(inverse).collect())
         }
         C::PermutationMatrix => permutation::inverse(e),
+        C::DFT => named::fourier(C::IDFT, e.arg(0)),
+        C::IDFT => named::fourier(C::DFT, e.arg(0)),
         _ => inverse_node(e),
     }
 }
@@ -809,7 +841,7 @@ fn eval_trace(e: &Expr) -> Option<Expr> {
             let v = (0..b.rows()).map(|i| trace(&b.get(i, i))).collect();
             crate::add::add(v)
         }
-        C::FunctionMatrix => not_ported("FunctionMatrix._eval_trace: Sum"),
+        C::FunctionMatrix => doit(&trace_node(e).rewrite("Sum")),
         _ if is_matrix(e) => return None,
         _ => raise(
             ErrorKind::AttributeError,
@@ -890,9 +922,12 @@ pub(crate) fn as_real_imag(e: &Expr) -> (Expr, Expr) {
             };
             (part(C::Re), part(C::Im))
         }
-        C::BlockDiagMatrix | C::FunctionMatrix => {
-            not_ported(format!("{}._eval_as_real_imag", e.class_name()))
+        C::FunctionMatrix => {
+            // re(Matrix(self)), im(Matrix(self))
+            let m = as_explicit(e).to_expr();
+            as_real_imag(&m)
         }
+        C::BlockDiagMatrix => not_ported(format!("{}._eval_as_real_imag", e.class_name())),
         _ => {
             let c = eval_conjugate(e).expect("a matrix");
             let two_i = ops::mul(&Expr::integer(2), &s::imaginary_unit());
@@ -1072,6 +1107,8 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
             entry(e.arg(0), &at(e.arg(1), i), &at(e.arg(2), j), o)
         }
         C::FunctionMatrix => crate::functions::lambda::call(e.arg(2), &[i.clone(), j.clone()]),
+        C::DFT | C::IDFT => named::fourier_entry(e, i, j),
+        C::CompanionMatrix => named::companion_entry(e, i, j),
         C::ElementwiseApplyFunction => {
             crate::functions::lambda::call(e.arg(0), &[entry(e.arg(1), i, j, o)])
         }

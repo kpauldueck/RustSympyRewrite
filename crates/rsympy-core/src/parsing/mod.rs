@@ -20,6 +20,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 pub mod matobj;
+mod matobj_more;
 mod matrix_tools;
 pub(crate) mod objects;
 mod poly_dense;

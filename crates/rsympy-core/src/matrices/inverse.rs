@@ -1,5 +1,6 @@
 //! `matrices/inverse.py`.
 
+use super::determinant::IsZero;
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, simp, special};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -17,6 +18,16 @@ fn not_square() -> ! {
 impl Mat {
     /// `self.inv(method, try_block_diag=...)`.
     pub fn inv(&self, method: Option<&str>, try_block_diag: bool) -> Mat {
+        self.inv_by(method, try_block_diag, None)
+    }
+
+    /// `self.inv(method, iszerofunc, try_block_diag)` for a function that
+    /// is not `_iszero`.
+    pub fn inv_with(&self, method: Option<&str>, try_block_diag: bool, iszero: IsZero) -> Mat {
+        self.inv_by(method, try_block_diag, Some(iszero))
+    }
+
+    fn inv_by(&self, method: Option<&str>, try_block_diag: bool, given: Option<IsZero>) -> Mat {
         if !self.is_square() {
             not_square();
         }
@@ -24,10 +35,13 @@ impl Mat {
             let blocks: Vec<Mat> = self
                 .get_diag_blocks()
                 .iter()
-                .map(|b| b.inv(method, false))
+                .map(|b| b.inv_by(method, false, given))
                 .collect();
             return special::block_diag(MatClass::Dense, &blocks);
         }
+        let default = if self.cls.is_sparse() { "LDL" } else { "GE" };
+        let method = method.or(given.map(|_| default));
+        let iszero = given.unwrap_or(ISZERO);
         let rv = match method {
             None => match self.rationals() {
                 Some(_) => self.inv_dm(),
@@ -40,22 +54,22 @@ impl Mat {
                 }
                 self.inv_dm()
             }
-            Some("GE") => self.inv_ge(),
-            Some("LU") => self.inv_lu(),
+            Some("GE") => self.inv_ge(iszero),
+            Some("LU") => self.inv_lu(iszero),
             Some("ADJ") => {
-                let d = self.verify_invertible();
+                let d = self.verify_invertible(iszero);
                 self.adjugate("berkowitz").scalar_div(&d)
             }
             Some("CH") => {
-                self.verify_invertible();
+                self.verify_invertible(iszero);
                 self.cholesky_solve(&self.eye_like())
             }
             Some("LDL") => {
-                self.verify_invertible();
+                self.verify_invertible(iszero);
                 self.ldl_solve(&self.eye_like())
             }
             Some("QR") => {
-                self.verify_invertible();
+                self.verify_invertible(iszero);
                 self.qr_solve(&self.eye_like())
             }
             Some("BLOCK") => self.inv_block(),
@@ -69,14 +83,14 @@ impl Mat {
     }
 
     /// `_verify_invertible(M)`: the determinant.
-    fn verify_invertible(&self) -> Expr {
+    fn verify_invertible(&self, iszero: IsZero) -> Expr {
         if !self.is_square() {
             not_square();
         }
         let d = self.det("berkowitz");
         let zero = simp::equals(&d, &s::zero()).unwrap_or_else(|| {
             let ok = self.rref(ISZERO, SIMPLIFY, true).0;
-            (0..ok.rows()).any(|j| ok.get(j, j).is_zero() == Some(true))
+            (0..ok.rows()).any(|j| iszero(&ok.get(j, j)) == Some(true))
         });
         if zero {
             non_invertible();
@@ -97,7 +111,7 @@ impl Mat {
     }
 
     /// `_inv_GE(M)`.
-    pub fn inv_ge(&self) -> Mat {
+    pub fn inv_ge(&self, iszero: IsZero) -> Mat {
         if !self.is_square() {
             not_square();
         }
@@ -106,20 +120,20 @@ impl Mat {
             MatClass::Dense,
             &[self.as_mutable(), special::eye(MatClass::Dense, n, n)],
         );
-        let red = big.rref(ISZERO, SIMPLIFY, true).0;
-        if (0..n).any(|j| red.get(j, j).is_zero() == Some(true)) {
+        let red = big.rref(iszero, SIMPLIFY, true).0;
+        if (0..n).any(|j| iszero(&red.get(j, j)) == Some(true)) {
             non_invertible();
         }
         red.block(0..n, n..2 * n)
     }
 
     /// `_inv_LU(M)`.
-    pub fn inv_lu(&self) -> Mat {
+    pub fn inv_lu(&self, iszero: IsZero) -> Mat {
         if !self.is_square() {
             not_square();
         }
         if !self.free_symbols().is_empty() {
-            self.verify_invertible();
+            self.verify_invertible(iszero);
         }
         self.lu_solve(&self.eye_like())
     }

@@ -194,20 +194,20 @@ impl Mat {
     }
 
     /// `self.columnspace(simplify)`.
-    pub fn columnspace(&self) -> Vec<Mat> {
-        let (_, pivots) = self.echelon_form(ISZERO, SIMPLIFY);
+    pub fn columnspace(&self, simpfunc: Simp) -> Vec<Mat> {
+        let (_, pivots) = self.echelon_form(ISZERO, simpfunc);
         pivots.into_iter().map(|i| self.col(i)).collect()
     }
 
     /// `self.rowspace(simplify)`.
-    pub fn rowspace(&self) -> Vec<Mat> {
-        let (reduced, pivots) = self.echelon_form(ISZERO, SIMPLIFY);
+    pub fn rowspace(&self, simpfunc: Simp) -> Vec<Mat> {
+        let (reduced, pivots) = self.echelon_form(ISZERO, simpfunc);
         (0..pivots.len()).map(|i| reduced.row(i)).collect()
     }
 
     /// `self.nullspace(simplify, iszerofunc)`.
-    pub fn nullspace(&self, iszero: IsZero) -> Vec<Mat> {
-        let (reduced, pivots) = self.rref(iszero, SIMPLIFY, true);
+    pub fn nullspace(&self, iszero: IsZero, simpfunc: Simp) -> Vec<Mat> {
+        let (reduced, pivots) = self.rref(iszero, simpfunc, true);
         let n = self.cols();
         (0..n)
             .filter(|i| !pivots.contains(i))

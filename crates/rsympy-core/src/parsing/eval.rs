@@ -102,18 +102,13 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
             return;
         }
         Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Starred => skip("a starred expression"),
         Kind::JoinedStr => skip("an f-string"),
-        Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
-            skip("a dict display with **");
-        }
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
             for k in &keywords {
                 let k = k.borrow();
                 let Some(arg) = k.get("arg").str() else {
-                    skip("**kwargs");
                     continue;
                 };
                 if seen.iter().any(|s| s == arg) {
@@ -1465,6 +1460,9 @@ pub(crate) fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
+        Obj::Entry(e) if routes_matrices::class_attribute(e.target, name).is_some() => {
+            routes_matrices::class_attribute(e.target, name).expect("just found")
+        }
         Obj::Entry(e)
             if e.target == "sympy.sets.sets.Interval" && calls::interval_method(name).is_some() =>
         {

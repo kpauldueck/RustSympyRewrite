@@ -170,7 +170,7 @@ impl Mat {
     }
 
     /// `_eval_pow_by_recursion`.
-    fn pow_by_recursion(&self, num: u64) -> Mat {
+    pub fn pow_by_recursion(&self, num: u64) -> Mat {
         if num == 1 {
             return self.clone();
         }

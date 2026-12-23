@@ -24,7 +24,7 @@ use crate::exprtools;
 use crate::functions;
 use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
 use crate::logic::boolalg;
-use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
+use crate::matching::{Repl, ReplaceOptions, ReplaceQuery, ReplaceValue};
 use crate::numbers::{self, s};
 use crate::powsimp;
 use crate::printing::latex::{LatexSettings, latex_obj};
@@ -234,8 +234,10 @@ pub(super) fn class_named(cls: C) -> Obj {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
-        _ => dispatch::hidden_class(name)
-            .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
+        _ => dispatch::hidden_class(name).unwrap_or_else(|| match CLASSES[cls as usize].path {
+            "" => not_ported(format!("the class {name} as an object")),
+            path => dispatch::object(path, true),
+        }),
     }
 }
 
@@ -1763,16 +1765,52 @@ fn repl(r: Option<Repl>) -> Obj {
     }
 }
 
-/// `query` of `replace`, `find` and `count`.
-fn query(o: &Obj) -> ReplaceQuery<'static> {
+/// Whether `o` is a function, and not a class.
+fn is_function(o: &Obj) -> bool {
     match o {
-        Obj::Lambda(_) => not_ported("a query that is a Python function"),
-        Obj::Entry(e) if e.kind != NsKind::Type => not_ported("a query that is a Python function"),
-        o => match pattern(o) {
-            Pattern::Expr(e) => ReplaceQuery::Expr(e),
-            class => ReplaceQuery::Type(class),
-        },
+        Obj::Lambda(_) | Obj::Method(_) => true,
+        Obj::Entry(e) => e.kind == NsKind::Callable,
+        _ => false,
     }
+}
+
+/// `f(query)` for the `query` of `replace`, `find` and `count`.
+fn with_query<T>(o: &Obj, f: impl FnOnce(&ReplaceQuery<'_>) -> T) -> T {
+    if is_function(o) {
+        return f(&ReplaceQuery::Callable(&|e| {
+            // (`if result or result == {}`)
+            match eval::call(o, vec![expr(e.clone())], vec![]) {
+                Obj::Dict(_) => true,
+                v => v.truthy(),
+            }
+        }));
+    }
+    f(&match pattern(o) {
+        Pattern::Expr(e) => ReplaceQuery::Expr(e),
+        class => ReplaceQuery::Type(class),
+    })
+}
+
+/// `e.replace(q, v, map, simultaneous, exact)` with a function `v`.
+fn replace_by_function(e: &Expr, q: &Obj, v: &Obj, options: ReplaceOptions) -> (Expr, Repl) {
+    let call = |pos: Vec<Obj>, kw: Vec<(String, Obj)>| match eval::call(v, pos, kw) {
+        Obj::None => None,
+        o => Some(sympify_expr(&o)),
+    };
+    let args = |a: &[Expr]| call(a.iter().cloned().map(expr).collect(), vec![]);
+    let one = |e: &Expr| call(vec![expr(e.clone())], vec![]);
+    let keywords = |k: &crate::matching::Kwargs| {
+        let k = k.iter().map(|(k, v)| (k.to_string(), expr(v.clone())));
+        call(vec![], k.collect())
+    };
+    with_query(q, |q| {
+        let value = match q {
+            ReplaceQuery::Type(_) => ReplaceValue::Args(&args),
+            ReplaceQuery::Expr(_) => ReplaceValue::Keywords(&keywords),
+            ReplaceQuery::Callable(_) => ReplaceValue::Callable(&one),
+        };
+        crate::matching::replace(e, q, &value, options)
+    })
 }
 
 /// `e.name(*args, **kwargs)` for [`METHODS`].
@@ -1932,7 +1970,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "count" => {
             let [q] = args.bind(["query"], 1);
-            int(e.count(&query(&q.expect("required"))) as i64)
+            int(with_query(&q.expect("required"), |q| e.count(q)) as i64)
         }
         "count_ops" => {
             let [visual] = args.bind(["visual"], 0);
@@ -1973,7 +2011,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if flag(group, false) {
                 not_ported("find with group");
             }
-            Obj::Set(Rc::new(exprs(e.find(&query(&q.expect("required"))))))
+            Obj::Set(Rc::new(exprs(with_query(&q.expect("required"), |q| e.find(q)))))
         }
         "has_free" => {
             args.no_more_keywords();
@@ -2024,12 +2062,21 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "replace" => {
             let [q, v, map, simultaneous, exact] =
                 args.bind(["query", "value", "map", "simultaneous", "exact"], 2);
-            if flag(map, false) || !flag(simultaneous, true) || given(exact).is_some() {
-                not_ported("replace with map, simultaneous or exact");
-            }
+            let map = flag(map, false);
+            let options = ReplaceOptions {
+                simultaneous: flag(simultaneous, true),
+                exact: given(exact).map(|v| v.truthy()),
+            };
+            let result = |(new, changes): (Expr, Repl)| match map {
+                true => Obj::tuple(vec![expr(new), repl(Some(changes))]),
+                false => expr(new),
+            };
             let (q, v) = (q.expect("required"), v.expect("required"));
             if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
                 type_error("an argument to replace() must be a type, an expression or a callable");
+            }
+            if is_function(&v) {
+                return result(replace_by_function(e, &q, &v, options));
             }
             let value = match &v {
                 Obj::UndefFunction(f) => {
@@ -2041,10 +2088,12 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                     }
                     _ => not_ported("replace with this class"),
                 },
-                Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
+                Obj::Entry(_) => not_ported("replace with this object"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            expr(e.replace(&query(&q), &value))
+            result(with_query(&q, |q| {
+                crate::matching::replace(e, q, &value, options)
+            }))
         }
         "round" => {
             let [n] = args.bind(["n"], 0);

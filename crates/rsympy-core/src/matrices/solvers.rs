@@ -3,6 +3,7 @@
 // The loops go over row and column numbers, as SymPy's do.
 #![allow(clippy::needless_range_loop)]
 
+use super::determinant::IsZero;
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, py_sum, sdm, simp, special};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
@@ -148,6 +149,11 @@ impl Mat {
 
     /// `self.LUsolve(rhs)`.
     pub fn lu_solve(&self, rhs: &Mat) -> Mat {
+        self.lu_solve_with(rhs, ISZERO)
+    }
+
+    /// `self.LUsolve(rhs, iszerofunc)`.
+    pub fn lu_solve_with(&self, rhs: &Mat, iszero: IsZero) -> Mat {
         if rhs.rows() != self.rows() {
             size_mismatch("``M`` and ``rhs`` must have the same number of rows.");
         }
@@ -159,7 +165,7 @@ impl Mat {
             );
         }
         let Some((a, perm)) = catch_kind(ErrorKind::ValueError, || {
-            self.lu_simple(&simp::iszero, true)
+            self.lu_simple(iszero, None, true)
         }) else {
             non_invertible();
         };
@@ -286,14 +292,31 @@ impl Mat {
             .add(&e.sub(&pinv.matmul(self)).matmul(arbitrary))
     }
 
+    /// The matrix of `Dummy` symbols that `pinv_solve(B)` takes.
+    pub fn arbitrary_matrix(&self, b: &Mat) -> Mat {
+        // symbols('w:{}_:{}'.format(rows, cols), cls=Dummy)
+        let (rows, cols) = (self.cols(), b.cols());
+        let mut w = Vec::new();
+        for r in 0..rows {
+            for c in 0..cols {
+                w.push(crate::symbol::dummy(Some(&format!("w{r}_{c}")), &[]));
+            }
+        }
+        self.like(rows, cols, |i, j| w[j * rows + i].clone())
+    }
+
     /// `self.cramer_solve(rhs, det_method)`.
     pub fn cramer_solve(&self, rhs: &Mat, det_method: &str) -> Mat {
-        let det = |m: &Mat| match det_method {
+        self.cramer_solve_with(rhs, &|m| match det_method {
             "bird" => m.det_bird(),
             "laplace" => m.det_laplace(),
             other => m.det(other),
-        };
-        let d = det(self);
+        })
+    }
+
+    /// `self.cramer_solve(rhs, det)` for a function.
+    pub fn cramer_solve_with(&self, rhs: &Mat, det: &dyn Fn(Mat) -> Expr) -> Mat {
+        let d = det(self.clone());
         let mut x = special::zeros(MatClass::Dense, rhs.rows(), rhs.cols());
         for sol in 0..rhs.cols() {
             for col in 0..rhs.rows() {
@@ -304,7 +327,7 @@ impl Mat {
                         self.get(i, j)
                     }
                 });
-                x.set(col, sol, ops::div(&det(&m), &d));
+                x.set(col, sol, ops::div(&det(m), &d));
             }
         }
         x.convert(self.cls)
@@ -343,7 +366,7 @@ impl Mat {
             "CH" => self.cholesky_solve(rhs),
             "QR" => self.qr_solve(rhs),
             "LDL" => self.ldl_solve(rhs),
-            "PINV" => not_ported("pinv_solve: Dummy symbols"),
+            "PINV" => self.pinv_solve(rhs, &self.arbitrary_matrix(rhs)),
             "CRAMER" => self.cramer_solve(rhs, "laplace"),
             m => self.inv(Some(m), false).matmul(rhs),
         }
@@ -360,7 +383,7 @@ impl Mat {
             "CH" => self.cholesky_solve(rhs),
             "QR" => self.qr_solve(rhs),
             "LDL" => self.ldl_solve(rhs),
-            "PINV" => not_ported("pinv_solve: Dummy symbols"),
+            "PINV" => self.pinv_solve(rhs, &self.arbitrary_matrix(rhs)),
             m => {
                 let t = self.adjoint();
                 t.matmul(self).solve(&t.matmul(rhs), Some(m))

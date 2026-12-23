@@ -15,6 +15,7 @@
 pub mod arith;
 pub mod basics;
 pub mod decompositions;
+pub mod definite;
 pub mod determinant;
 pub mod expressions;
 pub mod inverse;

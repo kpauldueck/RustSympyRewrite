@@ -369,6 +369,19 @@ CLASSES = [
     ("CompanionMatrix", mex.CompanionMatrix),
     ("DotProduct", mex.DotProduct),
     ("ElementwiseApplyFunction", mex.applyfunc.ElementwiseApplyFunction),
+    ("DFT", mex.fourier.DFT),
+    ("IDFT", mex.fourier.IDFT),
+    ("LofLU", mex.factorizations.LofLU),
+    ("UofLU", mex.factorizations.UofLU),
+    ("LofCholesky", mex.factorizations.LofCholesky),
+    ("UofCholesky", mex.factorizations.UofCholesky),
+    ("QofQR", mex.factorizations.QofQR),
+    ("RofQR", mex.factorizations.RofQR),
+    ("EigenVectors", mex.factorizations.EigenVectors),
+    ("EigenValues", mex.factorizations.EigenValues),
+    ("UofSVD", mex.factorizations.UofSVD),
+    ("SofSVD", mex.factorizations.SofSVD),
+    ("VofSVD", mex.factorizations.VofSVD),
 ]
 
 
