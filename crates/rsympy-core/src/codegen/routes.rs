@@ -17,7 +17,9 @@ use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::calls;
 use crate::parsing::eval::{Args, sympify_expr, type_name};
+use crate::parsing::instance::Instance;
 use crate::parsing::routes;
+use crate::printing::codeprinter::CodePrinter;
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -30,6 +32,50 @@ pub(crate) static AREA: Area = Area {
     iterate,
     ..Area::NONE
 };
+
+pub(crate) const SUM_APPROX: &str = "sympy.codegen.approximations.SumApprox";
+pub(crate) const REPLACE_OPTIM: &str = "sympy.codegen.rewriting.ReplaceOptim";
+
+/// `sympy.codegen.futils.render_as_module(definitions, name,
+/// declarations=(), printer_settings=None)`.
+fn fortran_module(mut args: Args) -> Obj {
+    use crate::printing::obj_from_py;
+    let [definitions, name, declarations, settings] =
+        args.bind(["definitions", "name", "declarations", "printer_settings"], 2);
+    let (definitions, name) = (definitions.expect("required"), name.expect("required"));
+    if matches!(&definitions, Obj::Expr(e) if e.is_cls(C::Module)) {
+        crate::error::raise(
+            crate::error::ErrorKind::ValueError,
+            "This function expects to construct a module on its own.",
+        );
+    }
+    let settings = match settings {
+        Some(Obj::Dict(d)) if !d.borrow().is_empty() => {
+            let d = d.borrow();
+            let pairs = d.iter().map(|(k, v)| match k {
+                Obj::Str(k) => (k.to_string(), obj_from_py(v)),
+                k => not_ported(format!("the setting {k:?}")),
+            });
+            pairs.collect()
+        }
+        o if o.as_ref().is_some_and(|o| o.truthy()) => not_ported("these printer_settings"),
+        _ => {
+            use crate::printing::Obj as P;
+            vec![
+                ("standard".to_string(), P::Int(2003.into())),
+                ("source_format".to_string(), P::Str("free".to_string())),
+            ]
+        }
+    };
+    let dummy = crate::symbol::dummy(None, &[]);
+    let mut all = declarations.as_ref().map_or_else(Vec::new, ast::items);
+    all.push(Obj::Expr(dummy.clone()));
+    let nodes: Vec<Expr> = ast::items(&definitions).iter().map(sympify_expr).collect();
+    let module = ast::new_token(C::Module, vec![name, Obj::list(all), definitions], vec![]);
+    Obj::str(&CodePrinter::fortran_module(
+        &module, &dummy, &nodes, settings,
+    ))
+}
 
 fn given(o: &Option<Obj>) -> Option<&Obj> {
     o.as_ref().filter(|o| !matches!(o, Obj::None))
@@ -135,6 +181,27 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 options,
             )
         }
+        "approximations.SumApprox" => {
+            let [bounds, reltol] = args.bind(["bounds", "reltol"], 2).map(required);
+            // Optimization.__init__, then the attributes
+            let attributes = vec![
+                ("cost_function", Obj::None),
+                ("priority", Obj::Int(1.into())),
+                ("bounds", bounds),
+                ("reltol", reltol),
+            ];
+            return Ok(Obj::Inst(Instance::new(SUM_APPROX, Obj::None, attributes)));
+        }
+        "approximations.SeriesApprox" => not_ported("SeriesApprox: series of a function"),
+        "pyutils.render_as_module" => {
+            let [content, standard] = args.bind(["content", "standard"], 1);
+            if standard.is_some_and(|s| !matches!(s, Obj::Str(s) if &*s == "python3")) {
+                not_ported("render_as_module for this standard");
+            }
+            let content = sympify_expr(&required(content));
+            return Ok(Obj::str(&CodePrinter::python_module(&content)));
+        }
+        "futils.render_as_module" => return Ok(fortran_module(args)),
         "rewriting.optimize" => {
             let [e, optimizations] = args.bind(["expr", "optimizations"], 2).map(required);
             let optims = optims(&optimizations);
@@ -178,9 +245,6 @@ fn newton_options(args: &mut Args, positional: [&str; 2]) -> NewtonOptions {
 fn construct_class(cls: C, mut args: Args) -> Result<Obj, Args> {
     if is_function(cls) {
         return Err(args);
-    }
-    if cls == C::MatrixSolve {
-        not_ported("MatrixSolve: matrix expressions");
     }
     if ast::is_token_class(cls) {
         return Ok(Obj::Expr(ast::new_token(cls, args.pos, args.kw)));
@@ -229,6 +293,33 @@ fn optims(o: &Obj) -> Vec<Optim> {
             .unwrap_or_else(|| not_ported(format!("optimize with {}", e.target))),
         Obj::List(l) => l.borrow().iter().flat_map(optims).collect(),
         Obj::Tuple(t) => t.iter().flat_map(optims).collect(),
+        Obj::Inst(i) if i.is(SUM_APPROX) => {
+            let Obj::Dict(bounds) = i.get("bounds") else {
+                not_ported("SumApprox with bounds that are no dict")
+            };
+            let mut known = super::approximations::Bounds::new();
+            for (k, v) in bounds.borrow().iter() {
+                let [lo, hi] = &ast::items(v)[..] else {
+                    not_ported("SumApprox with these bounds")
+                };
+                known.insert(sympify_expr(k), (sympify_expr(lo), sympify_expr(hi)));
+            }
+            vec![Rc::new(super::approximations::SumApprox {
+                bounds: std::cell::RefCell::new(known),
+                reltol: sympify_expr(&i.get("reltol")),
+            })]
+        }
+        Obj::Inst(i) if i.is(REPLACE_OPTIM) => {
+            let plain = matches!(i.get("cost_function"), Obj::None)
+                && matches!(i.get("priority"), Obj::Int(p) if p.is_one());
+            match (i.get("query"), i.get("value")) {
+                (Obj::Expr(query), Obj::Expr(value)) if plain => {
+                    let rule = rewriting::Rule::Exprs(query, value);
+                    vec![Rc::new(rewriting::replace_optim(rule))]
+                }
+                _ => not_ported("this ReplaceOptim"),
+            }
+        }
         o => not_ported(format!("optimize with a {}", type_name(o))),
     }
 }

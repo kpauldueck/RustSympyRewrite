@@ -10,6 +10,7 @@ pub mod cfunctions;
 pub mod cnodes;
 pub mod fnodes;
 pub(crate) mod generated_tokens;
+pub mod matrix_nodes;
 pub mod numpy_nodes;
 pub(crate) mod printing;
 pub mod rewriting;
@@ -40,10 +41,7 @@ fn simplify(e: &Expr) -> Expr {
 
 /// `e.factor()`.
 fn factor(e: &Expr) -> Expr {
-    if e.args().is_empty() {
-        return e.clone();
-    }
-    not_ported("the method factor")
+    crate::polys::polytools::factor(e)
 }
 
 /// The `TypeError` of a method called with more arguments than it takes.

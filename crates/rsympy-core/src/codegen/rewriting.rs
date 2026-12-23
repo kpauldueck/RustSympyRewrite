@@ -1,14 +1,13 @@
 //! `sympy.codegen.rewriting`: optimizations that rewrite an expression in
 //! terms of functions that are faster or more precise.
 //!
-//! Not ported: `matinv_opt` (matrix expressions), and
+//! Not ported:
 //! `create_expand_pow_optimization` (`UnevaluatedExpr`).
 
 use std::rc::Rc;
 
 use crate::basic::Pattern;
 use crate::compare::py_sort_by;
-use crate::error::not_ported;
 use crate::expand::expand_log;
 use crate::expr::{Expr, WildProperty};
 use crate::exprtools::py_gt;
@@ -105,12 +104,31 @@ impl Optimization for ReplaceOptim {
     }
 }
 
-fn replace_optim(rule: Rule) -> ReplaceOptim {
+pub(crate) fn replace_optim(rule: Rule) -> ReplaceOptim {
     ReplaceOptim {
         rule,
         cost_function: None,
         priority: 1,
     }
+}
+
+/// `_matinv_predicate(expr)`.
+fn matinv_predicate(e: &Expr) -> bool {
+    use crate::matrices::expressions::shape;
+    // TODO: We should be able to support more than 2 elements
+    if !e.is_cls(C::MatMul) {
+        return false;
+    }
+    let [left, right] = e.args() else {
+        return false;
+    };
+    left.is_cls(C::MatInverse)
+        && shape(right).1 == s::one()
+        && left.arg(0).is_cls(C::MatrixSymbol)
+        && {
+            let full_rank = crate::assumptions::q(C::FullRankPredicate, left.arg(0));
+            crate::assumptions::ask(&full_rank, &s::true_()) == Some(true)
+        }
 }
 
 /// `FuncMinusOneOptim(func, func_m_1, opportunistic)`: `f(x) - 1` by the
@@ -345,7 +363,9 @@ pub fn named(name: &str) -> Option<Vec<Optim>> {
         "expm1_opt" => return Some(minus_one(C::Exp, C::Expm1)),
         "cosm1_opt" => return Some(minus_one(C::Cos, C::Cosm1)),
         "powm1_opt" => return Some(minus_one(C::Pow, C::Powm1)),
-        "matinv_opt" => not_ported("rewriting.matinv_opt: matrix expressions"),
+        "matinv_opt" => replace_optim(Rule::Callables(matinv_predicate, |e| {
+            super::matrix_nodes::matrix_solve(e.arg(0).arg(0), e.arg(1))
+        })),
         "sinc_opts" => return all(&["sinc_opt1", "sinc_opt2"]),
         "optims_c99" => {
             return all(&[

@@ -1,7 +1,7 @@
 //! `sympy.codegen.algorithms`: syntax trees of numerical algorithms.
 
 use super::ast;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions;
@@ -76,10 +76,21 @@ pub fn newtons_method(expr: &Expr, wrt: &Expr, options: &NewtonOptions) -> Expr 
         &ops::neg(expr),
         &crate::derivative::diff(expr, std::slice::from_ref(wrt)),
     );
+    let mut body = Vec::new();
     if o.cse {
-        not_ported("newtons_method: simplify.cse_main.cse");
+        let options = crate::cse::Options {
+            symbols: crate::cse::Symbols::Numbered(0),
+            optimizations: vec![],
+            canonical: true,
+            ignore: vec![],
+        };
+        let (cses, red) = crate::cse::cse(&[Some(super::factor(&delta_expr))], options);
+        body.extend(cses.iter().map(|(dum, e)| ast::assign(dum, e)));
+        let red = red.first().and_then(Option::as_ref);
+        body.push(ast::assign(&delta, red.expect("one expression")));
+    } else {
+        body.push(ast::assign(&delta, &delta_expr));
     }
-    let mut body = vec![ast::assign(&delta, &delta_expr)];
     if let Some(handler) = &o.handle_nan {
         let is_nan = functions::call(C::IsNan, vec![delta.clone()]);
         let handler = block(vec![

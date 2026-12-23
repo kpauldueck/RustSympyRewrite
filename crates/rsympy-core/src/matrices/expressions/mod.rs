@@ -132,7 +132,7 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
         | C::MatInverse
         | C::DiagonalMatrix
         | C::MatrixPermute => shape(e.arg(0)),
-        C::ElementwiseApplyFunction => shape(e.arg(1)),
+        C::ElementwiseApplyFunction | C::MatrixSolve => shape(e.arg(1)),
         C::HadamardPower => {
             if e.arg(0).is_Matrix() {
                 shape(e.arg(0))

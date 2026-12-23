@@ -468,14 +468,23 @@ fn check_args(lhs: &Expr, rhs: &Expr) {
         ));
     }
     // Indexed types implement shape, but don't define it until later.
-    let is_mat = |e: &Expr| {
-        !e.is_instance("sympy.tensor.indexed.Indexed") && crate::parsing::calls::has(e, "shape")
+    let shape = |e: &Expr| {
+        if e.is_a(Tag::MatrixExpr) {
+            return Some(Some(crate::matrices::expressions::shape(e)));
+        }
+        let has = !e.is_instance("sympy.tensor.indexed.Indexed")
+            && crate::parsing::calls::has(e, "shape");
+        has.then_some(None)
     };
-    match (is_mat(lhs), is_mat(rhs)) {
-        (true, false) => value_error("Cannot assign a scalar to a matrix."),
-        (true, true) => not_ported("AssignmentBase._check_args: the shapes of two matrices"),
-        (false, true) => value_error("Cannot assign a matrix to a scalar."),
-        (false, false) => {}
+    match (shape(lhs), shape(rhs)) {
+        (Some(_), None) => value_error("Cannot assign a scalar to a matrix."),
+        (Some(Some(l)), Some(Some(r))) if l == r => {}
+        (Some(Some(_)), Some(Some(_))) => {
+            value_error("Dimensions of lhs and rhs do not align.")
+        }
+        (Some(_), Some(_)) => not_ported("AssignmentBase._check_args: the shape of an array"),
+        (None, Some(_)) => value_error("Cannot assign a matrix to a scalar."),
+        (None, None) => {}
     }
 }
 
@@ -584,7 +593,22 @@ pub fn cse(block: &Expr) -> Expr {
     if (0..lhs.len()).any(|i| lhs[..i].contains(&lhs[i])) {
         not_implemented("Duplicate assignments to the same variable are not yet supported");
     }
-    not_ported("CodeBlock.cse: simplify.cse_main.cse")
+    // Ensure new symbols for subexpressions do not conflict with existing
+    let existing = crate::traversal::preorder_traversal(block, crate::traversal::Keys::None)
+        .filter(Expr::is_Symbol)
+        .collect();
+    let options = crate::cse::Options {
+        symbols: crate::cse::Symbols::NumberedExcept(0, existing),
+        optimizations: vec![],
+        canonical: true,
+        ignore: vec![],
+    };
+    let rhs: Vec<Option<Expr>> = sides(block, 1).into_iter().map(Some).collect();
+    let (replacements, reduced) = crate::cse::cse(&rhs, options);
+    let new = replacements.iter().map(|(var, e)| assign(var, e));
+    let reduced = reduced.iter().flatten();
+    let new = new.chain(lhs.iter().zip(reduced).map(|(var, e)| assign(var, e)));
+    topological_sort(&new.collect::<Vec<_>>())
 }
 
 // ---------------------------------------------------------------------------

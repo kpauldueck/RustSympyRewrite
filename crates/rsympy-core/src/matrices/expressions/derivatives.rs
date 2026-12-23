@@ -39,6 +39,7 @@ pub(crate) fn eval(e: &Expr, v: &Expr) -> Option<Expr> {
     }
     match e.cls() {
         C::MatrixElement => element(e, v),
+        C::MatrixSolve => Some(crate::codegen::matrix_nodes::eval_derivative(e, v)),
         C::MatTrace if !v.is_cls(C::MatrixElement) => {
             let r = doit(e);
             if r.is_cls(C::MatTrace) {

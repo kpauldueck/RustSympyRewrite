@@ -75,6 +75,8 @@ const STATEFUL: &[&str] = &[
     small::SUBSET,
     free::GROUP,
     free::ELEMENT,
+    crate::codegen::routes::SUM_APPROX,
+    crate::codegen::routes::REPLACE_OPTIM,
 ];
 
 /// Those of them that are `Basic`.

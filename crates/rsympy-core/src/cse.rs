@@ -350,6 +350,8 @@ fn opt_cse(exprs: &[Option<Expr>]) -> OptSubs {
 pub enum Symbols {
     /// `numbered_symbols()`: x0, x1, ...
     Numbered(u64),
+    /// The same without the ones listed.
+    NumberedExcept(u64, Vec<Expr>),
     /// Some symbols given.
     Given(std::collections::VecDeque<Expr>),
 }
@@ -363,6 +365,13 @@ impl Iterator for Symbols {
                 *n += 1;
                 Some(crate::symbol::symbol(&format!("x{}", *n - 1)))
             }
+            Symbols::NumberedExcept(n, except) => loop {
+                *n += 1;
+                let x = crate::symbol::symbol(&format!("x{}", *n - 1));
+                if !except.contains(&x) {
+                    break Some(x);
+                }
+            },
             Symbols::Given(v) => v.pop_front(),
         }
     }
