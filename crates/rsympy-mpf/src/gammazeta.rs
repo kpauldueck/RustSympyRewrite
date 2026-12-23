@@ -141,12 +141,10 @@ pub fn mpf_bernoulli(n: i64, prec: i64, rnd: Option<Rnd>) -> MpfResult<Mpf> {
     }
     CACHES.with(|c| {
         let mut c = c.borrow_mut();
-        let (numbers, state) = c.bernoulli.entry(wp).or_insert_with(|| {
-            (
-                HashMap::from([(0, FONE)]),
-                (2, Int::from(10), Int::ONE),
-            )
-        });
+        let (numbers, state) = c
+            .bernoulli
+            .entry(wp)
+            .or_insert_with(|| (HashMap::from([(0, FONE)]), (2, Int::from(10), Int::ONE)));
         if let Some(b) = numbers.get(&n) {
             return Ok(match rnd {
                 None => b.clone(),
@@ -177,12 +175,7 @@ pub fn mpf_bernoulli(n: i64, prec: i64, rnd: Option<Rnd>) -> MpfResult<Mpf> {
                 mpf_rdiv_int(&Int::from(m + 3), &int(3), wp, D)?
             };
             let s = from_man_exp(&s, sexp, wp, D);
-            let b = mpf_div(
-                &mpf_sub(&b, &s, wp, D),
-                &from_int(&bin, 0, D),
-                wp,
-                D,
-            )?;
+            let b = mpf_div(&mpf_sub(&b, &s, wp, D), &from_int(&bin, 0, D), wp, D)?;
             numbers.insert(m, b);
             m += 2;
             // Update outer binomial coefficient
@@ -772,11 +765,7 @@ fn gamma_fixed_taylor(
         match typ {
             Gamma => mpf_div(&FONE, &r, prec, rnd),
             Reciprocal => Ok(mpf_pos(&r, prec, rnd)),
-            _ => Ok(mpf_neg(
-                &mpf_log(&mpf_abs(&r, 0, D), prec, rnd)?,
-                0,
-                D,
-            )),
+            _ => Ok(mpf_neg(&mpf_log(&mpf_abs(&r, 0, D), prec, rnd)?, 0, D)),
         }
     }
 }
@@ -1133,12 +1122,7 @@ pub fn mpf_gamma(x: &Mpf, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpf>
         }
         if typ == Log {
             a = mpf_add(&mpf_log(&mpf_abs(&a, 0, D), wp, D)?, &w, wp, D);
-            return Ok(mpf_sub(
-                &mpf_log(&mpf_abs(&b, 0, D), wp, D)?,
-                &a,
-                prec,
-                rnd,
-            ));
+            return Ok(mpf_sub(&mpf_log(&mpf_abs(&b, 0, D), wp, D)?, &a, prec, rnd));
         }
         a = mpf_mul(&a, &mpf_exp(&w, wp, D), 0, D);
         return if typ == Gamma {
@@ -1184,7 +1168,11 @@ pub fn mpc_gamma(z: &Mpc, prec: i64, rnd: Rnd, typ: GammaType) -> MpfResult<Mpc>
     let mut wp = prec + 20;
     let amag = a.exp + a.bc;
     let bmag = b.exp + b.bc;
-    let mag = if a.man.is_zero() { bmag } else { amag.max(bmag) };
+    let mag = if a.man.is_zero() {
+        bmag
+    } else {
+        amag.max(bmag)
+    };
     // Close to 0
     if mag < -8 {
         if mag < -wp {

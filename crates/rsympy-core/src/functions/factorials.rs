@@ -287,9 +287,7 @@ impl Head for SubfactorialHead {
 pub(crate) fn subfactorial_rewrite_gamma(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let a1 = &args[0] + 1;
     let minus_i_pi = &(-s::imaginary_unit()) * &s::pi();
-    let t = minus_one_to(&a1)
-        * exp(&(minus_i_pi * &args[0]))
-        * lowergamma(&a1, &s::negative_one());
+    let t = minus_one_to(&a1) * exp(&(minus_i_pi * &args[0])) * lowergamma(&a1, &s::negative_one());
     Some((t + gamma(&a1)) * exp(&s::negative_one()))
 }
 
@@ -615,10 +613,7 @@ pub(crate) fn ff_rewrite_factorial(_e: &Expr, args: &[Expr], _h: &Hints) -> Opti
     if !(yes(x.is_integer()) && yes(k.is_integer())) {
         return None;
     }
-    let first = (
-        factorial(x) / factorial(&(-k + x)),
-        ops::ge(x, &s::zero()),
-    );
+    let first = (factorial(x) / factorial(&(-k + x)), ops::ge(x, &s::zero()));
     let second = minus_one_to(k) * factorial(&(k - x - 1)) / factorial(&(-x - 1));
     Some(piecewise(vec![first, (second, s::true_())]))
 }
@@ -695,7 +690,11 @@ impl Head for BinomialHead {
                 return Some(s::zero());
             } else if n.is_number() {
                 let res = binomial_number(n, k)?;
-                return Some(if res.truthy() { res.expand(true, &Hints::default()) } else { res });
+                return Some(if res.truthy() {
+                    res.expand(true, &Hints::default())
+                } else {
+                    res
+                });
             }
         } else if no(n_nonneg) && yes(n_isint) {
             // a special case when binomial evaluates to complex infinity

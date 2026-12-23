@@ -55,9 +55,8 @@ pub fn bernoulli(n: &Value) -> CtxResult<Value> {
 
 /// `ctx.gammaprod(a, b)`.
 pub fn gammaprod(a: &[Value], b: &[Value]) -> CtxResult<Value> {
-    let split = |xs: &[Value]| -> (Vec<Value>, Vec<Value>) {
-        xs.iter().cloned().partition(isnpint)
-    };
+    let split =
+        |xs: &[Value]| -> (Vec<Value>, Vec<Value>) { xs.iter().cloned().partition(isnpint) };
     let (mut poles_num, regular_num) = split(a);
     let (mut poles_den, regular_den) = split(b);
     // One more pole in numerator or denominator gives 0 or inf

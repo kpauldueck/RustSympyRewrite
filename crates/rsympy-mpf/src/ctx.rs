@@ -23,11 +23,11 @@ use rsympy_num::Int;
 
 use crate::constants::*;
 use crate::elefun::*;
+use crate::gammazeta::*;
 use crate::hyper::{
     HypArg, HypParam, HypValue, hyp_summator, mpc_agm, mpc_agm1, mpf_agm, mpf_agm1,
 };
 use crate::intmath::bitcount;
-use crate::gammazeta::*;
 use crate::mpc::*;
 use crate::mpf::*;
 

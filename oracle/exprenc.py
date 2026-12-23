@@ -57,6 +57,18 @@ def _mpmath_constant_memos():
 _MEMOS = _mpmath_constant_memos()
 
 
+def _mpmath_caches():
+    """libmp's caches of computed values whose contents change the last
+    guard bits of later results (rsympy-mpf's `clear_constant_cache`)."""
+    from mpmath.libmp import gammazeta
+
+    return [gammazeta.bernoulli_cache, gammazeta.zeta_int_cache,
+            gammazeta.gamma_taylor_cache]
+
+
+_CACHES = _mpmath_caches()
+
+
 def fresh_state():
     """Reset everything that makes SymPy's answers depend on history: its
     caches, the factorint cache, all random streams, and mpmath's memoized
@@ -72,6 +84,8 @@ def fresh_state():
     for f in _MEMOS:
         f.memo_prec = -1
         f.memo_val = None
+    for cache in _CACHES:
+        cache.clear()
 
 
 # The functions a Wild's `properties` can name in an encoding

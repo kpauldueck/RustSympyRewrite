@@ -17,9 +17,7 @@ use crate::facts::Fact;
 use crate::functions::combnumbers::harmonic;
 use crate::functions::complexes::unpolarify;
 use crate::functions::exponential::argument_index_error;
-use crate::functions::factorials::{
-    factorial, int, minus_one_to, no, rf, small, sqrt, yes,
-};
+use crate::functions::factorials::{factorial, int, minus_one_to, no, rf, small, sqrt, yes};
 use crate::functions::zeta::{zeta, zeta1};
 use crate::functions::{
     Head, HintValue, Hints, call, call_with, conjugate, cos, default_eval_is, exp, log, sin,
@@ -260,9 +258,7 @@ impl Head for LowergammaHead {
             } else if a.is_Integer() {
                 let b = a - 1;
                 if yes(b.is_positive()) {
-                    return Some(
-                        factorial(&b) - exp(&-x) * factorial(&b) * exp_sum(x, a),
-                    );
+                    return Some(factorial(&b) - exp(&-x) * factorial(&b) * exp_sum(x, a));
                 }
             } else if (int(2) * a).is_Integer() {
                 not_ported("lowergamma.eval: erf");
@@ -313,11 +309,7 @@ fn incomplete_evalf(e: &Expr) -> Option<Expr> {
 }
 
 /// `lowergamma._eval_rewrite_as_uppergamma(s, x)`.
-pub(crate) fn lowergamma_rewrite_uppergamma(
-    _e: &Expr,
-    args: &[Expr],
-    _h: &Hints,
-) -> Option<Expr> {
+pub(crate) fn lowergamma_rewrite_uppergamma(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     Some(gamma(&args[0]) - uppergamma(&args[0], &args[1]))
 }
 
@@ -399,11 +391,7 @@ impl Head for UppergammaHead {
 }
 
 /// `uppergamma._eval_rewrite_as_lowergamma(s, x)`.
-pub(crate) fn uppergamma_rewrite_lowergamma(
-    _e: &Expr,
-    args: &[Expr],
-    _h: &Hints,
-) -> Option<Expr> {
+pub(crate) fn uppergamma_rewrite_lowergamma(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     Some(gamma(&args[0]) - lowergamma(&args[0], &args[1]))
 }
 
@@ -460,10 +448,7 @@ impl Head for PolygammaHead {
                 return Some(minus_one_to(&n1) * factorial(n) * zeta(&n1, z));
             } else if z.is_cls(C::Half) {
                 return Some(
-                    minus_one_to(&n1)
-                        * factorial(n)
-                        * (ops::pow(&int(2), &n1) - 1)
-                        * zeta1(&n1),
+                    minus_one_to(&n1) * factorial(n) * (ops::pow(&int(2), &n1) - 1) * zeta1(&n1),
                 );
             }
         }
@@ -569,11 +554,9 @@ pub(crate) fn polygamma_expand_func(e: &Expr, _h: &Hints) -> Expr {
             z = rest;
             if coeff.is_Integer() && coeff.p().is_positive() {
                 let c = small(&coeff.p(), "polygamma._eval_expand_func");
-                let tail = add(
-                    (0..c)
-                        .map(|i| polygamma(&n, &(&z + &Expr::rational(i, coeff.p()))))
-                        .collect(),
-                );
+                let tail = add((0..c)
+                    .map(|i| polygamma(&n, &(&z + &Expr::rational(i, coeff.p()))))
+                    .collect());
                 return if n.is_cls(C::Zero) {
                     tail / &coeff + log(&coeff)
                 } else {
@@ -817,4 +800,3 @@ pub(crate) fn loggamma_expand_func(e: &Expr, _h: &Hints) -> Expr {
 pub(crate) fn loggamma_rewrite_intractable(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     Some(log(&gamma(&args[0])))
 }
-

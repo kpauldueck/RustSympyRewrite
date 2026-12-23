@@ -10,8 +10,8 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use rsympy_mpf::ctx as mp;
-use rsympy_num::{Int, Rational};
 use rsympy_ntheory::{FactorOpts, factorint};
+use rsympy_num::{Int, Rational};
 
 use crate::add::add;
 use crate::assume::fuzzy_not;
@@ -168,12 +168,7 @@ impl Head for NumberHead {
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         match self.0 {
-            C::Bernoulli
-            | C::Harmonic
-            | C::Euler
-            | C::CatalanNumber
-            | C::Genocchi
-            | C::Andre => {
+            C::Bernoulli | C::Harmonic | C::Euler | C::CatalanNumber | C::Genocchi | C::Andre => {
                 if !e.args().iter().all(Expr::is_number) {
                     return None;
                 }
@@ -192,9 +187,8 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
         Some(crate::evalf::from_mpmath(&v, prec))
     };
     let is = |v: &mp::Value, n: i64| mp::eq(v, &mp::convert_int(&Int::from(n)));
-    let nonneg_int = |v: &mp::Value| {
-        mp::isint(v, false) && matches!(v, mp::Value::Mpf(m) if m.sign == 0)
-    };
+    let nonneg_int =
+        |v: &mp::Value| mp::isint(v, false) && matches!(v, mp::Value::Mpf(m) if m.sign == 0);
     match cls {
         C::Bernoulli => {
             let n = value(0).expect("n");
@@ -246,7 +240,10 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
         }
         C::CatalanNumber | C::Genocchi => {
             // self.rewrite(gamma)._eval_evalf(prec): rewrite is deep
-            if e.args().iter().any(|a| a.has_a(crate::generated::Tag::Function)) {
+            if e.args()
+                .iter()
+                .any(|a| a.has_a(crate::generated::Tag::Function))
+            {
                 not_ported("rewrite of a nested function");
             }
             let r = if cls == C::Genocchi {
@@ -358,11 +355,7 @@ pub(crate) fn fibonacci_rewrite_sqrt(_e: &Expr, args: &[Expr], _h: &Hints) -> Op
 }
 
 /// `fibonacci._eval_rewrite_as_GoldenRatio(n)`.
-pub(crate) fn fibonacci_rewrite_golden_ratio(
-    _e: &Expr,
-    args: &[Expr],
-    _h: &Hints,
-) -> Option<Expr> {
+pub(crate) fn fibonacci_rewrite_golden_ratio(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let (n, g) = (&args[0], s::golden_ratio());
     let num = ops::pow(&g, n) - s::one() / ops::pow(&-&g, n);
     Some(num / (int(2) * g - 1))
@@ -804,8 +797,7 @@ fn catalan_gamma(n: &Expr) -> Expr {
 
 /// `catalan.eval(n)`.
 fn catalan_eval(n: &Expr) -> Option<Expr> {
-    if (n.is_Integer() && !n.p().is_negative())
-        || (yes(n.is_noninteger()) && yes(n.is_negative()))
+    if (n.is_Integer() && !n.p().is_negative()) || (yes(n.is_noninteger()) && yes(n.is_negative()))
     {
         return Some(catalan_gamma(n));
     }
@@ -962,9 +954,7 @@ fn harmonic_eval(n: &Expr, m: Option<&Expr>) -> Option<Expr> {
                 return Some(Expr::rational(p, q));
             }
             let minus_m = -&m;
-            return Some(add(
-                (1..=n).map(|k| ops::pow(&int(k), &minus_m)).collect(),
-            ));
+            return Some(add((1..=n).map(|k| ops::pow(&int(k), &minus_m)).collect()));
         }
     }
     None
@@ -1010,10 +1000,7 @@ pub(crate) fn harmonic_expand_func(e: &Expr, _h: &Hints) -> Expr {
             let nnew = n - off;
             let k = small(&off.p(), "harmonic._eval_expand_func");
             let mut result: Vec<Expr> = if k > 0 {
-                (1..=k)
-                    .rev()
-                    .map(|i| s::one() / (&nnew + i))
-                    .collect()
+                (1..=k).rev().map(|i| s::one() / (&nnew + i)).collect()
             } else {
                 (k + 1..=0)
                     .rev()
@@ -1284,7 +1271,10 @@ fn primepi_int(n: i64) -> i64 {
     if n < 2 {
         return 0;
     }
-    let lim = Int::from(n).isqrt().and_then(|r| r.as_i64()).expect("n > 0");
+    let lim = Int::from(n)
+        .isqrt()
+        .and_then(|r| r.as_i64())
+        .expect("n > 0");
     let l = lim as usize;
     let mut arr1: Vec<i64> = (0..=lim).map(|i| i - 1).collect();
     let mut arr2: Vec<i64> = (0..=lim).map(|i| n / i.max(1) - 1).collect();

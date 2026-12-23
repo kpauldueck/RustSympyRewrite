@@ -107,10 +107,7 @@ pub(crate) fn zeta_expand_func(e: &Expr, _h: &Hints) -> Expr {
 pub(crate) fn zeta_rewrite_bernoulli(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let s_ = &args[0];
     let a = args.get(1).cloned().unwrap_or_else(s::one);
-    if py_eq(&a, &s::one())
-        && yes(s_.is_integer())
-        && yes(s_.is_nonnegative())
-        && yes(s_.is_even())
+    if py_eq(&a, &s::one()) && yes(s_.is_integer()) && yes(s_.is_nonnegative()) && yes(s_.is_even())
     {
         return Some(even_value(s_));
     }

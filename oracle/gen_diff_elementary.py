@@ -99,27 +99,30 @@ UNKNOWN = {sp.AccumBounds, sp.Interval, sp.FiniteSet, sp.Union, sp.Range,
            sp.Heaviside, sp.Piecewise}  # (srepr leaves out its default argument)
 
 
-def encodable(v):
+def encodable(v, unknown=UNKNOWN):
     """Whether rsympy can hold every node of `v` (see the module docs)."""
     if isinstance(v, (tuple, list)):
-        return all(map(encodable, v))
+        return all(encodable(a, unknown) for a in v)
     if v is None or isinstance(v, (bool, int, str)):
         return True
     if not isinstance(v, sp.Basic):
         return False
     return all((type(n) in KNOWN or isinstance(n, sp.core.function.AppliedUndef))
-               and type(n) not in UNKNOWN for n in sp.preorder_traversal(v))
+               and type(n) not in unknown
+               # (too long for Python to print)
+               and not (n.is_Integer and n.p.bit_length() > 14000) for n in sp.preorder_traversal(v))
 
 
 class Vectors:
     """The vectors so far, without repeats."""
 
-    def __init__(self):
+    def __init__(self, ops=OPS, unknown=UNKNOWN):
         self.out, self.seen, self.skipped = [], set(), 0
+        self.ops, self.unknown = ops, unknown
 
     def add(self, op, *args, **params):
-        """Records `OPS[op](*args, **params)`."""
-        if not encodable(args):
+        """Records `ops[op](*args, **params)`."""
+        if not encodable(args, self.unknown):
             self.skipped += 1
             return
         key = (op, tuple(enc(a) if isinstance(a, sp.Basic) else a for a in args),
@@ -130,8 +133,8 @@ class Vectors:
         result = []
 
         def run(*a):
-            rv = OPS[op](*a, **params)
-            if not encodable(rv):
+            rv = self.ops[op](*a, **params)
+            if not encodable(rv, self.unknown):
                 raise LookupError
             result.append(rv)
             return rv
@@ -150,7 +153,8 @@ class Vectors:
 # ---------------------------------------------------------------------------
 # SymPy's own tests, traced
 
-TEST_FILES = ["exponential", "complexes", "trigonometric", "integers"]
+TEST_FILES = ["elementary.tests.test_" + t
+              for t in ("exponential", "complexes", "trigonometric", "integers")]
 # series, limits, integrals and simplification: nothing of this area's
 SLOW = ("series", "leading_term", "aseries", "integrals", "limits", "period",
         "real_shifted_sinc", "sincos_rewrite_sqrt", "tancot_rewrite_sqrt",
@@ -158,8 +162,9 @@ SLOW = ("series", "leading_term", "aseries", "integrals", "limits", "period",
         "rewrite_slow", "issue_14355")
 
 
-def traced_calls():
-    """(op, args, params) of every traced call made by a test function."""
+def traced_calls(heads=HEADS, tests=TEST_FILES, slow=SLOW):
+    """(op, args, params) of every traced call made by a test function of
+    the modules `tests` of `sympy.functions`."""
     calls = []
 
     def from_test(files):
@@ -174,7 +179,7 @@ def traced_calls():
             fr = fr.f_back
         return False
 
-    files = tuple(f"test_{t}.py" for t in TEST_FILES)
+    files = tuple(t.rsplit(".", 1)[1] + ".py" for t in tests)
 
     def record(op, args, params):
         if not global_parameters.exp_is_pow and global_parameters.evaluate:
@@ -219,7 +224,7 @@ def traced_calls():
         args = tuple(sp.sympify(a) if isinstance(a, (int, float)) else a for a in args)
         return args if len(args) == 2 and exprs(args) else None
 
-    for cls in HEADS.values():
+    for cls in heads.values():
         if "eval" in cls.__dict__:
             patch_eval(cls)
     patch_method(sp.Expr, "expand", "expand", hints)
@@ -238,10 +243,10 @@ def traced_calls():
 
     stdout, sys.stdout = sys.stdout, Quiet()
     try:
-        for t in TEST_FILES:
-            mod = importlib.import_module(f"sympy.functions.elementary.tests.test_{t}")
+        for t in tests:
+            mod = importlib.import_module(f"sympy.functions.{t}")
             for name, test in list(vars(mod).items()):
-                if not name.startswith("test_") or any(s in name for s in SLOW):
+                if not name.startswith("test_") or any(s in name for s in slow):
                     continue
                 sp.core.cache.clear_cache()
                 try:
@@ -260,10 +265,10 @@ def traced_calls():
     return calls
 
 
-def test_vectors(vs):
+def test_vectors(vs, calls):
     keyed = []
-    for op, args, params in traced_calls():
-        if encodable(args):
+    for op, args, params in calls:
+        if encodable(args, vs.unknown):
             text = tuple(enc(a) if isinstance(a, sp.Basic) else repr(a) for a in args)
             keyed.append(((op, sorted(params.items()), text), op, args, params))
     # in a fixed order: some tests iterate over sets
@@ -489,14 +494,14 @@ def fact_exprs():
     return [e for e in out if not (enc(e) in seen or seen.add(enc(e)))]
 
 
-def fact_vectors(vs):
+def fact_vectors(vs, exprs):
     # (`sympy.core.assumptions` is a function: the module is shadowed)
     module = sys.modules["sympy.core.assumptions"]
     shuffle = module.shuffle
     module.shuffle = facts_gen._visit_order
     dropped = 0
     try:
-        for e, fact in itertools.product(fact_exprs(), sorted(_assume_defined)):
+        for e, fact in itertools.product(exprs, sorted(_assume_defined)):
             facts_gen._chose = False
             vec = vector("is", [e, fact], facts_gen.is_)
             if facts_gen._chose and any(
@@ -514,10 +519,10 @@ def fact_vectors(vs):
 def main():
     warnings.simplefilter("ignore")
     vs = Vectors()
-    test_vectors(vs)
+    test_vectors(vs, traced_calls())
     print(f"{len(vs.out)} vectors from SymPy's tests")
     matrix_vectors(vs)
-    fact_vectors(vs)
+    fact_vectors(vs, fact_exprs())
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
     write("elementary", vs.out, __doc__.split("\n\n")[0])
 

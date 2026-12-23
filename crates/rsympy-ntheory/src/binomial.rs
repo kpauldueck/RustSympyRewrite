@@ -104,9 +104,7 @@ impl PrimePower {
 
     /// `v! mod p**q` (`1` for 0, unreduced as in SymPy).
     fn factorial(&self, v: i64) -> Int {
-        (1..=v).fold(Int::ONE, |a, k| {
-            modulo(&(&a * &Int::from(k)), &self.modulo)
-        })
+        (1..=v).fold(Int::ONE, |a, k| modulo(&(&a * &Int::from(k)), &self.modulo))
     }
 
     /// `factorial_p(n)`: `n!_p mod p**q`.
