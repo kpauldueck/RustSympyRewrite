@@ -208,13 +208,13 @@ pub fn binary_symbols(e: &Expr) -> Vec<Expr> {
                 return crate::relational::binary_symbols(i);
             }
         }
-        C::EqualityPredicate | C::UnequalityPredicate => {
-            if args.contains(&s::true_()) || args.contains(&s::false_()) {
-                if args[0].is_Symbol() {
-                    return vec![args[0].clone()];
-                } else if args[1].is_Symbol() {
-                    return vec![args[1].clone()];
-                }
+        C::EqualityPredicate | C::UnequalityPredicate
+            if args.contains(&s::true_()) || args.contains(&s::false_()) =>
+        {
+            if args[0].is_Symbol() {
+                return vec![args[0].clone()];
+            } else if args[1].is_Symbol() {
+                return vec![args[1].clone()];
             }
         }
         _ => {}

@@ -230,13 +230,15 @@ fn row(expr: &Expr, symbols: &[Expr]) -> Vec<Expr> {
     out
 }
 
+/// The number of a proposition, its variable (an index in `basic` if the
+/// second item is set, else in `nonbasic`), constant, upper, and strict.
+type Encoded = (i32, (usize, bool), Expr, Option<Expr>, bool);
+
 impl LraSolver {
     /// `LRASolver.from_encoded_cnf(encoded_cnf)`: the solver, and the
     /// clauses that say which propositions are constant.
     pub fn from_encoded_cnf(cnf: &EncodedCnf, _testing: bool) -> (LraSolver, Vec<Vec<i32>>) {
-        // (var, constant, upper, equality, strict); var is an index in
-        // `nonbasic`, or in `basic` when the second number is set
-        let mut encoding: Vec<(i32, (usize, bool), Expr, Option<Expr>, bool)> = Vec::new();
+        let mut encoding: Vec<Encoded> = Vec::new();
         let mut a: Vec<Expr> = Vec::new();
         let mut basic: Vec<Expr> = Vec::new();
         let mut s_subs: HashMap<Expr, usize> = HashMap::new();

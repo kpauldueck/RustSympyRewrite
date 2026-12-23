@@ -178,11 +178,10 @@ pub fn idx(label: &Expr, range: Option<&Expr>) -> Expr {
         Some(range) if range.is_a(Tag::Set) || range.is_cls(C::Dict) => {
             not_ported(format!("Idx with a {} as range", range.class_name()))
         }
-        Some(range) => {
-            if range.truthy() {
-                type_error("The range must be an ordered iterable or integer SymPy expression.");
-            }
+        Some(range) if range.truthy() => {
+            type_error("The range must be an ordered iterable or integer SymPy expression.")
         }
+        Some(_) => {}
     }
     raw(C::Idx, args)
 }

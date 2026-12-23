@@ -798,7 +798,7 @@ fn binary_partitions(n: i64) -> Vec<Vec<i64>> {
         last += 1;
         while x > 1 {
             let len = partition.len() as i64;
-            if x <= len - last - 1 {
+            if x < len - last {
                 // del partition[-x + 1:]
                 partition.truncate((len - x + 1) as usize);
                 last += 1;
