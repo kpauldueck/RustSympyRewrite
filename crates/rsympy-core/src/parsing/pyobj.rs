@@ -83,6 +83,8 @@ pub enum Obj {
     Elem(Rc<(Dom, El)>),
     /// A `DMP`.
     Dmp(Rc<DMP>),
+    /// An object of `sympy.polys.matrices`.
+    DomMat(Rc<RefCell<super::routes_dommat::DomObj>>),
 }
 
 /// The items a generator has yet to give.
@@ -140,6 +142,7 @@ impl fmt::Debug for Obj {
             Obj::Options(_) => f.write_str("Options"),
             Obj::Elem(e) => write!(f, "{:?} in {:?}", e.1, e.0),
             Obj::Dmp(p) => write!(f, "{p:?}"),
+            Obj::DomMat(m) => write!(f, "{:?}", m.borrow()),
         }
     }
 }
@@ -213,6 +216,7 @@ impl Obj {
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Options(_) => true,
             Obj::Elem(e) => !e.0.is_zero(&e.1),
             Obj::Dmp(p) => !p.is_zero(),
+            Obj::DomMat(m) => m.borrow().truthy(),
             Obj::Matrix(m) => !m.borrow().is_empty(),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,

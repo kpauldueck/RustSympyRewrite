@@ -358,15 +358,10 @@ impl DDM {
 
     /// `(L, U, swaps)`.
     pub fn lu(&self) -> (DDM, DDM, Vec<(usize, usize)>) {
-        let (m, n, k) = (self.rows, self.cols, &self.domain);
+        let (m, k) = (self.rows, &self.domain);
         let mut u = self.clone();
         let mut l = DDM::eye((m, m), k);
-        let swaps = ilu(&mut u.list, k);
-        for i in 1..m {
-            for j in 0..i.min(n) {
-                l.list[i][j] = std::mem::replace(&mut u.list[i][j], k.zero());
-            }
-        }
+        let swaps = ilu_split(&mut l.list, &mut u.list, k);
         (l, u, swaps)
     }
 
@@ -554,7 +549,7 @@ fn find_pivot(a: &mut [Vec<El>], i: usize, j: usize, k: &Dom) -> bool {
 }
 
 /// `ddm_irref(a, _partial_pivot)`.
-pub(super) fn irref(a: &mut [Vec<El>], partial_pivot: bool, k: &Dom) -> Vec<usize> {
+pub(crate) fn irref(a: &mut [Vec<El>], partial_pivot: bool, k: &Dom) -> Vec<usize> {
     let m = a.len();
     let mut pivots = Vec::new();
     if m == 0 {
@@ -601,7 +596,7 @@ pub(super) fn irref(a: &mut [Vec<El>], partial_pivot: bool, k: &Dom) -> Vec<usiz
 }
 
 /// `ddm_irref_den(a, K)`: `(denom, pivots)`.
-pub(super) fn irref_den(a: &mut [Vec<El>], k: &Dom) -> (El, Vec<usize>) {
+pub(crate) fn irref_den(a: &mut [Vec<El>], k: &Dom) -> (El, Vec<usize>) {
     let m = a.len();
     if m == 0 {
         return (k.one(), vec![]);
@@ -659,7 +654,7 @@ pub(super) fn irref_den(a: &mut [Vec<El>], k: &Dom) -> (El, Vec<usize>) {
 }
 
 /// `ddm_idet(a, K)`.
-fn idet(a: &mut [Vec<El>], k: &Dom) -> El {
+pub(crate) fn idet(a: &mut [Vec<El>], k: &Dom) -> El {
     if a.is_empty() {
         return k.one();
     }
@@ -687,8 +682,20 @@ fn idet(a: &mut [Vec<El>], k: &Dom) -> El {
     k.mul(&uf, &a[n - 1][n - 1])
 }
 
+/// `ddm_ilu_split(L, U, K)`: the swaps.
+pub(crate) fn ilu_split(l: &mut [Vec<El>], u: &mut [Vec<El>], k: &Dom) -> Vec<(usize, usize)> {
+    let n = u.first().map_or(0, Vec::len);
+    let swaps = ilu(u, k);
+    for i in 1..u.len() {
+        for j in 0..i.min(n) {
+            l[i][j] = std::mem::replace(&mut u[i][j], k.zero());
+        }
+    }
+    swaps
+}
+
 /// `ddm_ilu(a)`: the swaps.
-fn ilu(a: &mut [Vec<El>], k: &Dom) -> Vec<(usize, usize)> {
+pub(crate) fn ilu(a: &mut [Vec<El>], k: &Dom) -> Vec<(usize, usize)> {
     let m = a.len();
     let mut swaps = Vec::new();
     if m == 0 {
@@ -715,7 +722,7 @@ fn ilu(a: &mut [Vec<El>], k: &Dom) -> Vec<(usize, usize)> {
 }
 
 /// `ddm_ilu_solve(x, L, U, swaps, b)`: `x`.
-fn ilu_solve(l: &DDM, u: &DDM, swaps: &[(usize, usize)], b: &DDM) -> DDM {
+pub(crate) fn ilu_solve(l: &DDM, u: &DDM, swaps: &[(usize, usize)], b: &DDM) -> DDM {
     let (m, n, o, k) = (u.rows, u.cols, b.cols, &u.domain);
     let mut x = DDM::zeros((n, o), k);
     if m == 0 {
@@ -758,7 +765,7 @@ fn ilu_solve(l: &DDM, u: &DDM, swaps: &[(usize, usize)], b: &DDM) -> DDM {
 }
 
 /// `ddm_berk(M, K)` as one column.
-fn berk(m: &[Vec<El>], k: &Dom) -> Vec<El> {
+pub(crate) fn berk(m: &[Vec<El>], k: &Dom) -> Vec<El> {
     let n = m.len();
     match n {
         0 => return vec![k.one()],

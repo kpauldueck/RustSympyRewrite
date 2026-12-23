@@ -14,7 +14,7 @@ impl Mat {
 
     /// `self.conjugate()`.
     pub fn conjugate(&self) -> Mat {
-        if self.rep.dom != super::Dom::EXRAW {
+        if self.rep.dom() != super::Dom::EXRAW {
             return self.clone();
         }
         Mat::from_rep(self.cls, self.rep.applyfunc(Expr::conjugate))

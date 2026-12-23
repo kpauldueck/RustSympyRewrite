@@ -158,7 +158,13 @@ impl MatData {
             acc.wrapping_add(h.finish())
         });
         let mut h = crate::expr::FxHasher::default();
-        (C::ImmutableDenseMatrix as u16, rep.rows, rep.cols, entries).hash(&mut h);
+        (
+            C::ImmutableDenseMatrix as u16,
+            rep.rows(),
+            rep.cols(),
+            entries,
+        )
+            .hash(&mut h);
         h.finish()
     }
 }
@@ -178,29 +184,29 @@ impl PartialEq for Mat {
 
 impl Mat {
     pub fn rows(&self) -> usize {
-        self.rep.rows
+        self.rep.rows()
     }
 
     pub fn cols(&self) -> usize {
-        self.rep.cols
+        self.rep.cols()
     }
 
     pub fn shape(&self) -> (usize, usize) {
-        (self.rep.rows, self.rep.cols)
+        (self.rep.rows(), self.rep.cols())
     }
 
     pub fn is_square(&self) -> bool {
-        self.rep.rows == self.rep.cols
+        self.rep.rows() == self.rep.cols()
     }
 
     /// `len(self)`.
     pub fn len(&self) -> usize {
-        self.rep.rows * self.rep.cols
+        self.rep.rows() * self.rep.cols()
     }
 
     /// Whether the domain is ZZ or QQ.
     pub fn is_number_domain(&self) -> bool {
-        self.rep.dom != sdm::Dom::EXRAW
+        self.rep.dom() != sdm::Dom::EXRAW
     }
 
     pub fn is_empty(&self) -> bool {

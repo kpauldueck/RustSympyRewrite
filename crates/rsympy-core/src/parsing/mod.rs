@@ -30,6 +30,7 @@ mod routes_calculus;
 mod routes_classes;
 mod routes_concrete;
 mod routes_domains;
+mod routes_dommat;
 mod routes_gaps;
 mod routes_matrices;
 mod routes_misc;
@@ -63,6 +64,7 @@ use crate::py::PyDict;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
+pub use routes_dommat::{DomObj, wrap as wrap_dommat};
 pub use routes_printing::doprint;
 
 /// `sympify(text)` of a Python string.

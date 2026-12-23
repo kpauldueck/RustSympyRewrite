@@ -13,8 +13,9 @@ use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::parsing::Obj;
+use crate::parsing::{DomObj, Obj, wrap_dommat as wrap};
 use crate::polys::domains::{self, ex, ex_el, unwrap, wrap_all};
+use crate::polys::matrices::{DDM, DomainMatrix, Rep, SDM};
 use crate::polys::{DMP, Poly};
 
 use super::Parser;
@@ -42,6 +43,7 @@ pub fn parse_obj(text: &str) -> Option<Obj> {
             p.expect(b')');
             Obj::Dmp(Rc::new(DMP::new(in_domain(&dom, rep), &dom, lev)))
         }
+        "DomainMatrix_" | "DDM_" | "SDM_" | "New_" => wrap(p.dommat(&name)?),
         "PolyElement_" | "FracElement_" | "MPQ_" | "FF_" | "GaussianInteger_"
         | "GaussianRational_" | "EXElement_" | "RealElement_" | "ComplexElement_" | "ANP_" => {
             let (d, e) = p.elem();
@@ -70,6 +72,65 @@ fn in_domain(k: &Dom, rep: Vec<El>) -> Vec<El> {
             c => own(k, c),
         })
         .collect()
+}
+
+/// An element of a matrix over `k`: over EXRAW an `Integer` is written as
+/// an expression, never as an `int`.
+fn element(k: &Dom, c: El) -> El {
+    if k.is_exraw() && matches!(c, El::Int(_)) {
+        not_ported("an int in a matrix over EXRAW");
+    }
+    own(k, c)
+}
+
+fn write_dommat(out: &mut String, o: &DomObj) {
+    let end = |out: &mut String, k: &Dom, (m, n): (usize, usize)| {
+        let _ = write!(out, ", ({m}, {n}), ");
+        write_domain(out, k);
+        out.push(')');
+    };
+    match o {
+        DomObj::Matrix(m) => {
+            out.push_str("DomainMatrix_(");
+            write_dommat(
+                out,
+                &match &m.rep {
+                    Rep::Dense(m) => DomObj::Dense(m.clone()),
+                    Rep::Sparse(m) => DomObj::Sparse(m.clone()),
+                },
+            );
+            out.push(')');
+        }
+        DomObj::Dense(m) => {
+            out.push_str("DDM_([");
+            for (i, row) in m.list.iter().enumerate() {
+                out.push_str(if i > 0 { ", " } else { "" });
+                write_nested(out, &m.domain, row);
+            }
+            out.push(']');
+            end(out, &m.domain, m.shape());
+        }
+        DomObj::Sparse(m) => {
+            out.push_str("SDM_({");
+            for (n, (i, row)) in m.map.iter().enumerate() {
+                let _ = write!(out, "{}{i}: {{", if n > 0 { ", " } else { "" });
+                for (n, (j, e)) in row.iter().enumerate() {
+                    let _ = write!(out, "{}{j}: ", if n > 0 { ", " } else { "" });
+                    write_elem(out, &m.domain, e);
+                }
+                out.push('}');
+            }
+            out.push('}');
+            end(out, &m.domain, m.shape());
+        }
+        DomObj::Scalar(k, e) => {
+            let _ = write!(out, "New_(1, '{}', None, {{'element': ", DomObj::SCALAR);
+            write_elem(out, k, e);
+            out.push_str(", 'domain': ");
+            write_domain(out, k);
+            out.push_str("})");
+        }
+    }
 }
 
 fn own(k: &Dom, c: El) -> El {
@@ -141,6 +202,82 @@ impl Parser<'_> {
                 p.elem().1
             }
         })
+    }
+
+    /// An object of `sympy.polys.matrices`; `None` for one of another area.
+    fn dommat(&mut self, name: &str) -> Option<DomObj> {
+        self.ident();
+        self.expect(b'(');
+        let o = match name {
+            "New_" => {
+                // New_(1, 'module.DomainScalar', None, {'element': e, 'domain': K})
+                self.int();
+                self.expect(b',');
+                if self.string() != DomObj::SCALAR {
+                    return None;
+                }
+                self.expect(b',');
+                self.ident();
+                self.expect(b',');
+                self.expect(b'{');
+                self.string();
+                self.expect(b':');
+                let (_, e) = self.elem();
+                self.expect(b',');
+                self.string();
+                self.expect(b':');
+                let k = self.domain();
+                self.expect(b'}');
+                DomObj::Scalar(k.clone(), element(&k, e))
+            }
+            "DomainMatrix_" => {
+                let inner = self.ident();
+                self.pos -= inner.len();
+                match self.dommat(&inner)? {
+                    DomObj::Dense(m) => DomObj::Matrix(DomainMatrix::dense(m)),
+                    DomObj::Sparse(m) => DomObj::Matrix(DomainMatrix::sparse(m)),
+                    _ => self.fail("a DDM or SDM"),
+                }
+            }
+            "DDM_" => {
+                let rows = self.items(b'[', b']', &mut Self::nested);
+                self.expect(b',');
+                let (shape, k) = self.shape_and_domain();
+                let own = |r: Vec<El>| r.into_iter().map(|e| element(&k, e)).collect();
+                DomObj::Dense(DDM::new(rows.into_iter().map(own).collect(), shape, &k))
+            }
+            _ => {
+                let rows = self.items(b'{', b'}', &mut |p| {
+                    let i = p.small() as usize;
+                    p.expect(b':');
+                    let row = p.items(b'{', b'}', &mut |p| {
+                        let j = p.small() as usize;
+                        p.expect(b':');
+                        (j, p.elem().1)
+                    });
+                    (i, row)
+                });
+                self.expect(b',');
+                let (shape, k) = self.shape_and_domain();
+                let own = |(j, e)| (j, element(&k, e));
+                let rows = rows
+                    .into_iter()
+                    .map(|(i, r)| (i, r.into_iter().map(own).collect()))
+                    .collect();
+                DomObj::Sparse(SDM::new(rows, shape, &k))
+            }
+        };
+        self.expect(b')');
+        Some(o)
+    }
+
+    fn shape_and_domain(&mut self) -> ((usize, usize), Dom) {
+        let shape = self.tuple_of(|p| p.small() as usize);
+        self.expect(b',');
+        let [m, n] = shape[..] else {
+            self.fail("a shape");
+        };
+        ((m, n), self.domain())
     }
 
     fn ring(&mut self, name: &str) -> Arc<PolyRing> {
@@ -574,6 +711,10 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
             write_domain(&mut out, &p.dom);
             let _ = write!(out, ", {})", p.lev);
             "sympy.polys.polyclasses.DMP_Python"
+        }
+        Obj::DomMat(m) => {
+            write_dommat(&mut out, &m.borrow());
+            m.borrow().class()
         }
         _ => return None,
     };

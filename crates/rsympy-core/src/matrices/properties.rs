@@ -178,7 +178,7 @@ impl Mat {
     /// `self.has(*patterns)`.
     pub fn has(&self, patterns: &[Pattern]) -> bool {
         self.rep.nnz() != self.len() && basic::has(&s::zero(), patterns)
-            || self.rep.items().any(|(_, v)| basic::has(v, patterns))
+            || self.rep.items().any(|(_, v)| basic::has(&v, patterns))
     }
 
     /// `self.free_symbols`, in the order they are met.
@@ -203,7 +203,7 @@ impl Mat {
             out.push(s::zero());
         }
         for (_, v) in self.rep.items() {
-            for x in basic::atoms(v, types) {
+            for x in basic::atoms(&v, types) {
                 if !out.contains(&x) {
                     out.push(x);
                 }

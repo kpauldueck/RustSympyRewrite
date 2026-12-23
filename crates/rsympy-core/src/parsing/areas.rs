@@ -52,10 +52,11 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 3] = [
+static AREAS: [&Area; 4] = [
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
+    &super::routes_dommat::AREA,
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {

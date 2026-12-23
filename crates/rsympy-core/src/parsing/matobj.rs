@@ -1384,7 +1384,7 @@ fn size(m: &Mat, n: usize) -> Obj {
 
 fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
     Some(match name {
-        "_rep" => not_ported("the DomainMatrix of a matrix"),
+        "_rep" => super::routes_dommat::of_matrix(m),
         "T" => wrap(m.transpose()),
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
@@ -2160,7 +2160,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             let (r, c) = m.shape();
             let new = Mat::from_fn(m.cls, r, c, |_, _| value.clone());
             *m = new;
-            m.rep.dom = crate::matrices::Dom::EXRAW;
+            m.rep.convert_to(crate::matrices::Dom::EXRAW);
             Obj::None
         }
         // ----- questions

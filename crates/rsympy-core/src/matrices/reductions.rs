@@ -55,7 +55,7 @@ impl Mat {
             }
         }
         let mut rep = Sdm::from_items(rows, cols, items);
-        rep.dom = Dom::QQ;
+        rep.convert_to(Dom::QQ);
         Mat::from_rep(cls, rep)
     }
 

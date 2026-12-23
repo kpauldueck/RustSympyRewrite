@@ -175,6 +175,16 @@ impl DomainMatrix {
         self.convert_to(&self.domain().get_field())
     }
 
+    /// `self.rep.to_dod()`.
+    pub fn to_dod(&self) -> sdm::Rows {
+        self.to_sdm().map
+    }
+
+    /// `str(self.rep)`, with the text of each element.
+    pub fn text(&self, item: &dyn Fn(&El) -> String) -> String {
+        both!(&self.rep, m => m.text(item))
+    }
+
     pub fn to_ddm(&self) -> DDM {
         match &self.rep {
             Rep::Dense(m) => m.clone(),

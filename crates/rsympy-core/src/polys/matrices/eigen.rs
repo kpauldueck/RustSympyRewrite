@@ -66,6 +66,18 @@ pub fn dom_eigenvects(a: &DomainMatrix, l: &Expr) -> (Vec<Rational>, Vec<Algebra
     (rational, algebraic)
 }
 
+/// `Poly.from_list(minpoly, l, domain=domain)` in the symbol of a
+/// `FiniteExtension`.
+pub fn minpoly_of(field: &Dom, minpoly: &[El]) -> Poly {
+    let Dom::Ext(ext) = field else {
+        unreachable!("an extension")
+    };
+    let degree = minpoly.len() - 1;
+    let terms = minpoly.iter().enumerate().filter(|(_, c)| c.truthy());
+    let terms = terms.map(|(i, c)| (vec![(degree - i) as i64], c.clone()));
+    Poly::from_terms(terms.collect(), &ext.domain, &[unwrap(&ext.symbol)])
+}
+
 /// `dom_eigenvects_to_sympy(rational, algebraic, Matrix, **kwargs)`: each
 /// eigenvalue with its multiplicity and the entries of its vectors.
 pub fn dom_eigenvects_to_sympy(
@@ -89,9 +101,7 @@ pub fn dom_eigenvects_to_sympy(
         let vects = entries(field, basis);
         let l = unwrap(&ext.symbol);
         let degree = minpoly.len() - 1;
-        let terms = minpoly.iter().enumerate().filter(|(_, c)| c.truthy());
-        let terms = terms.map(|(i, c)| (vec![(degree - i) as i64], c.clone()));
-        let poly = Poly::from_terms(terms.collect(), &ext.domain, std::slice::from_ref(&l));
+        let poly = minpoly_of(field, minpoly);
         let eigenvals = roots(&poly.as_expr(), &[Obj::Expr(l.clone())], o);
         if eigenvals.len() != degree {
             not_ported("CRootOf");
