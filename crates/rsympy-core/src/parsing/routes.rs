@@ -1176,6 +1176,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         "bool" => Obj::Bool(one(&args).truthy()),
         "len" => match one(&args) {
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
+            Obj::Expr(e) if matches!(e.cls(), C::FiniteSet | C::EmptySet) => {
+                Obj::Int(Int::from(e.args().len() as i64))
+            }
+            Obj::Expr(e) if e.is_cls(C::Dict) => {
+                Obj::Int(Int::from(crate::containers::dict_items(&e).len() as i64))
+            }
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
             }

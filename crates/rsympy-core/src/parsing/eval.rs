@@ -11,6 +11,7 @@
 use rsympy_num::Int;
 
 use crate::construct::raw;
+use crate::containers;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -355,7 +356,13 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
         }
         // Tuple(*tup), which sympifies its items (not strictly)
         Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
-        Obj::Dict(_) => not_ported("sympify of a dict"),
+        // lambda d: Dict(*d.items())
+        Obj::Dict(d) => containers::dict(
+            d.borrow()
+                .iter()
+                .map(|(k, v)| containers::tuple(vec![sympify_expr(k), sympify_expr(v)]))
+                .collect(),
+        ),
         // lambda x: FiniteSet(*x)
         Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -570,6 +577,16 @@ pub(crate) fn is_plain(e: &Expr) -> bool {
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
+    // Set.__pow__: ProductSet(*[self]*exp)
+    if let Obj::Int(n) = o
+        && op == Kind::Pow
+        && matches!(a, Obj::Expr(_))
+        && e.is_a(Tag::Set)
+        && !e.info().area
+        && let Some(n @ 0..=1000) = n.as_i64()
+    {
+        return Obj::Expr(crate::sets::product_set(vec![e.clone(); n as usize]));
+    }
     if !is_plain(e) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
@@ -973,6 +990,8 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
                 seq_eq(&args, t)
             }
+            // Dict.__eq__: self == Dict(other)
+            Obj::Dict(_) if e.is_cls(C::Dict) => *e == sympify_strict(o),
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
         _ => match (num(a), num(b)) {
@@ -1078,6 +1097,10 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
+        // Set.__contains__
+        Obj::Expr(e) if e.is_a(Tag::Set) && !e.info().area => {
+            crate::sets::is_in(&sympify_strict(item), e)
+        }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
@@ -1666,6 +1689,29 @@ fn new_node(cls: C, mut args: Args) -> Expr {
             return raw(cls, a);
         }
         C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
+        // Dict({k: v, ...}) and Dict((k1, v1), ...)
+        C::Dict if evaluate.is_none() && !unknown => {
+            let pair = |o: &Obj| match o {
+                Obj::Tuple(t) => containers::tuple(t.iter().map(sympify_expr).collect()),
+                Obj::Expr(e) if e.is_cls(C::Tuple) => e.clone(),
+                o => not_ported(format!("Dict of a {}", type_name(o))),
+            };
+            return match args.pos.as_slice() {
+                [d @ Obj::Dict(_)] => sympify_strict(d),
+                [Obj::Expr(d)] if d.is_cls(C::Dict) => d.clone(),
+                v => containers::dict(v.iter().map(pair).collect()),
+            };
+        }
+        C::ExprCondPair if evaluate.is_none() && !unknown => {
+            if let Some(o) = args
+                .pos
+                .iter()
+                .find(|o| !matches!(o, Obj::Expr(_) | Obj::Int(_) | Obj::Bool(_)))
+            {
+                not_ported(format!("ExprCondPair of a {}", type_name(o)));
+            }
+            return functions::piecewise::expr_cond_pair_args(&args.sympify());
+        }
         C::Limit if evaluate.is_none() => return new_limit(args),
         C::Interval if evaluate.is_none() => {
             let ends = args.bind(["start", "end", "left_open", "right_open"], 2);
