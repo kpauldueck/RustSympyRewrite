@@ -83,6 +83,7 @@ mod generated_mathml;
 mod generated_meijerint;
 mod generated_pretty;
 mod generated_printing;
+mod generated_quintic;
 mod generated_relational;
 mod generated_sets;
 pub mod geometry;

@@ -26,7 +26,7 @@ pub fn cancel(e: &Expr) -> Expr {
     if e.is_Rational() || e.is_Symbol() {
         return e.clone();
     }
-    not_ported("cancel")
+    crate::polys::polytools::cancel(e)
 }
 
 /// `expand_mul(e)`.
