@@ -200,7 +200,7 @@ fn from_axis_angle(vector: &Obj, angle: &Obj) -> Expr {
     let two = Obj::Int(2.into());
     let [x, y, z] = v.each_ref().map(|x| dispatch::binary("**", x, &two));
     let sum = dispatch::binary("+", &dispatch::binary("+", &x, &y), &z);
-    let norm = expr(crate::functions::sqrt(&sympify_expr(&sum)));
+    let norm = expr(q::sqrt(&sympify_expr(&sum)));
     let unit = v
         .each_ref()
         .map(|x| sympify_expr(&dispatch::binary("/", x, &norm)));

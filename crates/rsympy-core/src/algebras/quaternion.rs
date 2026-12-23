@@ -11,7 +11,7 @@ use rsympy_num::Int;
 use crate::assume::{fuzzy_not, fuzzy_or};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AttrValue, Expr};
-use crate::functions::{call, im, log, re, sign, sqrt};
+use crate::functions::{call, im, log, re, sign};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops::{self, add, div, mul, neg, sub};
@@ -36,6 +36,11 @@ pub fn fixed_norm(q: &Expr) -> Option<&Expr> {
 
 fn parts(q: &Expr) -> (&Expr, &Expr, &Expr, &Expr) {
     (q.arg(0), q.arg(1), q.arg(2), q.arg(3))
+}
+
+/// `sqrt(e)`.
+pub(crate) fn sqrt(e: &Expr) -> Expr {
+    crate::functions::misc::sqrt(e, None)
 }
 
 fn value_error(msg: &str) -> ! {
