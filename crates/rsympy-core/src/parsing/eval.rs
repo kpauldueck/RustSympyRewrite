@@ -1278,6 +1278,15 @@ pub(crate) fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
         }
+        // (a class of the tables, which hold `module.qualname`)
+        Obj::Entry(e)
+            if name == "__name__"
+                && (super::instance::class_row(e.target).is_some()
+                    || crate::testing::class_by_path(e.target).is_some()) =>
+        {
+            let (_, own) = e.target.rsplit_once('.').expect("a dotted path");
+            Obj::str(own)
+        }
         Obj::Entry(e) => objects::class_attribute(obj, e.target, name)
             .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
         _ => not_ported(format!("the attribute {name} of a {}", type_name(obj))),
@@ -1744,6 +1753,10 @@ fn new_node(cls: C, mut args: Args) -> Expr {
     }
     let unknown = !args.kw.is_empty();
     match cls {
+        C::UnevaluatedExpr => {
+            let [e] = args.bind(["arg"], 1);
+            return raw(cls, vec![sympify_strict(&e.expect("required"))]);
+        }
         // (LatticeOp ignores its options)
         C::And | C::Or => return boolalg::new_boolfunc(cls, args.sympify_strict(), None),
         C::Not => {

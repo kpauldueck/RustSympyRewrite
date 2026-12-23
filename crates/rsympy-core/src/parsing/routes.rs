@@ -268,6 +268,30 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
     }
 }
 
+/// `cls.__mro__` without `object`, for a class of either class table.
+fn class_mro(path: &str) -> Option<&'static [&'static str]> {
+    if let Some(row) = super::instance::class_row(path) {
+        return Some(row.mro);
+    }
+    crate::testing::class_by_path(path).map(|c| CLASSES[c as usize].mro)
+}
+
+/// `issubclass(cls, class)`.
+fn issubclass(cls: &Obj, class: &Obj) -> bool {
+    if let Obj::Tuple(classes) = class {
+        return classes.iter().any(|c| issubclass(cls, c));
+    }
+    match (cls, class) {
+        (Obj::Entry(a), Obj::Entry(b)) if a.kind == NsKind::Type && b.kind == NsKind::Type => {
+            match class_mro(a.target) {
+                Some(mro) => b.target == "builtins.object" || mro.contains(&b.target),
+                None => not_ported(format!("issubclass of {}", a.target)),
+            }
+        }
+        _ => not_ported("issubclass with these arguments"),
+    }
+}
+
 // ---------------------------------------------------------------------------
 // functions
 
@@ -1214,6 +1238,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         "isinstance" => match args.pos.as_slice() {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
+        },
+        "issubclass" => match args.pos.as_slice() {
+            [cls, class] => Obj::Bool(issubclass(cls, class)),
+            _ => type_error("issubclass expected 2 arguments"),
         },
         "str" | "repr" => {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);

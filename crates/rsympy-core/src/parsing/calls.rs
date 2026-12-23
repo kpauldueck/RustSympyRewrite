@@ -29,10 +29,11 @@ use super::pyobj::Obj;
 use super::routes;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 11] = [
+const METHODS: [&str; 12] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
+    "diff",
     "evalf",
     "doit",
     "expand",
@@ -188,6 +189,19 @@ pub(crate) fn missing_singleton(name: &str) -> ! {
     not_ported(format!("S.{name}"))
 }
 
+/// The options of `diff`, taken from the keywords.
+fn derivative_options(args: &mut Args) -> crate::derivative::Options {
+    let mut flag = |k: &str| args.take(k).is_none_or(|v| v.truthy());
+    let options = crate::derivative::Options {
+        evaluate: flag("evaluate"),
+        simplify: flag("simplify"),
+    };
+    if !args.kw.is_empty() {
+        not_ported("diff with these options");
+    }
+    options
+}
+
 /// `obj.name(*args, **kwargs)`.
 pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
@@ -298,6 +312,10 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             } else {
                 evalf_with(e, n, &options)
             })
+        }
+        "diff" => {
+            let options = derivative_options(&mut args);
+            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
         }
         "expand" => {
             if !args.pos.is_empty() {

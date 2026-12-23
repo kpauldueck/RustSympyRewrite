@@ -56,10 +56,10 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     let name: &'static str = Box::leak(target.to_string().into_boxed_str());
     let entry: &'static NsEntry = Box::leak(Box::new(NsEntry {
         name: name.rsplit('.').next().expect("a name"),
-        kind: if is_class {
-            NsKind::Type
-        } else if enum_member(name) {
+        kind: if enum_member(name) {
             NsKind::Other
+        } else if is_class {
+            NsKind::Type
         } else {
             NsKind::Callable
         },

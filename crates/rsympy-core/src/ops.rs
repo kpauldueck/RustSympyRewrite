@@ -10,6 +10,8 @@
 //! `call_highest_priority` hands the operation to the right operand only
 //! when that is one (`accumbounds::binary`).
 
+use std::cell::RefCell;
+
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -120,14 +122,42 @@ fn check_unary(a: &Expr, op: &str) {
     )
 }
 
+thread_local! {
+    /// The operations whose area is being asked.
+    static ASKED: RefCell<Vec<(Kind, Expr, Expr)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `f()`, unless an area being asked for `a op b` calls for the same again:
+/// it then wants the core's answer.
+fn ask_area(op: Kind, a: &Expr, b: &Expr, f: impl FnOnce() -> Option<Obj>) -> Option<Expr> {
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            ASKED.with(|v| v.borrow_mut().pop());
+        }
+    }
+    let again = ASKED.with(|v| {
+        v.borrow()
+            .iter()
+            .any(|(o, x, y)| *o == op && x.ptr_eq(a) && y.ptr_eq(b))
+    });
+    if again {
+        return None;
+    }
+    ASKED.with(|v| v.borrow_mut().push((op, a.clone(), b.clone())));
+    let _done = Done;
+    Some(crate::parsing::eval::sympify_strict(&f()?))
+}
+
 /// The operators that a class outside the core has for itself (`Dimension`,
 /// a quantum operator, ...).
 fn area_op(op: Kind, a: &Expr, b: &Expr) -> Option<Expr> {
     if !a.info().area && !b.info().area {
         return None;
     }
-    let v = areas::binop(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()))?;
-    Some(crate::parsing::eval::sympify_strict(&v))
+    ask_area(op, a, b, || {
+        areas::binop(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()))
+    })
 }
 
 /// The classes whose `__add__` etc. are defined in `core.numbers` (Number
@@ -227,7 +257,9 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 pub fn neg(a: &Expr) -> Expr {
     check_unary(a, "neg");
     if a.info().area
-        && let Some(Obj::Expr(r)) = areas::unary(Kind::USub, &Obj::Expr(a.clone()))
+        && let Some(r) = ask_area(Kind::USub, a, a, || {
+            areas::unary(Kind::USub, &Obj::Expr(a.clone()))
+        })
     {
         return r;
     }

@@ -13,7 +13,8 @@ use super::eval::Args;
 use super::pyobj::Obj;
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::functions::Hints;
+use crate::functions::{Head, Hints};
+use crate::generated::ClassId;
 use crate::printing::latex::LatexPrinter;
 use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
@@ -23,6 +24,8 @@ pub(crate) struct Area {
     /// `target(*args, **kwargs)`, `target` a class or function by its
     /// `module.qualname`.
     pub call: fn(&str, Args) -> Result<Obj, Args>,
+    /// The head of a class that is a `Function`.
+    pub head: fn(ClassId) -> Option<&'static dyn Head>,
     /// `obj.name(*args, **kwargs)`.
     pub method: fn(&Obj, &str, Args) -> Result<Obj, Args>,
     /// `obj.name`, for what is no method.
@@ -57,6 +60,7 @@ pub(crate) struct Area {
 impl Area {
     pub const NONE: Area = Area {
         call: |_, args| Err(args),
+        head: |_| None,
         method: |_, _, args| Err(args),
         attribute: |_, _| None,
         binop: |_, _, _| None,
@@ -119,6 +123,11 @@ pub(crate) fn construct(path: &str, args: Vec<Expr>) -> Option<Expr> {
         )),
         Err(_) => None,
     }
+}
+
+/// The ported head of a `Function` class.
+pub(crate) fn head(cls: ClassId) -> Option<&'static dyn Head> {
+    AREAS.iter().find_map(|a| (a.head)(cls))
 }
 
 pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {

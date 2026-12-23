@@ -1304,12 +1304,21 @@ fn write_symbol_state(
 /// The recorder's `needs_state`: whether the args of `e`, or of something in
 /// it, do not rebuild it.
 fn needs_state(e: &Expr) -> bool {
-    let vector = matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D);
+    // (what their text leaves out, the recordings do too)
+    let silent = matches!(
+        e.cls(),
+        C::BaseVector
+            | C::BaseScalar
+            | C::CoordSys3D
+            | C::Dimension
+            | C::PhysicalConstant
+            | C::Prefix
+    );
     let attrs = e
         .attrs()
         .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
     e.symbol_data().is_some_and(|d| d.extra.is_some())
-        || attrs && !vector
+        || attrs && !silent
         || matches!(e.cls(), C::CoordinateSym | C::Pauli)
         // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
         || e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one()

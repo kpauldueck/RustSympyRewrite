@@ -166,6 +166,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             };
             crate::accumbounds::new(a, b)
         }
+        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
         C::Dict => crate::containers::dict(args),
         C::Quantity | C::PhysicalConstant => units::quantities::rebuild(e.cls(), args),
         C::Dimension => units::dimensions::rebuild(args),
