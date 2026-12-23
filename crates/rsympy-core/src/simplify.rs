@@ -4,8 +4,9 @@
 //! and `Basic.replace` with a callable or a class as the query.
 
 use crate::add::add;
-use crate::basic::{Pattern, atoms};
+use crate::basic::{Pattern, SubsArgs, atoms};
 use crate::expr::Expr;
+use crate::facts::Fact;
 use crate::functions::{call_with, log};
 use crate::generated::{ClassId as C, Tag};
 use crate::matching::replace_where;
@@ -271,4 +272,25 @@ fn logcombine_node(rv: &Expr, force: bool) -> Expr {
     }
 
     add(other)
+}
+
+/// `posify(eq)`: `eq` with every symbol whose sign is unknown replaced by a
+/// positive Dummy of the same name, and `{dummy: symbol}`.
+pub fn posify(eq: &Expr) -> (Expr, PyDict<Expr, Expr>) {
+    let mut reps = Vec::new();
+    for symbol in eq.free_symbols() {
+        if symbol.is_positive().is_some() {
+            continue;
+        }
+        let Some(data) = symbol.symbol_data() else {
+            crate::error::not_ported(format!("posify with a {}", symbol.class_name()));
+        };
+        let known = data.assumptions0.items(false).into_iter();
+        let mut facts = vec![(Fact::Positive, true)];
+        facts.extend(known.filter_map(|(fact, v)| Some((fact, v?))));
+        let positive = crate::symbol::dummy(Some(&data.name), &facts);
+        reps.push((symbol, positive));
+    }
+    let eq = crate::basic::subs(eq, SubsArgs::Unordered(reps.clone()), false);
+    (eq, reps.into_iter().map(|(s, r)| (r, s)).collect())
 }
