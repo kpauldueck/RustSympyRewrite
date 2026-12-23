@@ -666,3 +666,16 @@ fn multinomial_sparse(m: usize, n: i64) -> PyDict<Vec<i64>, Int> {
     }
     out
 }
+
+/// `_mexpand(expr, recursive)` (`sympy.core.function`): multinomials, then
+/// products; with `recursive` until nothing changes.
+pub fn mexpand(expr: &Expr, recursive: bool) -> Expr {
+    let mut expr = expr.clone();
+    loop {
+        let was = expr;
+        expr = expand_mul(&expand_multinomial(&was, true), true);
+        if !recursive || crate::numbers::py_eq(&was, &expr) {
+            return expr;
+        }
+    }
+}

@@ -12,6 +12,7 @@ mod external;
 mod factor;
 mod generate;
 mod primetest;
+mod residue;
 
 pub use binomial::binomial_mod;
 pub use external::{
@@ -21,11 +22,12 @@ pub use external::{
     lucas_sequence, remove, sqrtrem,
 };
 pub use factor::{
-    FactorCache, FactorOpts, Factors, NtCtx, divisors, factorint, multiplicity, perfect_power,
-    perfect_power_raw, pollard_pm1, pollard_rho, primefactors,
+    FactorCache, FactorOpts, Factors, NtCtx, divisors, divisors_unsorted, factorint, multiplicity,
+    perfect_power, perfect_power_raw, pollard_pm1, pollard_rho, primefactors,
 };
 pub use generate::{nextprime, nextprime_ith, primerange};
 pub use primetest::{isprime, mr};
+pub use residue::{sqrt_mod, sqrt_mod_all, sqrt_mod_iter, symmetric_residue};
 
 use rsympy_num::Int;
 

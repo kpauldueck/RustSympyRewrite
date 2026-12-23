@@ -866,3 +866,22 @@ pub fn divisors(nt: &mut NtCtx, n: &Int) -> Vec<Int> {
     out.sort();
     out
 }
+
+/// `list(divisors(n, generator=True))`: in the order of SymPy's generator,
+/// the powers of the smallest prime running fastest.
+pub fn divisors_unsorted(nt: &mut NtCtx, n: &Int) -> Vec<Int> {
+    let n = n.abs();
+    if n <= 1 {
+        return if n.is_zero() { vec![] } else { vec![Int::ONE] };
+    }
+    let mut out = vec![Int::ONE];
+    let factors = factorint(nt, &n, &FactorOpts::default());
+    for (p, e) in factors.sorted().into_iter().rev() {
+        let powers: Vec<Int> = (0..=e).map(|k| p.pow(k)).collect();
+        out = out
+            .iter()
+            .flat_map(|q| powers.iter().map(move |p| p * q))
+            .collect();
+    }
+    out
+}

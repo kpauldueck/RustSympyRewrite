@@ -19,6 +19,8 @@ pub mod diophantine;
 pub mod inequalities;
 #[allow(dead_code)]
 mod need;
+#[allow(dead_code)]
+mod need_dioph;
 pub mod ode;
 pub mod pde;
 pub mod polysys;
@@ -34,6 +36,7 @@ pub mod solveset;
 pub fn install() {
     ext::register(route);
     ode::single::install();
+    ext::register_reader(diophantine::read);
 }
 
 fn route(target: &str, args: Args) -> Result<Obj, Args> {
@@ -63,6 +66,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         "solvers.ode.single" => ode::single::route(name, args),
         "solvers.ode.subscheck" => ode::subscheck::route(name, args),
         "solvers.ode.systems" => ode::systems::route(name, args),
+        "utilities.iterables" => diophantine::iterables_route(name, args),
         _ => Err(args),
     }
 }
