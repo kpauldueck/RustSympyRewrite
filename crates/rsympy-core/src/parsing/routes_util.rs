@@ -50,5 +50,5 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.utilities.") {
         return utilities::call(name, args);
     }
-    Err(args)
+    super::routes_assumptions::call_function(target, args)
 }

@@ -764,6 +764,14 @@ impl LatexPrinter {
                     self.print(arg(e, 0))
                 )
             }
+            "_print_Predicate" => format!(
+                r"\operatorname{{Q}}_{{\text{{{}}}}}",
+                latex_escape(&crate::assumptions::name(e))
+            ),
+            "_print_AppliedPredicate" => {
+                let args: Vec<String> = e.args()[1..].iter().map(|a| self.print(a)).collect();
+                format!("{}({})", self.print(arg(e, 0)), args.join(", "))
+            }
             "_print_Contains" => {
                 let [x, set] = unpack(e);
                 format!(r"{} \in {}", self.print(x), self.print(set))

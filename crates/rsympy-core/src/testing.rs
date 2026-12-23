@@ -404,11 +404,18 @@ impl Parser<'_> {
         if self.src.get(self.pos) == Some(&b'.') {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
-            let mut class = name;
+            let mut path = name;
             while self.eat(b'.') {
-                class = self.ident();
+                path = format!("{path}.{}", self.ident());
             }
-            not_ported(format!("class {class} in an encoded expression"));
+            let class = path.rsplit('.').next().unwrap_or_default();
+            match class_by_name(class) {
+                Some(c) if CLASSES[c as usize].path == path => {
+                    let args = self.args();
+                    return crate::construct::raw(c, self.exprs(args));
+                }
+                _ => not_ported(format!("class {class} in an encoded expression")),
+            }
         }
         if self.peek() != Some(b'(') {
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
@@ -721,6 +728,11 @@ fn write_expr(out: &mut String, e: &Expr) {
                 ),
             };
             out.push_str(&format!("WildFunction('{name}')"));
+            return;
+        }
+        _ if !e.info().path.is_empty() => {
+            out.push_str(e.info().path);
+            write_args(out, e.args());
             return;
         }
         _ => e.class_name(),

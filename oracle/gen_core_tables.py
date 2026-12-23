@@ -21,9 +21,12 @@ for it, an abstract base to TAGS), rerun, then port its handlers.
 import pathlib
 import subprocess
 
+import exprenc
 import sympy as sp
+from sympy.assumptions.wrapper import AssumptionsWrapper
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
+from sympy.core.singleton import Singleton
 from sympy.external.gmpy import GROUND_TYPES
 
 assert sp.__version__ == "1.14.0", sp.__version__
@@ -208,7 +211,26 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("Basic", sp.Basic),
+    ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
+    ("AppliedBinaryRelation", sp.assumptions.relation.binrel.AppliedBinaryRelation),
+    ("UndefinedPredicate", sp.assumptions.assume.UndefinedPredicate),
+    # the classes of Q.positive, Q.gt, ...
+    *((cls.__name__, cls) for cls in sorted(
+        {type(getattr(sp.Q, n)) for n in dir(type(sp.Q)) if not n.startswith("_")},
+        key=lambda cls: cls.__name__)),
+    ("TensorProduct", sp.tensor.functions.TensorProduct),
+    ("AssumptionsWrapper", AssumptionsWrapper),
 ]
+
+
+def outer_path(cls):
+    """How the test encodings write a class that is not in
+    `from sympy import *` (oracle/suite/codec.py), or ""."""
+    if exprenc._NS.get(cls.__name__) is cls or isinstance(cls, Singleton) \
+            or cls in (sp.core.function.AppliedUndef, sp.core.symbol.Str):
+        return ""
+    return f"{cls.__module__}.{cls.__qualname__}"
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
 # for every one of these in its MRO.
@@ -241,6 +263,8 @@ TAGS = [
     ("CombinatorialFunction", sp.functions.combinatorial.factorials.CombinatorialFunction),
     ("ReciprocalTrigonometricFunction", sp.functions.elementary.trigonometric.ReciprocalTrigonometricFunction),
     ("BooleanFunction", sp.logic.boolalg.BooleanFunction),
+    ("Predicate", sp.assumptions.assume.Predicate),
+    ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
 ]
 
 # SymPy's facts plus `polar`, which has a property but no inference rules.
@@ -410,6 +434,8 @@ def lines():
     out.append("pub(crate) struct ClassInfo {")
     out.append("    /// `cls.__name__`.")
     out.append("    pub name: &'static str,")
+    out.append("    /// `module.qualname` of a class outside `from sympy import *`, else \"\".")
+    out.append("    pub path: &'static str,")
     out.append("    /// `cls.class_key()[:2]` (the third entry is the name).")
     out.append("    pub class_key: (i32, i32),")
     out.append("    /// Bit `Tag as u8` is set when the class is a subclass of that tag.")
@@ -461,6 +487,7 @@ def lines():
         out.append(f"    // {cls.__module__}.{cls.__qualname__}")
         out.append("    ClassInfo {")
         out.append(f'        name: "{cls.__name__}",')
+        out.append(f'        path: "{outer_path(cls)}",')
         out.append(f"        class_key: ({ck[0]}, {ck[1]}),")
         out.append(f"        tags: {tags:#x},")
         out.append(f"        flags: {flags:#x},")

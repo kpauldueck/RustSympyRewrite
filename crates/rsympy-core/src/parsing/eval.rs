@@ -1202,7 +1202,19 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
-        Obj::Expr(e) => calls::expr_attribute(e, name),
+        Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+            match crate::assumptions::q_attribute(name) {
+                Some(p) => Obj::Expr(p),
+                None => raise(
+                    ErrorKind::AttributeError,
+                    format!("'AssumptionKeys' object has no attribute '{name}'"),
+                ),
+            }
+        }
+        Obj::Expr(e) => match super::routes_assumptions::attribute(e, name) {
+            Some(v) => v,
+            None => calls::expr_attribute(e, name),
+        },
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
         }
@@ -1403,6 +1415,9 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        Obj::Expr(e) if e.is_a(Tag::Predicate) => {
+            super::routes_assumptions::call_predicate(e, &args)
+        }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),

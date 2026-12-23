@@ -68,6 +68,8 @@ impl ReprPrinter {
             | "_print_Rationals"
             | "_print_Reals"
             | "_print_Complexes" => e.class_name().to_string(),
+            "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
+            "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Add" => {

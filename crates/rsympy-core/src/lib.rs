@@ -10,6 +10,7 @@
 //! | [`matching`] | `Basic.match`, `matches`, `replace`, `find`, `count` |
 //! | [`simptools`] | `count_ops`, `simplify.signsimp`, `radsimp.collect` |
 //! | [`facts`], [`assume`] | `core.facts`, `core.assumptions` (`is_*`) |
+//! | [`assumptions`] | `sympy.assumptions`: `Q`, `ask`, `refine`, ... |
 //! | [`numbers`] | `core.numbers` |
 //! | [`symbol`] | `core.symbol` |
 //! | [`compare`] | `Basic.compare`, `sort_key`, `core.sorting`, `list.sort` |
@@ -46,6 +47,7 @@
 pub mod accumbounds;
 pub mod add;
 pub mod assume;
+pub mod assumptions;
 pub mod basic;
 pub mod binding;
 pub mod compare;
@@ -65,6 +67,7 @@ pub mod facts;
 mod free_symbols;
 pub mod functions;
 mod generated;
+mod generated_assumptions;
 mod generated_boolalg;
 mod generated_compare;
 mod generated_function;

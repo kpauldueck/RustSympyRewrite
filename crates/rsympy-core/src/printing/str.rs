@@ -223,6 +223,12 @@ impl StrPrinter {
             "_print_And" => self.print_And(e),
             "_print_Or" => self.stringify(e.args(), " | ", PREC_BITWISE_OR),
             "_print_Xor" => self.stringify(e.args(), " ^ ", PREC_BITWISE_XOR),
+            "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
+            "_print_AppliedPredicate" | "_print_AppliedBinaryRelation" => format!(
+                "{}({})",
+                self.print(e.arg(0)),
+                self.stringify(&e.args()[1..], ", ", 0)
+            ),
             "_print_LatticeOp" => self.print_LatticeOp(e),
             "_print_Basic" => self.print_Basic(e),
             "_print_Tuple" => self.print_tuple(e.args()),

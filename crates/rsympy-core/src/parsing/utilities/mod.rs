@@ -61,7 +61,7 @@ fn len(o: &Obj) -> usize {
 }
 
 /// The items of `for x in o`.
-fn items(o: &Obj) -> Vec<Obj> {
+pub(super) fn items(o: &Obj) -> Vec<Obj> {
     dispatch::iterate(o)
 }
 

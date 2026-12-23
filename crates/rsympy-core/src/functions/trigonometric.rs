@@ -9,7 +9,7 @@
 //! Not ported: results that need `AccumBounds`, `Piecewise` or a Bessel
 //! function, `taylor_term`, and the series methods.
 
-mod expand;
+pub(crate) mod expand;
 mod inverse;
 mod period;
 mod reciprocal;

@@ -59,6 +59,8 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.logic.algorithms.lra_theory.UnhandledInput`.
+    UnhandledInput,
     NotPortedYet,
 }
 
@@ -94,6 +96,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::UnhandledInput => "UnhandledInput",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
