@@ -234,11 +234,25 @@ pub(crate) trait DistributionOps: Sync {
 /// The spaces, domains and distributions of this file.
 struct Base;
 
+/// `isinstance(ps, IndependentProductPSpace)`.
+fn is_product(ps: &Expr) -> bool {
+    matches!(
+        ps.cls(),
+        C::IndependentProductPSpace | C::ProductFinitePSpace
+    )
+}
+
+/// The methods of `IndependentProductPSpace`, which ProductFinitePSpace
+/// inherits.
+pub(crate) fn product_pspace() -> &'static dyn PSpaceOps {
+    &Base
+}
+
 /// `PSpace`, `ProductPSpace` and `IndependentProductPSpace`.
 impl PSpaceOps for Base {
     fn domain(&self, ps: &Expr) -> Expr {
         match ps.cls() {
-            C::IndependentProductPSpace => {
+            C::IndependentProductPSpace | C::ProductFinitePSpace => {
                 product_domain(product_spaces(ps).iter().map(domain).collect())
             }
             _ => match ps.args().first() {
@@ -249,14 +263,14 @@ impl PSpaceOps for Base {
     }
 
     fn symbols(&self, ps: &Expr) -> Expr {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             return symbols(&PSpaceOps::domain(self, ps));
         }
         sets::finite_set(self.values(ps).iter().map(|v| v.arg(0).clone()).collect())
     }
 
     fn values(&self, ps: &Expr) -> Vec<Expr> {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             return sets::iter::list(&PSpaceOps::symbols(self, ps))
                 .iter()
                 .map(|sym| random_symbol(sym, ps))
@@ -270,7 +284,7 @@ impl PSpaceOps for Base {
     }
 
     fn pdf(&self, ps: &Expr) -> Expr {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             missing(ps, "pdf");
         }
         let p = crate::mul::mul(product_spaces(ps).iter().map(pdf).collect());
@@ -282,14 +296,14 @@ impl PSpaceOps for Base {
     }
 
     fn compute_density(&self, ps: &Expr, expr: &Expr, kwargs: &Kwargs) -> Answer {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             raise(ErrorKind::NotImplementedError, "");
         }
         Answer::Expr(product_compute_density(ps, expr, kwargs))
     }
 
     fn compute_cdf(&self, ps: &Expr, _expr: &Expr, _kwargs: &Kwargs) -> Answer {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             missing(ps, "compute_cdf");
         }
         raise(
@@ -306,7 +320,7 @@ impl PSpaceOps for Base {
         evaluate: Option<bool>,
         kwargs: &Kwargs,
     ) -> Expr {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             raise(ErrorKind::NotImplementedError, "");
         }
         let all = product_values(ps);
@@ -324,14 +338,14 @@ impl PSpaceOps for Base {
     }
 
     fn probability(&self, ps: &Expr, condition: &Expr, kwargs: &Kwargs) -> Expr {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             raise(ErrorKind::NotImplementedError, "");
         }
         product_probability(ps, condition, kwargs)
     }
 
     fn conditional_space(&self, ps: &Expr, condition: &Expr, kwargs: &Kwargs) -> Expr {
-        if !ps.is_cls(C::IndependentProductPSpace) {
+        if !is_product(ps) {
             missing(ps, "conditional_space");
         }
         product_conditional_space(ps, condition, kwargs)
@@ -532,6 +546,14 @@ pub(crate) fn call_distribution(d: &Expr, args: &[Expr]) -> Expr {
 /// What the generated table says about the class of `e`.
 pub(crate) fn stats_class(e: &Expr) -> Option<&'static StatsClass> {
     STATS_CLASSES.iter().find(|c| c.cls == e.cls())
+}
+
+/// The entry of the generated table for a class of `sympy.stats`.
+pub(crate) fn stats_class_of(cls: C) -> &'static StatsClass {
+    STATS_CLASSES
+        .iter()
+        .find(|c| c.cls == cls)
+        .unwrap_or_else(|| not_ported("a class outside oracle/core_classes/stats.py"))
 }
 
 fn class_flag(e: &Expr, name: &str, get: impl Fn(&StatsClass) -> Option<bool>) -> Option<bool> {
@@ -853,10 +875,16 @@ fn independent_product_as(cls: C, spaces: &[Expr]) -> Expr {
     let total: usize = spaces
         .iter()
         .filter(|space| {
-            !matches!(
-                distribution(space).map(|d| d.cls()),
-                Some(C::CompoundDistribution | C::MarginalDistribution)
-            )
+            let Some(d) = distribution(space) else {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!(
+                        "'{}' object has no attribute 'distribution'",
+                        space.class_name()
+                    ),
+                )
+            };
+            !matches!(d.cls(), C::CompoundDistribution | C::MarginalDistribution)
         })
         .map(|space| symbols(space).args().len())
         .sum();
@@ -1389,6 +1417,44 @@ pub(crate) fn pspace_independent(a: &Expr, b: &Expr) -> Option<bool> {
         return Some(true);
     }
     None
+}
+
+/// `Density.doit(**hints)`.
+pub(crate) fn density_doit_hints(d: &Expr, hints: &Hints) -> Answer {
+    let mut kwargs = hints.clone();
+    let evaluate = pop_flag(&mut kwargs, "evaluate").unwrap_or(true);
+    density_doit(d, evaluate, &kwargs)
+}
+
+/// The `_eval_is_<fact>` handlers of this package, by defining class.
+pub(crate) fn eval_is(owner: &str, e: &Expr) -> Option<bool> {
+    let symbol = || e.arg(0);
+    match owner {
+        "RandomSymbol._eval_is_positive" => symbol().is_positive(),
+        "RandomSymbol._eval_is_integer" => symbol().is_integer(),
+        // self.symbol.is_real or self.pspace.is_real
+        "RandomSymbol._eval_is_real" => match symbol().is_real() {
+            Some(true) => Some(true),
+            _ => pspace_of(e).is_real(),
+        },
+        "Expectation._eval_is_commutative"
+        | "Variance._eval_is_commutative"
+        | "Covariance._eval_is_commutative" => e.arg(0).is_commutative(),
+        _ => not_ported(owner.to_string()),
+    }
+}
+
+/// `free_symbols` of RandomSymbol and its subclasses.
+pub(crate) fn free_symbols(e: &Expr) -> Vec<Expr> {
+    let mut out = Vec::new();
+    if e.is_cls(C::RandomIndexedSymbol) {
+        // self.key.free_symbols
+        let symbol = e.arg(0);
+        let key = if symbol.is_cls(C::Indexed) { 1 } else { 0 };
+        out = symbol.arg(key).free_symbols();
+    }
+    out.push(e.clone());
+    out
 }
 
 /// `_value_check(conditions, message)`: each condition as the fuzzy bool

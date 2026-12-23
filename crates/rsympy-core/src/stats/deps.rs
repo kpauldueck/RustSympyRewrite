@@ -8,3 +8,8 @@ use crate::expr::Expr;
 pub(crate) fn solveset(_f: &Expr, _symbol: &Expr, _domain: Option<&Expr>) -> Expr {
     not_ported("solvers: solveset")
 }
+
+/// `beta(x, y)` (`sympy.functions.special.beta_functions`).
+pub(crate) fn beta(_x: &Expr, _y: &Expr) -> Expr {
+    not_ported("functions: beta")
+}
