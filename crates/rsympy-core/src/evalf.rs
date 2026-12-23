@@ -1447,7 +1447,7 @@ pub fn evalf_with(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         C::Min | C::Max => {
             return x.func(x.args().iter().map(|a| evalf_with(a, n, opts)).collect());
         }
-        C::Subs => not_ported("Subs.evalf (needs doit)"),
+        C::Subs => return evalf_with(&x.doit(&crate::functions::Hints::default()), n, opts),
         _ => {}
     }
     mixin_evalf(x, n, opts)

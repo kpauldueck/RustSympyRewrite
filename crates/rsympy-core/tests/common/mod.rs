@@ -98,6 +98,11 @@ impl Vector {
             .unwrap_or_else(|| panic!("vector {} has no string param {key}", self.op))
     }
 
+    /// What SymPy answered, for a test that has its own idea of "equal".
+    pub fn expected(&self) -> Value {
+        decode(&self.out)
+    }
+
     pub fn unknown_op(&self) -> Value {
         panic!("no Rust dispatch for op {:?}", self.op)
     }

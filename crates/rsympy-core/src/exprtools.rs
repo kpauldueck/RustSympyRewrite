@@ -437,10 +437,10 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
 /// The branch of `_monotonic_sign` for a polynomial in the one Symbol `x`,
 /// whose own value closest to 0 is `x0`.
 fn monotonic_sign_univariate(e: &Expr, x: &Expr, x0: &Expr) -> Option<Expr> {
-    use crate::univariate::{RootSides, diff_polynomial, root_sides};
+    use crate::univariate::{RootSides, root_sides};
     let yes = |v: Option<bool>| v == Some(true);
     let dummy = |name: &str, fact: Fact| Some(crate::symbol::dummy(Some(name), &[(fact, true)]));
-    let d = diff_polynomial(e, x);
+    let d = e.diff(x);
     let sides = if d.is_number() {
         // no roots
         RootSides {

@@ -52,6 +52,12 @@ pub(crate) enum Data {
     WildFunction(Arc<WildFunctionData>),
     /// `Str.name`.
     Str(Arc<str>),
+    /// `Subs._hashable_content()`, by which `Subs` compare equal instead of
+    /// by their args (see `subs_node`).
+    Subs(Arc<Vec<Expr>>),
+    /// A `Subs` whose `_hashable_content()` needs unported code: comparing
+    /// it with a `Subs` of other args raises `NotPortedYet`.
+    SubsUnknown,
 }
 
 /// A `Symbol`, `Dummy` or `Wild`.
@@ -180,8 +186,10 @@ impl Node {
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
         data.hash(&mut h);
-        for a in args {
-            h.write_u64(a.0.hash);
+        if !matches!(data, Data::Subs(_) | Data::SubsUnknown) {
+            for a in args {
+                h.write_u64(a.0.hash);
+            }
         }
         h.finish()
     }
@@ -392,6 +400,14 @@ impl Expr {
         }
     }
 
+    /// A `Subs`'s `_hashable_content()`.
+    pub(crate) fn subs_content(&self) -> Option<&[Expr]> {
+        match &self.0.data {
+            Data::Subs(v) => Some(v),
+            _ => None,
+        }
+    }
+
     pub(crate) fn wild_function_data(&self) -> Option<&Arc<WildFunctionData>> {
         match &self.0.data {
             Data::WildFunction(w) => Some(w),
@@ -498,7 +514,13 @@ impl PartialEq for Expr {
             return true;
         }
         let (a, b) = (&*self.0, &*other.0);
-        a.hash == b.hash && a.cls == b.cls && a.data == b.data && a.args == b.args
+        a.hash == b.hash
+            && a.cls == b.cls
+            && a.data == b.data
+            && (matches!(a.data, Data::Subs(_))
+                || a.args == b.args
+                || matches!(a.data, Data::SubsUnknown)
+                    && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }
 }
 

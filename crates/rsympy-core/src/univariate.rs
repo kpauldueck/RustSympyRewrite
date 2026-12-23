@@ -1,59 +1,14 @@
-//! What `core.exprtools._monotonic_sign` needs of `Expr.diff` and
-//! `polys.real_roots` for a univariate polynomial with rational
-//! coefficients: the derivative, built with SymPy's own arithmetic so that
-//! its assumptions are SymPy's, and on which side of a rational point every
-//! real root of it lies, decided exactly with a Sturm sequence (SymPy
-//! isolates the roots and asks for the sign of each `r - x0`).
+//! What `core.exprtools._monotonic_sign` needs of `polys.real_roots` for a
+//! univariate polynomial with rational coefficients: on which side of a
+//! rational point every real root of it lies, decided exactly with a Sturm
+//! sequence (SymPy isolates the roots and asks for the sign of each
+//! `r - x0`).
 
 use rsympy_num::{Int, Rational};
 
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
-use crate::numbers::s;
-use crate::ops;
-
-/// `e.diff(x)` for a polynomial `e` in the Symbol `x`: sums, products and
-/// powers with a constant exponent (`Derivative.__new__` with
-/// `evaluate=True`).
-pub fn diff_polynomial(e: &Expr, x: &Expr) -> Expr {
-    if !e.free_symbols().contains(x) {
-        return s::zero();
-    }
-    if e == x {
-        return s::one();
-    }
-    match e.cls() {
-        // Add._eval_derivative
-        C::Add => e.func(e.args().iter().map(|a| diff_polynomial(a, x)).collect()),
-        // Mul._eval_derivative_n_times(x, 1): one term for each factor
-        C::Mul => {
-            let args = e.args();
-            let terms = (0..args.len())
-                .map(|i| {
-                    let mut factors = args.to_vec();
-                    factors[i] = diff_polynomial(&args[i], x);
-                    crate::mul::mul(factors)
-                })
-                .collect();
-            crate::add::add(terms)
-        }
-        // Pow._eval_derivative:
-        // self * (dexp*log(self.base) + dbase*self.exp/self.base)
-        C::Pow if !e.arg(1).free_symbols().contains(x) => {
-            let (base, exp) = (e.arg(0), e.arg(1));
-            if base.is_zero() == Some(true) || base.is_finite() == Some(false) {
-                // 0*log(self.base) is nan
-                return s::nan();
-            }
-            let dbase = diff_polynomial(base, x);
-            // dexp*log(self.base) is 0
-            let inner = ops::add(&s::zero(), &ops::div(&ops::mul(&dbase, exp), base));
-            ops::mul(e, &inner)
-        }
-        _ => not_ported(format!("{}._eval_derivative", e.class_name())),
-    }
-}
 
 /// The coefficients of a univariate polynomial, constant term first, with
 /// no zero leading coefficient (empty for 0).

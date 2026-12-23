@@ -6,8 +6,9 @@
 //! | [`powdenest`] | `powdenest(eq, force=False, polar=False)` |
 //! | `denest_pow` | `_denest_pow` |
 //!
-//! Only what `Mul._eval_subs` asks for is here: the `deep`, `force` and
-//! `polar` options are not. `_denest_pow` takes logarithms apart when the
+//! Only what `Mul._eval_subs` and `Order` ask for is here: `deep` works
+//! with `combine='exp'` only, and the `force` and `polar` options are not
+//! ported. `_denest_pow` takes logarithms apart when the
 //! base is a product without a single atom among its factors, or when an
 //! exponential has a logarithm in its exponent; those cases raise
 //! `NotPortedYet`, and so does joining two sums with a common power that is
@@ -37,6 +38,7 @@ static Y: LazyLock<Expr> =
 pub enum Combine {
     All,
     Base,
+    Exp,
 }
 
 /// `isinstance(e, exp)`: also true for a Pow with the base E.
@@ -63,13 +65,23 @@ pub fn powdenest(eq: &Expr) -> Expr {
 
 /// `powsimp(expr, combine=combine)`.
 pub fn powsimp(expr: &Expr, combine: Combine) -> Expr {
+    powsimp_with(expr, combine, false)
+}
+
+/// `powsimp(expr, deep=True, combine='exp')`.
+pub fn powsimp_deep_exp(expr: &Expr) -> Expr {
+    powsimp_with(expr, Combine::Exp, true)
+}
+
+fn powsimp_with(expr: &Expr, combine: Combine, deep: bool) -> Expr {
     if expr.is_Atom() {
         return expr.clone();
     }
     let y = &*Y;
     let mut expr = expr.clone();
-    if expr.is_Add() || expr.is_Mul() && !expr.args().contains(y) {
-        expr = expr.func(expr.args().iter().map(|w| powsimp(w, combine)).collect());
+    if deep || expr.is_Add() || expr.is_Mul() && !expr.args().contains(y) {
+        let args = expr.args().iter();
+        expr = expr.func(args.map(|w| powsimp_with(w, combine, deep)).collect());
     }
     if expr.is_Pow() {
         return ops::div(&powsimp(&ops::mul(&expr, y), combine), y);
@@ -78,7 +90,7 @@ pub fn powsimp(expr: &Expr, combine: Combine) -> Expr {
         return expr;
     }
     match combine {
-        Combine::All => combine_exponents(&expr),
+        Combine::All | Combine::Exp => combine_exponents(&expr, combine, deep),
         Combine::Base => combine_bases(&expr),
     }
 }
@@ -92,8 +104,8 @@ fn add_to(d: &mut PyDict<Expr, Expr>, k: Expr, v: &Expr) {
     d.insert(k, new);
 }
 
-/// The part of `powsimp` for a Mul with `combine='all'`.
-fn combine_exponents(expr: &Expr) -> Expr {
+/// The part of `powsimp` for a Mul with `combine='all'` or `'exp'`.
+fn combine_exponents(expr: &Expr, combine: Combine, deep: bool) -> Expr {
     // Collect base/exp data, while maintaining order in the
     // non-commutative parts of the product
     let mut lists: PyDict<Expr, Vec<Expr>> = PyDict::new();
@@ -111,6 +123,10 @@ fn combine_exponents(expr: &Expr) -> Expr {
         };
         if yes(term.is_commutative()) {
             let (mut b, mut e) = term.as_base_exp();
+            if deep {
+                b = powsimp_with(&b, combine, deep);
+                e = powsimp_with(&e, combine, deep);
+            }
             if b.is_Pow() || is_exp(&b) {
                 // don't let smthg like sqrt(x**a) split into x**a, 1/2
                 // or else it will be joined as x**(a/2) later
@@ -221,6 +237,11 @@ fn combine_exponents(expr: &Expr) -> Expr {
 
     // rebuild the expression
     let newexpr = expr.func(c_powers.iter().map(|(b, e)| pow(b, e)).collect());
+    if combine == Combine::Exp {
+        let mut args = vec![newexpr];
+        args.extend(nc_part);
+        return expr.func(args);
+    }
     ops::mul(
         &powsimp(&expr.func(nc_part), Combine::Base),
         &powsimp(&newexpr, Combine::Base),

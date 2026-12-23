@@ -569,6 +569,10 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // every SymPy object `old`, so here it is always None.
         "Application" => None,
         "And" | "Or" | "Xor" => crate::logic::subs::eval_subs(e, old, new),
+        "Derivative" => crate::derivative::eval_subs(e, old, new),
+        "Subs" => Some(crate::subs_node::eval_subs(e, old, new)),
+        "ExprWithLimits" => Some(crate::concrete::eval_subs(e, old, new)),
+        "Order" => crate::order::eval_subs(e, old, new),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
     }

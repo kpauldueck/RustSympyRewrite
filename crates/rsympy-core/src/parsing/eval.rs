@@ -1492,6 +1492,27 @@ fn new_node(cls: C, mut args: Args) -> Expr {
             return raw(cls, a);
         }
         C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
+        C::Limit if evaluate.is_none() => return new_limit(args),
+        C::Derivative | C::Integral | C::Sum | C::Product | C::Order if !unknown => {
+            // (a None or a list among the args is NotPortedYet)
+            let a = args.sympify();
+            let Some((first, rest)) = a.split_first() else {
+                type_error(format!("{} needs an expression", args.name));
+            };
+            let evaluate = evaluate.is_some_and(|v| v.truthy());
+            return match cls {
+                C::Derivative => {
+                    let options = crate::derivative::Options {
+                        evaluate,
+                        ..crate::derivative::UNEVALUATED
+                    };
+                    crate::derivative::derivative_with(first, rest, options)
+                }
+                _ if evaluate => not_ported(format!("{} with evaluate", args.name)),
+                C::Order => crate::order::order(first, rest),
+                _ => crate::concrete::with_limits(cls, first, rest),
+            };
+        }
         _ => {}
     }
     let row = crate::generated_function::FUNCTION_INFO[cls as usize].supers;
@@ -1516,6 +1537,18 @@ fn new_node(cls: C, mut args: Args) -> Expr {
         }
     }
     functions::call_with(cls, a, evaluate.map(|v| cached_truthy(&v)))
+}
+
+/// `Limit(e, z, z0, dir="+")`.
+fn new_limit(mut args: Args) -> Expr {
+    let [e, z, z0, dir] = args.bind(["e", "z", "z0", "dir"], 3);
+    let [e, z, z0] = [e, z, z0].map(|a| sympify_expr(&a.expect("required")));
+    match dir {
+        None => crate::limit::limit(&e, &z, &z0, "+"),
+        Some(Obj::Str(dir)) => crate::limit::limit(&e, &z, &z0, &dir),
+        Some(Obj::Expr(dir)) if dir.is_Symbol() => crate::limit::new(&e, &z, &z0, &dir),
+        Some(other) => not_ported(format!("Limit with a {} as dir", type_name(&other))),
+    }
 }
 
 /// `Symbol(name, **assumptions)`.

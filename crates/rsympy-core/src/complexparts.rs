@@ -325,7 +325,9 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
             }
             (e.is(Fact::ExtendedReal) == Some(true)).then(|| e.clone())
         }
-        o => not_ported(format!("{o}._eval_conjugate")),
+        "Order" => crate::order::map(e, crate::functions::eval_conjugate_of),
+        o => crate::concrete::eval_conjugate(e, o)
+            .unwrap_or_else(|| not_ported(format!("{o}._eval_conjugate"))),
     }
 }
 
@@ -360,7 +362,9 @@ pub(crate) fn eval_transpose(e: &Expr, owner: &str) -> Option<Expr> {
             }
             None
         }
-        o => not_ported(format!("{o}._eval_transpose")),
+        "Order" => crate::order::map(e, crate::functions::eval_transpose_of),
+        o => crate::concrete::eval_transpose(e, o)
+            .unwrap_or_else(|| not_ported(format!("{o}._eval_transpose"))),
     }
 }
 
@@ -387,6 +391,7 @@ pub(crate) fn eval_adjoint(e: &Expr, owner: &str) -> Option<Expr> {
             }
             None
         }
-        o => not_ported(format!("{o}._eval_adjoint")),
+        o => crate::concrete::eval_adjoint(e, o)
+            .unwrap_or_else(|| not_ported(format!("{o}._eval_adjoint"))),
     }
 }

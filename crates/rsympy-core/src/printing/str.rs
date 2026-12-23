@@ -65,6 +65,9 @@ pub struct StrPrinter {
     pub settings: StrSettings,
     /// Whether this is a `StrReprPrinter` (see [`sstrrepr`]).
     repr_strings: bool,
+    /// Whether Dummies print with their index (the `CustomStrPrinter` in
+    /// `Subs.__new__`).
+    dummy_index: bool,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
 }
@@ -84,6 +87,7 @@ impl StrPrinter {
         StrPrinter {
             settings,
             repr_strings: false,
+            dummy_index: false,
             print_level: Cell::new(0),
         }
     }
@@ -374,7 +378,11 @@ impl StrPrinter {
 
     /// `_print_Dummy`.
     pub fn print_Dummy(&self, e: &Expr) -> String {
-        format!("_{}", e.name().expect("a Dummy"))
+        let name = format!("_{}", e.name().expect("a Dummy"));
+        match e.symbol_data().and_then(|d| d.dummy_index) {
+            Some(i) if self.dummy_index => format!("{name}{i}"),
+            _ => name,
+        }
     }
 
     /// `_print_Wild`.
@@ -879,6 +887,13 @@ pub fn sstr_with(e: &Expr, settings: StrSettings) -> String {
 /// `sstr(expr)` (`str(expr)`) with default settings.
 pub fn sstr(e: &Expr) -> String {
     sstr_with(e, StrSettings::default())
+}
+
+/// `str(expr)` with the index of each Dummy after its name.
+pub(crate) fn sstr_dummy_index(e: &Expr) -> String {
+    let mut p = StrPrinter::new(StrSettings::default());
+    p.dummy_index = true;
+    p.doprint(e)
 }
 
 /// `sstr(obj, **settings)` for any Python object.

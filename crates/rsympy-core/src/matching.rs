@@ -972,7 +972,16 @@ pub fn replace_filter(
 ) -> Expr {
     replace_walk(
         expr,
-        &mut |e| if filter(e) { value(e) } else { e.clone() },
+        &mut |e| {
+            if filter(e) {
+                let v = value(e);
+                // if v is not None and v != expr: (equal Subs can differ)
+                if v != *e {
+                    return v;
+                }
+            }
+            e.clone()
+        },
         simultaneous,
     )
 }

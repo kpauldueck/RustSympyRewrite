@@ -658,7 +658,8 @@ fn write_expr(out: &mut String, e: &Expr) {
     out.push_str(name);
     // Atoms (EulerGamma, ...) and the EmptySet singleton print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
-    if !(e.is_Atom() || e.is_cls(C::EmptySet)) {
+    // (Indexed and IndexedBase say is_Atom, but have args.)
+    if !(e.is_Atom() && e.args().is_empty() || e.is_cls(C::EmptySet)) {
         write_args(out, e.args());
     }
 }

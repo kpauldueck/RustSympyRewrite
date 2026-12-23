@@ -67,7 +67,7 @@
 //! | `Basic.__new__(cls, *args)` | [`Head::raw`] | the node with the class's assumptions |
 //! | `isinstance(e, cls)` | [`Head::is_instance`] | table (`supers`) |
 //! | `_eval_is_<fact>` (the `_prop_handler`) | [`Head::eval_is`] | `Function._eval_is_commutative`, `Expr._eval_is_extended_positive`/`negative` |
-//! | `fdiff(argindex)` | [`Head::fdiff`] | `Function.fdiff` (needs `Derivative`/`Subs`) |
+//! | `fdiff(argindex)` | [`Head::fdiff`] | `Function.fdiff`: a `Derivative` or a `Subs` |
 //! | `inverse(argindex)` | [`Head::inverse`] | `AttributeError` (no base class has it) |
 //! | `_eval_subs(old, new)` | [`Head::eval_subs`] | `Application._eval_subs` |
 //! | `_eval_evalf(prec)` | [`Head::eval_evalf`] | `Function._eval_evalf` |
@@ -76,7 +76,8 @@
 //! | `_eval_Mod(q)`, `_eval_Abs()` | [`Head::eval_mod`], [`Head::eval_abs`] | none (`hasattr` is false) |
 //! | `as_base_exp()`, `as_numer_denom()` | [`Head::as_base_exp`], [`Head::as_numer_denom`] | `Expr`'s: `(self, 1)` |
 //! | `as_real_imag(deep, **hints)` | [`Head::as_real_imag`] | `Expr`'s: `(re(self), im(self))` |
-//! | `_eval_derivative`, `_eval_nseries`, `_eval_as_leading_term`, `_eval_simplify` | same names | not ported yet |
+//! | `_eval_derivative(s)` | [`Head::eval_derivative`] | `Function._eval_derivative`, the chain rule |
+//! | `_eval_nseries`, `_eval_as_leading_term`, `_eval_simplify` | same names | not ported yet |
 //! | `_eval_rewrite(rule, args)` | [`Head::eval_rewrite`] | `Basic._eval_rewrite`: `None` |
 //! | `_eval_rewrite_as_<target>` | [`Head::eval_rewrite_as`] | the rewrite registry |
 //! | `_eval_expand_<hint>` | [`Head::eval_expand`] | the expand registry |
@@ -371,13 +372,14 @@ pub trait Head: Send + Sync {
         }
     }
 
-    /// `e._eval_derivative(s)`.
+    /// `e._eval_derivative(s)`: `None` leaves the derivative unevaluated.
+    /// The default is `Function`'s, the chain rule over [`Head::fdiff`].
     fn eval_derivative(&self, e: &Expr, sym: &Expr) -> Option<Expr> {
-        let _ = (e, sym);
-        not_ported(format!(
-            "{}._eval_derivative",
-            hook_owner(self, Hook::EvalDerivative)
-        ))
+        match hook_owner(self, Hook::EvalDerivative) {
+            "Function" => Some(crate::derivative::function_eval_derivative(self, e, sym)),
+            "BooleanFunction" => crate::derivative::boolean_eval_derivative(e, sym),
+            o => not_ported(format!("{o}._eval_derivative")),
+        }
     }
 
     /// `e._eval_nseries(x, n, logx, cdir)`.
@@ -664,6 +666,9 @@ pub fn eval_power(owner: &str, base: &Expr, exp: &Expr) -> Option<Expr> {
     if base.is_a(Tag::Application) {
         return head_of(base).eval_power(base, exp);
     }
+    if base.is_cls(ClassId::Order) {
+        return crate::order::eval_power(base, exp);
+    }
     not_ported(format!("{owner}._eval_power"))
 }
 
@@ -683,6 +688,11 @@ pub(crate) fn handler(e: &Expr, fact: Fact) -> Option<bool> {
         C::Lambda | C::IdentityFunction => lambda::eval_is(e, fact),
         // Derivative._eval_is_commutative
         C::Derivative if fact == Fact::Commutative => e.arg(0).is_commutative(),
+        C::Integral if fact == Fact::Zero => crate::integrals::eval_is_zero(e),
+        C::Sum | C::Product => match e.handler_owner(fact) {
+            Some(o) if !o.starts_with("Expr.") => crate::concrete::eval_is(e, fact, o),
+            _ => default_eval_is(e, fact),
+        },
         _ => default_eval_is(e, fact),
     }
 }
@@ -811,15 +821,7 @@ pub fn eval_evalf_of(e: &Expr, prec: i64) -> Option<Expr> {
 /// override starts with).
 pub fn default_fdiff<H: Head + ?Sized>(h: &H, e: &Expr, argindex: usize) -> Expr {
     match hook_owner(h, Hook::Fdiff) {
-        "Function" => {
-            if !(1 <= argindex && argindex <= e.args().len()) {
-                raise(
-                    ErrorKind::ArgumentIndexError,
-                    format!("Invalid operation with argument number {argindex} for Function {e}"),
-                );
-            }
-            not_ported("Function.fdiff (needs Derivative and Subs)")
-        }
+        "Function" => crate::derivative::function_fdiff(e, argindex),
         o => not_ported(format!("{o}.fdiff")),
     }
 }
@@ -1231,6 +1233,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,
 /// function).
 pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
+    ("AddWithLimits", "basic", crate::concrete::expand_basic),
     ("Expr", "complex", crate::expand::expr_eval_expand_complex),
     ("Mul", "mul", crate::expand::mul_eval_expand_mul),
     (
