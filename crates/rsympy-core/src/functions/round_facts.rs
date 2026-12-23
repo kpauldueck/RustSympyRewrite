@@ -1,7 +1,7 @@
 //! `sympy.functions.elementary.integers`: the assumption handlers of
 //! `floor` and `ceiling` (their comparison operators are in `relational`).
 //!
-//! Later: `RoundFunction.eval`, `frac`, the rewrites.
+//! (A port of the classes themselves replaces this file.)
 
 use crate::expr::Expr;
 

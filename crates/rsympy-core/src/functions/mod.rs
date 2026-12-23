@@ -118,9 +118,9 @@
 
 pub mod application;
 pub mod core_mod;
-pub mod integers;
 pub mod lambda;
 pub mod misc;
+pub(crate) mod round_facts;
 
 use std::sync::{Arc, LazyLock, RwLock};
 
@@ -553,7 +553,7 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
         Some("Expr._eval_is_extended_positive" | "Expr._eval_is_extended_negative") => {
             expr_eval_is_extended_positive_negative(e)
         }
-        Some(owner) => integers::eval_is(e, owner).unwrap_or_else(|| not_ported(owner)),
+        Some(owner) => round_facts::eval_is(e, owner).unwrap_or_else(|| not_ported(owner)),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
     }
 }

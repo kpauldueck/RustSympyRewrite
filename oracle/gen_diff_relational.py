@@ -16,8 +16,9 @@ off; the constructors `Eq`, `Ne`, `Lt`, `Le`, `Gt`, `Ge` and `Rel` (with
 `Nand`, `Nor`, `Xnor`, `Implies`, `Equivalent`, `ITE`, `Exclusive`, the
 operators `&`, `|`, `^`, `>>`, `<<`, `~` (also on Integers), BooleanAtom
 arithmetic, `func(*args)`, the `is_*` form tests, `to_nnf`, `to_cnf`,
-`to_dnf`, `to_anf`, the `distribute_*` helpers, `conjuncts`, `disjuncts`
-and `_find_predicates`.
+`to_dnf`, `to_anf`, the `distribute_*` helpers, `conjuncts`, `disjuncts`,
+`_find_predicates`, `simplify_logic`, `equals` and the `_eval_subs` of `And`,
+`Or` and `Xor`; and `signsimp` and `clear_coefficients`, which `is_eq` calls.
 
 Results that SymPy returns as sets (binary_symbols, conjuncts, ...) are
 recorded sorted by `default_sort_key`. Inputs avoid the cases where SymPy's
@@ -680,6 +681,197 @@ def branches():
                 deep=deep)
 
 
+# ---------------------------------------------------------------------------
+# what the review of the two ports added: a wrong answer it found, or a
+# branch no vector reached
+
+
+RV = random.Random(20251223)
+
+
+def random_boolean(depth):
+    """A random Boolean expression, some of it unevaluated."""
+    if depth == 0 or RV.random() < 0.3:
+        return RV.choice([a, b, c, a, b, c, true, false, S(0), S(1)])
+    name = RV.choice(list(BOOL_CLASSES))
+    n = {"ITE": 3, "Not": 1, "Implies": 2}.get(name, RV.randint(2, 3))
+    args = [random_boolean(depth - 1) for _ in range(n)]
+    if name in ("And", "Or", "Xor", "Equivalent") or RV.random() < 0.5:
+        return BOOL_CLASSES[name](*args)
+    return BOOL_CLASSES[name](*args, evaluate=False)
+
+
+def random_polynomial(v, depth):
+    if depth == 0:
+        return RV.choice([v, v, S(RV.randint(-6, 6)), v ** RV.randint(2, 4),
+                          Rational(RV.randint(-9, 9), RV.randint(1, 5))])
+    p, q = random_polynomial(v, depth - 1), random_polynomial(v, depth - 1)
+    return p * q if RV.random() < 0.35 else p + q
+
+
+def review():
+    from sympy import FiniteSet, signsimp
+    from sympy.logic.boolalg import simplify_logic
+    from sympy.simplify.simplify import clear_coefficients
+
+    def simplified(e, form, deep):
+        add("simplify_logic", [e], fixed(
+            lambda v: simplify_logic(v, form, deep)), form=form, deep=deep)
+
+    # the Integers 0 and 1 are constants to simplify_logic, not variables
+    for e in [Xnor(1, false, evaluate=False), Nand(1, a, evaluate=False),
+              Nand(0, a, evaluate=False), Nor(1, a, b, evaluate=False),
+              Implies(1, a, evaluate=False), Implies(a, 0, evaluate=False),
+              Or(Xnor(1, false, evaluate=False), Xor(a, ~a, a | c)),
+              Exclusive(a, 1, b, evaluate=False), Not(1, evaluate=False),
+              Nand(1, true, a, evaluate=False)]:
+        for form in (None, "cnf", "dnf"):
+            simplified(e, form, True)
+        for f, name in ((to_cnf, "to_cnf"), (to_dnf, "to_dnf")):
+            add(name, [e], fixed(lambda v, f=f: f(v, True)), simplify=True)
+    # Relationals replaced with Dummys
+    for e in [a & (x < 1), Or(x < 1, x >= 1, evaluate=False), a | (x < 1),
+              And(a, Or(b, x < 1)), Or(And(a, x < 1), And(~a, x < 1)),
+              Xor(a, x < 1), ITE(x < 1, a, b), Implies(x < 1, a),
+              Implies(Eq(x, 1), Eq(x, 1), evaluate=False),
+              And(Or(a, x < 1), Or(b, x >= 1)), Equivalent(a, Eq(x, y)),
+              Nand(x < 1, x < 1, a, evaluate=False),
+              Or(And(a, Ne(x, 1)), And(b, Eq(x, 1))), And(x < 1, y < 1),
+              Or(*symbols("a0:9"), And(x < 1, a)), Not(Eq(x < 1, true),
+                                                       evaluate=False)]:
+        for form in (None, "cnf", "dnf"):
+            simplified(e, form, False)
+    # And and Or keep their args in a set
+    for e in [Basic.__new__(And, b, b, true), Basic.__new__(Or, a, b, a)]:
+        add("conjuncts", [e], fixed(lambda v: sorted_set(conjuncts(v))))
+        add("disjuncts", [e], fixed(lambda v: sorted_set(disjuncts(v))))
+    # Equivalent sorts its args as a FiniteSet, by infimum
+    unit = Interval(0, 1)
+    for args in ([a, unit], [unit, Interval(1, 2)], [unit, Interval(1, 2), b],
+                 [Interval(x, 1), a], [Interval(-oo, 1), Interval(-oo, 2)],
+                 [Interval(-oo, 1), unit], [unit, Interval(0, 2)],
+                 [a & b, unit, c], [a, b, x + 1]):
+        for g in (True, False):
+            add("bool_new", args, under(g, Equivalent), cls="Equivalent",
+                evaluate=None, globl=g)
+
+    # Boolean.equals and Relational.equals
+    for p, q in [(a & b, b & a), (a & b, a | b), (a & b, a & c), (true, true),
+                 (true, false), (true, a), (a & b, x < 1), (true, x < 1),
+                 (Implies(a, b), ~a | b), (Implies(a, b), a | ~b),
+                 (a ^ b, (a & ~b) | (~a & b)), (a ^ b, ~Equivalent(a, b)),
+                 (ITE(a, b, c), (a & b) | (~a & c)), (~(a & b), ~a | ~b),
+                 (a & b, x + 1), (~a, S(1)), (a, a), (a, b), (a, true),
+                 (Nand(a, b, evaluate=False), ~(a & b)),
+                 (Eq(x, 1), Eq(y, 1)), (Eq(x, 1), Eq(x, 2)), (Eq(x, 1), Eq(2, x)),
+                 (Eq(x, xz), Eq(x, 0)), (Ne(x, xz), Ne(0, x)), (x < 1, x < 2),
+                 (x < 1, 2 > x), (x < 1, xz + x < 1), (x < y, y > x),
+                 (Eq(x, xz), Eq(0, x)), (Eq(1, 2, evaluate=False),
+                                         Eq(3, 4, evaluate=False)),
+                 (Ne(x, x < 1, evaluate=False), Ne(y, x, evaluate=False)),
+                 (Eq(a & b, c, evaluate=False), Eq(x, y, evaluate=False)),
+                 (Eq(c, a & b, evaluate=False), Eq(c, y, evaluate=False)),
+                 (Eq(c, a & b, evaluate=False), Eq(d, y, evaluate=False)),
+                 (Eq(Tuple(1, x), Tuple(y, 2)), Eq(x, y)),
+                 (Eq(x, y), Eq(Tuple(1, x), Tuple(y, 2))),
+                 (Eq(x < 1, y < 2), Eq(x < 1, y < 2)),
+                 (Eq(x < 1, y < 2), Eq(x < 1, y < 3)),
+                 (Eq(x < 1, y < 2), Eq(x < 2, y < 2)),
+                 (unit, x < 1), (Tuple(1, x), Tuple(1, x))]:
+        add("equals", [p, q], fixed(lambda p, q: p.equals(q)))
+
+    # And._eval_subs, Or._eval_subs, Xor._eval_subs
+    exprs = [a & b, a | b, a ^ b, a & b & c, a | b | c, a ^ b ^ c,
+             (a & b) | c, (a | b) & c, (a & b) ^ c, And(x < 1, a),
+             Or(x < 1, a), Xor(x < 1, a), Or(x < 1, x > 3), And(x > 1, y < 3),
+             ~(a & b), Implies(a & b, c), ITE(a & b, b, c),
+             And(x < 1, Eq(y, 1), a & b), Or(a, And(b, c, d))]
+    olds = [a, b, c, x, y, a & b, a | b, a ^ b, b & c, b | c, b ^ c, x < 1,
+            a & d, a & x]
+    news = [true, false, a, d, S(0), S(1), S(2), I, x + 1, a & d, ~a, a | b,
+            x < 1, x >= 1, oo, unit]
+    for e in exprs:
+        for old in olds:
+            if not e.has(*old.args or [old]):
+                continue
+            for new in RV.sample(news, 3):
+                add("subs", [e, old, new], lambda e, p, q: fix(e).subs(p, q))
+
+    # is_eq when only the denominator could make the difference 0
+    for p, q in [(1 / x, 0), (2 / x, 0), (1 / x, 2 / x), (1 / x + 1, 1),
+                 (1 / (2 * x + 3), 0), (1 / (y - x), 0), (1 / (x - y), 0),
+                 (3 / (4 * y * (6 * x + 3)), 0), (1 / x ** 2, 0),
+                 (x + 1 / x, x), (x ** 2 + 1 / x, x ** 2), (1 / (x * y), 0),
+                 (x * y + 1 / x, x * y), (xr + 1 / x, xr), (1 / x, xinf),
+                 (1 / (x + I), 0), (1 / (x * (y - x)), 0),
+                 (y + 2 / x, y - 1 / x), (2 ** x + 1 / x, 2 ** x)]:
+        p, q = S(p), S(q)
+        for name in ("Eq", "Ne"):
+            add_fact_order("rel_new", [p, q], REL_CLASSES[name], cls=name,
+                           evaluate=None, globl=True)
+    sums = [2 * x + 3, y - x, x - y, -x - y, 4 * y * (6 * x + 3) - 2,
+            (y - x) * (x - y), (y - x) / (z - x), -x * (y - z), S(5), x,
+            Rational(2, 3) * x - Rational(1, 6), -2 * x, x * (-x - 1) + 1,
+            (y - x) ** 2, (1 - x) ** xi, sqrt(2) - 3, 2 * sqrt(2), -sqrt(3)]
+    for e in sums:
+        for ev in (True, False):
+            add_fact_order("signsimp", [e],
+                           lambda v, ev=ev: signsimp(v, evaluate=ev),
+                           evaluate=ev)
+        for rhs in (oo, S(0), z):
+            add_fact_order("clear_coefficients", [e, rhs],
+                           lambda p, q: clear_coefficients(p, q))
+
+    # _monotonic_sign of a univariate polynomial: the signs of its
+    # derivative's roots
+    signed = [xp, xn, xnn, xnp, xz, xo, xep, Symbol("n1", prime=True),
+              Symbol("n2", even=True, negative=True),
+              Symbol("n3", composite=True),
+              Symbol("n4", integer=True, positive=True),
+              Symbol("n5", integer=True, nonpositive=True)]
+    fixed_polys = [lambda v: v ** 2 - 2 * v + 3, lambda v: v ** 3 - 3 * v + 3,
+                   lambda v: v ** 2 - 4 * v + 6, lambda v: v ** 4 - v ** 2 + 1,
+                   lambda v: (v + 1) ** 3 - 1, lambda v: v ** 2 + v,
+                   lambda v: v ** 5 - 5 * v + 5, lambda v: -v ** 2 - v - 1,
+                   lambda v: v ** 2 - 3, lambda v: 2 * v ** 2 - 7 * v + 7,
+                   lambda v: v ** 3 - v ** 2 - v + 2,
+                   lambda v: Float("0.5") * v ** 2 + 1]
+    for v in signed:
+        polys = [f(v) for f in fixed_polys]
+        polys += [random_polynomial(v, RV.randint(1, 3)) for _ in range(14)]
+        for e in polys:
+            name = RV.choice(list(CMP))
+            add_fact_order("cmp", [e, S(RV.randint(-2, 2))],
+                           under(True, CMP[name]), cmp=name, eval=True)
+            add_fact_order("rel_new", [e, S(0)], Eq, cls="Eq", evaluate=None,
+                           globl=True)
+
+    # an exponent of -1 that evaluate(False) leaves unevaluated
+    for e in [Float(0.5) + I * x, 3 + I * xr]:
+        for name in CMP:
+            add("cmp", [Float(0.5), e], under(False, CMP[name]), cmp=name,
+                eval=False)
+
+    # Sets answer &, | and ^ only with other Sets
+    for p, q in [(unit, a & b), (a & b, unit), (unit, x < 1), (unit, S(1)),
+                 (FiniteSet(1), true)]:
+        for name, f in BITOPS.items():
+            add("bitop", [p, q], f, sym=name)
+
+    # unevaluated and nested Booleans through everything
+    unary = {"is_literal": is_literal, "is_cnf": is_cnf, "is_dnf": is_dnf,
+             "is_anf": is_anf, "eliminate_implications": eliminate_implications}
+    for _ in range(160):
+        e = random_boolean(RV.randint(2, 3))
+        name = RV.choice(list(unary))
+        add(name, [e], fixed(unary[name]))
+        add("to_nnf", [e], fixed(lambda v: to_nnf(v, True)), simplify=True)
+        add("to_cnf", [e], fixed(to_cnf), simplify=False)
+        add("to_dnf", [e], fixed(lambda v: to_dnf(v, True)), simplify=True)
+        add("to_anf", [e], fixed(lambda v: to_anf(v, True)), deep=True)
+        simplified(e, RV.choice([None, "cnf", "dnf"]), True)
+
+
 def main():
     comparisons()
     constructors()
@@ -690,6 +882,7 @@ def main():
     forms()
     quine_mccluskey()
     branches()
+    review()
     write("relational", V, __doc__.split("\n\n")[0])
 
 

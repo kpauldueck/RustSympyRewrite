@@ -60,7 +60,7 @@ pub mod power;
 pub mod printing;
 pub mod py;
 pub mod relational;
-pub mod simplify;
+pub mod signsimp;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;

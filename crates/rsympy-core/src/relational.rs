@@ -1293,7 +1293,7 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     // if the condition that makes the denominator
                     // infinite does not make the original expression
                     // True then False can be returned
-                    let (l, r) = crate::simplify::clear_coefficients(&d, &s::infinity());
+                    let (l, r) = crate::signsimp::clear_coefficients(&d, &s::infinity());
                     let (a, b) = (lhs.subs(&l, &r), rhs.subs(&l, &r));
                     if a != *lhs || b != *rhs {
                         rv = is_eq_exact(&a, &b).fuzzy_bool();
