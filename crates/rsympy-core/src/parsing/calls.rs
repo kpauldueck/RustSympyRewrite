@@ -253,6 +253,7 @@ pub(super) fn call_sympify(mut args: Args) -> Obj {
     if !matches!(a, Obj::Str(_) | Obj::List(_)) {
         return sympify(&a);
     }
+    let mut bad_locals = false;
     let locals = match locals {
         None | Some(Obj::None) => None,
         Some(Obj::Dict(d)) => {
@@ -265,7 +266,10 @@ pub(super) fn call_sympify(mut args: Args) -> Obj {
             }
             Some(names)
         }
-        Some(o) => not_ported(format!("sympify with a {} as locals", type_name(&o))),
+        Some(_) => {
+            bad_locals = true;
+            None
+        }
     };
     let options = SympifyOptions {
         locals,
@@ -276,17 +280,19 @@ pub(super) fn call_sympify(mut args: Args) -> Obj {
             Some(v) => Some(v.truthy()),
         },
     };
-    sympify_with(&a, &options)
+    sympify_with(&a, &options, bad_locals)
 }
 
-/// `sympify(a, **options)` without `strict`.
-fn sympify_with(a: &Obj, options: &SympifyOptions) -> Obj {
+/// `sympify(a, **options)` without `strict`. `bad_locals`: they are not a
+/// dict, which `parse_expr` rejects.
+fn sympify_with(a: &Obj, options: &SympifyOptions, bad_locals: bool) -> Obj {
     match a {
+        Obj::Str(_) if bad_locals => type_error("expecting local_dict to be a dict"),
         Obj::Str(text) => sympify_str_with(text, options.clone()),
         Obj::List(l) if convert(a).is_none() => Obj::list(
             l.borrow()
                 .iter()
-                .map(|x| sympify_with(x, options))
+                .map(|x| sympify_with(x, options, bad_locals))
                 .collect(),
         ),
         a => sympify(a),
@@ -315,9 +321,12 @@ pub(super) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
             let t = super::pyrepr::strip(t);
             // (a string that is no number, or an infinite one, before the
             // precision is looked at)
-            let v = numbers::float_from_str(t, None, None);
-            if !v.is_Float() {
-                return v;
+            // (the empty string passes that test, and fails when it is read)
+            if !t.is_empty() {
+                let v = numbers::float_from_str(t, None, None);
+                if !v.is_Float() {
+                    return v;
+                }
             }
             Some(t.to_string())
         }
@@ -336,6 +345,10 @@ pub(super) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
     };
     if counted {
         return match text {
+            Some(t) if t.is_empty() => raise(
+                ErrorKind::ValueError,
+                "string-float not recognized by Decimal: ",
+            ),
             Some(t) => numbers::float_from_str_counted(&t),
             None => raise(
                 ErrorKind::ValueError,
@@ -348,9 +361,7 @@ pub(super) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
     // `int(dps)` and `int(precision)`
     let int = |o: &Obj| match (o, index(o)) {
         (_, Some(i)) => i,
-        (Obj::Str(t), _) if super::pyrepr::strip(t).contains(' ') => {
-            raise(ErrorKind::ValueError, "invalid literal for int()")
-        }
+        (Obj::Str(t), _) => int_of_str(super::pyrepr::strip(t)),
         _ => new_integer(o).as_int().expect("an Integer").clone(),
     };
     let small = |i: Int| match i.as_i64() {
@@ -382,6 +393,18 @@ pub(super) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
             ErrorKind::ValueError,
             "could not convert string to float: 'true'",
         ),
+        // mpf((man, exp))
+        (Obj::Tuple(t), _) if t.len() < 2 => {
+            raise(ErrorKind::ValueError, "unexpected tuple for an mpf")
+        }
+        (Obj::Tuple(t), _) if t.len() == 2 => match (&t[0], &t[1]) {
+            (Obj::Int(man), Obj::Int(exp)) if exp.as_i64().is_some_and(|e| e.abs() < 1 << 20) => {
+                let exp = exp.as_i64().expect("small");
+                let m = rsympy_mpf::from_man_exp(man, exp, precision, rsympy_mpf::Rnd::Nearest);
+                numbers::float_new(m, precision, false)
+            }
+            _ => not_ported("Float of a tuple"),
+        },
         (
             Obj::None
             | Obj::Complex(..)
@@ -483,4 +506,87 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
             .map(|(p, e)| (Obj::Int(p.clone()), Obj::Int(Int::from(e as i64))))
             .collect(),
     )))
+}
+
+/// `int(s)` for a stripped string.
+pub(super) fn int_of_str(s: &str) -> Int {
+    if !s.is_ascii() || s.len() > 4300 {
+        not_ported("int() of this string");
+    }
+    let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
+    // digits, with single underscores between them
+    if unsigned
+        .split('_')
+        .any(|g| g.is_empty() || !g.bytes().all(|b| b.is_ascii_digit()))
+    {
+        raise(ErrorKind::ValueError, "invalid literal for int()");
+    }
+    let v: Int = unsigned.replace('_', "").parse().expect("digits");
+    if s.starts_with('-') { -v } else { v }
+}
+
+/// `UndefinedFunction(name, bases, __dict__)` with a sound `name`.
+pub(super) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
+    match dict {
+        None => {}
+        Some(d) if !d.truthy() => {}
+        Some(Obj::Dict(_)) => not_ported("Function with a __dict__"),
+        Some(d) => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'update'", type_name(d)),
+        ),
+    }
+    match bases {
+        Obj::Tuple(_) => not_ported("Function with bases"),
+        b => type_error(format!(
+            "type.__new__() argument 2 must be tuple, not {}",
+            type_name(b)
+        )),
+    }
+}
+
+/// `text % value` for a string without a conversion: every value must be
+/// used, unless it is a mapping.
+pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
+    if text.contains('%') {
+        not_ported("Python string formatting");
+    }
+    match value {
+        Obj::Tuple(t) if t.is_empty() => Obj::str(text),
+        Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_) => Obj::str(text),
+        Obj::Expr(e) if !is_plain(e) => not_ported("Python string formatting"),
+        Obj::Entry(e) if !super::eval::is_opaque(e) => not_ported("Python string formatting"),
+        _ => type_error("not all arguments converted during string formatting"),
+    }
+}
+
+/// `(a + b*j)/(c + d*j)`, CPython's `_Py_c_quot`.
+pub(super) fn complex_div((ar, ai): (f64, f64), (br, bi): (f64, f64)) -> Obj {
+    let (abs_re, abs_im) = (br.abs(), bi.abs());
+    if abs_re >= abs_im {
+        if abs_re == 0.0 {
+            raise(ErrorKind::ZeroDivisionError, "division by zero");
+        }
+        let ratio = bi / br;
+        let denom = br + bi * ratio;
+        Obj::Complex((ar + ai * ratio) / denom, (ai - ar * ratio) / denom)
+    } else if abs_im >= abs_re {
+        let ratio = br / bi;
+        let denom = br * ratio + bi;
+        Obj::Complex((ar * ratio + ai) / denom, (ai * ratio - ar) / denom)
+    } else {
+        // At least one of br or bi is a NaN
+        Obj::Complex(f64::NAN, f64::NAN)
+    }
+}
+
+/// `Interval.open`, `Interval.Lopen` and `Interval.Ropen`: which ends are
+/// open.
+pub(super) fn interval_method(name: &str) -> Option<(bool, bool)> {
+    match name {
+        "open" => Some((true, true)),
+        "Lopen" => Some((true, false)),
+        "Ropen" => Some((false, true)),
+        _ => None,
+    }
 }

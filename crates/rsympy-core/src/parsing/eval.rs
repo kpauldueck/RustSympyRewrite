@@ -489,7 +489,8 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             let (x, y) = (x.borrow(), y.borrow());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
-        (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Str(_) | Obj::Bytes(_), _) => {
+        (Kind::Mod, Obj::Str(text), _) => return calls::format_str(text, b),
+        (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Bytes(_), _) => {
             not_ported("Python string formatting and bytes concatenation")
         }
         (Kind::Mult, _, _) => {
@@ -497,7 +498,13 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
                 return v;
             }
         }
-        (Kind::BitOr, _, _) if a.is_type() || b.is_type() => not_ported("a union of classes"),
+        // type.__or__ takes a class or None.
+        (Kind::BitOr, x, y)
+            if (x.is_type() || y.is_type())
+                && [x, y].iter().all(|o| o.is_type() || matches!(o, Obj::None)) =>
+        {
+            not_ported("a union of classes")
+        }
         _ => {}
     }
     for o in [a, b] {
@@ -616,8 +623,12 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
     {
         return v;
     }
-    if op == Kind::Mod && matches!(a, Obj::Str(_) | Obj::Bytes(_)) {
-        not_ported("Python string formatting");
+    if op == Kind::Mod {
+        match a {
+            Obj::Str(text) => return calls::format_str(text, b),
+            Obj::Bytes(_) => not_ported("Python string formatting"),
+            _ => {}
+        }
     }
     if let Obj::Entry(en) = o
         && !is_opaque(en)
@@ -723,7 +734,8 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
                 Kind::Add => Obj::Complex(ar + br, ai + bi),
                 Kind::Sub => Obj::Complex(ar - br, ai - bi),
                 Kind::Mult => Obj::Complex(ar * br - ai * bi, ar * bi + ai * br),
-                Kind::Div | Kind::Pow => not_ported("complex division and powers in Python code"),
+                Kind::Div => calls::complex_div((ar, ai), (br, bi)),
+                Kind::Pow => not_ported("complex powers in Python code"),
                 _ => unsupported(op, a, b),
             }
         }
@@ -993,6 +1005,8 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
         (Obj::Int(x), Obj::Int(y)) if x != y => false,
         (Obj::Str(x), Obj::Str(y)) if x != y => false,
+        (Obj::Tuple(x), Obj::Tuple(y)) if x.len() != y.len() => false,
+        (Obj::Float(x), Obj::Float(y)) if x != y && !x.is_nan() => false,
         (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
         _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
         _ => not_ported("whether two equal Python objects are the same object"),
@@ -1016,6 +1030,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             _ => type_error("'in <string>' requires string as left operand"),
         },
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
+        Obj::Entry(e) if basic_class(e).is_some() => {
+            type_error("argument of type 'type' is not iterable")
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || !is_opaque(e) => {
             not_ported(format!("membership in {}", e.target))
         }
@@ -1116,6 +1133,12 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 fn getattr(obj: &Obj, name: &str) -> Obj {
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
+        Obj::Entry(e)
+            if e.target == "sympy.sets.sets.Interval"
+                && calls::interval_method(name).is_some() =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Expr(e) => calls::expr_attribute(e, name),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
@@ -1180,6 +1203,9 @@ fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             }
         }
         Obj::Bytes(_) => not_ported("indexing bytes"),
+        Obj::Entry(e) if basic_class(e).is_some() => {
+            type_error("type 'type' is not subscriptable")
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || !is_opaque(e) => {
             not_ported(format!("indexing {}", e.target))
         }
@@ -1276,15 +1302,29 @@ fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 type_error("Invalid argument: expecting an expression, not UndefinedFunction");
             }
             args.pos = sympified;
-            let exprs = args.sympify();
             if !args.kw.is_empty() {
                 raise(ErrorKind::ValueError, "Unknown options");
             }
+            // cls._should_evalf(None): 'NoneType' object has no attribute ...
+            if evaluate.is_none()
+                && crate::ctx::evaluate()
+                && args.pos.iter().any(|a| matches!(a, Obj::None | Obj::List(_)))
+            {
+                raise(ErrorKind::AttributeError, "object has no attribute 'is_Float'");
+            }
+            let exprs = args.sympify();
             Obj::Expr(functions::call_undefined_with(
                 f,
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        Obj::Method(m) if m.0.as_expr().is_none() => {
+            // cls(a, b, left_open, right_open)
+            let mut args = args;
+            let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
+            let (left, right) = calls::interval_method(&m.1).expect("getattr");
+            call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
@@ -1422,7 +1462,12 @@ fn new_lambda(sig: &Obj, body: &Obj) -> Expr {
             let f = functions::lambda::lambda(&sig, &e);
             // (the test for the identity compares the unsympified body)
             if matches!(body, Obj::Str(_)) && f.is_cls(C::IdentityFunction) {
-                not_ported("Lambda(x, 'x')");
+                let sig = if sig.is_cls(C::Tuple) {
+                    sig
+                } else {
+                    raw(C::Tuple, vec![sig])
+                };
+                return raw(C::Lambda, vec![sig, e]);
             }
             f
         }
@@ -1551,13 +1596,16 @@ fn new_symbol(mut args: Args) -> Expr {
         (0, Some(n)) => n,
         _ => type_error("Symbol.__new__() takes one positional argument"),
     };
+    if !matches!(name, Obj::Str(_)) {
+        // (the assumptions that are there are looked at first)
+        let known = |(k, _): &&(String, Obj)| Fact::from_name(k).is_some();
+        assumptions(&args.kw.iter().filter(known).cloned().collect::<Vec<_>>());
+        type_error(format!("name should be a string, not {}", type_name(&name)));
+    }
     let assumptions = assumptions(&args.kw);
     match name {
         Obj::Str(n) => crate::symbol::symbol_with(&n, &assumptions),
-        other => type_error(format!(
-            "name should be a string, not {}",
-            type_name(&other)
-        )),
+        _ => unreachable!("a string"),
     }
 }
 
@@ -1583,15 +1631,19 @@ fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
 fn new_function(args: Args) -> Obj {
     let name = match &args.pos[..] {
         [name] => name,
-        [] => not_ported("Function without a positional argument"),
+        [] if args.kw.iter().any(|(k, _)| k == "name") => not_ported("Function(name=...)"),
+        [] => type_error("UndefinedFunction.__new__() missing a required argument: 'name'"),
         [_, _, _, _, ..] => type_error("UndefinedFunction.__new__() takes from 2 to 4 arguments"),
         [name, ..] => {
             if !matches!(name, Obj::Str(_)) && !name.is_symbol_instance() {
                 type_error("expecting string or Symbol for name");
             }
-            not_ported("Function with bases")
+            calls::function_with_bases(&args.pos[1], args.pos.get(2))
         }
     };
+    if !matches!(name, Obj::Str(_)) && !name.is_symbol_instance() {
+        type_error("expecting string or Symbol for name");
+    }
     let assumptions = assumptions(&args.kw);
     Obj::UndefFunction(match name {
         Obj::Str(n) => functions::undefined_function(n, &assumptions),
@@ -1620,16 +1672,8 @@ pub(super) fn new_integer(i: &Obj) -> Expr {
         },
         Obj::Str(s) => {
             let s = s.replace(' ', "");
-            if !s.is_ascii() || s.contains('_') || s.len() > 4300 {
-                not_ported("Integer of this string");
-            }
             let digits = s.trim_matches(|c: char| c.is_ascii_whitespace());
-            let unsigned = digits.strip_prefix(['+', '-']).unwrap_or(digits);
-            if unsigned.is_empty() || !unsigned.bytes().all(|b| b.is_ascii_digit()) {
-                raise(ErrorKind::ValueError, "invalid literal for int()");
-            }
-            let v: Int = unsigned.parse().expect("digits");
-            Expr::integer(if digits.starts_with('-') { -v } else { v })
+            Expr::integer(calls::int_of_str(digits))
         }
         Obj::Expr(e) if e.is_Integer() => e.clone(),
         Obj::Expr(e) => match numbers::number_int(e) {
@@ -1681,7 +1725,13 @@ fn to_rational(p: &Obj) -> Expr {
             }
         }
         // sympify(p), then: not a Rational
-        Obj::Expr(_) | Obj::None | Obj::Complex(..) | Obj::Tuple(_) => invalid(),
+        Obj::Expr(_)
+        | Obj::None
+        | Obj::Complex(..)
+        | Obj::Tuple(_)
+        | Obj::List(_)
+        | Obj::UndefFunction(_) => invalid(),
+        Obj::Entry(e) if is_opaque(e) => invalid(),
         o => not_ported(format!("Rational of a {}", type_name(o))),
     }
 }
