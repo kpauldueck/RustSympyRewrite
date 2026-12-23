@@ -2,11 +2,10 @@
 //! `parsing::areas`): what is common to all kinds of random variables, then
 //! the hooks of each `routes_<module>.rs`.
 
-use crate::basic::{Pattern, atoms};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::HintValue;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_name};
@@ -19,8 +18,8 @@ use crate::{containers, sets};
 use super::rv::{self, Answer, Given, Kwargs};
 use super::rv_interface as ri;
 use super::{
-    frv_types, routes_compound, routes_crv, routes_drv, routes_frv, routes_joint, routes_matrix,
-    routes_stochastic, routes_symbolic, symbolic_probability,
+    frv, frv_types, routes_compound, routes_crv, routes_drv, routes_frv, routes_joint,
+    routes_matrix, routes_stochastic, routes_symbolic, symbolic_probability,
 };
 
 /// The hooks of the modules, asked before the common ones below.
@@ -54,7 +53,16 @@ pub(crate) static AREA: Area = Area {
         )
     },
     attribute: |obj, name| {
-        first(|m| (m.attribute)(obj, name)).or_else(|| attribute(obj.as_expr()?, name))
+        first(|m| (m.attribute)(obj, name)).or_else(|| {
+            let e = obj.as_expr()?;
+            attribute(e, name).or_else(|| {
+                // a bound method of a class of the package
+                (e.info().area
+                    && METHODS.contains(&name)
+                    && e.info().own.binary_search(&name).is_ok())
+                .then(|| Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))))
+            })
+        })
     },
     binop: |op: Kind, a, b| first(|m| (m.binop)(op, a, b)),
     unary: |op: Kind, a| first(|m| (m.unary)(op, a)),
@@ -70,6 +78,27 @@ pub(crate) static AREA: Area = Area {
         )
     },
 };
+
+/// The methods of the classes of `sympy.stats`.
+const METHODS: [&str; 17] = [
+    "as_boolean",
+    "check",
+    "compute_cdf",
+    "compute_characteristic_function",
+    "compute_density",
+    "compute_expectation",
+    "compute_moment_generating_function",
+    "compute_quantile",
+    "conditional_space",
+    "doit",
+    "evaluate_integral",
+    "evaluate_sum",
+    "expand",
+    "pmf",
+    "probability",
+    "sample",
+    "where",
+];
 
 fn first<T>(f: impl Fn(&Area) -> Option<T>) -> Option<T> {
     MODULES.iter().find_map(|m| f(m))
@@ -162,6 +191,20 @@ pub(crate) fn dict_obj(d: &crate::py::PyDict<Expr, Expr>, ints: bool) -> Obj {
     )))
 }
 
+/// A moment of `x` given `cond`: Python's `sum` of nothing is the int 0.
+fn moment_answer(e: Expr, x: &Expr, cond: Option<&Expr>, kw: &Kwargs) -> Obj {
+    if e.is_cls(C::Zero)
+        && cond.is_some()
+        && let Given::Expr(x) = rv::given(x, cond, kw)
+        && rv::is_random(&x)
+        && rv::is_finite(&rv::pspace(&x)) == Some(true)
+        && frv::is_empty(&rv::pspace(&x))
+    {
+        return Obj::Int(0.into());
+    }
+    expr(e)
+}
+
 fn no_sampling(numsamples: &Option<Obj>, what: &str) {
     if numsamples.as_ref().is_some_and(Obj::truthy) {
         not_ported(format!("sampling: {what}"));
@@ -233,6 +276,15 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let [sym] = args.bind(["sym"], 1);
                 expr(symbol_arg(&sym.expect("required")))
             }
+            "rs_swap" => {
+                let [a, b] = args.bind(["a", "b"], 2).map(|o| {
+                    crate::parsing::dispatch::iterate(&o.expect("required"))
+                        .iter()
+                        .map(sympify_expr)
+                        .collect::<Vec<_>>()
+                });
+                dict_obj(&rv::rs_swap(&a, &b), false)
+            }
             "given" => {
                 let ([e, c], kw) = bind_kwargs(&mut args, ["expr", "condition"], 1);
                 let e = e.expect("required");
@@ -265,7 +317,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 no_sampling(&numsamples, "E");
                 let c = condition(c);
-                expr(rv::expectation(x, c.as_ref(), flag(evaluate, true), &kw))
+                let v = rv::expectation(x, c.as_ref(), flag(evaluate, true), &kw);
+                moment_answer(v, x, c.as_ref(), &kw)
             }
             "probability" => {
                 let ([cond, c, numsamples, evaluate], kw) = bind_kwargs(
@@ -389,6 +442,9 @@ fn construct(target: &str, mut args: Args) -> Result<Obj, Args> {
             expr(rv::density_node(&e, condition(c).as_ref()))
         }
         C::PSpace
+        | C::SingleFiniteDomain
+        | C::ConditionalFiniteDomain
+        | C::FinitePSpace
         | C::ProductPSpace
         | C::IndependentProductPSpace
         | C::ProductFinitePSpace
@@ -437,14 +493,22 @@ fn interface(name: &str, mut args: Args) -> Result<Obj, Args> {
         expr(f(&sympified(a), &sympified(b), condition(c).as_ref(), &kw))
     };
     Ok(match name {
-        "variance" => one(ri::variance, "X", args),
+        "variance" => {
+            let ([x, c], kw) = bind_kwargs(&mut args, ["X", "condition"], 1);
+            let (x, c) = (sympified(x), condition(c));
+            moment_answer(ri::variance(&x, c.as_ref(), &kw), &x, c.as_ref(), &kw)
+        }
         "standard_deviation" => one(ri::std, "X", args),
         "entropy" => one(ri::entropy, "expr", args),
         "skewness" => one(ri::skewness, "X", args),
         "kurtosis" => one(ri::kurtosis, "X", args),
         "covariance" => two(ri::covariance, ["X", "Y", "condition"], args),
         "correlation" => two(ri::correlation, ["X", "Y", "condition"], args),
-        "cmoment" => two(ri::cmoment, ["X", "n", "condition"], args),
+        "cmoment" => {
+            let ([x, n, c], kw) = bind_kwargs(&mut args, ["X", "n", "condition"], 2);
+            let (x, n, c) = (sympified(x), sympified(n), condition(c));
+            moment_answer(ri::cmoment(&x, &n, c.as_ref(), &kw), &x, c.as_ref(), &kw)
+        }
         "smoment" => two(ri::smoment, ["X", "n", "condition"], args),
         "factorial_moment" => two(ri::factorial_moment, ["X", "n", "condition"], args),
         "moment" => {
@@ -452,13 +516,9 @@ fn interface(name: &str, mut args: Args) -> Result<Obj, Args> {
             // (moment ignores its **kwargs)
             let ([x, n, c, cond], _) = bind_kwargs(&mut args, ["X", "n", "c", "condition"], 2);
             let c = c.map_or_else(|| Expr::integer(0), |c| sympify_strict(&c));
-            expr(ri::moment(
-                &sympified(x),
-                &sympified(n),
-                &c,
-                condition(cond).as_ref(),
-                evaluate,
-            ))
+            let (x, cond) = (sympified(x), condition(cond));
+            let v = ri::moment(&x, &sympified(n), &c, cond.as_ref(), evaluate);
+            moment_answer(v, &x, cond.as_ref(), &Kwargs::default())
         }
         "median" => {
             let ([x, _evaluate], _) = bind_kwargs(&mut args, ["X", "evaluate"], 1);
@@ -556,6 +616,15 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 let evaluate = evaluate.map(|v| v.truthy());
                 expr(ops.compute_expectation(e, &sympified(x), None, evaluate, &kw))
             }
+            "compute_characteristic_function" | "compute_moment_generating_function" => {
+                let ([x], kw) = bind_kwargs(&mut args, ["expr"], 1);
+                let x = sympified(x);
+                expr(if name == "compute_characteristic_function" {
+                    ops.compute_characteristic_function(e, &x, &kw)
+                } else {
+                    ops.compute_moment_generating_function(e, &x, &kw)
+                })
+            }
             "sample" => not_ported("sampling: sample"),
             _ => return Err(args),
         });
@@ -624,6 +693,10 @@ fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 expr(s.arg(usize::from(s.is_cls(C::Indexed))).clone())
             }
             "_diff_wrt" => Obj::Bool(true),
+            // {self}
+            "free_symbols" if !e.is_cls(C::RandomMatrixSymbol) => Obj::Set(std::rc::Rc::new(
+                e.free_symbols().into_iter().map(Obj::Expr).collect(),
+            )),
             _ => return None,
         });
     }
@@ -677,18 +750,17 @@ fn pspace_attribute(e: &Expr, name: &str) -> Option<Obj> {
         "spaces" if e.is_instance("sympy.stats.rv.IndependentProductPSpace") => {
             expr(sets::finite_set(e.args().to_vec()))
         }
-        "density" if matches!(e.cls(), C::PSpace | C::ContinuousPSpace | C::DiscretePSpace) => {
-            expr(e.args().get(1)?.clone())
-        }
+        "density" => match e.cls() {
+            C::ProductFinitePSpace => expr(frv::density(e)),
+            C::IndependentProductPSpace => raise(
+                ErrorKind::NotImplementedError,
+                "Density not available for ProductSpaces",
+            ),
+            // PSpace.density
+            _ => expr(e.args().get(1)?.clone()),
+        },
         _ => return None,
     })
-}
-
-/// Whether an expression holds a random symbol: for callers outside the
-/// package.
-#[allow(dead_code)]
-pub(crate) fn is_random_expr(e: &Expr) -> bool {
-    !atoms(e, &[Pattern::Tag(Tag::RandomSymbol)]).is_empty()
 }
 
 /// `Dict` of a Python dict (`sympify(d)`).

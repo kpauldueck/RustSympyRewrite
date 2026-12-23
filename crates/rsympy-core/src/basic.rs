@@ -289,6 +289,13 @@ pub fn atoms(expr: &Expr, types: &[Pattern]) -> Vec<Expr> {
 /// `b` are the same tree, node by node, including each node's class (so
 /// `S.Half` and `Float(0.5)` differ).
 pub fn is_same(a: &Expr, b: &Expr) -> bool {
+    if a.ptr_eq(b) {
+        return true;
+    }
+    // the last pair is the trees themselves
+    if !node_same(a, b) {
+        return false;
+    }
     let pa = postorder_traversal(a, Keys::None);
     let pb = postorder_traversal(b, Keys::None);
     // zip_longest: a missing node (`None in t`) means the trees differ

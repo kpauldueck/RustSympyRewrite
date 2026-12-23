@@ -1351,13 +1351,18 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "len" => match one(&args) {
-            Obj::Expr(e) if e.is_cls(C::FiniteSet) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::matobj::is_matrix(&o) => {
                 let m = super::matobj::matrix(&o).expect("a matrix");
                 Obj::Int(Int::from(m.len() as i64))
             }
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
+            Obj::Expr(e) if matches!(e.cls(), C::FiniteSet | C::EmptySet) => {
+                Obj::Int(Int::from(e.args().len() as i64))
+            }
+            Obj::Expr(e) if e.is_cls(C::Dict) => {
+                Obj::Int(Int::from(crate::containers::dict_items(&e).len() as i64))
+            }
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
             }

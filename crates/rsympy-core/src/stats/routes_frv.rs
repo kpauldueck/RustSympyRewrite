@@ -1,7 +1,7 @@
 //! What the evaluator sees of `stats::frv` and `stats::frv_types` (see
 //! `parsing::areas`).
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
@@ -28,8 +28,11 @@ pub(crate) static AREA: Area = Area {
         if e.is_instance("sympy.stats.frv.FiniteDomain") {
             return Some(rv::domain_contains(e, &item(x)));
         }
-        let d = distribution(obj)?;
-        Some(crate::sets::is_in(&sympify_expr(x), &frv_types::set(d)))
+        // other in self.set
+        Some(match set(distribution(obj)?) {
+            Obj::Set(v) => v.iter().any(|i| crate::parsing::eval::py_eq(i, x)),
+            s => crate::sets::is_in(&sympify_expr(x), s.as_expr().expect("a Set")),
+        })
     },
     iterate: |obj| {
         let e = obj.as_expr()?;
@@ -52,6 +55,22 @@ fn dict(d: &Expr) -> Obj {
     match frv_types::dict(d) {
         Answer::Dict(v) => dict_obj(&v, int_keys(d)),
         a => answer(a),
+    }
+}
+
+/// `dist.set`: a Python set, or a Set of a symbolic distribution.
+fn set(e: &Expr) -> Obj {
+    if frv_types::is_symbolic(e) && !e.is_cls(C::RobustSolitonDistribution) {
+        expr(frv_types::set(e))
+    } else {
+        let v = frv_types::set_items(e);
+        Obj::Set(std::rc::Rc::new(if frv_types::python_int_keys(e) {
+            v.iter()
+                .map(|k| Obj::Int(k.as_int().expect("an int").clone()))
+                .collect()
+        } else {
+            exprs(v)
+        }))
     }
 }
 
@@ -141,6 +160,28 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// The argument of `pmf`, which does not sympify it.
+fn pmf_arg(d: &Expr, x: &Obj) -> Expr {
+    match x {
+        Obj::Expr(_) | Obj::Int(_) | Obj::Float(_) => sympify_expr(x),
+        Obj::UndefFunction(_)
+            if matches!(
+                d.cls(),
+                C::DieDistribution
+                    | C::BinomialDistribution
+                    | C::IdealSolitonDistribution
+                    | C::RobustSolitonDistribution
+            ) =>
+        {
+            raise(
+                ErrorKind::ValueError,
+                "'x' expected as an argument of type 'number', 'Symbol', or 'RandomSymbol'",
+            )
+        }
+        _ => not_ported("pmf of another Python object"),
+    }
+}
+
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(d) = distribution(obj) else {
         if let Some(e) = obj.as_expr()
@@ -148,14 +189,15 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             && name == "pmf"
         {
             let [x] = args.bind(["expr"], 1);
-            return Ok(expr(frv_types::pmf(e.arg(1), &sympified(x))));
+            let x = pmf_arg(e.arg(1), &x.expect("required"));
+            return Ok(expr(frv_types::pmf(e.arg(1), &x)));
         }
         return Err(args);
     };
     Ok(match name {
         "pmf" => {
             let [x] = args.bind(["x"], 1);
-            expr(frv_types::pmf(d, &sympified(x)))
+            expr(frv_types::pmf(d, &pmf_arg(d, &x.expect("required"))))
         }
         "check" => {
             // a staticmethod, of its arguments
@@ -185,20 +227,7 @@ fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     }
     Some(match name {
         "dict" => dict(e),
-        "set" => {
-            if frv_types::is_symbolic(e) && !e.is_cls(C::RobustSolitonDistribution) {
-                expr(frv_types::set(e))
-            } else {
-                let v = frv_types::set_items(e);
-                Obj::Set(std::rc::Rc::new(if frv_types::python_int_keys(e) {
-                    v.iter()
-                        .map(|k| Obj::Int(k.as_int().expect("an int").clone()))
-                        .collect()
-                } else {
-                    exprs(v)
-                }))
-            }
-        }
+        "set" => set(e),
         "is_symbolic" => Obj::Bool(frv_types::is_symbolic(e)),
         "low" | "high" if e.info().own.binary_search(&name).is_ok() => expr(if name == "low" {
             frv_types::low(e)
@@ -209,6 +238,10 @@ fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "pmf" if e.is_cls(C::RademacherDistribution) => expr(frv_types::rademacher_pmf()),
         "R" if e.is_cls(C::RobustSolitonDistribution) => expr(frv_types::robust_r(e)),
         "Z" if e.is_cls(C::RobustSolitonDistribution) => expr(frv_types::robust_z(e)),
+        "low" | "high" => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", e.class_name()),
+        ),
         _ => return None,
     })
 }

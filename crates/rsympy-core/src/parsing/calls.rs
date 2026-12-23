@@ -87,6 +87,17 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return v;
     }
     if !is_plain(e) {
+        // What Basic gives the classes of an area that have none of their own
+        // (areas::attribute has looked).
+        if e.info().area {
+            match name {
+                "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
+                "subs" | "has" | "xreplace" | "atoms" => {
+                    return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+                }
+                _ => {}
+            }
+        }
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {

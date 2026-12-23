@@ -79,6 +79,11 @@ fn count(expr: &Expr) -> Ops {
         for i in expr.args() {
             out.extend(count(i));
         }
+    } else if expr.is_cls(C::Dict) {
+        for (k, v) in crate::containers::dict_items(expr) {
+            out.extend(count(&k));
+            out.extend(count(&v));
+        }
     } else if matches!(expr.cls(), C::Union | C::Intersection | C::Complement) {
         not_ported(format!("count_ops of a {}", expr.class_name()));
     } else if expr.is_Relational() || expr.is_a(Tag::BooleanFunction) {
