@@ -20,6 +20,7 @@ use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::py::PyDict;
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -142,13 +143,9 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 // ---------------------------------------------------------------------------
 // the hooks
-use crate::py::PyDict;
 
 /// `cancel(e)`.
-pub fn cancel(e: &Expr) -> Expr {
-    if let Some(known) = recorded_expr("cancel", std::slice::from_ref(e)) {
-        return known;
-    }
+pub fn cancel(original: &Expr) -> Expr {
     let e = &crate::simplify::signsimp(e, None);
     // built with evaluate=False: 1 + I*I
     if e.is_Add() && e.args().iter().all(is_gaussian) {
@@ -173,7 +170,7 @@ pub fn cancel(e: &Expr) -> Expr {
             return f;
         }
     }
-    hook("cancel", std::slice::from_ref(e))
+    hook("cancel", std::slice::from_ref(original))
 }
 
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
@@ -390,6 +387,8 @@ pub fn linsolve(_eqs: &[Expr], _syms: &[Expr]) -> Option<Expr> {
 /// `rsolve(f, y, init)` with the initial values as `(y(i), value)`.
 pub fn rsolve(_f: &Expr, _y: &Expr, _init: &[(Expr, Expr)]) -> Option<Expr> {
     not_ported("rsolve (sympy.solvers)")
+}
+
 /// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
 /// `PolynomialError`.
 pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
