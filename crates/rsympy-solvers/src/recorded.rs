@@ -50,7 +50,6 @@ fn dummies(exprs: &[&Expr]) -> Vec<u64> {
 }
 
 /// Whether answers are set.
-#[cfg(test)]
 pub(crate) fn active() -> bool {
     ANSWERS.with(|a| a.borrow().is_some())
 }
@@ -104,6 +103,20 @@ pub(crate) fn rows(name: &str, args: &[&Expr], flags: &str) -> Vec<Vec<Expr>> {
 /// The recorded answer of a function that returns one expression.
 pub(crate) fn expr(name: &str, args: &[&Expr]) -> Expr {
     rows(name, args, "")[0][0].clone()
+}
+
+/// The recorded answer inside a test that sets them, else `f()`.
+pub(crate) fn or(name: &str, args: &[&Expr], f: impl FnOnce() -> Expr) -> Expr {
+    or_flags(name, args, "", f)
+}
+
+/// [`or`] for a call with flags.
+pub(crate) fn or_flags(name: &str, args: &[&Expr], flags: &str, f: impl FnOnce() -> Expr) -> Expr {
+    if active() {
+        rows(name, args, flags)[0][0].clone()
+    } else {
+        f()
+    }
 }
 
 /// A row of keys and values.

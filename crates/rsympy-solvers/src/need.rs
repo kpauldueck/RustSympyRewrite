@@ -1,14 +1,21 @@
 //! What the solvers call in packages that other people are porting: polys,
 //! matrices, simplify, integrals, series.
 //!
-//! Every function here is a placeholder that raises `NotPortedYet`, with the
-//! arguments of SymPy's function. When the real one lands, its body becomes
-//! a call to it (or the callers are changed over and it goes away). No
-//! algorithm is implemented here.
+//! Thin wrappers with the arguments of SymPy's functions. What has a typed
+//! function in `rsympy-core` calls it. What another team is still porting is
+//! called by its SymPy name ([`call_by_name`]): it raises `NotPortedYet`
+//! until its route exists, and works from then on. No algorithm is
+//! implemented here.
 
 use rsympy_core::error::not_ported;
 use rsympy_core::expr::Expr;
 use rsympy_core::py::PyDict;
+
+use rsympy_core::parsing::eval::sympify_expr;
+use rsympy_core::parsing::{Obj, dispatch};
+use rsympy_core::polys::options::Options;
+use rsympy_core::polys::polyroots::{self, RootsOptions};
+use rsympy_core::polys::polytools;
 
 pub(crate) mod matrix;
 
@@ -17,96 +24,159 @@ use crate::recorded;
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
 
+/// `target(*args, **kw)`, by its `module.qualname`.
+pub(crate) fn call_by_name(target: &str, args: &[&Expr], kw: Vec<(String, Obj)>) -> Obj {
+    let args = args.iter().map(|e| Obj::Expr((*e).clone())).collect();
+    dispatch::call(&dispatch::object(target, false), args, kw)
+}
+
+/// [`call_by_name`] for a function that returns one expression.
+pub(crate) fn by_name(target: &str, args: &[&Expr]) -> Expr {
+    sympify_expr(&call_by_name(target, args, vec![]))
+}
+
+/// `build_options(gens, flags)`.
+pub(crate) fn options(gens: &[Expr], flags: Opts) -> Options {
+    let gens: Vec<Obj> = gens.iter().cloned().map(Obj::Expr).collect();
+    let flags = flags.iter().filter(|(k, _)| *k != "deep");
+    let flags = flags.map(|(k, v)| (k.to_string(), Obj::Bool(*v))).collect();
+    Options::build(&gens, &flags)
+}
+
+/// The keyword arguments of `roots`.
+pub(crate) fn roots_options(flags: Opts) -> RootsOptions<'static> {
+    let mut o = RootsOptions::default();
+    for (k, v) in flags {
+        match *k {
+            "auto" => o.auto = *v,
+            "cubics" => o.cubics = *v,
+            "trig" => o.trig = *v,
+            "quartics" => o.quartics = *v,
+            "quintics" => o.quintics = *v,
+            "strict" => o.strict = *v,
+            "multiple" => o.multiple = *v,
+            k => o.flags.push((k.to_string(), Obj::Bool(*v))),
+        }
+    }
+    o
+}
+
 /// `simplify(e)`
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    recorded::expr("simplify", &[e])
+    recorded::or("simplify", &[e], || {
+        by_name("sympy.simplify.simplify.simplify", &[e])
+    })
 }
 
 /// `together(e)`
 pub(crate) fn together(e: &Expr) -> Expr {
-    recorded::expr("together", &[e])
+    recorded::or("together", &[e], || {
+        rsympy_core::polys::rationaltools::together(e, false, true)
+    })
 }
 
 /// `cancel(e)`
 pub(crate) fn cancel(e: &Expr) -> Expr {
-    recorded::expr("cancel", &[e])
+    recorded::or("cancel", &[e], || polytools::cancel(e))
 }
 
 /// `factor(e)`
 pub(crate) fn factor(e: &Expr) -> Expr {
-    recorded::expr("factor", &[e])
+    recorded::or("factor", &[e], || polytools::factor(e))
 }
 
 /// `radsimp(e)`
 pub(crate) fn radsimp(e: &Expr) -> Expr {
-    recorded::expr("radsimp", &[e])
+    recorded::or("radsimp", &[e], || {
+        rsympy_core::radsimp::radsimp(e, true, 4)
+    })
 }
 
 /// `ratsimp(e)`
 pub(crate) fn ratsimp(e: &Expr) -> Expr {
-    recorded::expr("ratsimp", &[e])
+    recorded::or("ratsimp", &[e], || polytools::ratsimp(e))
 }
 
 /// `nsimplify(e)`
 pub(crate) fn nsimplify(e: &Expr) -> Expr {
-    recorded::expr("nsimplify", &[e])
+    recorded::or("nsimplify", &[e], || {
+        by_name("sympy.simplify.simplify.nsimplify", &[e])
+    })
 }
 
 /// `sqrtdenest(e)`
 pub(crate) fn sqrtdenest(e: &Expr) -> Expr {
-    recorded::expr("sqrtdenest", &[e])
+    recorded::or("sqrtdenest", &[e], || {
+        rsympy_core::sqrtdenest::sqrtdenest(e, 3)
+    })
 }
 
 /// `besselsimp(e)`
 pub(crate) fn besselsimp(e: &Expr) -> Expr {
-    recorded::expr("besselsimp", &[e])
+    recorded::or("besselsimp", &[e], || {
+        by_name("sympy.simplify.simplify.besselsimp", &[e])
+    })
 }
 
 /// `hyperexpand(e)`
 pub(crate) fn hyperexpand(e: &Expr) -> Expr {
-    recorded::expr("hyperexpand", &[e])
+    recorded::or("hyperexpand", &[e], || {
+        rsympy_core::simplify::hyperexpand::hyperexpand(e, false, Some("default"), None)
+    })
 }
 
 /// `trigsimp(e)`
 pub(crate) fn trigsimp(e: &Expr) -> Expr {
-    recorded::expr("trigsimp", &[e])
+    recorded::or("trigsimp", &[e], || {
+        by_name("sympy.simplify.trigsimp.trigsimp", &[e])
+    })
 }
 
 /// `TR1(e)`
 pub(crate) fn tr1(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("TR1")
+    rsympy_core::fu::tr1(e)
 }
 
 /// `TR2i(e)`
 pub(crate) fn tr2i(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("TR2i")
+    rsympy_core::fu::tr2i(e, false)
 }
 
 /// `TR10(e)`
 pub(crate) fn tr10(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("TR10")
+    rsympy_core::fu::tr10(e, true)
 }
 
 /// `TR11(e)`
 pub(crate) fn tr11(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("TR11")
+    rsympy_core::fu::tr11(e, None)
 }
 
 /// `factor(e, *gens, **opts)`
 pub(crate) fn factor_gens(e: &Expr, gens: &[Expr], opts: Opts) -> Expr {
     let args: Vec<&Expr> = std::iter::once(e).chain(gens).collect();
     let flags: Vec<&str> = opts.iter().filter(|o| o.1).map(|o| o.0).collect();
-    recorded::rows("factor", &args, &flags.join(","))[0][0].clone()
+    recorded::or_flags("factor", &args, &flags.join(","), || {
+        let deep = opts.contains(&("deep", true));
+        let options = options(gens, opts);
+        if deep {
+            polytools::factor_deep(e, &options)
+        } else {
+            polytools::factor_with(e, &options)
+        }
+    })
 }
 
 /// `powdenest(e, force=force)`
 pub(crate) fn powdenest(e: &Expr, force: bool) -> Expr {
     let flags = if force { "force" } else { "" };
-    recorded::rows("powdenest", &[e], flags)[0][0].clone()
+    recorded::or_flags("powdenest", &[e], flags, || {
+        if force {
+            rsympy_core::powsimp::powdenest_force(e)
+        } else {
+            rsympy_core::powsimp::powdenest(e)
+        }
+    })
 }
 
 /// `separatevars(e, symbols, dict, force)`
@@ -116,22 +186,51 @@ pub(crate) fn separatevars(
     dict: bool,
     force: bool,
 ) -> Option<PyDict<Expr, Expr>> {
-    let _ = (dict, force);
     let mut args = vec![e];
     args.extend(symbols);
-    recorded::rows("separatevars", &args, "")
-        .first()
-        .map(|r| recorded::pairs(r).into_iter().collect())
+    if recorded::active() {
+        return recorded::rows("separatevars", &args, "")
+            .first()
+            .map(|r| recorded::pairs(r).into_iter().collect());
+    }
+    let symbols = Obj::list(symbols.iter().cloned().map(Obj::Expr).collect());
+    let kw = |k: &str, v| (k.to_string(), v);
+    let kw = vec![
+        kw("symbols", symbols),
+        kw("dict", Obj::Bool(dict)),
+        kw("force", Obj::Bool(force)),
+    ];
+    match call_by_name("sympy.simplify.simplify.separatevars", &[e], kw) {
+        Obj::Dict(d) => {
+            let key = |k: &Obj| match k {
+                Obj::Str(t) => rsympy_core::symbol::symbol(t),
+                k => sympify_expr(k),
+            };
+            let d = d.borrow();
+            Some(d.iter().map(|(k, v)| (key(k), sympify_expr(v))).collect())
+        }
+        _ => None,
+    }
 }
 
 /// `separatevars(e, force=force)`
 pub(crate) fn separatevars_expr(e: &Expr, force: bool) -> Expr {
     let flags = if force { "force" } else { "" };
-    recorded::rows("separatevars of an expression", &[e], flags)[0][0].clone()
+    recorded::or_flags("separatevars of an expression", &[e], flags, || {
+        let kw = vec![("force".to_string(), Obj::Bool(force))];
+        sympify_expr(&call_by_name(
+            "sympy.simplify.simplify.separatevars",
+            &[e],
+            kw,
+        ))
+    })
 }
 
 /// `posify(e)`
 pub(crate) fn posify(e: &Expr) -> (Expr, PyDict<Expr, Expr>) {
+    if !recorded::active() {
+        return rsympy_core::powsimp::posify(e);
+    }
     let rows = recorded::rows("posify", &[e], "");
     let reps = recorded::pairs(&rows[1]).into_iter().collect();
     (rows[0][0].clone(), reps)
@@ -139,32 +238,44 @@ pub(crate) fn posify(e: &Expr) -> (Expr, PyDict<Expr, Expr>) {
 
 /// `hypersimp(f, k)`
 pub(crate) fn hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
-    let _ = (f, k);
-    not_ported("hypersimp")
+    let r = call_by_name("sympy.simplify.simplify.hypersimp", &[f, k], vec![]);
+    match r {
+        Obj::None => None,
+        o => Some(sympify_expr(&o)),
+    }
 }
 
 /// `hypersimilar(f, g, k)`
 pub(crate) fn hypersimilar(f: &Expr, g: &Expr, k: &Expr) -> bool {
-    let _ = (f, g, k);
-    not_ported("hypersimilar")
+    call_by_name("sympy.simplify.simplify.hypersimilar", &[f, g, k], vec![]).truthy()
 }
 
 /// `roots(f, *gens, **opts)`
 pub(crate) fn roots(f: &Expr, gens: &[Expr], opts: Opts) -> PyDict<Expr, usize> {
-    let _ = (f, gens, opts);
-    not_ported("roots")
+    let gens: Vec<Obj> = gens.iter().cloned().map(Obj::Expr).collect();
+    let v = polyroots::roots(f, &gens, &roots_options(opts));
+    v.iter().map(|(r, k)| (r.clone(), *k as usize)).collect()
 }
 
 /// `gcd(a, b)`
 pub(crate) fn gcd(a: &Expr, b: &Expr) -> Expr {
-    recorded::expr("gcd", &[a, b])
+    recorded::or("gcd", &[a, b], || polytools::gcd_expr(a, b))
 }
 
 /// `div(f, g, *gens)`
 pub(crate) fn div(f: &Expr, g: &Expr, gens: &[Expr]) -> (Expr, Expr) {
-    let args: Vec<&Expr> = [f, g].into_iter().chain(gens).collect();
-    let rows = recorded::rows("div", &args, "");
-    (rows[0][0].clone(), rows[0][1].clone())
+    if recorded::active() {
+        let args: Vec<&Expr> = [f, g].into_iter().chain(gens).collect();
+        let rows = recorded::rows("div", &args, "");
+        return (rows[0][0].clone(), rows[0][1].clone());
+    }
+    match polytools::pair_from_expr(f, g, &options(gens, &[("auto", true)])) {
+        Ok((f, g, _)) => {
+            let (q, r) = f.div(&g, true);
+            (q.as_expr(), r.as_expr())
+        }
+        Err(e) => e.computation_failed("div"),
+    }
 }
 
 /// `solveset(f, symbol)` over the complex numbers
@@ -189,46 +300,80 @@ pub(crate) fn poly_terms(f: &Expr, gens: &[Expr], expand: bool) -> PolyTerms {
 
 /// `integrate(f, x)`
 pub(crate) fn integrate(f: &Expr, x: &Expr) -> Expr {
-    recorded::expr("integrate", &[f, x])
+    recorded::or("integrate", &[f, x], || {
+        rsympy_core::integrals::engine::integrate(f, &[x.clone().into()], &Default::default())
+    })
 }
 
 /// `limit(e, z, z0, dir)`
 pub(crate) fn limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
-    let _ = (e, z, z0, dir);
-    not_ported("limit")
+    let dir = Obj::str(dir);
+    let dir = ("dir".to_string(), dir);
+    let r = call_by_name("sympy.series.limits.limit", &[e, z, z0], vec![dir]);
+    sympify_expr(&r)
 }
 
 /// `series(e, x, x0, n)`
 pub(crate) fn series(e: &Expr, x: &Expr, x0: &Expr, n: i64) -> Expr {
-    recorded::rows("series", &[e, x, x0], &n.to_string())[0][0].clone()
+    recorded::or_flags("series", &[e, x, x0], &n.to_string(), || {
+        let args = [e, x, x0].map(|e| Obj::Expr(e.clone()));
+        let args = args.into_iter().chain([Obj::Int(n.into())]).collect();
+        let f = dispatch::object("sympy.series.series.series", false);
+        sympify_expr(&dispatch::call(&f, args, vec![]))
+    })
 }
 
 /// `factor_list(f, *gens)`
 pub(crate) fn factor_list(f: &Expr, gens: &[Expr]) -> (Expr, Vec<(Expr, usize)>) {
-    let _ = (f, gens);
-    not_ported("factor_list")
+    let v = polytools::generic_factor_list(f, &options(gens, &[]), polytools::Method::Factor);
+    let exponent = |k: &Expr| match k.as_int().and_then(|k| k.as_i64()) {
+        Some(k) => k as usize,
+        None => not_ported("factor_list with a symbolic exponent"),
+    };
+    let numer = v.numer.iter();
+    (
+        v.coeff,
+        numer
+            .map(|(p, k)| (p.as_expr(), exponent(&k.value)))
+            .collect(),
+    )
 }
 
 /// `cse(e)`: the replacements and the one reduced expression.
 pub(crate) fn cse(e: &Expr) -> (Vec<(Expr, Expr)>, Expr) {
-    let rows = recorded::rows("cse", &[e], "");
-    (recorded::pairs(&rows[0]), rows[1][0].clone())
+    if recorded::active() {
+        let rows = recorded::rows("cse", &[e], "");
+        return (recorded::pairs(&rows[0]), rows[1][0].clone());
+    }
+    let f = dispatch::object("sympy.simplify.cse_main.cse", false);
+    let r = dispatch::iterate(&dispatch::call(&f, vec![Obj::Expr(e.clone())], vec![]));
+    let pairs = dispatch::iterate(&r[0]);
+    let pairs = pairs.iter().map(|p| {
+        let p = dispatch::iterate(p);
+        (sympify_expr(&p[0]), sympify_expr(&p[1]))
+    });
+    let reduced = dispatch::iterate(&r[1]);
+    (pairs.collect(), sympify_expr(&reduced[0]))
 }
 
 /// `terms_gcd(f, **args)`
 pub(crate) fn terms_gcd(f: &Expr, opts: Opts) -> Expr {
-    let _ = opts;
-    recorded::expr("terms_gcd", &[f])
+    recorded::or("terms_gcd", &[f], || {
+        let on = |k: &str, default| opts.iter().find(|o| o.0 == k).map_or(default, |o| o.1);
+        polytools::terms_gcd(f, &Options::default(), on("deep", false), on("clear", true))
+    })
 }
 
 /// `collect_const(e)`
 pub(crate) fn collect_const(e: &Expr) -> Expr {
-    recorded::expr("collect_const", &[e])
+    recorded::or("collect_const", &[e], || {
+        rsympy_core::radsimp::collect_const(e, &[], true)
+    })
 }
 
 /// `lcm(f, g)`
 pub(crate) fn lcm(f: &Expr, g: &Expr) -> Expr {
-    recorded::expr("lcm", &[f, g])
+    recorded::or("lcm", &[f, g], || polytools::lcm_expr(f, g))
 }
 
 /// Flags of `solve`: SymPy's defaults are `Default`.
