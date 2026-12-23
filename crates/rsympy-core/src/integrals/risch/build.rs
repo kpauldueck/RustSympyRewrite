@@ -53,7 +53,10 @@ pub(super) fn apply(f: &Obj, x: &Expr) -> Expr {
         Obj::Expr(l) if l.is_cls(C::Lambda) => lambda::call(l, std::slice::from_ref(x)),
         _ => match dispatch::call(f, vec![Obj::Expr(x.clone())], vec![]) {
             Obj::Expr(e) => e,
-            _ => raise(ErrorKind::TypeError, "an extension function of no expression"),
+            _ => raise(
+                ErrorKind::TypeError,
+                "an extension function of no expression",
+            ),
         },
     }
 }
@@ -348,9 +351,7 @@ impl Builder {
         self.pows = update_sets(&self.pows, atoms, |i| {
             rational_in(i.arg(1), &t) && has_any(i.arg(1), &t)
         });
-        self.numpows = update_sets(&self.numpows, self.pows.clone(), |i| {
-            !has_any(i.arg(0), &t)
-        });
+        self.numpows = update_sets(&self.numpows, self.pows.clone(), |i| !has_any(i.arg(0), &t));
         let others = (self.pows.iter())
             .filter(|i| !self.numpows.contains(i))
             .cloned()

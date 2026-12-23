@@ -618,7 +618,9 @@ impl Expr {
                 self.cls(),
                 ClassId::Integral
                     | ClassId::NonElementaryIntegral
-                    | ClassId::Sum | ClassId::Product | ClassId::Meijerg
+                    | ClassId::Sum
+                    | ClassId::Product
+                    | ClassId::Meijerg
             ) =>
             {
                 self.free_symbols().is_empty()

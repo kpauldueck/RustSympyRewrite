@@ -99,7 +99,11 @@ fn field_gens(de: &DifferentialExtension) -> Vec<Expr> {
 }
 
 /// `canonical_representation(a, d, DE)`: `(f_p, f_s, f_n)`.
-pub fn canonical_representation(a: &Poly, d: &Poly, de: &DifferentialExtension) -> (Poly, Frac, Frac) {
+pub fn canonical_representation(
+    a: &Poly,
+    d: &Poly,
+    de: &DifferentialExtension,
+) -> (Poly, Frac, Frac) {
     let t = de.t();
     // Make d monic
     let (a, d) = monic_pair(a, d, t);
@@ -188,8 +192,7 @@ pub fn polynomial_reduce(p: &Poly, de: &DifferentialExtension) -> (Poly, Poly) {
 
 /// `polytools.real_roots(f)`, for roots that need no `CRootOf`.
 fn real_roots(f: &Poly) -> Vec<Expr> {
-    super::rootsum::simple_real_roots(f)
-        .unwrap_or_else(|| not_ported("real_roots: CRootOf"))
+    super::rootsum::simple_real_roots(f).unwrap_or_else(|| not_ported("real_roots: CRootOf"))
 }
 
 /// `laurent_series(a, d, F, n, DE)`: `None` for the `0` SymPy returns when
@@ -297,7 +300,10 @@ pub fn recognize_derivative(
     // factor decides)
     if let Some((f, _)) = sp.first() {
         let Some((_, _, h)) = laurent_series(&r, &d, f, 1, de) else {
-            raise(ErrorKind::TypeError, "cannot unpack non-iterable int object");
+            raise(
+                ErrorKind::TypeError,
+                "cannot unpack non-iterable int object",
+            );
         };
         let Some(h) = h.last() else {
             raise(ErrorKind::IndexError, "list index out of range");
@@ -447,7 +453,10 @@ pub fn back_substitution(de: &DifferentialExtension) -> Vec<(Expr, Expr)> {
     let Some(funcs) = &de.tfuncs else {
         raise(ErrorKind::TypeError, "'NoneType' object is not iterable");
     };
-    let funcs: Vec<Expr> = funcs.iter().map(|f| super::build::apply(f, &de.x)).collect();
+    let funcs: Vec<Expr> = funcs
+        .iter()
+        .map(|f| super::build::apply(f, &de.x))
+        .collect();
     de.T.iter()
         .rev()
         .cloned()

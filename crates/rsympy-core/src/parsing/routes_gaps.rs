@@ -669,12 +669,8 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 "limits" => Obj::tuple(exprs(concrete::limits(e).to_vec())),
                 "variables" => Obj::list(exprs(concrete::variables(e))),
                 "has_finite_limits" if discrete => fuzzy(concrete::has_finite_limits(e)),
-                "has_reversed_limits" if discrete => {
-                    fuzzy(concrete::has_reversed_limits(e))
-                }
-                "has_empty_sequence" if discrete => {
-                    fuzzy(concrete::has_empty_sequence(e))
-                }
+                "has_reversed_limits" if discrete => fuzzy(concrete::has_reversed_limits(e)),
+                "has_empty_sequence" if discrete => fuzzy(concrete::has_empty_sequence(e)),
                 "term" => return arg(0),
                 _ => return None,
             });

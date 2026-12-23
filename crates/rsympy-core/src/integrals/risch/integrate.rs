@@ -129,7 +129,9 @@ impl Reduced {
 
 /// `(q[1]*D(q[0]) - q[0]*D(q[1])).as_expr()/(q[1]**2).as_expr()`.
 fn derivative_of(q: &Frac, de: &DifferentialExtension) -> Expr {
-    let top = q.1.mul(&derivation(&q.0, de)).sub(&q.0.mul(&derivation(&q.1, de)));
+    let top =
+        q.1.mul(&derivation(&q.0, de))
+            .sub(&q.0.mul(&derivation(&q.1, de)));
     ops::div(&top.as_expr(), &q.1.pow(2).as_expr())
 }
 
@@ -192,9 +194,7 @@ pub fn integrate_hyperexponential_polynomial(
         };
         // If you get no polynomial here then this should really not have
         // expand=False
-        as_poly_with(p, &opt)
-            .unwrap_or_else(|| no_poly())
-            .nth(&[i])
+        as_poly_with(p, &opt).unwrap_or_else(|| no_poly()).nth(&[i])
     };
     let degree = |x: &Expr| p.degree(p.level_of(x)).expect("not zero");
     de.decremented(|| {
@@ -315,10 +315,7 @@ pub fn integrate_nonlinear_no_specials(
     let b = !poly_has(&q2, t);
 
     let g = cancel(&ops::add(&quotient(&red.g1), &q1.as_expr()));
-    let ret = ops::add(
-        &subs_list(&g, &s),
-        &residue_reduce_to_basic(&red.g2, de, z),
-    );
+    let ret = ops::add(&subs_list(&g, &s), &residue_reduce_to_basic(&red.g2, de, z));
     (ret, b)
 }
 

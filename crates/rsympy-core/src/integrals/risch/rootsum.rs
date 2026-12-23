@@ -8,8 +8,8 @@ use rsympy_poly::El;
 
 use crate::basic::{Pattern, SubsArgs, subs};
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
-use crate::functions::Hints;
 use crate::expr::Expr;
+use crate::functions::Hints;
 use crate::numbers::s;
 use crate::ops;
 use crate::polys::domains;
