@@ -3,6 +3,7 @@
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand::mexpand;
 use crate::expr::Expr;
+use crate::generated::{ClassId as C, Tag};
 use crate::powsimp::{self, Combine, PowsimpOptions};
 use crate::radsimp::{self, CollectOptions, Collected, Exact};
 use crate::series::protocol;
@@ -77,6 +78,33 @@ fn powsimp(mut args: Args) -> Obj {
     expr(powsimp::powsimp_with(&sympified(e), options))
 }
 
+/// `f(list(items))` for a Python set `items`: its order is that of the hash
+/// seed, so there is an answer only when `f` gives the same one for all.
+fn any_order(items: &[Obj], f: &dyn Fn(Vec<Obj>) -> Obj) -> Obj {
+    if items.len() > 4 {
+        not_ported("a function of a set in the order of its hash values");
+    }
+    let mut orders: Vec<Vec<Obj>> = vec![vec![]];
+    for item in items {
+        orders = orders
+            .iter()
+            .flat_map(|v| {
+                (0..=v.len()).map(|i| {
+                    let mut v = v.clone();
+                    v.insert(i, item.clone());
+                    v
+                })
+            })
+            .collect();
+    }
+    let mut answers = orders.into_iter().map(f);
+    let first = answers.next().expect("one order at least");
+    if !answers.all(|a| eval::py_eq(&a, &first)) {
+        not_ported("a function of a set in the order of its hash values");
+    }
+    first
+}
+
 fn collect(mut args: Args) -> Obj {
     let [e, syms, func, evaluate, exact, order] = args.bind(
         [
@@ -89,18 +117,6 @@ fn collect(mut args: Args) -> Obj {
         ],
         2,
     );
-    // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
-    let syms = match syms.expect("required") {
-        Obj::Set(v) if v.len() < 2 => v.iter().map(sympify_expr).collect(),
-        Obj::Set(_) => not_ported("collect with a set"),
-        Obj::Dict(d) => d.borrow().iter().map(|(k, _)| sympify_expr(k)).collect(),
-        Obj::Expr(e) if e.is_a(crate::generated::Tag::Set) => {
-            not_ported("collect with a SymPy set")
-        }
-        o @ (Obj::List(_) | Obj::Tuple(_)) => expr_items(&o, "collect"),
-        Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => e.args().to_vec(),
-        o => vec![sympify_expr(&o)],
-    };
     let func = given(func);
     let func = func.as_ref().map(callback);
     let options = CollectOptions {
@@ -113,12 +129,27 @@ fn collect(mut args: Args) -> Obj {
         },
         distribute_order_term: flag(order, true),
     };
-    match radsimp::collect_with(&sympified(e), &syms, &options) {
+    let e = sympified(e);
+    let run = |syms: &[Expr]| match radsimp::collect_with(&e, syms, &options) {
         Collected::Expr(e) => expr(e),
         Collected::Dict(d) => dict(
             d.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
             Obj::Expr,
         ),
+    };
+    // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
+    match syms.expect("required") {
+        Obj::Set(v) => any_order(&v, &|v| {
+            run(&v.iter().map(sympify_expr).collect::<Vec<_>>())
+        }),
+        Obj::Dict(d) => {
+            let keys: Vec<Expr> = d.borrow().iter().map(|(k, _)| sympify_expr(k)).collect();
+            run(&keys)
+        }
+        Obj::Expr(e) if e.is_a(Tag::Set) => not_ported("collect with a SymPy set"),
+        Obj::Expr(e) if e.is_cls(C::Tuple) => run(e.args()),
+        o @ (Obj::List(_) | Obj::Tuple(_)) => run(&expr_items(&o, "collect")),
+        o => run(&[sympify_expr(&o)]),
     }
 }
 

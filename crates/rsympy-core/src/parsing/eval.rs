@@ -1190,6 +1190,12 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::Entry(e)
+            if name == "make_args"
+                && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Expr(e) => calls::expr_attribute(e, name),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
@@ -1382,6 +1388,17 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "make_args" => {
+            // AssocOp.make_args(expr)
+            let mut args = args;
+            let [e] = args.bind(["expr"], 1);
+            let Some(Obj::Expr(e)) = e else {
+                not_ported("make_args of what is no SymPy object")
+            };
+            let is_add = matches!(&m.0, Obj::Entry(c) if c.target == "sympy.core.add.Add");
+            let args = if is_add { e.add_args() } else { e.mul_args() };
+            Obj::tuple(args.into_iter().map(Obj::Expr).collect())
         }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)

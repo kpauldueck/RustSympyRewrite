@@ -390,17 +390,20 @@ pub fn sqrt_symbolic_denest(a: &Expr, b: &Expr, r: &Expr) -> Option<Expr> {
         // Poly(newa, y) has the degree 0
         return None;
     }
-    let coeffs = crate::polyhooks::poly_all_coeffs(&newa, &y)?;
-    let [ca, cb, cc] = coeffs.as_slice() else {
-        return None;
-    };
-    let cb = ops::add(cb, b);
-    let four_ac = ops::mul(&ops::mul(&int(4), ca), cc);
-    if !equals_zero(&mexpand(&ops::sub(&square(&cb), &four_ac))) {
+    let [mut ca, mut cb, cc] = quadratic_coeffs(&newa, &y)?;
+    let four_ac = ops::mul(&ops::mul(&int(4), &ca), &cc);
+    if !equals_zero(&mexpand(&ops::sub(&square(&ops::add(&cb, b)), &four_ac))) {
         return None;
     }
-    let sum = ops::add(&sqrt(r), &ops::div(&cb, &ops::mul(&int(2), ca)));
-    let z = sqrt(&ops::mul(ca, &square(&sum)));
+    if !(ca.is_Rational() && cb.is_Rational()) {
+        // (the domain of the Poly decides the form of the coefficients)
+        [ca, cb, _] = crate::polyhooks::poly_all_coeffs(&newa, &y)?
+            .try_into()
+            .ok()?;
+    }
+    let cb = ops::add(&cb, b);
+    let sum = ops::add(&sqrt(r), &ops::div(&cb, &ops::mul(&int(2), &ca)));
+    let z = sqrt(&ops::mul(&ca, &square(&sum)));
     if z.is_number() {
         let (content, primitive) = z.as_content_primitive(false, true);
         return Some(mexpand(&crate::mul::from_args(
@@ -409,6 +412,39 @@ pub fn sqrt_symbolic_denest(a: &Expr, b: &Expr, r: &Expr) -> Option<Expr> {
         )));
     }
     Some(z)
+}
+
+/// The coefficients of `e` as a quadratic polynomial in `y`, highest power
+/// first, equal to the ones of `Poly(e, y)` but not always in the same form.
+/// `None` when `e` has another degree or is no polynomial.
+fn quadratic_coeffs(e: &Expr, y: &Expr) -> Option<[Expr; 3]> {
+    if !yes(e.is_commutative()) {
+        return None;
+    }
+    let mut coeffs: [Vec<Expr>; 3] = Default::default();
+    for term in e.expand(true, &Hints::default()).add_args() {
+        let mut degree = 0;
+        let mut factors = Vec::new();
+        for factor in term.mul_args() {
+            if factor == *y {
+                degree += 1;
+            } else if factor.is_Pow() && factor.arg(0) == y {
+                // (a negative or symbolic power is no polynomial)
+                let n = factor.arg(1).as_int()?;
+                degree += usize::try_from(n.as_i64()?).ok()?;
+            } else if factor.free_symbols().contains(y) {
+                return None;
+            } else {
+                factors.push(factor);
+            }
+        }
+        if degree > 2 {
+            return None;
+        }
+        coeffs[2 - degree].push(mul(factors));
+    }
+    let coeffs = coeffs.map(add);
+    (!coeffs[0].is_cls(C::Zero)).then_some(coeffs)
 }
 
 /// Whether `e.equals(0)` is True, for an expanded `e`. SymPy would have to

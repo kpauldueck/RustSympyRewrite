@@ -989,25 +989,43 @@ impl Rationalizer {
 /// `nsimplify(d)`, for the one use `radsimp` has for it: the Number it
 /// gives if that is equal to the number `d`.
 ///
-/// `nsimplify` tries relations with small coefficients, and only a `d` that
-/// is rational can pass `_d.equals(d)`. So a `d` that is no fraction of
-/// moderate size to 50 digits has none, and nothing is searched for.
+/// `nsimplify` looks for relations with coefficients below 1000, a fraction
+/// first, and only a `d` that is rational can pass `_d.equals(d)`. So a `d`
+/// that is no fraction of moderate size to 45 digits has none, and nothing
+/// is searched for.
 fn equal_simple_rational(d: &Expr) -> Option<Expr> {
     let value = crate::evalf::evalf(d, 60);
-    if !value.is_Float() {
+    let candidate = if value.is_Float() {
+        nearby_fraction(&crate::numbers::float_to_rational(&value))?
+    } else if value.is_cls(C::Zero) {
+        value
+    } else {
         return None;
-    }
-    let (p, q) = {
-        let r = crate::numbers::float_to_rational(&value);
-        (r.p(), r.q())
     };
-    // the continued fraction of |p/q|: a convergent h/k with
-    // |p/q - h/k| < 10**-45 and k < 10**15
-    let (mut a, mut b) = (p.abs(), q.clone());
+    let limit = Int::small(1000);
+    if candidate.p().abs() < limit && candidate.q() < limit && is_radical_number(d) {
+        return Some(candidate);
+    }
+    not_ported("radsimp: nsimplify of a denominator that is rational")
+}
+
+/// Whether `e` is made of Rationals with sums, products and rational powers:
+/// `Expr.equals` can decide for these whether they are a given Rational.
+fn is_radical_number(e: &Expr) -> bool {
+    e.is_Rational()
+        || (e.is_Add() || e.is_Mul()) && e.args().iter().all(is_radical_number)
+        || e.is_Pow() && e.arg(1).is_Rational() && is_radical_number(e.arg(0))
+}
+
+/// The fraction with a denominator below `10**15` that differs from `x` by
+/// less than `10**-45`, found among the convergents of `x`.
+fn nearby_fraction(x: &Expr) -> Option<Expr> {
+    let (p, q) = (x.p(), x.q());
+    let limit = Int::small(10).pow(15);
+    let precision = Int::small(10).pow(45);
+    let (mut a, mut b) = (p.clone(), q.clone());
     let (mut h, mut h1) = (Int::ONE, Int::ZERO);
     let (mut k, mut k1) = (Int::ZERO, Int::ONE);
-    let limit = Int::small(1_000_000_000_000_000);
-    let precision = Int::small(10).pow(45);
     while !b.is_zero() {
         let (t, r) = a.div_mod(&b).expect("b is not zero");
         (h, h1) = (&(&t * &h) + &h1, h);
@@ -1015,9 +1033,10 @@ fn equal_simple_rational(d: &Expr) -> Option<Expr> {
         if k > limit {
             return None;
         }
-        let error = (&(&p.abs() * &k) - &(&h * &q)).abs();
+        // |p/q - h/k| < 10**-45
+        let error = (&(&p * &k) - &(&h * &q)).abs();
         if &error * &precision < &k * &q {
-            not_ported("radsimp: nsimplify of a denominator that is rational");
+            return Some(Expr::rational(h, k));
         }
         (a, b) = (b, r);
     }
