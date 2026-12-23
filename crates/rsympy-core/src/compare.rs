@@ -1163,7 +1163,7 @@ fn sorted_args(e: &Expr) -> Vec<Expr> {
     match info(e).sorted_args {
         "Basic._sorted_args" | "FiniteSet._sorted_args" => e.args().to_vec(),
         // tuple(sorted(self.args, key=default_sort_key))
-        "Add._sorted_args" => {
+        "Add._sorted_args" | "Dict._sorted_args" => {
             let mut v = e.args().to_vec();
             sorted_default(&mut v);
             v

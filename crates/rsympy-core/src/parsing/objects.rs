@@ -155,6 +155,12 @@ pub(super) fn call_function(path: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(a) = area(path) else {
         return Err(args);
     };
+    if let Some((class, name)) = path.rsplit_once('.')
+        && class_row(class).is_some()
+    {
+        // `Class.method`, a static method, say
+        return Ok(call_on_class(class, name, args));
+    }
     let (pos, kw) = (args.pos.clone(), args.kw.clone());
     match (a.function)(path, &mut args) {
         Some(v) => Ok(v),

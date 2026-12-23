@@ -138,3 +138,10 @@ pub fn reset() {
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
 }
+
+/// Undoes what earlier calls changed in SymPy's modules and classes, which
+/// [`reset`] keeps as `fresh_state()` does: the scale factors and unit
+/// systems of `sympy.physics.units`. As in a new process.
+pub fn reset_modules() {
+    crate::physics::units::state::reset();
+}

@@ -16,6 +16,6 @@ pub(crate) mod pyval;
 pub(crate) mod quantum;
 pub(crate) mod secondquant;
 pub(crate) mod single;
-pub(crate) mod units;
+pub mod units;
 pub(crate) mod vector;
 pub(crate) mod wigner;

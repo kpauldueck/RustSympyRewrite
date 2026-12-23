@@ -358,7 +358,11 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
         }
         // Tuple(*tup), which sympifies its items (not strictly)
         Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
-        Obj::Dict(_) => not_ported("sympify of a dict"),
+        // Dict(d), which makes a Tuple of each item
+        Obj::Dict(d) => {
+            let item = |(k, v): &(Obj, Obj)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]);
+            crate::containers::dict(d.borrow().iter().map(item).collect())
+        }
         // lambda x: FiniteSet(*x)
         Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
