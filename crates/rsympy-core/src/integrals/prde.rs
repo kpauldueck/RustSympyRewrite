@@ -5,7 +5,6 @@
 //! right hand side. A solution is a basis `h` of the possible `y` and a
 //! matrix `A` of the relations between its coefficients and the `ci`.
 
-pub(super) mod pending;
 mod polymatrix;
 
 pub use polymatrix::PolyMatrix;
@@ -32,9 +31,9 @@ use super::rde::{
 };
 use super::risch::{
     DifferentialExtension, as_poly, derivation, derivation_basic, frac_in, frac_in_cancel,
-    frac_in_field, gcdex_diophantine, must_poly, poly_in, poly_int, poly_of, splitfactor,
+    frac_in_field, gcdex_diophantine, must_poly, poly_in, poly_int, poly_of,
+    recognize_log_derivative, residue_reduce, residue_reduce_derivation, splitfactor,
 };
-use pending::{recognize_log_derivative, residue_reduce, residue_reduce_derivation};
 
 fn not_implemented(what: &str) -> ! {
     raise(ErrorKind::NotImplementedError, what)

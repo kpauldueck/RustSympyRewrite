@@ -32,6 +32,7 @@ use super::dispatch;
 use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
+use crate::testing::class_by_name;
 
 /// A sparse `DomainMatrix`: its base is the dict of its rows, and it has the
 /// attributes `shape` and `domain`.
@@ -483,11 +484,25 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
+            _ if let Some(c) = class_named(text) => c,
+            _ if text.starts_with("Function(")
+                && let Some(f) = crate::testing::parse_function(text) =>
+            {
+                Obj::UndefFunction(f)
+            }
             // (a domain, a ring, an element of one)
             _ => crate::testing::parse_obj(text)
                 .unwrap_or_else(|| Obj::Expr(crate::testing::parse(text))),
         }
     }
+}
+
+/// A class that `from sympy import *` gives, by its short name. (The name of
+/// a class with one object stands for the object.)
+fn class_named(name: &str) -> Option<Obj> {
+    let e = default_global(name).filter(|e| e.kind == NsKind::Type)?;
+    let one = class_by_name(name).and_then(crate::sets::singleton);
+    one.is_none().then(|| Obj::from_entry(e))
 }
 
 /// The value of a Python string literal.
@@ -617,6 +632,7 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
+            Obj::UndefFunction(f) => crate::testing::encode_function(f),
             _ => match crate::testing::encode_obj(v) {
                 Some((_, text)) => text,
                 None => not_ported(format!("writing {v:?}")),

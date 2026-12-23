@@ -486,8 +486,10 @@ impl PolyMatrix {
         match crate::error::catch_any(&kinds, || domains::ring_from_expr(&self.ring, e)) {
             Ok(c) => self.map(|x| x.mul(&c)),
             Err(_) => {
-                let (k, v) =
-                    crate::polys::constructor::construct_domain(&[e.clone()], &Options::default());
+                let (k, v) = crate::polys::constructor::construct_domain(
+                    std::slice::from_ref(e),
+                    &Options::default(),
+                );
                 let both = ring.unify(&k);
                 let a = self.converted(&both);
                 let c = both.convert_from(&v[0], &k);
