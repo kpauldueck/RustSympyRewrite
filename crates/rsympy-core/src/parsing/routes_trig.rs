@@ -22,6 +22,8 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     }
     match target {
         "sympy.core.random.verify_numerically"
+        | "sympy.core.random.test_derivative_numerically"
+        | "sympy.core.random.seed"
         | "sympy.core.random.random_complex_number"
         | "sympy.core.numbers.comp" => Ok(call_random(target, args)),
         _ => Err(args),
@@ -68,11 +70,34 @@ fn call_random(target: &str, mut args: Args) -> Obj {
                 region([a, b, c, d]),
             ))
         }
+        "sympy.core.random.test_derivative_numerically" => {
+            let [f, z, tol, a, b, c, d] = args.bind(["f", "z", "tol", "a", "b", "c", "d"], 2);
+            let tol = tol.map_or_else(
+                || crate::numbers::float_from_f64(1e-6),
+                |t| sympify_expr(&t),
+            );
+            result(random::test_derivative_numerically(
+                &basic(f, "test_derivative_numerically"),
+                &basic(z, "test_derivative_numerically"),
+                &tol,
+                region([a, b, c, d]),
+            ))
+        }
+        "sympy.core.random.seed" => {
+            let [seed] = args.bind(["seed"], 1);
+            let Some(Obj::Int(seed)) = seed else {
+                not_ported("random.seed of anything but an int");
+            };
+            crate::ctx::with_nt(|nt| nt.rng.seed(&seed));
+            Obj::None
+        }
         "sympy.core.random.random_complex_number" => {
-            let [a, b, c, d, rational, _tolerance] =
+            let [a, b, c, d, rational, tolerance] =
                 args.bind(["a", "b", "c", "d", "rational", "tolerance"], 0);
             if flag(rational, false) {
-                not_ported("random_complex_number(rational=True): nsimplify");
+                let tolerance = given(tolerance).map(|t| super::routes_cse::read_tolerance(&t));
+                let region = region([a, b, c, d]);
+                return expr(random::random_rational_complex_number(region, tolerance));
             }
             expr(random::random_complex_number(region([a, b, c, d])))
         }
