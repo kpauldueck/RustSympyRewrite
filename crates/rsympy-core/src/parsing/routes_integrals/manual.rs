@@ -2,14 +2,15 @@
 
 use std::rc::Rc;
 
-use crate::error::{ErrorKind, raise};
+use crate::derivative;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::Tag;
 use crate::integrals::manual::{self, Field, Rule, RuleRef};
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr};
 use crate::parsing::pyobj::{Obj, PyObject};
-use crate::parsing::routes::{basic, expr, fuzzy, given, sympified};
+use crate::parsing::routes::{basic, expr, flag, fuzzy, given, sympified};
 
 use super::Method;
 
@@ -121,13 +122,23 @@ fn manual_subs_pairs(args: &[Obj]) -> Vec<(Expr, Expr)> {
 }
 
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
-    if target == "sympy.core.function.diff" && args.pos.len() > 1 && args.kw.is_empty() {
+    if target == "sympy.core.function.diff" && !args.pos.is_empty() {
         let f = sympify_expr(&args.pos.remove(0));
+        let options = diff_options(&mut args);
         let vars = diff_variables(&args.pos);
-        return Ok(expr(crate::derivative::diff_function(
-            &f,
-            &vars,
-            crate::derivative::EVALUATED,
+        return Ok(expr(derivative::diff_function(&f, &vars, options)));
+    }
+    if target == "sympy.functions.elementary.piecewise.piecewise_fold" {
+        let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
+        // (evaluate=True is the default; None is another value)
+        let evaluate = match evaluate {
+            None => Some(true),
+            Some(Obj::None) => None,
+            Some(v) => Some(v.truthy()),
+        };
+        let e = basic(e, "piecewise_fold");
+        return Ok(expr(crate::functions::piecewise::piecewise_fold(
+            &e, evaluate,
         )));
     }
     let Some(name) = target.strip_prefix(MODULE) else {
@@ -198,6 +209,19 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// The keywords of `diff`.
+fn diff_options(args: &mut Args) -> derivative::Options {
+    let evaluate = args.take("evaluate");
+    if let Some((k, _)) = args.kw.first() {
+        not_ported(format!("diff with {k}"));
+    }
+    if flag(evaluate, true) {
+        derivative::EVALUATED
+    } else {
+        derivative::UNEVALUATED
+    }
+}
+
 /// The `*symbols` of `diff`: SymPy objects, ints and tuples.
 fn diff_variables(pos: &[Obj]) -> Vec<Expr> {
     pos.iter().map(sympify_expr).collect()
@@ -206,13 +230,14 @@ fn diff_variables(pos: &[Obj]) -> Vec<Expr> {
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
         "diff" => {
-            args.no_more_keywords();
-            expr(crate::derivative::diff(e, &diff_variables(&args.pos)))
+            let options = diff_options(&mut args);
+            let vars = diff_variables(&args.pos);
+            expr(derivative::diff_with(e, &vars, options))
         }
         "equals" => {
             let [other, failing] = args.bind(["other", "failing_expression"], 1);
             if given(failing).is_some_and(|f| f.truthy()) {
-                crate::error::not_ported("equals with failing_expression");
+                not_ported("equals with failing_expression");
             }
             fuzzy(manual::equals(e, &sympified(other)))
         }
