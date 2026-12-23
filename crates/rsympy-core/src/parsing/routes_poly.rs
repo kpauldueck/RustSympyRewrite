@@ -561,10 +561,12 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             return catch_any(&[ErrorKind::PolynomialError], || opt(e)).unwrap_or(Obj::None);
         }
-        "all_roots" | "real_roots" | "root" | "nroots" | "intervals" | "refine_root"
-        | "count_roots" | "galois_group" | "dispersion" | "dispersionset" => {
-            not_ported(format!("Poly.{name}"))
+        "nroots" => {
+            let v = args.bind(["n", "maxsteps", "cleanup"], 0);
+            return numerical_roots(p, v);
         }
+        "all_roots" | "real_roots" | "root" | "intervals" | "refine_root" | "count_roots"
+        | "galois_group" | "dispersion" | "dispersionset" => not_ported(format!("Poly.{name}")),
         "sturm" | "same_root" | "which_real_roots" | "which_all_roots" => {
             not_ported(format!("Poly.{name}"))
         }
@@ -1147,4 +1149,19 @@ pub(super) fn dmp_method(p: &DMP, name: &str, mut args: Args) -> Obj {
         "lift" => dmp_obj(p.lift()),
         _ => not_ported(format!("the method DMP.{name}")),
     }
+}
+
+/// `p.nroots(n=15, maxsteps=50, cleanup=True)`.
+pub(super) fn numerical_roots(p: &Poly, [n, steps, cleanup]: [Option<Obj>; 3]) -> Obj {
+    let int = |o: Option<Obj>, default: i64| match o {
+        None => default,
+        Some(o) => match sympify_expr(&o).as_rational() {
+            Some(q) if q.is_integer() => q.numer().as_i64().expect("a small number"),
+            _ => type_error("nroots() needs integers"),
+        },
+    };
+    let (n, steps) = (int(n, 15), int(steps, 50).max(0) as usize);
+    let cleanup = cleanup.is_none_or(|c| c.truthy());
+    let v = crate::polys::nroots::nroots(p, n, steps, cleanup);
+    Obj::list(v.into_iter().map(Obj::Expr).collect())
 }

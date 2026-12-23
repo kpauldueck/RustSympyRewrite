@@ -249,8 +249,8 @@ fn ddm_irref_pivoting(a: &mut [Vec<El>], k: &Dom) {
         }
         // normalise row
         let inverse = k.pow(&a[i][j], -1);
-        for l in j..n {
-            a[i][l] = k.mul(&a[i][l], &inverse);
+        for x in &mut a[i][j..n] {
+            *x = k.mul(x, &inverse);
         }
         // eliminate above and below to the right
         let ai = a[i].clone();

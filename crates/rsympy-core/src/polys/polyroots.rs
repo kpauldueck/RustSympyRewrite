@@ -4,6 +4,7 @@
 use rsympy_num::{Int, Rational};
 use rsympy_poly::{Dom, El};
 
+use super::nroots::{Rationalized, to_rational_coeffs};
 use super::options::{Keywords, Options};
 use super::poly::{Poly, PolyOr, coefficients};
 use super::polytools::{self, cancel};
@@ -802,12 +803,15 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
         f = f.per(f.rep.convert(&super::domains::ex_domain()));
     }
 
+    let (mut rescale_x, mut translate_x) = (None, None);
     let mut result: Roots = PyDict::new();
     if !f.rep.is_ground() {
         let dom = f.dom().clone();
         let two_terms = f.rep.terms(None).len() == 2;
         if matches!(dom, Dom::RR(_) | Dom::CC(_)) {
-            not_ported("Poly.nroots");
+            for r in super::nroots::nroots(&f, 15, 50, true) {
+                update(&mut result, &mut zeros, r, 1);
+            }
         } else if f.degree(0) == Some(1) {
             update(&mut result, &mut zeros, roots_linear(&f).remove(0), 1);
         } else if two_terms {
@@ -828,10 +832,30 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
                     update(&mut result, &mut zeros, r, 1);
                 }
             } else if single && factors[0].1 == 1 {
-                if dom.is_ex() {
-                    not_ported("to_rational_coeffs");
-                }
-                for r in find.decompose(&f) {
+                let rational = to_rational_coeffs(&f);
+                let found = match rational {
+                    None if dom.is_ex() => find.heuristics(&f),
+                    None => find.decompose(&f),
+                    Some(res) => {
+                        f = match res {
+                            Rationalized::Translated { beta, g } => {
+                                translate_x = Some(beta);
+                                g
+                            }
+                            Rationalized::Rescaled { alpha, g, .. } => {
+                                rescale_x = Some(alpha);
+                                g
+                            }
+                        };
+                        result = roots_expr(f.clone(), &RootsOptions::default());
+                        if result.is_empty() {
+                            find.decompose(&f)
+                        } else {
+                            vec![]
+                        }
+                    }
+                };
+                for r in found {
                     update(&mut result, &mut zeros, r, 1);
                 }
             } else {
@@ -870,6 +894,12 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
     if let Some(p) = o.predicate {
         result = keep(result, p);
     }
+    if let Some(a) = rescale_x {
+        result = moved(result, &|r| ops::mul(r, &a));
+    }
+    if let Some(b) = translate_x {
+        result = moved(result, &|r| ops::add(r, &b));
+    }
     // adding zero roots after non-trivial roots have been translated
     for (z, k) in zeros.iter() {
         result.insert(z.clone(), *k);
@@ -884,6 +914,11 @@ fn roots_poly(f: Poly, o: &RootsOptions) -> Roots {
         );
     }
     result
+}
+
+/// The roots mapped by `to`; of equal ones the last counts.
+fn moved(v: Roots, to: &dyn Fn(&Expr) -> Expr) -> Roots {
+    v.iter().map(|(r, k)| (to(r), *k)).collect()
 }
 
 fn keep(v: Roots, query: &dyn Fn(&Expr) -> bool) -> Roots {

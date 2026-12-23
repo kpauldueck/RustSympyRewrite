@@ -13,6 +13,7 @@ use rsympy_core::basic::{Pattern, Transform, atoms, has, xreplace_with};
 use rsympy_core::error::not_ported;
 use rsympy_core::expand::{expand_log, expand_mul, expand_power_exp, mexpand};
 use rsympy_core::exprtools::{Exponent, factor_terms, fraction};
+use rsympy_core::functions::exponential::is_exp;
 use rsympy_core::functions::piecewise::piecewise_fold;
 use rsympy_core::functions::{HintValue, Hints, call, exp};
 use rsympy_core::matching::replace_filter;
@@ -26,6 +27,7 @@ use rsympy_core::polys::rationaltools::together;
 use rsympy_core::powsimp::{Combine, powsimp, powsimp_deep_exp};
 use rsympy_core::py::PyDict;
 use rsympy_core::radsimp::{collect_abs, normal, radsimp};
+use rsympy_core::sets::finite_set;
 use rsympy_core::simplify::{logcombine, signsimp};
 use rsympy_core::simptools::count_ops;
 use rsympy_core::traversal::{Keys, bottom_up, preorder_traversal};
@@ -117,7 +119,9 @@ fn eval_simplify(expr: &Expr, ratio: f64, doit: bool) -> Option<Expr> {
         C::Sum | C::Product => not_ported(format!("{}._eval_simplify", e.class_name())),
         // BesselBase._eval_simplify
         _ if is_bessel(e) => super::besselsimp::besselsimp(e),
-        _ if e.is_a(Tag::Set) || e.is_Matrix() || !(e.is_a(Tag::Expr) || is_tuple(e)) => {
+        C::FiniteSet => finite_set(e.args().iter().map(|a| simplify_with(a, ratio)).collect()),
+        _ if e.is_a(Tag::Set) => return None,
+        _ if e.is_Matrix() || !(e.is_a(Tag::Expr) || is_tuple(e)) => {
             not_ported(format!("simplify of a {}", e.class_name()))
         }
         _ if e.has_own("_eval_simplify") => not_ported(format!("simplify of a {}", e.class_name())),
@@ -299,7 +303,8 @@ pub(crate) fn simplify_opts(expr: &Expr, ratio: f64, doit: bool) -> Expr {
             Tag::HyperbolicFunction,
             Tag::ExpBase,
         ],
-    ) {
+    ) || preorder_traversal(&short, Keys::None).any(|e| is_exp(&e))
+    {
         short = exptrigsimp(&short);
     }
 
@@ -348,7 +353,7 @@ fn signlog(e: &Expr) -> Option<(i64, Expr)> {
     fn log(e: &Expr) -> Option<Expr> {
         if e.is_cls(C::Exp1) {
             Some(s::one())
-        } else if rsympy_core::functions::exponential::is_exp(e) {
+        } else if is_exp(e) {
             Some(e.arg(e.args().len() - 1).clone())
         } else {
             None
