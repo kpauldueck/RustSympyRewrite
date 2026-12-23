@@ -34,7 +34,6 @@ use super::eval::{
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
-use super::routes_concrete;
 use super::routes_misc;
 use super::routes_numbers;
 use super::routes_simplify;
@@ -156,7 +155,6 @@ fn rule_name(o: &Obj) -> String {
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     let set = e.is_a(Tag::Set);
     if routes_numbers::has_method(e, name)
-        || routes_concrete::has_method(e, name)
         || routes_misc::has_method(e, name)
     {
         return true;
@@ -216,10 +214,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     }
     args.name = name.to_string();
     let args = match routes_misc::method(e, name, args) {
-        Ok(v) => return Ok(v),
-        Err(args) => args,
-    };
-    let args = match routes_concrete::method(e, name, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
@@ -869,10 +863,6 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         Err(args) => args,
     };
     let args = match routes_misc::function(target, args) {
-        Ok(v) => return Ok(v),
-        Err(args) => args,
-    };
-    let args = match routes_concrete::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };

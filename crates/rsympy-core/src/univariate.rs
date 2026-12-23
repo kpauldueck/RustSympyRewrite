@@ -14,14 +14,14 @@ use crate::generated::ClassId as C;
 /// no zero leading coefficient (empty for 0).
 pub(crate) type Coeffs = Vec<Rational>;
 
-fn trim(mut p: Coeffs) -> Coeffs {
+pub(crate) fn trim(mut p: Coeffs) -> Coeffs {
     while p.last().is_some_and(Rational::is_zero) {
         p.pop();
     }
     p
 }
 
-fn mul_coeffs(a: &Coeffs, b: &Coeffs) -> Coeffs {
+pub(crate) fn mul_coeffs(a: &Coeffs, b: &Coeffs) -> Coeffs {
     if a.is_empty() || b.is_empty() {
         return vec![];
     }
@@ -90,7 +90,7 @@ fn derivative(p: &Coeffs) -> Coeffs {
 }
 
 /// Quotient and remainder of `a` by the nonzero `b`.
-fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
+pub(crate) fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
     let lead = b.last().expect("a nonzero divisor");
     let mut r = a.clone();
     let mut q = vec![Rational::from(0); (a.len() + 1).saturating_sub(b.len())];
@@ -108,6 +108,37 @@ fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
         r = trim(r);
     }
     (trim(q), r)
+}
+
+/// `p` over its leading coefficient.
+pub(crate) fn monic(p: &Coeffs) -> Coeffs {
+    let lead = p.last().expect("a nonzero polynomial");
+    p.iter()
+        .map(|c| c.div(lead).expect("a nonzero divisor"))
+        .collect()
+}
+
+/// The monic greatest common divisor; not both are zero.
+pub(crate) fn gcd(a: &Coeffs, b: &Coeffs) -> Coeffs {
+    let (mut a, mut b) = (a.clone(), b.clone());
+    while !b.is_empty() {
+        let r = div_rem(&a, &b).1;
+        (a, b) = (b, r);
+    }
+    monic(&a)
+}
+
+/// `p(x + h)`.
+pub(crate) fn shift(p: &Coeffs, h: i64) -> Coeffs {
+    let step = vec![Rational::from(h), Rational::from(1)];
+    p.iter().rev().fold(vec![], |acc, c| {
+        let mut out = mul_coeffs(&acc, &step);
+        match out.first_mut() {
+            Some(c0) => *c0 = &*c0 + c,
+            None => out.push(c.clone()),
+        }
+        trim(out)
+    })
 }
 
 /// The Sturm sequence of the square-free part of the nonzero `p`.
