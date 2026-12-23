@@ -474,6 +474,9 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::CoordSystem, "manifold" | "dim") => system(e),
         (C::CoordinateSymbol, "coord_sys") => Some(expr(coords::system_and_index(e).0)),
         (C::CoordinateSymbol, "index") => Some(Obj::Int(coords::system_and_index(e).1.into())),
+        (C::BaseScalarField | C::DiffgeomPoint, "free_symbols") => {
+            Some(Obj::Set(Rc::new(exprs(e.free_symbols()))))
+        }
         (C::DiffgeomPoint, "patch" | "manifold" | "dim") => system(e.arg(0)),
         (C::BaseScalarField | C::BaseVectorField, "index")
         | (C::BaseCovarDerivativeOp, "index")
@@ -519,6 +522,15 @@ pub(crate) static AREA: Area = Area {
         _ => Err(args),
     },
     attribute,
+    // Basic.__eq__ with CoordinateSymbol._hashable_content
+    eq: |a, b| match (a, b) {
+        (Obj::Expr(a), Obj::Expr(b))
+            if a.is_cls(C::CoordinateSymbol) || b.is_cls(C::CoordinateSymbol) =>
+        {
+            Some(a == b)
+        }
+        _ => None,
+    },
     call_object: |obj, args| match obj {
         Obj::Expr(e) if fields::is_operator(e) || e.is_cls(C::BaseScalarField) => {
             Ok(call_object(e, &args))

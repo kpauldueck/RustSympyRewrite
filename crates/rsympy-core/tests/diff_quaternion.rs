@@ -63,7 +63,7 @@ fn eval(v: &Vector) -> Obj {
 
 #[test]
 fn quaternion_matches_sympy() {
-    run_partial("quaternion", 23, |v| match v.op.as_str() {
+    run_partial("quaternion", 14, |v| match v.op.as_str() {
         "eval" => value(&eval(v)),
         "print" => {
             let o = rsympy_core::printing::obj_from_py(&eval(v));

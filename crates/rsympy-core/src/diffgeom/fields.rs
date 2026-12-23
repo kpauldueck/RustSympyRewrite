@@ -3,10 +3,10 @@
 
 use std::collections::HashSet;
 
-use super::coords::{self, jacobian, symbols, sys_dim};
+use super::coords::{self, jacobian, node, symbols, sys_dim};
 use crate::add::add;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr};
+use crate::expr::Expr;
 use crate::exprtools::via::subs_list;
 use crate::functions::{Hints, call_undefined, undefined_function};
 use crate::generated::ClassId as C;
@@ -14,10 +14,6 @@ use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::rcall::{call as call_expr, rcall};
-
-fn node(cls: C, args: Vec<Expr>) -> Expr {
-    Expr::make(cls, Data::None, args)
-}
 
 fn value_error(m: &str) -> ! {
     raise(ErrorKind::ValueError, m)

@@ -24,8 +24,10 @@ pub(crate) fn str_node(name: &str) -> Expr {
     Expr::make(C::Str, Data::Str(Arc::from(name)), vec![])
 }
 
-fn node(cls: C, args: Vec<Expr>) -> Expr {
-    Expr::make(cls, Data::None, args)
+/// An object with no attributes, equal to the one of `sympy.diffgeom.rn` with
+/// the same args, which has some.
+pub(super) fn node(cls: C, args: Vec<Expr>) -> Expr {
+    Expr::make_with_attrs(cls, args, vec![])
 }
 
 fn index_error() -> ! {
@@ -260,6 +262,14 @@ fn dijkstra(sys1: &Expr, sys2: &Expr) -> Vec<Expr> {
         if graph.get(s).is_none() {
             raise(ErrorKind::KeyError, crate::printing::repr::srepr(s));
         }
+    }
+    if start == end {
+        // The path of the start is empty until a neighbour is visited: out
+        // and back.
+        return match graph.get(start).expect("a system").as_slice() {
+            [n] => vec![start.clone(), n.clone(), start.clone()],
+            _ => not_ported("CoordSystem._dijkstra with several shortest paths"),
+        };
     }
     // the shortest paths to the systems at each distance
     let mut paths: Vec<Vec<Expr>> = vec![vec![start.clone()]];
