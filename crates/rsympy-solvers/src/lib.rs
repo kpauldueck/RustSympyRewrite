@@ -56,6 +56,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     match module {
+        "simplify.simplify" | "simplify.trigsimp" => need::simplify::route(name, args),
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
         "solvers.deutils" => deutils::route(name, args),

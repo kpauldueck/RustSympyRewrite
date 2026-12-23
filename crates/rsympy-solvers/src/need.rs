@@ -100,7 +100,7 @@ pub(crate) fn ratsimp(e: &Expr) -> Expr {
 /// `nsimplify(e)`
 pub(crate) fn nsimplify(e: &Expr) -> Expr {
     recorded::or("nsimplify", &[e], || {
-        by_name("sympy.simplify.simplify.nsimplify", &[e])
+        rsympy_core::nsimplify::nsimplify(e, &Default::default())
     })
 }
 
@@ -193,36 +193,18 @@ pub(crate) fn separatevars(
             .first()
             .map(|r| recorded::pairs(r).into_iter().collect());
     }
-    let symbols = Obj::list(symbols.iter().cloned().map(Obj::Expr).collect());
-    let kw = |k: &str, v| (k.to_string(), v);
-    let kw = vec![
-        kw("symbols", symbols),
-        kw("dict", Obj::Bool(dict)),
-        kw("force", Obj::Bool(force)),
-    ];
-    match call_by_name("sympy.simplify.simplify.separatevars", &[e], kw) {
-        Obj::Dict(d) => {
-            let key = |k: &Obj| match k {
-                Obj::Str(t) => rsympy_core::symbol::symbol(t),
-                k => sympify_expr(k),
-            };
-            let d = d.borrow();
-            Some(d.iter().map(|(k, v)| (key(k), sympify_expr(v))).collect())
-        }
-        _ => None,
+    if !dict {
+        not_ported("separatevars without dict=True: see separatevars_expr");
     }
+    let sep = simplify::separatevars(e, force);
+    simplify::separatevars_dict(&sep, symbols)
 }
 
 /// `separatevars(e, force=force)`
 pub(crate) fn separatevars_expr(e: &Expr, force: bool) -> Expr {
     let flags = if force { "force" } else { "" };
     recorded::or_flags("separatevars of an expression", &[e], flags, || {
-        let kw = vec![("force".to_string(), Obj::Bool(force))];
-        sympify_expr(&call_by_name(
-            "sympy.simplify.simplify.separatevars",
-            &[e],
-            kw,
-        ))
+        simplify::separatevars(e, force)
     })
 }
 

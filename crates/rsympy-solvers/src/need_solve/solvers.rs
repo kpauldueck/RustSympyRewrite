@@ -4,6 +4,7 @@
 use rsympy_core::Expr;
 use rsympy_core::error::{ErrorKind, catch, raise, reraise};
 use rsympy_core::matrices::{self, Mat, MatClass};
+use rsympy_core::nsimplify::{NsimplifyOptions, nsimplify};
 use rsympy_core::parsing::eval::sympify_expr;
 use rsympy_core::parsing::{Obj, dispatch, matobj};
 use rsympy_core::polys::options::{Extension, Options};
@@ -13,23 +14,22 @@ use rsympy_core::symbol::dummy;
 
 use super::Opts;
 
-fn nsimplify_with(e: &Expr, kw: Vec<(String, Obj)>) -> Expr {
-    sympify_expr(&super::call_by_name(
-        "sympy.simplify.simplify.nsimplify",
-        &[e],
-        kw,
-    ))
-}
-
 /// `nsimplify(e, rational=True)`
 pub(crate) fn nsimplify_rational(e: &Expr) -> Expr {
-    nsimplify_with(e, vec![("rational".into(), Obj::Bool(true))])
+    let options = NsimplifyOptions {
+        rational: Some(true),
+        ..NsimplifyOptions::default()
+    };
+    nsimplify(e, &options)
 }
 
 /// `nsimplify(e, constants)`
 pub(crate) fn nsimplify_constants(e: &Expr, constants: &[Expr]) -> Expr {
-    let constants = constants.iter().cloned().map(Obj::Expr).collect();
-    nsimplify_with(e, vec![("constants".into(), Obj::list(constants))])
+    let options = NsimplifyOptions {
+        constants: constants.to_vec(),
+        ..NsimplifyOptions::default()
+    };
+    nsimplify(e, &options)
 }
 
 /// `minimal_polynomial(e)`; None for `NotAlgebraic`
