@@ -69,7 +69,6 @@ pub mod powsimp;
 pub mod printing;
 pub mod py;
 pub mod relational;
-pub mod replace;
 pub mod rounding;
 pub mod simplify;
 pub mod simptools;

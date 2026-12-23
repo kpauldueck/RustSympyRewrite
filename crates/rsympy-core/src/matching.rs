@@ -959,10 +959,21 @@ pub fn replace_where(
     filter: &dyn Fn(&Expr) -> bool,
     value: &dyn Fn(&Expr) -> Expr,
 ) -> Expr {
+    replace_filter(expr, filter, value, true)
+}
+
+/// `expr.replace(filter, value, simultaneous=simultaneous)` for two
+/// callables.
+pub fn replace_filter(
+    expr: &Expr,
+    filter: &dyn Fn(&Expr) -> bool,
+    value: &dyn Fn(&Expr) -> Expr,
+    simultaneous: bool,
+) -> Expr {
     replace_walk(
         expr,
         &mut |e| if filter(e) { value(e) } else { e.clone() },
-        true,
+        simultaneous,
     )
 }
 

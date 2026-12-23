@@ -11,10 +11,10 @@ use rsympy_core::basic::{self, Pattern, SubsArgs};
 use rsympy_core::binding;
 use rsympy_core::compare::{SortKey, default_sort_key, key_eq, key_lt, py_sort_by};
 use rsympy_core::functions::FunctionClass;
+use rsympy_core::matching::{self, ReplaceQuery};
 use rsympy_core::numbers;
 use rsympy_core::powsimp;
 use rsympy_core::py::PyDict;
-use rsympy_core::replace;
 use rsympy_core::subs_class::{self, SubsItem};
 use rsympy_core::traversal::{self, Keys};
 use rsympy_core::{ClassId as C, Tag};
@@ -301,12 +301,17 @@ fn dispatch(v: &Vector) -> Value {
                 },
             };
             let simultaneous = param_bool(v, "simultaneous");
-            Value::Expr(replace::replace_class(&e, &cls, &value, simultaneous))
+            Value::Expr(matching::replace_filter(
+                &e,
+                &|x| cls.isinstance(x),
+                &|x| value(x.args().to_vec()),
+                simultaneous,
+            ))
         }
         "find" => {
             let (e, cls) = (ex(v, 0), pattern(&v.args[1]));
-            let query = |x: &Expr| cls.isinstance(x);
-            let found = replace::find(&e, &query);
+            let query = ReplaceQuery::Type(cls);
+            let found = matching::find_group(&e, &query);
             Value::Tuple(vec![
                 Value::List(
                     found
@@ -316,7 +321,7 @@ fn dispatch(v: &Vector) -> Value {
                         })
                         .collect(),
                 ),
-                Value::Int((replace::count(&e, &query) as i64).into()),
+                Value::Int((matching::count(&e, &query) as i64).into()),
             ])
         }
         "xreplace" => {

@@ -157,7 +157,7 @@ pub fn as_dummy(e: &Expr) -> Expr {
     if !has(e, &[Pattern::Tag(Tag::Symbol)]) {
         return e.clone();
     }
-    crate::replace::replace(e, &has_bound_symbols, &can, false)
+    crate::matching::replace_filter(e, &has_bound_symbols, &can, false)
 }
 
 /// `e.dummy_eq(other, symbol)`: whether the two are equal when the one
