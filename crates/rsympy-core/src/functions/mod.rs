@@ -866,8 +866,11 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
                 ),
             );
         }
-        if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
-            not_ported("Expr._eval_is_extended_positive_negative (needs minimal_polynomial)");
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true)
+            && !e.has_a(Tag::Function)
+            && crate::polyhooks::minimal_polynomial_is_symbol(e) == Some(true)
+        {
+            return Some(false);
         }
     }
     None

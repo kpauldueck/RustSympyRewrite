@@ -9,7 +9,6 @@ use std::sync::LazyLock;
 use crate::basic::SubsArgs;
 use crate::compare::ordered;
 use crate::construct::raw;
-use crate::error::not_ported;
 use crate::evalf::{EvalfOptions, n_with};
 use crate::expr::Expr;
 use crate::functions::piecewise::{intervals, piecewise_with};
@@ -21,9 +20,11 @@ use crate::logic::boolalg::{
 };
 use crate::numbers::{num_prec, s};
 use crate::ops;
+use crate::polyhooks;
 use crate::py::PyDict;
 use crate::relational::{canonical, equality, eval_relation, negated, new_rel, reversed, strict};
 use crate::simplify::{SimplifyOptions, simplify_with};
+use crate::univariate::{NoCoeffs, poly_coeffs};
 
 /// `simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
@@ -87,14 +88,68 @@ fn equals_zero(dif: &Expr) -> bool {
     crate::relational::equals(dif, &s::zero()) == Some(true)
 }
 
-/// `gcd(numbers)` for a list of at least two rational numbers.
-fn gcd_list(numbers: &[Expr]) -> Expr {
-    if !numbers.iter().all(Expr::is_Rational) {
-        not_ported("Relational._eval_simplify: gcd of coefficients that are not rational");
+/// The part of `Relational._eval_simplify` for a side that is no linear
+/// function of the only symbol `x`: `r` with the constant term on the right
+/// and the gcd of the others divided out.
+fn simplify_polynomial(r: &Expr, x: &Expr) -> Expr {
+    let dif = ops::sub(r.arg(0), r.arg(1));
+    let mut c = match poly_coeffs(&dif, x) {
+        Ok(c) if !c.is_empty() => c
+            .iter()
+            .map(|c| Expr::rational(c.numer().clone(), c.denom().clone()))
+            .collect(),
+        Err(NoCoeffs::NotPolynomial) => return r.clone(),
+        _ => match float_coeffs(&dif, x) {
+            Some(c) => c,
+            None => {
+                let c = polyhooks::poly_all_coeffs(&dif, x);
+                c.map_or_else(Vec::new, |c| c.into_iter().rev().collect())
+            }
+        },
+    };
+    if c.is_empty() {
+        return r.clone();
     }
-    let mut it = numbers.iter();
-    let first = it.next().expect("coefficients").clone();
-    it.fold(first, |g, n| crate::numbers::number_gcd(&g, n))
+    // (the constant term comes first here)
+    let constant = std::mem::replace(&mut c[0], s::zero());
+    let highest_first: Vec<Expr> = c.iter().rev().cloned().collect();
+    let scale = polyhooks::gcd_list(&highest_first);
+    let terms = c.iter().enumerate().rev().map(|(i, c)| {
+        let c = ops::div(c, &scale);
+        ops::mul(&c, &ops::pow(x, &Expr::integer(i as i64)))
+    });
+    let polynomial = crate::add::add(terms.filter(|t| t.truthy()).collect());
+    let value = ops::div(&ops::neg(&constant), &scale);
+    new_rel(r.cls(), &polynomial, &value)
+}
+
+/// `poly(e, x).all_coeffs()`, the constant term first, for a sum of Floats
+/// and Rationals times different powers of `x`: no two are added.
+fn float_coeffs(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
+    let mut found: Vec<(usize, Expr)> = Vec::new();
+    for term in e.add_args() {
+        let (c, power) = term.as_coeff_Mul(false);
+        let (base, exp) = crate::exprtools::decompose_power(&power);
+        let exp = match power.is_cls(C::One) {
+            true => 0,
+            false if base == *x => usize::try_from(exp).ok()?,
+            false => return None,
+        };
+        if !(c.is_Float() || c.is_Rational()) || found.iter().any(|(i, _)| *i == exp) {
+            return None;
+        }
+        found.push((exp, c));
+    }
+    let precisions = found.iter().filter_map(|(_, c)| Some(c.as_float()?.1));
+    let prec = precisions.max()?;
+    let float =
+        |c: &Expr| crate::numbers::float_new(crate::numbers::as_mpf_val(c, prec), prec, false);
+    let degree = found.iter().map(|(i, _)| *i).max()?;
+    let mut out = vec![float(&s::zero()); degree + 1];
+    for (i, c) in &found {
+        out[*i] = float(c);
+    }
+    Some(out)
 }
 
 /// `Relational._eval_simplify()`.
@@ -131,21 +186,23 @@ fn relational_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
         if free.len() == 1 {
             let x = &free[0];
             let dif = ops::sub(r.arg(0), r.arg(1));
-            let Some(mb) = linear_coeffs(&dif, &free) else {
-                not_ported("Relational._eval_simplify: Poly of a side that is not linear");
-            };
-            let (m, b) = (&mb[0], &mb[1]);
-            if m.is_zero() == Some(false) {
-                let value = ops::div(&ops::neg(b), m);
-                r = if m.is_negative() == Some(true) {
-                    // Dividing with a negative number, so change order of arguments
-                    // canonical will put the symbol back on the lhs later
-                    new_rel(r.cls(), &value, x)
+            if let Some(mb) = linear_coeffs(&dif, &free) {
+                let (m, b) = (&mb[0], &mb[1]);
+                if m.is_zero() == Some(false) {
+                    let value = ops::div(&ops::neg(b), m);
+                    r = if m.is_negative() == Some(true) {
+                        // Dividing with a negative number, so change order of arguments
+                        // canonical will put the symbol back on the lhs later
+                        new_rel(r.cls(), &value, x)
+                    } else {
+                        new_rel(r.cls(), x, &value)
+                    };
                 } else {
-                    new_rel(r.cls(), x, &value)
-                };
+                    r = new_rel(r.cls(), b, &s::zero());
+                }
             } else {
-                r = new_rel(r.cls(), b, &s::zero());
+                // maybe not a linear function, try polynomial
+                r = simplify_polynomial(&r, x);
             }
         } else if free.len() >= 2 {
             r = simplify_linear(&r, ordered(free));
@@ -163,7 +220,7 @@ fn simplify_linear(r: &Expr, free: Vec<Expr>) -> Expr {
         return r.clone(); // ValueError
     };
     let constant = m.pop().expect("the constant");
-    let scale = gcd_list(&m);
+    let scale = polyhooks::gcd_list(&m);
     let mut nzm: Vec<Expr> = Vec::new(); // the products i*j
     for (mtmp, f) in m.iter().zip(&free) {
         let i = ops::div(mtmp, &scale);
