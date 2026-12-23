@@ -291,7 +291,7 @@ fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
         p.map_or(true, |p| p.rep.total_degree() > 1)
     };
     if kept.iter().any(nonlinear) {
-        not_ported("solve of an equation that is not linear");
+        not_ported(format!("solve of an equation that is not linear {kept:?} {symbols:?}"));
     }
     solve_linear_system(&kept, &symbols)
         .filter(|d| !d.is_empty())

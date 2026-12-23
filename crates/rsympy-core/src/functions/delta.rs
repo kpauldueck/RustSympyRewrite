@@ -1,7 +1,7 @@
 //! `sympy.functions.special.delta_functions`: `DiracDelta` and `Heaviside`.
 //!
-//! Not ported: `DiracDelta._eval_expand_diracdelta` (polys roots),
-//! `is_simple`, and the rewrites to `SingularityFunction`.
+//! Not ported: `DiracDelta._eval_expand_diracdelta` (polys roots) and
+//! `is_simple`.
 
 use crate::assume::fuzzy_not;
 use crate::error::{ErrorKind, raise};
@@ -151,6 +151,57 @@ impl Head for HeavisideHead {
         }
         dirac_delta(e.arg(0))
     }
+}
+
+/// `SingularityFunction(x, solve(arg, x)[0], n)` for the one symbol `x` of
+/// `e`.
+fn rewrite_singularity(e: &Expr, arg: &Expr, n: &Expr) -> Expr {
+    let free = e.free_symbols();
+    let [x] = &free[..] else {
+        raise(
+            ErrorKind::TypeError,
+            "\nrewrite(SingularityFunction) does not support arguments with more that\none variable.",
+        );
+    };
+    let solutions = crate::integrals::needs::solve(arg, x, true);
+    let Some(at) = solutions.first() else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    call(C::SingularityFunction, vec![x.clone(), at.clone(), n.clone()])
+}
+
+/// `DiracDelta._eval_rewrite_as_SingularityFunction(*args)`.
+pub(crate) fn dirac_rewrite_singularity(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let zero = s::zero();
+    let at_zero = |n: i64| {
+        let n = Expr::integer(n);
+        Some(call(
+            C::SingularityFunction,
+            vec![zero.clone(), zero.clone(), n],
+        ))
+    };
+    if *e == dirac_delta(&zero) {
+        return at_zero(-1);
+    }
+    if *e == call(C::DiracDelta, vec![zero.clone(), s::one()]) {
+        return at_zero(-2);
+    }
+    let n = args.get(1).map_or(s::negative_one(), |k| {
+        ops::sub(&ops::neg(k), &s::one())
+    });
+    Some(rewrite_singularity(e, &args[0], &n))
+}
+
+/// `Heaviside._eval_rewrite_as_SingularityFunction(args, H0=S.Half)`.
+pub(crate) fn heaviside_rewrite_singularity(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let zero = s::zero();
+    if *e == call(C::Heaviside, vec![zero.clone()]) {
+        return Some(call(
+            C::SingularityFunction,
+            vec![zero.clone(), zero.clone(), zero],
+        ));
+    }
+    Some(rewrite_singularity(e, &args[0], &zero))
 }
 
 /// `Heaviside._eval_rewrite_as_Piecewise(arg, H0=None)`.

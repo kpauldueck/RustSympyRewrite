@@ -1206,6 +1206,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Heaviside", "Piecewise", delta::heaviside_rewrite_piecewise),
     ("Heaviside", "sign", delta::heaviside_rewrite_sign),
     (
+        "DiracDelta",
+        "SingularityFunction",
+        delta::dirac_rewrite_singularity,
+    ),
+    (
+        "Heaviside",
+        "SingularityFunction",
+        delta::heaviside_rewrite_singularity,
+    ),
+    (
         "KroneckerDelta",
         "Piecewise",
         tensor::kronecker_rewrite_piecewise,

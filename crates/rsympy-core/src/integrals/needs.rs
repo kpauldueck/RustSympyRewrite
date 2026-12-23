@@ -82,7 +82,7 @@ pub fn solve(f: &Expr, x: &Expr, check: bool) -> Vec<Expr> {
         }
     }
     let Some(sol) = linear().or_else(reciprocal) else {
-        not_ported("solve")
+        not_ported(format!("solve {f:?} {x:?} {check}"))
     };
     // check_assumptions(sol, **symbol.assumptions0)
     let kept = !check

@@ -98,6 +98,24 @@ fn integrate(mut args: Args) -> Obj {
     integrated(integrate_separate(&sympify_expr(f), &limits, &h))
 }
 
+/// `Curve((x(t), y(t)), (t, tmin, tmax))`, for sequences of these lengths.
+fn curve(args: &Args) -> Option<Expr> {
+    let ([function, limits], []) = (args.pos.as_slice(), args.kw.as_slice()) else {
+        return None;
+    };
+    let parts = |o: &Obj, n: usize| {
+        let items: Vec<Expr> = match o {
+            Obj::List(l) => l.borrow().iter().map(sympify_expr).collect(),
+            Obj::Tuple(t) => t.iter().map(sympify_expr).collect(),
+            Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().to_vec(),
+            _ => return None,
+        };
+        (items.len() == n).then(|| crate::containers::tuple(items))
+    };
+    let args = vec![parts(function, 2)?, parts(limits, 3)?];
+    Some(crate::construct::raw(C::Curve, args))
+}
+
 fn line_integrate(mut args: Args) -> Obj {
     let [field, curve, vars] = args.bind(["field", "curve", "vars"], 3);
     let curve = match curve.expect("required") {
@@ -124,6 +142,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     Ok(match target {
         "sympy.integrals.integrals.integrate" => integrate(args),
+        "sympy.geometry.curve.Curve" => match curve(&args) {
+            Some(c) => expr(c),
+            None => return Err(args),
+        },
         "sympy.integrals.integrals.line_integrate" => line_integrate(args),
         "sympy.integrals.deltafunctions.deltaintegrate" => {
             let (f, x) = two(&mut args, "f");
