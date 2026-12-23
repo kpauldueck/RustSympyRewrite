@@ -23,8 +23,9 @@ pub fn cancel(e: &Expr) -> Expr {
         return e.clone();
     }
     if !e.has_cls(C::Piecewise) {
+        let made = !e.mul_args().iter().any(Expr::is_Add);
         let e = expand_generators(e);
-        if is_cancelled(&e) || is_quotient(&e) {
+        if is_cancelled(&e) || is_quotient(&e, made) {
             return e;
         }
     }
@@ -102,19 +103,22 @@ fn is_gaussian(t: &Expr) -> bool {
 
 /// Whether `e` is `S/(g*h**2*..)` for a sum `S` with integer coefficients
 /// and generators `g`, `h` that are not in `S`: that has no common factor.
-fn is_quotient(e: &Expr) -> bool {
-    let (sums, others): (Vec<&Expr>, Vec<&Expr>) = e.mul_args().iter().partition(|f| f.is_Add());
+/// `made` says that the sum comes from `expand`, after the denominators of
+/// `e` were taken apart: `1/log(5)` is a generator like another in it.
+fn is_quotient(e: &Expr, made: bool) -> bool {
+    let factors = e.mul_args().to_vec();
+    let (sums, others): (Vec<&Expr>, Vec<&Expr>) = factors.iter().partition(|f| f.is_Add());
     let [sum] = sums[..] else {
         return false;
     };
     let term = |t: &Expr| {
-        // (1/log(5) is a generator like another: `expand` made it)
         t.mul_args().iter().all(|f| {
-            let base = if f.is_Pow() && f.arg(1).is_Integer() {
-                f.arg(0)
-            } else {
-                f
-            };
+            let base =
+                if f.is_Pow() && f.arg(1).is_Integer() && (made || f.arg(1).p().is_positive()) {
+                    f.arg(0)
+                } else {
+                    f
+                };
             f.is_Integer() || is_generator(base)
         })
     };
