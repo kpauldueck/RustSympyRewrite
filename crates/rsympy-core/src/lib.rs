@@ -103,6 +103,7 @@ pub mod numerically;
 pub mod ops;
 pub mod order;
 pub mod parsing;
+pub mod polyhooks;
 pub mod polys;
 pub mod power;
 pub mod powsimp;

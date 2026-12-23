@@ -192,6 +192,7 @@ impl Substitution<'_> {
     /// expression of `exclude`; None if that cannot be found out.
     fn check_exclude(&self, rnew: &Sol, imgset_yes: &Option<(Expr, Expr)>) -> Option<bool> {
         let mut rnew_ = rnew.borrow().clone();
+        let copied = imgset_yes.is_some();
         if let Some((dummy_n, _)) = imgset_yes {
             // replace all dummy variables (Imageset lambda variables) with
             // zero before `checksol`. Considering fundamental soln for
@@ -202,11 +203,16 @@ impl Substitution<'_> {
         }
         // something like : `Mod(-log(3), 2*I*pi)` can't be
         // simplified right now, so `checksol` returns `TypeError`.
-        catch_kind(ErrorKind::TypeError, || {
+        let satisfy = catch_kind(ErrorKind::TypeError, || {
             self.exclude
                 .iter()
-                .any(|d| need::checksol(std::slice::from_ref(d), &rnew_, false) == Some(true))
-        })
+                .any(|d| need::checksol(std::slice::from_ref(d), &mut rnew_, false) == Some(true))
+        });
+        if !copied {
+            // checksol got the solution itself, and may have simplified it
+            *rnew.borrow_mut() = rnew_;
+        }
+        satisfy
     }
 
     /// `_append_new_soln(...)`: whether the solution must be deleted.
@@ -242,7 +248,7 @@ impl Substitution<'_> {
             let satisfy = if known {
                 Some(true) // `eq` itself, which is not `False`
             } else {
-                need::checksol(std::slice::from_ref(&u), &dict1(&u, &eq), true)
+                need::checksol(std::slice::from_ref(&u), &mut dict1(&u, &eq), true)
             };
             if satisfy == Some(false) {
                 *delete_soln = true;
@@ -803,7 +809,7 @@ pub fn nonlinsolve(system: &[Expr], symbols: &[Expr]) -> Expr {
             if free(unrad_changed.clone()) == poly_syms {
                 // if all the symbols have been solved by _handle_poly
                 // and unrad has been used then check solutions
-                poly_sol.retain(|sol| need::checksol(&unrad_changed, sol, false) == Some(true));
+                poly_sol.retain_mut(|sol| need::checksol(&unrad_changed, sol, false) == Some(true));
             }
         }
     }
@@ -832,11 +838,12 @@ pub fn nonlinsolve(system: &[Expr], symbols: &[Expr]) -> Expr {
     let correct_sols = subs_res
         .args()
         .iter()
-        .filter(|point| {
-            let sol = symbols.iter().cloned().zip(point.args().to_vec()).collect();
-            need::checksol(&unrad_changed, &sol, false) != Some(false)
+        .filter_map(|point| {
+            let mut sol = symbols.iter().cloned().zip(point.args().to_vec()).collect();
+            // (which may simplify the values)
+            let ok = need::checksol(&unrad_changed, &mut sol, false) != Some(false);
+            ok.then(|| to_tuple(&sol, &symbols))
         })
-        .cloned()
         .collect();
     finite_set(correct_sols)
 }
