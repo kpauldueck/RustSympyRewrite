@@ -1,5 +1,5 @@
 {
- "doc": "sympy.solvers.solveset and decompogen: the parts that need no polys",
+ "doc": "sympy.solvers.solveset and decompogen: with the parts of matrices, polys, sets and calculus they rest on",
  "sympy": "1.14.0",
  "vectors": [
   {
@@ -43047,6 +43047,6004 @@
    ],
    "out": {
     "str": "Mul(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(4), Integer(5), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Integer(-1), Integer(2)))"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(4), Integer(5), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Integer(-1), Integer(2)))"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(4), Integer(5), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Integer(1), Integer(2), Integer(4), Integer(5)), (Integer(3), Integer(6)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(2), Integer(4), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Add(Integer(3), Mul(Integer(-2), Symbol('y'))), Symbol('y')))"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(2), Integer(4), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Add(Integer(3), Mul(Integer(-2), Symbol('y'))), Symbol('y')))"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(2), Integer(4), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Integer(1), Integer(2), Integer(2), Integer(4)), (Integer(3), Integer(6)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(2), Integer(4), Integer(7)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(2), Integer(4), Integer(7)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(2), Integer(4), Integer(7)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Integer(1), Integer(2), Integer(2), Integer(4)), (Integer(3), Integer(7)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Symbol('a'), Integer(1), Symbol('b')), Tuple(Integer(1), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Mul(Pow(Add(Integer(-1), Pow(Symbol('a'), Integer(2))), Integer(-1)), Add(Integer(-1), Mul(Symbol('a'), Symbol('b')))), Mul(Pow(Add(Integer(-1), Pow(Symbol('a'), Integer(2))), Integer(-1)), Add(Symbol('a'), Mul(Integer(-1), Symbol('b'))))))"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Symbol('a'), Integer(1), Symbol('b')), Tuple(Integer(1), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Mul(Pow(Add(Integer(-1), Pow(Symbol('a'), Integer(2))), Integer(-1)), Add(Integer(-1), Mul(Symbol('a'), Symbol('b')))), Mul(Pow(Add(Integer(-1), Pow(Symbol('a'), Integer(2))), Integer(-1)), Add(Symbol('a'), Mul(Integer(-1), Symbol('b'))))))"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Symbol('a'), Integer(1), Symbol('b')), Tuple(Integer(1), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Symbol('a'), Integer(1), Integer(1), Symbol('a')), (Symbol('b'), Integer(1)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(0), Integer(0), Integer(0)), Tuple(Integer(0), Integer(1), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(0), Integer(0), Integer(0)), Tuple(Integer(0), Integer(1), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Integer(0), Integer(0), Integer(0)), Tuple(Integer(0), Integer(1), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Integer(0), Integer(0), Integer(0), Integer(1)), (Integer(0), Integer(2)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Float('1.5', precision=53), Integer(2), Integer(1)), Tuple(Integer(3), Integer(-1), Float('0.5', precision=53)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Float('0.26666666666666666', precision=53), Float('0.30000000000000004', precision=53)))"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Float('1.5', precision=53), Integer(2), Integer(1)), Tuple(Integer(3), Integer(-1), Float('0.5', precision=53)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Float('0.26666666666666666', precision=53), Float('0.30000000000000004', precision=53)))"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Float('1.5', precision=53), Integer(2), Integer(1)), Tuple(Integer(3), Integer(-1), Float('0.5', precision=53)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Float('1.5', precision=53), Integer(2), Integer(3), Integer(-1)), (Integer(1), Float('0.5', precision=53)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(I, Integer(1), Integer(0)), Tuple(Integer(1), I, Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Integer(1), Mul(Integer(-1), I)))"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(I, Integer(1), Integer(0)), Tuple(Integer(1), I, Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Integer(1), Mul(Integer(-1), I)))"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(I, Integer(1), Integer(0)), Tuple(Integer(1), I, Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((I, Integer(1), Integer(1), I), (Integer(0), Integer(2)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Pow(Integer(2), Rational(1, 2)), Integer(1), Integer(1)), Tuple(Integer(2), Pow(Integer(2), Rational(1, 2)), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Pow(Integer(2), Rational(1, 2)), Integer(1), Integer(1)), Tuple(Integer(2), Pow(Integer(2), Rational(1, 2)), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Pow(Integer(2), Rational(1, 2)), Integer(1), Integer(1)), Tuple(Integer(2), Pow(Integer(2), Rational(1, 2)), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Pow(Integer(2), Rational(1, 2)), Integer(1), Integer(2), Pow(Integer(2), Rational(1, 2))), (Integer(1), Integer(3)))"
+   }
+  },
+  {
+   "op": "linsolve:augmented",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Symbol('a'), Symbol('b'), Integer(0)), Tuple(Mul(Integer(2), Symbol('a')), Mul(Integer(2), Symbol('b')), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Mul(Integer(-1), Symbol('b'), Symbol('y'), Pow(Symbol('a'), Integer(-1))), Symbol('y')))"
+   }
+  },
+  {
+   "op": "linsolve:pair",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Symbol('a'), Symbol('b'), Integer(0)), Tuple(Mul(Integer(2), Symbol('a')), Mul(Integer(2), Symbol('b')), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Tuple(Mul(Integer(-1), Symbol('b'), Symbol('y'), Pow(Symbol('a'), Integer(-1))), Symbol('y')))"
+   }
+  },
+  {
+   "op": "linear_eq_to_matrix:matrix",
+   "args": [
+    {
+     "expr": "Tuple(Tuple(Symbol('a'), Symbol('b'), Integer(0)), Tuple(Mul(Integer(2), Symbol('a')), Mul(Integer(2), Symbol('b')), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "((Symbol('a'), Symbol('b'), Mul(Integer(2), Symbol('a')), Mul(Integer(2), Symbol('b'))), (Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-2), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('-1.4142135623730951', precision=53), Float('1.4142135623730951', precision=53))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-2), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('-1.41421356237309504880168872420977', precision=103), Float('1.41421356237309504880168872420977', precision=103))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(Symbol('x'), Integer(3)), Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('1.3247179572447461', precision=53), Add(Float('-0.66235897862237303', precision=53), Mul(Float('-0.5622795120623012', precision=53), I)), Add(Float('-0.66235897862237303', precision=53), Mul(Float('0.5622795120623012', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(Symbol('x'), Integer(3)), Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('1.32471795724474602596090885447808', precision=103), Add(Float('-0.662358978622373012980454427239039', precision=103), Mul(Float('-0.56227951206230124389918214490934', precision=103), I)), Add(Float('-0.662358978622373012980454427239039', precision=103), Mul(Float('0.56227951206230124389918214490934', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-0.70710678118654757', precision=53), Mul(Float('-0.70710678118654757', precision=53), I)), Add(Float('-0.70710678118654757', precision=53), Mul(Float('0.70710678118654757', precision=53), I)), Add(Float('0.70710678118654757', precision=53), Mul(Float('-0.70710678118654757', precision=53), I)), Add(Float('0.70710678118654757', precision=53), Mul(Float('0.70710678118654757', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-0.707106781186547524400844362104884', precision=103), Mul(Float('-0.707106781186547524400844362104884', precision=103), I)), Add(Float('-0.707106781186547524400844362104884', precision=103), Mul(Float('0.707106781186547524400844362104884', precision=103), I)), Add(Float('0.707106781186547524400844362104884', precision=103), Mul(Float('-0.707106781186547524400844362104884', precision=103), I)), Add(Float('0.707106781186547524400844362104884', precision=103), Mul(Float('0.707106781186547524400844362104884', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(5)), Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('-1.1673039782614187', precision=53), Add(Float('-0.18123244446987538', precision=53), Mul(Float('-1.0839541013177107', precision=53), I)), Add(Float('-0.18123244446987538', precision=53), Mul(Float('1.0839541013177107', precision=53), I)), Add(Float('0.76488443360058478', precision=53), Mul(Float('-0.35247154603172626', precision=53), I)), Add(Float('0.76488443360058478', precision=53), Mul(Float('0.35247154603172626', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(5)), Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('-1.16730397826141868425604589985476', precision=103), Add(Float('-0.181232444469875383901800237781122', precision=103), Mul(Float('-1.08395410131771066843034449298085', precision=103), I)), Add(Float('-0.181232444469875383901800237781122', precision=103), Mul(Float('1.08395410131771066843034449298085', precision=103), I)), Add(Float('0.764884433600584726029823187708504', precision=103), Mul(Float('-0.352471546031726249317947091402558', precision=103), I)), Add(Float('0.764884433600584726029823187708504', precision=103), Mul(Float('0.352471546031726249317947091402558', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Rational(1, 3), Mul(Integer(-7), Symbol('x')), Mul(Integer(3), Pow(Symbol('x'), Integer(3))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('-1.5508000958561903', precision=53), Float('0.047665460078474976', precision=53), Float('1.5031346357777153', precision=53))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Rational(1, 3), Mul(Integer(-7), Symbol('x')), Mul(Integer(3), Pow(Symbol('x'), Integer(3))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('-1.55080009585619030873778853370585', precision=103), Float('0.0476654600784749781337362808524281', precision=103), Float('1.50313463577771533060405225285342', precision=103))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Mul(Float('-1.0', precision=53), I), Mul(Float('1.0', precision=53), I))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Mul(Float('-1.0', precision=103), I), Mul(Float('1.0', precision=103), I))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(4), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Integer(0), Mul(Float('-2.0', precision=53), I), Mul(Float('2.0', precision=53), I))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(4), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Integer(0), Mul(Float('-2.0', precision=103), I), Mul(Float('2.0', precision=103), I))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('0.25', precision=53), Mul(Float('1.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('-1.0', precision=53), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('0.33333333333333331', precision=53), Mul(Float('-0.23570226039551584', precision=53), I)), Add(Float('0.33333333333333331', precision=53), Mul(Float('0.23570226039551584', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('0.25', precision=53), Mul(Float('1.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('-1.0', precision=53), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('0.333333333333333333333333333333317', precision=103), Mul(Float('-0.235702260395515841466948120701628', precision=103), I)), Add(Float('0.333333333333333333333333333333317', precision=103), Mul(Float('0.235702260395515841466948120701628', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('-1.0', precision=53), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(3))), Mul(Float('1.0', precision=53), I, Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-0.78015613730675504', precision=53), Mul(Float('1.0356938354836867', precision=53), I)), Add(Float('-0.22454268478871658', precision=53), Mul(Float('-0.69031453455900793', precision=53), I)), Add(Float('1.0046988220954716', precision=53), Mul(Float('-0.34537930092467872', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('-1.0', precision=53), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(3))), Mul(Float('1.0', precision=53), I, Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-0.780156137306755022009135392602042', precision=103), Mul(Float('1.03569383548368668665036362363174', precision=103), I)), Add(Float('-0.224542684788716595191994314997146', precision=103), Mul(Float('-0.690314534559007986073366782170819', precision=103), I)), Add(Float('1.00469882209547161720112970759914', precision=103), Mul(Float('-0.345379300924678700576996841460923', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-36), Pow(Symbol('x'), Integer(3)), Mul(Integer(-4), Pow(Symbol('x'), Integer(2))), Mul(Integer(9), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('4.0', precision=53), Mul(Float('-3.0', precision=53), I), Mul(Float('3.0', precision=53), I))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-36), Pow(Symbol('x'), Integer(3)), Mul(Integer(-4), Pow(Symbol('x'), Integer(2))), Mul(Integer(9), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('4.0', precision=103), Mul(Float('-3.0', precision=103), I), Mul(Float('3.0', precision=103), I))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Pow(Symbol('x'), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-0.88084382733833577', precision=53), Mul(Float('-0.65933447221121244', precision=53), I)), Add(Float('-0.88084382733833577', precision=53), Mul(Float('0.65933447221121244', precision=53), I)), Mul(Float('-0.826031357654187', precision=53), I), Mul(Float('0.826031357654187', precision=53), I), Add(Float('0.88084382733833577', precision=53), Mul(Float('-0.65933447221121244', precision=53), I)), Add(Float('0.88084382733833577', precision=53), Mul(Float('0.65933447221121244', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Pow(Symbol('x'), Integer(6)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-0.880843827338335724701188402771281', precision=103), Mul(Float('-0.659334472211212489507408104486207', precision=103), I)), Add(Float('-0.880843827338335724701188402771281', precision=103), Mul(Float('0.659334472211212489507408104486207', precision=103), I)), Mul(Float('-0.82603135765418695596898700199774', precision=103), I), Mul(Float('0.82603135765418695596898700199774', precision=103), I), Add(Float('0.880843827338335724701188402771281', precision=103), Mul(Float('-0.659334472211212489507408104486207', precision=103), I)), Add(Float('0.880843827338335724701188402771281', precision=103), Mul(Float('0.659334472211212489507408104486207', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Rational(-3, 7), Mul(Integer(2), Pow(Symbol('x'), Integer(5))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('0.73484990743830991', precision=53), Add(Float('-0.59450606343244983', precision=53), Mul(Float('-0.43193393824072751', precision=53), I)), Add(Float('-0.59450606343244983', precision=53), Mul(Float('0.43193393824072751', precision=53), I)), Add(Float('0.22708110971329487', precision=53), Mul(Float('-0.69888379296809511', precision=53), I)), Add(Float('0.22708110971329487', precision=53), Mul(Float('0.69888379296809511', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Rational(-3, 7), Mul(Integer(2), Pow(Symbol('x'), Integer(5))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('0.734849907438309945433553013596859', precision=103), Add(Float('-0.594506063432449832390760146902006', precision=103), Mul(Float('-0.43193393824072753762858364671595', precision=103), I)), Add(Float('-0.594506063432449832390760146902006', precision=103), Mul(Float('0.43193393824072753762858364671595', precision=103), I)), Add(Float('0.227081109713294859673983640103576', precision=103), Mul(Float('-0.698883792968095116782037022006573', precision=103), I)), Add(Float('0.227081109713294859673983640103576', precision=103), Mul(Float('0.698883792968095116782037022006573', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('0.5', precision=53), Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('1.0', precision=53), I), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(3))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-1.1617543273261624', precision=53), Mul(Float('-0.36290166522534784', precision=53), I)), Mul(Float('1.0', precision=53), I), Add(Float('0.66175432732616224', precision=53), Mul(Float('-0.63709833477465216', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('0.5', precision=53), Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('1.0', precision=53), I), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(3))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-1.16175432732616224448463940942154', precision=103), Mul(Float('-0.362901665225347815196282635149968', precision=103), I)), Mul(Float('1.0', precision=103), I), Add(Float('0.661754327326162244484639409421442', precision=103), Mul(Float('-0.637098334774652184803717364850081', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('5.0', precision=53), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('2.0', precision=53), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-1.0', precision=53), Mul(Float('-2.0', precision=53), I)), Add(Float('-1.0', precision=53), Mul(Float('2.0', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Float('5.0', precision=53), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('2.0', precision=53), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Add(Float('-1.0', precision=103), Mul(Float('-2.0', precision=103), I)), Add(Float('-1.0', precision=103), Mul(Float('2.0', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-11), Symbol('x'), Mul(Integer(-3), Pow(Symbol('x'), Integer(2))), Mul(Integer(7), Pow(Symbol('x'), Integer(7))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('1.0986274604535053', precision=53), Add(Float('-0.98227223199899771', precision=53), Mul(Float('-0.51663868591157724', precision=53), I)), Add(Float('-0.98227223199899771', precision=53), Mul(Float('0.51663868591157724', precision=53), I)), Add(Float('-0.1917726973405571', precision=53), Mul(Float('-1.010447553911342', precision=53), I)), Add(Float('-0.1917726973405571', precision=53), Mul(Float('1.010447553911342', precision=53), I)), Add(Float('0.62473119911280217', precision=53), Mul(Float('-0.84112777494973301', precision=53), I)), Add(Float('0.62473119911280217', precision=53), Mul(Float('0.84112777494973301', precision=53), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-11), Symbol('x'), Mul(Integer(-3), Pow(Symbol('x'), Integer(2))), Mul(Integer(7), Pow(Symbol('x'), Integer(7))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('1.09862746045350541056137657874178', precision=103), Add(Float('-0.982272231998997762537063482144221', precision=103), Mul(Float('-0.516638685911577226209231659124664', precision=103), I)), Add(Float('-0.982272231998997762537063482144221', precision=103), Mul(Float('0.516638685911577226209231659124664', precision=103), I)), Add(Float('-0.191772697340557089455390767677361', precision=103), Mul(Float('-1.01044755391134209942690115720599', precision=103), I)), Add(Float('-0.191772697340557089455390767677361', precision=103), Mul(Float('1.01044755391134209942690115720599', precision=103), I)), Add(Float('0.624731199112802146711765960450666', precision=103), Mul(Float('-0.841127774949733063517670007430302', precision=103), I)), Add(Float('0.624731199112802146711765960450666', precision=103), Mul(Float('0.841127774949733063517670007430302', precision=103), I)))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "(Float('3.0', precision=53))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "(Float('3.0', precision=103))"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "out": {
+    "str": "()"
+   }
+  },
+  {
+   "op": "nroots",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(30)"
+    }
+   ],
+   "out": {
+    "str": "()"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(1), Pow(Integer(2), Rational(1, 2))), Integer(2)))), Add(Integer(-2), Mul(Symbol('x'), Add(Integer(1), Pow(Integer(2), Rational(1, 2))))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Add(Integer(-2), Mul(Integer(2), Pow(Integer(2), Rational(1, 2)))), 1), (Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))), 1), (Add(Integer(-1), Pow(Integer(2), Rational(1, 2))), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), Pow(Add(Symbol('x'), Pow(Integer(2), Rational(1, 2))), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Add(Mul(Integer(-1), Pow(Integer(2), Rational(1, 2))), Mul(Integer(-1), Pow(Integer(3), Rational(1, 2)))), 1), (Add(Pow(Integer(3), Rational(1, 2)), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Integer(-2), Pow(Add(Symbol('x'), Pow(Integer(5), Rational(1, 2))), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Add(Pow(Integer(2), Rational(1, 3)), Mul(Integer(-1), Pow(Integer(5), Rational(1, 2)))), 1), (Add(Mul(Integer(-1), Pow(Integer(5), Rational(1, 2))), Mul(Pow(Integer(2), Rational(1, 3)), Add(Rational(-1, 2), Mul(Rational(1, 2), I, Pow(Integer(3), Rational(1, 2)))))), 1), (Add(Mul(Integer(-1), Pow(Integer(5), Rational(1, 2))), Mul(Pow(Integer(2), Rational(1, 3)), Add(Rational(-1, 2), Mul(Rational(-1, 2), I, Pow(Integer(3), Rational(1, 2)))))), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Symbol('x'), Pow(Integer(2), Rational(1, 2))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2))), Mul(Rational(-1, 2), I, Pow(Integer(2), Rational(1, 2)))), 1), (Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2))), Mul(Rational(1, 2), I, Pow(Integer(2), Rational(1, 2)))), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(3)), Mul(Symbol('x'), Pow(Integer(3), Rational(1, 2))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Add(Mul(Rational(-1, 3), Pow(Add(Rational(27, 2), Mul(Rational(1, 2), Pow(Add(Integer(729), Mul(Integer(324), Pow(Integer(3), Rational(1, 2)))), Rational(1, 2)))), Rational(1, 3))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(Add(Rational(27, 2), Mul(Rational(1, 2), Pow(Add(Integer(729), Mul(Integer(324), Pow(Integer(3), Rational(1, 2)))), Rational(1, 2)))), Rational(-1, 3)))), 1), (Add(Mul(Rational(-1, 3), Pow(Add(Rational(27, 2), Mul(Rational(1, 2), Pow(Add(Integer(729), Mul(Integer(324), Pow(Integer(3), Rational(1, 2)))), Rational(1, 2)))), Rational(1, 3)), Add(Rational(-1, 2), Mul(Rational(1, 2), I, Pow(Integer(3), Rational(1, 2))))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(Add(Rational(-1, 2), Mul(Rational(1, 2), I, Pow(Integer(3), Rational(1, 2)))), Integer(-1)), Pow(Add(Rational(27, 2), Mul(Rational(1, 2), Pow(Add(Integer(729), Mul(Integer(324), Pow(Integer(3), Rational(1, 2)))), Rational(1, 2)))), Rational(-1, 3)))), 1), (Add(Mul(Rational(-1, 3), Pow(Add(Rational(27, 2), Mul(Rational(1, 2), Pow(Add(Integer(729), Mul(Integer(324), Pow(Integer(3), Rational(1, 2)))), Rational(1, 2)))), Rational(1, 3)), Add(Rational(-1, 2), Mul(Rational(-1, 2), I, Pow(Integer(3), Rational(1, 2))))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(Add(Rational(-1, 2), Mul(Rational(-1, 2), I, Pow(Integer(3), Rational(1, 2)))), Integer(-1)), Pow(Add(Rational(27, 2), Mul(Rational(1, 2), Pow(Add(Integer(729), Mul(Integer(324), Pow(Integer(3), Rational(1, 2)))), Rational(1, 2)))), Rational(-1, 3)))), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Mul(Integer(-1), Symbol('x'), Pow(Integer(3), Rational(1, 2))), Mul(Integer(3), Pow(Integer(3), Rational(1, 2)), Pow(Symbol('x'), Integer(3))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), Add(Pow(Add(Rational(1, 2), Mul(Rational(1, 18), Pow(Integer(69), Rational(1, 2)))), Rational(1, 3)), Mul(Rational(1, 3), Pow(Add(Rational(1, 2), Mul(Rational(1, 18), Pow(Integer(69), Rational(1, 2)))), Rational(-1, 3))))), 1), (Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), Add(Mul(Pow(Add(Rational(1, 2), Mul(Rational(1, 18), Pow(Integer(69), Rational(1, 2)))), Rational(1, 3)), Add(Rational(-1, 2), Mul(Rational(1, 2), I, Pow(Integer(3), Rational(1, 2))))), Mul(Rational(1, 3), Pow(Add(Rational(1, 2), Mul(Rational(1, 18), Pow(Integer(69), Rational(1, 2)))), Rational(-1, 3)), Pow(Add(Rational(-1, 2), Mul(Rational(1, 2), I, Pow(Integer(3), Rational(1, 2)))), Integer(-1))))), 1), (Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), Add(Mul(Pow(Add(Rational(1, 2), Mul(Rational(1, 18), Pow(Integer(69), Rational(1, 2)))), Rational(1, 3)), Add(Rational(-1, 2), Mul(Rational(-1, 2), I, Pow(Integer(3), Rational(1, 2))))), Mul(Rational(1, 3), Pow(Add(Rational(1, 2), Mul(Rational(1, 18), Pow(Integer(69), Rational(1, 2)))), Rational(-1, 3)), Pow(Add(Rational(-1, 2), Mul(Rational(-1, 2), I, Pow(Integer(3), Rational(1, 2)))), Integer(-1))))), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), Mul(Integer(-1), Symbol('x')), Mul(Float('1.5', precision=53), Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Float('-1.1196329811802246', precision=53), 1), (Float('1.7862996478468911', precision=53), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Integer(2), Pow(Symbol('x'), Integer(3)), Mul(Float('-1.0', precision=53), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Float('-1.5213797068045676', precision=53), 1), (Add(Float('0.76068985340228379', precision=53), Mul(Float('-0.85787362659517863', precision=53), I)), 1), (Add(Float('0.76068985340228379', precision=53), Mul(Float('0.85787362659517863', precision=53), I)), 1))"
+   }
+  },
+  {
+   "op": "roots",
+   "args": [
+    {
+     "expr": "Add(Float('0.5', precision=53), Pow(Symbol('x'), Integer(4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "((Add(Float('-0.59460355750136051', precision=53), Mul(Float('-0.59460355750136051', precision=53), I)), 1), (Add(Float('-0.59460355750136051', precision=53), Mul(Float('0.59460355750136051', precision=53), I)), 1), (Add(Float('0.59460355750136051', precision=53), Mul(Float('-0.59460355750136051', precision=53), I)), 1), (Add(Float('0.59460355750136051', precision=53), Mul(Float('0.59460355750136051', precision=53), I)), 1))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-5), Integer(-3), Integer(-1), Integer(1), Integer(3), Integer(5), Integer(7), Integer(9))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1), Integer(3))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Mul(Integer(4), Pow(Symbol('n'), Integer(2))))), Integers)"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Integer(2), Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-3), Integer(0), Integer(3), Integer(6), Integer(9))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(3))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(12), Symbol('n')))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Integer(3), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(2))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0), pi, Mul(Integer(-1), pi), Mul(Integer(2), pi))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(pi)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Mul(pi, Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1), Add(Integer(1), pi), Add(Integer(1), Mul(Rational(-3, 2), pi)), Add(Integer(1), Mul(Integer(-1), pi)), Add(Integer(1), Mul(Rational(-1, 2), pi)), Add(Integer(1), Mul(Rational(1, 2), pi)), Add(Integer(1), Mul(Rational(3, 2), pi)), Add(Integer(1), Mul(Integer(2), pi)), Add(Integer(1), Mul(Rational(5, 2), pi)))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1), Add(Integer(1), Mul(Rational(1, 2), pi)))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "Contains(pi, ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Mul(Rational(1, 2), pi, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Mul(I, Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(2))), ConditionSet(Symbol('n'), Equality(Add(Integer(-4), Pow(Symbol('n'), Integer(2))), Integer(0)), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Add(Pow(Symbol('n'), Integer(2)), Mul(I, Add(Integer(-4), Pow(Symbol('n'), Integer(2)))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "Contains(pi, ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), exp(Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(-1))), Complement(Integers, FiniteSet(Integer(0))))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-1), Integer(1))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-1))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Add(Symbol('n'), Mul(I, Add(Integer(-1), Symbol('n'))))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('x')), Mul(Symbol('x'), Pow(Add(Integer(-2), Symbol('x')), Integer(-1)))), Complement(Integers, FiniteSet(Integer(2))))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-1), Integer(0), Integer(2), Integer(3))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-1), Integer(3))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "Contains(pi, ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('n'), Pow(Add(Integer(-2), Symbol('n')), Integer(-1)))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Reals, ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "Contains(Integer(1), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "Contains(Integer(3), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "Contains(Rational(7, 2), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "Contains(pi, ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "Contains(I, ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "Contains(Add(Integer(-5), I), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Mul(Symbol('a'), Symbol('n'))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "Range(Integer(-5), oo, Integer(2))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-5), Integer(-3), Integer(-1), Integer(1), Integer(3), Integer(5), Integer(7), Integer(9))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1), Integer(3))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(0))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(1))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-7), Mul(Integer(2), Symbol('n')))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(-1))), Complement(Naturals, FiniteSet(Integer(0))))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Integer(-1))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(1), Pow(Symbol('n'), Integer(2)))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Reals"
+    }
+   ],
+   "out": {
+    "str": "Union(ImageSet(Lambda(Tuple(Symbol('x')), Mul(Pow(Abs(Symbol('x')), Rational(1, 2)), cos(Mul(Rational(1, 2), atan2(Integer(0), Symbol('x')))))), ConditionSet(Symbol('n'), Equality(Pow(Abs(Symbol('n')), Rational(1, 2)), Integer(0)), Naturals)), ImageSet(Lambda(Tuple(Symbol('x')), Mul(Pow(Abs(Symbol('x')), Rational(1, 2)), cos(Mul(Rational(1, 2), atan2(Integer(0), Symbol('x')))))), ConditionSet(Symbol('n'), Equality(sin(Mul(Rational(1, 2), atan2(Integer(0), Symbol('n')))), Integer(0)), Naturals)))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Integers"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Integers, ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(-5), Integer(9), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(-5), Integer(9), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(4), true, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(1), oo, false, true)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(1), oo, false, true), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(Interval(Integer(0), Integer(1), false, false), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(3), Mul(Integer(4), Symbol('n')))), Integers))"
+   }
+  },
+  {
+   "op": "intersect",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers)"
+    }
+   ],
+   "out": {
+    "str": "Intersection(ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals), ImageSet(Lambda(Tuple(Symbol('n')), Add(Integer(-1), Pow(Symbol('n'), Integer(2)))), Integers))"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "str": "true"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Rational(7, 2)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "I"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Add(Integer(-5), I)"
+    }
+   ],
+   "out": {
+    "str": "false"
+   }
+  },
+  {
+   "op": "contains",
+   "args": [
+    {
+     "expr": "ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals)"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "out": {
+    "str": "Contains(Symbol('y'), ImageSet(Lambda(Tuple(Symbol('n')), Pow(Symbol('n'), Rational(1, 2))), Naturals))"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), Integer(4), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), Integer(4), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), Integer(16), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(2)))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), Integer(1), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-2), Integer(2), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-2), Integer(2), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-2), Integer(52), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-2), Integer(0), false, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(-oo, Rational(-1, 2), true, false), Interval(Rational(1, 2), oo, false, true))"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(1, 2), Integer(1), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(1, 4), Integer(1), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), oo, false, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Symbol('x'), Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(-oo, Integer(-2), true, false), Interval(Integer(2), oo, false, true))"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Symbol('x'), Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(2), Rational(5, 2), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Symbol('x'), Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(2), Rational(17, 4), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Symbol('x'), Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(2), oo, false, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(exp(Integer(-2)), exp(Integer(2)), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(E, exp(Integer(2)), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(E, exp(Integer(4)), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), E, true, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), log(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), log(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), log(Integer(2)), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), log(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), log(Integer(4)), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), log(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(-oo, Integer(0), true, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Abs(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Abs(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Abs(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Abs(Symbol('x')))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(4)), Mul(Integer(-2), Pow(Symbol('x'), Integer(2)))))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-1), Integer(8), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(4)), Mul(Integer(-2), Pow(Symbol('x'), Integer(2)))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-1), Integer(8), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(4)), Mul(Integer(-2), Pow(Symbol('x'), Integer(2)))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-1), Integer(224), false, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Pow(Symbol('x'), Integer(4)), Mul(Integer(-2), Pow(Symbol('x'), Integer(2)))))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-1), Integer(0), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Rational(1, 2)))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Rational(1, 2)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), Pow(Integer(2), Rational(1, 2)), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Rational(1, 2)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), Integer(2), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Symbol('x'), Rational(1, 2)))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), Integer(1), true, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(-oo, Integer(-1), true, false), Interval(Rational(1, 3), oo, false, true))"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(1, 3), oo, false, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(1, 15), oo, true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(-oo, Integer(-1), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-3), Integer(5), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(3), Integer(5), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(3), Integer(9), true, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(1), Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), Integer(3), true, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(2), Pow(Symbol('x'), Integer(2)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(-1, 4), Integer(12), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(2), Pow(Symbol('x'), Integer(2)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(-1, 4), Integer(0), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(2), Pow(Symbol('x'), Integer(2)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(-1, 4), Integer(6), false, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Add(Integer(2), Pow(Symbol('x'), Integer(2)), Mul(Integer(-3), Symbol('x'))))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), Integer(2), false, true)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-3), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(-2), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-1), Rational(-1, 5), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-3), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(2), false, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-1), Rational(-1, 2), false, false)"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-3), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(1), Integer(4), true, true)"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(-oo, Rational(-1, 2), true, true), Interval(Integer(1), oo, true, true))"
+   }
+  },
+  {
+   "op": "imageset",
+   "args": [
+    {
+     "expr": "Lambda(Tuple(Symbol('x')), Pow(Add(Integer(-3), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Interval(Integer(0), Integer(1), true, false)"
+    }
+   ],
+   "out": {
+    "str": "Interval(Rational(-1, 2), Rational(-1, 3), false, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Pow(Symbol('x'), Integer(3)), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(Integer(-1), Integer(0), true, true), Interval(Integer(1), oo, true, true))"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictLessThan(Pow(Symbol('x'), Integer(4)), Integer(1))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-1), Integer(1), true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Pow(Symbol('x'), Integer(-1)), Integer(2))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), Rational(1, 2), true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictLessThan(Abs(Symbol('x')), Integer(3))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(-3), Integer(3), true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(exp(Symbol('x')), Integer(1))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), oo, true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(sin(Symbol('x')), Integer(2))"
+    }
+   ],
+   "out": {
+    "str": "EmptySet"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictLessThan(sin(Symbol('x')), Integer(2))"
+    }
+   ],
+   "out": {
+    "str": "Interval(-oo, oo, true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(sin(Symbol('x')), Integer(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "GreaterThan(Add(Integer(-2), Pow(Symbol('x'), Integer(3))), Integer(0))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Pow(Integer(2), Rational(1, 3)), oo, false, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "LessThan(Mul(Add(Integer(-1), Symbol('x')), Add(Integer(-3), Symbol('x')), Add(Integer(-2), Symbol('x'))), Integer(0))"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(-oo, Integer(1), true, false), Interval(Integer(2), Integer(3), false, false))"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "Unequality(Pow(Symbol('x'), Integer(3)), Integer(8))"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(-oo, Integer(2), true, true), Interval(Integer(2), oo, true, true))"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "And(StrictLessThan(Symbol('x'), Integer(5)), StrictGreaterThan(Pow(Symbol('x'), Integer(3)), Integer(1)))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), Integer(5), true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictLessThan(Mul(Symbol('x'), Pow(Add(Integer(1), Symbol('x')), Integer(-1))), Integer(2))"
+    }
+   ],
+   "out": {
+    "str": "Union(Interval(-oo, Integer(-2), true, true), Interval(Integer(-1), oo, true, true))"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictLessThan(log(Symbol('x')), Integer(1))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(0), E, true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "And(StrictGreaterThan(Symbol('x'), Integer(1)), StrictLessThan(sin(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(1), oo, true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Pow(Symbol('x'), Rational(1, 2)), Integer(2))"
+    }
+   ],
+   "out": {
+    "str": "Interval(Integer(4), oo, true, true)"
+   }
+  },
+  {
+   "op": "as_set",
+   "args": [
+    {
+     "expr": "Equality(Pow(Symbol('x'), Integer(3)), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "str": "FiniteSet(Integer(-1), Integer(0), Integer(1))"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "sin(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), pi)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Add(cos(Mul(Integer(3), Symbol('x'))), sin(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), pi)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Pow(tan(Symbol('x')), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "pi"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "None"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "None"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Abs(sin(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "pi"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "pi"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "sin(Mul(pi, Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Integer(2)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Mod(Symbol('x'), Integer(4))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Integer(4)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "log(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "None"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "None"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(sin(Symbol('x')), Integer(0))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), pi)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "sec(Mul(Rational(1, 3), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(6), pi)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "exp(Mul(I, Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), pi)"
+   }
+  },
+  {
+   "op": "periodicity",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "str": "None"
    }
   }
  ]
