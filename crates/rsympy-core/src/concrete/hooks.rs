@@ -425,7 +425,7 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
     if e.is_Atom() {
         return e.clone();
     }
-    not_ported("simplify (sympy.simplify)")
+    crate::polyhooks::simplify(e)
 }
 
 /// `simplify(e) == 0`.
@@ -438,8 +438,8 @@ pub(crate) fn simplifies_to_zero(e: &Expr) -> bool {
 }
 
 /// `nsimplify(e)`.
-pub(crate) fn nsimplify(_e: &Expr) -> Expr {
-    not_ported("nsimplify (sympy.simplify)")
+pub(crate) fn nsimplify(e: &Expr) -> Expr {
+    crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
 }
 
 /// `combsimp(e)`.

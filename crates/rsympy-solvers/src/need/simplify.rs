@@ -3,7 +3,6 @@
 //! `rsympy-core` has its own.
 //!
 //! Not here, and raised as `NotPortedYet` where the function gets to them:
-//! `trigsimp`, `besselsimp`,
 //! `kroneckersimp`, `nc_simplify`, `piecewise_simplify`, `sum_simplify`,
 //! `product_simplify`.
 
@@ -68,6 +67,11 @@ fn is_handled(x: &Expr) -> bool {
     x.is_Add() || x.is_Mul() || x.is_Pow() || x.is_a(Tag::ExpBase)
 }
 
+/// A `Tuple` or `TupleArg`: neither has `_eval_simplify`.
+fn is_tuple(x: &Expr) -> bool {
+    x.is_instance("sympy.core.containers.Tuple")
+}
+
 /// `expr._eval_simplify()`, if its class has the method.
 fn eval_simplify(expr: &Expr, ratio: f64) -> Option<Expr> {
     let e = expr;
@@ -102,7 +106,11 @@ fn eval_simplify(expr: &Expr, ratio: f64) -> Option<Expr> {
         C::Piecewise | C::Sum | C::Product | C::Hyper | C::Meijerg | C::Sign => {
             not_ported(format!("{}._eval_simplify", e.class_name()))
         }
-        _ if is_bessel(e) || e.is_a(Tag::Set) || e.is_Matrix() || !e.is_a(Tag::Expr) => {
+        _ if is_bessel(e)
+            || e.is_a(Tag::Set)
+            || e.is_Matrix()
+            || !(e.is_a(Tag::Expr) || is_tuple(e)) =>
+        {
             not_ported(format!("simplify of a {}", e.class_name()))
         }
         _ if e.has_own("_eval_simplify") => not_ported(format!("simplify of a {}", e.class_name())),
@@ -153,7 +161,18 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
         not_ported("nc_simplify");
     }
 
-    expr = bottom_up(&expr, &normal, false);
+    // lambda w: getattr(w, 'normal', lambda: w)()
+    expr = bottom_up(
+        &expr,
+        &|w| {
+            if w.is_a(Tag::Expr) {
+                normal(w)
+            } else {
+                w.clone()
+            }
+        },
+        false,
+    );
     let (c, p) = powsimp(&expr, Combine::All).as_content_primitive(false, true);
     expr = mul(vec![c, p]);
     let e = cancel(&expr);
@@ -517,6 +536,7 @@ pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
     let flag = |k: &str| args.kw.iter().any(|(n, v)| n == k && v.truthy());
     let e = match args.pos.first() {
         Some(Obj::Expr(e)) if e.is_a(Tag::Expr) => e.clone(),
+        Some(Obj::Expr(e)) if name == "simplify" => e.clone(),
         _ => return Err(args),
     };
     Ok(Obj::Expr(match name {
@@ -530,6 +550,7 @@ pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
             };
             nsimplify(&e, &options)
         }
+        "besselsimp" if one => super::besselsimp(&e),
         "trigsimp" if one => trigsimp(&e),
         "separatevars" if one => separatevars(&e, false),
         "separatevars" if args.pos.len() == 1 && args.kw.len() == 1 && flag("force") => {

@@ -157,15 +157,8 @@ pub(crate) fn wronskian(functions: &[Expr], var: &Expr) -> Expr {
 /// `trigsimp(e, deep=True, recursive=recursive)`.
 pub(crate) fn trigsimp_deep(e: &Expr, recursive: bool) -> Expr {
     let flags = if recursive { "deep,recursive" } else { "deep" };
-    recorded::or_flags("trigsimp", &[e], flags, || {
-        let kw = |k: &str, v| (k.to_string(), Obj::Bool(v));
-        let mut kws = vec![kw("deep", true)];
-        if recursive {
-            kws.push(kw("recursive", true));
-        }
-        let r = crate::need::call_by_name("sympy.simplify.trigsimp.trigsimp", &[e], kws);
-        rsympy_core::parsing::eval::sympify_expr(&r)
-    })
+    // (both options are popped and forgotten by the default method)
+    recorded::or_flags("trigsimp", &[e], flags, || crate::need::trigsimp(e))
 }
 
 /// `integrate(f, x)`.

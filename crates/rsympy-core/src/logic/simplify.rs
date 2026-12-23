@@ -23,6 +23,8 @@ use crate::logic::boolalg::{
 };
 use crate::numbers::{num_prec, s};
 use crate::ops;
+use crate::parsing::eval::sympify_expr;
+use crate::parsing::{Obj, dispatch};
 use crate::polys::options::Options;
 use crate::polys::poly::Poly;
 use crate::polys::{PolyOr, polytools};
@@ -103,8 +105,15 @@ pub fn simplify(e: &Expr) -> Expr {
         _ if e.is_a(Tag::BooleanFunction) => boolean_function_simplify(e),
         // ExprCondPair._eval_simplify
         C::ExprCondPair => e.func(e.args().iter().map(simplify).collect()),
+        _ if e.is_a(Tag::Expr) => by_name(e, vec![]),
         _ => not_ported(format!("simplify of a {}", e.class_name())),
     }
+}
+
+/// `sympy.simplify.simplify.simplify(e, **kw)`, from the crate that has it.
+pub(crate) fn by_name(e: &Expr, kw: Vec<(String, Obj)>) -> Expr {
+    let simplify = dispatch::object("sympy.simplify.simplify.simplify", false);
+    sympify_expr(&dispatch::call(&simplify, vec![Obj::Expr(e.clone())], kw))
 }
 
 /// `_canonical(cond)`: `cond` with every relational in it canonical.
