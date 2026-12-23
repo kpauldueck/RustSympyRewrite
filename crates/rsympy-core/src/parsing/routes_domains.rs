@@ -566,6 +566,9 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
             let (a, b) = (a.expect("required"), b.expect("required"));
             return Obj::Bool(super::eval::py_eq(&a, &b));
         }
+        "alg_field_from_poly" | "cyclotomic_field" if !args.kw.is_empty() => {
+            not_ported(format!("{name} with these keywords"));
+        }
         _ => {}
     }
     args.no_more_keywords();

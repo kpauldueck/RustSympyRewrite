@@ -2,6 +2,7 @@
 
 use super::instance::{Instance, class_path};
 use super::pyobj::Obj;
+use super::pyrun::PyObj;
 
 /// Whether two values are of the same types and hold the same, attributes
 /// included. The items of sets may come in any order. (Which of the objects
@@ -40,6 +41,9 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
                 && named(&x.captured(), &y.captured())
                 && all(&x.defaults.borrow(), &y.defaults.borrow())
                 && named(&x.keyword_defaults.borrow(), &y.keyword_defaults.borrow())
+        }
+        (Obj::Py(x), Obj::Py(y)) if let (PyObj::Native(m), PyObj::Native(n)) = (&**x, &**y) => {
+            m.target == n.target && all(&m.captured, &n.captured)
         }
         (Obj::Py(x), Obj::Py(y)) => match (x.class(), y.class()) {
             (Some(x), Some(y)) => match (&x.source, &y.source) {

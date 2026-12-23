@@ -1978,8 +1978,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 not_ported("find with group");
             }
             let q = q.expect("required");
-            let filter =
-                |x: &Expr| eval::call(&q, vec![expr(x.clone())], vec![]).truthy();
+            let filter = |x: &Expr| eval::call(&q, vec![expr(x.clone())], vec![]).truthy();
             Obj::Set(Rc::new(exprs(e.find(&query(&q, &filter)))))
         }
         "has_free" => {

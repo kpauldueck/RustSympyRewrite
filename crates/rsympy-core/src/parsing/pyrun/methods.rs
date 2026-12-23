@@ -14,7 +14,7 @@ use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::pyobj::{Obj, PyIter};
 use crate::relational::CmpOp;
 
-use super::{PyObj, classes, items};
+use super::{PyObj, classes, derived, items, multidispatch};
 
 fn iterator(it: impl Iterator<Item = Obj> + 'static) -> Obj {
     Obj::Iter(Rc::new(PyIter::new(it)))
@@ -30,7 +30,7 @@ fn less(a: &Obj, b: &Obj) -> bool {
 }
 
 /// `str(o)` and `repr(o)`.
-fn text(o: &Obj, name: &str) -> String {
+pub(super) fn text(o: &Obj, name: &str) -> String {
     if let (Obj::Str(s), "str") = (o, name) {
         return s.to_string();
     }
@@ -88,6 +88,10 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("builtins.") else {
         // (SymPy asks a Basic for its methods where the port looks at the
         // class of an expression)
+        if let Some(v) = derived::call(target, &args).or_else(|| multidispatch::call(target, &args))
+        {
+            return Ok(v);
+        }
         let mut given = args.pos.iter().chain(args.kw.iter().map(|(_, v)| v));
         if let Some(o) = given.find(|o| classes::is_basic_object(o)) {
             not_ported(format!(
@@ -118,25 +122,27 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         },
         ("callable", [o]) if plain && !matches!(o, Obj::Inst(_)) => Obj::Bool(o.callable()),
         ("getattr", [o, Obj::Str(n)]) if plain => eval::getattr(o, n),
-        ("getattr", [o, Obj::Str(n), default]) if plain => {
-            match catch(|| eval::getattr(o, n)) {
-                Ok(v) => v,
-                Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
-                Err(e) => reraise(e),
-            }
-        }
+        ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| eval::getattr(o, n)) {
+            Ok(v) => v,
+            Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
+            Err(e) => reraise(e),
+        },
         ("setattr", [o, Obj::Str(n), v]) if plain => {
             classes::set_attribute(o, n, v.clone());
             Obj::None
         }
-        ("hasattr", [o @ (Obj::Inst(_) | Obj::Py(_) | Obj::Lambda(_)), Obj::Str(n)]) if plain => {
-            match catch(|| classes::attribute(o, n)) {
-                Ok(Some(_)) => Obj::Bool(true),
-                Ok(None) => return Err(args),
-                Err(e) if e.kind == ErrorKind::AttributeError => Obj::Bool(false),
-                Err(e) => reraise(e),
-            }
-        }
+        (
+            "hasattr",
+            [
+                o @ (Obj::Inst(_) | Obj::Py(_) | Obj::Lambda(_)),
+                Obj::Str(n),
+            ],
+        ) if plain => match catch(|| classes::attribute(o, n)) {
+            Ok(Some(_)) => Obj::Bool(true),
+            Ok(None) => return Err(args),
+            Err(e) if e.kind == ErrorKind::AttributeError => Obj::Bool(false),
+            Err(e) => reraise(e),
+        },
         ("map", [f, rest @ ..]) if plain && !rest.is_empty() => {
             let f = f.clone();
             let mut rest: Vec<_> = rest.iter().map(items).collect();
@@ -320,7 +326,16 @@ const LIST: &[&str] = &[
     "copy",
 ];
 const DICT: &[&str] = &[
-    "get", "keys", "values", "items", "setdefault", "update", "pop", "clear", "copy", "popitem",
+    "get",
+    "keys",
+    "values",
+    "items",
+    "setdefault",
+    "update",
+    "pop",
+    "clear",
+    "copy",
+    "popitem",
     "fromkeys",
 ];
 const STR: &[&str] = &[
@@ -358,8 +373,20 @@ const STR: &[&str] = &[
 ];
 const TUPLE: &[&str] = &["index", "count"];
 const SET: &[&str] = &[
-    "add", "discard", "remove", "pop", "clear", "copy", "update", "union", "intersection",
-    "difference", "symmetric_difference", "issubset", "issuperset", "isdisjoint",
+    "add",
+    "discard",
+    "remove",
+    "pop",
+    "clear",
+    "copy",
+    "update",
+    "union",
+    "intersection",
+    "difference",
+    "symmetric_difference",
+    "issubset",
+    "issuperset",
+    "isdisjoint",
 ];
 
 /// A bound method of a container or a `str`.
@@ -412,9 +439,7 @@ fn place(i: &Obj, len: usize) -> usize {
     let Some(i) = eval::index(i) else {
         type_error("indices must be integers or slices")
     };
-    let i = i
-        .as_i64()
-        .map(|i| if i < 0 { i + len as i64 } else { i });
+    let i = i.as_i64().map(|i| if i < 0 { i + len as i64 } else { i });
     match i {
         Some(i) if (0..len as i64).contains(&i) => i as usize,
         _ => raise(ErrorKind::IndexError, "index out of range"),
@@ -586,9 +611,8 @@ fn set_method(v: &Rc<Vec<Obj>>, name: &str, args: Args) -> Obj {
         "copy" if args.pos.is_empty() => vec![],
         _ => not_ported(format!("set.{name}()")),
     };
-    let keep = |f: &dyn Fn(&Obj) -> bool| {
-        Obj::Set(Rc::new(v.iter().filter(|x| f(x)).cloned().collect()))
-    };
+    let keep =
+        |f: &dyn Fn(&Obj) -> bool| Obj::Set(Rc::new(v.iter().filter(|x| f(x)).cloned().collect()));
     match (name, others.as_slice()) {
         ("copy", _) => Obj::Set(Rc::new(v.to_vec())),
         ("union", o) => eval::new_set(v.iter().chain(o.iter().flatten()).cloned().collect()),

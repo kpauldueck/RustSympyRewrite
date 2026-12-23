@@ -496,6 +496,26 @@ impl Reader<'_> {
             self.expect(")");
             return v;
         }
+        if self.eat("Closure_(") {
+            let start = self.pos - "Closure_(".len();
+            let n = self.number();
+            if let Some(v) = self.read_before(n, start) {
+                return v;
+            }
+            self.expect(", ");
+            let module = self.string();
+            self.expect(", ");
+            let name = self.string();
+            self.expect(", 0, ");
+            let captured = self.attributes();
+            self.expect(")");
+            let known = pyrun::Native::named(&module, &name).filter(|_| captured.is_empty());
+            let Some(v) = known else {
+                not_ported(format!("the function {name} that {module} made"));
+            };
+            self.objects.insert(n, v.clone());
+            return v;
+        }
         if self.eat("Gen_([") {
             let v = self.items("]");
             self.expect(")");
@@ -552,7 +572,9 @@ impl Reader<'_> {
                 Obj::Entry(default_global(text).expect("checked"))
             }
             _ => {
-                if let Some(x) = text.strip_prefix("float('").and_then(|t| t.strip_suffix("')"))
+                if let Some(x) = text
+                    .strip_prefix("float('")
+                    .and_then(|t| t.strip_suffix("')"))
                     && let Ok(x) = x.parse()
                 {
                     return Obj::Float(x);
@@ -721,6 +743,20 @@ impl Writer {
                     t += &format!(", {}", self.attributes(&keyword));
                 }
                 t + ")"
+            }
+            Obj::Py(p) if let pyrun::PyObj::Native(n) = &**p => {
+                let (module, name) = n.target.rsplit_once('.').expect("a path");
+                if !n.captured.is_empty() {
+                    not_ported(format!("writing {v:?}"));
+                }
+                if self.blank {
+                    return format!("Closure_('{module}', '{name}')");
+                }
+                let at = address(p);
+                if let Some(t) = self.seen(at) {
+                    return t;
+                }
+                format!("Closure_({at}, '{module}', '{name}', 0, {{}})")
             }
             Obj::Py(p) => {
                 let Some(c) = p.class() else {

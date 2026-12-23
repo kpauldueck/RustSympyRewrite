@@ -479,9 +479,7 @@ fn instance_as_expr<T>(o: &Obj, sympify: impl Fn(&Obj) -> T) -> T {
 
 /// `_sympify(a)`.
 pub(crate) fn sympify_strict(o: &Obj) -> Expr {
-    convert(o).unwrap_or_else(|| {
-        instance_as_expr(o, sympify_strict)
-    })
+    convert(o).unwrap_or_else(|| instance_as_expr(o, sympify_strict))
 }
 
 /// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay

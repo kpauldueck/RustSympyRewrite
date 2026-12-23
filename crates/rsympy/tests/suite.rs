@@ -255,15 +255,10 @@ fn decode_value(j: &Json) -> Obj {
     }
 }
 
-/// A recorded code printer, by its settings: what else it holds follows from
-/// them, or (`module_imports`) does not change what it prints.
-fn printer(v: &Json) -> Option<Obj> {
-    let target = v[0].as_str().expect("a type");
-    if !target.starts_with("sympy.printing.") {
-        return None;
-    }
-    let text = v[1].as_str().expect("text");
-    let start = text.find("'_settings': {")? + "'_settings': ".len();
+/// The dict that the attribute `name` of an object is, in the object's text.
+fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    let mark = format!("'{name}': {{");
+    let start = text.find(&mark)? + mark.len() - 1;
     let (mut depth, mut quote, mut escaped) = (0, None, false);
     let end = text[start..].char_indices().find_map(|(i, c)| {
         match (quote, c) {
@@ -278,9 +273,35 @@ fn printer(v: &Json) -> Option<Obj> {
         }
         (depth == 0).then_some(start + i + 1)
     })?;
-    let settings = &text[start..end];
+    Some(&text[start..end])
+}
+
+/// A recorded code printer, by its settings: what else it holds follows from
+/// them, or (`module_imports`) does not change what it prints.
+fn printer(v: &Json) -> Option<Obj> {
+    let target = v[0].as_str().expect("a type");
+    if !target.starts_with("sympy.printing.") {
+        return None;
+    }
+    let text = v[1].as_str().expect("text");
+    let settings = attribute(text, "_settings")?;
     if settings.contains("New_(") || settings.contains("Ref_(") {
         return None;
+    }
+    // (the constructor takes these out of the settings)
+    if let Some(aliases) = attribute(text, "type_aliases") {
+        const DEFAULT: [&str; 6] = [
+            "real",
+            "float64",
+            "complex",
+            "complex128",
+            "integer",
+            "intc",
+        ];
+        let mut names = aliases.split("'text': '").skip(1);
+        if !names.all(|n| DEFAULT.contains(&n.split('\'').next().unwrap_or_default())) {
+            return None;
+        }
     }
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");

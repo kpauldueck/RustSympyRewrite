@@ -214,8 +214,9 @@ impl Obj {
             | Obj::Iter(_)
             | Obj::Printer(_)
             | Obj::MadeClass(_) => true,
-            Obj::Inst(_) => super::pyrun::classes::truthy(self)
-                .unwrap_or_else(|| super::objects::truthy(self)),
+            Obj::Inst(_) => {
+                super::pyrun::classes::truthy(self).unwrap_or_else(|| super::objects::truthy(self))
+            }
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Options(_) => true,
             Obj::Elem(e) => !e.0.is_zero(&e.1),
             Obj::Dmp(p) => !p.is_zero(),

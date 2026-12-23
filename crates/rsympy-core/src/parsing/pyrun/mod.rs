@@ -12,7 +12,10 @@
 //! reached, as every operation does that has no route.
 
 pub mod classes;
+mod derived;
+mod matrices;
 mod methods;
+mod multidispatch;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -57,6 +60,34 @@ pub enum PyObj {
     Property(Obj),
     /// A function bound to its first argument.
     Bound(Obj, Obj),
+    /// A decorator of SymPy, or what it returned.
+    Native(Native),
+}
+
+/// A function of SymPy that returns functions of its own, with the arguments
+/// that it and they were given so far.
+pub struct Native {
+    pub target: &'static str,
+    pub captured: Vec<Obj>,
+}
+
+impl Native {
+    pub const PRIORITY: &'static str = "sympy.core.decorators.call_highest_priority";
+    pub const CACHED: &'static str = "sympy.core.cache.cached_property";
+    pub const MEMOIZE: &'static str = "sympy.utilities.decorator.memoize_property";
+
+    /// The function by its module and name.
+    pub fn named(module: &str, name: &str) -> Option<Obj> {
+        [Self::PRIORITY, Self::CACHED, Self::MEMOIZE]
+            .into_iter()
+            .find(|t| t.rsplit_once('.') == Some((module, name)))
+            .map(|target| {
+                Obj::Py(Rc::new(PyObj::Native(Native {
+                    target,
+                    captured: vec![],
+                })))
+            })
+    }
 }
 
 impl PyObj {
@@ -79,6 +110,7 @@ impl PyObj {
             PyObj::ClassMethod(_) => "classmethod",
             PyObj::Property(_) => "property",
             PyObj::Bound(..) => "method",
+            PyObj::Native(_) => "function",
         }
         .to_string()
     }
@@ -123,6 +155,13 @@ impl Function {
     /// open names.
     pub fn captured(&self) -> Vec<(String, Obj)> {
         self.outer.names.borrow().clone()
+    }
+
+    /// The number of arguments, if there is just one.
+    fn arity(&self) -> Option<usize> {
+        let p = &self.params;
+        let fixed = p.vararg.is_none() && p.keyword.is_empty() && p.kwarg.is_none();
+        (fixed && self.defaults.borrow().is_empty()).then(|| p.names.len().saturating_sub(1))
     }
 
     /// `inspect.signature(f).parameters`.
@@ -332,8 +371,13 @@ impl Found {
         match node.kind {
             Kind::Yield | Kind::YieldFrom => self.yields = true,
             Kind::Global | Kind::Nonlocal => {
-                self.outer
-                    .extend(node.get("names").list().iter().filter_map(V::str).map(String::from));
+                self.outer.extend(
+                    node.get("names")
+                        .list()
+                        .iter()
+                        .filter_map(V::str)
+                        .map(String::from),
+                );
             }
             Kind::Name if ast::kind(&node.child("ctx")) != Kind::Load => {
                 self.assigned.push(own(node.get("id")));
@@ -373,12 +417,16 @@ impl Found {
         if node.kind == Kind::NamedExpr {
             let target = node.child("target");
             let target = target.borrow();
-            self.assigned.extend(target.get("id").str().map(String::from));
+            self.assigned
+                .extend(target.get("id").str().map(String::from));
         }
         for f in &node.fields {
             match f {
                 V::Node(c) => self.walrus(c),
-                V::List(items) => items.iter().filter_map(V::node).for_each(|c| self.walrus(c)),
+                V::List(items) => items
+                    .iter()
+                    .filter_map(V::node)
+                    .for_each(|c| self.walrus(c)),
                 _ => {}
             }
         }
@@ -421,11 +469,7 @@ impl Drop for Frame {
 /// `f(*pos, **kw)`.
 pub fn call(f: &Rc<Function>, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let _frame = Frame::enter();
-    let scope = Scope::new(
-        ScopeKind::Function,
-        Some(f.outer.clone()),
-        f.locals.clone(),
-    );
+    let scope = Scope::new(ScopeKind::Function, Some(f.outer.clone()), f.locals.clone());
     bind(f, &scope, pos, kw);
     if f.generator {
         return generator(f.clone(), scope);
@@ -689,11 +733,7 @@ impl Code {
     /// The scopes in which a comprehension's element is evaluated, one for
     /// each round.
     fn comprehension(&mut self, generators: &[N]) -> Comprehension {
-        let scope = Scope::new(
-            ScopeKind::Comprehension,
-            Some(self.0.clone()),
-            vec![],
-        );
+        let scope = Scope::new(ScopeKind::Comprehension, Some(self.0.clone()), vec![]);
         // (the first iterable is evaluated at once, outside)
         let first = self.eval(&generators[0].borrow().child("iter"));
         Comprehension {
@@ -1091,7 +1131,10 @@ fn is_caught(e: &SympyError, class: &Obj) -> bool {
         return true;
     }
     if let Obj::Entry(c) = class
-        && matches!(c.target, "builtins.LookupError" | "builtins.ArithmeticError")
+        && matches!(
+            c.target,
+            "builtins.LookupError" | "builtins.ArithmeticError"
+        )
     {
         return match c.name {
             "LookupError" => matches!(e.kind, ErrorKind::KeyError | ErrorKind::IndexError),
