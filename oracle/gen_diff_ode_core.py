@@ -124,7 +124,7 @@ def solve(f, *syms, **flags):
             return [flat(d) if isinstance(d, dict)
                     else flat(dict(zip(syms[0], d))) for d in r]
         return ask("solve of a system", "", [*f, *ss], call, rows)
-    rational = flags.get("rational", True)
+    rational = flags.get("rational")
     rational = "None" if rational is None else f"Some({str(rational).lower()})"
     force = str(flags.get("force", False)).lower()
     return ask("solve", f"{force},{rational}", [f, *syms], call,

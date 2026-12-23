@@ -9,6 +9,7 @@ use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expand::expand_mul;
 use rsympy_core::expr::Expr;
 use rsympy_core::functions;
+use rsympy_core::linear::lin_eq2dict;
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::eval::{Args, sympify_expr};
 use rsympy_core::powsimp::{Combine, powsimp};
@@ -513,6 +514,20 @@ pub(crate) fn _solve_undetermined_coefficients(
                  (unable to solve for coefficients)."
             ),
         );
+    }
+
+    // For equations that are not linear, solve gives a list of tuples, which
+    // subs takes for (old, new) pairs.
+    if values.iter().any(|v| lin_eq2dict(v, &coefflist).is_none()) {
+        if coefflist.len() == 2 {
+            not_ported("undetermined coefficients of an equation that is not linear");
+        }
+        let msg = if coefflist.len() < 2 {
+            "not enough values to unpack (expected 2, got 1)"
+        } else {
+            "too many values to unpack (expected 2)"
+        };
+        raise(ErrorKind::ValueError, msg);
     }
 
     let pairs: Vec<(&Expr, &Expr)> = coeffvals.iter().collect();

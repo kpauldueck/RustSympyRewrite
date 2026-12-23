@@ -967,7 +967,7 @@ pub fn odesimp(ode: &Expr, eq: &Expr, func: &Expr, hint: &str) -> Sols {
             .iter()
             .any(|i| i.is_Float());
         let flags = SolveFlags {
-            force: true,
+            force: Some(true),
             rational: if floats { Some(false) } else { None },
         };
         let eqsol = match catch(|| need::solve_one(&eq, func, flags)) {
@@ -1175,6 +1175,10 @@ fn _is_special_case_of(soln1: &Expr, soln2: &Expr, eq: &Expr, order: i64, var: &
     }
     eqns.retain(|eq| !eq.is_cls(C::BooleanTrue));
 
+    // (solve(eqns, set()) is [], while without symbols it would take all)
+    if constants2.is_empty() {
+        return false;
+    }
     let constant_solns = match catch(|| need::solve_dicts(&eqns, &constants2)) {
         Ok(v) => v,
         Err(e) if e.kind.is_subclass_of(ErrorKind::NotImplementedError) => return false,

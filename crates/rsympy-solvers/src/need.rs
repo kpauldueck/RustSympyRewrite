@@ -234,16 +234,19 @@ pub(crate) fn lcm(f: &Expr, g: &Expr) -> Expr {
 /// Flags of `solve`: SymPy's defaults are `Default`.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SolveFlags {
-    pub(crate) force: bool,
-    /// `rational=True` (the default), `False` or `None`.
+    /// None when it is not given, which is not `force=False`: `_tsolve` and
+    /// `checksol` then take it as true.
+    pub(crate) force: Option<bool>,
+    /// `rational=True`, `False`, or `None`: the default, which solves with
+    /// rationals and makes the answer's Floats again.
     pub(crate) rational: Option<bool>,
 }
 
 impl Default for SolveFlags {
     fn default() -> Self {
         SolveFlags {
-            force: false,
-            rational: Some(true),
+            force: None,
+            rational: None,
         }
     }
 }
@@ -251,7 +254,7 @@ impl Default for SolveFlags {
 /// `solve(f, symbol, **flags)` for one expression and one symbol (or
 /// function, or derivative): the list of solutions.
 pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr> {
-    let flags = format!("{},{:?}", flags.force, flags.rational);
+    let flags = format!("{},{:?}", flags.force == Some(true), flags.rational);
     let rows = recorded::rows("solve", &[f, symbol], &flags);
     rows.into_iter().flatten().collect()
 }
@@ -260,6 +263,8 @@ pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr>
 /// (Without `dict=True` SymPy returns one dict for a linear system, a list
 /// of tuples for others; the callers here read either as dicts.)
 pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
+    // (sorted only to find the recorded answer: a real solve takes them in the
+    // order given, which decides what stays free)
     let mut symbols: Vec<&Expr> = symbols.iter().collect();
     symbols.sort_by_key(|s| s.to_string());
     let args: Vec<&Expr> = fs.iter().chain(symbols).collect();

@@ -548,10 +548,10 @@ fn remove_redundant_sols(sol1: &Expr, sol2: &Expr, x: &Expr) -> Option<Expr> {
     // Cross multiply
     let e = num1.mul(&den2).sub(&den1.mul(&num2));
     // Check if there are any constants
-    // (e.atoms(...) has x too when it is not zero)
-    let syms = symbols(&e.expr());
-    if syms.is_empty() {
-        return None;
+    // (atoms of a Poly has its generator too, so there always is a symbol)
+    let mut syms = symbols(&e.expr());
+    if !syms.contains(x) {
+        syms.push(x.clone());
     }
     // Find values of constants for which solutions are equal
     linsolve(&e.all_coeffs(), &syms)?;
