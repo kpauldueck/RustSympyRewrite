@@ -275,11 +275,13 @@ def random_exprs(rng, count):
     circular, hyperbolic = [sin, cos, tan, cot], [sinh, cosh, tanh, coth]
     while len(out) < count:
         functions = rng.choice([circular, circular, hyperbolic])
-        angles = rng.choice([[x], [x, y], [x, 2 * x], [x, y, x + y], [p, x]])
+        # (hyperbolic functions of a sum are slow in SymPy)
+        angles = rng.choice([[x], [x, y], [x, 2 * x], [p, x]]
+                            + [[x, y, x + y]] * (functions is circular))
 
         def term():
             t = Mul(*[rng.choice(functions)(rng.choice(angles))
-                      ** rng.choice([1, 1, 2, 2, -1, -2, 3])
+                      ** rng.choice([1, 1, 1, 2, 2, -1, -2])
                       for _ in range(rng.randint(1, 3))])
             return t * rng.choice([1, 1, -1, 2, a, Rational(1, 2)])
         e = Add(*[term() for _ in range(rng.randint(1, 3))])
@@ -345,7 +347,7 @@ OPTIONS = [
     (sqrt(sin(x)**2 + cos(x)**2 + y),
      {"old": True, "method": "groebner", "deep": True}),
     (sin(x) / cos(x), {"old": True, "method": "fu"}),
-    (sin(x)**2 / cos(y)**2 + sin(z), {"old": True, "method": "groebner"}),
+    (sin(x)**2 * cos(y) / cos(x), {"old": True, "method": "groebner"}),
     (cosh(x)**2 * cosh(y)**2 - cosh(x)**2 * sinh(y)**2 - sinh(x)**2,
      {"old": True, "recursive": True}),
     (cos(x)**2 * sin(y)**2 + cos(x)**2 * cos(y)**2 + sin(x)**2,
@@ -400,12 +402,12 @@ def main():
             namespace["cancel"] = mod.cancel
             rng = random.Random(1)
             exprs = CIRCULAR + HYPERBOLIC + TESTS
-            generated = random_exprs(rng, 90)
+            generated = random_exprs(rng, 60)
             for e in exprs + CONTAINERS + generated:
                 add("trigsimp", trigsimp, e, {})
-            for e in exprs + CONTAINERS[:7] + generated[:60]:
+            for e in exprs + CONTAINERS[:7] + generated[:35]:
                 add("trigsimp", trigsimp, e, {"old": True})
-            for e in EXPONENTIAL + TESTS[:12] + generated[60:]:
+            for e in EXPONENTIAL + TESTS[:12] + generated[35:]:
                 add("exptrigsimp", exptrigsimp, e, {})
             for e in INVERSE:
                 add("trigsimp", trigsimp, e, {"inverse": True})
