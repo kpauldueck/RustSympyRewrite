@@ -7,6 +7,7 @@ use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
+use crate::simplify::signsimp;
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
@@ -40,22 +41,30 @@ pub fn factor(e: &Expr) -> Expr {
     not_ported("factor (sympy.polys)")
 }
 
-/// `e` with the functions among its factors expanded, which happens to them
-/// on the way into a Poly: `log(4)/x` is `2*log(2)/x` there.
+/// `e` with the functions among its factors as `cancel` has them in a Poly:
+/// after `signsimp`, `factor_terms` and `expand`. `log(4)/x` is
+/// `2*log(2)/x` there.
 fn expand_generators(e: &Expr) -> Expr {
+    let expands = |f: &Expr| f.is_Function() && !f.is_a(Tag::ExpBase);
+    let expand = |f: &Expr| {
+        if expands(f) {
+            f.expand(true, &Hints::default())
+        } else if f.is_Pow() && expands(f.arg(0)) {
+            crate::power::pow(&f.arg(0).expand(true, &Hints::default()), f.arg(1))
+        } else {
+            f.clone()
+        }
+    };
     let term = |t: &Expr| {
-        let expands = |f: &Expr| f.is_Function() && !f.is_a(Tag::ExpBase);
-        if !t.mul_args().iter().any(expands) {
+        let has_function = |f: &Expr| expands(f) || f.is_Pow() && expands(f.arg(0));
+        if !t.mul_args().iter().any(has_function) {
             return t.clone();
         }
+        let t = factor_terms(&signsimp(t, None), true, false, false, true);
         let old = t.mul_args().to_vec();
-        let expand = |f: &Expr| match expands(f) {
-            true => f.expand(true, &Hints::default()),
-            false => f.clone(),
-        };
         let factors: Vec<Expr> = old.iter().map(expand).collect();
         match factors == old {
-            true => t.clone(),
+            true => t,
             false => crate::mul::mul(factors),
         }
     };
@@ -101,10 +110,7 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
                 || g.is_Function()
                     && !g.is_a(Tag::ExpBase)
                     && !g.is_Piecewise()
-                    && g.expand(true, &Hints::default()) == *g
-                    && g.args().iter().all(|a| {
-                        a.is_a(Tag::Expr) && factor_terms(a, true, false, false, true) == *a
-                    }))
+                    && g.expand(true, &Hints::default()) == *g)
     };
     e.mul_args().iter().all(|f| {
         let power = f.is_Pow()
