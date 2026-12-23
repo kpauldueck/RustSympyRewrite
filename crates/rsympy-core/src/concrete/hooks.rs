@@ -57,7 +57,12 @@ pub(crate) fn apart(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
         full: false,
         options: vec![],
     };
-    catch_any(&[ErrorKind::PolynomialError], || apart.apart(f)).map_err(|_| PolynomialError)
+    // @xthreaded
+    catch_any(&[ErrorKind::PolynomialError], || match f.as_mat() {
+        Some(m) => m.applyfunc(&mut |e| apart.apart(e)).to_expr(),
+        None => apart.apart(f),
+    })
+    .map_err(|_| PolynomialError)
 }
 
 pub use crate::polys::polytools::factor;
