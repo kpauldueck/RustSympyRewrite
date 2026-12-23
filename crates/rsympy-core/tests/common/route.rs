@@ -47,6 +47,12 @@ pub fn to_value(o: &Obj) -> Value {
             });
             Value::List(v)
         }
+        Obj::Dict(d) => Value::Dict(
+            d.borrow()
+                .iter()
+                .map(|(k, x)| (to_value(k), to_value(x)))
+                .collect(),
+        ),
         o => panic!("the answer {o:?}"),
     }
 }
