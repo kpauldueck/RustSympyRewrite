@@ -390,6 +390,53 @@ fn measure_all(m: Mat, normalize: bool) -> Obj {
     Obj::list(results)
 }
 
+/// `random.random()`.
+fn random_number() -> Expr {
+    crate::numbers::float_from_f64(crate::ctx::with_py_random(|r| r.random()))
+}
+
+/// `measure_all_oneshot(qubit)`, for its normalized matrix.
+fn measure_all_oneshot(m: &Mat) -> Expr {
+    let random_number = random_number();
+    let len = m.rows() * m.cols();
+    let mut total = s::zero();
+    let mut result = 0;
+    while result < len {
+        let i = m.nth(result);
+        let conjugate = crate::functions::call(C::Conjugate, vec![i.clone()]);
+        total = ops::add(&total, &ops::mul(&i, &conjugate));
+        if crate::relational::gt(&total, &random_number).truthy() {
+            break;
+        }
+        result += 1;
+    }
+    let size = m.rows().max(m.cols());
+    let nqubits = ((size as f64).log2() + 0.1) as i64;
+    construct(C::Qubit, &[int_qubit(result as i64, nqubits)])
+}
+
+/// `measure_partial_oneshot(qubit, bits)`, for its normalized matrix.
+fn measure_partial_oneshot(m: &Mat, bits: &Obj) -> Obj {
+    let bits: Vec<i64> = items(bits)
+        .iter()
+        .map(|b| small(b).unwrap_or_else(|| type_error("the bit is no integer")))
+        .collect();
+    let possible_outcomes = possible_outcomes(m, &bits);
+    // Form output from function
+    let random_number = random_number();
+    let mut total_prob = s::zero();
+    for outcome in possible_outcomes {
+        // Calculate probability of finding the specified bits with given
+        // values
+        let product = dispatch::binary("*", &wrap(outcome.adjoint()), &wrap(outcome.clone()));
+        total_prob = ops::add(&total_prob, &to_mat(&product).nth(0));
+        if crate::relational::ge(&total_prob, &random_number).truthy() {
+            return Obj::Expr(matrix_to_qubit(&outcome.normalized()));
+        }
+    }
+    Obj::None
+}
+
 /// `measure_partial(qubit, bits, normalize=normalize)`.
 fn measure_partial(m: Mat, bits: &Obj, normalize: bool) -> Obj {
     let bits = match small(bits) {
@@ -483,8 +530,21 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
             let m = as_matrix(&qubit?, &format.unwrap_or(sympy));
             measure_partial(m, &bits?, truthy(normalize))
         }
-        // measure_partial_oneshot, measure_all_oneshot: Python's own random
-        // numbers
+        "measure_partial_oneshot" => {
+            let [qubit, bits, format] = a.bind(["qubit", "bits", "format"], 2);
+            let m = as_matrix(&qubit?, &format.unwrap_or(sympy));
+            measure_partial_oneshot(&m.normalized(), &bits?)
+        }
+        "measure_all_oneshot" => {
+            let [qubit, format] = a.bind(["qubit", "format"], 1);
+            let qubit = Obj::Expr(expr(qubit?));
+            // (the matrix is SymPy's in any case)
+            let m = as_matrix(&qubit, &sympy);
+            if format.is_some_and(|f| !matches!(&f, Obj::Str(f) if &**f == "sympy")) {
+                super::not_implemented("This function cannot handle non-SymPy matrix formats yet");
+            }
+            Obj::Expr(measure_all_oneshot(&m.normalized()))
+        }
         _ => return None,
     })
 }

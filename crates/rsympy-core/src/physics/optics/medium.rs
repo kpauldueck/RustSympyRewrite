@@ -1,6 +1,6 @@
 //! `sympy.physics.optics.medium`: what light travels through.
 
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::generated::ClassId as C;
 use crate::parsing::eval::Args;
@@ -34,6 +34,15 @@ fn vacuum() -> (Expr, Expr) {
          Pow({SECOND}, Integer(-2)), Ref_(4000000001), {METER}))"
     ));
     (both.arg(0).clone(), both.arg(1).clone())
+}
+
+/// `Basic.__new__(cls, *args)`.
+pub(super) fn raw<const N: usize>(cls: C, args: [Option<Obj>; N]) -> Obj {
+    let args = args.map(|o| match o {
+        Some(Obj::Expr(e)) => e,
+        _ => not_ported(format!("{cls:?} of what is no expression")),
+    });
+    Obj::Expr(crate::construct::raw(cls, args.to_vec()))
 }
 
 /// `MediumPP(name, permittivity, permeability)`.
