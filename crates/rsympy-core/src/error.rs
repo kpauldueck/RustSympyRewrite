@@ -250,6 +250,7 @@ impl ErrorKind {
                         ErrorKind::ValueError | ErrorKind::MatrixError
                     )
                     | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
+                    | (
                         ErrorKind::IntegralTransformError,
                         ErrorKind::NotImplementedError
                     )

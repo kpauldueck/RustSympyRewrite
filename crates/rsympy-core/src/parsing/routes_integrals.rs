@@ -36,6 +36,13 @@ struct Group {
 }
 
 const GROUPS: &[Group] = &[
+    // (first: a transform's own `doit` has more to return than an expression)
+    Group {
+        functions: transforms::call_function,
+        methods: transforms::METHODS,
+        call_method: transforms::call_method,
+        attribute: transforms::attribute,
+    },
     Group {
         functions: concrete::call_function,
         methods: concrete::METHODS,
@@ -83,12 +90,6 @@ const GROUPS: &[Group] = &[
         methods: risch::METHODS,
         call_method: risch::call_method,
         attribute: risch::attribute,
-    },
-    Group {
-        functions: transforms::call_function,
-        methods: transforms::METHODS,
-        call_method: transforms::call_method,
-        attribute: transforms::attribute,
     },
 ];
 

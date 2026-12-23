@@ -82,6 +82,10 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             crate::functions::call(C::Piecewise, pairs)
         }
         "Integral" => crate::integrals::doit(e, hints),
+        "LaplaceTransform"
+        | "InverseLaplaceTransform"
+        | "IntegralTransform"
+        | "HankelTypeTransform" => crate::integrals::transforms::doit_hook(e, hints),
         "Sum" => crate::concrete::summations::doit(e, hints),
         "Product" => crate::concrete::products::doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),

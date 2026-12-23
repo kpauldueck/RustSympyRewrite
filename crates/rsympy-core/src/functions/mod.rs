@@ -573,6 +573,12 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
         ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
         ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
+        ClassId::InverseLaplaceTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseLaplaceTransform)
+        }
+        ClassId::InverseMellinTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseMellinTransform)
+        }
         ClassId::Rf => &crate::simplify::gammasimp::RfHead,
         _ => special::head(cls)
             .or_else(|| crate::logic::boolmap::head(cls))
@@ -1279,6 +1285,11 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::harmonic_rewrite_tractable,
     ),
     ("trigamma", "polygamma", gamma::digamma_rewrite_polygamma),
+    (
+        "IntegralTransform",
+        "Integral",
+        crate::integrals::transforms::rewrite_integral,
+    ),
 ];
 
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,

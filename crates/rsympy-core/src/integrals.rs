@@ -5,6 +5,7 @@
 pub mod deltafunctions;
 pub mod engine;
 pub mod heurisch;
+pub mod hooks;
 pub mod interval;
 pub mod intpoly;
 pub mod laplace;
@@ -14,6 +15,7 @@ pub mod methods;
 pub(crate) mod needs;
 pub(crate) mod pending;
 pub mod prde;
+pub mod pyexpr;
 pub mod quadrature;
 pub(crate) mod quadts;
 pub mod rationaltools;
