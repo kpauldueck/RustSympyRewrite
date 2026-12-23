@@ -6975,10 +6975,10 @@
       "expr": "Add(Symbol('a'), <B.z>)"
      },
      {
-      "expr": "Add(Mul(sympy.vector.scalar.BaseScalar(Integer(0), <B>, 'x0', 'x_0'), sin(Symbol('q'))), Mul(sympy.vector.scalar.BaseScalar(Integer(1), <B>, 'x1', 'x_1'), cos(Symbol('q'))))"
+      "expr": "Add(Mul(<B.x>, sin(Symbol('q'))), Mul(<B.y>, cos(Symbol('q'))))"
      },
      {
-      "expr": "Add(Integer(2), Mul(sympy.vector.scalar.BaseScalar(Integer(1), <B>, 'x1', 'x_1'), sin(Symbol('q'))), Mul(Integer(-1), sympy.vector.scalar.BaseScalar(Integer(0), <B>, 'x0', 'x_0'), cos(Symbol('q'))))"
+      "expr": "Add(Integer(2), Mul(<B.y>, sin(Symbol('q'))), Mul(Integer(-1), <B.x>, cos(Symbol('q'))))"
      }
     ]
    }
@@ -7008,7 +7008,7 @@
     }
    ],
    "out": {
-    "expr": "sympy.vector.vector.VectorAdd(sympy.vector.vector.VectorMul(Add(Symbol('a'), <B.z>), <B.k>), sympy.vector.vector.VectorMul(Symbol('a'), Add(Mul(sympy.vector.scalar.BaseScalar(Integer(0), <B>, 'x0', 'x_0'), sin(Symbol('q'))), Mul(sympy.vector.scalar.BaseScalar(Integer(1), <B>, 'x1', 'x_1'), cos(Symbol('q')))), <B.j>, sin(Symbol('q'))), sympy.vector.vector.VectorMul(Integer(-1), Symbol('a'), Add(Mul(sympy.vector.scalar.BaseScalar(Integer(0), <B>, 'x0', 'x_0'), sin(Symbol('q'))), Mul(sympy.vector.scalar.BaseScalar(Integer(1), <B>, 'x1', 'x_1'), cos(Symbol('q')))), <B.i>, cos(Symbol('q'))))"
+    "expr": "sympy.vector.vector.VectorAdd(sympy.vector.vector.VectorMul(Add(Symbol('a'), <B.z>), <B.k>), sympy.vector.vector.VectorMul(Symbol('a'), Add(Mul(<B.x>, sin(Symbol('q'))), Mul(<B.y>, cos(Symbol('q')))), <B.j>, sin(Symbol('q'))), sympy.vector.vector.VectorMul(Integer(-1), Symbol('a'), Add(Mul(<B.x>, sin(Symbol('q'))), Mul(<B.y>, cos(Symbol('q')))), <B.i>, cos(Symbol('q'))))"
    }
   },
   {
@@ -7309,7 +7309,7 @@
       "expr": "Add(Mul(Add(Mul(Integer(-1), Symbol('a'), cos(Symbol('q'))), <P.x>), cos(Symbol('q'))), Mul(Integer(-1), Add(Mul(Symbol('a'), sin(Symbol('q'))), <P.y>), sin(Symbol('q'))))"
      },
      {
-      "expr": "Add(Mul(sympy.vector.scalar.BaseScalar(Integer(0), <P>, 'x0', 'x_0'), sin(Symbol('q'))), Mul(sympy.vector.scalar.BaseScalar(Integer(1), <P>, 'x1', 'x_1'), cos(Symbol('q'))))"
+      "expr": "Add(Mul(<P.x>, sin(Symbol('q'))), Mul(<P.y>, cos(Symbol('q'))))"
      },
      {
       "expr": "Add(Integer(-2), <P.z>)"
@@ -7422,7 +7422,7 @@
     }
    ],
    "out": {
-    "expr": "sympy.vector.vector.VectorAdd(sympy.vector.vector.VectorMul(sympy.vector.scalar.BaseScalar(Integer(2), <B>, 'x2', 'x_2'), <B.k>), sympy.vector.vector.VectorMul(Symbol('a'), Add(Mul(sympy.vector.scalar.BaseScalar(Integer(0), <B>, 'x0', 'x_0'), sin(Symbol('q'))), Mul(sympy.vector.scalar.BaseScalar(Integer(1), <B>, 'x1', 'x_1'), cos(Symbol('q')))), <B.j>, sin(Symbol('q'))), sympy.vector.vector.VectorMul(Integer(-1), Symbol('a'), Add(Mul(sympy.vector.scalar.BaseScalar(Integer(0), <B>, 'x0', 'x_0'), sin(Symbol('q'))), Mul(sympy.vector.scalar.BaseScalar(Integer(1), <B>, 'x1', 'x_1'), cos(Symbol('q')))), <B.i>, cos(Symbol('q'))))"
+    "expr": "sympy.vector.vector.VectorAdd(sympy.vector.vector.VectorMul(<B.z>, <B.k>), sympy.vector.vector.VectorMul(Symbol('a'), Add(Mul(<B.x>, sin(Symbol('q'))), Mul(<B.y>, cos(Symbol('q')))), <B.j>, sin(Symbol('q'))), sympy.vector.vector.VectorMul(Integer(-1), Symbol('a'), Add(Mul(<B.x>, sin(Symbol('q'))), Mul(<B.y>, cos(Symbol('q')))), <B.i>, cos(Symbol('q'))))"
    }
   },
   {

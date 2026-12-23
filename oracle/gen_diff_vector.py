@@ -16,8 +16,9 @@ from sympy import (Function, Integral, Integer, Rational, cos, diff, latex, pi, 
                    sstr, symbols, trigsimp)
 from sympy.vector import CoordSys3D, Vector, express, matrix_to_vector
 from sympy.vector.dyadic import Dyadic
+from sympy.vector.scalar import BaseScalar
 
-from areaenc import vector, write
+from areaenc import enc, vector, write
 
 R = random.Random(20261223)
 a, b, q, t = symbols("a b q t")
@@ -32,8 +33,25 @@ SYSTEMS = [C, P, D]
 BUSY = [C, P, D, B]
 
 
+# A base scalar rebuilt from its args loses its name but still equals the
+# original, so which of the two an answer holds is up to SymPy's cache, and
+# changes with the hash seed. Both are written as the original.
+RENAMED = {enc(BaseScalar(i, c)): enc(x)
+           for c in (*BUSY, W) for i, x in enumerate(c.base_scalars())}
+
+
+def named(v):
+    if isinstance(v, str):
+        for old, new in RENAMED.items():
+            v = v.replace(old, new)
+        return v
+    if isinstance(v, dict):
+        return {k: named(x) for k, x in v.items()}
+    return [named(x) for x in v] if isinstance(v, list) else v
+
+
 def add(op, args, fn):
-    v = vector(op, args, fn)
+    v = named(vector(op, args, fn))
     if "New_(" not in json.dumps(v):
         VECTORS.append(v)
 
