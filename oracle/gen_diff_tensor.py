@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "suite"))
 
 import codec  # noqa: E402
-from sympy import Symbol, latex, symbols  # noqa: E402
+from sympy import Symbol, latex, pretty, symbols  # noqa: E402
 from sympy.core.symbol import Wild  # noqa: E402
 from sympy.tensor.indexed import Indexed  # noqa: E402
 from sympy.tensor.tensor import (  # noqa: E402
@@ -153,6 +153,8 @@ def getters(t):
 def study(t):
     vec("str", str, t)
     vec("latex", latex, t)
+    vec("pretty", lambda t: pretty(t, use_unicode=True), t)
+    vec("pretty ascii", lambda t: pretty(t, use_unicode=False), t)
     method("canon_bp", t)
     method("get_indices", t)
     method("get_free_indices", t)
@@ -237,6 +239,8 @@ for t in TERMS:
             method(name, d)
         vec("str", str, d)
         vec("latex", latex, d)
+        vec("pretty", lambda t: pretty(t, use_unicode=True), d)
+        vec("pretty ascii", lambda t: pretty(t, use_unicode=False), d)
         method("_replace_indices", d, {i: n, -i: -n, j: l})
 
 # matching: only patterns for which one form of the tensors matches

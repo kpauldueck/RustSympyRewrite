@@ -54,6 +54,11 @@ fn dispatch_vector(v: &Vector) -> Value {
     value(match v.op.as_str() {
         "str" => call("builtins.str", true, args),
         "latex" => call("sympy.printing.latex.latex", false, args),
+        "pretty" | "pretty ascii" => dispatch::call(
+            &dispatch::object("sympy.printing.pretty.pretty.pretty", false),
+            args,
+            vec![("use_unicode".to_string(), Obj::Bool(v.op == "pretty"))],
+        ),
         "call" => dispatch::call(&args[0], args[1..].to_vec(), vec![]),
         "riemann_cyclic" => call("sympy.tensor.tensor.riemann_cyclic", false, args),
         "TensorElement" => call("sympy.tensor.tensor.TensorElement", true, args),
