@@ -1185,6 +1185,9 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
+        Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+            super::routes_assumptions::predicate(name)
+        }
         Obj::Entry(e)
             if e.target == "sympy.sets.sets.Interval" && calls::interval_method(name).is_some() =>
         {
@@ -1391,6 +1394,9 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        Obj::Expr(e) if crate::assumptions::is_predicate(e) => {
+            super::routes_assumptions::call_predicate(e, &args).expect("a predicate")
+        }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),

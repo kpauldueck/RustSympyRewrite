@@ -405,8 +405,16 @@ impl Parser<'_> {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
             let mut class = name;
+            let mut path = class.clone();
             while self.eat(b'.') {
                 class = self.ident();
+                path = format!("{path}.{class}");
+            }
+            if path.starts_with("sympy.assumptions.")
+                && let Some(c) = class_by_name(&class)
+            {
+                let args = self.args();
+                return crate::construct::raw(c, self.exprs(args));
             }
             not_ported(format!("class {class} in an encoded expression"));
         }
@@ -723,7 +731,17 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
-        _ => e.class_name(),
+        c => match crate::generated_assumptions::CLASS_PATHS
+            .iter()
+            .find(|(k, _)| *k == c)
+        {
+            Some((_, path)) => {
+                out.push_str(path);
+                write_args(out, e.args());
+                return;
+            }
+            None => e.class_name(),
+        },
     };
     out.push_str(name);
     // Atoms (EulerGamma, ...) and the singleton sets print bare;

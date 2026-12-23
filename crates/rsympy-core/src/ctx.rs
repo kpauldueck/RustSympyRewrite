@@ -103,4 +103,5 @@ pub fn reset() {
     NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
+    crate::assumptions::assume::set_global_assumptions(Vec::new());
 }

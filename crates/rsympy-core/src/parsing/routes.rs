@@ -360,6 +360,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return call_builtin(name, args);
     }
+    if let Some(name) = target.strip_prefix("sympy.assumptions.") {
+        return super::routes_assumptions::call(name, args);
+    }
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
         let [e, deep] = args.bind(["expr", "deep"], 1);
@@ -1851,6 +1854,9 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             "exp" => return Some(expr(e.arg(1).clone())),
             _ => {}
         }
+    }
+    if let Some(o) = super::routes_assumptions::attribute(e, name) {
+        return Some(o);
     }
     if e.is_a(Tag::Relational) {
         let f: fn(&Expr) -> Expr = match name {

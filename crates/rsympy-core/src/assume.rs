@@ -134,6 +134,7 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
         C::Mul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
         C::Symbol | C::Dummy | C::Wild => None,
+        C::AssumptionsWrapper => crate::assumptions::wrapper::handler(obj, fact),
         _ => crate::functions::handler(obj, fact),
     }
 }

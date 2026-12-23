@@ -209,6 +209,9 @@ CLASSES = [
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
 ]
+from core_classes import assumptions as _assumptions  # noqa: E402
+
+CLASSES += _assumptions.CLASSES
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
 # for every one of these in its MRO.
