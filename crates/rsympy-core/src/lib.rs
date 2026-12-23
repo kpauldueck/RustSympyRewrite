@@ -17,6 +17,7 @@
 //! | [`ops`] | Python's binary operators on `Expr` (`__add__`, ...) |
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
+//! | [`cse`](mod@cse) | `simplify.cse_main`, `simplify.cse_opts` |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
@@ -53,6 +54,7 @@ pub mod complexparts;
 pub mod concrete;
 pub mod construct;
 pub mod containers;
+pub mod cse;
 pub mod ctx;
 pub mod derivative;
 mod doit;
