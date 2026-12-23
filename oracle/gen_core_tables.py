@@ -24,7 +24,11 @@ import subprocess
 import sympy as sp
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
+from sympy.core.singleton import Singleton
 from sympy.external.gmpy import GROUND_TYPES
+from sympy.series import formal, fourier, sequences, series_class
+
+import exprenc
 
 assert sp.__version__ == "1.14.0", sp.__version__
 assert GROUND_TYPES == "python", "set SYMPY_GROUND_TYPES=python"
@@ -208,6 +212,22 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("EmptySequence", sequences.EmptySequence),
+    ("SeqExpr", sequences.SeqExpr),
+    ("SeqPer", sequences.SeqPer),
+    ("SeqFormula", sequences.SeqFormula),
+    ("RecursiveSeq", sequences.RecursiveSeq),
+    ("SeqExprOp", sequences.SeqExprOp),
+    ("SeqAdd", sequences.SeqAdd),
+    ("SeqMul", sequences.SeqMul),
+    ("FourierSeries", fourier.FourierSeries),
+    ("FiniteFourierSeries", fourier.FiniteFourierSeries),
+    ("FormalPowerSeries", formal.FormalPowerSeries),
+    ("FiniteFormalPowerSeries", formal.FiniteFormalPowerSeries),
+    ("FormalPowerSeriesProduct", formal.FormalPowerSeriesProduct),
+    ("FormalPowerSeriesCompose", formal.FormalPowerSeriesCompose),
+    ("FormalPowerSeriesInverse", formal.FormalPowerSeriesInverse),
+    ("Coeff", formal.Coeff),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
@@ -241,6 +261,8 @@ TAGS = [
     ("CombinatorialFunction", sp.functions.combinatorial.factorials.CombinatorialFunction),
     ("ReciprocalTrigonometricFunction", sp.functions.elementary.trigonometric.ReciprocalTrigonometricFunction),
     ("BooleanFunction", sp.logic.boolalg.BooleanFunction),
+    ("SeqBase", sequences.SeqBase),
+    ("SeriesBase", series_class.SeriesBase),
 ]
 
 # SymPy's facts plus `polar`, which has a property but no inference rules.
@@ -410,6 +432,9 @@ def lines():
     out.append("pub(crate) struct ClassInfo {")
     out.append("    /// `cls.__name__`.")
     out.append("    pub name: &'static str,")
+    out.append("    /// How `testing::encode` writes the class: with its module when")
+    out.append("    /// `oracle/exprenc.py` does not know the bare name.")
+    out.append("    pub encoded: &'static str,")
     out.append("    /// `cls.class_key()[:2]` (the third entry is the name).")
     out.append("    pub class_key: (i32, i32),")
     out.append("    /// Bit `Tag as u8` is set when the class is a subclass of that tag.")
@@ -461,6 +486,7 @@ def lines():
         out.append(f"    // {cls.__module__}.{cls.__qualname__}")
         out.append("    ClassInfo {")
         out.append(f'        name: "{cls.__name__}",')
+        out.append(f'        encoded: "{encoded_name(cls)}",')
         out.append(f"        class_key: ({ck[0]}, {ck[1]}),")
         out.append(f"        tags: {tags:#x},")
         out.append(f"        flags: {flags:#x},")
@@ -477,6 +503,14 @@ def lines():
     out.append("];")
     out.append("")
     return out
+
+
+def encoded_name(cls):
+    """The class's name in encoded expressions (see oracle/suite/codec.py)."""
+    known = isinstance(cls, Singleton) or cls in (sp.core.function.AppliedUndef, sp.core.symbol.Str)
+    if known or exprenc._NS.get(cls.__name__) is cls:
+        return cls.__name__
+    return f"{cls.__module__}.{cls.__qualname__}"
 
 
 def method_variant(m):

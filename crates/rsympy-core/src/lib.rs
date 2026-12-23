@@ -29,6 +29,7 @@
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
+//! | [`discrete`] | `sympy.discrete` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
@@ -55,6 +56,7 @@ pub mod construct;
 pub mod containers;
 pub mod ctx;
 pub mod derivative;
+pub mod discrete;
 mod doit;
 pub mod error;
 pub mod evalf;
