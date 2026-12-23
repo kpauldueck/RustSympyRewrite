@@ -128,9 +128,8 @@ pub fn trigintegrate(f: &Expr, x: &Expr, conds: &str) -> Option<Expr> {
         let g = ops::mul(&power(&cx, &(&m - &two)), &power(&sx, &(&n + &two)));
         ops::add(&first, &ops::mul(&Expr::rational(m1, n1), &rest(&g)))
     };
-    let again = |g: &Expr| {
-        trigintegrate(g, x, "piecewise").expect("a product of powers of sin and cos")
-    };
+    let again =
+        |g: &Expr| trigintegrate(g, x, "piecewise").expect("a product of powers of sin and cos");
     // sum((-1)**i * binomial(k//2, i) * pow_integrate(l + 2*i, x))
     let binomial_sum = |k: &Int, l: &Int, pow_integrate: fn(&Int, &Expr) -> Expr| {
         let h = half(k.clone());

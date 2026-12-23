@@ -6,8 +6,8 @@
 use rsympy_num::Rational;
 
 use crate::add::add;
-use crate::basic::has;
 use crate::basic::Pattern;
+use crate::basic::has;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand::{expand_mul, expand_multinomial};
 use crate::expr::Expr;
@@ -22,6 +22,13 @@ use crate::univariate;
 
 /// `limit(e, z, z0, dir)`.
 pub fn limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
+    // the pole of c/z at 0: S.Infinity*sign(c)
+    if z0.is_zero() == Some(true) && dir == "+" {
+        let c = ops::mul(e, z);
+        if c.is_Rational() && c.truthy() {
+            return ops::mul(&s::infinity(), &c);
+        }
+    }
     crate::limit::limit(e, z, z0, dir).doit(&Hints::flags(&[("deep", false)]))
 }
 
@@ -44,12 +51,11 @@ pub fn solve(f: &Expr, x: &Expr, check: bool) -> Vec<Expr> {
             return None;
         };
         let b = p.coeff(0);
-        let known = a.is_Rational()
-            && if b.is_Add() {
-                b.args().iter().all(monomial)
-            } else {
-                b.is_Rational() || b.is_a(Tag::Expr)
-            };
+        let known = if b.is_Add() {
+            a.is_Rational() && b.args().iter().all(monomial)
+        } else {
+            a.is_Rational() || monomial(a) && monomial(&b)
+        };
         known.then(|| expand_mul(&ops::neg(&ops::div(&b, a)), true))
     };
     let reciprocal = || {
@@ -127,7 +133,8 @@ fn plain_coeff(c: &Expr) -> bool {
             if f.is_Number() {
                 return f.is_Rational();
             }
-            !f.is_Add() && !f.as_base_exp().0.is_Add()
+            !f.is_Add()
+                && !f.as_base_exp().0.is_Add()
                 && (one || !decompose_power_int(f).1.is_negative())
         })
     })
@@ -319,11 +326,12 @@ fn split_rational(c: Vec<Rational>) -> Option<Vec<(Rational, usize)>> {
 #[allow(clippy::type_complexity)]
 fn divide_rational_roots(mut c: Vec<Rational>) -> Option<(Vec<(Rational, usize)>, Vec<Rational>)> {
     let mut found: Vec<(Rational, usize)> = Vec::new();
-    let push = |r: Rational, found: &mut Vec<(Rational, usize)>| {
-        match found.iter_mut().find(|(q, _)| *q == r) {
-            Some((_, m)) => *m += 1,
-            None => found.push((r, 1)),
-        }
+    let push = |r: Rational, found: &mut Vec<(Rational, usize)>| match found
+        .iter_mut()
+        .find(|(q, _)| *q == r)
+    {
+        Some((_, m)) => *m += 1,
+        None => found.push((r, 1)),
     };
     while c.len() > 1 && c[0].is_zero() {
         c.remove(0);
@@ -457,9 +465,8 @@ fn solve_poly_relation(p: &[Rational], cls: C) -> Expr {
         C::LessThan => sign <= 0,
         _ => not_ported("an inequality of this kind"),
     };
-    let point = |r: Option<&Rational>, infinity: fn() -> Expr| {
-        r.map_or_else(infinity, Expr::from_rational)
-    };
+    let point =
+        |r: Option<&Rational>, infinity: fn() -> Expr| r.map_or_else(infinity, Expr::from_rational);
     for i in 0..=roots.len() {
         let hi = roots.get(i).map(|r| &r.0);
         let inside = match (lo, hi) {
@@ -556,8 +563,7 @@ pub fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
     };
     let (oo, noo) = (s::infinity(), s::negative_infinity());
     let expr = ops::sub(ie.arg(0), ie.arg(1));
-    let p = as_poly(&expr, sym)
-        .unwrap_or_else(|| not_ported("solve_univariate_inequality"));
+    let p = as_poly(&expr, sym).unwrap_or_else(|| not_ported("solve_univariate_inequality"));
     if p.float.is_some() || p.terms.is_empty() {
         not_ported("_solve_inequality over this domain");
     }
@@ -610,9 +616,7 @@ pub fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
     let ef = crate::exprtools::factor_terms(&e, false, false, false, true);
     let (mut a, mut e) = ef.as_independent(&[Pattern::Expr(sym.clone())], Some(false));
     let eq = matches!(ie.cls(), C::Equality | C::Unequality);
-    if a.is_zero() != Some(false)
-        || a.is_negative().is_none() && a.is_positive().is_none() && !eq
-    {
+    if a.is_zero() != Some(false) || a.is_negative().is_none() && a.is_positive().is_none() && !eq {
         e = ef;
         a = s::one();
     }

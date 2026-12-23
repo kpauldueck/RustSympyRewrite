@@ -6,6 +6,7 @@
 //! ported stops the engine with its name: a later one may find another
 //! antiderivative.
 
+use crate::Fact;
 use crate::add::add;
 use crate::basic::{Pattern, has};
 use crate::concrete::{self, Limit};
@@ -23,7 +24,6 @@ use crate::power::pow;
 use crate::py::PyDict;
 use crate::relational::unequality;
 use crate::symbol::{dummy, wild_with};
-use crate::Fact;
 
 use super::interval::{eval_interval, piecewise_eval_integral, piecewise_integrate};
 use super::needs;
@@ -120,7 +120,10 @@ pub fn integrate_separate(f: &Expr, limits: &[Limit], hints: &IntegrateHints) ->
     // (an Eq of two integrals, or nan)
     if integral.is_Atom() {
         // self.func() of an atom
-        if integral.is_cls(C::NaN) {
+        if matches!(
+            integral.cls(),
+            C::NaN | C::Zero | C::BooleanTrue | C::BooleanFalse
+        ) {
             return Integrated::Expr(integral);
         }
         not_ported("integrate of an atom");
@@ -190,9 +193,7 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
     if !matches!(conds, "separate" | "piecewise" | "none") {
         raise(
             ErrorKind::ValueError,
-            format!(
-                "conds must be one of \"separate\", \"piecewise\", \"none\", got: {conds}"
-            ),
+            format!("conds must be one of \"separate\", \"piecewise\", \"none\", got: {conds}"),
         );
     }
 
@@ -231,7 +232,10 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
     // hack to use a consistent Heaviside(x, 1/2)
     let mut function = replace_where(
         e.arg(0),
-        &|x| x.is_cls(C::Heaviside) && !crate::numbers::py_eq(&ops::mul(x.arg(1), &Expr::integer(2)), &s::one()),
+        &|x| {
+            x.is_cls(C::Heaviside)
+                && !crate::numbers::py_eq(&ops::mul(x.arg(1), &Expr::integer(2)), &s::one())
+        },
         &|x| call(C::Heaviside, vec![x.arg(0).clone()]),
     );
     if deep {
@@ -308,15 +312,16 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
         }
 
         let real = |x: &Expr| x.is_extended_real() == Some(true);
-        if has(&function, &[Pattern::Class(C::Abs), Pattern::Class(C::Sign)])
-            && if xab.args().len() < 3 {
-                xab.args().iter().all(real)
-            } else {
-                xab.args()[1..]
-                    .iter()
-                    .all(|x| real(x) && x.is_infinite() != Some(true))
-            }
-        {
+        if has(
+            &function,
+            &[Pattern::Class(C::Abs), Pattern::Class(C::Sign)],
+        ) && if xab.args().len() < 3 {
+            xab.args().iter().all(real)
+        } else {
+            xab.args()[1..]
+                .iter()
+                .all(|x| real(x) && x.is_infinite() != Some(true))
+        } {
             // some improper integrals are better off with Abs
             let xr = dummy(Some("xr"), &[(Fact::Real, true)]);
             let rule = |a: &Expr, b: &Expr| -> PyDict<Expr, Expr> {
@@ -363,7 +368,7 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
                         // _condsimp pattern matching so just
                         // turn off all evaluation
                         let u = wrap(e, function, xab);
-                        let pairs = vec![(f, cond), (u, s::true_())];
+                        let pairs = [(f, cond), (u, s::true_())];
                         done(piecewise_with(
                             pairs
                                 .iter()
@@ -860,4 +865,3 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
     }
     Some(add(parts))
 }
-

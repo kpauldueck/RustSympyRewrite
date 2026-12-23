@@ -123,8 +123,7 @@ pub fn transform(e: &Expr, x: &Expr, u: &Expr, uvar: Option<&Expr>) -> Expr {
         let mut avals: Vec<Expr> = Vec::new();
         for g in &big_f {
             let mut wok = g.subs(&d, a);
-            if wok.is_cls(C::NaN) || wok.is_finite() == Some(false) && a.is_finite() == Some(true)
-            {
+            if wok.is_cls(C::NaN) || wok.is_finite() == Some(false) && a.is_finite() == Some(true) {
                 wok = needs::limit(&ops::mul(&sign(b), g), &d, a, "+");
             }
             if !avals.contains(&wok) {
@@ -197,9 +196,7 @@ pub fn as_sum(e: &Expr, n: Option<&Expr>, method: &str, evaluate: bool) -> Expr 
         value_error("Expecting a definite integral over a finite interval.");
     }
     let counter = [(Fact::Integer, true), (Fact::Positive, true)];
-    let n = n
-        .cloned()
-        .unwrap_or_else(|| dummy(Some("n"), &counter));
+    let n = n.cloned().unwrap_or_else(|| dummy(Some("n"), &counter));
     if [n.is_positive(), n.is_integer(), n.is_finite()].contains(&Some(false)) {
         value_error(format!("n must be a positive integer, got {n}"));
     }

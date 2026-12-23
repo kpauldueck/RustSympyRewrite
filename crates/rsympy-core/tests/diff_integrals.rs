@@ -31,15 +31,13 @@ fn rule((x, w): Rule) -> Value {
 #[test]
 fn integrals_match_sympy() {
     let hints = IntegrateHints::default();
-    run_partial("integrals", 0, |v| match v.op.as_str() {
+    run_partial("integrals", 567, |v| match v.op.as_str() {
         "integrate" => {
             let limits: Vec<Limit> = (1..v.args.len()).map(|i| v.expr(i).into()).collect();
             Value::Expr(integrate(&v.expr(0), &limits, &hints))
         }
         "doit" => Value::Expr(v.expr(0).doit(&Hints::default())),
-        "piecewise_integrate" => {
-            Value::Expr(piecewise_integrate(&v.expr(0), &v.expr(1), &hints))
-        }
+        "piecewise_integrate" => Value::Expr(piecewise_integrate(&v.expr(0), &v.expr(1), &hints)),
         "solve_inequality" => Value::Expr(rsympy_core::integrals::solve_inequality(
             &v.expr(0),
             &v.expr(1),

@@ -714,8 +714,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
         let mut rv = crate::integrals::needs::solve_inequality(&r, sym);
-        if rv.is_a(Tag::Relational)
-            && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
+        if rv.is_a(Tag::Relational) && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
         {
             return None; // unable to solve
         }

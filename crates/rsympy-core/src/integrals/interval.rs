@@ -5,8 +5,8 @@
 use crate::basic::{Pattern, has, is_illegal};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::piecewise::{clip, intervals, piecewise, piecewise_fold};
 use crate::functions::call;
+use crate::functions::piecewise::{clip, intervals, piecewise, piecewise_fold};
 use crate::generated::{ClassId as C, Tag};
 use crate::logic::boolalg::{and, or};
 use crate::matching::replace_where;
@@ -38,10 +38,7 @@ pub fn eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> 
 /// `Expr._eval_interval(self, x, a, b)`.
 fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) -> Expr {
     if a.is_none() && b.is_none() {
-        raise(
-            ErrorKind::ValueError,
-            "Both interval ends cannot be None.",
-        );
+        raise(ErrorKind::ValueError, "Both interval ends cannot be None.");
     }
     let special = [
         Pattern::Class(C::NaN),
@@ -71,10 +68,7 @@ fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) ->
         };
         let at = needs::limit(e, x, c, dir);
         if at.is_cls(C::Limit) {
-            raise(
-                ErrorKind::NotImplementedError,
-                "Could not compute limit",
-            );
+            raise(ErrorKind::NotImplementedError, "Could not compute limit");
         }
         at
     };
@@ -107,9 +101,7 @@ fn expr_eval_interval(e: &Expr, x: &Expr, a: Option<&Expr>, b: Option<&Expr>) ->
                 continue;
             }
             // (a < s) == (s < b) == True
-            let inside = |p: &Expr, q: &Expr| {
-                is_true(&ops::lt(p, &s)) && is_true(&ops::lt(&s, q))
-            };
+            let inside = |p: &Expr, q: &Expr| is_true(&ops::lt(p, &s)) && is_true(&ops::lt(&s, q));
             if inside(a, b) {
                 let right = ops::neg(&needs::limit(e, x, &s, "+"));
                 let jump = ops::add(&right, &needs::limit(e, x, &s, "-"));
@@ -204,7 +196,10 @@ fn handle_irel(p: &Expr, x: &Expr, handler: &dyn Fn(&Expr) -> Expr) -> Option<Ex
         last = Some(expr);
     }
     // convert collected conditions as args of Or
-    let mut pairs: Vec<(Expr, Expr)> = args.iter().map(|(e, c)| (e.clone(), or(c.clone()))).collect();
+    let mut pairs: Vec<(Expr, Expr)> = args
+        .iter()
+        .map(|(e, c)| (e.clone(), or(c.clone())))
+        .collect();
     // add in the last arg
     pairs.push((last.expect("the case without any"), s::true_()));
     Some(piecewise(pairs))
@@ -238,11 +233,7 @@ fn cover(lo: &Expr, hi: &Expr, pieces: &[(Expr, Expr)]) -> Vec<(Expr, Expr, i64)
 }
 
 fn unevaluated(f: &Expr, limit: Vec<Expr>) -> Expr {
-    crate::concrete::with_limits(
-        C::Integral,
-        f,
-        &[crate::construct::raw(C::Tuple, limit)],
-    )
+    crate::concrete::with_limits(C::Integral, f, &[crate::construct::raw(C::Tuple, limit)])
 }
 
 /// `Piecewise._eval_integral(x, _first=first, **kwargs)`: the
@@ -427,11 +418,9 @@ fn symbolic_interval(p: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Expr {
     }
     // evaluate limits that may have unevaluate Min/Max
     let touch = |e: &Expr| {
-        replace_where(
-            e,
-            &|x| matches!(x.cls(), C::Min | C::Max),
-            &|x| call(x.cls(), x.args().to_vec()),
-        )
+        replace_where(e, &|x| matches!(x.cls(), C::Min | C::Max), &|x| {
+            call(x.cls(), x.args().to_vec())
+        })
     };
     let neg = touch(&neg);
     let pos = touch(&pos);

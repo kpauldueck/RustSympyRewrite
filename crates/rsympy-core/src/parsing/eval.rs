@@ -1391,6 +1391,14 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        // Lambda.__call__, which does not sympify its arguments
+        Obj::Expr(e)
+            if e.is_cls(C::Lambda)
+                && args.kw.is_empty()
+                && args.pos.iter().all(|a| matches!(a, Obj::Expr(_))) =>
+        {
+            Obj::Expr(functions::lambda::call(e, &args.sympify()))
+        }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),

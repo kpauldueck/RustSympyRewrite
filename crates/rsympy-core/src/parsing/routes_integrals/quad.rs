@@ -39,11 +39,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "gauss_gen_laguerre" => {
             let [n, alpha, digits] = args.bind(["n", "alpha", "n_digits"], 3);
             let alpha = sympified(alpha);
-            return Ok(rule(q::gauss_gen_laguerre(
-                count(n),
-                &alpha,
-                count(digits),
-            )));
+            return Ok(rule(q::gauss_gen_laguerre(count(n), &alpha, count(digits))));
         }
         "gauss_jacobi" => {
             let [n, a, b, digits] = args.bind(["n", "alpha", "beta", "n_digits"], 4);

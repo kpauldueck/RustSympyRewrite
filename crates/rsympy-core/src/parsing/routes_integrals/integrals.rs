@@ -6,9 +6,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
-use crate::integrals::engine::{
-    IntegrateHints, Integrated, doit_separate, integrate_separate,
-};
+use crate::integrals::engine::{IntegrateHints, Integrated, doit_separate, integrate_separate};
 use crate::integrals::interval::{eval_interval, piecewise_eval_integral, piecewise_integrate};
 use crate::integrals::methods;
 use crate::integrals::{deltafunctions, singularityfunctions, trigonometry};
