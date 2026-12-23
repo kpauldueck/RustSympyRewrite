@@ -291,6 +291,11 @@ fn rank_with(mut m: Rows, iszero: fn(&Expr) -> Option<bool>) -> usize {
             }
         }
         row += 1;
+        // (the next pivot is first looked for in this column again, where
+        // infinities leave a nan)
+        for r in &m[row..] {
+            zero(&r[col]);
+        }
     }
     row
 }
