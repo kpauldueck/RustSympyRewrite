@@ -14,7 +14,7 @@ use rsympy_core::simplify::hyperexpand::matrix::Mat;
 use rsympy_core::simplify::hyperexpand::operators::{
     HyperParams, Kind, MeijerParams, Operator, reduce_order, reduce_order_meijer,
 };
-use rsympy_core::simplify::hyperexpand::{hyperexpand, plan, recognize};
+use rsympy_core::simplify::hyperexpand::{hyperexpand, plan, recognize, simplify};
 use rsympy_core::{Expr, symbol};
 
 fn items(v: &Value) -> &[Value] {
@@ -211,7 +211,7 @@ fn entry_index(c: &FormulaCollection, key: &HyperFunction) -> usize {
 #[test]
 fn vectors() {
     // these need simplify or residue
-    common::run_partial("hyperexpand", 0, |v| {
+    common::run_partial("hyperexpand", 33, |v| {
         let a = |i: usize| &v.args[i];
         match v.op.as_str() {
             "mod1" => Value::Expr(mod1(&v.expr(0))),
@@ -315,6 +315,7 @@ fn vectors() {
             }
             "uppergamma" => found(detect_uppergamma(&g(a(0)))),
             "3113" => found(detect_3113(&g(a(0)))),
+            "simplify" => Value::Expr(simplify(&v.expr(0))),
             "build" => formula(&recognize::build_hypergeometric_formula(&hyper(a(0)))),
             "try_lerchphi" => or_none(recognize::try_lerchphi(&hyper(a(0))), |f| formula(&f)),
             "closed_form" => formula(&Formula::from_closed_form(

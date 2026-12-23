@@ -27,6 +27,7 @@ pub mod operators;
 pub mod plan;
 pub mod recognize;
 
+pub use deps::simplify;
 use formula::has_infinity;
 use functions::{GFunction, HyperFunction};
 
