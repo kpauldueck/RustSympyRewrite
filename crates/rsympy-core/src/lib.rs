@@ -34,6 +34,7 @@
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
+//! | [`random`] | `core.random`, and `core.numbers.comp` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
@@ -52,6 +53,7 @@ pub mod add;
 pub mod assume;
 pub mod basic;
 pub mod binding;
+pub mod calculus;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;
@@ -97,6 +99,8 @@ pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
+pub mod radsimp;
+pub mod random;
 pub mod relational;
 pub mod rewrite;
 pub mod rounding;
@@ -106,6 +110,7 @@ pub mod series;
 pub mod simplify;
 pub mod simptools;
 pub mod specialpolys;
+pub mod sqrtdenest;
 pub mod strategies;
 pub mod subs_class;
 pub mod subs_node;
