@@ -13,7 +13,8 @@ use rsympy_num::Int;
 
 use super::sysode::FuncItem;
 use super::*;
-use crate::deutils::{expr_arg, optional_expr};
+use crate::deutils::{HintMatch, Hints, Key, MatchDict, expr_arg, optional_expr};
+use crate::ode::single::solver_obj;
 
 /// The items of a list, tuple or set of SymPy objects.
 pub(crate) fn items(o: &Obj) -> Option<Vec<Obj>> {
@@ -220,12 +221,50 @@ fn dsolve_route(mut args: Args) -> Obj {
     }
 }
 
+/// The dict of `classify_ode(dict=True)`. `x0` is the object it was given,
+/// and a Python 0 without one.
+fn hints_obj(hints: Hints, x0: &Obj, has_f0: bool) -> Obj {
+    let match_dict = |m: &MatchDict| {
+        let items = m.iter().map(|(k, v)| match k {
+            Key::Expr(k) => (Obj::Expr(k.clone()), Obj::Expr(v.clone())),
+            Key::Str(k) => {
+                let v = match *k {
+                    "terms" => Obj::Int(v.as_int().expect("a number of terms").clone()),
+                    "x0" => x0.clone(),
+                    "f0" if !has_f0 => Obj::Int(Int::ZERO),
+                    _ => Obj::Expr(v.clone()),
+                };
+                (Obj::str(k), v)
+            }
+        });
+        dict(items.collect())
+    };
+    let mut out: Vec<(Obj, Obj)> = vec![(Obj::str("order"), Obj::Int(Int::from(hints.order)))];
+    for (hint, m) in hints.matches.iter() {
+        let m = match m {
+            HintMatch::Solver(solver) => solver_obj(solver),
+            HintMatch::Dict(m) => match_dict(m),
+        };
+        out.push((Obj::str(hint), m));
+    }
+    let default = str_or_none(hints.default.as_deref());
+    out.push((Obj::str("default"), default));
+    // (missing when the classifier stopped at the first match)
+    let ordered = hints.ordered_hints;
+    if hints.default.is_none() || !ordered.is_empty() {
+        let ordered = ordered.iter().map(|h| Obj::str(h)).collect();
+        out.push((Obj::str("ordered_hints"), Obj::tuple(ordered)));
+    }
+    dict(out)
+}
+
 /// `classify_ode(...)`.
 fn classify_route(mut args: Args) -> Obj {
     let as_dict = args.take("dict").is_some_and(|o| o.truthy());
     let prep = args.take("prep").is_none_or(|o| o.truthy());
     let hint = hint_arg(args.take("hint"));
-    let x0 = args.take("x0").map_or_else(s::zero, |o| sympify_expr(&o));
+    let x0_given = args.take("x0");
+    let x0 = x0_given.as_ref().map_or_else(s::zero, sympify_expr);
     let [xi, eta, n] = ["xi", "eta", "n"].map(|k| given(args.take(k)));
     if args.pos.len() > 2 {
         not_ported("classify_ode with these positional arguments");
@@ -247,7 +286,10 @@ fn classify_route(mut args: Args) -> Obj {
         &options,
     );
     if as_dict {
-        not_ported("classify_ode(dict=True): the solvers as objects");
+        let x0 = x0_given.unwrap_or(Obj::Int(Int::ZERO));
+        let ics = options.ics.iter().flatten();
+        let has_f0 = ics.into_iter().any(|(k, _)| k.is_a(Tag::AppliedUndef));
+        return hints_obj(hints, &x0, has_f0);
     }
     Obj::tuple(hints.ordered_hints.iter().map(|h| Obj::str(h)).collect())
 }
