@@ -33,21 +33,31 @@ use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::symbol;
 
+mod polys;
+pub use polys::{domain_type, element_type, encode_obj, parse_obj, with_sorted_terms};
+
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
 ///
 /// Raises `ValueError` for malformed text and `NotPortedYet` for classes
 /// rsympy does not have yet.
 pub fn parse(text: &str) -> Expr {
+    parse_with(text, &mut HashMap::new())
+}
+
+/// [`parse`] of a text that names the `objects` by their numbers
+/// (`Ref_(7)`), and may add to them.
+pub(crate) fn parse_with(text: &str, objects: &mut HashMap<String, Expr>) -> Expr {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
-        objects: HashMap::new(),
+        objects: std::mem::take(objects),
     };
     let v = p.expr();
     p.skip_ws();
     if p.pos != p.src.len() {
         p.fail("trailing text");
     }
+    *objects = p.objects;
     v
 }
 
@@ -63,6 +73,29 @@ pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
         Val::Class(Pattern::Undef(f)) => Some(f),
         _ => None,
     }
+}
+
+/// Parses a matrix, `MutableDenseMatrix(2, 2, (a, b, c, d, ))`.
+pub fn parse_matrix(text: &str) -> crate::matrices::Mat {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+        objects: HashMap::new(),
+    };
+    let name = p.ident();
+    let args = p.args();
+    p.matrix(&name, args)
+}
+
+/// The inverse of [`parse_matrix`].
+pub fn encode_matrix(m: &crate::matrices::Mat) -> String {
+    let mut out = format!("{}({}, {}, (", m.cls.name(), m.rows(), m.cols());
+    for e in m.flat() {
+        write_expr(&mut out, &e);
+        out.push_str(", ");
+    }
+    out.push_str("))");
+    out
 }
 
 /// The inverse of [`parse_function`].
@@ -298,6 +331,36 @@ impl Parser<'_> {
         String::from_utf8_lossy(&self.src[start..self.pos]).into_owned()
     }
 
+    /// `([1, 0, 2], 3)` after `Permutation`.
+    fn permutation(&mut self) -> Expr {
+        self.expect(b'(');
+        self.expect(b'[');
+        let mut af = Vec::new();
+        while !self.eat(b']') {
+            let i = self.int().as_usize();
+            af.push(i.unwrap_or_else(|| self.fail("a point of a permutation")));
+            self.eat(b',');
+        }
+        self.expect(b',');
+        self.int();
+        self.expect(b')');
+        crate::combinatorics::perm::permutation(af)
+    }
+
+    /// `(permutation, x)`.
+    fn applied_permutation(&mut self) -> Expr {
+        let mut args = Vec::new();
+        self.expect(b'(');
+        while !self.eat(b')') {
+            match self.value() {
+                Val::Expr(e) => args.push(e),
+                _ => self.fail("an expression"),
+            }
+            self.eat(b',');
+        }
+        crate::construct::raw(C::AppliedPermutation, args)
+    }
+
     fn int(&mut self) -> Int {
         self.skip_ws();
         let start = self.pos;
@@ -501,7 +564,7 @@ impl Parser<'_> {
             }
             self.fail("unary minus is only written for -oo");
         }
-        let name = self.ident();
+        let mut name = self.ident();
         match name.as_str() {
             "oo" => return s::infinity(),
             "zoo" => return s::complex_infinity(),
@@ -524,21 +587,32 @@ impl Parser<'_> {
             while self.eat(b'.') {
                 path = format!("{path}.{}", self.ident());
             }
-            let class = path.rsplit('.').next().expect("a name").to_string();
-            let Some(cls) = class_by_path(&path).filter(|c| CLASSES[*c as usize].area) else {
-                not_ported(format!("class {class} in an encoded expression"));
-            };
-            if self.peek() != Some(b'(') {
-                not_ported(format!("the class {class} in an encoded expression"));
+            name = path.rsplit('.').next().expect("a name").to_string();
+            match class_by_path(&path) {
+                Some(c) if c != C::AppliedUndef => {
+                    if self.peek() != Some(b'(') {
+                        not_ported(format!("the class {name} in an encoded expression"));
+                    }
+                    if CLASSES[c as usize].area {
+                        let args = self.args();
+                        return self.area_node(c, args);
+                    }
+                    if class_by_name(&name) != Some(c) {
+                        let args = self.args();
+                        return crate::construct::raw(c, self.exprs(args));
+                    }
+                }
+                _ => not_ported(format!("class {name} in an encoded expression")),
             }
-            let args = self.args();
-            return self.area_node(cls, args);
         }
         if self.peek() != Some(b'(') {
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
                 return e;
             }
             not_ported(format!("the object {name} in an encoded expression"));
+        }
+        if name == "Permutation" {
+            return self.permutation();
         }
         if name == "New_" {
             // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
@@ -571,6 +645,9 @@ impl Parser<'_> {
                 None => not_ported("an object that refers to itself"),
             };
         }
+        if let "Poly" | "PurePoly" = name.as_str() {
+            return self.poly(name == "PurePoly");
+        }
         const BUILDERS: [&str; 9] = [
             "Integer",
             "Rational",
@@ -586,6 +663,9 @@ impl Parser<'_> {
             not_ported(format!("class {name} in an encoded expression"));
         }
         let args = self.args();
+        if crate::matrices::MatClass::from_name(&name).is_some() {
+            return self.matrix(&name, args).to_expr();
+        }
         match name.as_str() {
             "Integer" => match args.as_slice() {
                 [
@@ -708,6 +788,29 @@ impl Parser<'_> {
             return crate::construct::raw(cls, args);
         }
         Expr::make_with_attrs(cls, args, attributes)
+    }
+
+    /// The matrix `name(rows, cols, (entries, ))`.
+    fn matrix(&self, name: &str, args: Vec<Arg>) -> crate::matrices::Mat {
+        let cls = crate::matrices::MatClass::from_name(name)
+            .unwrap_or_else(|| not_ported(format!("class {name} in an encoded expression")));
+        let vals: Vec<Val> = args.into_iter().map(|a| a.val).collect();
+        let Ok([Val::Int(r), Val::Int(c), Val::Tuple(items)]) = <[Val; 3]>::try_from(vals) else {
+            self.fail("Matrix(rows, cols, (entries))")
+        };
+        let size = |n: Int| n.as_usize().unwrap_or_else(|| self.fail("a size"));
+        let (r, c) = (size(r), size(c));
+        let flat: Vec<Expr> = items
+            .into_iter()
+            .map(|v| match v {
+                Val::Expr(e) => e,
+                _ => not_ported("a matrix entry that is no SymPy object"),
+            })
+            .collect();
+        if flat.len() != r * c {
+            self.fail("rows*cols entries");
+        }
+        crate::matrices::Mat::new(cls, r, c, flat)
     }
 
     /// A node of a class written with its module: args, then what
@@ -924,6 +1027,16 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("Str({})", crate::py::repr_str(name)));
             return;
         }
+        C::Permutation => {
+            let a = e.permutation().expect("a Permutation has its array form");
+            out.push_str(&format!("Permutation({a:?}, {})", a.len()));
+            return;
+        }
+        C::AppliedPermutation => {
+            out.push_str("sympy.combinatorics.permutations.AppliedPermutation");
+            write_args(out, e.args());
+            return;
+        }
         C::AppliedUndef => {
             let u = e.undef_data().expect("AppliedUndef has its function");
             write_undef(out, u);
@@ -945,8 +1058,21 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
-        c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
+        c if by_path_only(c) => {
             write_area_node(out, e);
+            return;
+        }
+        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
+            out.push_str(&encode_matrix(e.as_mat().expect("a matrix")));
+            return;
+        }
+        C::Poly | C::PurePoly => {
+            polys::write_poly(out, e);
+            return;
+        }
+        _ if !e.info().in_namespace => {
+            out.push_str(e.info().path);
+            write_args(out, e.args());
             return;
         }
         _ => e.class_name(),
@@ -955,7 +1081,7 @@ fn write_expr(out: &mut String, e: &Expr) {
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)
-    if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
+    if !(e.is_Atom() && e.args().is_empty() && !e.is_cls(C::AtomBase) || number_set(e.cls())) {
         write_args(out, e.args());
     }
 }
@@ -1087,6 +1213,35 @@ fn write_args(out: &mut String, args: &[Expr]) {
 
 fn py_bool(v: bool) -> &'static str {
     if v { "True" } else { "False" }
+}
+
+/// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
+/// the order they appear.
+pub fn number_objects(text: &str) -> String {
+    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
+    if !MARKS.iter().any(|m| text.contains(m)) {
+        return text.to_string();
+    }
+    let mut seen: std::collections::HashMap<&str, usize> = Default::default();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("_(") {
+        let (head, tail) = rest.split_at(i + 2);
+        out.push_str(head);
+        rest = tail;
+        if MARKS.iter().any(|m| head.ends_with(m)) && tail.starts_with(|c: char| c.is_ascii_digit())
+        {
+            let (n, after) = tail.split_at(
+                tail.find(|c: char| !c.is_ascii_digit())
+                    .unwrap_or(tail.len()),
+            );
+            let next = seen.len() + 1;
+            out.push_str(&seen.entry(n).or_insert(next).to_string());
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]

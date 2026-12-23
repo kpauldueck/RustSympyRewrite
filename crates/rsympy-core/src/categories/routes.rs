@@ -15,6 +15,7 @@ use crate::parsing::routes::{basic, pair};
 use crate::sets;
 
 use super::baseclasses::{self as base, Given, is_morphism};
+use super::grids;
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -22,6 +23,8 @@ pub(crate) static AREA: Area = Area {
     attribute,
     binop,
     eq,
+    subscript,
+    set_subscript,
     ..Area::NONE
 };
 
@@ -38,8 +41,17 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             matches!(o, Obj::Expr(x) if x.is_instance(e.target)),
         ));
     }
+    if target == "builtins.str"
+        && let [Obj::Inst(i)] = args.pos.as_slice()
+        && let Some(s) = grids::str(i)
+    {
+        return Ok(Obj::str(&s));
+    }
     let Some(name) = target.strip_prefix(BASE) else {
-        return Err(args);
+        return match target.strip_prefix("sympy.categories.diagram_drawing.") {
+            Some(name) => grids::call(name, args),
+            None => Err(args),
+        };
     };
     Ok(match name {
         "Object" => {
@@ -176,6 +188,9 @@ fn properties(props: &Obj) -> Expr {
 }
 
 fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Obj::Inst(i) = obj {
+        return grids::method(i, name, args);
+    }
     let Obj::Expr(e) = obj else { return Err(args) };
     Ok(match (e.cls(), name) {
         (C::NamedMorphism | C::IdentityMorphism | C::CompositeMorphism, "compose") => {
@@ -226,6 +241,9 @@ fn diagram(o: Option<Obj>, what: &str) -> Expr {
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    if let Obj::Inst(i) = obj {
+        return grids::attribute(i, name);
+    }
     let Obj::Expr(e) = obj else { return None };
     let expr = |e: &Expr| Some(Obj::Expr(e.clone()));
     match (e.cls(), name) {
@@ -242,6 +260,17 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::Diagram, "objects") => expr(base::objects(e)),
         _ => None,
     }
+}
+
+fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
+    match obj {
+        Obj::Inst(i) => grids::subscript(i, index),
+        _ => None,
+    }
+}
+
+fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> bool {
+    matches!(obj, Obj::Inst(i) if grids::set_subscript(i, index, value))
 }
 
 fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {

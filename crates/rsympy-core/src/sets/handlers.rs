@@ -3,6 +3,7 @@
 //! `is_subset_sets`. Which rule a pair of classes gets comes from the live
 //! dispatchers (`generated_sets.rs`).
 
+use super::regions::{axis_interval, complex_region, is_polar};
 use super::{
     complement, contains, end, finite_set, fuzzy_bool, inf, intersection, intersection_with,
     interval_with, is_complex_region, is_finite_flag, is_in, is_interval, is_set, is_subset,
@@ -250,9 +251,9 @@ fn union_sets(a: &Expr, b: &Expr) -> Option<Vec<Expr>> {
                 // treat a subset of reals as a complex region
                 b = super::complex_region_from_real(&b);
             }
-            if is_complex_region(&b) {
+            if is_complex_region(&b) && is_polar(a) == is_polar(&b) {
                 let sets = union(vec![region_sets(a), region_sets(&b)]);
-                return Some(vec![super::cartesian_complex_region(&sets)]);
+                return Some(vec![complex_region(&sets, is_polar(a))]);
             }
             None
         }
@@ -363,9 +364,40 @@ pub(crate) fn intersection_sets(a: &Expr, b: &Expr) -> Option<Expr> {
         "EmptySet, Set" => Some(s::empty_set()),
         "Interval, Naturals" => intersection_sets(b, a),
         "ComplexRegion, Set" => {
-            if is_complex_region(b) {
+            if is_complex_region(b) && !is_polar(a) && !is_polar(b) {
                 let sets = intersection(vec![region_sets(a), region_sets(b)]);
                 return Some(super::cartesian_complex_region(&sets));
+            }
+            if is_polar(a) && is_polar(b) {
+                let (theta1, theta2) = (axis_interval(a, 1), axis_interval(b, 1));
+                let r = intersection(vec![axis_interval(a, 0), axis_interval(b, 0)]);
+                let mut theta = intersection(vec![theta1.clone(), theta2.clone()]);
+                // 0 and 2*Pi means the same
+                let two_pi = ops::mul(&Expr::integer(2), &s::pi());
+                let zero = s::zero();
+                if is_in(&two_pi, &theta1) && is_in(&zero, &theta2)
+                    || is_in(&two_pi, &theta2) && is_in(&zero, &theta1)
+                {
+                    theta = union(vec![theta, finite_set(vec![zero])]);
+                }
+                return Some(complex_region(&product_set(vec![r, theta]), true));
+            }
+            if is_polar(a) && is_subset(b, &reals()) == Some(true) {
+                let x = crate::symbol::dummy(Some("x"), &[(crate::facts::Fact::Real, true)]);
+                let mut new = Vec::new();
+                for p in region_psets(a) {
+                    if is_in(&s::zero(), p.arg(1)) {
+                        new.push(p.arg(0).clone());
+                    }
+                    if is_in(&s::pi(), p.arg(1)) {
+                        let f = lambda::lambda(&x, &ops::neg(&x));
+                        new.push(super::image_set(&f, vec![p.arg(0).clone()]));
+                    }
+                    if is_in(&s::zero(), p.arg(0)) {
+                        new.push(finite_set(vec![s::zero()]));
+                    }
+                }
+                return Some(intersection(vec![union(new), b.clone()]));
             }
             if is_subset(b, &reals()) == Some(true) {
                 let new: Vec<Expr> = region_psets(a)

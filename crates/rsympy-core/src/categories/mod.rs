@@ -7,4 +7,5 @@
 
 pub mod baseclasses;
 pub mod diagram_drawing;
+pub(crate) mod grids;
 pub(crate) mod routes;

@@ -35,7 +35,7 @@ pub fn named_morphism(domain: &Expr, codomain: &Expr, name: &str) -> Expr {
     }
     raw(
         C::NamedMorphism,
-        vec![domain.clone(), codomain.clone(), symbol::str_(name)],
+        vec![domain.clone(), codomain.clone(), symbol::str(name)],
     )
 }
 
@@ -141,7 +141,7 @@ pub fn category(name: &str, objects: &Expr, commutative_diagrams: Vec<Expr>) -> 
     raw(
         C::Category,
         vec![
-            symbol::str_(name),
+            symbol::str(name),
             objects,
             sets::finite_set(commutative_diagrams),
         ],

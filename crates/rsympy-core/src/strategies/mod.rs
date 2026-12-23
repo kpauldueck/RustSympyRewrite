@@ -27,6 +27,7 @@
 
 pub mod branch;
 pub mod core;
+pub mod fixed;
 pub mod rl;
 pub(crate) mod routes;
 pub mod tools;

@@ -5,10 +5,11 @@ use std::rc::Rc;
 
 use crate::compare::{SortKey, default_sort_key};
 use crate::containers::dict_items;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
+use crate::printing::latex::latex;
 use crate::py::PyDict;
 use crate::sets;
 use crate::strategies::{PyLt, min_by_key};
@@ -883,11 +884,6 @@ struct Drawing<'a> {
 
 const UP: &str = "^";
 const DOWN: &str = "_";
-
-fn latex(e: &Expr) -> String {
-    let _ = e;
-    not_ported("sympy.printing.latex")
-}
 
 /// `latex(Symbol(name))`.
 fn latex_name(name: &str) -> String {

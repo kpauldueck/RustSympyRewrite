@@ -155,8 +155,7 @@ fn arrow(v: &Vector) -> Value {
 
 #[test]
 fn categories_match_sympy() {
-    // (drawing needs the LaTeX printer)
-    common::run_partial("categories", 131, |v| match v.op.as_str() {
+    common::run("categories", |v| match v.op.as_str() {
         "grid" => grid(&case(v)),
         "draw" => draw(v),
         "arrow" => arrow(v),

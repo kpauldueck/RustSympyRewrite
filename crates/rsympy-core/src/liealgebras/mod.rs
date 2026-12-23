@@ -9,7 +9,6 @@
 
 pub mod cartan_type;
 pub mod root_system;
-pub(crate) mod routes;
 pub mod weyl_group;
 
 use rsympy_num::Int;

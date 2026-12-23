@@ -38,7 +38,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rsympy::core::parsing::{Obj, dispatch, pyrepr};
+use rsympy::core::assumptions::set_global_assumptions;
+use rsympy::core::kind::Kind;
+use rsympy::core::matrices::simp::with_dotprodsimp;
+use rsympy::core::parsing::alike::alike;
+use rsympy::core::parsing::{self, Obj, dispatch, instance, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -168,8 +172,12 @@ fn unported(what: impl std::fmt::Display) -> ! {
     rsympy::core::error::not_ported(what.to_string())
 }
 
-/// The object of a recorded value.
+/// The object of a recorded value. Making it is no Python call.
 fn decode(j: &Json) -> Obj {
+    ctx::without_warnings(|| decode_value(j))
+}
+
+fn decode_value(j: &Json) -> Obj {
     let (tag, v) = j
         .as_object()
         .and_then(|o| o.iter().next())
@@ -186,6 +194,9 @@ fn decode(j: &Json) -> Obj {
                 .flatten()
             {
                 return Obj::UndefFunction(f);
+            }
+            if instance::is_instance(text) {
+                return instance::parse(text);
             }
             Obj::Expr(testing::parse(text))
         }
@@ -209,12 +220,141 @@ fn decode(j: &Json) -> Obj {
                 .collect(),
         ))),
         "slice" => Obj::Slice(Rc::new((decode(&v[0]), decode(&v[1]), decode(&v[2])))),
+        "global" if text().ends_with("Kind") && kind_from(text()).is_some() => {
+            Obj::Kind(Rc::new(kind_from(text()).expect("one")))
+        }
+        "obj"
+            if v[0].as_str().expect("a type").starts_with("sympy.")
+                && kind_from(v[1].as_str().expect("text")).is_some() =>
+        {
+            Obj::Kind(Rc::new(
+                kind_from(v[1].as_str().expect("text")).expect("one"),
+            ))
+        }
         "class" => dispatch::object(text(), true),
         "global" => dispatch::object(text(), false),
-        "fset" => unported("a frozenset"),
+        "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
-        "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+        "obj"
+            if v[0]
+                .as_str()
+                .expect("a type")
+                .starts_with("sympy.matrices.")
+                && v[1].as_str().expect("text").starts_with("Mutable") =>
+        {
+            matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
+        }
+        "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
+        "obj" => printer(v)
+            .or_else(|| testing::parse_obj(v[1].as_str()?))
+            .unwrap_or_else(|| match v[1].as_str().expect("a text") {
+                text if instance::is_instance(text) => instance::parse(text),
+                _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+            }),
         _ => panic!("unknown value tag {tag}"),
+    }
+}
+
+/// A recorded code printer, by its settings: what else it holds follows from
+/// them, or (`module_imports`) does not change what it prints.
+fn printer(v: &Json) -> Option<Obj> {
+    let target = v[0].as_str().expect("a type");
+    if !target.starts_with("sympy.printing.") {
+        return None;
+    }
+    let text = v[1].as_str().expect("text");
+    let start = text.find("'_settings': {")? + "'_settings': ".len();
+    let (mut depth, mut quote, mut escaped) = (0, None, false);
+    let end = text[start..].char_indices().find_map(|(i, c)| {
+        match (quote, c) {
+            (Some(_), _) if escaped => escaped = false,
+            (Some(_), '\\') => escaped = true,
+            (Some(q), c) if q == c => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '{') => depth += 1,
+            (None, '}') => depth -= 1,
+            _ => {}
+        }
+        (depth == 0).then_some(start + i + 1)
+    })?;
+    let settings = &text[start..end];
+    if settings.contains("New_(") || settings.contains("Ref_(") {
+        return None;
+    }
+    // (what it is without being given)
+    let settings = settings.replace(", 'dereference': Set_([])", "");
+    let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
+    match dispatch::call(&dispatch::object(target, true), vec![settings], vec![]) {
+        p @ Obj::Printer(_) => Some(p),
+        _ => None,
+    }
+}
+
+/// `range(start, stop)`, as the `Range` that `sympify` makes of it.
+fn range(text: &str) -> Obj {
+    let ends = text
+        .strip_prefix("range(")
+        .and_then(|t| t.strip_suffix(')'))
+        .expect("a range");
+    let v: Vec<i64> = ends
+        .split(", ")
+        .map(|n| n.parse().expect("an integer"))
+        .collect();
+    Obj::PyRange(v[0], v[1], v.get(2).copied().unwrap_or(1))
+}
+
+/// A `Kind` as codec.py writes it, if `text` is one.
+fn kind_from(text: &str) -> Option<Kind> {
+    match text {
+        "sympy.core.NumberKind" => return Some(Kind::Number),
+        "sympy.core.UndefinedKind" => return Some(Kind::Undefined),
+        "sympy.core.BooleanKind" => return Some(Kind::Boolean),
+        _ => {}
+    }
+    let (name, args) = text.strip_suffix(')')?.split_once("Kind_(")?;
+    let one = || Some(Box::new(kind_from(args)?));
+    match name {
+        "Matrix" => Some(Kind::Matrix(one()?)),
+        "Set" if args == "None" => Some(Kind::Set(None)),
+        "Set" => Some(Kind::Set(Some(one()?))),
+        "Tuple" => {
+            let mut parts = Vec::new();
+            let (mut depth, mut start) = (0, 0);
+            for (i, c) in args.char_indices() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    ',' if depth == 0 => {
+                        parts.push(&args[start..i]);
+                        start = i + 1;
+                    }
+                    _ => {}
+                }
+            }
+            parts.push(&args[start..]);
+            parts
+                .into_iter()
+                .filter(|p| !p.is_empty())
+                .map(|p| kind_from(p.trim()))
+                .collect::<Option<Vec<Kind>>>()
+                .map(Kind::Tuple)
+        }
+        _ => None,
+    }
+}
+
+/// The inverse of [`kind_from`].
+fn kind_text(k: &Kind) -> String {
+    match k {
+        Kind::Number | Kind::Undefined | Kind::Boolean => format!("sympy.core.{k}"),
+        Kind::Matrix(k) => format!("MatrixKind_({})", kind_text(k)),
+        Kind::Set(None) => "SetKind_(None)".to_string(),
+        Kind::Set(Some(k)) => format!("SetKind_({})", kind_text(k)),
+        Kind::Tuple(v) => {
+            let v: Vec<String> = v.iter().map(kind_text).collect();
+            format!("TupleKind_({})", v.join(", "))
+        }
     }
 }
 
@@ -239,8 +379,13 @@ fn encode(o: &Obj) -> Json {
         Obj::List(l) => json!({"list": items(&l.borrow())}),
         Obj::Set(v) => {
             let mut v = items(v);
-            v.sort_by_key(Json::to_string);
+            v.sort_by_cached_key(set_key);
             json!({ "set": v })
+        }
+        Obj::FrozenSet(v) => {
+            let mut v = items(v);
+            v.sort_by_key(Json::to_string);
+            json!({ "fset": v })
         }
         Obj::Dict(d) => {
             let pairs: Vec<Json> = d
@@ -251,6 +396,24 @@ fn encode(o: &Obj) -> Json {
             json!({ "dict": pairs })
         }
         Obj::Expr(e) => json!({"expr": testing::encode(e)}),
+        Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::text(o) }),
+        Obj::Inst(i) => json!({"obj": [i.path(), instance::text(o)]}),
+        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::text(o)]}),
+        Obj::Matrix(m) => {
+            let m = m.borrow();
+            let module = if m.cls.is_sparse() { "sparse" } else { "dense" };
+            let class = format!("sympy.matrices.{module}.{}", m.cls.name());
+            json!({"obj": [class, testing::encode_matrix(&m)]})
+        }
+        Obj::Kind(k) => {
+            let class = match &**k {
+                Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+                Kind::Tuple(_) => "sympy.core.containers.TupleKind",
+                Kind::Set(_) => "sympy.sets.sets.SetKind",
+                k => return json!({"global": kind_text(k)}),
+            };
+            json!({"obj": [class, kind_text(k)]})
+        }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {
             let name = match e.target {
@@ -261,9 +424,15 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
-        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
-            unported(format!("the answer {o:?}"))
+        Obj::Printer(p) => {
+            let settings: Vec<Json> = p.1.iter().map(|(k, v)| json!([k, encode(v)])).collect();
+            json!({"obj": [p.0, settings]})
         }
+        Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        o => match testing::encode_obj(o) {
+            Some((kind, text)) => json!({"obj": [kind, text]}),
+            None => unported(format!("the answer {o:?}")),
+        },
     }
 }
 
@@ -311,6 +480,33 @@ fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
     out
 }
 
+/// The key that sorts the items of a set: the text without the numbers of its
+/// objects (`_set_key` in oracle/suite/codec.py).
+fn set_key(item: &Json) -> (String, String) {
+    const MARKS: [&str; 6] = [
+        "dummy_index=",
+        "New_(",
+        "Class_(",
+        "Shared_(",
+        "Ref_(",
+        "Count_(",
+    ];
+    let text = item.to_string();
+    let mut key = String::with_capacity(text.len());
+    let mut rest = text.as_str();
+    while let Some(i) = rest.find(['=', '(']) {
+        let (head, tail) = rest.split_at(i + 1);
+        key.push_str(head);
+        rest = tail;
+        if MARKS.iter().any(|m| head.ends_with(m)) {
+            rest = rest.strip_prefix('-').unwrap_or(rest);
+            rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+        }
+    }
+    key.push_str(rest);
+    (key, text)
+}
+
 /// Whether two recorded values are the same: the same text, or the same
 /// objects (a Float has more than one spelling of its digits).
 fn same(got: &Json, want: &Json) -> bool {
@@ -322,17 +518,53 @@ fn same(got: &Json, want: &Json) -> bool {
             && want.get("error").is_none()
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
+    if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj"))
+        && !x[1].is_string()
+    {
+        return catch(|| printer(y)).is_ok_and(|y| y.is_some_and(|y| encode(&y)["obj"] == *x));
+    }
     match (
         got.as_object().and_then(|o| o.iter().next()),
         want.as_object().and_then(|o| o.iter().next()),
     ) {
+        (Some((a, x)), Some((b, y))) if a == b && a == "obj" => {
+            let read = |v: &Json| {
+                let text = v[1].as_str().expect("text");
+                catch(|| {
+                    let o = testing::parse_obj(text)?;
+                    testing::with_sorted_terms(|| testing::encode_obj(&o))
+                })
+            };
+            if instance::is_instance(x[1].as_str().expect("a text")) {
+                let read = |v: &Json| {
+                    instance::forget();
+                    instance::parse(v[1].as_str().expect("a text"))
+                };
+                return x[0] == y[0] && catch(|| alike(&read(x), &read(y))).unwrap_or(false);
+            }
+            x[0] == y[0] && matches!((read(x), read(y)), (Ok(Some(x)), Ok(Some(y))) if x == y)
+        }
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
+            // (sorted by their text, and a class has more than one spelling)
+            (Json::Array(x), Json::Array(y)) if a == "set" || a == "fset" => {
+                let mut rest: Vec<&Json> = y.iter().collect();
+                x.len() == y.len()
+                    && x.iter().all(|p| {
+                        let at = rest.iter().position(|q| same(p, q));
+                        at.map(|i| rest.swap_remove(i)).is_some()
+                    })
+            }
             (Json::Array(x), Json::Array(y)) => {
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
                 match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {
-                    (Ok(x), Ok(y)) => x == y && testing::encode(&x) == testing::encode(&y),
+                    (Ok(x), Ok(y)) => {
+                        x == y
+                            && testing::with_sorted_terms(|| {
+                                testing::encode(&x) == testing::encode(&y)
+                            })
+                    }
                     _ => false,
                 }
             }
@@ -400,9 +632,6 @@ impl<'de> serde::Deserialize<'de> for Keywords {
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
-    if ev.get("w").is_some() {
-        unported("SymPyDeprecationWarning");
-    }
     if ev.get("p").is_some() {
         unported("printing to the screen");
     }
@@ -413,21 +642,26 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         .map(|(k, v)| (k.clone(), decode(v)))
         .collect();
     let member = || name.rsplit('.').next().expect("a name");
+    let some_items = || {
+        // one item more than the test took, to see that there are more
+        let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
+        Obj::list(dispatch::iterate_some(&args[0], taken.map_or(usize::MAX, |n| n + 1)).0)
+    };
     let run = || match op {
+        "call" if name == "builtins.iter" && ev["r"].get("iter").is_some() => some_items(),
         "call" => dispatch::call(func.as_ref().expect("f"), args.clone(), kwargs.clone()),
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
         "getitem" => dispatch::subscript(&args[0], &args[1]),
+        "setitem" => dispatch::set_subscript(&args[0], &args[1], &args[2]),
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
-        "iter" => Obj::list(dispatch::iterate(&args[0])),
+        "iter" => some_items(),
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("assuming", "facts set with assuming()"),
-        ("dotprodsimp", "with dotprodsimp(True)"),
         ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
         ("class", "attributes set on a class"),
@@ -437,24 +671,57 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported(what);
         }
     }
+    let facts = match ev["c"].get("assuming") {
+        None => Vec::new(),
+        Some(Json::Bool(_)) => unported("facts set with assuming()"),
+        Some(facts) => match decode(facts) {
+            Obj::Set(v) => v
+                .iter()
+                .map(|f| match f {
+                    Obj::Expr(e) => e.clone(),
+                    f => unported(format!("the fact {f:?}")),
+                })
+                .collect(),
+            f => panic!("not a set of facts: {f:?}"),
+        },
+    };
+    set_global_assumptions(facts);
     if let Some(n) = ev["c"].get("dummy_count").and_then(Json::as_u64) {
         ctx::set_dummy_count(n);
     }
     let answer = ctx::with_evaluate(flag("evaluate").unwrap_or(true), || {
         ctx::with_distribute(flag("distribute").unwrap_or(true), || {
-            ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
+            ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), || {
+                with_dotprodsimp(flag("dotprodsimp"), run)
+            })
         })
     });
-    let answer = encode(&answer);
+    match (ev.get("w").is_some(), ctx::warned()) {
+        (true, false) => unported("SymPyDeprecationWarning"),
+        (false, true) => return json!({"answer": encode(&answer), "deprecated": true}),
+        _ => {}
+    }
+    let taken = ev["r"].get("iter").and_then(Json::as_array);
+    let answer = match (&answer, taken) {
+        // one more than the test took, to see whether it goes on
+        (Obj::Iter(it), Some(taken)) => encode(&Obj::list(
+            (0..=taken.len()).map_while(|_| it.next()).collect(),
+        )),
+        // (nothing is recorded for a statement)
+        _ if ev.get("r").is_none() => json!({"none": null}),
+        _ => encode(&answer),
+    };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = encode(&args[0]);
-        if !same(&after, m) {
+        let after = testing::number_objects(&encode(&args[0]).to_string());
+        let after: Json = serde_json::from_str(&after).expect("JSON");
+        let m: Json = serde_json::from_str(&testing::number_objects(&m.to_string())).expect("JSON");
+        if !same(&after, &m) {
             return json!({"answer": answer, "object afterwards": after});
         }
     }
     // What the test took from a generator, against rsympy's list.
-    let Some(taken) = ev["r"].get("iter").and_then(Json::as_array) else {
+    let Some(taken) = taken else {
         return answer;
     };
     let Some(items) = answer.get("list").and_then(Json::as_array) else {
@@ -474,7 +741,9 @@ fn replay(line: &str) -> Outcome {
     }
     let Keywords(keywords) = serde_json::from_str(line).expect("JSON");
     ctx::reset();
-    let want = &ev["r"];
+    instance::forget();
+    let nothing = json!({"none": null});
+    let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))
     {
         Ok(Ok(v)) => v,
@@ -494,41 +763,62 @@ fn replay(line: &str) -> Outcome {
     if got.get("set").is_some() && want.get("fset").is_some() {
         return Outcome::NotPorted("answers that are a frozenset".to_string());
     }
-    let got: Json =
-        serde_json::from_str(&number_dummies(&got.to_string(), &input_dummies(&ev))).expect("JSON");
+    let got = testing::number_objects(&number_dummies(&got.to_string(), &input_dummies(&ev)));
+    let got: Json = serde_json::from_str(&got).expect("JSON");
     match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
         Ok(true) => Outcome::Pass,
         _ => Outcome::Wrong(got.to_string()),
     }
 }
 
+/// Importing `sympy.physics.quantum.dagger` renames the class `adjoint` to
+/// `Dagger` for the whole Python process, which only the tests of that
+/// package do: there, printing one is not what SymPy alone prints.
+fn renames_adjoint(path: &str, event: &str) -> bool {
+    path.contains("physics/quantum")
+        && event.contains("adjoint(")
+        && ["\"builtins.str\"", "\"builtins.repr\"", "\"sympy.printing"]
+            .iter()
+            .any(|n| event.contains(&format!("\"n\":{n}")))
+}
+
 // ---------------------------------------------------------------------------
 // workers
 
-/// The CPU time this process has used, in milliseconds, where Linux's
-/// `/proc` has it (there in ticks of 10 ms).
-fn cpu_millis() -> Option<u64> {
-    let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
-    // the fields after the command's name; utime and stime are 14 and 15
-    let mut fields = stat.rsplit_once(')')?.1.split_whitespace().skip(11);
-    let mut ticks = || fields.next()?.parse::<u64>().ok();
-    Some((ticks()? + ticks()?) * 10)
+/// The CPU time this process has used, in milliseconds: an event's limit is
+/// on that, so that a busy machine does not change what passes. (Real time
+/// where `/proc` does not tell.)
+fn cpu_millis() -> u64 {
+    static CLOCK: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
+    let read = || {
+        let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+        // after `pid (name) `: field 3 on; utime and stime are 14 and 15,
+        // in ticks of 1/100 s
+        let mut fields = stat.rsplit(") ").next()?.split(' ').skip(11);
+        let mut ticks = || fields.next()?.parse::<u64>().ok();
+        Some((ticks()? + ticks()?) * 10)
+    };
+    read().unwrap_or_else(|| CLOCK.elapsed().as_millis() as u64)
 }
 
 /// The worker process: reads `path start` lines and answers with one line
 /// for each event from `start` on, then `done`. An event over [`LIMIT`]
-/// (of CPU time, so that a busy machine changes no answer) ends the process
-/// with the line `timeout`.
+/// ends the process with the line `timeout`.
 fn worker() {
+    // when the event started, in CPU time and in real time (0: none runs)
     static STARTED: AtomicU64 = AtomicU64::new(0);
-    let start = Instant::now();
-    let clock = move || cpu_millis().unwrap_or_else(|| start.elapsed().as_millis() as u64);
+    static STARTED_REAL: AtomicU64 = AtomicU64::new(0);
+    let clock = Instant::now();
     std::panic::set_hook(Box::new(|_| {}));
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(Duration::from_millis(100));
             let t = STARTED.load(Ordering::Relaxed);
-            if t != 0 && clock() > t + LIMIT * 1000 {
+            let real = STARTED_REAL.load(Ordering::Relaxed);
+            let over = cpu_millis() > t + LIMIT * 1000
+                || clock.elapsed().as_millis() as u64 > real + 6 * LIMIT * 1000;
+            // (still the same event)
+            if t != 0 && over && STARTED.load(Ordering::Relaxed) == t {
                 println!("timeout");
                 std::process::exit(3);
             }
@@ -542,8 +832,14 @@ fn worker() {
                 let (start, path) = line.split_once(' ').expect("start path");
                 let shard = load(Path::new(path));
                 for ev in &shard.events[start.parse().expect("a number")..] {
-                    STARTED.store(clock() + 1, Ordering::Relaxed);
-                    let r = replay(ev);
+                    STARTED_REAL.store(clock.elapsed().as_millis() as u64, Ordering::Relaxed);
+                    STARTED.store(cpu_millis() + 1, Ordering::Relaxed);
+                    let r = match renames_adjoint(path, ev) {
+                        true => Outcome::NotPorted(
+                            "printing adjoint after sympy.physics.quantum renamed it".to_string(),
+                        ),
+                        false => replay(ev),
+                    };
                     STARTED.store(0, Ordering::Relaxed);
                     println!("{}", r.write());
                 }
@@ -703,8 +999,9 @@ fn event_id(line: &str) -> String {
     format!("{h:016x}")
 }
 
+/// The start of a long text. RSYMPY_SUITE_FULL=1 keeps the whole of it.
 fn clip(s: &str, n: usize) -> String {
-    if s.chars().count() <= n {
+    if std::env::var_os("RSYMPY_SUITE_FULL").is_some() || s.chars().count() <= n {
         return s.to_string();
     }
     let head: String = s.chars().take(n).collect();
@@ -771,6 +1068,7 @@ struct Options {
     top: usize,
     test: Option<String>,
     reason: Option<String>,
+    dump: Option<PathBuf>,
 }
 
 fn options() -> Options {
@@ -783,6 +1081,7 @@ fn options() -> Options {
         top: 25,
         test: None,
         reason: None,
+        dump: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -795,6 +1094,7 @@ fn options() -> Options {
             "--top" => o.top = value().parse().expect("a number"),
             "--test" => o.test = Some(value()),
             "--reason" => o.reason = Some(value()),
+            "--dump" => o.dump = Some(value().into()),
             // cargo test's own arguments
             _ if a.starts_with('-') => {}
             _ => o.files.push(a),
@@ -900,6 +1200,35 @@ fn print_details(reports: &[Report], opts: &Options) {
                 }
             }
         }
+    }
+    if let Some(path) = &opts.dump {
+        // one JSON line for each test: its bucket, and its events that are
+        // not passed with what they wait for
+        let mut out = String::new();
+        for r in reports {
+            for t in &r.shard.tests {
+                let waits: Vec<Json> = events_of(t)
+                    .into_iter()
+                    .filter(|i| r.outcomes[*i] != Outcome::Pass)
+                    .map(|i| {
+                        let why = match &r.outcomes[i] {
+                            Outcome::NotPorted(m) | Outcome::Label(_, m) | Outcome::Wrong(m) => m,
+                            o => &format!("{o:?}"),
+                        };
+                        json!([why, show(&r.shard.events[i], 1500)])
+                    })
+                    .collect();
+                let line = json!({
+                    "file": r.shard.file,
+                    "test": t["t"],
+                    "bucket": test_bucket(t, &r.outcomes),
+                    "waits": waits,
+                });
+                out.push_str(&line.to_string());
+                out.push('\n');
+            }
+        }
+        std::fs::write(path, out).expect("the dump is written");
     }
     if let Some(reason) = &opts.reason {
         for r in reports {

@@ -11,7 +11,6 @@
 use super::ast::Kind;
 use super::eval::Args;
 use super::pyobj::Obj;
-use crate::error::not_ported;
 
 /// The hooks of one package. The defaults ([`Area::NONE`]) know nothing.
 pub(crate) struct Area {
@@ -30,6 +29,8 @@ pub(crate) struct Area {
     pub eq: fn(&Obj, &Obj) -> Option<bool>,
     /// `obj[index]`.
     pub subscript: fn(&Obj, &Obj) -> Option<Obj>,
+    /// `obj[index] = value`: whether it is done.
+    pub set_subscript: fn(&Obj, &Obj, &Obj) -> bool,
     /// `item in obj`: (obj, item).
     pub contains: fn(&Obj, &Obj) -> Option<bool>,
     /// `list(obj)`.
@@ -47,16 +48,16 @@ impl Area {
         unary: |_, _| None,
         eq: |_, _| None,
         subscript: |_, _| None,
+        set_subscript: |_, _, _| false,
         contains: |_, _| None,
         iterate: |_| None,
         call_object: |_, args| Err(args),
     };
 }
 
-static AREAS: [&Area; 6] = [
+static AREAS: [&Area; 5] = [
     &crate::categories::routes::AREA,
     &crate::geometry::routes::AREA,
-    &crate::liealgebras::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::strategies::routes::AREA,
     &crate::vector::routes::AREA,
@@ -88,11 +89,8 @@ pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 /// The core's answer for `name` would be wrong for a class that has its own:
 /// raises `NotPortedYet` if `obj` is an object of an area that does.
 fn check(obj: &Obj, name: &str) {
-    if let Obj::Expr(e) = obj
-        && e.info().area
-        && e.info().own.binary_search(&name).is_ok()
-    {
-        not_ported(format!("{}.{name}", e.class_name()));
+    if let Obj::Expr(e) = obj {
+        e.check_own(name);
     }
 }
 
@@ -178,6 +176,10 @@ pub(crate) fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
         check(obj, "__getitem__");
     }
     v
+}
+
+pub(crate) fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> bool {
+    AREAS.iter().any(|a| (a.set_subscript)(obj, index, value))
 }
 
 pub(crate) fn contains(obj: &Obj, item: &Obj) -> Option<bool> {

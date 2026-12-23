@@ -20,13 +20,14 @@ use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
+use std::sync::LazyLock;
 
 use rsympy_num::Int;
 
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::{Expr, WildProperty};
-use crate::generated::{ClassId as C, ORDERING_OF_CLASSES, Tag};
+use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
 use crate::py::PyDict;
@@ -855,6 +856,13 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let args = e.args().iter().cloned().map(Hc::Basic);
+            let facts = crate::tensor::sorted_assumptions(e)
+                .into_iter()
+                .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]));
+            args.chain(facts).collect()
+        }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
             let i = e.symbol_data().and_then(|d| d.dummy_index).expect("index");
@@ -889,6 +897,9 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
+        "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
+            .map(|&i| Hc::Int(Int::from(i as i64)))
+            .collect(),
         other => not_ported(other),
     }
 }
@@ -968,9 +979,33 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
     if a.ptr_eq(b) {
         return Ordering::Equal;
     }
-    let c = cmp_name(a.class_name(), b.class_name());
+    let c = cmp_class(a, b);
     if c != Ordering::Equal {
         return c;
+    }
+    // `_hashable_content()` without building it, for the frequent classes
+    match (info(a).hashable_content, info(b).hashable_content) {
+        ("Basic._hashable_content", "Basic._hashable_content")
+        | ("Expr._hashable_content", "Expr._hashable_content") => {
+            let (st, ot) = (a.args(), b.args());
+            let c = st.len().cmp(&ot.len());
+            if c != Ordering::Equal {
+                return c;
+            }
+            for (l, r) in st.iter().zip(ot) {
+                let c = compare_method(l, r);
+                if c != Ordering::Equal {
+                    return c;
+                }
+            }
+            return Ordering::Equal;
+        }
+        ("Rational._hashable_content", "Rational._hashable_content") => {
+            if let (Some(p), Some(q)) = (a.as_int(), b.as_int()) {
+                return p.cmp(q);
+            }
+        }
+        _ => {}
     }
     let st = hashable_content(a);
     let ot = hashable_content(b);
@@ -991,18 +1026,41 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
     Ordering::Equal
 }
 
+/// Each class's index in `ordering_of_classes`, as [`cmp_name`] finds it.
+static CLASS_RANKS: LazyLock<Vec<usize>> = LazyLock::new(|| {
+    CLASSES
+        .iter()
+        .map(|c| class_rank(c.name).unwrap_or(usize::MAX))
+        .collect()
+});
+
+/// The index of a class name in `ordering_of_classes`.
+fn class_rank(n: &str) -> Option<usize> {
+    ORDERING_OF_CLASSES.iter().position(|c| *c == n)
+}
+
+/// `_cmp_name(a.__class__, b.__class__)`.
+fn cmp_class(a: &Expr, b: &Expr) -> Ordering {
+    // (an applied undefined function has the name the user gave it)
+    if a.is_cls(C::AppliedUndef) || b.is_cls(C::AppliedUndef) {
+        return cmp_name(a.class_name(), b.class_name());
+    } else if a.cls() == b.cls() {
+        return Ordering::Equal;
+    }
+    let ranks = &*CLASS_RANKS;
+    match ranks[a.cls() as usize].cmp(&ranks[b.cls() as usize]) {
+        Ordering::Equal => cmp_name(a.class_name(), b.class_name()),
+        c => c,
+    }
+}
+
 /// `_cmp_name(a, b)` on the class names of two Basic classes.
 pub fn cmp_name(a: &str, b: &str) -> Ordering {
     if a == b {
         return Ordering::Equal;
     }
     let unknown = ORDERING_OF_CLASSES.len() + 1;
-    let index = |n: &str| {
-        ORDERING_OF_CLASSES
-            .iter()
-            .position(|c| *c == n)
-            .unwrap_or(unknown)
-    };
+    let index = |n: &str| class_rank(n).unwrap_or(unknown);
     let (i1, i2) = (index(a), index(b));
     if i1 == unknown && i2 == unknown {
         return a.cmp(b);
@@ -1111,6 +1169,7 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
                 SortKey::Num(s::one()),
             ])
         }
+        "TypeCast.sort_key" => sort_key(e.arg(0), order),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),
@@ -1397,11 +1456,11 @@ fn negate(k: &SortKey) -> SortKey {
 }
 
 /// One entry of `as_terms`' result: `(term, ((re, im), monom, ncpart))`.
-struct TermData {
-    term: Expr,
-    coeff: (f64, f64),
-    monom: Vec<i64>,
-    ncpart: Vec<Expr>,
+pub(crate) struct TermData {
+    pub(crate) term: Expr,
+    pub(crate) coeff: (f64, f64),
+    pub(crate) monom: Vec<i64>,
+    pub(crate) ncpart: Vec<Expr>,
 }
 
 /// `Expr._parse_order(order)`'s key applied to a term.
@@ -1488,7 +1547,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
 
 /// `expr.as_terms()`: each term's complex coefficient, monomial over the
 /// sorted generators, and non-commutative factors; and the generators.
-fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
+pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     // gens is a set in SymPy; it is sorted by default_sort_key below, so
     // only generators with equal sort keys depend on the set's order.
     // KNOWN LIMITATION: SymPy's order for such ties follows the set's hash
@@ -1596,13 +1655,13 @@ pub fn nodes(e: &Expr) -> f64 {
 /// `d = defaultdict(list); for a in seq: d[f(a)].append(a)` followed by
 /// `sorted(d.items())`, for keys that are all distinct after grouping (so
 /// that the item comparison reduces to the keys').
-fn group_and_sort<K>(
-    seq: Vec<Expr>,
-    f: impl Fn(&Expr) -> K,
+fn group_and_sort<T, K>(
+    seq: Vec<T>,
+    f: impl Fn(&T) -> K,
     eq: impl Fn(&K, &K) -> bool,
     lt: impl Fn(&K, &K) -> bool,
-) -> Vec<Vec<Expr>> {
-    let mut groups: Vec<(K, Vec<Expr>)> = Vec::new();
+) -> Vec<Vec<T>> {
+    let mut groups: Vec<(K, Vec<T>)> = Vec::new();
     for a in seq {
         let k = f(&a);
         match groups.iter_mut().find(|(g, _)| eq(g, &k)) {
@@ -1720,4 +1779,67 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
         }
     }
     out
+}
+
+/// The sort key of a Python tuple or list of expressions.
+fn sequence_sort_key(name: &str, items: Vec<SortKey>) -> SortKey {
+    tup(vec![
+        tup(vec![
+            SortKey::Int(10),
+            SortKey::Int(0),
+            SortKey::Str(name.to_string()),
+        ]),
+        tup(vec![SortKey::Int(items.len() as i64), tup(items)]),
+        one_sort_key(),
+        SortKey::Num(s::one()),
+    ])
+}
+
+/// `list(ordered(seq))` for `(tuple, list)` pairs of expressions, such as
+/// the items of `radsimp`'s `collected` dict.
+pub(crate) fn ordered_pairs(seq: Vec<(Vec<Expr>, Vec<Expr>)>) -> Vec<(Vec<Expr>, Vec<Expr>)> {
+    let count = |v: &[Expr]| 1.0 + v.iter().map(nodes).sum::<f64>();
+    let keys = |v: &[Expr]| v.iter().map(|e| default_sort_key(e, None)).collect();
+    let key = |p: &(Vec<Expr>, Vec<Expr>)| {
+        let items = vec![
+            sequence_sort_key("tuple", keys(&p.0)),
+            sequence_sort_key("list", keys(&p.1)),
+        ];
+        sequence_sort_key("tuple", items)
+    };
+    group_and_sort(
+        seq,
+        |p| count(&p.0) + count(&p.1),
+        |a, b| a == b,
+        |a, b| a < b,
+    )
+    .into_iter()
+    .flat_map(|g| group_and_sort(g, key, key_eq, key_lt))
+    .flatten()
+    .collect()
+}
+
+/// `list(ordered(rows))` for tuples of one length; `items` gives the items
+/// of a row as SymPy objects (a Python int or bool sympified, as
+/// `default_sort_key` does).
+pub(crate) fn ordered_rows<T>(rows: Vec<T>, items: impl Fn(&T) -> Vec<Expr>) -> Vec<T> {
+    let size = |row: &T| items(row).iter().map(nodes).sum::<f64>();
+    let key = |row: &T| -> Vec<SortKey> {
+        items(row)
+            .iter()
+            .map(|e| default_sort_key(e, None))
+            .collect()
+    };
+    let eq = |a: &Vec<SortKey>, b: &Vec<SortKey>| a.iter().zip(b).all(|(x, y)| key_eq(x, y));
+    let lt = |a: &Vec<SortKey>, b: &Vec<SortKey>| {
+        a.iter()
+            .zip(b)
+            .find(|(x, y)| !key_eq(x, y))
+            .is_some_and(|(x, y)| key_lt(x, y))
+    };
+    group_and_sort(rows, size, |a, b| a == b, |a, b| a < b)
+        .into_iter()
+        .flat_map(|group| group_and_sort(group, key, eq, lt))
+        .flatten()
+        .collect()
 }
