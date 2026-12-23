@@ -81,6 +81,14 @@ impl Expr {
     /// `mul`, `log`, `multinomial` and `basic` are on unless `hints` turns
     /// them off. (`modulus` is not ported.)
     pub fn expand(&self, deep: bool, hints: &Hints) -> Expr {
+        if self.is_a(Tag::Relational) {
+            // Relational.expand
+            let args = self.args().iter().map(|a| a.expand(deep, hints));
+            return self.func(args.collect());
+        }
+        if self.is_a(Tag::BooleanAtom) {
+            return self.clone();
+        }
         if !self.is_a(Tag::Expr) {
             raise(
                 ErrorKind::AttributeError,

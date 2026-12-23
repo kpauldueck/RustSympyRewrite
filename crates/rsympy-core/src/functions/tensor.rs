@@ -8,7 +8,8 @@
 use crate::compare::{default_sort_key, key_lt};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
-use crate::functions::factorials::{int, is_true, math_factorial, no, piecewise, yes};
+use crate::functions::factorials::{int, is_true, math_factorial, no, yes};
+use crate::functions::piecewise::piecewise;
 use crate::functions::{Head, Hints, call};
 use crate::generated::ClassId as C;
 use crate::numbers::s;

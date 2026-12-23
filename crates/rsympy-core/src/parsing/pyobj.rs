@@ -32,6 +32,9 @@ pub enum Obj {
     List(Rc<RefCell<Vec<Obj>>>),
     /// A `dict`, as `(key, value)` pairs in insertion order.
     Dict(Rc<RefCell<Vec<(Obj, Obj)>>>),
+    /// A `set`, without repeated items. Its order here is not Python's:
+    /// nothing may depend on it.
+    Set(Rc<Vec<Obj>>),
     /// `slice(start, stop, step)`.
     Slice(Rc<(Obj, Obj, Obj)>),
     /// A SymPy object (`Basic` instance).
@@ -64,6 +67,7 @@ impl fmt::Debug for Obj {
                 .debug_map()
                 .entries(d.borrow().iter().map(|(k, v)| (k.clone(), v.clone())))
                 .finish(),
+            Obj::Set(v) => f.debug_set().entries(v.iter()).finish(),
             Obj::Slice(s) => write!(f, "slice({:?}, {:?}, {:?})", s.0, s.1, s.2),
             Obj::Expr(e) => write!(f, "{e:?}"),
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
@@ -116,6 +120,7 @@ impl Obj {
             Obj::Tuple(t) => !t.is_empty(),
             Obj::List(l) => !l.borrow().is_empty(),
             Obj::Dict(d) => !d.borrow().is_empty(),
+            Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,

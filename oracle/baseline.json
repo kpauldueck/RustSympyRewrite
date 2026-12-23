@@ -1,4 +1,11 @@
 {
- "forms": 1,
- "numbers": 10
+  "algebra": 7,
+  "equivalence": 2,
+  "forms": 175,
+  "latex_print": 71,
+  "numbers": 26,
+  "numeric_input": 63,
+  "printing": 10,
+  "simplify": 4,
+  "toolkit": 19
 }

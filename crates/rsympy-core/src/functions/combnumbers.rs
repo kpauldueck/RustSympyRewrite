@@ -20,11 +20,10 @@ use crate::expand::expand_mul;
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::exponential::argument_index_error;
-use crate::functions::factorials::{
-    binomial, factorial, int, minus_one_to, no, piecewise, small, sqrt, yes,
-};
+use crate::functions::factorials::{binomial, factorial, int, minus_one_to, no, small, sqrt, yes};
 use crate::functions::gamma::{digamma_of, gamma, mpmath_arg, polygamma};
 use crate::functions::named_polys::{self, poly_expr};
+use crate::functions::piecewise::piecewise;
 use crate::functions::zeta::{zeta, zeta1};
 use crate::functions::{Head, Hints, call, cos, default_eval_is, eval_evalf_of, log, rewrite};
 use crate::generated::ClassId as C;

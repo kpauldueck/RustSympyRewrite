@@ -51,6 +51,36 @@ pub enum Obj {
     Class(C),
 }
 
+/// The object the evaluator made, for a printer. Python objects the
+/// printers have no method for raise `NotPortedYet`.
+pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
+    use crate::parsing::Obj as Py;
+    let all = |v: &[Py]| v.iter().map(obj_from_py).collect();
+    match o {
+        Py::Expr(e) => Obj::Expr(e.clone()),
+        Py::None => Obj::None,
+        Py::Bool(b) => Obj::Bool(*b),
+        Py::Int(i) => Obj::Int(i.clone()),
+        Py::Float(x) => Obj::Float(*x),
+        Py::Str(s) => Obj::Str(s.to_string()),
+        Py::List(v) => Obj::List(all(&v.borrow())),
+        Py::Tuple(v) => Obj::Tuple(all(v)),
+        Py::Set(v) => Obj::Set(all(v)),
+        Py::Dict(d) => Obj::Dict(
+            d.borrow()
+                .iter()
+                .map(|(k, v)| (obj_from_py(k), obj_from_py(v)))
+                .collect(),
+        ),
+        Py::UndefFunction(u) => Obj::UndefFunction(u.clone()),
+        Py::Entry(_) => match crate::parsing::eval::application_class(o) {
+            Some(c) => Obj::Class(c),
+            None => not_ported(format!("printing {o:?}")),
+        },
+        _ => not_ported(format!("printing {o:?}")),
+    }
+}
+
 impl Obj {
     /// `str(obj)` for what the printers have no method for.
     pub(crate) fn py_str(&self) -> String {

@@ -3,10 +3,12 @@
 //! Loads the golden cases in `oracle/cases/*.json` (written by
 //! `oracle/gen_cases.py`), runs each one through rsympy, and reports a score
 //! per topic. Run with `cargo test -p rsympy --test oracle -- --nocapture` to
-//! see the table.
+//! see the table; with `RSYMPY_ORACLE_UNSUPPORTED=1` it also lists every case
+//! that isn't answered yet and what it waits for.
 //!
 //! rsympy copies SymPy 1:1, so every case's expected answer is what SymPy
-//! itself returned.
+//! itself returned: its `str()`, its `latex()` where the case records one, or
+//! the exception it raised.
 //!
 //! The test fails when:
 //! - a case gives a wrong answer and is not listed in `oracle/divergences.json`,
@@ -28,8 +30,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rsympy::ntheory::{FactorOpts, NtCtx, factorint};
+use rsympy::core::ctx;
+use rsympy::core::parsing::{self, Obj as PyObj};
+use rsympy::core::printing::{Obj, obj_from_py};
+use rsympy::core::py::PyDict;
+use rsympy::core::symbol::symbol_with;
 use rsympy::num::Int;
+use rsympy::{
+    ErrorKind, Expr, Fact, LatexSettings, StrSettings, SympifyOptions, SympyResult, Transformation,
+    catch, evalf, expand, expand_log, expand_trig, fraction, latex_obj, logcombine,
+    parse_expr_with, sstr, sstr_obj, sympify_str_with,
+};
 use serde_json::Value;
 
 const CATEGORIES: [&str; 3] = ["bug", "unstable", "unportable"];
@@ -38,69 +49,179 @@ const CATEGORIES: [&str; 3] = ["bug", "unstable", "unportable"];
 enum Outcome {
     Pass,
     Fail(String),
-    /// The operation isn't implemented yet.
-    Unsupported,
+    /// The operation isn't implemented yet: what is missing.
+    Unsupported(String),
 }
 
 /// What rsympy did with a case's input.
-type Answer = Result<String, String>;
+type Answer = SympyResult<Obj>;
 
-/// Runs `op` on `args` and returns rsympy's answer in SymPy's `str()` form,
-/// `Err(class)` if rsympy raised an error (named by the Python exception
-/// class SymPy raises, e.g. `ValueError`), or `None` if the operation isn't
-/// implemented yet.
+/// Runs `op` on `args`: the answer, the exception raised, or `None` if the
+/// operation isn't implemented yet. An operation that is implemented but
+/// reaches an unported path raises `NotPortedYet`, which also counts as
+/// not implemented yet.
 ///
-/// `case` gives access to `options` and `assumptions`; `session` is the
-/// state SymPy carries from call to call within a topic. Every new rsympy
+/// `case` gives access to `options` and `assumptions`. Every new rsympy
 /// feature gets wired in here.
-fn dispatch(op: &str, args: &[&str], case: &Value, session: &mut Session) -> Option<Answer> {
-    let _ = case;
-    match (op, args) {
-        // Until the parser lands (Tier 2), only integer literals, for which
-        // `sympify` gives an `Integer`.
-        ("gcd", [a, b]) => Some(Ok(int_literal(a)?.gcd(&int_literal(b)?).to_string())),
-        ("lcm", [a, b]) => Some(Ok(int_literal(a)?.lcm(&int_literal(b)?).to_string())),
-        ("factorint", [n]) => {
-            let f = factorint(&mut session.nt, &int_literal(n)?, &FactorOpts::default());
-            // The generator prints `Dict(factorint(n))`, whose keys print
-            // sorted.
-            let items: Vec<String> = f
-                .sorted()
+fn dispatch(op: &str, args: &[&str], case: &Value) -> Option<Answer> {
+    let locals = Locals::new(case);
+    let e = |i: usize| locals.expr(args[i]);
+    let ex = |e: Expr| Obj::Expr(e);
+    // An operation that is a class of SymPy's namespace.
+    let class = |name: &str| {
+        let args = args.iter().map(|a| locals.arg(a)).collect();
+        obj_from_py(&parsing::call_global(name, args, vec![]))
+    };
+    let run: &dyn Fn() -> Obj = match (op, args.len()) {
+        // ------------------------------------------------ reading text
+        ("sympify", 1) => &|| obj_from_py(&sympify_str_with(args[0], sympify_options(case))),
+        ("parse_expr", 1) => {
+            let options = &case["options"];
+            if options.get("local_dict").is_some() {
+                return None; // sympy.physics.units (Tier 7)
+            }
+            &|| {
+                let t: Vec<Transformation> = options["transformations"]
+                    .as_array()
+                    .expect("transformations")
+                    .iter()
+                    .map(|n| transformation(n.as_str().expect("a name")))
+                    .collect();
+                obj_from_py(&parse_expr_with(args[0], None, &t, None, true))
+            }
+        }
+        // ------------------------------------------------ printing
+        ("latex", 1) => &|| {
+            let settings = LatexSettings {
+                ln_notation: case["options"]["ln_notation"].as_bool().unwrap_or(false),
+                ..LatexSettings::default()
+            };
+            Obj::Str(latex_obj(&obj_from_py(&locals.sympify(args[0])), settings))
+        },
+        // ------------------------------------------------ numbers
+        ("gcd", 2) => &|| ex(integer_op(&e(0), &e(1), Int::gcd)),
+        ("lcm", 2) => &|| ex(integer_op(&e(0), &e(1), Int::lcm)),
+        ("factorint", 1) => &|| class("factorint"),
+        ("evalf" | "N", 2) => &|| {
+            let n = e(1).as_int().and_then(Int::as_i64).expect("n digits");
+            ex(evalf(&e(0), n))
+        },
+        ("binomial", 2) => &|| class("binomial"),
+        ("ff", 2) => &|| class("ff"),
+        // ------------------------------------------------ expressions
+        ("expand", 1) => &|| ex(expand(&e(0))),
+        ("expand_trig", 1) => &|| ex(expand_trig(&e(0), true)),
+        ("expand_log", 1) => &|| ex(expand_log(&e(0), true, force(case), false)),
+        ("logcombine", 1) => &|| ex(logcombine(&e(0), force(case))),
+        ("fraction", 1) => &|| {
+            let (n, d) = fraction(&e(0), false);
+            Obj::Tuple(vec![ex(n), ex(d)])
+        },
+        ("subs", 3) => &|| ex(e(0).subs(&e(1), &e(2))),
+        ("sqrt", 1) => &|| class("sqrt"),
+        ("free_symbols", 1) => &|| {
+            // sorted(e.free_symbols, key=str)
+            let mut v = e(0).free_symbols();
+            v.sort_by_key(sstr);
+            Obj::List(v.into_iter().map(Obj::Expr).collect())
+        },
+        // ------------------------------------------------ sets
+        ("union", 2) => &|| class("Union"),
+        ("intersection", 2) if case["id"].as_str()?.starts_with("toolkit") => {
+            &|| class("Intersection")
+        }
+        ("complement", 2) => &|| class("Complement"),
+        _ => return None,
+    };
+    Some(catch(run))
+}
+
+/// The case's options as `sympify`'s keyword arguments.
+fn sympify_options(case: &Value) -> SympifyOptions {
+    let mut options = SympifyOptions::default();
+    for (k, v) in case["options"].as_object().into_iter().flatten() {
+        match k.as_str() {
+            "evaluate" => options.evaluate = v.as_bool(),
+            other => panic!("unknown sympify option {other}"),
+        }
+    }
+    options
+}
+
+fn force(case: &Value) -> bool {
+    case["options"]["force"].as_bool().unwrap_or(false)
+}
+
+fn transformation(name: &str) -> Transformation {
+    match name {
+        "lambda_notation" => Transformation::LambdaNotation,
+        "auto_symbol" => Transformation::AutoSymbol,
+        "repeated_decimals" => Transformation::RepeatedDecimals,
+        "auto_number" => Transformation::AutoNumber,
+        "factorial_notation" => Transformation::FactorialNotation,
+        "implicit_multiplication_application" => Transformation::ImplicitMultiplicationApplication,
+        "implicit_multiplication" => Transformation::ImplicitMultiplication,
+        "convert_xor" => Transformation::ConvertXor,
+        other => panic!("unknown transformation {other}"),
+    }
+}
+
+/// `gcd` or `lcm` of two Integers; other arguments need polys.
+fn integer_op(a: &Expr, b: &Expr, f: fn(&Int, &Int) -> Int) -> Expr {
+    match (a.as_int(), b.as_int()) {
+        (Some(a), Some(b)) => Expr::integer(f(a, b)),
+        _ => rsympy::core::error::not_ported("gcd and lcm of expressions (sympy.polys)"),
+    }
+}
+
+/// How a case's args, written in SymPy syntax, are read: `sympify` with
+/// the case's symbols, whose assumptions a string cannot carry, as locals.
+struct Locals(PyDict<String, PyObj>);
+
+impl Locals {
+    fn new(case: &Value) -> Locals {
+        let mut d = PyDict::new();
+        for (name, facts) in case["assumptions"].as_object().into_iter().flatten() {
+            let facts: Vec<(Fact, bool)> = facts
+                .as_object()
+                .expect("facts")
                 .iter()
-                .map(|(p, e)| format!("{p}: {e}"))
+                .map(|(k, v)| {
+                    let fact = Fact::from_name(k).unwrap_or_else(|| panic!("no fact {k}"));
+                    (fact, v.as_bool().expect("a bool"))
+                })
                 .collect();
-            Some(Ok(format!("{{{}}}", items.join(", "))))
+            d.insert(name.clone(), PyObj::Expr(symbol_with(name, &facts)));
         }
-        _ => None,
+        Locals(d)
     }
-}
 
-/// What SymPy's global state holds while a topic runs. The generator resets
-/// it before each topic (`fresh_state` in `oracle/gen_cases.py`), and so does
-/// the runner.
-struct Session {
-    nt: NtCtx,
-}
+    fn sympify(&self, text: &str) -> PyObj {
+        let options = SympifyOptions {
+            locals: Some(self.0.clone()),
+            ..SympifyOptions::default()
+        };
+        sympify_str_with(text, options)
+    }
 
-impl Session {
-    fn fresh() -> Session {
-        Session {
-            nt: NtCtx::default(),
+    fn expr(&self, text: &str) -> Expr {
+        match self.sympify(text) {
+            PyObj::Expr(e) => e,
+            other => panic!("the argument {text:?} is not an expression: {other:?}"),
+        }
+    }
+
+    /// An argument that may be a FiniteSet, which prints like (and so reads
+    /// back as) a Python set.
+    fn arg(&self, text: &str) -> PyObj {
+        match self.sympify(text) {
+            PyObj::Set(items) => parsing::call_global("FiniteSet", items.to_vec(), vec![]),
+            o => o,
         }
     }
 }
 
-/// `s` as an integer, if it is a plain decimal literal.
-fn int_literal(s: &str) -> Option<Int> {
-    let t = s.trim();
-    let digits = t.strip_prefix('-').unwrap_or(t);
-    if digits.is_empty() || !digits.bytes().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    t.parse().ok()
-}
-
-fn run_case(case: &Value, session: &mut Session) -> Outcome {
+fn run_case(case: &Value) -> Outcome {
     let op = case["op"].as_str().expect("case.op");
     let args: Vec<&str> = case["args"]
         .as_array()
@@ -109,20 +230,45 @@ fn run_case(case: &Value, session: &mut Session) -> Outcome {
         .map(|a| a.as_str().expect("case.args[i]"))
         .collect();
     let expected = case["expected"].as_str().expect("case.expected");
-    let Some(answer) = dispatch(op, &args, case, session) else {
-        return Outcome::Unsupported;
+    let Some(answer) = dispatch(op, &args, case) else {
+        return Outcome::Unsupported(format!("{op} is not wired in"));
     };
     // rsympy copies SymPy 1:1: the printed answer must match exactly, or the
     // same exception class must be raised.
-    match (case["compare"].as_str().expect("case.compare"), answer) {
+    let compare = case["compare"].as_str().expect("case.compare");
+    let answer = match answer.and_then(|a| printed(&a, case)) {
+        Err(e) if e.kind == ErrorKind::NotPortedYet => return Outcome::Unsupported(e.message),
+        Err(e) => Err(e.kind.python_name()),
+        Ok(v) => Ok(v),
+    };
+    match (compare, answer) {
         ("error", Err(class)) if class == expected => Outcome::Pass,
-        ("error", Err(class)) => Outcome::Fail(format!("raised {class}")),
-        ("error", Ok(got)) => Outcome::Fail(format!("returned {got}, SymPy raises {expected}")),
-        ("exact", Err(class)) => Outcome::Fail(format!("raised {class}")),
-        ("exact", Ok(got)) if got == expected => Outcome::Pass,
-        ("exact", Ok(got)) => Outcome::Fail(got),
+        ("error", Ok((got, _))) => {
+            Outcome::Fail(format!("returned {got}, SymPy raises {expected}"))
+        }
+        ("error" | "exact", Err(class)) => Outcome::Fail(format!("raised {class}")),
+        ("exact", Ok((got, _))) if got != expected => Outcome::Fail(got),
+        ("exact", Ok((_, tex))) if tex.as_deref() != case["expected_latex"].as_str() => {
+            Outcome::Fail(format!("the right str(), but latex() {tex:?}"))
+        }
+        ("exact", Ok(_)) => Outcome::Pass,
         (other, _) => panic!("unknown compare mode {other:?}"),
     }
+}
+
+/// `sstr(answer)`, and `latex(answer)` if the case records it.
+fn printed(answer: &Obj, case: &Value) -> SympyResult<(String, Option<String>)> {
+    catch(|| {
+        let text = match answer {
+            // `caselib._text` leaves a str alone.
+            Obj::Str(s) => s.clone(),
+            o => sstr_obj(o, StrSettings::default()),
+        };
+        let tex = case
+            .get("expected_latex")
+            .map(|_| latex_obj(answer, LatexSettings::default()));
+        (text, tex)
+    })
 }
 
 fn oracle_dir() -> PathBuf {
@@ -183,21 +329,29 @@ fn sympy_conformance() {
     let mut problems = check_divergences(&divergences, &ids);
 
     // topic -> (passed, total)
+    let show_unsupported = std::env::var_os("RSYMPY_ORACLE_UNSUPPORTED").is_some();
+    let mut unsupported = Vec::new();
     let mut scores: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     for doc in &docs {
         let topic = doc["topic"].as_str().expect("topic");
         let cases = doc["cases"].as_array().expect("cases");
         let mut passed = 0;
-        let mut session = Session::fresh();
+        // SymPy's global state (caches, random streams) as the generator
+        // resets it before each topic (`fresh_state` in oracle/gen_cases.py).
+        ctx::reset();
         for case in cases {
             let id = case["id"].as_str().expect("case.id");
             let excused = divergences.get(id).is_some();
-            match run_case(case, &mut session) {
+            match run_case(case) {
                 Outcome::Pass if excused => problems.push(format!(
                     "{id} passes now; delete its divergences.json entry"
                 )),
                 Outcome::Pass => passed += 1,
-                Outcome::Unsupported => {}
+                Outcome::Unsupported(why) => {
+                    if show_unsupported {
+                        unsupported.push(format!("{id}: {why}"));
+                    }
+                }
                 Outcome::Fail(_) if excused => {}
                 Outcome::Fail(got) => problems.push(format!(
                     "{id}: {}({}) gave {got:?}, expected {:?}",
@@ -210,6 +364,9 @@ fn sympy_conformance() {
         scores.insert(topic.to_owned(), (passed, cases.len()));
     }
 
+    for line in &unsupported {
+        println!("{line}");
+    }
     println!("\n{:<16} {:>6} {:>6}", "topic", "pass", "total");
     let (mut all_pass, mut all_total) = (0, 0);
     for (topic, &(pass, total)) in &scores {

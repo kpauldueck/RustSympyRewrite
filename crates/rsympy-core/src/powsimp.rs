@@ -8,25 +8,24 @@
 //!
 //! Only what `Mul._eval_subs` and `Order` ask for is here: `deep` works
 //! with `combine='exp'` only, and the `force` and `polar` options are not
-//! ported. `_denest_pow` takes logarithms apart when the
-//! base is a product without a single atom among its factors, or when an
-//! exponential has a logarithm in its exponent; those cases raise
-//! `NotPortedYet`, and so does joining two sums with a common power that is
-//! not an integer (it expands the product).
+//! ported.
 
 use std::sync::LazyLock;
 
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expand::expand_log;
 use crate::expr::Expr;
 use crate::exprtools::py_lt;
+use crate::functions::call;
 use crate::generated::ClassId as C;
-use crate::mul::rational_multiplicity;
+use crate::mul::{keep_coeff, rational_multiplicity};
 use crate::numbers::{equal_valued, s};
 use crate::ops;
 use crate::power::pow;
 use crate::py::PyDict;
+use crate::simplify::logcombine;
 
 /// `_y`: `Dummy('y')`, made once when SymPy imports powsimp. Its index only
 /// has to differ from every other Dummy's.
@@ -606,19 +605,13 @@ fn combine_bases(expr: &Expr) -> Expr {
             // here is a new joined base
             nonneg.append(&mut neg);
             let new_base = expr.func(nonneg);
-            // SymPy multiplies `new_base` out (expand_mul, not deep) and
-            // factors the result if that has fewer terms than expected. A
-            // sum stays as it is; a product with at most one sum, a flat
-            // one, has the expected number of terms.
-            let expected = terms(&new_base);
-            let sums = new_base.mul_args().into_iter().filter(Expr::is_Add);
-            let sums: Vec<usize> = sums.map(|a| a.args().len()).collect();
-            if new_base.is_Add() && new_base.args().len() < expected {
-                crate::exprtools::factor_terms(&new_base, false, false, false, true)
-            } else if sums.len() <= 1 && sums.first().copied().unwrap_or(1) == expected {
-                new_base
+            // if there are positive parts they will just get separated
+            // again unless some change is made
+            let expanded = crate::expand::expand_mul(&new_base, false);
+            if expanded.add_args().len() < terms(&new_base) {
+                crate::exprtools::factor_terms(&expanded, false, false, false, true)
             } else {
-                not_ported("powsimp of a product of sums to a common power: expand_mul")
+                new_base
             }
         };
         c_powers.setdefault_with(new_base, Vec::new).push(e.clone());
@@ -648,12 +641,11 @@ fn denest_pow(eq: &Expr) -> Expr {
 
     // denest exp with log terms in exponent
     if b.is_cls(C::Exp1) && e.is_Mul() {
-        let has_log = |ei: &Expr| ei.add_args().iter().any(|ai| ai.is_cls(C::Log));
-        if e.args().iter().any(has_log) {
-            not_ported("_denest_pow of an exponential with logarithms: logcombine");
-        }
-        // Pow(exp(1), Mul(*other))
-        return pow(&s::exp1(), &crate::mul::mul(e.args().to_vec()));
+        let has_log = |ei: &&Expr| ei.add_args().iter().any(|ai| ai.is_cls(C::Log));
+        let (logs, other): (Vec<&Expr>, Vec<&Expr>) = e.args().iter().partition(has_log);
+        let product = |v: Vec<&Expr>| crate::mul::mul(v.into_iter().cloned().collect());
+        let logs = logcombine(&product(logs), false);
+        return pow(&call(C::Exp, vec![logs]), &product(other));
     }
 
     let (_, be) = b.as_base_exp();
@@ -705,6 +697,73 @@ fn denest_pow(eq: &Expr) -> Expr {
         return eq;
     }
 
-    // let log handle the case of the base of the argument being a Mul
-    not_ported("_denest_pow of a product of powers: expand_log and logcombine");
+    // let log handle the case of the base of the argument being a Mul, e.g.
+    // sqrt(x**(2*i)*y**(6*i)) -> x**i*y**(3**i) if x and y are positive; we
+    // will take the log, expand it, and then factor out the common powers that
+    // now appear as coefficient.
+    let mut glogb = expand_log(&call(C::Log, vec![b.clone()]), true, false, false);
+    if glogb.is_Add() {
+        let args = glogb.args();
+        let mut g = args[0].clone();
+        for a in &args[1..] {
+            g = nc_gcd(&g, a);
+        }
+        if !g.is_cls(C::One) {
+            let (cg, rg) = g.as_coeff_Mul(false);
+            let sum = crate::add::add(args.iter().map(|a| ops::div(a, &g)).collect());
+            glogb = keep_coeff(&cg, &ops::mul(&rg, &sum), true, false);
+        }
+    }
+
+    // now put the log back together again
+    if glogb.is_cls(C::Log) || !glogb.is_Mul() {
+        let Some(first) = glogb.args().first() else {
+            raise(ErrorKind::IndexError, "tuple index out of range")
+        };
+        if first.is_Pow() || is_exp(first) {
+            let glogb = denest_pow(first);
+            let (base, exp) = match glogb.cls() {
+                C::Pow => (glogb.arg(0).clone(), glogb.arg(1).clone()),
+                C::Exp => (s::exp1(), glogb.arg(0).clone()),
+                _ => raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'exp'", glogb.class_name()),
+                ),
+            };
+            if ops::lt(&ops::abs(&exp), &s::one()).is_cls(C::BooleanTrue) {
+                return pow(&base, &ops::mul(&exp, &e));
+            }
+        }
+        return eq;
+    }
+
+    // the log(b) was a Mul so join any adds with logcombine
+    let (adds, other): (Vec<&Expr>, Vec<&Expr>) = glogb.args().iter().partition(|a| a.is_Add());
+    let product = |v: Vec<&Expr>| crate::mul::mul(v.into_iter().cloned().collect());
+    let combined = logcombine(&product(adds), false);
+    pow(
+        &call(C::Exp, vec![combined]),
+        &ops::mul(&e, &product(other)),
+    )
+}
+
+/// `nc_gcd(aa, bb)` in `_denest_pow`: the common factors of two terms.
+fn nc_gcd(aa: &Expr, bb: &Expr) -> Expr {
+    let ((ca, ra), (cb, rb)) = (aa.as_coeff_Mul(false), bb.as_coeff_Mul(false));
+    if !(ca.is_Rational() && cb.is_Rational()) {
+        not_ported("_denest_pow: gcd (sympy.polys) of numbers that are not Rationals");
+    }
+    // gcd(p1/q1, p2/q2).as_numer_denom()[0]
+    let c = Expr::integer(ca.p().gcd(&cb.p()));
+    // args_cnc(cset=True)[0]
+    let cset = |x: &Expr| {
+        let c = x.args_cnc(true).0;
+        if (1..c.len()).any(|i| c[..i].contains(&c[i])) {
+            raise(ErrorKind::ValueError, "repeated commutative arguments");
+        }
+        c
+    };
+    let (a, b) = (cset(&ra), cset(&rb));
+    let common = a.into_iter().filter(|x| b.contains(x)).collect();
+    keep_coeff(&c, &crate::mul::mul(common), true, false)
 }

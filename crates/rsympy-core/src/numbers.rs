@@ -281,21 +281,38 @@ pub fn float_from_str(text: &str, dps: Option<i64>, precision: Option<i64>) -> E
             ErrorKind::ValueError,
             "Both decimal and binary precision supplied. Supply only one. ",
         ),
-        (None, None) => {
-            let isint = !num.contains('.');
-            let (value, ndigits) = decimal_rational_prec(&num);
-            let mut dps = ndigits as i64;
-            if value.is_Integer() && isint {
-                dps = dps.max(int(&value).num_decimal_digits() as i64);
-            }
-            mlib::dps_to_prec(dps.max(15))
-        }
+        (None, None) => mlib::dps_to_prec(string_digits(&num).max(15)),
         (Some(d), None) => mlib::dps_to_prec(d),
         (None, Some(p)) => p,
     };
     let m = mlib::from_str(&num.replace('_', ""), precision, RND)
         .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string()));
     float_new(m, precision, false)
+}
+
+/// How many decimal digits a number's string has, or the integer it is.
+fn string_digits(num: &str) -> i64 {
+    let isint = !num.contains('.');
+    let (value, ndigits) = decimal_rational_prec(num);
+    let dps = ndigits as i64;
+    if value.is_Integer() && isint {
+        // 12e3 is shorthand for int, not float
+        return dps.max(int(&value).num_decimal_digits() as i64);
+    }
+    dps
+}
+
+/// `Float(s, '')` for a string that is a finite number: the precision comes
+/// from its digits.
+pub(crate) fn float_from_str_counted(text: &str) -> Expr {
+    let num = text.trim().replace(' ', "_").to_lowercase();
+    let precision = mlib::dps_to_prec(string_digits(&num));
+    float_from_str(text, None, Some(precision))
+}
+
+/// `Float(x, precision=prec)` for a finite Python float other than 0.
+pub(crate) fn float_from_f64_prec(x: f64, prec: i64) -> Expr {
+    float_new(mlib::from_float(x, prec, RND), prec, false)
 }
 
 /// `Float(x)` for a Python float.

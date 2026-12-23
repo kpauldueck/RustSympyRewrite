@@ -13,6 +13,8 @@
 //!    the default namespace's objects by identity ([`namespace`]) and
 //!    builds rsympy objects where SymPy builds SymPy objects.
 
+mod calls;
+mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
@@ -31,6 +33,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::py::PyDict;
 
+pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
 

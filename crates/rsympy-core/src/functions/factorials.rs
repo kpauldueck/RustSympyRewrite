@@ -13,6 +13,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::gamma::{digamma_of, gamma, lowergamma, uppergamma};
+use crate::functions::piecewise::piecewise;
 use crate::functions::{Head, HintValue, Hints, call, default_eval_is, exp, rewrite};
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
@@ -41,27 +42,6 @@ pub(crate) fn sqrt(x: &Expr) -> Expr {
 /// `S.NegativeOne**k`.
 pub(crate) fn minus_one_to(k: &Expr) -> Expr {
     ops::pow(&s::negative_one(), k)
-}
-
-/// `Piecewise((e1, c1), ...)`. (`Piecewise.__new__` drops false conditions,
-/// stops at a true one and returns the only expression left, if there is
-/// just one with a true condition; that much is done here.)
-pub(crate) fn piecewise(pairs: Vec<(Expr, Expr)>) -> Expr {
-    let mut kept = Vec::new();
-    for (e, c) in pairs {
-        if c.is_cls(C::BooleanFalse) {
-            continue;
-        }
-        let last = c.is_cls(C::BooleanTrue);
-        if last && kept.is_empty() {
-            return e;
-        }
-        kept.push(crate::construct::raw(C::Tuple, vec![e, c]));
-        if last {
-            break;
-        }
-    }
-    call(C::Piecewise, kept)
 }
 
 /// The keyword `piecewise=True` of the rewrites to `gamma`.
