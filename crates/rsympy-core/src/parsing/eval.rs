@@ -1207,6 +1207,9 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::Entry(e) if name == "inverse" && super::routes_trig::has_inverse(e) => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Expr(e) => calls::expr_attribute(e, name),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
@@ -1403,6 +1406,9 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "inverse" => {
+            super::routes_trig::class_inverse(&m.0, args)
         }
         Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "make_args" => {
             // AssocOp.make_args(expr)

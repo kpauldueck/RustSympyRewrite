@@ -92,6 +92,7 @@ pub mod matching;
 pub mod methods;
 pub mod mul;
 pub mod nc_simplify;
+pub mod nfloat;
 pub mod nsimplify;
 pub mod numbers;
 pub mod ops;
