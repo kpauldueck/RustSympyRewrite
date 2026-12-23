@@ -954,6 +954,278 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // Subfactorial
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_subfactorial",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Factorial2
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_factorial2",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Fibonacci
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_fibonacci",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Lucas
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_lucas",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Tribonacci
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_tribonacci",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Bernoulli
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_bernoulli",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Bell
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_bell",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Harmonic
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Euler
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_euler",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // CatalanNumber
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_catalan",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Genocchi
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_genocchi",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Andre
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Partition
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Motzkin
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // DivisorSigma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_divisor_sigma",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // LegendreSymbol
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // JacobiSymbol
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // KroneckerSymbol
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Mobius
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_mobius",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Primenu
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_primenu",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Primeomega
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_primeomega",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Totient
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_totient",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // ReducedTotient
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_reduced_totient",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Primepi
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Loggamma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Polygamma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Digamma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Trigamma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Lowergamma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_lowergamma",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Uppergamma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_uppergamma",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Zeta
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_zeta",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // LeviCivita
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_LeviCivita",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Chebyshevt
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_chebyshevt",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Chebyshevu
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_chebyshevu",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.
