@@ -91,7 +91,7 @@ pub(crate) fn no_attribute(e: &Expr, name: &str) -> ! {
 
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     // ReprPrinter.emptyPrinter: str(basis)
-    if target == "sympy.printing.repr.srepr"
+    if target.ends_with("srepr")
         && let [Obj::Inst(i)] = args.pos.as_slice()
         && i.path().starts_with(OBJECTS.prefix)
     {

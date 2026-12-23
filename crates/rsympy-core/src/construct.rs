@@ -50,6 +50,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             crate::power::from_args(&b, &e)
         }
         C::Subs => crate::subs_node::raw(args),
+        C::Tr => crate::physics::quantum::trace::raw(args),
+        // a property, which no assumption changes
+        C::Wavefunction => node_with_commutative(cls, args, Some(false)),
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
@@ -222,7 +225,9 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
                 i: i.as_i64().unwrap_or_else(|| unknown()),
                 label: std::sync::Arc::from(&**label),
             };
-            symbol_subclass(C::Pauli, name, &assumptions(), extra)
+            let e = symbol_subclass(C::Pauli, name, &assumptions(), extra);
+            crate::physics::paulialgebra::remember(&e);
+            e
         }
         _ => {
             let Some(cls) = crate::testing::class_by_path(path) else {

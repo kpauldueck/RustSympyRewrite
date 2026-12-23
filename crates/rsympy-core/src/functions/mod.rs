@@ -492,6 +492,8 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Conjugate => &complexes::ConjugateHead,
         ClassId::Transpose => &complexes::TransposeHead,
         ClassId::Adjoint => &complexes::AdjointHead,
+        ClassId::Dagger => &crate::physics::quantum::dagger::DaggerHead,
+        ClassId::Wavefunction => &crate::physics::quantum::state::WavefunctionHead,
         ClassId::PolarLift => &complexes::PolarLiftHead,
         ClassId::PeriodicArgument => &complexes::PeriodicArgumentHead,
         ClassId::PrincipalBranch => &complexes::PrincipalBranchHead,
@@ -541,6 +543,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Heaviside => &delta::HeavisideHead,
         ClassId::KroneckerDelta => &tensor::KroneckerDeltaHead,
         ClassId::LeviCivita => &tensor::LeviCivitaHead,
+        ClassId::Wigner3j => &crate::physics::wigner::Wigner3jHead,
         ClassId::SqCommutator => &crate::physics::secondquant::wick::CommutatorHead,
         ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
         ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
@@ -1357,8 +1360,9 @@ pub fn default_eval_rewrite_as(
             .map(crate::parsing::Obj::Expr)
             .collect();
         let name = format!("_eval_rewrite_as_{target}");
-        return crate::parsing::areas::overridden(e, &name, args, hints)
-            .map(|v| crate::parsing::areas::optional(v, &name));
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, args, hints) {
+            return Some(crate::parsing::areas::optional(v, &name));
+        }
     }
     let rewrites = FUNCTION_INFO[e.cls() as usize].rewrites;
     let &(_, owner) = rewrites.iter().find(|(t, _)| *t == target)?;
@@ -1395,8 +1399,9 @@ pub fn default_eval_rewrite(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) 
 pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> {
     if e.info().area {
         let name = format!("_eval_expand_{hint}");
-        return crate::parsing::areas::overridden(e, &name, vec![], hints)
-            .and_then(|v| crate::parsing::areas::optional(v, &name));
+        if let Some(v) = crate::parsing::areas::overridden(e, &name, vec![], hints) {
+            return crate::parsing::areas::optional(v, &name);
+        }
     }
     let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
     let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;

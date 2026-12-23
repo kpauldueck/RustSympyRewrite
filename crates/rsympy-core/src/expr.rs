@@ -448,6 +448,7 @@ impl Expr {
     pub fn class_name(&self) -> &str {
         match &self.0.data {
             Data::Undef(u) if self.0.cls == ClassId::AppliedUndef => &u.name,
+            _ if self.0.cls == ClassId::Adjoint && crate::ctx::adjoint_is_dagger() => "Dagger",
             _ => self.info().name,
         }
     }

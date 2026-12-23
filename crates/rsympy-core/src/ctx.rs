@@ -17,6 +17,8 @@ thread_local! {
     static DISTRIBUTE: Cell<bool> = const { Cell::new(true) };
     static EXP_IS_POW: Cell<bool> = const { Cell::new(false) };
     static NT: RefCell<NtCtx> = RefCell::new(NtCtx::default());
+    static ADJOINT_IS_DAGGER: Cell<bool> = const { Cell::new(false) };
+    static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
 
@@ -73,6 +75,27 @@ pub fn with_exp_is_pow<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EXP_IS_POW, value, f)
 }
 
+/// Whether `sympy.physics.quantum.dagger` has been imported, which renames
+/// the class `adjoint` to `Dagger` and has it print itself so.
+pub fn adjoint_is_dagger() -> bool {
+    ADJOINT_IS_DAGGER.with(Cell::get)
+}
+
+/// `with` the modules of `sympy.physics.quantum` imported or not: `f()`.
+pub fn with_adjoint_is_dagger<T>(value: bool, f: impl FnOnce() -> T) -> T {
+    with_flag(&ADJOINT_IS_DAGGER, value, f)
+}
+
+/// Python's `sympy_deprecation_warning(...)`: only that there was one.
+pub(crate) fn warn_deprecated() {
+    WARNED.with(|c| c.set(true));
+}
+
+/// Whether [`warn_deprecated`] was called since this was last asked.
+pub fn take_deprecation_warning() -> bool {
+    WARNED.with(|c| c.replace(false))
+}
+
 /// Runs `f` on this thread's ntheory state (`rng` and `factor_cache`).
 pub fn with_nt<T>(f: impl FnOnce(&mut NtCtx) -> T) -> T {
     NT.with(|nt| f(&mut nt.borrow_mut()))
@@ -107,9 +130,11 @@ pub fn reset() {
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
+    WARNED.with(|c| c.set(false));
     NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
     crate::parsing::instance::reset();
+    crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
 }

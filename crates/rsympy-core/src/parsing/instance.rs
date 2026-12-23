@@ -417,6 +417,16 @@ fn separated<T>(out: &mut String, items: &[T], mut f: impl FnMut(&mut String, &T
     }
 }
 
+fn write_dict(out: &mut String, items: &[(Obj, Obj)]) {
+    out.push('{');
+    separated(out, items, |out, (k, v)| {
+        write(out, k);
+        out.push_str(": ");
+        write(out, v);
+    });
+    out.push('}');
+}
+
 fn write(out: &mut String, o: &Obj) {
     match o {
         Obj::None => out.push_str("None"),
@@ -438,13 +448,7 @@ fn write(out: &mut String, o: &Obj) {
             out.push(']');
         }),
         Obj::Dict(d) => container(out, Rc::as_ptr(d) as *const u8 as usize, |out| {
-            out.push('{');
-            separated(out, &d.borrow(), |out, (k, v)| {
-                write(out, k);
-                out.push_str(": ");
-                write(out, v);
-            });
-            out.push('}');
+            write_dict(out, &d.borrow());
         }),
         Obj::Set(v) => container(out, Rc::as_ptr(v) as *const u8 as usize, |out| {
             out.push_str("Set_([");
@@ -541,7 +545,12 @@ pub(crate) fn write_expr_state(
     out.push_str("), {");
     separated(out, attributes, |out, (k, v)| {
         out.push_str(&format!("'{k}': "));
-        write(out, v);
+        match v {
+            // The recorder writes a copy, which is never shared. (Here it is
+            // made for this text only: another may get its address.)
+            Obj::Dict(d) if *k == "_assumptions_orig" => write_dict(out, &d.borrow()),
+            v => write(out, v),
+        }
     });
     out.push_str("})");
 }
