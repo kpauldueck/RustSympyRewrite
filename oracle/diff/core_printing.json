@@ -476793,6 +476793,342 @@
    }
   },
   {
+   "op": "report",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('x')), Integer(-2))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(1**x)**(-2)"
+     },
+     {
+      "str": "!RecursionError"
+     },
+     {
+      "str": "Pow(Pow(Integer(1), Symbol('x')), Integer(-2))"
+     },
+     {
+      "int": "60"
+     },
+     {
+      "int": "60"
+     }
+    ]
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mode"
+       },
+       {
+        "str": "inline"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "decimal_separator"
+       },
+       {
+        "str": "comma"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('x')), Integer(-2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "report",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(1), Integer(1)), Integer(-2))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(1*1)**(-2)"
+     },
+     {
+      "str": "\\frac{1}{1^{2}}"
+     },
+     {
+      "str": "Pow(Mul(Integer(1), Integer(1)), Integer(-2))"
+     },
+     {
+      "int": "60"
+     },
+     {
+      "int": "60"
+     }
+    ]
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(1), Integer(1)), Integer(-2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mode"
+       },
+       {
+        "str": "inline"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "$\\frac{1}{1^{2}}$"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(1), Integer(1)), Integer(-2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "decimal_separator"
+       },
+       {
+        "str": "comma"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\frac{1}{1^{2}}"
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(1), Integer(1)), Integer(-2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "report",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(-1), Integer(-1)), Integer(-2))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "(-1*(-1))**(-2)"
+     },
+     {
+      "str": "!RecursionError"
+     },
+     {
+      "str": "Pow(Mul(Integer(-1), Integer(-1)), Integer(-2))"
+     },
+     {
+      "int": "60"
+     },
+     {
+      "int": "60"
+     }
+    ]
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(-1), Integer(-1)), Integer(-2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mode"
+       },
+       {
+        "str": "inline"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(-1), Integer(-1)), Integer(-2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "decimal_separator"
+       },
+       {
+        "str": "comma"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "error": "RecursionError"
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Pow(Mul(Integer(-1), Integer(-1)), Integer(-2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "report",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('n', integer=True)), Integer(-1))"
+    }
+   ],
+   "out": {
+    "tuple": [
+     {
+      "str": "1/(1**n)"
+     },
+     {
+      "str": "\\frac{1}{1^{n}}"
+     },
+     {
+      "str": "Pow(Pow(Integer(1), Symbol('n', integer=True)), Integer(-1))"
+     },
+     {
+      "int": "60"
+     },
+     {
+      "int": "60"
+     }
+    ]
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('n', integer=True)), Integer(-1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "mode"
+       },
+       {
+        "str": "inline"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "$\\frac{1}{1^{n}}$"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('n', integer=True)), Integer(-1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "decimal_separator"
+       },
+       {
+        "str": "comma"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\frac{1}{1^{n}}"
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Pow(Pow(Integer(1), Symbol('n', integer=True)), Integer(-1))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
    "op": "latex",
    "args": [
     {

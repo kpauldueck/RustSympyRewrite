@@ -864,6 +864,14 @@ impl LatexPrinter {
         if denom.is_cls(C::One) && !expr.args().contains(&one_over_one) {
             // use the original expression here, since fraction() may have
             // altered it when producing numer and denom
+            if e.is_Pow() && expr == *e {
+                // Printing it calls this method again: SymPy never returns
+                // for b**-2 when b**2 evaluates to 1, as Abs(1)**2 does.
+                raise(
+                    ErrorKind::RecursionError,
+                    "maximum recursion depth exceeded",
+                );
+            }
             tex.push_str(&self.mul_convert(&expr));
         } else {
             let snumer = self.mul_convert(&numer);

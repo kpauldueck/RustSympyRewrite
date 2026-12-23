@@ -495,6 +495,9 @@ EXTRA = [
     raw(sp.DiracDelta, x, 1)**2, raw(sp.KroneckerDelta, x, y + 1)**2,
     raw(Pow, raw(Lambda, Tuple(x), x), 2),
     raw(Pow, Piecewise((x, x > 0), (1, True)), 2),
+    # latex() never returns for these
+    raw(Pow, raw(Pow, 1, x), -2), raw(Pow, raw(Mul, 1, 1), -2),
+    raw(Pow, raw(Mul, -1, -1), -2), raw(Pow, raw(Pow, 1, n), -1),
     # malformed sums and products
     raw(Add, x, S.true), raw(Add, x > 1, x), raw(Mul, x, S.true),
     raw(Mul, 2, x > 1), raw(Mul, x, Tuple(x)), raw(Add, Tuple(x), 1),

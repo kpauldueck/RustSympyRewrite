@@ -148,7 +148,7 @@ fn obj_sort_key(o: &Obj) -> SortKey {
     }
 }
 
-fn sort_by_key<'a, T>(v: &'a [T], key: impl Fn(&T) -> SortKey) -> Vec<&'a T> {
+fn sort_by_key<T>(v: &[T], key: impl Fn(&T) -> SortKey) -> Vec<&T> {
     let mut keyed: Vec<(SortKey, &T)> = v.iter().map(|x| (key(x), x)).collect();
     compare::py_sort_by(&mut keyed, |a, b| compare::key_lt(&a.0, &b.0));
     keyed.into_iter().map(|(_, x)| x).collect()
