@@ -364,8 +364,8 @@
     27
   ],
   "crypto/tests/test_crypto.py": [
-    39,
-    9656
+    45,
+    9686
   ],
   "diffgeom/tests/test_class_structure.py": [
     3,
@@ -837,7 +837,7 @@
   ],
   "matrices/tests/test_repmatrix.py": [
     0,
-    30
+    40
   ],
   "matrices/tests/test_solvers.py": [
     9,
