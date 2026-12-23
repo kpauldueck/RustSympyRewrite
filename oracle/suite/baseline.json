@@ -401,7 +401,7 @@
   ],
   "functions/elementary/tests/test_piecewise.py": [
     29,
-    3024
+    3026
   ],
   "functions/elementary/tests/test_trigonometric.py": [
     49,
@@ -1732,8 +1732,8 @@
     88
   ],
   "simplify/tests/test_simplify.py": [
-    16,
-    2496
+    17,
+    2497
   ],
   "simplify/tests/test_sqrtdenest.py": [
     14,
@@ -1781,7 +1781,7 @@
   ],
   "solvers/tests/test_inequalities.py": [
     0,
-    827
+    849
   ],
   "solvers/tests/test_numeric.py": [
     0,

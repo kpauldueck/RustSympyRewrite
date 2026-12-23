@@ -271,7 +271,39 @@ fn together_with(e: &Expr, deep: bool) -> Expr {
 
 /// `gcd(a, b)` of two expressions.
 pub fn gcd(a: &Expr, b: &Expr) -> Expr {
+    if let (Some((p, a)), Some((q, b))) = (monomial(a), monomial(b)) {
+        // ZZ.gcd, and the smaller exponent of each generator
+        let mut factors = vec![Expr::integer(p.gcd(&q))];
+        for (base, m) in &a {
+            if let Some((_, n)) = b.iter().find(|(other, _)| other == base) {
+                factors.push(crate::ops::pow(base, &Expr::integer(m.min(n).clone())));
+            }
+        }
+        return crate::mul::mul(factors);
+    }
     hook("gcd", &[a.clone(), b.clone()])
+}
+
+/// The coefficient and the generators with their exponents of an integer
+/// times positive powers of Symbols.
+fn monomial(e: &Expr) -> Option<(rsympy_num::Int, Vec<(Expr, rsympy_num::Int)>)> {
+    let (c, rest) = e.as_coeff_Mul(false);
+    if !c.is_Integer() || c.is_cls(C::Zero) {
+        return None;
+    }
+    let mut powers = Vec::new();
+    for f in rest.mul_args() {
+        let (base, exp) = f.as_base_exp();
+        if f.is_cls(C::One) {
+            continue;
+        }
+        let symbol = base.is_symbol() && base.is_commutative() == Some(true);
+        if !symbol || !exp.is_Integer() || !exp.p().is_positive() {
+            return None;
+        }
+        powers.push((base, exp.p()));
+    }
+    Some((c.p(), powers))
 }
 
 /// `gcd(seq)` of a list. Rational numbers have the gcd of their domain, ZZ or
