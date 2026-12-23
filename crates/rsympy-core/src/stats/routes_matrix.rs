@@ -6,18 +6,68 @@ use super::{ensembles, matrix, mx, rv, symbolic_multivariate as sm};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::ops;
 use crate::parsing::areas::Area;
-use crate::parsing::eval::{Args, sympify_expr, sympify_strict};
+use crate::parsing::ast::Kind;
+use crate::parsing::eval::{Args, expr_binop, num, sympify_expr, sympify_strict};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, expr, given, pair};
+use crate::parsing::{matobj, routes_matrices};
 
 pub(crate) static AREA: Area = Area {
     call,
     method,
     attribute,
     call_object,
+    binop,
+    unary,
+    subscript,
     ..Area::NONE
 };
+
+/// Whether `o` is an object of one of this package's MatrixExpr classes,
+/// which inherit their operators and most methods.
+fn is_matrix_expr(o: &Obj) -> bool {
+    matches!(o, Obj::Expr(e) if is_matrix_class(e))
+}
+
+fn is_matrix_class(e: &Expr) -> bool {
+    matches!(
+        e.cls(),
+        C::RandomMatrixSymbol | C::ExpectationMatrix | C::VarianceMatrix | C::CrossCovarianceMatrix
+    )
+}
+
+/// `MatrixExpr.__add__`, ...
+fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if !is_matrix_expr(a) && !is_matrix_expr(b) {
+        return None;
+    }
+    if matobj::is_matrix(a) || matobj::is_matrix(b) {
+        return Some(matobj::binop(op, a, b));
+    }
+    let operand = |o: &Obj| match o {
+        Obj::Expr(e) => Some(e.clone()),
+        o => num(o).map(|_| sympify_strict(o)),
+    };
+    Some(expr(expr_binop(op, &operand(a)?, &operand(b)?)))
+}
+
+/// `MatrixExpr.__neg__`, ...
+fn unary(op: Kind, a: &Obj) -> Option<Obj> {
+    match a {
+        Obj::Expr(e) if is_matrix_class(e) && op == Kind::USub => Some(expr(ops::neg(e))),
+        _ => None,
+    }
+}
+
+/// `MatrixExpr.__getitem__`.
+fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
+    match obj {
+        Obj::Expr(e) if is_matrix_class(e) => Some(routes_matrices::subscript(e, index)),
+        _ => None,
+    }
+}
 
 /// A SymPy object or a Python value, matrices made immutable.
 fn sympified(o: &Obj) -> Expr {
@@ -186,6 +236,9 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             None => Err(args),
         };
     }
+    if is_matrix_class(e) && !matches!(name, "doit" | "expand" | "rewrite") {
+        return routes_matrices::method(e, name, args);
+    }
     Err(args)
 }
 
@@ -207,7 +260,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::ExpectationMatrix | C::VarianceMatrix | C::CrossCovarianceMatrix, _) => {
             let (n, m) = match name {
                 "shape" | "rows" | "cols" => sm::shape(e),
-                _ => return None,
+                _ => return routes_matrices::attribute(e, name),
             };
             let one = || Obj::Int(1.into());
             if e.is_cls(C::CrossCovarianceMatrix) && sm::is_scalar(e) {
@@ -223,6 +276,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 _ => expr(m),
             });
         }
+        (C::RandomMatrixSymbol, _) => return routes_matrices::attribute(e, name),
         (_, "symbol") if e.is_a(Tag::RandomMatrixEnsembleModel) => 0,
         (_, "dimension") if e.is_a(Tag::RandomMatrixEnsembleModel) => 1,
         (_, "normalization_constant") if e.is_a(Tag::RandomMatrixEnsembleModel) => {

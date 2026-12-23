@@ -47,7 +47,7 @@ pub fn matrix(o: &Obj) -> Option<Mat> {
     }
 }
 
-pub(super) fn is_matrix(o: &Obj) -> bool {
+pub(crate) fn is_matrix(o: &Obj) -> bool {
     match o {
         Obj::Matrix(_) => true,
         Obj::Expr(e) => e.as_mat().is_some(),
@@ -1206,7 +1206,7 @@ fn operand(o: &Obj) -> Option<Operand> {
 }
 
 /// `a <op> b` where one is an explicit matrix.
-pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {

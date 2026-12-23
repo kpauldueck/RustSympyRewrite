@@ -602,7 +602,7 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
 }
 
 /// `a op b` for two SymPy objects.
-fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
+pub(crate) fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
     if routes_classes::has_operators(a) || routes_classes::has_operators(b) {
         return routes_classes::operator(op, a, b);
     }

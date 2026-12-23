@@ -344,7 +344,7 @@ fn slice_key(o: &Obj, size: &Expr) -> others::Key {
 }
 
 /// `e[key]` of a matrix expression.
-pub(super) fn subscript(e: &Expr, key: &Obj) -> Obj {
+pub(crate) fn subscript(e: &Expr, key: &Obj) -> Obj {
     let slices = |k: &Obj| matches!(k, Obj::Slice(_));
     let sliced = slices(key) || matches!(key, Obj::Tuple(t) if t.iter().any(slices));
     let (rows, cols) = if e.is_cls(C::DiagonalOf) && !sliced {
@@ -521,7 +521,7 @@ pub(super) fn contained(set: &Expr, other: &Obj) -> bool {
 }
 
 /// `e.name`, or `None` where the ordinary rules apply.
-pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if !is_ours(e) {
         return None;
     }
@@ -606,7 +606,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
 
 /// `e.name(...)` of a matrix expression; gives the arguments back where
 /// the ordinary rules apply.
-pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
+pub(crate) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
     if !is_ours(e) || !METHODS.contains(&name) {
         return Err(args);
     }

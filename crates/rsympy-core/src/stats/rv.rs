@@ -26,7 +26,10 @@ use crate::sets;
 use crate::symbol::{dummy, symbol, symbol_with};
 use crate::{compare, construct, containers};
 
-use super::{compound, crv, deps, drv, frv, joint, matrix, stochastic, symbolic_probability};
+use super::{
+    compound, crv, deps, drv, frv, joint, matrix, stochastic, symbolic_multivariate,
+    symbolic_probability,
+};
 
 /// `**kwargs` of the operators (`evaluate`, `meijerg`,
 /// `compound_evaluate`, ...).
@@ -723,6 +726,7 @@ pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
                 .or_else(|| compound::new(cls, args))
                 .or_else(|| joint::new(cls, args))
                 .or_else(|| matrix::new(cls, args))
+                .or_else(|| symbolic_multivariate::new(cls, args))
                 .or_else(|| stochastic::new(cls, args));
         }
     })

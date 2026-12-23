@@ -31,7 +31,7 @@ mod routes_classes;
 mod routes_concrete;
 mod routes_domains;
 mod routes_gaps;
-mod routes_matrices;
+pub(crate) mod routes_matrices;
 mod routes_misc;
 mod routes_numbers;
 mod routes_poly;
