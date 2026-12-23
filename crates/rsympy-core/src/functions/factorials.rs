@@ -1,7 +1,7 @@
 //! `sympy.functions.combinatorial.factorials`: `factorial`, `subfactorial`,
 //! `factorial2`, `RisingFactorial`, `FallingFactorial` and `binomial`.
 //!
-//! Not ported: `_eval_simplify` (`combsimp`), the leading terms, the
+//! Not ported: `_eval_simplify` (`combsimp`), the
 //! rewrites to `Product` and `Sum` (a Dummy index), and `Poly` arguments.
 //! The rewrites that build a `Piecewise` call its constructor.
 

@@ -6,11 +6,7 @@
 //! - `reciprocal`: `ReciprocalHyperbolicFunction`, `csch`, `sech`;
 //! - `inverse`: `asinh`, `acosh`, `atanh`, `acoth`, `asech`, `acsch`;
 //! - `rewrites`: every `_eval_rewrite_as_<target>`;
-//! - `taylor`: `taylor_term`.
-//!
-//! Not ported: series (`_eval_nseries`, `_eval_as_leading_term`), and what
-//! needs `AccumBounds` (`atanh(zoo)`, `asech(zoo)`) or the Bernoulli and
-//! Euler numbers (Taylor terms of `tanh`, `coth`, `csch`, `sech`).
+//! - `series`: `taylor_term` and the series methods.
 
 mod inverse;
 mod reciprocal;

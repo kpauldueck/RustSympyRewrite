@@ -54,6 +54,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["conjugate", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Conjugate
     &["floor", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Floor
     &["ceiling", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Ceiling
+    &["frac", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Frac
     &["factorial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Factorial
     &["binomial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Binomial
     &["Mod", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mod
@@ -176,4 +177,20 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["PowerSet", "Set", "Basic", "Printable", "EvalfMixin", "object"], // PowerSet
     &["Contains", "Boolean", "Basic", "Printable", "object"], // Contains
     &["Dict", "Basic", "Printable", "object"], // Dict
+    &["EmptySequence", "SeqBase", "Basic", "Printable", "object"], // EmptySequence
+    &["SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqExpr
+    &["SeqPer", "SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqPer
+    &["SeqFormula", "SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqFormula
+    &["RecursiveSeq", "SeqBase", "Basic", "Printable", "object"], // RecursiveSeq
+    &["SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqExprOp
+    &["SeqAdd", "SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqAdd
+    &["SeqMul", "SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqMul
+    &["FourierSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FourierSeries
+    &["FiniteFourierSeries", "FourierSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiniteFourierSeries
+    &["FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeries
+    &["FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiniteFormalPowerSeries
+    &["FormalPowerSeriesProduct", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesProduct
+    &["FormalPowerSeriesCompose", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesCompose
+    &["FormalPowerSeriesInverse", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesInverse
+    &["Coeff", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Coeff
 ];
