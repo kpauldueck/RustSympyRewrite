@@ -324,6 +324,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
+        Obj::Iter(_) => "generator".into(),
     }
 }
 
@@ -1807,16 +1808,24 @@ fn new_subs(mut args: Args) -> Expr {
     crate::subs_node::subs_seq(&sympify_expr(&e), variables, point)
 }
 
+/// The `dir` argument of a limit as `Limit.__new__` sees it: a str is the
+/// Symbol of that name, and what is neither a str nor a Symbol becomes an
+/// Integer, to be refused there (with a TypeError, unless `z0` is an
+/// infinity, which has just one direction).
+pub(super) fn direction(dir: Option<Obj>) -> Expr {
+    match dir {
+        None => crate::symbol::symbol("+"),
+        Some(Obj::Str(dir)) => crate::symbol::symbol(&dir),
+        Some(Obj::Expr(dir)) => dir,
+        Some(_) => s::zero(),
+    }
+}
+
 /// `Limit(e, z, z0, dir="+")`.
 fn new_limit(mut args: Args) -> Expr {
     let [e, z, z0, dir] = args.bind(["e", "z", "z0", "dir"], 3);
     let [e, z, z0] = [e, z, z0].map(|a| sympify_expr(&a.expect("required")));
-    match dir {
-        None => crate::limit::limit(&e, &z, &z0, "+"),
-        Some(Obj::Str(dir)) => crate::limit::limit(&e, &z, &z0, &dir),
-        Some(Obj::Expr(dir)) if dir.is_Symbol() => crate::limit::new(&e, &z, &z0, &dir),
-        Some(other) => not_ported(format!("Limit with a {} as dir", type_name(&other))),
-    }
+    crate::limit::new(&e, &z, &z0, &direction(dir))
 }
 
 /// `Symbol(name, **assumptions)`.

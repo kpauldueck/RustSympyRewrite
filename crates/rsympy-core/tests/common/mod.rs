@@ -16,6 +16,7 @@
 
 #![allow(dead_code)]
 
+use std::ops::RangeInclusive;
 use std::panic::AssertUnwindSafe;
 use std::path::Path;
 
@@ -174,6 +175,17 @@ pub fn run(area: &str, f: impl Fn(&Vector) -> Value) {
 /// until the number is lowered to match. `RSYMPY_DIFF_UNPORTED=1` (with
 /// `--nocapture`) lists what the unported vectors wait for.
 pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) {
+    replay(area, not_ported..=not_ported, f);
+}
+
+/// Like [`run_partial`], but at most `waiting` vectors may reach unported
+/// code: for vectors that wait for code of other areas, which arrives
+/// without a look at this one's count.
+pub fn run_waiting(area: &str, waiting: usize, f: impl Fn(&Vector) -> Value) {
+    replay(area, 0..=waiting, f);
+}
+
+fn replay(area: &str, allowed: RangeInclusive<usize>, f: impl Fn(&Vector) -> Value) {
     let vectors = load(area);
     let mut failures = Vec::new();
     let mut unported = Vec::new();
@@ -243,11 +255,13 @@ pub fn run_partial(area: &str, not_ported: usize, f: impl Fn(&Vector) -> Value) 
             println!("{n:6} {reason}");
         }
     }
-    if unported.len() != not_ported {
+    if !allowed.contains(&unported.len()) {
         failures.extend(unported.iter().cloned());
         failures.push(format!(
-            "expected exactly {not_ported} vectors to reach unported code, but {} did; \
-             update the count passed to run_partial",
+            "expected {} to {} vectors to reach unported code, but {} did; \
+             update the count this test passes",
+            allowed.start(),
+            allowed.end(),
             unported.len()
         ));
     }

@@ -155,6 +155,14 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
     eval::unary(op, a)
 }
 
+/// `next(iterator)` for a generator: `None` at its end.
+pub fn next(iterator: &Obj) -> Option<Obj> {
+    match iterator {
+        Obj::Iter(i) => i.borrow_mut().next(),
+        o => not_ported(format!("next of a {}", eval::type_name(o))),
+    }
+}
+
 /// The first `count` items `for x in obj` gives: a set need not end.
 pub fn iterate_some(obj: &Obj, count: usize) -> Vec<Obj> {
     match obj {
@@ -166,7 +174,7 @@ pub fn iterate_some(obj: &Obj, count: usize) -> Vec<Obj> {
     }
 }
 
-/// `list(obj)`.
+/// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
         Obj::Tuple(t) => t.to_vec(),
