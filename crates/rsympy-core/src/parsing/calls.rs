@@ -61,11 +61,16 @@ pub(super) fn has_method(name: &str) -> bool {
     METHODS.contains(&name) || routes::is_method(name)
 }
 
+/// Whether the class of `e` has the attribute `name`.
+pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
+    ATTRIBUTES
+        .binary_search(&name)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1)
+}
+
 /// The `AttributeError` of `e.name` for a class without that attribute.
 pub(super) fn check_attribute(e: &Expr, name: &str) {
-    let has = ATTRIBUTES
-        .binary_search(&name)
-        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
+    let has = class_has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
     if !has && !e.is_cls(C::WildFunction) {
         raise(
