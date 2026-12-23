@@ -104,14 +104,13 @@ pub(super) fn truediv(e: &Expr, other: &Obj) -> Option<Obj> {
 
 /// `Prefix.__rtruediv__(other)`.
 pub(super) fn rtruediv(e: &Expr, other: &Obj) -> Obj {
-    let other = sympify_strict(other);
     let scale = scale_factor(e);
-    if other == s::one()
+    if crate::parsing::eval::py_eq(other, &crate::parsing::instance::int(1))
         && let Some(p) = by_scale(&ops::div(&s::one(), &scale))
     {
         return Obj::Expr(p);
     }
-    Obj::Expr(ops::div(&other, &scale))
+    Obj::Expr(ops::div(&sympify_strict(other), &scale))
 }
 
 /// `Prefix.__str__` and `Prefix.__repr__`.

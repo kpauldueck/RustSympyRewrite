@@ -294,6 +294,7 @@ pub(super) fn dimension_attribute(e: &Expr, name: &str) -> Option<Obj> {
     Some(match name {
         "name" | "_name" => Obj::Expr(e.arg(0).clone()),
         "symbol" | "_symbol" => symbol_of(e),
+        "is_number" => Obj::Bool(false),
         _ => return None,
     })
 }
@@ -707,6 +708,8 @@ fn print_dim_base(system: &Expr, dim: &Expr) -> Obj {
 
 pub(super) fn system_attribute(e: &Expr, name: &str) -> Option<Obj> {
     Some(match name {
+        "args" => Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
+        "func" => dispatch::object(e.info().path, true),
         "base_dims" => Obj::Expr(e.arg(0).clone()),
         "derived_dims" => Obj::Expr(e.arg(1).clone()),
         "dimensional_dependencies" => Obj::Expr(e.arg(2).clone()),

@@ -137,6 +137,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "scale_factor" => Obj::Expr(scale_factor(e)),
         "free_symbols" => Obj::Set(vec![].into()),
         "is_prefixed" | "_is_prefixed" => state::is_prefixed(e),
+        "is_number" => Obj::Bool(false),
         "is_physical_constant" => Obj::Bool(e.is_cls(C::PhysicalConstant)),
         "_latex_repr" | "_unicode_repr" | "_ascii_repr" | "_mathml_repr" => {
             e.attr(name).map_or(Obj::None, AttrValue::to_obj)
