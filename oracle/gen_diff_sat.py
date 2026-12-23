@@ -229,8 +229,10 @@ def main():
         add("entails", [other, text], lambda t, u: entails(ev(t), [ev(u)]))
     for text in ["True", "False", "true", "false", "a&~a", "a|~a", "x>1",
                  "(x>1)&(y<2)", "Eq(x,1)|(y<2)", "Q.positive(x)&Q.gt(x,1)",
-                 "Q.positive(x)|~Q.negative(y)"]:
+                 "Q.positive(x)|~Q.negative(y)",
+                 "Q.zero(x*y)&Implies(Q.zero(x*y),Q.zero(x)|Q.zero(y))"]:
         add("models", [text], models)
+        add("dpll", [text], lambda t: as_list(dpll_satisfiable(ev(t))))
 
     for n in range(150):
         text = random_bool(rng, rng.sample(RELATIONS, 4), rng.randint(1, 2))

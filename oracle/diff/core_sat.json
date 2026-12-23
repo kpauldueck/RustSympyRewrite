@@ -14490,6 +14490,17 @@
    }
   },
   {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "True"
+    }
+   ],
+   "out": {
+    "str": "[[\"True\",true]]"
+   }
+  },
+  {
    "op": "models",
    "args": [
     {
@@ -14498,6 +14509,17 @@
    ],
    "out": {
     "str": "[false]"
+   }
+  },
+  {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "False"
+    }
+   ],
+   "out": {
+    "bool": false
    }
   },
   {
@@ -14512,6 +14534,17 @@
    }
   },
   {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "true"
+    }
+   ],
+   "out": {
+    "str": "[[\"True\",true]]"
+   }
+  },
+  {
    "op": "models",
    "args": [
     {
@@ -14520,6 +14553,17 @@
    ],
    "out": {
     "str": "[false]"
+   }
+  },
+  {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "false"
+    }
+   ],
+   "out": {
+    "bool": false
    }
   },
   {
@@ -14534,6 +14578,17 @@
    }
   },
   {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "a&~a"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
    "op": "models",
    "args": [
     {
@@ -14542,6 +14597,17 @@
    ],
    "out": {
     "str": "[[[\"a\",false]],[[\"a\",true]]]"
+   }
+  },
+  {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "a|~a"
+    }
+   ],
+   "out": {
+    "str": "[[\"a\",true]]"
    }
   },
   {
@@ -14556,6 +14622,17 @@
    }
   },
   {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "x>1"
+    }
+   ],
+   "out": {
+    "str": "[[\"x > 1\",true]]"
+   }
+  },
+  {
    "op": "models",
    "args": [
     {
@@ -14564,6 +14641,17 @@
    ],
    "out": {
     "str": "[[[\"Q.lt(y, 2)\",true],[\"Q.gt(x, 1)\",true]]]"
+   }
+  },
+  {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "(x>1)&(y<2)"
+    }
+   ],
+   "out": {
+    "str": "[[\"y < 2\",true],[\"x > 1\",true]]"
    }
   },
   {
@@ -14578,6 +14666,17 @@
    }
   },
   {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "Eq(x,1)|(y<2)"
+    }
+   ],
+   "out": {
+    "str": "[[\"Eq(x, 1)\",true]]"
+   }
+  },
+  {
    "op": "models",
    "args": [
     {
@@ -14589,6 +14688,17 @@
    }
   },
   {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "Q.positive(x)&Q.gt(x,1)"
+    }
+   ],
+   "out": {
+    "str": "[[\"Q.gt(x, 1)\",true],[\"Q.positive(x)\",true]]"
+   }
+  },
+  {
    "op": "models",
    "args": [
     {
@@ -14597,6 +14707,39 @@
    ],
    "out": {
     "str": "[[[\"Q.positive(x)\",true],[\"Q.negative(y)\",false]],[[\"Q.negative(y)\",false],[\"Q.positive(x)\",false]],[[\"Q.negative(y)\",true],[\"Q.positive(x)\",true]]]"
+   }
+  },
+  {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "Q.positive(x)|~Q.negative(y)"
+    }
+   ],
+   "out": {
+    "str": "[[\"Q.positive(x)\",true]]"
+   }
+  },
+  {
+   "op": "models",
+   "args": [
+    {
+     "str": "Q.zero(x*y)&Implies(Q.zero(x*y),Q.zero(x)|Q.zero(y))"
+    }
+   ],
+   "out": {
+    "str": "[[[\"Q.zero(x*y)\",true],[\"Q.zero(y)\",true],[\"Q.zero(x)\",true]],[[\"Q.zero(x*y)\",true],[\"Q.zero(y)\",true],[\"Q.zero(x)\",false]],[[\"Q.zero(x*y)\",true],[\"Q.zero(x)\",true],[\"Q.zero(y)\",false]]]"
+   }
+  },
+  {
+   "op": "dpll",
+   "args": [
+    {
+     "str": "Q.zero(x*y)&Implies(Q.zero(x*y),Q.zero(x)|Q.zero(y))"
+    }
+   ],
+   "out": {
+    "str": "[[\"Q.zero(x*y)\",true],[\"Q.zero(x)\",true]]"
    }
   },
   {
