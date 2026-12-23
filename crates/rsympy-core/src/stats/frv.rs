@@ -300,6 +300,16 @@ fn space(ps: &Expr) -> Space {
     }
 }
 
+/// `ps.density` of a ProductFinitePSpace: `Dict(self._density)`.
+pub(crate) fn density(ps: &Expr) -> Expr {
+    containers::dict(
+        density_dict(ps)
+            .iter()
+            .map(|(k, v)| containers::tuple(vec![k.clone(), v.clone()]))
+            .collect(),
+    )
+}
+
 /// `ps._density`.
 fn density_dict(ps: &Expr) -> PyDict<Expr, Expr> {
     match ps.cls() {
@@ -376,7 +386,21 @@ impl Space {
     fn compute_cdf(&self, expr: &Expr) -> PyDict<Expr, Expr> {
         let d = self.compute_density(expr);
         let mut keys: Vec<Expr> = d.keys().cloned().collect();
-        crate::compare::py_sort_by(&mut keys, |a, b| py_bool(&relational::lt(a, b)));
+        // (the TypeError of an undecided comparison carries a message that
+        // SymPy's cacheit cannot read)
+        crate::error::catch_kind(ErrorKind::TypeError, || {
+            crate::compare::py_sort_by(&mut keys, |a, b| {
+                let r = relational::lt(a, b);
+                if !matches!(r.cls(), C::BooleanTrue | C::BooleanFalse) {
+                    raise(
+                        ErrorKind::AttributeError,
+                        "'LazyExceptionMessage' object has no attribute 'startswith'",
+                    );
+                }
+                py_bool(&r)
+            });
+        })
+        .unwrap_or_else(|| raise(ErrorKind::TypeError, "Invalid comparison"));
         let mut cum_prob = s::zero();
         keys.into_iter()
             .map(|key| {
@@ -794,4 +818,9 @@ pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
         }
         _ => return None,
     })
+}
+
+/// Whether nothing can happen in the finite space `ps`.
+pub(crate) fn is_empty(ps: &Expr) -> bool {
+    iter_domain(&rv::domain(ps)).is_empty()
 }
