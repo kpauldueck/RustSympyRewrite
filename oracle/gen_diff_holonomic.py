@@ -1,4 +1,4 @@
-"""Vectors for sympy.holonomic.
+"""Vectors for sympy.holonomic and sympy.integrals.intpoly.
 
 Every vector is one call of a SymPy function, a method (`f` is `.name`) or an
 operator (`f` is its sign) on random arguments, written with the texts of
@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE / "suite"))
 import codec  # noqa: E402
 import exprenc  # noqa: E402
 from sympy import (  # noqa: E402
-    QQ, RR, ZZ, Ci, Float, I, Integer, Rational, Shi, Si, asinh, besselj, cos, cosh, erf, erfc,
+    QQ, RR, ZZ, Ci, Float, I, Integer, Point, Polygon, Rational, Segment2D, Shi, Si, asinh, besselj, cos, cosh, erf, erfc,
     erfi, exp, hyper, log, meijerg, pi, sin, sinc, sinh, sqrt, symbols, tan)
 from sympy.holonomic.holonomic import (  # noqa: E402
     DifferentialOperators, HolonomicFunction, expr_to_holonomic)
@@ -35,10 +35,11 @@ from sympy.holonomic.recurrence import HolonomicSequence, RecurrenceOperators  #
 
 H = "sympy.holonomic.holonomic."
 N = "sympy.holonomic.recurrence."
+P = "sympy.integrals.intpoly."
 SIGNS = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv,
          "**": operator.pow, "==": operator.eq, "neg": operator.neg}
 R = random.Random()
-x, y, a = symbols("x y a")
+x, y, z, a = symbols("x y z a")
 n = symbols("n", integer=True)
 
 
@@ -265,7 +266,55 @@ def conversions(o):
     o.add(".diff", h)
 
 
-AREAS = [(operators, 7), (recurrences, 5), (functions, 8), (series, 8), (conversions, 14)]
+def corner(big=4):
+    return R.choice([R.randint(-big, big), R.randint(-big, big), Rational(R.randint(-5, 5), 2)])
+
+
+def monomials(gens):
+    c = R.choice([1, 1, 2, -3, Rational(1, 2)])
+    return c*x**R.randint(0, 2)*y**R.randint(0, 2)*(z**R.randint(0, 2) if z in gens else 1)
+
+
+def polytopes(o):
+    while True:
+        poly = Polygon(*[(corner(), corner()) for _ in range(R.choice([3, 3, 4, 5]))])
+        if isinstance(poly, Polygon):
+            break
+    e = sum(monomials((x, y)) for _ in range(R.randint(1, 3)))
+    o.add(P + "polytope_integrate", poly, e)
+    o.add(P + "polytope_integrate", poly, R.choice([1, Integer(1), 0]))
+    o.add(P + "polytope_integrate", poly, monomials((x, y)), clockwise=True)
+    o.add(P + "polytope_integrate", poly, [x, x*y, e, Integer(1)], max_degree=R.randint(1, 3))
+    o.add(P + "polytope_integrate", poly, max_degree=2)
+    o.add(P + "hyperplane_parameters", poly)
+    o.add(P + "point_sort", poly)
+    o.add(P + "point_sort", list(poly.vertices), clockwise=False)
+    planes = [((R.randint(-3, 3), R.randint(-3, 3)), R.randint(-3, 3)) for _ in range(3)]
+    o.add(P + "polytope_integrate", planes, monomials((x, y)))
+    o.add(P + "intersection", planes[0], planes[1], "plane2D")
+    s, t = poly.sides[:2]
+    o.add(P + "intersection", s, t, "segment2D")
+    o.add(P + "best_origin", planes[0][0], planes[0][1], s, e)
+    for f in e, monomials((x, y, z)), 3:
+        o.add(P + "decompose", f)
+        o.add(P + "decompose", f, separate=True)
+    o.add(P + "strip", monomials((x, y)) + 0*x)
+    o.add(P + "norm", R.choice([(corner(), corner()), [1, 2, 3], Point(corner(), corner())]))
+    o.add(P + "gradient_terms", R.randint(0, 3), R.choice([2, 3]))
+    # a box that was sheared, or a tetrahedron
+    k, m, n = R.randint(1, 3), R.randint(1, 4), R.randint(-1, 2)
+    if R.random() < 0.5:
+        v = [(i*k + n*l, j*m, l*2) for i in (0, 1) for j in (0, 1) for l in (0, 1)]
+        solid = [v, [2, 6, 7, 3], [3, 7, 5, 1], [7, 6, 4, 5], [1, 5, 4, 0], [3, 1, 0, 2], [0, 4, 6, 2]]
+    else:
+        solid = [[(0, 0, 0), (k, 0, n), (0, m, 0), (0, 0, 3)], [0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]
+    o.add(P + "polytope_integrate", solid, monomials((x, y, z)))
+    o.add(P + "polytope_integrate", solid, 1)
+    o.add(P + "polytope_integrate", solid, max_degree=R.randint(1, 2))
+    o.add(P + "hyperplane_parameters", solid[1:], solid[0])
+
+
+AREAS = [(operators, 7), (recurrences, 5), (functions, 8), (series, 8), (conversions, 14), (polytopes, 7)]
 
 
 def main():

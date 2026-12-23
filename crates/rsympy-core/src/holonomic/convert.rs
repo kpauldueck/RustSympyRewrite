@@ -138,7 +138,7 @@ fn with_conditions(
     evalf: bool,
     class: C,
 ) -> Function {
-    let simp = hyperexpand(f, false, None, None);
+    let simp = hyperexpand(f, false, Some("default"), None);
     let bare = Function::bare(sol, x);
     if simp == s::infinity() || simp == s::negative_infinity() {
         return bare.composition(z, &[]);

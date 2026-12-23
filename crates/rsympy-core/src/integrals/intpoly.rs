@@ -44,7 +44,7 @@ fn is_zero(o: &Obj) -> bool {
 
 /// `sum(items)`.
 fn sum(items: impl Iterator<Item = Obj>) -> Obj {
-    items.fold(num(0), |a, b| add(&a, &b))
+    dispatch::sum(items.collect(), num(0))
 }
 
 /// `isinstance(o, Polygon)`.

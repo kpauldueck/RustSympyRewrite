@@ -70,6 +70,7 @@ fn holonomic() {
     for (i, v) in vectors.iter().enumerate() {
         ctx::reset();
         instance::forget();
+        let mut message = String::new();
         let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(v)))) {
             Ok(Ok(t)) => Json::String(t),
             Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => {
@@ -77,7 +78,10 @@ fn holonomic() {
                 *unported.entry(format!("{f}: {}", e.message)).or_default() += 1;
                 continue;
             }
-            Ok(Err(e)) => serde_json::json!({"error": e.kind.python_name()}),
+            Ok(Err(e)) => {
+                message = e.message;
+                serde_json::json!({"error": e.kind.python_name()})
+            }
             Err(_) => Json::String("a Rust panic".to_string()),
         };
         let want = match &v["r"] {
@@ -87,7 +91,7 @@ fn holonomic() {
         if got != want {
             let clip = |j: &Json| j.to_string().chars().take(700).collect::<String>();
             failures.push(format!(
-                "#{i} {}({}) {}\n    expected {}\n         got {}",
+                "#{i} {}({}) {}\n    expected {}\n         got {} {message}",
                 v["f"],
                 clip(&v["a"]),
                 v.get("k").unwrap_or(&Json::Null),

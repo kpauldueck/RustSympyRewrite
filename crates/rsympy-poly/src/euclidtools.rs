@@ -616,7 +616,8 @@ pub fn dmp_qq_heu_gcd(f: &[El], g: &[El], u: usize, k0: &Dom) -> Cofactors {
 
 /// `_dmp_inner_gcd(f, g, u, K)`, and `dup_inner_gcd`.
 fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
-    if !k.is_exact() {
+    // (SymPy's `dup_inner_gcd` leaves a domain like RR[z] as it is)
+    if (u == 0 && (k.is_rr() || k.is_cc())) || (u > 0 && !k.is_exact()) {
         let Ok(exact) = catch(&[Kind::DomainError], || k.get_exact()) else {
             return (dmp_one(u, k), f.to_vec(), g.to_vec());
         };

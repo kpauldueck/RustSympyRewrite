@@ -674,9 +674,15 @@ impl Function {
         if py::eq(n, &num(0)) {
             return result;
         }
-        let Obj::Int(_) = n else {
-            not_ported("a holonomic function of order 2 or more to a power that is no int");
-        };
+        let whole = matches!(n, Obj::Int(_)) || matches!(n, Obj::Expr(e) if e.is_Integer());
+        if !whole {
+            // `n % 2` is not 0, and then there is no `n >> 1`
+            result.mul(&self.obj());
+            raise(
+                ErrorKind::TypeError,
+                "unsupported operand type(s) for >>=: this number and 'int'",
+            );
+        }
         power(self.clone(), py::int(n), result, |a, b| a.mul(&b.obj()))
     }
 

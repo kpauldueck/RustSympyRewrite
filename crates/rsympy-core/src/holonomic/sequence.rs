@@ -36,7 +36,13 @@ pub(super) fn dmf_subs(f: &Dmf, x0: &Obj) -> Expr {
             _ => not_ported("DMFsubs at a point that is no integer, over a domain with symbols"),
         };
         let sum = c.iter().enumerate().fold(k.zero(), |sum, (i, j)| {
-            k.add(&sum, &k.mul(j, &k.pow(&x0, i as i64)))
+            // (`0**0` is 1, as for ints)
+            let power = if i == 0 {
+                k.one()
+            } else {
+                k.pow(&x0, i as i64)
+            };
+            k.add(&sum, &k.mul(j, &power))
         });
         domains::to_sympy(k, &sum)
     };

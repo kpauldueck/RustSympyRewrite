@@ -664,7 +664,12 @@ impl Function {
 
 /// `self.to_expr()`.
 pub(super) fn to_expr(f: &Function) -> Expr {
-    simplify(&hyperexpand(&f.to_hyper(None), false, None, None))
+    simplify(&hyperexpand(
+        &f.to_hyper(None),
+        false,
+        Some("default"),
+        None,
+    ))
 }
 
 /// One solution that `to_sequence` found.
@@ -789,7 +794,7 @@ fn hyper_to_meijerg(func: &Expr) -> Expr {
     let ends =
         |i: &Expr| py::test("<=", &obj(i), &num(0)) && py::eq(&num(py::int(&obj(i))), &obj(i));
     if ap.iter().any(ends) {
-        return hyperexpand(func, false, None, None);
+        return hyperexpand(func, false, Some("default"), None);
     }
     let flip = |v: &[Expr]| -> Vec<Expr> { v.iter().map(|i| ops::sub(&s::one(), i)).collect() };
     let gamma = |i: &Expr| crate::functions::gamma::gamma(i);
