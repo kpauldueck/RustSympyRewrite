@@ -464,6 +464,18 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let round = ellipse::is_ellipse(e);
     let regular = e.is_cls(C::RegularPolygon);
     let method = || Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    match name {
+        "is_convex" if is_polygon(e) => return method(),
+        "is_equilateral" | "is_isosceles" | "is_right" | "is_scalene" if e.is_cls(C::Triangle) => {
+            return method();
+        }
+        "args" if regular => return Some(Obj::tuple(exprs(e.args().to_vec()))),
+        "free_symbols" if e.is_cls(C::Curve) => {
+            let v = e.free_symbols().into_iter().map(Obj::Expr);
+            return Some(Obj::Set(Rc::new(v.collect())));
+        }
+        _ => {}
+    }
     if name == "ambient_dimension" {
         return Some(int(entity::ambient_dimension(e) as i64));
     }

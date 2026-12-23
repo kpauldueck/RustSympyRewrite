@@ -147,7 +147,10 @@ fn meet(e: &Conic, o: &Conic) -> Option<Vec<[Expr; 2]>> {
         for t in ws {
             let t = t.as_rational()?;
             let c = &(&(&(&e[w] * &t) + &e[line(w)]) * &t) + &e[5];
-            let (vs, _) = roots(&e[v], &e[line(v)], &c)?;
+            let (vs, rational) = roots(&e[v], &e[line(v)], &c)?;
+            if v == 2 && !rational {
+                return None;
+            }
             let t = Expr::from_rational(&t);
             points.extend(vs.into_iter().map(|p| match v {
                 0 => [p, t.clone()],
@@ -163,6 +166,22 @@ fn meet(e: &Conic, o: &Conic) -> Option<Vec<[Expr; 2]>> {
 pub(crate) fn intersect(e: &Expr, o: &Expr, x: &Expr, y: &Expr) -> Option<Vec<Vec<Expr>>> {
     let points = meet(&conic(e, x, y)?, &conic(o, x, y)?)?;
     Some(points.into_iter().map(Vec::from).collect())
+}
+
+/// `solve(eqs, t)` where one equation is linear and another quadratic, with
+/// rational coefficients: the solution, or `Some(None)` if there is none.
+/// `None` for other equations.
+pub(crate) fn solve_quadratics(eqs: &[Expr], t: &Expr) -> Option<Option<Expr>> {
+    // (any other symbol makes it no conic)
+    let polys: Option<Vec<Conic>> = eqs.iter().map(|e| conic(e, t, t)).collect();
+    let polys = polys?;
+    if polys.iter().all(|p| p[0].is_zero()) {
+        return None;
+    }
+    let line = polys.iter().find(|p| p[0].is_zero() && !p[3].is_zero())?;
+    let v = -&line[5].div(&line[3]).expect("not zero");
+    let zero = |p: &Conic| (&(&(&(&p[0] * &v) + &p[3]) * &v) + &p[5]).is_zero();
+    Some(polys.iter().all(zero).then(|| Expr::from_rational(&v)))
 }
 
 /// `solve([slope - dydx, eq], [x, y])` of `Ellipse.tangent_lines`: the

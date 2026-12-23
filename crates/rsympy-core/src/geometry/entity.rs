@@ -325,6 +325,9 @@ pub(crate) fn default_reflect(g: &Expr, l: &Expr) -> Expr {
             .collect()
     } else {
         // (every entity has a `reflect`)
+        if let Some(reps) = reflect_rational(&points_of(g), l) {
+            return g.xreplace(&reps);
+        }
         let a = functions::call(C::Atan, vec![slope]);
         let c = line::coefficients(l);
         let d = ops::div(&ops::neg(&c[2]), &c[1]); // y-intercept
@@ -346,6 +349,24 @@ pub(crate) fn default_reflect(g: &Expr, l: &Expr) -> Expr {
             .collect()
     };
     g.xreplace(&reps)
+}
+
+/// The images of `points` in the line `l`, if all their coordinates are
+/// rational: the surds of the rotations cancel, whatever form `simplify` gives
+/// the steps between.
+fn reflect_rational(points: &[Expr], l: &Expr) -> Option<PyDict<Expr, Expr>> {
+    let rational = |v: &[Expr]| v.iter().all(Expr::is_Rational);
+    let [a, b, c] = line::coefficients(l);
+    if !rational(&[a.clone(), b.clone(), c.clone()]) || !points.iter().all(|p| rational(p.args())) {
+        return None;
+    }
+    let norm = a.powi(2) + b.powi(2);
+    let image = |p: &Expr| {
+        let (x, y) = (p.arg(0), p.arg(1));
+        let t = Expr::integer(2) * (&a * x + &b * y + &c) / &norm;
+        point::point2(&(x - &a * &t), &(y - &b * &t))
+    };
+    Some(points.iter().map(|p| (p.clone(), image(p))).collect())
 }
 
 /// `GeometryEntity.rotate`.
