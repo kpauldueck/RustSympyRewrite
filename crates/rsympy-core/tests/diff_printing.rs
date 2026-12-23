@@ -240,7 +240,7 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn printing_matches_sympy() {
-    run_partial("printing", 75, replay);
+    run_partial("printing", 69, replay);
 }
 
 /// The oracle's encoding cannot hold an int past `str()`'s limit of 4300

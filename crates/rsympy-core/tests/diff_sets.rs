@@ -257,12 +257,10 @@ fn dispatch(v: &Vector) -> Value {
         "log" => text(&functions::log(&e(0))),
         "fact" => Value::fuzzy(fact(v.str(0), &e(1))),
         "as_set" => text(&as_set::as_set(&e(0))),
-        "tuple_count" => {
-            Value::Int((containers::tuple_count(&e(0), &e(1)) as i64).into())
+        "tuple_count" => Value::Int((containers::tuple_count(&e(0), &e(1)) as i64).into()),
+        "index" => {
+            Value::Int((containers::tuple_index(&e(0), &e(1), int(v, 2), int(v, 3)) as i64).into())
         }
-        "index" => Value::Int(
-            (containers::tuple_index(&e(0), &e(1), int(v, 2), int(v, 3)) as i64).into(),
-        ),
         "keys" => by_key(containers::dict_keys(&e(0))),
         "values" => by_key(containers::dict_values(&e(0))),
         "items" => {
@@ -282,5 +280,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn sets_match_sympy() {
-    run_partial("sets", 0, dispatch);
+    run_partial("sets", 702, dispatch);
 }

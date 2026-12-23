@@ -1078,6 +1078,11 @@ fn singleton(name: &str) -> Obj {
         "false" | "BooleanFalse" => s::false_(),
         "EmptySet" => s::empty_set(),
         "IdentityFunction" => functions::misc::identity_function(),
+        "UniversalSet" | "Naturals" | "Naturals0" | "Integers" | "Rationals" | "Reals"
+        | "Complexes" => crate::sets::singleton(
+            crate::testing::class_by_name(name).expect("the class of a set singleton"),
+        )
+        .expect("a set singleton"),
         _ => not_ported(format!("S.{name}")),
     })
 }

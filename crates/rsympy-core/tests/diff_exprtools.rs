@@ -353,10 +353,10 @@ fn canon_renumbers_dummies() {
 
 #[test]
 fn exprtools_matches_sympy() {
-    run_partial("exprtools", 151, dispatch);
+    run_partial("exprtools", 143, dispatch);
 }
 
 #[test]
 fn exprtools_review_matches_sympy() {
-    run_partial("exprtools_review", 4, dispatch);
+    run_partial("exprtools_review", 3, dispatch);
 }

@@ -389,10 +389,7 @@ pub(crate) fn infimum_key(expr: &Expr) -> Expr {
                 return a.clone();
             } else if a.is_comparable() {
                 nums.push(a.clone());
-            } else if !a.is_a(Tag::Expr)
-                || a.is_extended_real() == Some(false)
-                || a.is_number()
-            {
+            } else if !a.is_a(Tag::Expr) || a.is_extended_real() == Some(false) || a.is_number() {
                 return s::infinity();
             } else {
                 rest.push(a);
