@@ -99,7 +99,7 @@ impl PolyMatrix {
         ring: &Arc<PolyRing>,
         item: &dyn Fn(usize) -> PolyElem,
     ) -> PolyMatrix {
-        let row = |i: usize| (0..cols).map(|j| (j, item(i * cols + j)));
+        let row = |i: usize| (0..cols).map(move |j| (j, item(i * cols + j)));
         PolyMatrix {
             rows,
             cols,

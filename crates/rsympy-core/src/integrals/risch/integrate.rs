@@ -90,7 +90,7 @@ struct Reduced {
 
 fn reduced(a: &Poly, d: &Poly, de: &DifferentialExtension, z: &Expr) -> Reduced {
     let (g1, h, r) = hermite_reduce(a, d, de);
-    let (g2, b) = residue_reduce(&h.0, &h.1, de, z, true);
+    let (g2, b) = residue_reduce(&h.0, &h.1, de, Some(z), true);
     Reduced { g1, h, r, g2, b }
 }
 

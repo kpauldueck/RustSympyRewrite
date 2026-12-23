@@ -30,7 +30,6 @@ pub use needs::solve_inequality;
 
 use crate::concrete::{limits, with_limits};
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::symbol::dummy;

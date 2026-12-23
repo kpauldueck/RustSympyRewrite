@@ -346,10 +346,11 @@ pub fn residue_reduce(
     a: &Poly,
     d: &Poly,
     de: &DifferentialExtension,
-    z: &Expr,
+    z: Option<&Expr>,
     invert: bool,
 ) -> (Vec<Frac>, bool) {
     let t = de.t();
+    let z = &z.map_or_else(|| dummy(Some("z"), &[]), Expr::clone);
     let (a, d) = a.cancel_include(d);
     let inv = ops::div(&s::one(), &d.lc());
     let a = a.to_field().mul_ground_expr(&inv);
