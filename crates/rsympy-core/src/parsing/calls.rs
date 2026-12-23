@@ -284,9 +284,30 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 0,
             );
             let given = |o: &Option<Obj>| !matches!(o, None | Some(Obj::None));
-            if given(&subs) || given(&_quad) {
-                not_ported("evalf with subs or quad in evaluated code");
+            if given(&_quad) {
+                not_ported("evalf with quad in evaluated code");
             }
+            let subs = match subs {
+                None | Some(Obj::None) => None,
+                Some(Obj::Dict(d)) => {
+                    let part = |o: &Obj, value: bool| match o {
+                        Obj::Expr(e) => e.clone(),
+                        Obj::Int(_) | Obj::Float(_) if value => super::eval::sympify_strict(o),
+                        _ => not_ported("evalf with this dict as subs"),
+                    };
+                    let pairs = d.borrow();
+                    Some(
+                        pairs
+                            .iter()
+                            .map(|(k, v)| (part(k, false), part(v, true)))
+                            .collect(),
+                    )
+                }
+                Some(Obj::Tuple(_) | Obj::List(_)) => {
+                    type_error("subs must be given as a dictionary")
+                }
+                Some(_) => not_ported("evalf with this object as subs"),
+            };
             let small = |o: Option<Obj>, default: i64| match o {
                 None => default,
                 Some(o) => match index(&o).and_then(|i| i.as_i64()) {
@@ -295,6 +316,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 },
             };
             let options = EvalfOptions {
+                subs,
                 maxn: small(maxn, 100),
                 chop: match chop {
                     None | Some(Obj::Bool(false)) => Chop::No,
@@ -302,7 +324,6 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     _ => not_ported("evalf with chop in evaluated code"),
                 },
                 strict: strict.is_some_and(|v| v.truthy()),
-                ..EvalfOptions::default()
             };
             let n = small(n, 15);
             Obj::Expr(if name == "n" {

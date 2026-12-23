@@ -41,6 +41,7 @@ fn hooks() {
                 protocol::eval_nseries(&v.expr(0), &x, small(v, 1), logx.as_ref(), &cdir)
             }
             "is_meromorphic" => return Value::fuzzy(is_meromorphic(&v.expr(0), &x, &v.expr(1))),
+            "diff" => v.expr(0).diff(&v.expr(1)),
             "dir" => protocol::dir(&v.expr(0), &x, &v.expr(1)),
             "frac" => call(
                 testing::class_by_name("frac").expect("a class"),

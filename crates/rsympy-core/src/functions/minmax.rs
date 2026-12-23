@@ -50,6 +50,10 @@ impl Head for MinHead {
         min_max_fdiff(e, argindex)
     }
 
+    fn eval_derivative(&self, e: &Expr, sym: &Expr) -> Option<Expr> {
+        Some(min_max_derivative(e, sym))
+    }
+
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         // AssocOp._eval_evalf
         crate::evalf::eval_evalf(e, prec)
@@ -76,6 +80,10 @@ impl Head for MaxHead {
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
         min_max_fdiff(e, argindex)
+    }
+
+    fn eval_derivative(&self, e: &Expr, sym: &Expr) -> Option<Expr> {
+        Some(min_max_derivative(e, sym))
     }
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
@@ -424,6 +432,19 @@ fn min_max_fdiff(e: &Expr, argindex: usize) -> Expr {
         ops::sub(&rest, &args[i])
     };
     call(C::Heaviside, vec![diff])
+}
+
+/// `MinMaxBase._eval_derivative(s)`.
+fn min_max_derivative(e: &Expr, sym: &Expr) -> Expr {
+    // f(x).diff(s) -> x.diff(s) * f.fdiff(1)(s)
+    let mut terms = Vec::new();
+    for (i, a) in e.args().iter().enumerate() {
+        let da = a.diff(sym);
+        if da.is_zero() != Some(true) {
+            terms.push(ops::mul(&min_max_fdiff(e, i + 1), &da));
+        }
+    }
+    crate::add::add(terms)
 }
 
 /// `MinMaxBase._eval_rewrite_as_Abs(*args)`.
