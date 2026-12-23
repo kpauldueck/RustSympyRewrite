@@ -481,7 +481,12 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             not_ported(format!("{class}.{name} without a self"));
         }
         let slf = args.pos.remove(0);
-        let ok = matches!(&slf, Obj::Expr(e) if is_entity(e));
+        let ok = matches!(&slf, Obj::Expr(e) if match class {
+            _ if class.starts_with("Point") => is_point(e),
+            "Plane" => e.is_cls(C::Plane),
+            "GeometryEntity" | "GeometrySet" => is_entity(e),
+            _ => is_linear(e),
+        });
         if !ok || name == "__new__" {
             not_ported(format!("{class}.{name} of a {}", type_name(&slf)));
         }
@@ -609,6 +614,11 @@ fn entity_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             {
                 // ("Unknown argument '%s'" % other)
                 type_error("not all arguments converted during string formatting");
+            }
+            if matches!(name, "intersect" | "is_disjoint")
+                && matches!(args.pos.as_slice(), [Obj::None])
+            {
+                entity::no_attribute(&text("None"), "is_Union");
             }
             let o = one(&mut args);
             match name {
@@ -1102,6 +1112,7 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let missing = match a {
         Obj::Tuple(_) | Obj::List(_) | Obj::Str(_) => matches!(op, Kind::Sub | Kind::Div),
         Obj::None => matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div),
+        Obj::Expr(e) if e.is_cls(C::Tuple) => matches!(op, Kind::Sub | Kind::Div),
         Obj::Expr(e) if is_entity(e) && !e.is_a(Tag::Set) => {
             matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div)
         }
@@ -1126,6 +1137,10 @@ fn subtrahend(o: &Obj) -> Expr {
             }
             if !matches!(e.cls(), C::FiniteSet | C::EmptySet) {
                 not_ported("Point.__sub__ of this set");
+            }
+            if e.args().iter().any(is_point) {
+                // (-x is fine for a point, but it is no coordinate)
+                raise(ErrorKind::GeometryError, "Don't know how to add");
             }
             tuple(e.args().to_vec())
         }
