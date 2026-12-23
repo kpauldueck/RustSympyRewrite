@@ -1960,6 +1960,39 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_Basic",
     },
+    // Line
+    CompareInfo {
+        class_key: (5, 0, "Line"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // Ray
+    CompareInfo {
+        class_key: (5, 0, "Ray"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // Segment
+    CompareInfo {
+        class_key: (5, 0, "Segment"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
     // Line2D
     CompareInfo {
         class_key: (5, 0, "Line2D"),

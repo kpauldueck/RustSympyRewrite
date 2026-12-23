@@ -177,8 +177,20 @@ fn points_of(l: &Expr) -> (Expr, Expr) {
     (l.arg(0).clone(), l.arg(1).clone())
 }
 
-/// `cls(p1, p2)`, for one of the six classes.
+/// `LinearEntity.__new__(cls, p1, p2)` for a class of any dimension.
+fn linear_nd(cls: C, p1: &Expr, p2: &Expr) -> Expr {
+    let v = point::normalize_dimension(&[new(p1, None, None), new(p2, None, None)]);
+    linear(cls, &v[0], &v[1])
+}
+
+/// `cls(p1, p2)`.
 pub(crate) fn construct(cls: C, p1: &Expr, p2: &Expr) -> Expr {
+    match cls {
+        C::Line => return line(p1, p2),
+        C::Ray => return ray(p1, p2),
+        C::Segment => return segment(p1, p2),
+        _ => {}
+    }
     let dim = match cls {
         C::Line2D | C::Ray2D | C::Segment2D => 2,
         _ => 3,
@@ -222,10 +234,6 @@ fn second_point(pt: &Expr) -> Expr {
     })
 }
 
-fn no_class(name: &str) -> ! {
-    not_ported(format!("{name} in more than three dimensions"))
-}
-
 /// `Line(p1, p2)`.
 pub fn line(p1: &Expr, p2: &Expr) -> Expr {
     let p1 = if is_linear(p1) {
@@ -240,7 +248,7 @@ pub fn line(p1: &Expr, p2: &Expr) -> Expr {
     match p1.args().len() {
         2 => construct(C::Line2D, &p1, &p2),
         3 => construct(C::Line3D, &p1, &p2),
-        _ => no_class("Line"),
+        _ => linear_nd(C::Line, &p1, &p2),
     }
 }
 
@@ -251,10 +259,12 @@ pub(crate) fn line_of(l: &Expr) -> Expr {
             let (a, b) = points_of(l);
             linear(C::Line2D, &a, &b)
         }
-        _ => {
+        3 => {
             let (a, b) = points_of(l);
             linear(C::Line3D, &a, &b)
         }
+        // (`Point(l)` in LinearEntity.__new__)
+        _ => new(l, None, None),
     }
 }
 
@@ -331,7 +341,7 @@ pub fn ray(p1: &Expr, p2: &Expr) -> Expr {
     match v[0].args().len() {
         2 => construct(C::Ray2D, &v[0], &v[1]),
         3 => construct(C::Ray3D, &v[0], &v[1]),
-        _ => no_class("Ray"),
+        _ => linear(C::Ray, &v[0], &v[1]),
     }
 }
 
@@ -414,7 +424,7 @@ pub fn segment(p1: &Expr, p2: &Expr) -> Expr {
     match v[0].args().len() {
         2 => construct(C::Segment2D, &v[0], &v[1]),
         3 => construct(C::Segment3D, &v[0], &v[1]),
-        _ => no_class("Segment"),
+        _ => linear(C::Segment, &v[0], &v[1]),
     }
 }
 
@@ -692,7 +702,33 @@ fn intersect_in_plane(l: &Expr, other: &Expr, pts: &[Expr]) -> Vec<Expr> {
         // done
         return vec![];
     }
-    not_ported("LinearEntity.intersection with Floats (needs solve)")
+    // floats may fail exact containment so check that the
+    // arbitrary points, when  equal, both give a
+    // non-negative parameter when the arbitrary point
+    // coordinates are equated
+    let (t, u) = (symbol::dummy(Some("t"), &[]), symbol::dummy(Some("u"), &[]));
+    let eq = point::sub(
+        &entity::arbitrary_point(l, &t),
+        &entity::arbitrary_point(other, &u),
+    );
+    let Some(tu) = deps::solve_floats(eq.args(), &[t, u]) else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    let ok = |p: &Expr, l: &Expr| {
+        let nonnegative = |p: &Expr| p.is_nonnegative() == Some(true);
+        if is_line(l) {
+            // p > -oo
+            true
+        } else if is_ray(l) {
+            nonnegative(p)
+        } else {
+            nonnegative(p) && nonnegative(&ops::sub(&s::one(), p))
+        }
+    };
+    if ok(&tu[0], l) && ok(&tu[1], other) {
+        return vec![at];
+    }
+    vec![]
 }
 
 /// `Intersection(a, b)`.

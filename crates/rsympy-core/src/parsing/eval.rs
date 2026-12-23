@@ -1410,8 +1410,10 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;
+            let Some((left, right)) = calls::interval_method(&m.1) else {
+                return calls::call_method(&m.0, &m.1, args);
+            };
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
-            let (left, right) = calls::interval_method(&m.1).expect("getattr");
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),

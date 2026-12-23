@@ -63,14 +63,7 @@ impl Entity for PointClass {
             return if *e == o { vec![e.clone()] } else { vec![] };
         }
         if !three && is_point(&o) {
-            if *e == o {
-                return vec![e.clone()];
-            }
-            let v = normalize_dimension(&[e.clone(), o]);
-            if v[0] == *e && v[0] == v[1] {
-                return vec![e.clone()];
-            }
-            return vec![];
+            return point_intersection(e, &o);
         }
         if three && is_point(&o) {
             // Point2D.intersection(Point3D), and back
@@ -244,6 +237,10 @@ pub(crate) fn new_morph(
         );
     }
     let imaginary = |a: &Expr| {
+        if a.is_cls(C::Str) {
+            // (None)
+            entity::no_attribute(a, "is_number");
+        }
         a.is_number() && !a.is_Rational() && call(C::Im, vec![a.clone()]).is_zero() == Some(false)
     };
     if v.iter().any(imaginary) {
@@ -672,4 +669,31 @@ pub fn direction_cosine(p: &Expr, q: &Expr) -> [Expr; 3] {
     let a = direction_ratio(p, q);
     let b = sqrt(&add_n(a.iter().map(|i| i.powi(2)).collect()));
     a.map(|i| ops::div(&i, &b))
+}
+
+/// `Point.intersection` of two points.
+fn point_intersection(e: &Expr, o: &Expr) -> Vec<Expr> {
+    if e == o {
+        return vec![e.clone()];
+    }
+    let v = normalize_dimension(&[e.clone(), o.clone()]);
+    if v[0] == *e && v[0] == v[1] {
+        vec![e.clone()]
+    } else {
+        vec![]
+    }
+}
+
+/// `Point.intersection(e, o)`, also of a `Point3D`.
+pub(crate) fn intersection(e: &Expr, o: &Expr) -> Vec<Expr> {
+    let o = if is_entity(o) {
+        o.clone()
+    } else {
+        new(o, None, None)
+    };
+    if is_point(&o) {
+        point_intersection(e, &o)
+    } else {
+        entity::intersection(&o, e)
+    }
 }

@@ -99,10 +99,8 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
 
 /// `nsimplify(f, rational=True)` of a Float: `_real_to_rational`.
 ///
-/// It first asks mpmath's `identify`, which finds a fraction with parts of at
-/// most 1000 (and products of powers of 2, 3, 5 and 7) within the tolerance;
-/// else it reads the printed digits. The first is only answered here where it
-/// is clear.
+/// It first asks mpmath's `identify`, and takes the answer if it is a
+/// fraction; else it reads the printed digits.
 pub(crate) fn nsimplify_rational(f: &Expr) -> Expr {
     let Some((m, prec)) = f.as_float() else {
         return f.clone();
@@ -113,49 +111,32 @@ pub(crate) fn nsimplify_rational(f: &Expr) -> Expr {
         }
         return s::complex_infinity();
     }
-    let Ok((p, q)) = rsympy_mpf::to_rational(m) else {
-        not_ported("nsimplify: geometry");
-    };
-    let exact = Rational::new(p, q).expect("a nonzero denominator");
-    let x = exact.abs();
     // the digits: r = Rational(str(fl/d))*d
     let fl = ops::abs(f);
-    let approx = x.to_f64();
-    if !approx.is_finite() || approx == 0.0 {
+    let positive = rsympy_mpf::mpf_abs(m, prec, rsympy_mpf::Rnd::Nearest);
+    let approx = rsympy_mpf::to_float(&positive, false, rsympy_mpf::Rnd::Nearest).unwrap_or(0.0);
+    if !(1e-20..=1e20).contains(&approx) {
         not_ported("nsimplify: a Float out of range");
     }
-    let k = (approx.ln() / std::f64::consts::LN_10).trunc() as i64;
-    let d = Expr::integer(10).powi(k);
-    let text = ops::div(&fl, &d).to_string();
-    let digits = parse_decimal(&text);
-    let d = d.as_rational().expect("a power of ten");
-    let printed = &digits * &d;
-    let sign =
-        |r: &Rational| Expr::from_rational(&if exact.is_negative() { -r } else { r.clone() });
-    // identify
+    let sign = |r: Expr| if m.sign == 1 { ops::neg(&r) } else { r };
     let dps = rsympy_mpf::prec_to_dps(prec).min(15);
-    let tol = Rational::from(10).pow(-dps).expect("not zero");
-    let four = Rational::from(4);
-    for (p, q) in convergents(&x) {
-        if p.is_zero() {
-            continue;
-        }
-        let r = Rational::new(p.clone(), q.clone()).expect("a nonzero denominator");
-        if r == printed {
-            break;
-        }
-        let err = (&x - &r).abs();
-        let small = p <= Int::from(1000) && q <= Int::from(1000);
-        let e = &err * &Rational::from_int(q.clone());
-        if small && &e * &four < tol {
-            return sign(&r);
-        }
-        let relative = err.div(&x).expect("not zero");
-        if small && e < &tol * &four || relative < &tol * &four {
-            not_ported("nsimplify: a Float close to a fraction");
+    let tol = rsympy_mpf::from_float(
+        format!("1e-{dps}").parse().expect("a float"),
+        53,
+        rsympy_mpf::Rnd::Nearest,
+    );
+    if let Some(text) = super::identify::identify(&positive, &tol) {
+        let r = crate::sympify::sympify_str(&text, true);
+        if r.is_Rational() && r.truthy() {
+            return sign(r);
         }
     }
-    sign(&printed)
+    // the digits: r = Rational(str(fl/d))*d
+    let k = (approx.ln() / std::f64::consts::LN_10).trunc() as i64;
+    let d = Expr::integer(10).powi(k);
+    let digits = parse_decimal(&ops::div(&fl, &d).to_string());
+    let d = d.as_rational().expect("a power of ten");
+    sign(Expr::from_rational(&(&digits * &d)))
 }
 
 /// `Rational(text)` for the digits a Float prints.
@@ -168,27 +149,6 @@ fn parse_decimal(text: &str) -> Rational {
     };
     let ten = Rational::from(10).pow(e - f.len() as i64).expect("ten");
     &Rational::from_int(n) * &ten
-}
-
-/// The convergents `p/q` of `x` with `q` up to five million.
-fn convergents(x: &Rational) -> Vec<(Int, Int)> {
-    let (mut p0, mut q0, mut p1, mut q1) = (Int::ZERO, Int::ONE, Int::ONE, Int::ZERO);
-    let mut x = x.clone();
-    let mut out = Vec::new();
-    loop {
-        let a = x.floor();
-        let (p, q) = (&(&a * &p1) + &p0, &(&a * &q1) + &q0);
-        if q > Int::from(5_000_000) {
-            return out;
-        }
-        out.push((p.clone(), q.clone()));
-        (p0, q0, p1, q1) = (p1, q1, p, q);
-        let rest = &x - &Rational::from_int(a);
-        match rest.recip() {
-            Ok(r) => x = r,
-            Err(_) => return out,
-        }
-    }
 }
 
 /// `e.xreplace({f: simplify(nsimplify(f, rational=True)) for f in
@@ -286,6 +246,10 @@ fn rank_with(mut m: Rows, iszero: fn(&Expr) -> Option<bool>) -> usize {
             is_zero_polynomial(x).unwrap_or_else(|| not_ported("Matrix.rank: geometry"))
         })
     };
+    // (_permute_complexity_right asks for each of them)
+    for x in m.iter().flatten() {
+        iszero(x);
+    }
     let cols = m.first().map_or(0, Vec::len);
     let mut row = 0;
     for col in 0..cols {
@@ -396,11 +360,11 @@ pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
         rows.push(c);
     }
     let n = syms.len();
+    // (a constant that could be zero: conditions on its symbols)
+    let numbers = rows.iter().all(|r| r[n].free_symbols().is_empty());
     let (rows, pivots) = rref(rows);
     if pivots.contains(&n) {
-        // (a constant that could be zero: conditions on its symbols)
-        let rhs: Vec<&Expr> = rows.iter().map(|r| &r[n]).collect();
-        if rhs.iter().any(|b| !b.free_symbols().is_empty()) {
+        if !numbers {
             unknown();
         }
         return None;
@@ -414,6 +378,23 @@ pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
     }
     let expand = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
     Some((0..n).map(|i| expand(&rows[i][n])).collect())
+}
+
+/// [`solve_linear`] for equations with Floats: `solve` makes them fractions
+/// first, and the solution's numbers Floats again.
+pub(crate) fn solve_floats(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
+    let floats = eqs.iter().any(|e| e.has_cls(C::Float));
+    let eqs: Vec<Expr> = eqs.iter().map(rationalize).collect();
+    let nfloat = |v: Expr| {
+        if !floats {
+            return v;
+        }
+        if !v.is_Number() {
+            not_ported("nfloat: geometry");
+        }
+        crate::numbers::float_of_number(&v, rsympy_mpf::dps_to_prec(15))
+    };
+    Some(solve_linear(&eqs, syms)?.into_iter().map(nfloat).collect())
 }
 
 /// `solve(eqs, *symbols, dict=True)`: each solution's `(symbol, value)`s. A

@@ -445,34 +445,41 @@ pub fn farthest_points(args: &[Expr]) -> Vec<(Expr, Expr)> {
 }
 
 /// `idiff(eq, y, x, n)`: `y` as `dep[0]`, the dependent symbols `dep`.
-pub fn idiff(eq: &Expr, dep: &[Expr], x: &Expr, n: usize) -> Expr {
-    let y = &dep[0];
+pub fn idiff(eq: &Expr, y: &Expr, dep: Option<&[Expr]>, x: &Expr, n: i64) -> Option<Expr> {
     let of_x = |v: &Expr| {
         let f = crate::functions::undefined_function(v.name().expect("a Symbol"), &[]);
         crate::functions::call_undefined(&f, vec![x.clone()])
     };
-    let (f, mut dydx): (Vec<(Expr, Expr)>, Expr) = if y.is_a(Tag::Symbol) {
-        let f = eq
-            .free_symbols()
-            .into_iter()
-            .filter(|v| v != x && dep.contains(v))
-            .map(|v| (v.clone(), of_x(&v)))
-            .collect();
-        (f, of_x(y).diff(x))
-    } else if y.is_a(Tag::Function) {
-        // (`dep` is not set then, which only matters where it is read)
-        if eq.free_symbols().iter().any(|v| v != x) {
+    let function = y.is_a(Tag::Function) || y.is_a(Tag::AppliedUndef);
+    let dep = match dep {
+        Some(dep) => Some(dep),
+        None if y.is_a(Tag::Symbol) => Some(std::slice::from_ref(y)),
+        None if function => None,
+        None => raise(
+            ErrorKind::ValueError,
+            format!("expecting x-dependent symbol(s) or function(s) but got: {y}"),
+        ),
+    };
+    let mut f: Vec<(Expr, Expr)> = Vec::new();
+    for v in eq.free_symbols() {
+        if v == *x {
+            continue;
+        }
+        let Some(dep) = dep else {
             raise(
                 ErrorKind::UnboundLocalError,
                 "cannot access local variable 'dep'",
             );
+        };
+        if dep.contains(&v) {
+            let image = of_x(&v);
+            f.push((v, image));
         }
-        (vec![], y.diff(x))
+    }
+    let mut dydx = if y.is_a(Tag::Symbol) {
+        of_x(y).diff(x)
     } else {
-        raise(
-            ErrorKind::ValueError,
-            format!("expecting x-dependent symbol(s) or function(s) but got: {y}"),
-        )
+        y.diff(x)
     };
     let mut eq = crate::basic::subs(eq, crate::basic::SubsArgs::Unordered(f.clone()), false);
     let mut derivs: Vec<(Expr, Expr)> = Vec::new();
@@ -488,13 +495,14 @@ pub fn idiff(eq: &Expr, dep: &[Expr], x: &Expr, n: usize) -> Expr {
         let yp = exprtools::factor_terms(&e, false, false, false, true);
         if i == n - 1 {
             let back = f.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
-            return crate::basic::subs(&yp, crate::basic::SubsArgs::Sequence(back), false);
+            let v = crate::basic::subs(&yp, crate::basic::SubsArgs::Sequence(back), false);
+            return Some(v);
         }
         derivs.push((dydx.clone(), yp.clone()));
         eq = ops::sub(&dydx, &yp);
         dydx = dydx.diff(x);
     }
-    not_ported("idiff with n < 1")
+    None
 }
 
 /// The first two of `rng.gauss(0, 1)`.

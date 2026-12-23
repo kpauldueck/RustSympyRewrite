@@ -424,7 +424,7 @@ pub fn normal_lines(e: &Expr, p: &Expr, prec: Option<i64>) -> Vec<Expr> {
     // the corresponding slope
     let [x, y] = xy();
     let eq = equation(e, &x, &y, None);
-    let dydx = util::idiff(&eq, std::slice::from_ref(&y), &x, 1);
+    let dydx = util::idiff(&eq, &y, None, &x, 1).expect("n = 1");
     let norm = Expr::integer(-1) / dydx;
     let slope = line::slope(&line::line(&p, &coords(&x, &y)));
     let seq = slope - &norm;
@@ -501,7 +501,7 @@ pub fn tangent_lines(e: &Expr, p: &Expr) -> Vec<Expr> {
     let [x, y] = xy();
     let eq = equation(e, &x, &y, None);
     let tangent_points = super::conic::tangent_points(&eq, &p, &x, &y).unwrap_or_else(|| {
-        let dydx = util::idiff(&eq, std::slice::from_ref(&y), &x, 1);
+        let dydx = util::idiff(&eq, &y, None, &x, 1).expect("n = 1");
         let slope = line::slope(&line::line(&p, &point::point2(&x, &y)));
         deps::solve_tuples(&[slope - dydx, eq], &[x, y])
     });
