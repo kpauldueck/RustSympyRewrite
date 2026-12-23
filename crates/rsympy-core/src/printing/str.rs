@@ -4,16 +4,20 @@
 //! dispatches to the `_print_<Class>` method that `Printer._print` picks
 //! for the node's class (recorded per class in `generated_compare.rs`,
 //! including the `AppliedUndef`/`Function` MRO exceptions). Each method is
-//! one `print_<Class>` function here. The atoms are ported; the other
-//! methods raise `NotPortedYet` naming the method.
+//! one `print_<Class>` function here.
 
 use std::cell::Cell;
 
 use rsympy_mpf as mlib;
 
-use crate::error::not_ported;
+use super::precedence::{PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_NOT, prec};
+use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::{ClassId as C, Tag};
 use crate::generated_compare::COMPARE_INFO;
+use crate::numbers::s;
+use crate::ops;
 
 /// `StrPrinter`'s `full_prec` setting: `True`, `False` or `"auto"`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,6 +63,8 @@ impl Default for StrSettings {
 /// A `StrPrinter(settings)`.
 pub struct StrPrinter {
     pub settings: StrSettings,
+    /// Whether this is a `StrReprPrinter` (see [`sstrrepr`]).
+    repr_strings: bool,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
 }
@@ -77,6 +83,7 @@ impl StrPrinter {
     pub fn new(settings: StrSettings) -> StrPrinter {
         StrPrinter {
             settings,
+            repr_strings: false,
             print_level: Cell::new(0),
         }
     }
@@ -110,6 +117,72 @@ impl StrPrinter {
         self.print_str(s)
     }
 
+    /// `self._print(expr)` for any Python object.
+    pub fn print_obj(&self, o: &Obj) -> String {
+        if let Obj::Expr(e) = o {
+            return self.print(e);
+        }
+        self.print_level.set(self.print_level.get() + 1);
+        let _guard = LevelGuard(&self.print_level);
+        match o {
+            Obj::Expr(_) => unreachable!("handled above"),
+            Obj::Str(s) => self.print_str(s),
+            Obj::List(v) => format!("[{}]", self.stringify_objs(v)),
+            Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),
+            Obj::Tuple(v) => format!("({})", self.stringify_objs(v)),
+            Obj::Dict(d) => {
+                let items: Vec<String> = sorted_keys(d)
+                    .into_iter()
+                    .map(|(k, v)| format!("{}: {}", self.print_obj(k), self.print_obj(v)))
+                    .collect();
+                format!("{{{}}}", items.join(", "))
+            }
+            Obj::Set(v) if v.is_empty() => "set()".to_string(),
+            Obj::Set(v) => {
+                let args: Vec<String> = sorted_objs(v)
+                    .into_iter()
+                    .map(|x| self.print_obj(x))
+                    .collect();
+                format!("{{{}}}", args.join(", "))
+            }
+            // _print_int, and emptyPrinter: str(expr)
+            o => o.py_str(),
+        }
+    }
+
+    /// `self.stringify(objs, ", ")` for a list or tuple (level 0, which no
+    /// Python object's precedence is under).
+    fn stringify_objs(&self, v: &[Obj]) -> String {
+        let parts: Vec<String> = v
+            .iter()
+            .map(|o| match o {
+                Obj::Expr(e) => self.parenthesize(e, 0, false),
+                o => self.print_obj(o),
+            })
+            .collect();
+        parts.join(", ")
+    }
+
+    /// `self.parenthesize(item, level, strict)`.
+    pub fn parenthesize(&self, item: &Expr, level: i32, strict: bool) -> String {
+        let p = prec(item);
+        let level = f64::from(level);
+        if p < level || (!strict && p <= level) {
+            format!("({})", self.print(item))
+        } else {
+            self.print(item)
+        }
+    }
+
+    /// `self.stringify(args, sep, level)`.
+    pub fn stringify(&self, args: &[Expr], sep: &str, level: i32) -> String {
+        let parts: Vec<String> = args
+            .iter()
+            .map(|a| self.parenthesize(a, level, false))
+            .collect();
+        parts.join(sep)
+    }
+
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> String {
         let method = COMPARE_INFO[e.cls() as usize].str_print;
@@ -135,8 +208,46 @@ impl StrPrinter {
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
             "_print_BooleanFalse" => self.print_BooleanFalse(e),
             "_print_Str" => self.print_Str(e),
-            // An object printing itself (`Indexed._sympystr`, ...).
-            m if !m.starts_with("_print_") && m != "emptyPrinter" => not_ported(m),
+            "_print_Add" => self.print_Add(e, None),
+            "_print_Mul" => self.print_Mul(e),
+            "_print_Pow" => self.print_Pow(e, false),
+            "_print_Function" => self.print_Function(e),
+            "_print_Heaviside" => self.print_Heaviside(e),
+            "_print_WildFunction" => format!("{}_", wild_function_name(e, true)),
+            "_print_Relational" => self.print_Relational(e),
+            "_print_Not" => format!("~{}", self.parenthesize(e.arg(0), PREC_NOT, false)),
+            "_print_And" => self.print_And(e),
+            "_print_Or" => self.stringify(e.args(), " | ", PREC_BITWISE_OR),
+            "_print_Xor" => self.stringify(e.args(), " ^ ", PREC_BITWISE_XOR),
+            "_print_LatticeOp" => self.print_LatticeOp(e),
+            "_print_Basic" => self.print_Basic(e),
+            "_print_Tuple" => self.print_tuple(e.args()),
+            "_print_ExprCondPair" => {
+                format!("({}, {})", self.print(e.arg(0)), self.print(e.arg(1)))
+            }
+            "_print_Derivative" => self.print_Derivative(e),
+            "_print_Subs" => self.print_Subs(e),
+            "_print_Integral" => self.print_limits_expr("Integral", e),
+            "_print_Sum" => self.print_limits_expr("Sum", e),
+            "_print_Limit" => self.print_Limit(e),
+            "_print_Order" => self.print_Order(e),
+            "_print_Lambda" => self.print_Lambda(e),
+            "_print_Interval" => self.print_Interval(e),
+            "_print_AccumulationBounds" => {
+                format!(
+                    "AccumBounds({}, {})",
+                    self.print(e.arg(0)),
+                    self.print(e.arg(1))
+                )
+            }
+            "_print_FiniteSet" => self.print_FiniteSet(e),
+            "_print_EmptySet" => "EmptySet".to_string(),
+            // An object printing itself.
+            "Indexed._sympystr" => {
+                let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();
+                format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
+            }
+            "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
             m => not_ported(format!("StrPrinter.{m}")),
         }
     }
@@ -283,12 +394,430 @@ impl StrPrinter {
 
     /// `_print_Str`: `self._print(s.name)`.
     pub fn print_Str(&self, e: &Expr) -> String {
+        if self.repr_strings {
+            // Str does not to be printed same as str here
+            return format!("Str({})", self.print_py_str(e.name().expect("a Str")));
+        }
         self.print_py_str(e.name().expect("a Str"))
     }
 
     /// `_print_str`.
     pub fn print_str(&self, s: &str) -> String {
+        if self.repr_strings {
+            return crate::py::repr_str(s);
+        }
         s.to_string()
+    }
+
+    /// `_print_Add(expr, order)`.
+    pub fn print_Add(&self, e: &Expr, order: Option<&str>) -> String {
+        let terms = super::as_ordered_terms(self.settings.order.as_deref(), e, order);
+        let precedence = prec(e);
+        let mut l: Vec<String> = Vec::new();
+        for term in &terms {
+            let mut t = self.print(term);
+            let mut sign = "+";
+            if t.starts_with('-') && !term.is_Add() {
+                sign = "-";
+                t.remove(0);
+            }
+            l.push(sign.to_string());
+            if prec(term) < precedence || term.is_Add() {
+                l.push(format!("({t})"));
+            } else {
+                l.push(t);
+            }
+        }
+        if l.is_empty() {
+            raise(ErrorKind::IndexError, "pop from empty list");
+        }
+        let sign = l.remove(0);
+        let sign = if sign == "+" { "" } else { &sign };
+        format!("{sign}{}", l.join(" "))
+    }
+
+    /// `_print_And`.
+    pub fn print_And(&self, e: &Expr) -> String {
+        let mut args = e.args().to_vec();
+        // `for j, i in enumerate(args)` sees the list as it is changed
+        for j in 0..args.len() {
+            let i = &args[j];
+            if i.is_a(Tag::Relational)
+                && crate::relational::rhs(&crate::relational::canonical(i))
+                    .is_cls(C::NegativeInfinity)
+            {
+                let x = args.remove(j);
+                args.insert(0, x);
+            }
+        }
+        self.stringify(&args, " & ", PREC_BITWISE_AND)
+    }
+
+    /// `_print_Basic`.
+    pub fn print_Basic(&self, e: &Expr) -> String {
+        let l: Vec<String> = e.args().iter().map(|o| self.print(o)).collect();
+        format!("{}({})", e.class_name(), l.join(", "))
+    }
+
+    /// `_print_tuple` (and `_print_Tuple`).
+    fn print_tuple(&self, v: &[Expr]) -> String {
+        if v.len() == 1 {
+            format!("({},)", self.print(&v[0]))
+        } else {
+            format!("({})", self.stringify(v, ", ", 0))
+        }
+    }
+
+    /// `self._print(tuple(v))`.
+    fn print_py_tuple(&self, v: &[Expr]) -> String {
+        self.print_level.set(self.print_level.get() + 1);
+        let _guard = LevelGuard(&self.print_level);
+        self.print_tuple(v)
+    }
+
+    /// `_print_Derivative`.
+    pub fn print_Derivative(&self, e: &Expr) -> String {
+        let mut parts = vec![self.print(e.arg(0))];
+        for i in &e.args()[1..] {
+            let vc = items(i, 2);
+            parts.push(if vc[1] == s::one() {
+                self.print(&vc[0])
+            } else {
+                self.print(i)
+            });
+        }
+        format!("Derivative({})", parts.join(", "))
+    }
+
+    /// `_print_Function`.
+    pub fn print_Function(&self, e: &Expr) -> String {
+        format!("{}({})", e.class_name(), self.stringify(e.args(), ", ", 0))
+    }
+
+    /// `_print_Heaviside`: like `_print_Function`, but `pargs` leaves out
+    /// the default second argument 1/2.
+    pub fn print_Heaviside(&self, e: &Expr) -> String {
+        format!("Heaviside({})", self.stringify(super::pargs(e), ", ", 0))
+    }
+
+    /// `_print_Integral` and `_print_Sum`.
+    fn print_limits_expr(&self, name: &str, e: &Expr) -> String {
+        let l: Vec<String> = e.args()[1..]
+            .iter()
+            .map(|xab| {
+                let v = items(xab, 1);
+                if v.len() == 1 {
+                    self.print(&v[0])
+                } else {
+                    self.print_py_tuple(v)
+                }
+            })
+            .collect();
+        format!("{name}({}, {})", self.print(e.arg(0)), l.join(", "))
+    }
+
+    /// `_print_Interval`.
+    pub fn print_Interval(&self, i: &Expr) -> String {
+        let [a, b, l, r] = i.args() else {
+            raise(ErrorKind::ValueError, "cannot unpack the Interval's args")
+        };
+        let (l, r) = (l.truthy(), r.truthy());
+        let a_inf = a.is_infinite() == Some(true);
+        let b_inf = b.is_infinite() == Some(true);
+        let m = if a_inf && b_inf {
+            ""
+        } else if a_inf && !r {
+            ""
+        } else if b_inf && !l {
+            ""
+        } else if !l && !r {
+            ""
+        } else if l && r {
+            ".open"
+        } else if l {
+            ".Lopen"
+        } else {
+            ".Ropen"
+        };
+        // str.format prints a and b with str(), not with this printer
+        format!("Interval{m}({}, {})", str_of(a), str_of(b))
+    }
+
+    /// `_print_Lambda`.
+    pub fn print_Lambda(&self, e: &Expr) -> String {
+        let sig = crate::functions::lambda::signature(e);
+        let body = crate::functions::lambda::expr(e);
+        let v = items(&sig, 0);
+        let sig = if v.len() == 1 && v[0].is_symbol() {
+            v[0].clone()
+        } else {
+            sig.clone()
+        };
+        format!("Lambda({}, {})", self.print(&sig), self.print(&body))
+    }
+
+    /// `_print_LatticeOp`.
+    pub fn print_LatticeOp(&self, e: &Expr) -> String {
+        let mut args = e.args().to_vec();
+        crate::compare::sorted_default(&mut args);
+        let args: Vec<String> = args.iter().map(|a| self.print(a)).collect();
+        format!("{}({})", e.class_name(), args.join(", "))
+    }
+
+    /// `_print_Limit`.
+    pub fn print_Limit(&self, e: &Expr) -> String {
+        let [x, z, z0, dir] = e.args() else {
+            raise(ErrorKind::ValueError, "cannot unpack the Limit's args")
+        };
+        format!(
+            "Limit({}, {}, {}, dir='{}')",
+            self.print(x),
+            self.print(z),
+            self.print(z0),
+            self.print(dir)
+        )
+    }
+
+    /// `_print_Mul`.
+    pub fn print_Mul(&self, e: &Expr) -> String {
+        let precedence = prec(e) as i32;
+
+        // Check for unevaluated Mul. In this case we need to make sure the
+        // identities are visible, multiple Rational factors are not combined
+        // etc so we display in a straight-forward form that fully preserves
+        // all args and their order.
+        let args = e.args();
+        if args[0].is_cls(C::One)
+            || args[1..].iter().any(|a| {
+                a.is_a(Tag::Number) || a.is_Pow() && a.args().iter().all(|ai| ai.is_Integer())
+            })
+        {
+            return self.print_unevaluated_Mul(args, precedence);
+        }
+
+        let (c, x) = e.as_coeff_Mul(false);
+        let (expr, sign) = if lt_zero(&c) {
+            (crate::mul::keep_coeff(&neg(&c), &x, true, false), "-")
+        } else {
+            (e.clone(), "")
+        };
+
+        let mut a: Vec<Expr> = Vec::new(); // items in the numerator
+        let mut b: Vec<Expr> = Vec::new(); // items that are in the denominator (if any)
+        // Will collect all pow with more than one base element and exp = -1
+        let mut pow_paren: Vec<Expr> = Vec::new();
+
+        let args = if !matches!(self.settings.order.as_deref(), Some("old" | "none")) {
+            crate::compare::as_ordered_factors(&expr, None)
+        } else {
+            // use make_args in case expr was something like -x -> x
+            expr.mul_args()
+        };
+
+        // Gather args for numerator/denominator
+        for item in args {
+            if item.is_commutative() == Some(true)
+                && item.is_Pow()
+                && lt_zero(&item.arg(1).as_coeff_Mul(false).0)
+            {
+                let (base, exp) = (item.arg(0), item.arg(1));
+                if !exp.is_cls(C::NegativeOne) {
+                    // apow(item)
+                    let (base, exp) = item.as_base_exp();
+                    let mut eargs = exp.mul_args();
+                    if eargs[0].is_cls(C::NegativeOne) {
+                        eargs.remove(0);
+                    } else {
+                        eargs[0] = neg(&eargs[0]);
+                    }
+                    let exp = crate::mul::from_args(eargs, None);
+                    b.push(crate::power::pow_with(&base, &exp, false));
+                } else {
+                    if base.args().len() != 1 && (base.is_Mul() || base.is_Pow()) {
+                        // To avoid situations like #14160
+                        pow_paren.push(item.clone());
+                    }
+                    b.push(base.clone());
+                }
+            } else if item.is_Rational() {
+                let (p, q) = (item.p(), item.q());
+                if !p.is_one() {
+                    a.push(Expr::integer(p));
+                }
+                if !q.is_one() {
+                    b.push(Expr::integer(q));
+                }
+            } else {
+                a.push(item);
+            }
+        }
+        if a.is_empty() {
+            a.push(s::one());
+        }
+
+        let paren = |x: &Expr| self.parenthesize(x, precedence, false);
+        let a_str: Vec<String> = a.iter().map(paren).collect();
+        let mut b_str: Vec<String> = b.iter().map(paren).collect();
+
+        // To parenthesize Pow with exp = -1 and having more than one Symbol
+        for item in &pow_paren {
+            if let Some(i) = b.iter().position(|x| x == item.arg(0)) {
+                b_str[i] = format!("({})", b_str[i]);
+            }
+        }
+
+        let a_str = a_str.join("*");
+        match b.len() {
+            0 => format!("{sign}{a_str}"),
+            1 => format!("{sign}{a_str}/{}", b_str[0]),
+            _ => format!("{sign}{a_str}/({})", b_str.join("*")),
+        }
+    }
+
+    /// The first part of `_print_Mul`, for a Mul that evaluation would
+    /// change.
+    fn print_unevaluated_Mul(&self, args: &[Expr], precedence: i32) -> String {
+        let (d, mut n): (Vec<Expr>, Vec<Expr>) = args
+            .iter()
+            .cloned()
+            .partition(|x| x.is_Pow() && lt_zero(&x.arg(1).as_coeff_Mul(false).0));
+        let mut d: Vec<Expr> = d
+            .into_iter()
+            .map(|di| {
+                let (base, exp) = (di.arg(0), di.arg(1));
+                let e = if exp.is_Number() {
+                    neg(exp)
+                } else {
+                    let mut dargs = exp.args().to_vec();
+                    dargs[0] = neg(&dargs[0]);
+                    crate::mul::from_args(dargs, None)
+                };
+                if ops::sub(&e, &s::one()).truthy() {
+                    crate::power::pow_with(base, &e, false)
+                } else {
+                    base.clone()
+                }
+            })
+            .collect();
+
+        let mut nfactors = Vec::new();
+        // don't parenthesize first factor if negative
+        if !n.is_empty() && !n[0].is_Add() && n[0].could_extract_minus_sign() {
+            nfactors.push(self.print(&n.remove(0)));
+        }
+        nfactors.extend(n.iter().map(|a| self.parenthesize(a, precedence, false)));
+        if nfactors.is_empty() {
+            nfactors.push("1".to_string());
+        }
+
+        // don't parenthesize first of denominator unless singleton
+        let mut dfactors = Vec::new();
+        if d.len() > 1 && d[0].could_extract_minus_sign() {
+            dfactors.push(self.print(&d.remove(0)));
+        }
+        dfactors.extend(d.iter().map(|a| self.parenthesize(a, precedence, false)));
+
+        let n = nfactors.join("*");
+        let d = dfactors.join("*");
+        match dfactors.len() {
+            0 => n,
+            1 => format!("{n}/{d}"),
+            _ => format!("{n}/({d})"),
+        }
+    }
+
+    /// `_print_Order`.
+    pub fn print_Order(&self, e: &Expr) -> String {
+        let vp: Vec<&[Expr]> = e.args()[1..].iter().map(|x| items(x, 2)).collect();
+        if vp.iter().all(|x| x[1].is_cls(C::Zero)) {
+            if vp.len() <= 1 {
+                format!("O({})", self.print(e.arg(0)))
+            } else {
+                let mut v = vec![e.arg(0).clone()];
+                v.extend(vp.iter().map(|x| x[0].clone()));
+                format!("O({})", self.stringify(&v, ", ", 0))
+            }
+        } else {
+            format!("O({})", self.stringify(e.args(), ", ", 0))
+        }
+    }
+
+    /// `_print_Subs`.
+    pub fn print_Subs(&self, e: &Expr) -> String {
+        let [expr, old, new] = e.args() else {
+            raise(ErrorKind::ValueError, "cannot unpack the Subs' args")
+        };
+        let (old, new) = if items(new, 0).len() == 1 {
+            (&items(old, 1)[0], &items(new, 1)[0])
+        } else {
+            (old, new)
+        };
+        format!(
+            "Subs({}, {}, {})",
+            self.print(expr),
+            self.print(old),
+            self.print(new)
+        )
+    }
+
+    /// `_print_Pow(expr, rational)`.
+    pub fn print_Pow(&self, e: &Expr, rational: bool) -> String {
+        let precedence = prec(e) as i32;
+        let (base, exp) = (e.arg(0), e.arg(1));
+
+        if exp.is_cls(C::Half) && !rational {
+            return format!("sqrt({})", self.print(base));
+        }
+
+        if e.is_commutative() == Some(true) {
+            if neg(exp).is_cls(C::Half) && !rational {
+                // Note: Don't test "expr.exp == -S.Half" here, because that
+                // will match -0.5, which we don't want.
+                return format!("{}/sqrt({})", self.print(&s::one()), self.print(base));
+            }
+            if exp.is_cls(C::NegativeOne) {
+                // Similarly to the S.Half case, don't test with "==" here.
+                return format!(
+                    "{}/{}",
+                    self.print(&s::one()),
+                    self.parenthesize(base, precedence, false)
+                );
+            }
+        }
+        let x = self.parenthesize(exp, precedence, false);
+        format!("{}**{x}", self.parenthesize(base, precedence, false))
+    }
+
+    /// `_print_Relational`.
+    pub fn print_Relational(&self, e: &Expr) -> String {
+        let (lhs, rhs) = (e.arg(0), e.arg(1));
+        let op = crate::relational::rel_op(e);
+        let name = match op {
+            "==" => "Eq",
+            "!=" => "Ne",
+            _ => {
+                let precedence = prec(e) as i32;
+                return format!(
+                    "{} {op} {}",
+                    self.parenthesize(lhs, precedence, false),
+                    self.parenthesize(rhs, precedence, false)
+                );
+            }
+        };
+        format!("{name}({}, {})", self.print(lhs), self.print(rhs))
+    }
+
+    /// `_print_FiniteSet`.
+    pub fn print_FiniteSet(&self, e: &Expr) -> String {
+        let mut v = e.args().to_vec();
+        crate::compare::sorted_default(&mut v);
+        let args: Vec<String> = v.iter().map(|x| self.print(x)).collect();
+        let args = args.join(", ");
+        if v.iter().any(|x| x.has_cls(C::FiniteSet)) {
+            format!("FiniteSet({args})")
+        } else {
+            format!("{{{args}}}")
+        }
     }
 }
 
@@ -300,4 +829,17 @@ pub fn sstr_with(e: &Expr, settings: StrSettings) -> String {
 /// `sstr(expr)` (`str(expr)`) with default settings.
 pub fn sstr(e: &Expr) -> String {
     sstr_with(e, StrSettings::default())
+}
+
+/// `sstr(obj, **settings)` for any Python object.
+pub fn sstr_obj(o: &Obj, settings: StrSettings) -> String {
+    StrPrinter::new(settings).print_obj(o)
+}
+
+/// `sstrrepr(obj, **settings)`: like [`sstr_obj`], but strings print as
+/// `repr` prints them.
+pub fn sstrrepr(o: &Obj, settings: StrSettings) -> String {
+    let mut p = StrPrinter::new(settings);
+    p.repr_strings = true;
+    p.print_obj(o)
 }

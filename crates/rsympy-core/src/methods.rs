@@ -1106,27 +1106,12 @@ impl Expr {
 }
 
 fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>) {
-    match e.method_owner(Method::FreeSymbols) {
-        "Basic" | "Symbol" | "Lambda" | "ExprWithLimits" | "Integral" | "Derivative" | "Subs" => {}
-        o => crate::error::not_ported(format!("{o}.free_symbols")),
-    }
-    if e.is_Symbol() {
-        if seen.insert(e.clone()) {
-            out.push(e.clone());
-        }
+    if e.args().is_empty() && !e.is_Symbol() && !e.is_cls(C::IdentityFunction) {
         return;
     }
-    if matches!(e.cls(), C::Lambda | C::IdentityFunction) {
-        // Lambda.free_symbols: the body's, less the bound variables
-        for s in crate::functions::lambda::free_symbols(e) {
-            if seen.insert(s.clone()) {
-                out.push(s);
-            }
-        }
+    if let Some(syms) = crate::free_symbols::overridden(e) {
+        out.extend(syms.into_iter().filter(|s| seen.insert(s.clone())));
         return;
-    }
-    if e.is_a(Tag::ExprWithLimits) || matches!(e.cls(), C::Derivative | C::Subs) {
-        crate::error::not_ported(format!("{}.free_symbols", e.class_name()));
     }
     for a in e.args() {
         collect_free_symbols(a, out, seen);
