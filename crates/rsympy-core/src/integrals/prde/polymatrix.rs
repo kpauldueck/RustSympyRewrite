@@ -43,6 +43,11 @@ fn element(p: &Poly, ring: &Arc<PolyRing>) -> PolyElem {
     let gens = unwrap_all(&ring.symbols);
     let zero = Poly::new(DMP::zero(gens.len() - 1, &ring.domain), gens);
     let (p, _) = p.unify(&zero);
+    if p.rep.is_zero() && p.gens.len() == ring.symbols.len() {
+        // (`ZZ(x)[t]` may be the ring of a zero from `QQ`: to unify `ZZ(x)`,
+        // `QQ` and `ZZ[x]` one by one leads to a smaller domain than `QQ(x)`)
+        return ring.zero();
+    }
     if p.gens.len() != ring.symbols.len() || *p.dom() != ring.domain {
         not_ported("PolyMatrix: an entry outside the ring");
     }
