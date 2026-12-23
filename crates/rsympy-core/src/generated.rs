@@ -31609,7 +31609,6 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
             "_prop_handler",
             "_should_evalf",
             "_singularities",
-            "_sympyrepr",
             "class_key",
             "eval",
             "fdiff",

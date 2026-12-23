@@ -53,7 +53,7 @@ from sympy.core.parameters import evaluate
 
 import gen_diff_arith_facts as facts_gen
 from exprenc import dec, enc, value, vector, write
-from gen_core_tables import CLASSES
+from gen_core_tables import CORE_CLASSES as CLASSES
 
 x, y, z = symbols("x y z")
 p = Symbol("p", positive=True)

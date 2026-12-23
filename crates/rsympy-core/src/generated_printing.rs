@@ -956,7 +956,7 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     },
     // Adjoint
     PrintInfo {
-        repr_print: "adjoint._sympyrepr",
+        repr_print: "_print_Function",
         latex_print: "adjoint._latex",
         latex_exp: true,
         precedence: Precedence::Value(70),
@@ -1972,7 +1972,7 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     },
     // Dagger
     PrintInfo {
-        repr_print: "adjoint._sympyrepr",
+        repr_print: "_print_Function",
         latex_print: "adjoint._latex",
         latex_exp: true,
         precedence: Precedence::Value(70),

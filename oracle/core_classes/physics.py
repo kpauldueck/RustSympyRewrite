@@ -34,5 +34,7 @@ def classes():
 CLASSES = classes()
 TAGS = []
 
-# (importing sympy.physics.quantum renames this class to "Dagger")
+# (importing sympy.physics.quantum renames this class to "Dagger" and gives it
+# a repr of its own)
 adjoint.__name__ = "adjoint"
+del adjoint._sympyrepr
