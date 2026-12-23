@@ -13,13 +13,13 @@
 //! Coefficients that are not rational (or Floats that `RR.to_rational`
 //! would round) are not ported.
 
-use rsympy_num::{Int, Rational};
+use rsympy_num::Rational;
 
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
-use crate::ops;
 use crate::numbers::s;
+use crate::ops;
 
 /// Degrees above this are not worth the coefficient lists.
 const MAX_DEGREE: usize = 256;
@@ -91,13 +91,13 @@ fn coefficients(e: &Expr, x: &Expr) -> Vec<Rational> {
         let r = crate::numbers::float_to_rational(e);
         match r.as_rational() {
             // RR.to_rational keeps denominators up to `2**53 // 200`
-            Some(r) if *r.denom() <= Int::from(1i64 << 45) => vec![r],
+            Some(r) if r.denom().as_i64().is_some_and(|q| q <= 1 << 45) => vec![r],
             _ => not_ported("RR.to_rational of a Float with a large denominator"),
         }
     } else if e.is_cls(C::Add) {
-        e.args().iter().fold(Vec::new(), |acc, a| {
-            poly_add(&acc, &coefficients(a, x))
-        })
+        e.args()
+            .iter()
+            .fold(Vec::new(), |acc, a| poly_add(&acc, &coefficients(a, x)))
     } else if e.is_cls(C::Mul) {
         e.args().iter().fold(vec![Rational::from(1)], |acc, a| {
             poly_mul(&acc, &coefficients(a, x))
@@ -201,9 +201,7 @@ fn remainder(mut a: Vec<Rational>, b: &[Rational]) -> Vec<Rational> {
         }
     }
     let scale = a[a.len() - 1].abs();
-    a.iter()
-        .map(|c| c.div(&scale).expect("trimmed"))
-        .collect()
+    a.iter().map(|c| c.div(&scale).expect("trimmed")).collect()
 }
 
 #[cfg(test)]

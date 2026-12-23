@@ -255,9 +255,10 @@ type Key = (Expr, Expr);
 
 /// `bkey(b, e)`: `(b**s, c.q), c.p` where `e -> c*s`.
 fn bkey(b: &Expr, e: &Expr) -> (Key, Expr) {
-    let (p, q) = (|e: &Expr| Expr::integer(e.p()), |e: &Expr| {
-        Expr::integer(e.q())
-    });
+    let (p, q) = (
+        |e: &Expr| Expr::integer(e.p()),
+        |e: &Expr| Expr::integer(e.q()),
+    );
     if e.is_Integer() {
         ((b.clone(), s::one()), e.clone())
     } else if e.is_Rational() {
@@ -407,10 +408,8 @@ fn join_radicals(c_powers: Vec<(Expr, Expr)>) -> Vec<(Expr, Expr)> {
                     // update the count of the base
                     // e.g. x**2*y*sqrt(x*sqrt(y)) the count of x*sqrt(y)
                     // will increase by 4 to give bkey (x*sqrt(y), 2, 5)
-                    let more = ops::mul(
-                        &ops::mul(&min1, &Expr::integer(qstart.clone())),
-                        &exponent,
-                    );
+                    let more =
+                        ops::mul(&ops::mul(&min1, &Expr::integer(qstart.clone())), &exponent);
                     update_count(&mut common_b, &base, |v| ops::add(v, &more));
                 }
             }
@@ -601,9 +600,7 @@ fn combine_bases(expr: &Expr) -> Expr {
                 not_ported("powsimp of a product of sums to a common power: expand_mul")
             }
         };
-        c_powers
-            .setdefault_with(new_base, Vec::new)
-            .push(e.clone());
+        c_powers.setdefault_with(new_base, Vec::new).push(e.clone());
     }
 
     // break out the powers from c_powers now

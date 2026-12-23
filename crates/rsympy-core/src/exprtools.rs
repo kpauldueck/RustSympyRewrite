@@ -326,8 +326,7 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
     }
 
     // univariate polynomial
-    let dummy =
-        |name: &str, fact: Fact| Some(crate::symbol::dummy(Some(name), &[(fact, true)]));
+    let dummy = |name: &str, fact: Fact| Some(crate::symbol::dummy(Some(name), &[(fact, true)]));
     let free = e.free_symbols();
     if free.len() == 1 {
         if via::is_polynomial(e) {
