@@ -213,7 +213,10 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
         "bytes" => unported("bytes"),
-        "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+        "obj" => match testing::parse_obj(v[1].as_str().expect("text")) {
+            Some(o) => o,
+            None => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+        },
         _ => panic!("unknown value tag {tag}"),
     }
 }
@@ -261,9 +264,11 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
-        Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
-            unported(format!("the answer {o:?}"))
-        }
+        Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
+        o => match testing::encode_obj(o) {
+            Some((kind, text)) => json!({"obj": [kind, text]}),
+            None => unported(format!("the answer {o:?}")),
+        },
     }
 }
 
@@ -326,13 +331,28 @@ fn same(got: &Json, want: &Json) -> bool {
         got.as_object().and_then(|o| o.iter().next()),
         want.as_object().and_then(|o| o.iter().next()),
     ) {
+        (Some((a, x)), Some((b, y))) if a == b && a == "obj" => {
+            let read = |v: &Json| {
+                let text = v[1].as_str().expect("text");
+                catch(|| {
+                    let o = testing::parse_obj(text)?;
+                    testing::with_sorted_terms(|| testing::encode_obj(&o))
+                })
+            };
+            x[0] == y[0] && matches!((read(x), read(y)), (Ok(Some(x)), Ok(Some(y))) if x == y)
+        }
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
             (Json::Array(x), Json::Array(y)) => {
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
                 match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {
-                    (Ok(x), Ok(y)) => x == y && testing::encode(&x) == testing::encode(&y),
+                    (Ok(x), Ok(y)) => {
+                        x == y
+                            && testing::with_sorted_terms(|| {
+                                testing::encode(&x) == testing::encode(&y)
+                            })
+                    }
                     _ => false,
                 }
             }

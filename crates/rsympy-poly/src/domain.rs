@@ -421,8 +421,7 @@ impl Dom {
                 let all = [&r.symbols[..], symbols].concat();
                 self.with_symbols(r.domain.clone(), all, r.order.clone())
             }
-            Dom::ZZI | Dom::QQI => self.poly_ring(symbols.to_vec(), crate::Order::Lex),
-            _ => raise(Kind::NotImplementedError, "inject"),
+            _ => self.poly_ring(symbols.to_vec(), crate::Order::Lex),
         }
     }
 

@@ -311,13 +311,13 @@ fn gcd_or_lcm(name: &str, mut args: Args) -> Obj {
     }
 }
 
-fn factors(v: Vec<(Poly, Expr)>, opt: &Options) -> Obj {
+fn factors(v: Vec<(Poly, pt::Exp)>, opt: &Options) -> Obj {
     Obj::list(
         v.into_iter()
             .map(|(p, k)| {
-                let k = match k.is_Integer() {
-                    true => Obj::Int(k.p().clone()),
-                    false => Obj::Expr(k),
+                let k = match k.is_int {
+                    true => Obj::Int(k.value.p().clone()),
+                    false => Obj::Expr(k.value),
                 };
                 Obj::tuple(vec![out(p, opt), k])
             })
@@ -599,10 +599,14 @@ fn cancel_pair(f: &Expr, gens: &[Obj], kw: &Keywords, signsimp: bool) -> Obj {
         own.push(("domain".into(), Obj::Domain(a.dom().clone())));
         polys = Some(polys.unwrap_or(true));
     }
-    let (c, p, q, symbols) = pt::cancel_pair(p, q, &opt);
+    let ((c, p, q, symbols), found) = pt::cancel_pair(p, q, &opt);
     let x = Obj::Expr;
-    if symbols.is_empty() || polys != Some(true) {
+    if !found {
+        // `return S.One, p, q`
         return Obj::tuple(vec![x(c), x(p), x(q)]);
+    }
+    if polys != Some(true) {
+        return Obj::tuple(vec![int(1), x(p), x(q)]);
     }
     if own.is_empty() {
         let gens = symbols.into_iter().map(Obj::Expr).collect();
@@ -621,7 +625,7 @@ fn cancel_pair(f: &Expr, gens: &[Obj], kw: &Keywords, signsimp: bool) -> Obj {
             },
         )
     };
-    Obj::tuple(vec![x(c), poly(p), poly(q)])
+    Obj::tuple(vec![int(1), poly(p), poly(q)])
 }
 
 fn rep_obj(r: &polyutils::Rep) -> Obj {
@@ -775,13 +779,6 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Order(given(order).map_or(Order::Lex, |o| options::monomial_key(&o)))
         }
-        "orderings.LexOrder" => Obj::Order(Order::Lex),
-        "orderings.GradedLexOrder" => Obj::Order(Order::Grlex),
-        "orderings.ReversedGradedLexOrder" => Obj::Order(Order::Grevlex),
-        "orderings.InverseOrder" => match args.pos.first() {
-            Some(Obj::Order(o)) => Obj::Order(Order::Inverse(Box::new(o.clone()))),
-            _ => return Err(args),
-        },
         t if t.starts_with("monomials.monomial_") => return monomials(&t[19..], args),
         _ => return Err(args),
     })

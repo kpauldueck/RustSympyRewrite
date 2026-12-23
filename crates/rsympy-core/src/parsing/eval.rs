@@ -1256,6 +1256,37 @@ fn singleton(name: &str) -> Obj {
     })
 }
 
+/// `v[start:stop:step]`.
+fn slice(v: &[Obj], (start, stop, step): &(Obj, Obj, Obj)) -> Vec<Obj> {
+    let get = |o: &Obj| match o {
+        Obj::None => None,
+        o => match index(o) {
+            Some(i) => Some(i.as_i64().unwrap_or_else(|| not_ported("such a slice"))),
+            None => type_error("slice indices must be integers or None"),
+        },
+    };
+    let (n, step) = (v.len() as i64, get(step).unwrap_or(1));
+    if step == 0 {
+        raise(ErrorKind::ValueError, "slice step cannot be zero");
+    }
+    let (low, high) = if step > 0 { (0, n) } else { (-1, n - 1) };
+    let bound = |o: &Obj, default: i64| match get(o) {
+        Some(i) => (if i < 0 { i + n } else { i }).clamp(low, high),
+        None => default,
+    };
+    let (mut i, end) = if step > 0 {
+        (bound(start, low), bound(stop, high))
+    } else {
+        (bound(start, high), bound(stop, low))
+    };
+    let mut out = vec![];
+    while if step > 0 { i < end } else { i > end } {
+        out.push(v[i as usize].clone());
+        i += step;
+    }
+    out
+}
+
 pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
     if polyobj::is_ours(obj) {
         return super::routes_polys::subscript(obj, idx);
@@ -1270,6 +1301,13 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             _ => raise(ErrorKind::IndexError, "index out of range"),
         }
     };
+    if let Obj::Slice(s) = idx {
+        return match obj {
+            Obj::Tuple(t) => Obj::tuple(slice(t, s)),
+            Obj::List(l) => Obj::list(slice(&l.borrow(), s)),
+            _ => not_ported("a slice of this object"),
+        };
+    }
     match obj {
         Obj::Tuple(t) => t[pick(t.len())].clone(),
         Obj::List(l) => {

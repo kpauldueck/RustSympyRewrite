@@ -423,11 +423,29 @@ fn write_nested(out: &mut String, k: &Dom, v: &[El]) {
     out.push(']');
 }
 
+thread_local! {
+    static DICT_ORDER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with the terms of every `PolyElement` that is written in sorted
+/// order. A `PolyElement` is a dict: two that hold the same terms in another
+/// order are equal, and each has its own text.
+pub fn with_sorted_terms<T>(f: impl FnOnce() -> T) -> T {
+    let old = DICT_ORDER.replace(true);
+    let r = f();
+    DICT_ORDER.set(old);
+    r
+}
+
 fn write_poly_elem(out: &mut String, p: &PolyElem) {
     out.push_str("PolyElement_(");
     write_ring(out, "PolyRing_", &p.ring);
     out.push_str(", (");
-    for (m, c) in p.d.iter() {
+    let mut terms: Vec<_> = p.d.iter().collect();
+    if DICT_ORDER.get() {
+        terms.sort_by(|a, b| a.0.cmp(b.0));
+    }
+    for (m, c) in terms {
         out.push_str("((");
         for (i, e) in m.iter().enumerate() {
             let _ = write!(out, "{}{e}", if i > 0 { ", " } else { "" });

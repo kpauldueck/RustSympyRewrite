@@ -508,6 +508,19 @@ fn method(op: Kind, own: &Obj, other: &Obj, reflected: bool) -> Option<Obj> {
     }
 }
 
+/// Whether `b` belongs to the ring (field) that is the domain of `a`'s ring
+/// (field).
+fn holds_ground(a: &Obj, b: &Obj) -> bool {
+    let (Obj::Elem(a), Obj::Elem(b)) = (a, b) else {
+        return false;
+    };
+    match (&a.0, &b.0) {
+        (Dom::Poly(r), Dom::Poly(g)) => matches!(&r.domain, Dom::Poly(d) if d == g),
+        (Dom::Frac(r), Dom::Frac(g)) => matches!(&r.domain, Dom::Frac(d) if d == g),
+        _ => false,
+    }
+}
+
 /// `a op b` with an object of `sympy.polys` among the two.
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let Obj::Method(_) | Obj::Lambda(_) | Obj::Dict(_) = b {
@@ -521,6 +534,10 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
     if let Some(r) = method(op, a, b, false) {
         return r;
+    }
+    // `return p2.__radd__(p1)`: p1's ring or field is the domain of p2's
+    if same_type && holds_ground(b, a) {
+        return method(op, b, a, true).unwrap_or_else(|| eval::unsupported(op, a, b));
     }
     // (the two classes of a ring's elements are one)
     if !same_type && let Some(r) = method(op, b, a, true) {

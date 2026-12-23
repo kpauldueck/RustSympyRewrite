@@ -34,6 +34,8 @@ enum Val {
     C(El),
     I(i64),
     N(Int),
+    /// An Integer.
+    S(Int),
     B(bool),
     None,
     /// A tuple of integers.
@@ -42,7 +44,7 @@ enum Val {
     L(Vec<Val>),
 }
 
-use Val::{B, Below, C, I, L, M, N, P, Q, T};
+use Val::{B, Below, C, I, L, M, N, P, Q, S, T};
 
 /// The arguments: of level `u` over `k`, in `ring` for its methods.
 struct Src<'a> {
@@ -210,6 +212,7 @@ impl Src<'_> {
             I(NINF) => Obj::Float(f64::NEG_INFINITY),
             I(n) => Obj::Int(Int::from(n)),
             N(n) => Obj::Int(n),
+            S(n) => Obj::Expr(crate::expr::Expr::integer(n)),
             B(b) => Obj::Bool(b),
             Val::None => Obj::None,
             M(m) => {
@@ -572,7 +575,12 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         "trial_division" => factors(ft::dmp_trial_division(&x.p(0), &x.ps(1), u, k)),
         "zz_mignotte_bound" => {
             zz(x);
-            N(ft::dmp_zz_mignotte_bound(&x.p(0), u))
+            if dup {
+                // (an Integer: binomial gives one)
+                S(ft::dup_zz_mignotte_bound(&x.p(0)))
+            } else {
+                N(ft::dmp_zz_mignotte_bound(&x.p(0), u))
+            }
         }
         "zz_hensel_step" => {
             zz(x);
@@ -634,6 +642,9 @@ fn dense(name: &str, dup: bool, x: &Src) -> Option<Val> {
         }
         "zz_diophantine" if !dup => {
             zz(x);
+            if u > 0 && x.list(2).is_empty() {
+                type_error("the polynomials are no univariate ones");
+            }
             let v = ft::dmp_zz_diophantine(&x.ps(0), &x.p(1), &x.cs(2), x.i(3), &x.int(4), u);
             ps(v)
         }
@@ -841,13 +852,14 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
     let list_of = |f: Dmp| plain(k, El::List(f));
     // the coefficients converted with `h`, then stripped
     let mapped = |h: &dyn Fn(&Obj) -> El| {
-        fn walk(o: &Obj, h: &dyn Fn(&Obj) -> El) -> El {
-            match o {
-                Obj::List(l) => El::List(l.borrow().iter().map(|o| walk(o, h)).collect()),
-                o => h(o),
+        fn walk(o: &Obj, u: usize, h: &dyn Fn(&Obj) -> El) -> El {
+            let down = |c: &Obj| if u == 0 { h(c) } else { walk(c, u - 1, h) };
+            match items(o) {
+                Some(l) => El::List(db::dmp_strip(l.iter().map(down).collect(), u)),
+                None => type_error(format!("'{}' object is not iterable", type_name(o))),
             }
         }
-        list_of(db::dmp_strip(list(walk(x.arg(0), h)), u))
+        list_of(list(walk(x.arg(0), u, h)))
     };
     Some(match name {
         "dup_normal" | "dmp_normal" => mapped(&|o| {
@@ -872,7 +884,7 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
         }),
         "dup_strip" | "dmp_strip" => {
             // no domain is given: the coefficients stay as they are
-            fn walk(o: &Obj, u: usize) -> Obj {
+            let strip = |o: &Obj| {
                 let zero = |o: &Obj, u: usize| {
                     let mut o = o.clone();
                     for _ in 0..u {
@@ -891,7 +903,6 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
                     let at = v.iter().position(Obj::truthy).unwrap_or(v.len());
                     return Obj::list(v[at..].to_vec());
                 }
-                let v: Vec<Obj> = v.iter().map(|o| walk(o, u - 1)).collect();
                 match v.iter().position(|o| !zero(o, u - 1)) {
                     Some(at) => Obj::list(v[at..].to_vec()),
                     None => {
@@ -902,8 +913,8 @@ fn special(name: &str, x: &Src, pos: &[Obj]) -> Option<Obj> {
                         z
                     }
                 }
-            }
-            walk(x.arg(0), u)
+            };
+            strip(x.arg(0))
         }
         "dmp_validate" => {
             let (f, u) = db::dmp_validate(x.p(0));

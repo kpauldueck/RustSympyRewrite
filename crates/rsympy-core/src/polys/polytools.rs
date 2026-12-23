@@ -434,8 +434,17 @@ pub enum Method {
     Factor,
 }
 
-/// Factors with their exponents, which may be any expression.
-type Symbolic = Vec<(PolyOr, Expr)>;
+/// The exponent of a factor: any expression, or a Python int.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Exp {
+    pub value: Expr,
+    /// the exponent is an int, no Integer (`f` with multiplicity `k`, no
+    /// power of `f` that the expression has)
+    pub is_int: bool,
+}
+
+/// Factors with their exponents.
+type Symbolic = Vec<(PolyOr, Exp)>;
 
 /// `a*b` where either may be a Poly.
 fn product(a: PolyOr, b: PolyOr) -> PolyOr {
@@ -458,7 +467,7 @@ fn factors_product(factors: &Symbolic) -> Expr {
     crate::mul::mul(
         factors
             .iter()
-            .map(|(f, k)| crate::power::pow(&f.as_expr(), k))
+            .map(|(f, k)| crate::power::pow(&f.as_expr(), &k.value))
             .collect(),
     )
 }
@@ -472,6 +481,10 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
     let mut coeff = s::one();
     let mut factors: Symbolic = Vec::new();
     let one = s::one();
+    let symbolic = |value: Expr| Exp {
+        value,
+        is_int: false,
+    };
     let args = if Poly::of(e).is_some() {
         vec![e.clone()]
     } else {
@@ -493,7 +506,7 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
                 continue;
             }
             if base.is_Number() {
-                factors.push((PolyOr::Expr(base), exp));
+                factors.push((PolyOr::Expr(base), symbolic(exp)));
                 continue;
             }
             (base, exp)
@@ -503,7 +516,7 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
         let poly = match poly_from_expr(&base, opt) {
             Ok((p, _)) => p,
             Err(e) => {
-                factors.push((PolyOr::Expr(e.0[0].clone()), exp));
+                factors.push((PolyOr::Expr(e.0[0].clone()), symbolic(exp)));
                 continue;
             }
         };
@@ -513,37 +526,43 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
         };
         let mut own: Symbolic = own
             .into_iter()
-            .map(|(f, k)| (PolyOr::Poly(f), Expr::integer(k)))
+            .map(|(f, k)| (
+                    PolyOr::Poly(f),
+                    Exp {
+                        value: Expr::integer(k),
+                        is_int: true,
+                    },
+                ))
             .collect();
         if c != one {
             if exp.is_Integer() {
                 coeff = ops::mul(&coeff, &ops::pow(&c, &exp));
             } else if c.is_positive() == Some(true) {
-                factors.push((PolyOr::Expr(c), exp.clone()));
+                factors.push((PolyOr::Expr(c), symbolic(exp.clone())));
             } else {
-                own.push((PolyOr::Expr(c), one.clone()));
+                own.push((PolyOr::Expr(c), symbolic(one.clone())));
             }
         }
         if exp == one {
             factors.extend(own);
         } else if exp.is_integer() == Some(true) {
-            factors.extend(own.into_iter().map(|(f, k)| (f, ops::mul(&k, &exp))));
+            factors.extend(own.into_iter().map(|(f, k)| (f, symbolic(ops::mul(&k.value, &exp)))));
         } else {
             let mut other = Vec::new();
             for (f, k) in own {
                 if f.as_expr().is_positive() == Some(true) {
-                    factors.push((f, ops::mul(&k, &exp)));
+                    factors.push((f, symbolic(ops::mul(&k.value, &exp))));
                 } else {
                     other.push((f, k));
                 }
             }
-            factors.push((PolyOr::Expr(factors_product(&other)), exp));
+            factors.push((PolyOr::Expr(factors_product(&other)), symbolic(exp)));
         }
     }
     if method == Method::Sqf {
         let mut by_exp: Symbolic = Vec::new();
         for (f, k) in factors {
-            match by_exp.iter_mut().find(|(_, i)| *i == k) {
+            match by_exp.iter_mut().find(|(_, i)| i.value == k.value) {
                 Some(slot) => slot.0 = product(slot.0.clone(), f),
                 None => by_exp.push((f, k)),
             }
@@ -554,7 +573,10 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
     let mut rv: Symbolic = Vec::new();
     for (f, k) in factors {
         match rv.iter_mut().find(|(g, _)| *g == f) {
-            Some(slot) => slot.1 = ops::add(&slot.1, &k),
+            Some((_, n)) => {
+                n.value = ops::add(&n.value, &k.value);
+                n.is_int &= k.is_int;
+            }
             None => rv.push((f, k)),
         }
     }
@@ -586,12 +608,12 @@ fn symbolic_factor(e: &Expr, opt: &Options, method: Method) -> Expr {
 }
 
 /// `_sorted_factors(factors, method)`.
-fn sorted_factors(v: &mut [(Poly, Expr)], method: Method) {
-    let less = |a: &(Poly, Expr), b: &(Poly, Expr)| -> bool {
-        let exp = |x: &(Poly, Expr), y: &(Poly, Expr)| {
-            if x.1 == y.1 {
+fn sorted_factors(v: &mut [(Poly, Exp)], method: Method) {
+    let less = |a: &(Poly, Exp), b: &(Poly, Exp)| -> bool {
+        let exp = |x: &(Poly, Exp), y: &(Poly, Exp)| {
+            if x.1.value == y.1.value {
                 Ordering::Equal
-            } else if ops::lt(&x.1, &y.1).truthy() {
+            } else if ops::lt(&x.1.value, &y.1.value).truthy() {
                 Ordering::Less
             } else {
                 Ordering::Greater
@@ -615,8 +637,8 @@ fn sorted_factors(v: &mut [(Poly, Expr)], method: Method) {
 /// What `factor_list` and `sqf_list` give; the last part only with `frac`.
 pub struct FactorLists {
     pub coeff: Expr,
-    pub numer: Vec<(Poly, Expr)>,
-    pub denom: Vec<(Poly, Expr)>,
+    pub numer: Vec<(Poly, Exp)>,
+    pub denom: Vec<(Poly, Exp)>,
     pub opt: Options,
 }
 
@@ -638,8 +660,8 @@ pub fn generic_factor_list(e: &Expr, opt: &Options, method: Method) -> FactorLis
         expand: Some(true),
         ..opt.clone()
     };
-    let polys = |v: Symbolic| -> Vec<(Poly, Expr)> {
-        let mut v: Vec<(Poly, Expr)> = v
+    let polys = |v: Symbolic| -> Vec<(Poly, Exp)> {
+        let mut v: Vec<(Poly, Exp)> = v
             .into_iter()
             .map(|(f, k)| match f {
                 PolyOr::Poly(p) => (p, k),
@@ -656,7 +678,11 @@ pub fn generic_factor_list(e: &Expr, opt: &Options, method: Method) -> FactorLis
         numer: polys(fp),
         denom: polys(fq),
         coeff: ops::div(&cp, &cq),
-        opt: opt.clone(),
+        opt: Options {
+            // (_poly_from_expr says so in the options it is given)
+            polys: opt.polys.or(Poly::of(e).map(|_| true)),
+            ..opt.clone()
+        },
     }
 }
 
@@ -810,16 +836,17 @@ pub fn cancel_with(f: &Expr, opt: &Options, signsimp: bool) -> Expr {
     }
 }
 
-/// `cancel((p, q), *gens, **args)`: `(1, P, Q)` and the generators found.
-pub fn cancel_pair(p: &Expr, q: &Expr, opt: &Options) -> (Expr, Expr, Expr, Vec<Expr>) {
+/// `cancel((p, q), *gens, **args)`: `(1, P, Q)`, the generators found,
+/// and whether there are any.
+pub fn cancel_pair(p: &Expr, q: &Expr, opt: &Options) -> ((Expr, Expr, Expr, Vec<Expr>), bool) {
     let e = |x: &Expr| Poly::of(x).map_or_else(|| x.clone(), Poly::as_expr);
     let (p, q) = (e(p), e(q));
     if has_piecewise(&p) || has_piecewise(&q) {
         not_ported("cancel of a Tuple with a Piecewise");
     }
     match cancel_in_ring(&p, &q, opt) {
-        None => (s::one(), p, q, vec![]),
-        Some((p, q, gens)) => (s::one(), p, q, gens),
+        None => ((s::one(), p, q, vec![]), false),
+        Some((p, q, gens)) => ((s::one(), p, q, gens), true),
     }
 }
 

@@ -19,6 +19,7 @@ use super::eval;
 use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
 use super::namespace::{NsEntry, NsKind, Truth};
 use super::pyobj::Obj;
+use rsympy_poly::Order;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
 static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::new(|| {
@@ -40,6 +41,8 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         "sympy.Q" => super::namespace::default_global("Q"),
         "builtins.NotImplemented" => super::namespace::builtin("NotImplemented"),
         "builtins.Ellipsis" => return Obj::Ellipsis,
+        "sympy.lex" | "sympy.grlex" | "sympy.grevlex" | "sympy.ilex" | "sympy.igrlex"
+        | "sympy.igrevlex" => return Obj::Order(Order::from_name(&target[6..])),
         _ => BY_TARGET.get(target).copied(),
     };
     if let Some(e) = known {

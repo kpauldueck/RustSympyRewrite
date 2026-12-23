@@ -174,10 +174,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Dom::CC(prec)
             })
         }
-        "sympy.polys.domains.integerring.IntegerRing"
-        | "sympy.polys.domains.pythonintegerring.PythonIntegerRing" => Obj::Domain(Dom::ZZ),
-        "sympy.polys.domains.rationalfield.RationalField"
-        | "sympy.polys.domains.pythonrationalfield.PythonRationalField" => Obj::Domain(Dom::QQ),
+        "sympy.polys.domains.integerring.IntegerRing" => Obj::Domain(Dom::ZZ),
+        "sympy.polys.domains.rationalfield.RationalField" => Obj::Domain(Dom::QQ),
         "sympy.polys.domains.expressiondomain.ExpressionDomain" => {
             Obj::Domain(domains::ex_domain())
         }
@@ -432,7 +430,6 @@ fn elem_attribute(a: &El, name: &str) -> Option<Obj> {
                 "is_linear" => Obj::Bool(p.d.iter().all(|(m, _)| m.iter().sum::<i64>() <= 1)),
                 "is_quadratic" => Obj::Bool(p.d.iter().all(|(m, _)| m.iter().sum::<i64>() <= 2)),
                 "is_squarefree" | "is_irreducible" | "is_cyclotomic" => {
-                    let f = p.to_dense();
                     let lev = p.ring.ngens() as i64 - 1;
                     if lev < 0 {
                         if name == "is_cyclotomic" {
@@ -443,7 +440,7 @@ fn elem_attribute(a: &El, name: &str) -> Option<Obj> {
                         }
                         return Some(Obj::Bool(true));
                     }
-                    let f = crate::polys::DMP::new(f, d, lev as usize);
+                    let f = crate::polys::DMP::new(p.to_dense(), d, lev as usize);
                     Obj::Bool(match name {
                         "is_squarefree" => f.is_sqf(),
                         "is_irreducible" => f.is_irreducible(),
@@ -509,6 +506,7 @@ fn one(pos: &[Obj]) -> &Obj {
 
 /// `K.name(*args)`.
 fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
+    let o = &Obj::Domain(k.clone());
     let e = |a| elem(k, a);
     let given_dom = |o: &Obj| match o {
         Obj::Domain(d) => d.clone(),
@@ -516,6 +514,9 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
     };
     let dom = Obj::Domain;
     match name {
+        "old_poly_ring" | "old_frac_field" => {
+            not_ported(format!("the method {}.{name}", type_name(o)));
+        }
         "poly_ring" | "frac_field" => {
             let order = args
                 .take("order")
@@ -948,13 +949,18 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
                 _ => not_ported("a pseudo-division by this object"),
             };
             let i = ring_index(r, x.as_ref());
+            // the quotient starts as `x`, the generator's index: a Python int
+            let quo = |a: PolyElem| match p.degree(i) < q.degree(i) {
+                true => int(i as i64),
+                false => poly_elem(a),
+            };
             return match name {
                 "prem" => poly_elem(p.prem(&q, i)),
                 "pdiv" => {
                     let (a, b) = p.pdiv(&q, i);
-                    tuple(vec![poly_elem(a), poly_elem(b)])
+                    tuple(vec![quo(a), poly_elem(b)])
                 }
-                "pquo" => poly_elem(p.pdiv(&q, i).0),
+                "pquo" => quo(p.pdiv(&q, i).0),
                 "pexquo" => {
                     let (a, b) = p.pdiv(&q, i);
                     if !b.is_zero() {
@@ -963,7 +969,7 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
                             format!("{g:?} does not divide {o:?}"),
                         );
                     }
-                    poly_elem(a)
+                    quo(a)
                 }
                 _ => match p.subresultants(&q, i) {
                     Some(v) => Obj::list(v.into_iter().map(poly_elem).collect()),
@@ -1242,6 +1248,16 @@ fn frac_method(o: &Obj, f: &rsympy_poly::FracElem, name: &str, mut args: Args) -
     match name {
         "as_expr" => {
             let s: Vec<Expr> = pos.iter().map(sympify_expr).collect();
+            if !s.is_empty() && s.len() != r.ngens() {
+                raise(
+                    ErrorKind::ValueError,
+                    format!(
+                        "Wrong number of symbols, expected {} got {}",
+                        r.ngens(),
+                        s.len()
+                    ),
+                );
+            }
             Obj::Expr(domains::frac_as_expr(
                 f,
                 if s.is_empty() { None } else { Some(&s) },
