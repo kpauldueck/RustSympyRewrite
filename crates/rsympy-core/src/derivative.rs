@@ -653,13 +653,8 @@ fn mul_n_times(e: &Expr, v: &Expr, n: &Expr) -> Expr {
         return crate::add::add(terms);
     }
     let factorial = |x: &Expr| call(C::Factorial, vec![x.clone()]);
-    let kvals: Vec<Expr> = (1..m)
-        .map(|i| dummy(Some(&format!("k{i}")), &[]))
-        .collect();
-    let klast = ops::sub(
-        n,
-        &kvals.iter().fold(s::zero(), |acc, k| ops::add(&acc, k)),
-    );
+    let kvals: Vec<Expr> = (1..m).map(|i| dummy(Some(&format!("k{i}")), &[])).collect();
+    let klast = ops::sub(n, &kvals.iter().fold(s::zero(), |acc, k| ops::add(&acc, k)));
     let nfact = factorial(n);
     let prod = kvals
         .iter()
@@ -742,10 +737,7 @@ fn indexed_eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
             not_ported("Indexed._eval_derivative: IndexException");
         }
         return indices.iter().zip(other).fold(s::one(), |acc, (i, j)| {
-            ops::mul(
-                &acc,
-                &call(C::KroneckerDelta, vec![i.clone(), j.clone()]),
-            )
+            ops::mul(&acc, &call(C::KroneckerDelta, vec![i.clone(), j.clone()]))
         });
     }
     if indices
@@ -901,9 +893,7 @@ fn atomic_recursive(e: &Expr) -> Vec<Expr> {
     let free = e.free_symbols();
     let mut out: Vec<Expr> = Vec::new();
     for p in crate::traversal::preorder_traversal(e, crate::traversal::Keys::None) {
-        if (p.is_Symbol() && free.contains(&p)
-            || p.is_cls(C::Derivative)
-            || p.is_a(Tag::Function))
+        if (p.is_Symbol() && free.contains(&p) || p.is_cls(C::Derivative) || p.is_a(Tag::Function))
             && !out.contains(&p)
         {
             out.push(p);
@@ -954,9 +944,8 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
             return Some(new.clone());
         }
         // Counter(dict(reversed(variable_count)))
-        let counter = |d: &Expr| -> PyDict<Expr, Expr> {
-            variable_count(d).into_iter().rev().collect()
-        };
+        let counter =
+            |d: &Expr| -> PyDict<Expr, Expr> { variable_count(d).into_iter().rev().collect() };
         let (old_vars, self_vars) = (counter(old), counter(e));
         let count = |c: &PyDict<Expr, Expr>, k: &Expr| c.get(k).cloned().unwrap_or_else(s::zero);
         // _subset(old_vars, self_vars)

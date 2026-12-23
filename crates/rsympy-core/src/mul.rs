@@ -27,7 +27,15 @@ pub fn mul(args: Vec<Expr>) -> Expr {
 
 /// `Mul(*args, evaluate=evaluate)`: `AssocOp.__new__` with `Mul.flatten`.
 pub fn mul_with(args: Vec<Expr>, evaluate: bool) -> Expr {
-    assoc_new(C::Mul, args, evaluate, flatten)
+    let mut order_symbols = None;
+    let obj = assoc_new(C::Mul, args, evaluate, |seq| {
+        flatten(seq, &mut order_symbols)
+    });
+    match order_symbols {
+        None => obj,
+        Some(vp) if vp.is_empty() => crate::order::order(&obj, &[]),
+        Some(vp) => crate::order::order_at(&obj, vp),
+    }
 }
 
 /// An entry of `Mul.flatten`'s work list: a factor, or `NC_Marker` ("there
@@ -93,8 +101,9 @@ fn number_gcd(a: &Expr, b: &Expr) -> Expr {
     Expr::rational(a.p().gcd(&b.p()), a.q().lcm(&b.q()))
 }
 
-/// `Mul.flatten(seq)`.
-pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
+/// `Mul.flatten(seq)`. The third value it returns, the `(variable, point)`
+/// pairs of the Orders among the factors, goes to `order_symbols`.
+fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) -> Flattened {
     if seq.len() == 2 {
         let (mut a, mut b) = (seq[0].clone(), seq[1].clone());
         if b.is_Rational() {
@@ -155,11 +164,16 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
             Item::E(o) => Some(o),
             Item::NcMarker => None,
         };
-        if let Some(o) = &o {
-            if o.is_Order() {
-                // O(x)
-                not_ported("Mul.flatten with an Order factor");
+        let o = o.map(|o| {
+            if !o.is_Order() {
+                return o;
             }
+            // O(x)
+            let (o, symbols) = crate::order::as_expr_variables(&o, order_symbols.take());
+            *order_symbols = Some(symbols);
+            o
+        });
+        if let Some(o) = &o {
             if o.is_Mul() {
                 // Mul([...])
                 if o.is_commutative() == Some(true) {

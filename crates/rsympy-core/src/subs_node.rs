@@ -169,9 +169,8 @@ pub fn doit(slf: &Expr, hints: &Hints) -> Expr {
         return e.clone();
     }
     let pairs: Vec<(Expr, Expr)> = v.into_iter().zip(p).collect();
-    let subs = |e: &Expr, pairs: Vec<(Expr, Expr)>| {
-        basic::subs(e, SubsArgs::Sequence(pairs), false)
-    };
+    let subs =
+        |e: &Expr, pairs: Vec<(Expr, Expr)>| basic::subs(e, SubsArgs::Sequence(pairs), false);
 
     let mut rv = if e.is_cls(C::Derivative) {
         // (applying function classes first: none are among the args)
@@ -206,7 +205,10 @@ pub fn doit(slf: &Expr, hints: &Hints) -> Expr {
             // `e.variable_count` of what is no Derivative any more
             raise(
                 ErrorKind::AttributeError,
-                format!("'{}' object has no attribute 'variable_count'", e.class_name()),
+                format!(
+                    "'{}' object has no attribute 'variable_count'",
+                    e.class_name()
+                ),
             )
         };
         for vc in vcs {
@@ -273,9 +275,8 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
     // Apply the chain rule of the derivative on the substitution variables:
     let (f, variables, point) = parts(e);
-    let doit_at = |f: &Expr| {
-        subs_seq(f, variables.to_vec(), point.to_vec()).doit(&Hints::default())
-    };
+    let doit_at =
+        |f: &Expr| subs_seq(f, variables.to_vec(), point.to_vec()).doit(&Hints::default());
     let mut val = crate::add::add(
         variables
             .iter()

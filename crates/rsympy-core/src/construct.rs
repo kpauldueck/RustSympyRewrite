@@ -145,6 +145,9 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
 fn missing_arguments(e: &Expr) -> ! {
     crate::error::raise(
         crate::error::ErrorKind::TypeError,
-        format!("{}.__new__() takes another number of arguments", e.class_name()),
+        format!(
+            "{}.__new__() takes another number of arguments",
+            e.class_name()
+        ),
     )
 }

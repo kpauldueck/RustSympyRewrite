@@ -114,10 +114,7 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
                     (d.clone(), ops::div(&minus_one, v)),
                 )
             } else {
-                (
-                    (v.clone(), ops::add(d, &p0)),
-                    (d.clone(), ops::sub(v, &p0)),
-                )
+                ((v.clone(), ops::add(d, &p0)), (d.clone(), ops::sub(v, &p0)))
             }
         };
         let mut args: Vec<Expr> = vp.iter().map(|(v, _)| v.clone()).collect();
@@ -150,9 +147,7 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
         .drain(..)
         .map(|vp| (default_sort_key(&vp.0, None), vp))
         .collect();
-    py_sort_by(&mut keyed, |a, b| {
-        !key_eq(&a.0, &b.0) && key_lt(&a.0, &b.0)
-    });
+    py_sort_by(&mut keyed, |a, b| !key_eq(&a.0, &b.0) && key_lt(&a.0, &b.0));
     let mut args = vec![expr];
     args.extend(keyed.iter().map(|(_, (v, p))| pair(v, p)));
     crate::construct::raw(C::Order, args)
@@ -173,11 +168,7 @@ fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
             s::one()
         };
     }
-    let depend: Vec<Expr> = expr
-        .mul_args()
-        .into_iter()
-        .filter(|f| !free(f))
-        .collect();
+    let depend: Vec<Expr> = expr.mul_args().into_iter().filter(|f| !free(f)).collect();
     let power = |f: &Expr| {
         args.contains(f)
             || f.is_Pow()
@@ -414,9 +405,7 @@ pub(crate) fn as_expr_variables(
         .into_iter()
         .map(|vp| (default_sort_key(&vp.0, None), vp))
         .collect();
-    py_sort_by(&mut keyed, |a, b| {
-        !key_eq(&a.0, &b.0) && key_lt(&a.0, &b.0)
-    });
+    py_sort_by(&mut keyed, |a, b| !key_eq(&a.0, &b.0) && key_lt(&a.0, &b.0));
     (
         o.arg(0).clone(),
         keyed.into_iter().map(|(_, vp)| vp).collect(),

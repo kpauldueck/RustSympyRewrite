@@ -243,6 +243,47 @@ fn class_eval_subs(e: &Expr, old: &FunctionClass, new: &SubsItem) -> Option<Expr
             application_eval_subs(e, old, new)
         }
         "Application" => application_eval_subs(e, old, new),
+        "Derivative" => {
+            let with_class = || -> Expr { not_ported("Subs with a function class among its args") };
+            let introduced = |syms: &PyDict<Expr, Expr>| match new {
+                SubsItem::Expr(new) => basic::xreplace(new, syms).free_symbols(),
+                SubsItem::Class(_) => vec![],
+            };
+            Some(crate::derivative::subs_args(
+                e,
+                false,
+                &sub,
+                &introduced,
+                &with_class,
+            ))
+        }
+        "Subs" => {
+            let (vars, pt) = (e.arg(1).args(), e.arg(2).args());
+            if vars.iter().any(|v| sub(v) != *v) {
+                not_ported("Subs with a function class among its args");
+            }
+            Some(crate::subs_node::subs_seq(
+                &sub(e.arg(0)),
+                vars.to_vec(),
+                pt.iter().map(sub).collect(),
+            ))
+        }
+        "ExprWithLimits" => {
+            let change = crate::concrete::Change {
+                undefined: matches!(old, FunctionClass::Undefined(_)),
+                old: None,
+                new: match new {
+                    SubsItem::Expr(new) => Some(new),
+                    SubsItem::Class(_) => None,
+                },
+                sub: &sub,
+                // (func.subs(old, new) differs from _subs only in skipping
+                // a substitution that changes nothing)
+                subs: &sub,
+            };
+            Some(crate::concrete::eval_subs_with(e, &change))
+        }
+        "Order" => None,
         o => not_ported(format!("{o}._eval_subs with a function class")),
     }
 }

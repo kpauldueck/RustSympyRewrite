@@ -14,7 +14,7 @@ use crate::ops;
 use crate::py::PyDict;
 
 /// What `cls.flatten(seq)` returns: `(c_part, nc_part, order_symbols)`.
-/// `order_symbols` is always `None` without `Order`, which is not ported.
+/// (`Mul.flatten`'s `order_symbols` stay in `mul`.)
 pub(crate) type Flattened = (Vec<Expr>, Vec<Expr>);
 
 /// `AssocOp.__new__(cls, *args, evaluate=evaluate)` for Add and Mul.
@@ -22,7 +22,7 @@ pub(crate) fn assoc_new(
     cls: C,
     args: Vec<Expr>,
     evaluate: bool,
-    flatten: fn(Vec<Expr>) -> Flattened,
+    flatten: impl FnOnce(Vec<Expr>) -> Flattened,
 ) -> Expr {
     // Disallow non-Expr args in Add/Mul (non-Relational ones only warn)
     if args.iter().any(|a| a.is_a(Tag::Relational)) {
@@ -81,13 +81,22 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
     // e.g. 3 + ...
     let mut coeff = s::zero();
     let nan = || (vec![s::nan()], vec![]);
+    let mut order_factors: Vec<Expr> = Vec::new();
+    // `o.contains(e)`, as a condition
+    let is_in = |e: &Expr, o: &Expr| crate::order::contains(o, e) == Some(true);
 
     let mut i = 0;
     while i < seq.len() {
         let o = seq[i].clone();
         i += 1;
         let (c, s) = if o.is_Order() {
-            not_ported("Add.flatten with an Order term")
+            // O(x)
+            if o.arg(0).is_zero() == Some(true) || order_factors.iter().any(|o1| is_in(&o, o1)) {
+                continue;
+            }
+            order_factors.retain(|o1| !is_in(o1, &o));
+            order_factors.insert(0, o);
+            continue;
         } else if o.is_Number() {
             // 3 or NaN
             if o.is_cls(C::NaN)
@@ -200,6 +209,17 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
         // in a NaN condition if it had sign opposite of the infinite
         // portion of zoo, e.g., infinite_real - infinite_real.
         newseq.retain(|c| !(c.is_finite() == Some(true) && c.is_extended_real().is_some()));
+    }
+
+    // process O(x)
+    if !order_factors.is_empty() {
+        // x + O(x) -> O(x)
+        newseq.retain(|t| !order_factors.iter().any(|o| is_in(t, o)));
+        newseq.extend(order_factors.iter().cloned());
+        // 1 + O(1) -> O(1)
+        if order_factors.iter().any(|o| is_in(&coeff, o)) {
+            coeff = s::zero();
+        }
     }
 
     // order args canonically

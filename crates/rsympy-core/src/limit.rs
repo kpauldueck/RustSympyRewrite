@@ -85,14 +85,9 @@ pub(crate) fn doit(slf: &Expr, hints: &Hints) -> Expr {
     if z0.is_cls(C::NaN) {
         return z0;
     }
-    if [
-        C::NaN,
-        C::Infinity,
-        C::NegativeInfinity,
-        C::ComplexInfinity,
-    ]
-    .iter()
-    .any(|c| e.has_cls(*c))
+    if [C::NaN, C::Infinity, C::NegativeInfinity, C::ComplexInfinity]
+        .iter()
+        .any(|c| e.has_cls(*c))
     {
         return slf.clone();
     }

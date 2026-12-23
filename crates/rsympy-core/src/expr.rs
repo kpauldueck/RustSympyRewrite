@@ -511,7 +511,10 @@ impl PartialEq for Expr {
             return true;
         }
         let (a, b) = (&*self.0, &*other.0);
-        a.hash == b.hash && a.cls == b.cls && a.data == b.data && (matches!(a.data, Data::Subs(_)) || a.args == b.args)
+        a.hash == b.hash
+            && a.cls == b.cls
+            && a.data == b.data
+            && (matches!(a.data, Data::Subs(_)) || a.args == b.args)
     }
 }
 

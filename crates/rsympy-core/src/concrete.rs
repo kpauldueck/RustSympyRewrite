@@ -4,7 +4,7 @@
 //! ported.
 
 use crate::assume::fuzzy_and;
-use crate::basic::{Pattern, _subs, atoms, has, xreplace};
+use crate::basic::{_subs, Pattern, atoms, has, xreplace};
 use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt, is_deep};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -448,6 +448,8 @@ pub(crate) fn eval_is(e: &Expr, fact: Fact, owner: &str) -> Option<bool> {
 /// What `ExprWithLimits._eval_subs` needs of `old` and `new`, which may be
 /// function classes.
 pub(crate) struct Change<'a> {
+    /// Whether `old` is an undefined function `Function('f')`.
+    pub undefined: bool,
     /// `old`, unless it is a function class.
     pub old: Option<&'a Expr>,
     /// `new`, unless it is a function class.
@@ -463,6 +465,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
     eval_subs_with(
         e,
         &Change {
+            undefined: false,
             old: Some(old),
             new: Some(new),
             sub: &|x| _subs(x, old, new),
@@ -475,7 +478,13 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 pub(crate) fn eval_subs_with(e: &Expr, change: &Change<'_>) -> Expr {
     let mut func = e.arg(0).clone();
     let mut limits: Vec<Vec<Expr>> = limits(e).iter().map(|l| l.args().to_vec()).collect();
-    let Change { old, new, sub, subs } = *change;
+    let Change {
+        old,
+        new,
+        sub,
+        subs,
+        ..
+    } = *change;
 
     // If one of the expressions we are replacing is used as a func index
     // one of two things happens.
@@ -513,12 +522,9 @@ pub(crate) fn eval_subs_with(e: &Expr, change: &Change<'_>) -> Expr {
             }
         }
         match old {
-            None => {
-                // set(old.args) of a class: a property object
-                raise(
-                    ErrorKind::TypeError,
-                    "'property' object is not iterable",
-                )
+            // set(old.args) of a class: a property object
+            None if change.undefined => {
+                raise(ErrorKind::TypeError, "'property' object is not iterable")
             }
             Some(old) if old.is_cls(C::AppliedUndef) => {
                 let vars = variables(e);
@@ -583,11 +589,7 @@ pub(crate) fn add_map(e: &Expr, f: fn(&Expr) -> Expr) -> Option<Expr> {
 pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Option<Expr>> {
     match owner {
         "AddWithLimits" => Some(add_map(e, conjugate)),
-        "Product" => Some(Some(with_limits(
-            e.cls(),
-            &conjugate(e.arg(0)),
-            limits(e),
-        ))),
+        "Product" => Some(Some(with_limits(e.cls(), &conjugate(e.arg(0)), limits(e)))),
         _ => None,
     }
 }
@@ -607,8 +609,7 @@ pub(crate) fn expand_basic(e: &Expr, hints: &Hints) -> Expr {
     let summand = e.arg(0).expand(true, hints);
     let force = hints.is_set("force");
     if summand.is_Add()
-        && (force
-            || summand.is_commutative() == Some(true) && has_finite_limits(e) != Some(false))
+        && (force || summand.is_commutative() == Some(true) && has_finite_limits(e) != Some(false))
     {
         return crate::add::add(
             summand
