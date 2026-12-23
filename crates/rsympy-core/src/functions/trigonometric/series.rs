@@ -190,13 +190,13 @@ pub(super) fn nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Ex
     match e.cls() {
         C::Sin | C::Cos => sin_cos_nseries(e, x, n, logx, cdir),
         C::Tan => {
-            if nonzero_integer(&(limit0(arg, x) * 2 / s::pi())) {
+            if nonzero_integer(&(limit_at_zero(arg, x) * 2 / s::pi())) {
                 return plain_nseries(&e.rewrite("cos"), x, n, logx);
             }
             function_eval_nseries(e, x, n, logx, &s::zero())
         }
         C::Cot => {
-            let other = if nonzero_integer(&(limit0(arg, x) / s::pi())) {
+            let other = if nonzero_integer(&(limit_at_zero(arg, x) / s::pi())) {
                 "cos"
             } else {
                 "tan"
@@ -423,6 +423,6 @@ pub(super) fn inverse_aseries(
     match e.cls() {
         C::Atan if at_infinity => plain_nseries(&(pi_times(1, 2) - atan), x, n, logx),
         C::Acot if at_infinity => plain_nseries(&atan, x, n, logx),
-        _ => crate::series::hooks::function_eval_aseries(e, args0),
+        _ => crate::series::protocol::function_eval_aseries(e, args0),
     }
 }

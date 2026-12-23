@@ -4,7 +4,6 @@ use crate::error::not_ported;
 use crate::facts::Fact;
 use crate::functions::{log, re, sign};
 use crate::order::order;
-use crate::series::hooks::dir;
 use crate::series::hooks::prelude::*;
 use crate::symbol::dummy;
 

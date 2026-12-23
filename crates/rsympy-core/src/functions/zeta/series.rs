@@ -1,7 +1,7 @@
 //! The series methods of `zeta`.
 
 use crate::error::{ErrorKind, catch_kind, raise};
-use crate::series::hooks::function_eval_as_leading_term;
+use crate::series::protocol::function_eval_as_leading_term;
 use crate::series::hooks::prelude::*;
 
 /// `zeta._eval_as_leading_term(x, logx, cdir)`.

@@ -5,16 +5,17 @@
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::functions::{HintValue, Hints, call, im, re};
+use crate::functions::{Hints, call, im, re};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::order::order;
 use crate::polyhooks::cancel;
 use crate::powsimp::{Combine, powsimp};
+use crate::series::outside::limit;
 use crate::series::protocol::{
-    as_leading_term, eval_as_leading_term, eval_nseries, function_eval_nseries, leadterm, nseries,
-    remove_o,
+    as_leading_term, dir, eval_as_leading_term, eval_nseries, function_eval_nseries, nseries,
+    remove_o, series_terms,
 };
 use crate::symbol::dummy;
 
@@ -22,15 +23,16 @@ use crate::symbol::dummy;
 pub(crate) mod prelude {
     pub(crate) use super::{
         at_zero, big_o, cannot_expand, default_expand, dir_or_right, func, int, is, is_any,
-        leading, limit0, limit_from, own_leading_term, plain_nseries, sqrt, yes,
+        leading, limit_from, own_leading_term, plain_nseries, sqrt, yes,
     };
     pub(crate) use crate::expr::Expr;
     pub(crate) use crate::generated::ClassId as C;
     pub(crate) use crate::numbers::s;
     pub(crate) use crate::ops;
     pub(crate) use crate::polyhooks::cancel;
+    pub(crate) use crate::series::outside::limit_at_zero;
     pub(crate) use crate::series::protocol::{
-        as_leading_term, eval_nseries, function_eval_nseries, leadterm, remove_o,
+        as_leading_term, dir, eval_nseries, function_eval_nseries, leadterm, remove_o,
     };
 }
 
@@ -120,61 +122,10 @@ pub(crate) fn own_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &E
     })
 }
 
-/// `e.limit(x, x0, dir)`.
-pub(crate) fn limit(e: &Expr, x: &Expr, x0: &Expr, dir: &str) -> Expr {
-    let hints = Hints(vec![("deep".to_string(), HintValue::Bool(false))]);
-    crate::limit::limit(e, x, x0, dir).doit(&hints)
-}
-
-/// `e.limit(x, 0)`.
-pub(crate) fn limit0(e: &Expr, x: &Expr) -> Expr {
-    limit(e, x, &s::zero(), "+")
-}
-
 /// `e.limit(x, 0, dir='-' if re(cdir).is_negative else '+')`.
 pub(crate) fn limit_from(e: &Expr, x: &Expr, cdir: &Expr) -> Expr {
     let dir = if yes(re(cdir).is_negative()) { "-" } else { "+" };
     limit(e, x, &s::zero(), dir)
-}
-
-/// `e.dir(x, cdir)`: the direction in which `e` leaves its value at 0 when
-/// `x` leaves 0 in the direction `cdir`.
-pub fn dir(e: &Expr, x: &Expr, cdir: &Expr) -> Expr {
-    if yes(e.is_zero()) {
-        return s::zero();
-    }
-    let mut minexp = 0;
-    let mut arg = e.clone();
-    let mut coeff = None;
-    while arg.truthy() {
-        minexp += 1;
-        arg = arg.diff(x);
-        let mut c = at_zero(&arg, x);
-        if is(&c, C::NaN) {
-            c = limit0(&arg, x);
-        }
-        if is(&c, C::ComplexInfinity) {
-            // except ValueError
-            c = crate::error::catch_kind(ErrorKind::ValueError, || {
-                let (c, _) = leadterm(&arg, x, None, &s::zero());
-                (!c.has(&crate::functions::log(x))).then_some(c)
-            })
-            .flatten()
-            .unwrap_or_else(|| limit0(&arg, x));
-        }
-        let done = c != s::zero();
-        coeff = Some(c);
-        if done {
-            break;
-        }
-    }
-    let Some(coeff) = coeff else {
-        raise(
-            ErrorKind::UnboundLocalError,
-            "cannot access local variable 'coeff'",
-        )
-    };
-    coeff * ops::pow(cdir, &int(minexp))
 }
 
 /// `e.dir(x, cdir if cdir else 1)`.
@@ -338,25 +289,12 @@ pub(crate) fn value_at_zero(arg: &Expr, x: &Expr) -> Expr {
     cancel(&at_zero(arg, x))
 }
 
-/// `Function._eval_aseries(n, args0, x, logx)`: no class has it by default.
-pub(crate) fn function_eval_aseries(e: &Expr, args0: &[Expr]) -> ! {
-    let args0: Vec<String> = args0.iter().map(Expr::to_string).collect();
-    raise(
-        ErrorKind::PoleError,
-        format!(
-            "Asymptotic expansion of {} around [{}] is not implemented.",
-            e.class_name(),
-            args0.join(", ")
-        ),
-    )
-}
-
 /// `enumerate(z.lseries(t))` in `log`'s methods: whether, before the sixth
 /// term, one is not real, or the series ends (`i < 5` after the loop), with
 /// the term reached.
 pub(crate) fn first_unreal_term(z: &Expr, t: &Expr) -> Option<Expr> {
     let mut last = None;
-    for (i, term) in lseries(z, t).enumerate() {
+    for (i, term) in series_terms(z, t).enumerate() {
         if i == 5 {
             return None;
         }
@@ -367,49 +305,6 @@ pub(crate) fn first_unreal_term(z: &Expr, t: &Expr) -> Option<Expr> {
         }
     }
     last
-}
-
-/// `z.lseries(t)`.
-fn lseries(z: &Expr, t: &Expr) -> impl Iterator<Item = Expr> {
-    let _ = t;
-    std::iter::once_with({
-        let z = z.clone();
-        move || crate::error::not_ported(format!("Expr.lseries of {z}"))
-    })
-}
-
-/// `Function._eval_as_leading_term(x, logx, cdir)`, for classes that do not
-/// say what their leading term is.
-pub(crate) fn function_eval_as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>) -> Expr {
-    let args: Vec<Expr> = e
-        .args()
-        .iter()
-        .map(|a| as_leading_term(a, x, logx, &s::zero()))
-        .collect();
-    let o = big_o(&s::one(), x);
-    if args
-        .iter()
-        .any(|a| a.free_symbols().contains(x) && crate::order::contains(&o, a) == Some(true))
-    {
-        // Whereas x and any finite number are contained in O(1, x),
-        // expressions like 1/x are not. If any arg simplified to a
-        // vanishing expression as x -> 0 then the class's own method is
-        // needed to supply the first non-zero term of the series.
-        raise(
-            ErrorKind::NotImplementedError,
-            format!("{} has no _eval_as_leading_term routine", e.class_name()),
-        );
-    }
-    e.clone()
-}
-
-/// `Expr.taylor_term(self, n, x, *previous_terms)`, by differentiating `n`
-/// times: for the classes without a formula.
-pub(crate) fn expr_taylor_term(e: &Expr, n: i64, x: &Expr) -> Expr {
-    let x_ = dummy(Some("x"), &[]);
-    let nth = crate::derivative::diff(&e.subs(x, &x_), &[x_.clone(), int(n)]);
-    let value = at_zero(&nth.subs(&x_, x), x);
-    value * ops::pow(x, &int(n)) / crate::functions::factorials::factorial(&int(n))
 }
 
 /// Gives a [`Head`](crate::functions::Head) impl its series hooks from the
