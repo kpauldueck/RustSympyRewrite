@@ -345,14 +345,14 @@ impl SDM {
 
     pub fn add(&self, b: &SDM) -> SDM {
         let k = &self.domain;
-        let same = |e: &El| e.clone();
+        let pos = |e: &El| pos(k, e);
         self.like(binop_dict(
             &self.map,
             &b.map,
             k,
             |x, y| k.add(x, y),
-            same,
-            same,
+            pos,
+            pos,
         ))
     }
 
@@ -363,7 +363,7 @@ impl SDM {
             &b.map,
             k,
             |x, y| k.sub(x, y),
-            El::clone,
+            |e| pos(k, e),
             |e| k.neg(e),
         ))
     }
@@ -577,6 +577,17 @@ fn first_column(row: &Row) -> usize {
     *row.keys()
         .min()
         .unwrap_or_else(|| raise(ErrorKind::ValueError, "min() iterable argument is empty"))
+}
+
+/// `+e`, which Expression, the element of EX, does not have.
+fn pos(k: &Dom, e: &El) -> El {
+    if k.is_ex() {
+        raise(
+            ErrorKind::TypeError,
+            "bad operand type for unary +: 'Expression'",
+        );
+    }
+    e.clone()
 }
 
 fn binop_dict(

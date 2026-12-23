@@ -465,6 +465,13 @@ impl DomainMatrix {
         if lamda == domain.one() {
             return a;
         }
+        // (`1 / lamda.element`: ANP has no __rtruediv__)
+        if matches!(domain, Dom::Alg(_)) {
+            raise(
+                ErrorKind::TypeError,
+                "unsupported operand type(s) for /: 'int' and 'ANP'",
+            );
+        }
         a.mul(&domain.truediv(&domain.one(), &lamda))
     }
 

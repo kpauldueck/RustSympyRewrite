@@ -1421,6 +1421,10 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
         "I" if !m.cls.is_mutable() => wrap(m.inv(None, false)),
+        "I" => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'I'", m.cls.name()),
+        ),
         "rows" => size(m, m.rows()),
         "cols" => size(m, m.cols()),
         "shape" => Obj::tuple(vec![size(m, m.rows()), size(m, m.cols())]),
@@ -2278,6 +2282,18 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 None => Ord::None,
                 Some(Obj::Str(t)) => return expr(m.norm(Ord::Str(&t))),
                 Some(o) => {
+                    // (`list(self.values()) or [0]`: a power of two Python ints)
+                    let vector = m.rows() == 1 || m.cols() == 1;
+                    if let Obj::Int(n) = &o
+                        && *n < Int::from(0)
+                        && vector
+                        && m.values().is_empty()
+                    {
+                        raise(
+                            ErrorKind::ZeroDivisionError,
+                            "0.0 cannot be raised to a negative power",
+                        );
+                    }
                     e = sympify_expr(&o);
                     Ord::Expr(&e)
                 }

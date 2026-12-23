@@ -24,7 +24,7 @@ const PRELUDE: [(&str, &str); 7] = [
 ];
 
 /// `HIDDEN` in the generator: name, target, whether it is a class.
-const HIDDEN: [(&str, &str, bool); 14] = [
+const HIDDEN: [(&str, &str, bool); 13] = [
     (
         "DomainMatrix",
         "sympy.polys.matrices.domainmatrix.DomainMatrix",
@@ -32,7 +32,6 @@ const HIDDEN: [(&str, &str, bool); 14] = [
     ),
     ("DDM", "sympy.polys.matrices.ddm.DDM", true),
     ("SDM", "sympy.polys.matrices.sdm.SDM", true),
-    ("EXRAW", "sympy.EXRAW", false),
     ("linear", "sympy.polys.matrices.linsolve._linsolve", false),
     (
         "snf",

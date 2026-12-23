@@ -3328,63 +3328,10 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 0), MPQ_(-1, 1)), ((0, 1), MPQ_(-1, 1)), ))"
      }
     ]
    }
@@ -3433,7 +3380,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({}, (3, 3), PolyDomain_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": []
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ())"
      }
     ]
    }
@@ -3756,7 +3703,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A + A"
+     "str": "A.rep.neg()"
     }
    ],
    "params": {
@@ -3768,64 +3715,120 @@
     ]
    },
    "out": {
-    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[MPQ_(-2, 1), MPQ_(4, 1), MPQ_(0, 1)], [MPQ_(2, 1), MPQ_(2, 1), MPQ_(1, 1)], [MPQ_(0, 1), MPQ_(4, 1), MPQ_(-8, 1)]], (3, 3), QQ))"
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[MPQ_(1, 1), MPQ_(-2, 1), MPQ_(0, 1)], [MPQ_(-1, 1), MPQ_(-1, 1), MPQ_(-1, 2)], [MPQ_(0, 1), MPQ_(-2, 1), MPQ_(4, 1)]], (3, 3), QQ)"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "A.to_field().det()"
+     "str": "A.to_ddm().rref()"
     }
    ],
    "params": {
     "names": [
      [
       "A",
-      "DomainMatrix.from_Matrix(Matrix([[0, 3, 0], [3, 3, 1], [0, 1, 1]]), fmt='sparse').convert_to(ZZ)"
+      "DomainMatrix.from_Matrix(Matrix([[0, 2, 0, 0], [2, exp(x), x + 1, 0], [exp(x), x, 0, 2], [sin(x), x + 1, exp(x), 1]]), fmt='sparse').convert_to(EX)"
      ]
     ]
    },
    "out": {
-    "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-9, 1)"
+    "list": [
+     {
+      "str": "sympy.polys.matrices.ddm.DDM DDM_([[EXElement_(Integer(1)), EXElement_(Integer(0)), EXElement_(Integer(0)), EXElement_(Integer(0))], [EXElement_(Integer(0)), EXElement_(Integer(1)), EXElement_(Integer(0)), EXElement_(Integer(0))], [EXElement_(Integer(0)), EXElement_(Integer(0)), EXElement_(Integer(1)), EXElement_(Integer(0))], [EXElement_(Integer(0)), EXElement_(Integer(0)), EXElement_(Integer(0)), EXElement_(Integer(1))]], (4, 4), EX)"
+     },
+     {
+      "list": [
+       {
+        "int": "0"
+       },
+       {
+        "int": "1"
+       },
+       {
+        "int": "2"
+       },
+       {
+        "int": "3"
+       }
+      ]
+     }
+    ]
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "A + A.transpose()"
+     "str": "A.rmul(A.domain.one)"
     }
    ],
    "params": {
     "names": [
      [
       "A",
-      "DomainMatrix.from_Matrix(Matrix([[-4, 0, 0, -1], [0, 1, 0, 1], [0, 0, 0, 5], [-2, 2, 3, 0]])).convert_to(GF(7))"
+      "DomainMatrix.from_Matrix(Matrix([[0, 0], [5, -2]])).convert_to(QQ)"
      ]
     ]
    },
    "out": {
-    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: FF_(6, 7, True), 3: FF_(4, 7, True)}, 1: {1: FF_(2, 7, True), 3: FF_(3, 7, True)}, 2: {3: FF_(1, 7, True)}, 3: {0: FF_(4, 7, True), 1: FF_(3, 7, True), 2: FF_(1, 7, True)}}, (4, 4), GF_(7, True)))"
+    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({1: {0: MPQ_(5, 1), 1: MPQ_(-2, 1)}}, (2, 2), QQ))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "-A"
+     "str": "A.adj_poly_det()"
     }
    ],
    "params": {
     "names": [
      [
       "A",
-      "DomainMatrix.from_Matrix(Matrix([[1, 5, 1, -2, -1], [1, 5, 1, -2, -1]])).convert_to(ZZ)"
+      "DomainMatrix.from_Matrix(Matrix([[-2, 0, 0], [1, 5, -4], [5, 1, 1]])).convert_to(ZZ)"
      ]
     ]
    },
    "out": {
-    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: -1, 1: -5, 2: -1, 3: 2, 4: 1}, 1: {0: -1, 1: -5, 2: -1, 3: 2, 4: 1}}, (2, 5), ZZ))"
+    "list": [
+     {
+      "list": [
+       {
+        "int": "1"
+       },
+       {
+        "int": "-4"
+       },
+       {
+        "int": "-3"
+       }
+      ]
+     },
+     {
+      "int": "-18"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "A.pow(1)"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "A",
+      "DomainMatrix.from_Matrix(Matrix([[I, 1], [I, 1]]), fmt='dense').convert_to(QQ_I)"
+     ]
+    ]
+   },
+   "out": {
+    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[GaussianRational_(MPQ_(0, 1), MPQ_(1, 1)), GaussianRational_(MPQ_(1, 1), MPQ_(0, 1))], [GaussianRational_(MPQ_(0, 1), MPQ_(1, 1)), GaussianRational_(MPQ_(1, 1), MPQ_(0, 1))]], (2, 2), QQ_I))"
    }
   },
   {
@@ -3936,42 +3939,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 4), MPQ_(-1, 1)), ((0, 2), MPQ_(-2, 1)), ))}, 1: {1: PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(-2, 1)), ((0, 4), MPQ_(-1, 1)), ))}}, (2, 2), PolyDomain_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "4"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 4), MPQ_(-1, 1)), ((0, 2), MPQ_(-2, 1)), ))"
      }
     ]
    }
@@ -4156,101 +4124,13 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 1), MPQ_(-1, 1)), ((0, 2), MPQ_(-1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(2, 1)), ((1, 3), MPQ_(1, 1)), ))"
      }
     ]
    }
@@ -5658,22 +5538,7 @@
             "int": "0"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), ))"
            }
           ]
          },
@@ -5683,22 +5548,7 @@
             "int": "1"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ))"
            }
           ]
          },
@@ -5708,22 +5558,7 @@
             "int": "2"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))"
            }
           ]
          }
@@ -5744,22 +5579,7 @@
             "int": "0"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), ))"
            }
           ]
          },
@@ -5769,22 +5589,7 @@
             "int": "1"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), ))"
            }
           ]
          },
@@ -5794,36 +5599,7 @@
             "int": "2"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-               }
-              ]
-             },
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(2, 1)), ))"
            }
           ]
          },
@@ -5833,22 +5609,7 @@
             "int": "3"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ))"
            }
           ]
          }
@@ -5869,36 +5630,7 @@
             "int": "0"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             },
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), ))"
            }
           ]
          },
@@ -5908,36 +5640,7 @@
             "int": "1"
            },
            {
-            "list": [
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "0"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             },
-             {
-              "list": [
-               {
-                "list": [
-                 {
-                  "int": "1"
-                 }
-                ]
-               },
-               {
-                "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-               }
-              ]
-             }
-            ]
+            "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), ))"
            }
           ]
          }
@@ -7512,127 +7215,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((2, 0), MPQ_(1, 1)), ((0, 2), MPQ_(1, 1)), ((2, 2), MPQ_(1, 1)), ((1, 1), MPQ_(2, 1)), ((0, 1), MPQ_(2, 1)), ((2, 1), MPQ_(2, 1)), ((1, 2), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), ())], [PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((2, 2), MPQ_(1, 1)), ((2, 0), MPQ_(1, 1)), ((0, 2), MPQ_(1, 1)), ((1, 1), MPQ_(2, 1)), ((0, 1), MPQ_(2, 1)), ((2, 1), MPQ_(2, 1)), ((1, 2), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), ())], [PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 1), MPQ_(2, 1)), ((2, 0), MPQ_(1, 1)), ((1, 1), MPQ_(2, 1)), ((0, 2), MPQ_(1, 1)), ((2, 2), MPQ_(1, 1)), ((2, 1), MPQ_(2, 1)), ((1, 2), MPQ_(2, 1)), ))]], (3, 3), PolyDomain_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((2, 0), MPQ_(1, 1)), ((0, 2), MPQ_(1, 1)), ((2, 2), MPQ_(1, 1)), ((1, 1), MPQ_(2, 1)), ((0, 1), MPQ_(2, 1)), ((2, 1), MPQ_(2, 1)), ((1, 2), MPQ_(2, 1)), ))"
      }
     ]
    }
@@ -8713,7 +8296,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "list(A.iter_items())"
+     "str": "list(A.iter_values())"
     }
    ],
    "params": {
@@ -8727,123 +8310,25 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-       }
-      ]
+      "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(5, 1)"
-       }
-      ]
+      "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(5, 1)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(5, 1)"
-       }
-      ]
+      "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(5, 1)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 3)"
-       }
-      ]
+      "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 3)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-       }
-      ]
+      "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 2)"
-       }
-      ]
+      "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 2)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-4, 1)"
-       }
-      ]
+      "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-4, 1)"
      }
     ]
    }
@@ -8890,7 +8375,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "list(A.iter_items())"
+     "str": "list(A.iter_values())"
     }
    ],
    "params": {
@@ -8904,21 +8389,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "str": "sympy.polys.domains.gaussiandomains.GaussianInteger GaussianInteger_(3, 0)"
-       }
-      ]
+      "str": "sympy.polys.domains.gaussiandomains.GaussianInteger GaussianInteger_(3, 0)"
      }
     ]
    }
@@ -9237,7 +8708,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "list(A.iter_items())"
+     "str": "list(A.iter_values())"
     }
    ],
    "params": {
@@ -9251,21 +8722,7 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(2, 7, True)"
-       }
-      ]
+      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(2, 7, True)"
      }
     ]
    }
@@ -10500,40 +9957,10 @@
        {
         "list": [
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "int": "1"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
          },
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "int": "1"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
          }
         ]
        },
@@ -10547,40 +9974,10 @@
        {
         "list": [
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "int": "1"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
          },
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "1"
-               }
-              ]
-             },
-             {
-              "int": "1"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), ))"
          }
         ]
        },
@@ -10594,40 +9991,10 @@
        {
         "list": [
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "int": "1"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
          },
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "1"
-               }
-              ]
-             },
-             {
-              "int": "-1"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), -1), ))"
          }
         ]
        },
@@ -10869,7 +10236,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.to_sdm().rref()"
+     "str": "list(A.iter_items())"
     }
    ],
    "params": {
@@ -10883,15 +10250,53 @@
    "out": {
     "list": [
      {
-      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: EXElement_(Integer(1))}, 1: {1: EXElement_(Integer(1))}}, (2, 2), EX)"
+      "list": [
+       {
+        "list": [
+         {
+          "int": "0"
+         },
+         {
+          "int": "0"
+         }
+        ]
+       },
+       {
+        "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
+       }
+      ]
      },
      {
       "list": [
        {
-        "int": "0"
+        "list": [
+         {
+          "int": "0"
+         },
+         {
+          "int": "1"
+         }
+        ]
        },
        {
-        "int": "1"
+        "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(pi)"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "list": [
+         {
+          "int": "1"
+         },
+         {
+          "int": "1"
+         }
+        ]
+       },
+       {
+        "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
        }
       ]
      }
@@ -11046,7 +10451,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.to_field().to_ddm().rref()"
+     "str": "A.to_ddm().rref()"
     }
    ],
    "params": {
@@ -11058,24 +10463,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "str": "sympy.polys.matrices.ddm.DDM DDM_([[FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))], [FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))], [FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))]], (3, 3), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex')))"
-     },
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "int": "1"
-       },
-       {
-        "int": "2"
-       }
-      ]
-     }
-    ]
+    "error": "ValueError"
    }
   },
   {
@@ -11099,64 +10487,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {3: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((4,), MPQ_(-2, 1)), ((3,), MPQ_(-1, 1)), ((2,), MPQ_(2, 1)), ((1,), MPQ_(5, 1)), ((0,), MPQ_(-1, 1)), )), 0: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((3,), MPQ_(3, 1)), ((2,), MPQ_(2, 1)), ((1,), MPQ_(-1, 1)), ((0,), MPQ_(-1, 1)), ))}, 1: {3: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((3,), MPQ_(4, 1)), ((2,), MPQ_(4, 1)), ((1,), MPQ_(-8, 1)), ((0,), MPQ_(2, 1)), )), 1: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((3,), MPQ_(3, 1)), ((2,), MPQ_(2, 1)), ((1,), MPQ_(-1, 1)), ((0,), MPQ_(-1, 1)), ))}, 2: {3: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-2, 1)), ((1,), MPQ_(-6, 1)), ((2,), MPQ_(4, 1)), )), 2: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((3,), MPQ_(3, 1)), ((2,), MPQ_(2, 1)), ((1,), MPQ_(-1, 1)), ((0,), MPQ_(-1, 1)), ))}}, (3, 4), PolyDomain_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(3, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((3,), MPQ_(3, 1)), ((2,), MPQ_(2, 1)), ((1,), MPQ_(-1, 1)), ((0,), MPQ_(-1, 1)), ))"
      },
      {
       "list": [
@@ -11949,7 +11280,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "list(A.iter_items())"
+     "str": "list(A.iter_values())"
     }
    ],
    "params": {
@@ -11963,106 +11294,22 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "int": "1"
-       }
-      ]
+      "int": "1"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "int": "1"
-       }
-      ]
+      "int": "1"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "int": "1"
-       }
-      ]
+      "int": "1"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "int": "5"
-       }
-      ]
+      "int": "5"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "3"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "int": "1"
-       }
-      ]
+      "int": "1"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "3"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "int": "1"
-       }
-      ]
+      "int": "1"
      }
     ]
    }
@@ -13104,7 +12351,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.to_field().to_sdm().rref()"
+     "str": "A.to_field().to_ddm().rref()"
     }
    ],
    "params": {
@@ -13118,7 +12365,7 @@
    "out": {
     "list": [
      {
-      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: GaussianRational_(MPQ_(1, 1), MPQ_(0, 1)), 2: GaussianRational_(MPQ_(71, 61), MPQ_(12, 61)), 3: GaussianRational_(MPQ_(50, 61), MPQ_(60, 61))}, 1: {1: GaussianRational_(MPQ_(1, 1), MPQ_(0, 1)), 2: GaussianRational_(MPQ_(-4, 61), MPQ_(-17, 61)), 3: GaussianRational_(MPQ_(-20, 61), MPQ_(-24, 61))}}, (3, 4), QQ_I)"
+      "str": "sympy.polys.matrices.ddm.DDM DDM_([[GaussianRational_(MPQ_(1, 1), MPQ_(0, 1)), GaussianRational_(MPQ_(0, 1), MPQ_(0, 1)), GaussianRational_(MPQ_(71, 61), MPQ_(12, 61)), GaussianRational_(MPQ_(50, 61), MPQ_(60, 61))], [GaussianRational_(MPQ_(0, 1), MPQ_(0, 1)), GaussianRational_(MPQ_(1, 1), MPQ_(0, 1)), GaussianRational_(MPQ_(-4, 61), MPQ_(-17, 61)), GaussianRational_(MPQ_(-20, 61), MPQ_(-24, 61))], [GaussianRational_(MPQ_(0, 1), MPQ_(0, 1)), GaussianRational_(MPQ_(0, 1), MPQ_(0, 1)), GaussianRational_(MPQ_(0, 1), MPQ_(0, 1)), GaussianRational_(MPQ_(0, 1), MPQ_(0, 1))]], (3, 4), QQ_I)"
      },
      {
       "list": [
@@ -13212,304 +12459,52 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "-1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), -1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ((1,), 1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 2), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "-1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), -1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), ))"
      },
      {
-      "list": []
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ())"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ((1,), 1), ))"
      },
      {
-      "list": []
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ())"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 2), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 2), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "-1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), -1), ((1,), 2), ))"
      }
     ]
    }
@@ -14320,42 +13315,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(2, 1)), ((2, 1), MPQ_(1, 1)), ))}, 1: {1: PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(2, 1)), ((2, 1), MPQ_(1, 1)), ))}}, (2, 2), PolyDomain_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(2, 1)), ((2, 1), MPQ_(1, 1)), ))"
      }
     ]
    }
@@ -14436,92 +13396,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((5,), 1), ((4,), -1), ((3,), -3), ((2,), 3), ((1,), 6), ((0,), 2), ))], [PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((6,), -1), ((5,), 1), ((4,), 4), ((3,), 1), ((1,), 2), ((0,), 1), ))], [PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((4,), 1), ((3,), -1), ((2,), -5), ((1,), -3), ))], [PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((5,), 1), ((3,), -3), ((4,), -1), ((2,), 1), ((1,), 2), ))]], (4, 1), PolyDomain_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "5"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "4"
-           }
-          ]
-         },
-         {
-          "int": "-1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "int": "-5"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "int": "-1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "4"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((5,), 1), ((4,), -1), ((3,), -5), ((2,), -1), ((1,), 4), ((0,), 2), ))"
      }
     ]
    }
@@ -14585,7 +13460,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.to_ddm().rref()"
+     "str": "A.to_sdm().rref()"
     }
    ],
    "params": {
@@ -14599,7 +13474,7 @@
    "out": {
     "list": [
      {
-      "str": "sympy.polys.matrices.ddm.DDM New_(1, 'sympy.polys.matrices.ddm.DDM', [[float('1.0')]], {'shape': (1, 1, ), 'rows': 1, 'cols': 1, 'domain': ZZ})"
+      "str": "sympy.polys.matrices.sdm.SDM New_(1, 'sympy.polys.matrices.sdm.SDM', {0: {0: float('1.0')}}, {'shape': (1, 1, ), 'rows': 1, 'cols': 1, 'domain': ZZ})"
      },
      {
       "list": [
@@ -14632,22 +13507,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 2), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ())], [PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 2), ))]], (2, 2), PolyDomain_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), 2), ))"
      }
     ]
    }
@@ -14867,22 +13727,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), ))], [PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(1, 1)), ))]], (2, 2), PolyDomain_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(1, 1)), ))"
      }
     ]
    }
@@ -15065,36 +13910,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(-2, 1)), ))], [PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), ((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), ((0,), MPQ_(-1, 1)), ))]], (2, 2), PolyDomain_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-1, 1)), ((2,), MPQ_(-1, 1)), ))"
      }
     ]
    }
@@ -15364,347 +14180,19 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 1), MPQ_(-2, 1)), ((0, 2), MPQ_(-1, 1)), ((0, 0), MPQ_(2, 1)), ((1, 0), MPQ_(-1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-4, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 3), MPQ_(2, 1)), ((0, 1), MPQ_(-4, 1)), ((1, 1), MPQ_(1, 1)), ((0, 2), MPQ_(-1, 1)), ((1, 2), MPQ_(1, 1)), ((1, 0), MPQ_(-2, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(4, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "4"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 3), MPQ_(4, 1)), ((1, 3), MPQ_(-1, 1)), ((0, 4), MPQ_(-1, 1)), ((1, 1), MPQ_(2, 1)), ((0, 2), MPQ_(2, 1)), ((1, 2), MPQ_(2, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "int": "4"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 3), MPQ_(-2, 1)), ((0, 4), MPQ_(-2, 1)), ))"
      }
     ]
    }
@@ -16055,7 +14543,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.to_ddm().rref()"
+     "str": "A.to_sdm().rref()"
     }
    ],
    "params": {
@@ -16069,7 +14557,7 @@
    "out": {
     "list": [
      {
-      "str": "sympy.polys.matrices.ddm.DDM DDM_([[FF_(1, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(3, 7, True)], [FF_(0, 7, True), FF_(1, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(6, 7, True)], [FF_(0, 7, True), FF_(0, 7, True), FF_(1, 7, True), FF_(0, 7, True), FF_(0, 7, True)], [FF_(0, 7, True), FF_(0, 7, True), FF_(0, 7, True), FF_(1, 7, True), FF_(2, 7, True)]], (4, 5), GF_(7, True))"
+      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FF_(1, 7, True), 4: FF_(3, 7, True)}, 1: {1: FF_(1, 7, True), 4: FF_(6, 7, True)}, 2: {2: FF_(1, 7, True)}, 3: {3: FF_(1, 7, True), 4: FF_(2, 7, True)}}, (4, 5), GF_(7, True))"
      },
      {
       "list": [
@@ -16138,92 +14626,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "8"
-         }
-        ]
-       },
-       {
-        "int": "16"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "7"
-         }
-        ]
-       },
-       {
-        "int": "-24"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "5"
-         }
-        ]
-       },
-       {
-        "int": "8"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "6"
-         }
-        ]
-       },
-       {
-        "int": "9"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "4"
-         }
-        ]
-       },
-       {
-        "int": "-6"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "int": "1"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((8,), 16), ((7,), -24), ((5,), 8), ((6,), 9), ((4,), -6), ((2,), 1), ))"
    }
   },
   {
@@ -16247,22 +14650,7 @@
       "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((6,), MPQ_(1, 1)), ))}, 1: {1: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((6,), MPQ_(1, 1)), ))}, 2: {2: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((6,), MPQ_(1, 1)), ))}, 3: {3: PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((6,), MPQ_(1, 1)), ))}}, (4, 4), PolyDomain_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'))))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "6"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((6,), MPQ_(1, 1)), ))"
      },
      {
       "list": [
@@ -16373,7 +14761,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A[0, 0]"
+     "str": "A.rep.neg()"
     }
    ],
    "params": {
@@ -16385,251 +14773,78 @@
     ]
    },
    "out": {
-    "str": "sympy.polys.matrices.domainscalar.DomainScalar New_(1, 'sympy.polys.matrices.domainscalar.DomainScalar', None, {'element': FF_(0, 2, True), 'domain': GF_(2, True)})"
+    "str": "sympy.polys.matrices.ddm.DDM DDM_([[FF_(0, 2, True), FF_(0, 2, True), FF_(0, 2, True)], [FF_(0, 2, True), FF_(1, 2, True), FF_(1, 2, True)], [FF_(1, 2, True), FF_(0, 2, True), FF_(1, 2, True)]], (3, 3), GF_(2, True))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "A.rep.to_dok()"
+     "str": "A*A"
     }
    ],
    "params": {
     "names": [
      [
       "A",
-      "DomainMatrix.from_Matrix(Matrix([[0, 0]])).convert_to(QQ)"
+      "DomainMatrix.from_Matrix(Matrix([[0, 5, 0], [0, 0, 0], [0, -4, -4]])).convert_to(ZZ)"
      ]
     ]
    },
    "out": {
-    "list": []
+    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({2: {1: 16, 2: 16}}, (3, 3), ZZ))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "A.to_dense() + B.to_dense()"
+     "str": "A.to_field().rank()"
     }
    ],
    "params": {
     "names": [
      [
       "A",
-      "DomainMatrix.from_Matrix(Matrix([[-2, 3, 0, 0], [2, -1, 0, 1], [-2, 1, 1, 0], [0, -4, 0, 0]]), fmt='sparse').convert_to(ZZ)"
-     ],
-     [
-      "B",
-      "DomainMatrix.from_Matrix(Matrix([[1, 0, -2, -2], [-2, 2, -4, -1], [0, -2, -2, 0], [3, 1, 2, -1]]), fmt='dense').convert_to(ZZ)"
+      "DomainMatrix.from_Matrix(Matrix([[1, pi, x + 1], [1, x, exp(x)], [x, 1, 0]]), fmt='sparse').convert_to(EX)"
      ]
     ]
    },
    "out": {
-    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[-1, 3, -2, -2], [0, 1, -4, 0], [-2, -1, -1, 0], [3, -3, 2, -1]], (4, 4), ZZ))"
+    "int": "3"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "A[0, :]"
+     "str": "hnf(A)"
     }
    ],
    "params": {
     "names": [
      [
       "A",
-      "DomainMatrix.from_Matrix(Matrix([[Rational(-2, 3)]]), fmt='dense').convert_to(QQ)"
+      "DomainMatrix.from_Matrix(Matrix([[0]]), fmt='dense').convert_to(ZZ)"
      ]
     ]
    },
    "out": {
-    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[MPQ_(-2, 3)]], (1, 1), QQ))"
+    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[]], (1, 0), ZZ))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "A.is_diagonal"
+     "str": "A.charpoly_base()"
     }
    ],
    "params": {
     "names": [
      [
       "A",
-      "DomainMatrix.from_Matrix(Matrix([[Rational(5, 4), 0], [0, 0]])).convert_to(QQ)"
-     ]
-    ]
-   },
-   "out": {
-    "bool": true
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "A.to_dod()"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "A",
-      "DomainMatrix.from_Matrix(Matrix([[-0.5, 3.0, 1.0], [0, 3.0, 2.0], [0, 0, 0]]), fmt='dense').convert_to(RR)"
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((1, 1, -1, 1), 53)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((0, 3, 0, 2), 53)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((0, 1, 0, 1), 53)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "int": "1"
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((0, 3, 0, 2), 53)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "int": "2"
-           },
-           {
-            "str": "mpmath.ctx_mp_python.mpf RealElement_((0, 1, 1, 1), 53)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "A.fflu()"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "A",
-      "DomainMatrix.from_Matrix(Matrix([[2, x + 1, -1, 1/x, 2*x - 1], [0, -1, 1, x/(x + 1), x]]), fmt='sparse').convert_to(QQ.frac_field(x))"
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 1: {1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}}, (2, 2), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'))))"
-     },
-     {
-      "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 1: {1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}}, (2, 2), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'))))"
-     },
-     {
-      "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 1: {1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-4, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}}, (2, 2), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'))))"
-     },
-     {
-      "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 3: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(1, 1)), ))), 4: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}, 1: {1: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 2: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))), 3: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ((1,), MPQ_(1, 1)), ))), 4: FracElement_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(2, 1)), )), PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), )))}}, (2, 5), FracDomain_(FracField_((Symbol('x'), ), QQ, 'sympy.lex'))))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "A.charpoly()"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "A",
-      "DomainMatrix.from_Matrix(Matrix([[0]]), fmt='dense').convert_to(EX)"
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(1))"
-     },
-     {
-      "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(0))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "A.rep.charpoly()"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "A",
-      "DomainMatrix.from_Matrix(Matrix([[-4, -4, 2, 2], [3, 1, 2, 0], [5, 1, 3, -4], [0, 0, 3, -1]]), fmt='dense').convert_to(GF(7))"
+      "DomainMatrix.from_Matrix(Matrix([[-2, -2, 0, 3], [1, 2, -1, -2], [5, 1, 3, -4], [-4, 0, 0, -1]])).convert_to(GF(7))"
      ]
     ]
    },
@@ -16637,20 +14852,119 @@
     "list": [
      {
       "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-     },
-     {
-      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-     },
-     {
-      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(6, 7, True)"
      },
      {
       "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
      },
      {
       "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
+     },
+     {
+      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(2, 7, True)"
+     },
+     {
+      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(2, 7, True)"
      }
     ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "is_snf(A)"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "A",
+      "DomainMatrix.from_Matrix(Matrix([[1, 1], [1, 1]]), fmt='dense').convert_to(ZZ)"
+     ]
+    ]
+   },
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "A.to_field().nullspace()"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "A",
+      "DomainMatrix.from_Matrix(Matrix([[-1, 0, x**2, x**2, x + 1]]), fmt='dense').convert_to(ZZ[x])"
+     ]
+    ]
+   },
+   "out": {
+    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(DDM_([[FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))], [FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))], [FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((2,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))], [FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ((1,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))), FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))]], (4, 5), FracDomain_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "A.is_upper"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "A",
+      "DomainMatrix.from_Matrix(Matrix([[-2, 2 - I, 2 - I], [I, -2, 2 - I]])).convert_to(ZZ_I)"
+     ]
+    ]
+   },
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "A.pow(2)"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "A",
+      "DomainMatrix.from_Matrix(Matrix([[3.0]]), fmt='sparse').convert_to(RR)"
+     ]
+    ]
+   },
+   "out": {
+    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: RealElement_((0, 9, 0, 4), 53)}}, (1, 1), RR_(53)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "A.mul_elementwise(B)"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "A",
+      "DomainMatrix.from_Matrix(Matrix([[-1, 0, 0], [0, 5, -2], [-1, 2, -4]])).convert_to(GF(7))"
+     ],
+     [
+      "B",
+      "DomainMatrix.from_Matrix(Matrix([[y, x*y, x], [x + y, y**2, 1], [0, y**2, -2]]), fmt='dense').convert_to(QQ[x, y])"
+     ]
+    ]
+   },
+   "out": {
+    "error": "AssertionError"
    }
   },
   {
@@ -16747,7 +15061,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.to_field().to_sdm().rref()"
+     "str": "A.to_field().to_ddm().rref()"
     }
    ],
    "params": {
@@ -16761,7 +15075,7 @@
    "out": {
     "list": [
      {
-      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))}}, (3, 1), FracDomain_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex')))"
+      "str": "sympy.polys.matrices.ddm.DDM DDM_([[FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))], [FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))], [FracElement_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ()), PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), )))]], (3, 1), FracDomain_(FracField_((Symbol('x'), ), ZZ, 'sympy.lex')))"
      },
      {
       "list": [
@@ -17038,146 +15352,16 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(3, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-4, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(3, 1)), ((1,), MPQ_(-4, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(5, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(3, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-8, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(5, 1)), ((0,), MPQ_(3, 1)), ((1,), MPQ_(-8, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(5, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-4, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((2,), MPQ_(5, 1)), ((0,), MPQ_(1, 1)), ((1,), MPQ_(-4, 1)), ))"
      }
     ]
    }
@@ -17205,7 +15389,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "list(A.iter_items())"
+     "str": "list(A.iter_values())"
     }
    ],
    "params": {
@@ -17219,546 +15403,49 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 0), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         },
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "1"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 0), MPQ_(1, 1)), ((0, 1), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "int": "1"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 1), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "3"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "2"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(-2, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "2"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "3"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 0), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "2"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(-2, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         },
-         {
-          "int": "3"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(-2, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "3"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "1"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 1), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "3"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "1"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 1), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "3"
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "0"
-             },
-             {
-              "int": "2"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "3"
-         },
-         {
-          "int": "3"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "list": [
-             {
-              "int": "1"
-             },
-             {
-              "int": "0"
-             }
-            ]
-           },
-           {
-            "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-           }
-          ]
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((1, 0), MPQ_(1, 1)), ))"
      }
     ]
    }
@@ -17963,7 +15650,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "list(A.iter_values())"
+     "str": "repr(A.rep)"
     }
    ],
    "params": {
@@ -17975,24 +15662,14 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Symbol('x'))"
-     },
-     {
-      "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(exp(Symbol('x')))"
-     },
-     {
-      "str": "sympy.polys.domains.expressiondomain.ExpressionDomain.Expression EXElement_(Integer(2))"
-     }
-    ]
+    "str": "'DDM([[EX(x), EX(exp(x))], [EX(0), EX(2)]], (2, 2), EX)"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "list(A.iter_items())"
+     "str": "list(A.iter_values())"
     }
    ],
    "params": {
@@ -18006,55 +15683,13 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(2, 7, True)"
-       }
-      ]
+      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(2, 7, True)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
-       }
-      ]
+      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(1, 7, True)"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "1"
-         },
-         {
-          "int": "1"
-         }
-        ]
-       },
-       {
-        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
-       }
-      ]
+      "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
      }
     ]
    }
@@ -18077,103 +15712,16 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-3, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-3, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-1, 1)), ((1,), MPQ_(1, 1)), ((2,), MPQ_(2, 1)), ((3,), MPQ_(1, 1)), ))"
      },
      {
-      "list": []
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ())"
      }
     ]
    }
@@ -19831,75 +17379,16 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-2, 1)), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-6, 1)"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(2, 1)"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((1,), MPQ_(-6, 1)), ((0,), MPQ_(2, 1)), ))"
      },
      {
-      "list": []
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ())"
      }
     ]
    }
@@ -19983,22 +17472,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "0"
-         }
-        ]
-       },
-       {
-        "int": "1"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
    }
   },
   {
@@ -20019,177 +17493,19 @@
    "out": {
     "list": [
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), 1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "-2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "-2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "int": "-1"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), -2), ((1,), -2), ((2,), -1), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "-1"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "7"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "2"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((0,), -1), ((1,), 7), ((3,), 2), ((2,), 2), ))"
      },
      {
-      "list": [
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "1"
-           }
-          ]
-         },
-         {
-          "int": "-6"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "0"
-           }
-          ]
-         },
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "list": [
-         {
-          "list": [
-           {
-            "int": "3"
-           }
-          ]
-         },
-         {
-          "int": "-4"
-         }
-        ]
-       }
-      ]
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), (((1,), -6), ((0,), 2), ((3,), -4), ))"
      },
      {
-      "list": []
+      "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), ZZ, 'sympy.lex'), ())"
      }
     ]
    }
@@ -20533,7 +17849,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.to_sdm().rref()"
+     "str": "list(A.iter_items())"
     }
    ],
    "params": {
@@ -20547,12 +17863,19 @@
    "out": {
     "list": [
      {
-      "str": "sympy.polys.matrices.sdm.SDM SDM_({0: {0: FF_(1, 7, True)}}, (1, 1), GF_(7, True))"
-     },
-     {
       "list": [
        {
-        "int": "0"
+        "list": [
+         {
+          "int": "0"
+         },
+         {
+          "int": "0"
+         }
+        ]
+       },
+       {
+        "str": "sympy.polys.domains.modularinteger.ModularIntegerFactory.<locals>.cls FF_(5, 7, True)"
        }
       ]
      }
@@ -21468,40 +18791,10 @@
        {
         "list": [
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))"
          },
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(-2, 1)), ))"
          }
         ]
        },
@@ -21515,25 +18808,10 @@
        {
         "list": [
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((0,), MPQ_(1, 1)), ))"
          },
          {
-          "list": []
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), ())"
          }
         ]
        },
@@ -21730,46 +19008,10 @@
        {
         "list": [
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               },
-               {
-                "int": "0"
-               }
-              ]
-             },
-             {
-              "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 0), MPQ_(1, 1)), ))"
          },
          {
-          "list": [
-           {
-            "list": [
-             {
-              "list": [
-               {
-                "int": "0"
-               },
-               {
-                "int": "2"
-               }
-              ]
-             },
-             {
-              "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-1, 1)"
-             }
-            ]
-           }
-          ]
+          "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), Symbol('y'), ), QQ, 'sympy.lex'), (((0, 2), MPQ_(-1, 1)), ))"
          }
         ]
        },
@@ -21894,50 +19136,7 @@
     ]
    },
    "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "4"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "3"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(-2, 1)"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "list": [
-         {
-          "int": "2"
-         }
-        ]
-       },
-       {
-        "str": "sympy.external.pythonmpq.PythonMPQ MPQ_(1, 1)"
-       }
-      ]
-     }
-    ]
+    "str": "sympy.polys.rings.PolyElement PolyElement_(PolyRing_((Symbol('x'), ), QQ, 'sympy.lex'), (((4,), MPQ_(1, 1)), ((3,), MPQ_(-2, 1)), ((2,), MPQ_(1, 1)), ))"
    }
   },
   {
@@ -22528,24 +19727,62 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.solve_den_rref(A)"
+     "str": "M.rank()"
     }
    ],
    "params": {
     "names": [
      [
-      "A",
-      "DomainMatrix.from_Matrix(Matrix([[0, 0, 2*sqrt(2)], [2*sqrt(2), 0, 2], [0, 2*sqrt(2), 1 + sqrt(2)]])).convert_to(QQ.algebraic_field(sqrt(2)))"
+      "M",
+      "Matrix([[0, 3, 0], [0, -1, 0], [0, 0, I]])"
+     ]
+    ]
+   },
+   "out": {
+    "int": "2"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "M*M.T"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "M",
+      "SparseMatrix([[0, 1, 1], [3, -1, 2]])"
+     ]
+    ]
+   },
+   "out": {
+    "str": "MutableSparseMatrix(2, 2, (Integer(2), Integer(1), Integer(1), Integer(14), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "M.upper_hessenberg_decomposition()"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "M",
+      "ImmutableMatrix([[1, 2, 3], [2, 1, 0], [-1, 1, 3]])"
      ]
     ]
    },
    "out": {
     "list": [
      {
-      "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {0: ANP_([MPQ_(16, 1), MPQ_(0, 1)], [MPQ_(1, 1), MPQ_(0, 1), MPQ_(-2, 1)], QQ)}, 1: {1: ANP_([MPQ_(16, 1), MPQ_(0, 1)], [MPQ_(1, 1), MPQ_(0, 1), MPQ_(-2, 1)], QQ)}, 2: {2: ANP_([MPQ_(16, 1), MPQ_(0, 1)], [MPQ_(1, 1), MPQ_(0, 1), MPQ_(-2, 1)], QQ)}}, (3, 3), AlgField_(QQ, (Pow(Integer(2), Rational(1, 2)), ), None)))"
+      "str": "MutableDenseMatrix(3, 3, (Integer(1), Add(Integer(2), Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Add(Mul(Integer(-6), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Integer(4), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(3), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Mul(Integer(-6), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Integer(4), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(2), Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Add(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Add(Mul(Integer(-12), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-3, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2)))), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(1), Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(2), Pow(Integer(5), Rational(1, 2)))))), Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Mul(Integer(-12), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-3, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2)))), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(1), Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(2), Pow(Integer(5), Rational(1, 2)))))), Mul(Integer(6), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))), Add(Integer(-1), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(1), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2)))))), Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Add(Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(3), Mul(Integer(-6), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1))))), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(1), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(3), Mul(Integer(-6), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1))), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(3), Mul(Integer(-6), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1))))), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(1), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2))), Mul(Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Rational(-1, 2)), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), Add(Integer(2), Pow(Integer(5), Rational(1, 2))))))), ))"
      },
      {
-      "str": "sympy.polys.polyclasses.ANP ANP_([MPQ_(16, 1), MPQ_(0, 1)], [MPQ_(1, 1), MPQ_(0, 1), MPQ_(-2, 1)], QQ)"
+      "str": "MutableDenseMatrix(3, 3, (Integer(1), Integer(0), Integer(0), Integer(0), Add(Integer(1), Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1)), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2)))), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1)), Add(Integer(2), Pow(Integer(5), Rational(1, 2)))), Integer(0), Mul(Integer(2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1)), Add(Integer(2), Pow(Integer(5), Rational(1, 2)))), Add(Integer(1), Mul(Integer(-2), Pow(Add(Integer(1), Pow(Add(Integer(2), Pow(Integer(5), Rational(1, 2))), Integer(2))), Integer(-1)))), ))"
      }
     ]
    }
@@ -22554,88 +19791,81 @@
    "op": "eval",
    "args": [
     {
-     "str": "A.pow(1)"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "A",
-      "DomainMatrix.from_Matrix(Matrix([[0, 3, 2], [0, Rational(1, 2), Rational(1, 2)], [0, 1, Rational(1, 2)]]), fmt='sparse').convert_to(QQ)"
-     ]
-    ]
-   },
-   "out": {
-    "str": "sympy.polys.matrices.domainmatrix.DomainMatrix DomainMatrix_(SDM_({0: {1: MPQ_(3, 1), 2: MPQ_(2, 1)}, 1: {1: MPQ_(1, 2), 2: MPQ_(1, 2)}, 2: {1: MPQ_(1, 1), 2: MPQ_(1, 2)}}, (3, 3), QQ))"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "msnf(M)"
+     "str": "M.norm(2)"
     }
    ],
    "params": {
     "names": [
      [
       "M",
-      "ImmutableSparseMatrix([[-2, 5], [1, -4]])"
+      "ImmutableMatrix([[3, 1, 2], [0, -1, 3], [3, 1, 2]])"
      ]
     ]
    },
    "out": {
-    "str": "MutableDenseMatrix(2, 2, (Integer(1), Integer(0), Integer(0), Integer(3), ))"
+    "str": "Pow(Add(Integer(19), Pow(Integer(131), Rational(1, 2))), Rational(1, 2))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "M**-1"
+     "str": "M.jordan_form(calc_transform=False)"
     }
    ],
    "params": {
     "names": [
      [
       "M",
-      "Matrix([[-1, 1, 3], [1, 2, 1], [3, 1, 1]])"
+      "SparseMatrix([[3.0, -0.5], [-0.5, 1.0]])"
      ]
     ]
    },
    "out": {
-    "str": "MutableDenseMatrix(3, 3, (Rational(-1, 14), Rational(-1, 7), Rational(5, 14), Rational(-1, 7), Rational(5, 7), Rational(-2, 7), Rational(5, 14), Rational(-2, 7), Rational(3, 14), ))"
+    "str": "MutableSparseMatrix(2, 2, (Float('0.8819660112501051', precision=53), Integer(0), Integer(0), Float('3.1180339887498949', precision=53), ))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "M.rref(normalize_last=False)"
+     "str": "msnf(M, domain=ZZ)"
     }
    ],
    "params": {
     "names": [
      [
       "M",
-      "SparseMatrix([[1, 0], [0, sqrt(2)]])"
+      "SparseMatrix([[2]])"
+     ]
+    ]
+   },
+   "out": {
+    "str": "MutableDenseMatrix(1, 1, (Integer(2), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "M.jordan_form()"
+    }
+   ],
+   "params": {
+    "names": [
+     [
+      "M",
+      "ImmutableSparseMatrix([[2*x - 1]])"
      ]
     ]
    },
    "out": {
     "list": [
      {
-      "str": "MutableSparseMatrix(2, 2, (Integer(1), Integer(0), Integer(0), Integer(1), ))"
+      "str": "ImmutableSparseMatrix(1, 1, (Integer(1), ))"
      },
      {
-      "list": [
-       {
-        "int": "0"
-       },
-       {
-        "int": "1"
-       }
-      ]
+      "str": "ImmutableSparseMatrix(1, 1, (Add(Integer(-1), Mul(Integer(2), Symbol('x'))), ))"
      }
     ]
    }
@@ -22644,62 +19874,27 @@
    "op": "eval",
    "args": [
     {
-     "str": "mhnf(M, D=12)"
+     "str": "M.singular_values()"
     }
    ],
    "params": {
     "names": [
      [
       "M",
-      "Matrix([[x**2, 0, 0], [-x, 2*x - 1, x + 1], [x**2, 1, 0]])"
-     ]
-    ]
-   },
-   "out": {
-    "error": "DMDomainError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "M.rref(pivots=False)"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "M",
-      "SparseMatrix([[-4, 2, 0], [-4, Rational(-2, 3), 0], [0, 0, 5]])"
-     ]
-    ]
-   },
-   "out": {
-    "str": "MutableDenseMatrix(3, 3, (Integer(1), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0), Integer(1), ))"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "(M*M.H).LDLdecomposition()"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "M",
-      "Matrix([[-1, 1, -1], [2, 0, 0], [-1, 0, 2]])"
+      "ImmutableMatrix([[0, 2, 0], [5, Rational(1, 2), 0], [0, 0, Rational(5, 4)]])"
      ]
     ]
    },
    "out": {
     "list": [
      {
-      "str": "MutableDenseMatrix(3, 3, (Integer(1), Integer(0), Integer(0), Rational(-2, 3), Integer(1), Integer(0), Rational(-1, 3), Integer(-1), Integer(1), ))"
+      "str": "Pow(Add(Rational(117, 8), Mul(Rational(1, 8), Pow(Integer(7289), Rational(1, 2)))), Rational(1, 2))"
      },
      {
-      "str": "MutableDenseMatrix(3, 3, (Integer(3), Integer(0), Integer(0), Integer(0), Rational(8, 3), Integer(0), Integer(0), Integer(0), Integer(2), ))"
+      "str": "Pow(Add(Rational(117, 8), Mul(Rational(-1, 8), Pow(Integer(7289), Rational(1, 2)))), Rational(1, 2))"
+     },
+     {
+      "str": "Rational(5, 4)"
      }
     ]
    }
@@ -22708,90 +19903,42 @@
    "op": "eval",
    "args": [
     {
-     "str": "M.is_indefinite"
+     "str": "M**10"
     }
    ],
    "params": {
     "names": [
      [
       "M",
-      "Matrix([[1, 0], [0, -1]])"
+      "Matrix([[r, 1, 1], [0, -1, -1], [0, 0, 0]])"
      ]
     ]
    },
    "out": {
-    "bool": true
+    "str": "MutableDenseMatrix(3, 3, (Pow(Symbol('r', real=True), Integer(10)), Add(Integer(-1), Symbol('r', real=True), Pow(Symbol('r', real=True), Integer(3)), Pow(Symbol('r', real=True), Integer(5)), Pow(Symbol('r', real=True), Integer(7)), Pow(Symbol('r', real=True), Integer(9)), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(2))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(4))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(6))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(8)))), Add(Integer(-1), Symbol('r', real=True), Pow(Symbol('r', real=True), Integer(3)), Pow(Symbol('r', real=True), Integer(5)), Pow(Symbol('r', real=True), Integer(7)), Pow(Symbol('r', real=True), Integer(9)), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(2))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(4))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(6))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(8)))), Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(0), ))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "M.diagonalize(sort=True)"
+     "str": "M.solve(b, method='CRAMER')"
     }
    ],
    "params": {
     "names": [
      [
       "M",
-      "SparseMatrix([[2.0, 2.0, 0], [2.0, -0.5, 0], [0, 0, 1.5]])"
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "str": "ImmutableDenseMatrix(3, 3, (Float('-0.48476853239294526', precision=53), Integer(0), Float('0.87464248124681776', precision=53), Float('0.87464248124681776', precision=53), Integer(0), Float('0.48476853239294526', precision=53), Integer(0), Float('1.0', precision=53), Integer(0), ))"
-     },
-     {
-      "str": "MutableSparseMatrix(3, 3, (Float('-1.608495283014151', precision=53), Integer(0), Integer(0), Integer(0), Float('1.5', precision=53), Integer(0), Integer(0), Integer(0), Float('3.1084952830141508', precision=53), ))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "M.log()"
-    }
-   ],
-   "params": {
-    "names": [
+      "ImmutableMatrix([[-4, 0, -2], [0, 0, 1], [-1, 3, 3]])"
+     ],
      [
-      "M",
-      "Matrix([[2, 2, 0], [0, 1, 0], [2, 2, 0]])"
+      "b",
+      "ImmutableSparseMatrix([[1], [0], [-1]])"
      ]
     ]
    },
    "out": {
-    "error": "MatrixError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "(M*M.T).LDLdecomposition()"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "M",
-      "Matrix([[0, 1, 3], [sqrt(2), sqrt(2), 1], [2, 0, 3]])"
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "str": "MutableDenseMatrix(3, 3, (Integer(1), Integer(0), Integer(0), Add(Rational(3, 10), Mul(Rational(1, 10), Pow(Integer(2), Rational(1, 2)))), Integer(1), Integer(0), Rational(9, 10), Mul(Pow(Add(Integer(5), Mul(Integer(-10), Pow(Add(Rational(3, 10), Mul(Rational(1, 10), Pow(Integer(2), Rational(1, 2)))), Integer(2)))), Integer(-1)), Add(Rational(3, 10), Mul(Rational(11, 10), Pow(Integer(2), Rational(1, 2))))), Integer(1), ))"
-     },
-     {
-      "str": "MutableDenseMatrix(3, 3, (Integer(10), Integer(0), Integer(0), Integer(0), Add(Integer(5), Mul(Integer(-10), Pow(Add(Rational(3, 10), Mul(Rational(1, 10), Pow(Integer(2), Rational(1, 2)))), Integer(2)))), Integer(0), Integer(0), Integer(0), Add(Rational(49, 10), Mul(Integer(-1), Pow(Add(Integer(5), Mul(Integer(-10), Pow(Add(Rational(3, 10), Mul(Rational(1, 10), Pow(Integer(2), Rational(1, 2)))), Integer(2)))), Integer(-1)), Pow(Add(Rational(3, 10), Mul(Rational(11, 10), Pow(Integer(2), Rational(1, 2)))), Integer(2)))), ))"
-     }
-    ]
+    "str": "ImmutableDenseMatrix(3, 1, (Rational(-1, 4), Rational(-5, 12), Integer(0), ))"
    }
   },
   {
@@ -34028,71 +31175,63 @@
    "op": "eval",
    "args": [
     {
-     "str": "M.eigenvals(quartics=False)"
-    }
-   ],
-   "params": {
-    "names": [
-     [
-      "M",
-      "ImmutableSparseMatrix([[1, 1, 3, 0], [1, 0, -1, 0], [1, 0, 3, 0], [0, 0, 0, 1]])"
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "Integer(4)"
-       },
-       {
-        "int": "1"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Integer(1)"
-       },
-       {
-        "int": "2"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Integer(-1)"
-       },
-       {
-        "int": "1"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "linear([x + I*y - 2, x*(y + 1) - x*y - 2], [x, y])"
+     "str": "linear([x + y + z - 3, x*(y + 1) - x*y - 2], [x])"
     }
    ],
    "params": {
     "names": []
    },
    "out": {
-    "error": "PolyNonlinearError"
+    "none": null
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "linear([1.5*x - 3, x + I*y - 2], [z, y, x])"
+     "str": "linear([x/r + y, S(0), 1.5*x - 3, x + y - 1], [x, y])"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "linear([1.5*x - 3, S(1)], [y, x, z, t])"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "linear([x*y - 1, x/r + y, Eq(x, y + 2), 3*y - z + 2], [x])"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "linear([sqrt(2)*x - y, 1.5*x - 3], [x, y])"
     }
    ],
    "params": {
@@ -34113,10 +31252,73 @@
      {
       "list": [
        {
+        "str": "Symbol('y')"
+       },
+       {
+        "str": "Mul(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "linear([x - Rational(1, 2), 1.5*x - 3, x + y - 1, Eq(x, y + 2)], [x, y])"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "linear([x - y, x + r*y, x*y - 1, z], [z, y, x])"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "error": "PolyNonlinearError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "linear([Eq(x, y + 2), x + I*y - 2], [z, y, x])"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "str": "Symbol('x')"
+       },
+       {
+        "str": "Integer(2)"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
         "str": "Symbol('z')"
        },
        {
-        "str": "Mul(Float('1.0', precision=53), Symbol('z'))"
+        "str": "Symbol('z')"
        }
       ]
      },
@@ -34137,35 +31339,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "linear([x + y - 1, sqrt(2)*x - y, 1.5*x - 3], [x, y, z])"
-    }
-   ],
-   "params": {
-    "names": []
-   },
-   "out": {
-    "none": null
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "linear([x*y - 1, x + r*y], [x, y])"
-    }
-   ],
-   "params": {
-    "names": []
-   },
-   "out": {
-    "error": "PolyNonlinearError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "linear([x + I*y - 2, x - Rational(1, 2), 2*x + z], [z, y, x])"
+     "str": "linear([3*y - z + 2], [z, y, x])"
     }
    ],
    "params": {
@@ -34179,7 +31353,7 @@
         "str": "Symbol('z')"
        },
        {
-        "str": "Integer(-1)"
+        "str": "Add(Integer(2), Mul(Integer(3), Symbol('y')))"
        }
       ]
      },
@@ -34189,7 +31363,7 @@
         "str": "Symbol('y')"
        },
        {
-        "str": "Mul(Rational(-3, 2), I)"
+        "str": "Symbol('y')"
        }
       ]
      },
@@ -34199,7 +31373,7 @@
         "str": "Symbol('x')"
        },
        {
-        "str": "Rational(1, 2)"
+        "str": "Symbol('x')"
        }
       ]
      }
@@ -34210,7 +31384,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "linear([x/r + y, x + y + z - 3], [x, y])"
+     "str": "linear([x + y + z - 3, sqrt(2)*x - y, x + y - 1], [x, y, z])"
     }
    ],
    "params": {
@@ -34224,7 +31398,7 @@
         "str": "Symbol('x')"
        },
        {
-        "str": "Mul(Pow(Add(Integer(-1), Symbol('r', real=True)), Integer(-1)), Add(Mul(Integer(3), Symbol('r', real=True)), Mul(Integer(-1), Symbol('z'), Symbol('r', real=True))))"
+        "str": "Add(Integer(-1), Pow(Integer(2), Rational(1, 2)))"
        }
       ]
      },
@@ -34234,7 +31408,17 @@
         "str": "Symbol('y')"
        },
        {
-        "str": "Mul(Pow(Add(Integer(-1), Symbol('r', real=True)), Integer(-1)), Add(Integer(-3), Symbol('z')))"
+        "str": "Add(Integer(2), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2))))"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Symbol('z')"
+       },
+       {
+        "str": "Integer(2)"
        }
       ]
      }
@@ -34245,21 +31429,62 @@
    "op": "eval",
    "args": [
     {
-     "str": "linear([x + y - 1, x - y, x + I*y - 2, Eq(x, y + 2)], [y, x, z, t])"
+     "str": "linear([x - y, sqrt(2)*x - y], [y, x, z, t])"
     }
    ],
    "params": {
     "names": []
    },
    "out": {
-    "none": null
+    "list": [
+     {
+      "list": [
+       {
+        "str": "Symbol('z')"
+       },
+       {
+        "str": "Symbol('z')"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Symbol('t')"
+       },
+       {
+        "str": "Symbol('t')"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Symbol('y')"
+       },
+       {
+        "str": "Integer(0)"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Symbol('x')"
+       },
+       {
+        "str": "Integer(0)"
+       }
+      ]
+     }
+    ]
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "linear([x*(y + 1) - x*y - 2, Eq(x, y + 2)], [y, x, z, t])"
+     "str": "linear([Eq(x, y + 2), x*(y + 1) - x*y - 2, x + y + z - 3], [y, x, z, t])"
     }
    ],
    "params": {
@@ -34273,21 +31498,52 @@
    "op": "eval",
    "args": [
     {
-     "str": "linear([x + y + z - 3, x - y, x/r + y, x + y - 1], [x])"
+     "str": "linear([x/r + y], [x, y, z])"
     }
    ],
    "params": {
     "names": []
    },
    "out": {
-    "none": null
+    "list": [
+     {
+      "list": [
+       {
+        "str": "Symbol('y')"
+       },
+       {
+        "str": "Symbol('y')"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Symbol('x')"
+       },
+       {
+        "str": "Mul(Integer(-1), Symbol('y'), Symbol('r', real=True))"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Symbol('z')"
+       },
+       {
+        "str": "Symbol('z')"
+       }
+      ]
+     }
+    ]
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "linear([x - Rational(1, 2), x + r*y], [x, y, z])"
+     "str": "linear([3*y - z + 2, x - Rational(1, 2), x + r*y], [x, y, z])"
     }
    ],
    "params": {
@@ -34321,7 +31577,7 @@
         "str": "Symbol('z')"
        },
        {
-        "str": "Symbol('z')"
+        "str": "Mul(Rational(1, 2), Pow(Symbol('r', real=True), Integer(-1)), Add(Integer(-3), Mul(Integer(4), Symbol('r', real=True))))"
        }
       ]
      }
@@ -34552,175 +31808,6 @@
    },
    "out": {
     "error": "PolyNonlinearError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "linear([x/r + y, Eq(x, y + 2), 2*x + z], [y, x, z, t])"
-    }
-   ],
-   "params": {
-    "names": []
-   },
-   "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "Symbol('y')"
-       },
-       {
-        "str": "Mul(Integer(-2), Pow(Add(Integer(1), Symbol('r', real=True)), Integer(-1)))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('x')"
-       },
-       {
-        "str": "Mul(Integer(2), Symbol('r', real=True), Pow(Add(Integer(1), Symbol('r', real=True)), Integer(-1)))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('z')"
-       },
-       {
-        "str": "Mul(Integer(-4), Symbol('r', real=True), Pow(Add(Integer(1), Symbol('r', real=True)), Integer(-1)))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('t')"
-       },
-       {
-        "str": "Symbol('t')"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "linear([Eq(x, y + 2), sqrt(2)*x - y, x*(y + 1) - x*y - 2, x - Rational(1, 2)], [z, y, x])"
-    }
-   ],
-   "params": {
-    "names": []
-   },
-   "out": {
-    "error": "PolyNonlinearError"
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "linear([3*y - z + 2], [y, x, z, t])"
-    }
-   ],
-   "params": {
-    "names": []
-   },
-   "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "Symbol('y')"
-       },
-       {
-        "str": "Add(Rational(-2, 3), Mul(Rational(1, 3), Symbol('z')))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('x')"
-       },
-       {
-        "str": "Symbol('x')"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('z')"
-       },
-       {
-        "str": "Symbol('z')"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('t')"
-       },
-       {
-        "str": "Symbol('t')"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "eval",
-   "args": [
-    {
-     "str": "linear([x - y, x + r*y], [z, y, x])"
-    }
-   ],
-   "params": {
-    "names": []
-   },
-   "out": {
-    "list": [
-     {
-      "list": [
-       {
-        "str": "Symbol('z')"
-       },
-       {
-        "str": "Symbol('z')"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('y')"
-       },
-       {
-        "str": "Integer(0)"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "Symbol('x')"
-       },
-       {
-        "str": "Integer(0)"
-       }
-      ]
-     }
-    ]
    }
   }
  ]

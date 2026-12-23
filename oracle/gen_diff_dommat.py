@@ -55,7 +55,6 @@ HIDDEN = {
     "DomainMatrix": "sympy.polys.matrices.domainmatrix.DomainMatrix",
     "DDM": "sympy.polys.matrices.ddm.DDM",
     "SDM": "sympy.polys.matrices.sdm.SDM",
-    "EXRAW": "sympy.EXRAW",
     "linear": "sympy.polys.matrices.linsolve._linsolve",
     "snf": "sympy.polys.matrices.normalforms.smith_normal_form",
     "snd": "sympy.polys.matrices.normalforms.smith_normal_decomp",
