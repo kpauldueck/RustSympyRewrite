@@ -676,9 +676,17 @@ fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
             return Some(int(result.div_exact(&product_of_run(&Int::ONE, count))));
         }
         let mut result = Int::ONE;
-        for i in 1..=small(&k, "binomial") {
-            d = &d + 1;
-            result = (&result * &d).floor_div(&Int::from(i)).expect("i > 0");
+        // result = result*d//i for each i; after any step it is a binomial
+        // coefficient, so that some steps can be taken together
+        let last = small(&k, "binomial");
+        for first in (1..=last).step_by(64) {
+            let (mut over, mut under) = (Int::ONE, Int::ONE);
+            for i in first..=last.min(first + 63) {
+                d = &d + 1;
+                over = &over * &d;
+                under = &under * &Int::from(i);
+            }
+            result = (&result * &over).floor_div(&under).expect("i > 0");
         }
         return Some(int(result));
     }
@@ -771,6 +779,20 @@ impl Head for BinomialHead {
     }
 }
 
+/// `start` times the numbers of `range`, modulo `m > 0`: in machine words
+/// where `m` fits.
+fn product_mod(start: &Int, range: std::ops::RangeInclusive<i64>, m: &Int) -> Int {
+    let rem = |a: &Int| a.py_mod(m).expect("m > 0");
+    let start = rem(start);
+    match (start.as_u64(), m.as_u64()) {
+        (Some(start), Some(word)) => Int::from(range.fold(start, |r, i| {
+            let i = u128::from(i.unsigned_abs());
+            (u128::from(r) * i % u128::from(word)) as u64
+        })),
+        _ => range.fold(start, |r, i| rem(&(&r * &Int::from(i)))),
+    }
+}
+
 /// `binomial._eval_Mod(q)`.
 fn binomial_eval_mod(n: &Expr, k: &Expr, q: &Expr) -> Option<Expr> {
     if [n, k, q].iter().any(|x| no(x.is_integer())) {
@@ -829,18 +851,9 @@ fn binomial_eval_mod(n: &Expr, k: &Expr, q: &Expr) -> Option<Expr> {
                 small(&k, "binomial._eval_Mod"),
                 small(&d, "binomial._eval_Mod"),
             );
-            let mut kf = Int::ONE;
-            for i in 2..=k {
-                kf = rem(&(&kf * &Int::from(i)));
-            }
-            let mut df = kf.clone();
-            for i in k + 1..=d {
-                df = rem(&(&df * &Int::from(i)));
-            }
-            res = &res * &df;
-            for i in d + 1..=n {
-                res = rem(&(&res * &Int::from(i)));
-            }
+            let kf = product_mod(&Int::ONE, 2..=k, &aq);
+            let df = product_mod(&kf, k + 1..=d, &aq);
+            res = product_mod(&(&res * &df), d + 1..=n, &aq);
             let inverse = rem(&(&kf * &df)).pow_mod(&(&aq - 2), &aq).expect("q != 0");
             res = rem(&(&res * &inverse));
         }
