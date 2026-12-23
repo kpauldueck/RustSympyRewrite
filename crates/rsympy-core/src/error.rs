@@ -38,6 +38,9 @@ pub enum ErrorKind {
     /// `UnicodeDecodeError` (a `ValueError` subclass, through `UnicodeError`).
     UnicodeDecodeError,
     SympifyError,
+    /// `sympy.integrals.meijerint._CoeffExpValueError` (a `ValueError`
+    /// subclass).
+    CoeffExpValueError,
     PrecisionExhausted,
     /// `InconsistentAssumptions` (a `ValueError` subclass in SymPy).
     InconsistentAssumptions,
@@ -136,6 +139,12 @@ pub enum ErrorKind {
     UnboundedLPError,
     /// `sympy.solvers.simplex.InfeasibleLPError`.
     InfeasibleLPError,
+    /// `sympy.integrals.transforms.IntegralTransformError` (a
+    /// `NotImplementedError` subclass).
+    IntegralTransformError,
+    /// `sympy.integrals.transforms.MellinTransformStripError` (a
+    /// `ValueError` subclass).
+    MellinTransformStripError,
     NotPortedYet,
 }
 
@@ -158,6 +167,7 @@ impl ErrorKind {
             ErrorKind::TokenError => "TokenError",
             ErrorKind::UnicodeDecodeError => "UnicodeDecodeError",
             ErrorKind::SympifyError => "SympifyError",
+            ErrorKind::CoeffExpValueError => "_CoeffExpValueError",
             ErrorKind::PrecisionExhausted => "PrecisionExhausted",
             ErrorKind::InconsistentAssumptions => "InconsistentAssumptions",
             ErrorKind::ComplexResult => "ComplexResult",
@@ -220,6 +230,8 @@ impl ErrorKind {
             ErrorKind::SolveFailed => "SolveFailed",
             ErrorKind::UnboundedLPError => "UnboundedLPError",
             ErrorKind::InfeasibleLPError => "InfeasibleLPError",
+            ErrorKind::IntegralTransformError => "IntegralTransformError",
+            ErrorKind::MellinTransformStripError => "MellinTransformStripError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -235,6 +247,7 @@ impl ErrorKind {
                     | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
+                    | (ErrorKind::CoeffExpValueError, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
                     | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)
                     | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
@@ -265,6 +278,11 @@ impl ErrorKind {
                         ErrorKind::ValueError | ErrorKind::MatrixError
                     )
                     | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
+                    | (
+                        ErrorKind::IntegralTransformError,
+                        ErrorKind::NotImplementedError
+                    )
+                    | (ErrorKind::MellinTransformStripError, ErrorKind::ValueError)
             )
     }
 }

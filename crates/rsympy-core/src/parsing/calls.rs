@@ -298,11 +298,14 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             Obj::Expr(crate::basic::subs(e, pairs, simultaneous))
         }
         "n" | "evalf" => {
-            let [n, subs, maxn, chop, strict, _quad, _verbose] = args.bind(
+            let [n, subs, maxn, chop, strict, quad, _verbose] = args.bind(
                 ["n", "subs", "maxn", "chop", "strict", "quad", "verbose"],
                 0,
             );
-            // (`quad` is for evalf_table[Integral], which says so itself)
+            // (`quad` is for evalf_table[Integral])
+            if quad.is_some_and(|q| q.truthy()) && e.has_cls(C::Integral) {
+                not_ported("evalf of an Integral with quad");
+            }
             let subs = match subs {
                 None | Some(Obj::None) => None,
                 Some(Obj::Dict(d)) => Some(

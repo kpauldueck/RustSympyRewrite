@@ -573,6 +573,13 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
         ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
         ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
+        ClassId::InverseLaplaceTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseLaplaceTransform)
+        }
+        ClassId::InverseMellinTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseMellinTransform)
+        }
+        ClassId::Rf => &crate::simplify::gammasimp::RfHead,
         _ => special::head(cls)
             .or_else(|| crate::logic::boolmap::head(cls))
             .unwrap_or(&GENERIC[cls as usize]),
@@ -1011,6 +1018,7 @@ pub enum HintValue {
     Bool(bool),
     Int(Int),
     Expr(Expr),
+    Str(std::sync::Arc<str>),
     None,
 }
 
@@ -1045,6 +1053,12 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 /// target, function).
 pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Mod", "floor", core_mod::eval_rewrite_as_floor),
+    (
+        "Sum",
+        "Product",
+        crate::concrete::summations::rewrite_product,
+    ),
+    ("Product", "Sum", crate::concrete::products::rewrite_sum),
     ("Pow", "exp", crate::rewrite::pow_rewrite_exp),
     ("Exp1", "sin", crate::rewrite::exp1_rewrite_sin),
     ("Exp1", "cos", crate::rewrite::exp1_rewrite_cos),
@@ -1271,6 +1285,11 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::harmonic_rewrite_tractable,
     ),
     ("trigamma", "polygamma", gamma::digamma_rewrite_polygamma),
+    (
+        "IntegralTransform",
+        "Integral",
+        crate::integrals::transforms::rewrite_integral,
+    ),
 ];
 
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,
@@ -1298,6 +1317,11 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
         trigonometric::trig_expand_complex,
     ),
     ("binomial", "func", factorials::binomial_expand_func),
+    (
+        "DiracDelta",
+        "diracdelta",
+        crate::integrals::deltafunctions::expand_diracdelta,
+    ),
     ("gamma", "func", gamma::gamma_expand_func),
     ("polygamma", "func", gamma::polygamma_expand_func),
     ("digamma", "func", gamma::digamma_expand_func),

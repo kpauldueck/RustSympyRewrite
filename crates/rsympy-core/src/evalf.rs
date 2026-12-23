@@ -28,6 +28,8 @@ use crate::numbers::{self, float_new, s};
 use crate::ops;
 use crate::py::PyDict;
 
+mod sums;
+
 /// `LG10 = math.log2(10)`.
 const LG10: f64 = std::f64::consts::LOG2_10;
 /// `rnd = round_nearest`.
@@ -153,6 +155,8 @@ pub struct Options {
     cache: HashMap<Expr, (Res, i64)>,
     /// How many symbols' values are being evaluated inside each other.
     depth: usize,
+    /// The values of `subs` are mpf numbers, not SymPy's.
+    mpf_subs: bool,
 }
 
 impl Options {
@@ -1211,6 +1215,9 @@ fn evalf_piecewise(expr: &Expr, prec: i64, options: &Options) -> Res {
 fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     let subs = options.subs.as_ref()?;
     let val = subs.get(x)?.clone();
+    if options.mpf_subs && val.is_zero() == Some(true) {
+        return Some(zero());
+    }
     if let Some((cached, cached_prec)) = options.cache.get(x)
         && *cached_prec >= prec
     {
@@ -1228,6 +1235,134 @@ fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     options.depth -= 1;
     options.cache.insert(x.clone(), (v.clone(), prec));
     Some(v)
+}
+
+// ---------------------------------------------------------------------------
+// Integration
+
+/// `as_mpmath(x, prec, options)`.
+fn as_mpmath(x: &Expr, prec: i64, options: &mut Options) -> Mpf {
+    match x.cls() {
+        C::Zero => return FZERO,
+        C::Infinity => return FINF,
+        C::NegativeInfinity => return FNINF,
+        _ => {}
+    }
+    match quad_to_mpmath(evalf_(x, prec, options)) {
+        Mpm::Mpf(m) => m,
+        _ => not_ported("quadts: a complex limit"),
+    }
+}
+
+/// `do_integral(expr, prec, options)`.
+fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
+    let func = expr.arg(0);
+    let [x, xlow, xhigh] = expr.arg(1).args() else {
+        unreachable!("checked by evalf_integral")
+    };
+    let (mut xlow, mut xhigh) = (xlow.clone(), xhigh.clone());
+    if xlow == xhigh {
+        (xlow, xhigh) = (s::zero(), s::zero());
+    } else if !func.free_symbols().contains(x) {
+        // only the difference in limits matters in this case
+        // so if there is a symbol in common that will cancel
+        // out when taking the difference, then use that
+        // difference
+        let low = xlow.free_symbols();
+        if xhigh.free_symbols().iter().any(|v| low.contains(v)) {
+            let diff = ops::sub(&xhigh, &xlow);
+            if diff.is_number() {
+                (xlow, xhigh) = (s::zero(), diff);
+            }
+        }
+    }
+
+    let oldmaxprec = options.maxprec();
+    options.maxprec = Some(oldmaxprec.min(2 * prec));
+
+    let mut have_part = [false, false];
+    let mut max_term = [MINUS_INF, MINUS_INF];
+    let (result, quadrature_err) = mlib::ctx::workprec(prec + 5, || {
+        let xlow = as_mpmath(&xlow, prec + 15, options);
+        let xhigh = as_mpmath(&xhigh, prec + 15, options);
+
+        // Integration is like summation, and we can phone home from
+        // the integrand function to update accuracy summation style
+        // Note that this accuracy is inaccurate, since it fails
+        // to account for the variable quadrature weights,
+        // but it is better than nothing
+        let mut f = |t: &mlib::ctx::Value| {
+            let p = mlib::ctx::prec();
+            let t = t.real();
+            let mut fresh = Options {
+                subs: Some([(x.clone(), float_new(t, p, true))].into_iter().collect()),
+                mpf_subs: true,
+                ..Options::default()
+            };
+            let q = evalf_(func, p, &mut fresh).unpack();
+            for (i, part) in [&q.re, &q.im].into_iter().enumerate() {
+                have_part[i] |= part.is_some();
+                max_term[i] = max_term[i].max(fastlog(part.as_ref()));
+            }
+            match (q.re, q.im) {
+                (re, Some(im)) => mlib::ctx::Value::Mpc((re.unwrap_or(FZERO), im)),
+                (re, None) => mlib::ctx::Value::Mpf(re.unwrap_or(FZERO)),
+            }
+        };
+        crate::integrals::quadts::quadts(&mut f, &xlow, &xhigh)
+    });
+    let quadrature_error = fastlog(Some(&quadrature_err));
+
+    options.maxprec = Some(oldmaxprec);
+
+    let p = Acc::from(prec);
+    let part = |i: usize, v: Mpf| {
+        if !have_part[i] {
+            (None, None)
+        } else if v == FZERO {
+            let (v, acc) = scaled_zero(-p.max(max_term[i]).max(quadrature_error));
+            (Some(v), Some(acc)) // handled ok in evalf_integral
+        } else {
+            let acc = -(max_term[i] - fastlog(Some(&v)) - p).max(quadrature_error);
+            (Some(v), Some(acc))
+        }
+    };
+    let (re, re_acc) = part(0, result.real());
+    let (im, im_acc) = part(1, result.imag());
+    Quad {
+        re,
+        im,
+        re_acc,
+        im_acc,
+    }
+}
+
+/// `evalf_integral(expr, prec, options)`.
+fn evalf_integral(expr: &Expr, prec: i64, options: &mut Options) -> Res {
+    if expr.args().len() != 2 || expr.arg(1).args().len() != 3 {
+        not_implemented();
+    }
+    let mut workprec = prec;
+    let mut i = 0u32;
+    let maxprec = options.maxprec.unwrap_or(i64::MAX);
+    loop {
+        let result = do_integral(expr, workprec, options);
+        let accuracy = complex_accuracy(&result);
+        // achieved desired precision, or can't increase accuracy any more
+        if accuracy >= prec.into() || workprec >= maxprec {
+            return Res::Quad(result);
+        }
+        if accuracy == -1 {
+            // maybe the answer really is zero and maybe we just haven't
+            // increased the precision enough. So increase by doubling to
+            // not take too long to get to maxprec.
+            workprec *= 2;
+        } else {
+            workprec += prec.max(1i64 << i.min(62));
+        }
+        workprec = workprec.min(maxprec);
+        i += 1;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1270,7 +1405,9 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Floor => Some(get_integer_part(x.arg(0), -1, options)),
         C::Ceiling => Some(get_integer_part(x.arg(0), 1, options)),
         C::Piecewise => Some(evalf_piecewise(x, prec, options)),
-        // Integral, Sum, Product
+        C::Integral => Some(evalf_integral(x, prec, options)),
+        C::Sum => Some(sums::evalf_sum(x, prec, options)),
+        C::Product => Some(sums::evalf_prod(x, prec, options)),
         c if FUNCTION_INFO[c as usize].in_evalf_table => {
             not_ported(format!("evalf_table[{}]", x.class_name()))
         }
@@ -1497,6 +1634,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::new(),
         depth: 0,
+        mpf_subs: false,
     };
     let result = catch_kind(ErrorKind::NotImplementedError, || {
         evalf_(x, prec + 4, &mut options)

@@ -40,6 +40,7 @@ impl Hints {
             Some(HintValue::Bool(b)) => *b,
             Some(HintValue::Int(i)) => !i.is_zero(),
             Some(HintValue::Expr(e)) => e.truthy(),
+            Some(HintValue::Str(t)) => !t.is_empty(),
         }
     }
 

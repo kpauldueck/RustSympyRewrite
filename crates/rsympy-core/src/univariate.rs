@@ -14,14 +14,14 @@ use crate::generated::ClassId as C;
 /// no zero leading coefficient (empty for 0).
 pub(crate) type Coeffs = Vec<Rational>;
 
-fn trim(mut p: Coeffs) -> Coeffs {
+pub(crate) fn trim(mut p: Coeffs) -> Coeffs {
     while p.last().is_some_and(Rational::is_zero) {
         p.pop();
     }
     p
 }
 
-fn mul_coeffs(a: &Coeffs, b: &Coeffs) -> Coeffs {
+pub(crate) fn mul_coeffs(a: &Coeffs, b: &Coeffs) -> Coeffs {
     if a.is_empty() || b.is_empty() {
         return vec![];
     }
@@ -90,7 +90,7 @@ fn derivative(p: &Coeffs) -> Coeffs {
 }
 
 /// Quotient and remainder of `a` by the nonzero `b`.
-fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
+pub(crate) fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
     let lead = b.last().expect("a nonzero divisor");
     let mut r = a.clone();
     let mut q = vec![Rational::from(0); (a.len() + 1).saturating_sub(b.len())];
@@ -108,6 +108,37 @@ fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
         r = trim(r);
     }
     (trim(q), r)
+}
+
+/// `p` over its leading coefficient.
+pub(crate) fn monic(p: &Coeffs) -> Coeffs {
+    let lead = p.last().expect("a nonzero polynomial");
+    p.iter()
+        .map(|c| c.div(lead).expect("a nonzero divisor"))
+        .collect()
+}
+
+/// The monic greatest common divisor; not both are zero.
+pub(crate) fn gcd(a: &Coeffs, b: &Coeffs) -> Coeffs {
+    let (mut a, mut b) = (a.clone(), b.clone());
+    while !b.is_empty() {
+        let r = div_rem(&a, &b).1;
+        (a, b) = (b, r);
+    }
+    monic(&a)
+}
+
+/// `p(x + h)`.
+pub(crate) fn shift(p: &Coeffs, h: i64) -> Coeffs {
+    let step = vec![Rational::from(h), Rational::from(1)];
+    p.iter().rev().fold(vec![], |acc, c| {
+        let mut out = mul_coeffs(&acc, &step);
+        match out.first_mut() {
+            Some(c0) => *c0 = &*c0 + c,
+            None => out.push(c.clone()),
+        }
+        trim(out)
+    })
 }
 
 /// The Sturm sequence of the square-free part of the nonzero `p`.
@@ -275,6 +306,30 @@ fn find_root(p: &Coeffs) -> Option<Rational> {
     None
 }
 
+/// Whether the nonzero `p` has no real root `r` with `a < r < b`; `None`
+/// is the infinity on that side.
+pub(crate) fn no_root_between(p: &Coeffs, a: Option<&Rational>, b: Option<&Rational>) -> bool {
+    if p.is_empty() {
+        return false;
+    }
+    let seq = sturm(p);
+    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
+    let from = match a {
+        Some(a) => sign_changes(seq.iter().map(|p| sign_at(p, a))),
+        None => sign_changes(
+            seq.iter()
+                .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
+        ),
+    };
+    // the roots in (a, b]
+    let count = from
+        - match b {
+            Some(b) => sign_changes(seq.iter().map(|p| sign_at(p, b))),
+            None => sign_changes(seq.iter().map(lead)),
+        };
+    count == usize::from(b.is_some_and(|b| sign_at(&seq[0], b) == 0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,6 +346,12 @@ mod tests {
         assert_eq!(at(-3) - at(3), 2);
         assert_eq!(at(0) - at(3), 1);
         assert_eq!(at(1) - at(3), 0);
+        let none = |a: Option<i64>, b: Option<i64>| {
+            let (a, b) = (a.map(Rational::from), b.map(Rational::from));
+            no_root_between(&poly(&[2, -3, 0, 1]), a.as_ref(), b.as_ref())
+        };
+        assert!(none(Some(-2), Some(1)) && none(Some(1), None) && none(None, Some(-2)));
+        assert!(!none(Some(-3), Some(1)) && !none(None, None) && !none(Some(0), Some(2)));
         // x**2 + 1
         let seq = sturm(&poly(&[1, 0, 1]));
         let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));
