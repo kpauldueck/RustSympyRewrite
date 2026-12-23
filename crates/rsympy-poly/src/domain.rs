@@ -63,6 +63,7 @@ pub trait ExOps: Send + Sync {
     /// `K.to_sympy(a)`.
     fn to_sympy(&self, k: &Dom, a: &El) -> Obj;
     /// `K.from_sympy(a)`.
+    #[allow(clippy::wrong_self_convention)] // the name in SymPy
     fn from_sympy(&self, k: &Dom, a: &Obj) -> El;
 }
 
@@ -644,9 +645,7 @@ impl Dom {
             (_, El::GaussZ(_) | El::GaussQ(_) | El::Cplx(_)) => false,
             (_, El::Real(x)) => !x.is_nan() && by(mpf::mpf_sign(x)),
             // K.dom.is_...(a.LC())
-            (Dom::Alg(_), El::Alg(v)) => {
-                Dom::QQ.sign(which, v.first().unwrap_or(&Dom::QQ.zero()))
-            }
+            (Dom::Alg(_), El::Alg(v)) => Dom::QQ.sign(which, v.first().unwrap_or(&Dom::QQ.zero())),
             (Dom::Poly(r), El::Poly(p)) => r.domain.sign(which, &p.lc()),
             (Dom::Frac(r), El::Frac(f)) => r.domain.sign(which, &f.numer.lc()),
             (Dom::EX(ops), El::Ex(e)) => ops.sign(false, which, e),
@@ -697,9 +696,7 @@ impl Dom {
             (_, El::GaussZ(a), El::GaussZ(b)) => gz(&a.0 + &b.0, &a.1 + &b.1),
             (_, El::GaussQ(a), El::GaussQ(b)) => gq(&a.0 + &b.0, &a.1 + &b.1),
             (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_add(a, b, *p, N)),
-            (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => {
-                El::Cplx(Box::new(mpf::mpc_add(a, b, *p, N)))
-            }
+            (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_add(a, b, *p, N))),
             (Dom::Alg(_), El::Alg(a), El::Alg(b)) => El::Alg(dup_add(a, b, &Dom::QQ)),
             (_, El::Poly(a), El::Poly(b)) => El::Poly(Box::new(a.add(b))),
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.add(b))),
@@ -717,9 +714,7 @@ impl Dom {
             (_, El::GaussZ(a), El::GaussZ(b)) => gz(&a.0 - &b.0, &a.1 - &b.1),
             (_, El::GaussQ(a), El::GaussQ(b)) => gq(&a.0 - &b.0, &a.1 - &b.1),
             (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_sub(a, b, *p, N)),
-            (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => {
-                El::Cplx(Box::new(mpf::mpc_sub(a, b, *p, N)))
-            }
+            (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_sub(a, b, *p, N))),
             (Dom::Alg(_), El::Alg(a), El::Alg(b)) => El::Alg(dup_sub(a, b, &Dom::QQ)),
             (_, El::Poly(a), El::Poly(b)) => El::Poly(Box::new(a.sub(b))),
             (_, El::Frac(a), El::Frac(b)) => El::Frac(Box::new(a.sub(b))),
@@ -742,9 +737,7 @@ impl Dom {
                 &(&a.0 * &b.1) + &(&a.1 * &b.0),
             ),
             (Dom::RR(p), El::Real(a), El::Real(b)) => El::Real(mpf::mpf_mul(a, b, *p, N)),
-            (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => {
-                El::Cplx(Box::new(mpf::mpc_mul(a, b, *p, N)))
-            }
+            (Dom::CC(p), El::Cplx(a), El::Cplx(b)) => El::Cplx(Box::new(mpf::mpc_mul(a, b, *p, N))),
             (Dom::Alg(k), El::Alg(a), El::Alg(b)) => {
                 El::Alg(dup_rem(&dup_mul(a, b, &Dom::QQ), &k.modulus, &Dom::QQ))
             }
@@ -805,11 +798,7 @@ impl Dom {
                 if n == 0 {
                     return self.one();
                 }
-                let v = if n < 0 {
-                    self.ff_invert(v)
-                } else {
-                    v.clone()
-                };
+                let v = if n < 0 { self.ff_invert(v) } else { v.clone() };
                 let e = Int::from(n.unsigned_abs());
                 El::Ff(v.pow_mod(&e, &f.modulus).expect("a positive modulus"))
             }
@@ -825,9 +814,9 @@ impl Dom {
                 };
                 self.binary_pow(base, n.unsigned_abs())
             }
-            (Dom::RR(p), El::Real(a)) => El::Real(
-                mpf::mpf_pow_int(a, &Int::from(n), *p, N).unwrap_or_else(|e| mpf_err(e)),
-            ),
+            (Dom::RR(p), El::Real(a)) => {
+                El::Real(mpf::mpf_pow_int(a, &Int::from(n), *p, N).unwrap_or_else(|e| mpf_err(e)))
+            }
             (Dom::CC(p), El::Cplx(a)) => El::Cplx(Box::new(
                 mpf::mpc_pow_int(a, &Int::from(n), *p, N).unwrap_or_else(|e| mpf_err(e)),
             )),
@@ -946,13 +935,18 @@ impl Dom {
                 El::Real(mpf::mpf_mod(a, b, *p, N).unwrap_or_else(|e| mpf_err(e)))
             }
             (Dom::EXRAW(_), ..) => not_ported("% in EXRAW"),
-            // ANP.rem
-            (Dom::Alg(_), _, El::Alg(g)) => {
-                if g.is_empty() {
+            (Dom::Alg(_), El::Alg(f), El::Alg(g)) => {
+                // ANP.rem: 0 if their polynomials have no common factor
+                let qq = &Dom::QQ;
+                if crate::euclidtools::dup_half_gcdex(f, g, qq).1 != [qq.one()] {
                     raise(Kind::NotInvertible, "zero divisor");
                 }
                 self.zero()
             }
+            (Dom::QQ, ..) => raise(
+                Kind::TypeError,
+                "unsupported operand type(s) for %: 'PythonMPQ' and 'PythonMPQ'",
+            ),
             (_, El::Poly(f), El::Poly(g)) => El::Poly(Box::new(f.rem(std::slice::from_ref(g)))),
             _ => self.divmod(a, b).1,
         }
@@ -1016,6 +1010,12 @@ impl Dom {
     /// `K.revert(a)`.
     pub fn revert(&self, a: &El) -> El {
         if self.has_field_methods() {
+            if self.is_alg() && a.truthy() {
+                raise(
+                    Kind::TypeError,
+                    "unsupported operand type(s) for /: 'int' and 'ANP'",
+                );
+            }
             if a.truthy() {
                 self.truediv(&self.one(), a)
             } else {
@@ -1024,10 +1024,7 @@ impl Dom {
         } else if self.is_one(a) || self.is_one(&self.neg(a)) {
             a.clone()
         } else {
-            raise(
-                Kind::NotReversible,
-                "only units are reversible in a ring",
-            )
+            raise(Kind::NotReversible, "only units are reversible in a ring")
         }
     }
 
@@ -1117,10 +1114,7 @@ impl Dom {
                 let ring = self.get_ring();
                 let p = ring.gcd(&self.numer(a), &self.numer(b));
                 let q = ring.lcm(&self.denom(a), &self.denom(b));
-                self.truediv(
-                    &self.convert_from(&p, &ring),
-                    &self.convert_from(&q, &ring),
-                )
+                self.truediv(&self.convert_from(&p, &ring), &self.convert_from(&q, &ring))
             }
             _ => self.one(),
         }
@@ -1135,10 +1129,7 @@ impl Dom {
                 let ring = self.get_ring();
                 let p = ring.lcm(&self.numer(a), &self.numer(b));
                 let q = ring.gcd(&self.denom(a), &self.denom(b));
-                self.truediv(
-                    &self.convert_from(&p, &ring),
-                    &self.convert_from(&q, &ring),
-                )
+                self.truediv(&self.convert_from(&p, &ring), &self.convert_from(&q, &ring))
             }
             (Dom::EX(o), El::Ex(a), El::Ex(b)) => El::Ex(o.binary(false, ExBin::Lcm, a, b)),
             _ => self.mul(a, b),
@@ -1412,9 +1403,7 @@ impl Dom {
             }
             (Dom::FF(_), El::GaussZ(_) | El::GaussQ(_)) => missing(),
             (Dom::ZZI, El::Int(_)) => k1.from_int(a.as_int()),
-            (Dom::ZZI, El::Rat(_)) => {
-                gz(Dom::ZZ.convert_from(a, k0).as_int().clone(), Int::ZERO)
-            }
+            (Dom::ZZI, El::Rat(_)) => gz(Dom::ZZ.convert_from(a, k0).as_int().clone(), Int::ZERO),
             (Dom::ZZI, El::GaussZ(_)) | (Dom::QQI, El::GaussQ(_)) => a.clone(),
             (Dom::ZZI, El::GaussQ(z)) => {
                 let i = |q: &Rational| {
@@ -1447,9 +1436,7 @@ impl Dom {
             (Dom::RR(_), El::GaussZ(_) | El::GaussQ(_)) => missing(),
             (Dom::CC(_), El::Int(n)) => k1.from_int(n),
             (Dom::CC(p), El::Rat(q)) => El::Cplx(Box::new((real_quotient(q, *p), mpf::FZERO))),
-            (Dom::CC(p), El::Real(x)) => {
-                El::Cplx(Box::new((mpf::mpf_pos(x, *p, N), mpf::FZERO)))
-            }
+            (Dom::CC(p), El::Real(x)) => El::Cplx(Box::new((mpf::mpf_pos(x, *p, N), mpf::FZERO))),
             (Dom::CC(p), El::Cplx(z)) => El::Cplx(Box::new(mpf::mpc_pos(z, *p, N))),
             (Dom::CC(p), El::GaussZ(z)) => El::Cplx(Box::new((
                 mpf::from_int(&z.0, *p, N),
@@ -1489,7 +1476,8 @@ fn real_quotient(q: &Rational, prec: i64) -> Mpf {
 fn convert_composite(k1: &Dom, r: &Arc<PolyRing>, a: &El, k0: &Dom) -> Option<El> {
     let ground = |c: El| match k1 {
         Dom::Poly(_) => El::Poly(Box::new(r.ground_new(c))),
-        _ => El::Frac(Box::new(FracElem::new_raw(r, r.ground_new(c), r.one()))),
+        // (in lowest terms: a fraction in c goes into both parts)
+        _ => El::Frac(Box::new(FracElem::new(&r.ground_new(c), &r.one()))),
     };
     const LOST: [Kind; 2] = [Kind::CoercionFailed, Kind::GeneratorsError];
     match (k0, a) {

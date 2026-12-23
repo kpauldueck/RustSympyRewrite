@@ -479,10 +479,7 @@ pub fn dmp_pdiv(f: &[El], g: &[El], u: usize, k: &Dom) -> (Dmp, Dmp) {
         }
     }
     let c = el_pow(lc_g, n, u, k);
-    (
-        dmp_mul_term(&q, &c, 0, u, k),
-        dmp_mul_term(&r, &c, 0, u, k),
-    )
+    (dmp_mul_term(&q, &c, 0, u, k), dmp_mul_term(&r, &c, 0, u, k))
 }
 
 /// `dmp_prem(f, g, u, K)`: the pseudo-remainder.
@@ -528,11 +525,7 @@ pub fn dmp_pquo(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
 
 pub fn dmp_pexquo(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
     let (q, r) = dmp_pdiv(f, g, u, k);
-    if dmp_zero_p(&r, u) {
-        q
-    } else {
-        exact_failed()
-    }
+    if dmp_zero_p(&r, u) { q } else { exact_failed() }
 }
 
 /// The quotient of two leading coefficients, if the division goes on:
@@ -621,11 +614,7 @@ pub fn dmp_quo(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
 
 pub fn dmp_exquo(f: &[El], g: &[El], u: usize, k: &Dom) -> Dmp {
     let (q, r) = dmp_div(f, g, u, k);
-    if dmp_zero_p(&r, u) {
-        q
-    } else {
-        exact_failed()
-    }
+    if dmp_zero_p(&r, u) { q } else { exact_failed() }
 }
 
 /// `max(items)` of Python: the first of the greatest.
@@ -672,6 +661,5 @@ pub fn dmp_expand(polys: &[Dmp], u: usize, k: &Dom) -> Dmp {
     let Some((first, rest)) = polys.split_first() else {
         return dmp_one(u, k);
     };
-    rest.iter()
-        .fold(first.clone(), |f, g| dmp_mul(&f, g, u, k))
+    rest.iter().fold(first.clone(), |f, g| dmp_mul(&f, g, u, k))
 }

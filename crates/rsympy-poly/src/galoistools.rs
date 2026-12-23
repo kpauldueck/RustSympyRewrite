@@ -443,8 +443,7 @@ pub fn gf_diff(f: &[Int], p: &Int) -> Gf {
 }
 
 pub fn gf_eval(f: &[Int], a: &Int, p: &Int) -> Int {
-    f.iter()
-        .fold(Int::ZERO, |r, c| md(&(r * a + c), p))
+    f.iter().fold(Int::ZERO, |r, c| md(&(r * a + c), p))
 }
 
 pub fn gf_compose(f: &[Int], g: &[Int], p: &Int) -> Gf {
@@ -471,14 +470,7 @@ pub fn gf_compose_mod(g: &[Int], h: &[Int], f: &[Int], p: &Int) -> Gf {
 }
 
 /// `gf_trace_map(a, b, c, n, f, p, K)`.
-pub fn gf_trace_map(
-    a: &[Int],
-    b: &[Int],
-    c: &[Int],
-    mut n: i64,
-    f: &[Int],
-    p: &Int,
-) -> (Gf, Gf) {
+pub fn gf_trace_map(a: &[Int], b: &[Int], c: &[Int], mut n: i64, f: &[Int], p: &Int) -> (Gf, Gf) {
     let mut u = gf_compose_mod(a, b, f, p);
     let mut v = b.to_vec();
     let (mut big_u, mut big_v) = if n & 1 == 1 {
@@ -511,9 +503,9 @@ fn gf_trace_map_frobenius(f: &[Int], n: i64, g: &[Int], b: &[Gf], p: &Int) -> Gf
 
 /// `gf_random(n, p, K)`: from `sympy.core.random.uniform(0, p)`.
 pub fn gf_random(n: i64, p: &Int) -> Gf {
-    let width = p.to_f64().unwrap_or_else(|| {
-        raise(Kind::OverflowError, "int too large to convert to float")
-    });
+    let width = p
+        .to_f64()
+        .unwrap_or_else(|| raise(Kind::OverflowError, "int too large to convert to float"));
     let mut f = one();
     with_nt(|nt| {
         for _ in 0..n {
@@ -904,11 +896,7 @@ pub fn gf_factor(f: &[Int], p: &Int) -> (Int, GfFactors) {
             factors.push((h, n));
         }
     }
-    factors.sort_by(|(f, n), (g, m)| {
-        (f.len(), n)
-            .cmp(&(g.len(), m))
-            .then_with(|| f.cmp(g))
-    });
+    factors.sort_by(|(f, n), (g, m)| (f.len(), n).cmp(&(g.len(), m)).then_with(|| f.cmp(g)));
     (lc, factors)
 }
 

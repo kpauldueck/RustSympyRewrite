@@ -13,6 +13,9 @@ macro_rules! kinds {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum Kind { $($name),* }
 
+        /// Every class.
+        pub const ALL: &[Kind] = &[$(Kind::$name),*];
+
         impl Kind {
             /// The Python class name.
             pub fn python_name(self) -> &'static str {

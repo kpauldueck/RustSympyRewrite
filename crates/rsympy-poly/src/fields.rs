@@ -102,8 +102,18 @@ impl FracElem {
         FracElem::new(&self.numer.set_ring(ring), &self.denom.set_ring(ring))
     }
 
+    /// `x.to_poly()` of a generator x: its denominator must equal the int
+    /// 1, which the 1 of some domains does not.
+    fn check_generator(&self) {
+        let k = &self.ring.domain;
+        if k.is_gaussian() || k.is_alg() {
+            raise(Kind::ValueError, "f.denom should be 1");
+        }
+    }
+
     /// `diff(x)` for the generator i.
     pub fn diff(&self, i: usize) -> FracElem {
+        self.check_generator();
         let (n, d) = (&self.numer, &self.denom);
         let top = n.diff(i).mul(d).sub(&n.mul(&d.diff(i)));
         FracElem::new(&top, &d.pow(2))
@@ -111,6 +121,7 @@ impl FracElem {
 
     /// `evaluate(x, a)` for the generator i of two or more.
     pub fn evaluate(&self, i: usize, a: &El) -> FracElem {
+        self.check_generator();
         match (self.numer.evaluate(i, a), self.denom.evaluate(i, a)) {
             (Value::Poly(n), Value::Poly(d)) => {
                 if d.is_zero() {
@@ -125,6 +136,7 @@ impl FracElem {
 
     /// `subs(x, a)` for the generator i.
     pub fn subs(&self, i: usize, a: &El) -> FracElem {
+        self.check_generator();
         FracElem::new(&self.numer.subs(i, a), &self.denom.subs(i, a))
     }
 }
@@ -134,7 +146,7 @@ pub fn ground_new(r: &Arc<PolyRing>, a: &El, k0: &Dom) -> El {
     let k = &r.domain;
     let direct = catch(&[Kind::CoercionFailed], || k.convert_from(a, k0));
     let frac = match direct {
-        Ok(c) => FracElem::new_raw(r, r.ground_new(c), r.one()),
+        Ok(c) => FracElem::new(&r.ground_new(c), &r.one()),
         Err(e) => {
             if k.is_field() || !k.has_assoc_field() {
                 raise(e.kind, e.message);

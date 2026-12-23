@@ -67,11 +67,7 @@ pub fn sort_factors(factors: &mut FactorList, k: &Dom) {
 
 /// `_sort_factors(factors, multiple=False)`.
 pub fn sort_polys(factors: &mut [Dmp], k: &Dom) {
-    factors.sort_by(|f, g| {
-        f.len()
-            .cmp(&g.len())
-            .then_with(|| cmp_nested(k, f, g))
-    });
+    factors.sort_by(|f, g| f.len().cmp(&g.len()).then_with(|| cmp_nested(k, f, g)));
 }
 
 /// `dmp_trial_division(f, factors, u, K)`.
@@ -104,7 +100,11 @@ pub fn dup_trial_division(f: &[El], factors: &[Dup], k: &Dom) -> FactorList {
 fn binomial(n: i64, r: i64) -> Int {
     if r < 0 || r > n {
         // (also what SymPy gives for n = -1 here, but for r = 0 and -1)
-        return if n == -1 && r == 0 { Int::ONE } else { Int::ZERO };
+        return if n == -1 && r == 0 {
+            Int::ONE
+        } else {
+            Int::ZERO
+        };
     }
     (0..r).fold(Int::ONE, |b, i| fdiv(&(b * int(n - i)), &int(i + 1)))
 }
@@ -641,14 +641,7 @@ fn factorial(n: i64) -> Int {
 
 /// `dmp_zz_diophantine(F, c, A, d, p, u, K)`; for an empty A, F and c are
 /// univariate.
-pub fn dmp_zz_diophantine(
-    f: &[Dmp],
-    c: &[El],
-    a: &[El],
-    d: i64,
-    p: &Int,
-    u: usize,
-) -> Vec<Dmp> {
+pub fn dmp_zz_diophantine(f: &[Dmp], c: &[El], a: &[El], d: i64, p: &Int, u: usize) -> Vec<Dmp> {
     let k = &Dom::ZZ;
     let pe = El::Int(p.clone());
     let Some((last, head)) = a.split_last() else {

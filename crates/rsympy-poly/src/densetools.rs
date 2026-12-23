@@ -15,10 +15,7 @@ fn rows(f: &[El], h: impl Fn(&[El]) -> Dmp) -> Dmp {
 
 fn check_in(j: usize, u: usize) {
     if j > u {
-        raise(
-            Kind::IndexError,
-            format!("0 <= j <= {u} expected, got {j}"),
-        );
+        raise(Kind::IndexError, format!("0 <= j <= {u} expected, got {j}"));
     }
 }
 
@@ -102,19 +99,14 @@ pub fn dup_eval(f: &[El], a: &El, k: &Dom) -> El {
     if !a.truthy() {
         return dup_tc(f, k);
     }
-    f.iter()
-        .fold(k.zero(), |r, c| k.add(&k.mul(&r, a), c))
+    f.iter().fold(k.zero(), |r, c| k.add(&k.mul(&r, a), c))
 }
 
 /// `dmp_eval(f, a, u, K)` for `u > 0`: a polynomial of level `u - 1`.
 pub fn dmp_eval(f: &[El], a: &El, u: usize, k: &Dom) -> Dmp {
     let v = u - 1;
     if !a.truthy() {
-        return f
-            .last()
-            .expect("a polynomial of level > 0")
-            .list()
-            .clone();
+        return f.last().expect("a polynomial of level > 0").list().clone();
     }
     let mut result = f[0].list().clone();
     for c in &f[1..] {
@@ -178,7 +170,10 @@ pub fn dmp_eval_tail(f: &[El], a: &[El], u: usize, k: &Dom) -> El {
 /// `dmp_diff_eval_in(f, m, a, j, u, K)` for `u > 0`.
 pub fn dmp_diff_eval_in(f: &[El], m: i64, a: &El, j: usize, u: usize, k: &Dom) -> El {
     if j > u {
-        raise(Kind::IndexError, format!("-{u} <= j < {u} expected, got {j}"));
+        raise(
+            Kind::IndexError,
+            format!("-{u} <= j < {u} expected, got {j}"),
+        );
     }
     if j == 0 {
         let d = dmp_diff(f, m, u, k);
@@ -206,11 +201,11 @@ pub fn dup_trunc(f: &[El], p: &El, k: &Dom) -> Dup {
             };
             f.iter().map(one).collect()
         }
-        (Dom::FF(_), _) => {
-            let p = k.ff_to_int(p);
-            let one = |c: &El| {
-                let c = k.ff_to_int(c).py_mod(&p).unwrap_or_else(|_| zero_div());
-                k.from_int(&c)
+        (Dom::FF(_), El::Ff(p)) => {
+            // (int(c) is from 0 to p - 1)
+            let one = |c: &El| match c {
+                El::Ff(c) => k.from_int(&c.py_mod(p).unwrap_or_else(|_| zero_div())),
+                c => c.clone(),
             };
             f.iter().map(one).collect()
         }
@@ -340,7 +335,13 @@ pub fn dup_real_imag(f: &[El], k: &Dom) -> (Dmp, Dmp) {
 
 pub fn dup_mirror(f: &[El], k: &Dom) -> Dup {
     let n = f.len();
-    let sign = |(i, c): (usize, &El)| if (n - i) % 2 == 0 { k.neg(c) } else { c.clone() };
+    let sign = |(i, c): (usize, &El)| {
+        if (n - i).is_multiple_of(2) {
+            k.neg(c)
+        } else {
+            c.clone()
+        }
+    };
     f.iter().enumerate().map(sign).collect()
 }
 
@@ -463,7 +464,7 @@ pub fn dup_decompose(f: &[El], k: &Dom) -> Vec<Dup> {
     'more: loop {
         let df = f.len().saturating_sub(1);
         for s in 2..df {
-            if df % s != 0 {
+            if !df.is_multiple_of(s) {
                 continue;
             }
             let h = dup_right_decompose(&f, s, k);
@@ -599,12 +600,20 @@ pub fn dmp_clear_denoms(
             .iter()
             .map(|c| k1.mul(&k0.numer(c), &k1.quo(&common, &k0.denom(c))))
             .collect();
-        let g = if convert { g } else { dmp_convert(&g, 0, &k1, k0) };
+        let g = if convert {
+            g
+        } else {
+            dmp_convert(&g, 0, &k1, k0)
+        };
         return (common, g);
     }
     // (SymPy multiplies an element of K0 by one of K1)
     let g = dmp_mul_ground(f, &k0.convert_from(&common, &k1), u, k0);
-    let g = if convert { dmp_convert(&g, u, k0, &k1) } else { g };
+    let g = if convert {
+        dmp_convert(&g, u, k0, &k1)
+    } else {
+        g
+    };
     (common, g)
 }
 

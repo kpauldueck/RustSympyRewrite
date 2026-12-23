@@ -301,11 +301,7 @@ impl PolyElem {
     /// `terms(order)`: from the greatest monomial down.
     pub fn terms(&self, order: Option<&Order>) -> Vec<(Monom, El)> {
         let o = order.unwrap_or(&self.ring.order);
-        let mut v: Vec<(Monom, El)> = self
-            .d
-            .iter()
-            .map(|(m, c)| (m.clone(), c.clone()))
-            .collect();
+        let mut v: Vec<(Monom, El)> = self.d.iter().map(|(m, c)| (m.clone(), c.clone())).collect();
         v.sort_by(|a, b| o.cmp(&b.0, &a.0));
         v
     }
@@ -343,6 +339,17 @@ impl PolyElem {
                     self.d.insert(m, c);
                 }
             }
+        }
+    }
+
+    /// `p[m] = p.get(m, 0) - c`, without the entry if that is 0.
+    fn put_difference(&mut self, m: Monom, c: &El) {
+        let k = &self.ring.domain;
+        let c = k.sub(self.d.get(&m).unwrap_or(&k.zero()), c);
+        if c.truthy() {
+            self.d.insert(m, c);
+        } else {
+            self.d.remove(&m);
         }
     }
 
@@ -399,11 +406,20 @@ impl PolyElem {
     }
 
     pub fn mul(&self, other: &PolyElem) -> PolyElem {
-        let mut p = self.ring.zero();
         if self.is_zero() || other.is_zero() {
-            return p;
+            return self.ring.zero();
         }
         let k = self.dom();
+        if let Some(mut sums) = Sums::new(&[self, other], 1) {
+            let (a, b) = (sums.pack(self), sums.pack(other));
+            for (m, a) in &a {
+                for (n, b) in &b {
+                    sums.add_product(k, m + n, a, b);
+                }
+            }
+            return sums.finish(&self.ring);
+        }
+        let mut p = self.ring.zero();
         for (m, a) in self.d.iter() {
             for (n, b) in other.d.iter() {
                 p.put_products(monomial_mul(m, n), k.mul(a, b));
@@ -415,8 +431,24 @@ impl PolyElem {
 
     /// `square()`.
     pub fn square(&self) -> PolyElem {
-        let mut p = self.ring.zero();
         let k = self.dom();
+        if let Some(mut sums) = Sums::new(&[self], 2) {
+            let terms = sums.pack(self);
+            for (i, (m, a)) in terms.iter().enumerate() {
+                for (n, b) in &terms[..i] {
+                    sums.add_product(k, m + n, a, b);
+                }
+            }
+            let two = k.from_i64(2);
+            for (_, c) in &mut sums.terms {
+                *c = k.mul(c, &two);
+            }
+            for (m, a) in &terms {
+                sums.add_term(k, m + m, k.pow(a, 2));
+            }
+            return sums.finish(&self.ring);
+        }
+        let mut p = self.ring.zero();
         let terms: Vec<(&Monom, &El)> = self.d.iter().collect();
         for (i, (m, a)) in terms.iter().enumerate() {
             for (n, b) in &terms[..i] {
@@ -451,8 +483,14 @@ impl PolyElem {
         let k = self.dom();
         if self.d.len() == 1 {
             let (m, c) = self.d.iter().next().expect("one term");
-            let c = if *c == k.one() { c.clone() } else { k.pow(c, n) };
-            return self.ring.raw([(monomial_pow(m, n), c)].into_iter().collect());
+            let c = if *c == k.one() {
+                c.clone()
+            } else {
+                k.pow(c, n)
+            };
+            return self
+                .ring
+                .raw([(monomial_pow(m, n), c)].into_iter().collect());
         }
         match n {
             1 => self.clone(),
@@ -571,7 +609,11 @@ impl PolyElem {
                 .zip(g)
                 .find_map(|((n, b), g)| Some((g, self.term_div((&m, &c), (n, b))?)));
             match hit {
-                Some((g, (n, q))) => f.sub_poly_monom(g, &n, &q),
+                Some((g, (n, q))) => {
+                    for (e, b) in g.d.iter() {
+                        f.put_difference(monomial_mul(e, &n), &self.dom().mul(&q, b));
+                    }
+                }
                 None => {
                     f.d.remove(&m);
                     r.put_sum(m, &c);
@@ -686,9 +728,7 @@ impl PolyElem {
 
     pub fn l1_norm(&self) -> El {
         let k = self.dom();
-        self.d
-            .values()
-            .fold(k.zero(), |s, c| k.add(&s, &k.abs(c)))
+        self.d.values().fold(k.zero(), |s, c| k.add(&s, &k.abs(c)))
     }
 
     /// `clear_denoms()`: the denominator in the associated ring, and the
@@ -716,7 +756,11 @@ impl PolyElem {
         if self.ring.symbols == ring.symbols {
             return ring.from_dict(&self.d, self.dom());
         }
-        let monoms = reorder(&self.d.keys().collect::<Vec<_>>(), &self.ring.symbols, &ring.symbols);
+        let monoms = reorder(
+            &self.d.keys().collect::<Vec<_>>(),
+            &self.ring.symbols,
+            &ring.symbols,
+        );
         let terms: Terms = monoms.into_iter().zip(self.d.values().cloned()).collect();
         ring.from_dict(&terms, self.dom())
     }
@@ -819,10 +863,9 @@ impl PolyElem {
             c = k.gcd(&c, cg);
         }
         let part = |p: &PolyElem| {
-            let terms = p
-                .d
-                .iter()
-                .map(|(n, b)| (monomial_ldiv(n, &m), k.quo(b, &c)));
+            let terms =
+                p.d.iter()
+                    .map(|(n, b)| (monomial_ldiv(n, &m), k.quo(b, &c)));
             self.ring.raw(terms.collect())
         };
         let (cff, cfg) = (part(self), part(g));
@@ -925,8 +968,13 @@ impl PolyElem {
             } else {
                 n[i] = 0;
             }
-            if p.d.contains_key(&n) {
-                p.put_sum(n, &c);
+            if let Some(old) = p.d.get_mut(&n) {
+                let sum = k.add(&c, old);
+                if sum.truthy() {
+                    *old = sum;
+                } else {
+                    p.d.remove(&n);
+                }
             } else if c.truthy() {
                 p.d.insert(n, c);
             }
@@ -1098,13 +1146,103 @@ impl PolyElem {
     }
 }
 
+/// The terms of a product while they add up: a dict whose keys are
+/// monomials packed into one integer, so that they multiply by `+`.
+struct Sums {
+    ngens: usize,
+    bits: u32,
+    terms: Vec<(u128, El)>,
+    /// Open addressing: 1 + positions in `terms`, or 0.
+    table: Vec<u32>,
+}
+
+impl Sums {
+    /// `None` if the exponents of a product of these (`times` as high
+    /// again) do not fit.
+    fn new(factors: &[&PolyElem], times: i64) -> Option<Sums> {
+        let ngens = factors[0].ring.ngens();
+        let mut top = 1;
+        for f in factors {
+            let mut most = 0;
+            for e in f.d.keys().flatten() {
+                if *e < 0 {
+                    return None;
+                }
+                most = most.max(*e);
+            }
+            top += most.checked_mul(times)?;
+        }
+        let bits = i64::BITS - top.leading_zeros();
+        if bits as usize * ngens > 128 {
+            return None;
+        }
+        Some(Sums {
+            ngens,
+            bits,
+            terms: vec![],
+            table: vec![0; 64],
+        })
+    }
+
+    fn pack<'a>(&self, p: &'a PolyElem) -> Vec<(u128, &'a El)> {
+        let one = |m: &Monom| m.iter().fold(0, |k, e| k << (self.bits % 128) | *e as u128);
+        p.d.iter().map(|(m, c)| (one(m), c)).collect()
+    }
+
+    fn slot(&self, m: u128) -> usize {
+        let h = (m as u64 ^ ((m >> 64) as u64).rotate_left(23)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        let mask = self.table.len() - 1;
+        let mut s = (h >> 32) as usize & mask;
+        while self.table[s] != 0 && self.terms[self.table[s] as usize - 1].0 != m {
+            s = (s + 1) & mask;
+        }
+        s
+    }
+
+    fn insert(&mut self, slot: usize, m: u128, c: El) {
+        self.terms.push((m, c));
+        self.table[slot] = u32::try_from(self.terms.len()).expect("fewer than 2**32 terms");
+        if self.terms.len() * 2 > self.table.len() {
+            self.table = vec![0; self.table.len() * 4];
+            for i in 0..self.terms.len() {
+                let s = self.slot(self.terms[i].0);
+                self.table[s] = i as u32 + 1;
+            }
+        }
+    }
+
+    fn add_term(&mut self, k: &Dom, m: u128, c: El) {
+        let s = self.slot(m);
+        match self.table[s] {
+            0 => self.insert(s, m, c),
+            i => {
+                let old = &mut self.terms[i as usize - 1].1;
+                *old = k.add(old, &c);
+            }
+        }
+    }
+
+    fn add_product(&mut self, k: &Dom, m: u128, a: &El, b: &El) {
+        self.add_term(k, m, k.mul(a, b));
+    }
+
+    /// The sums that are not 0, in the order they came up.
+    fn finish(self, ring: &Arc<PolyRing>) -> PolyElem {
+        let (n, bits) = (self.ngens as u32, self.bits);
+        let mask = (1u128 << bits) - 1;
+        let unpack = |m: u128| {
+            (0..n)
+                .rev()
+                .map(|i| (m >> (i * bits) & mask) as i64)
+                .collect()
+        };
+        ring.from_terms(self.terms.into_iter().map(|(m, c)| (unpack(m), c)))
+    }
+}
+
 /// `_dict_reorder(rep, gens, new_gens)`: the monomials for the new
 /// generators.
-pub fn reorder<G: PartialEq>(
-    monoms: &[&Monom],
-    gens: &[G],
-    new_gens: &[G],
-) -> Vec<Monom> {
+pub fn reorder<G: PartialEq>(monoms: &[&Monom], gens: &[G], new_gens: &[G]) -> Vec<Monom> {
     let at: Vec<Option<usize>> = new_gens
         .iter()
         .map(|g| gens.iter().position(|h| h == g))
@@ -1206,7 +1344,11 @@ fn interpolate(h: Value, x: &Int, ring: &Arc<PolyRing>) -> PolyElem {
             }
         }
     }
-    if Dom::ZZ.is_negative(&f.lc()) { f.neg() } else { f }
+    if Dom::ZZ.is_negative(&f.lc()) {
+        f.neg()
+    } else {
+        f
+    }
 }
 
 /// `catch` for conversions that may fail.

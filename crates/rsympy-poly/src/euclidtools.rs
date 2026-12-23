@@ -271,10 +271,8 @@ pub fn dmp_zz_collins_resultant(f: &[El], g: &[El], u: usize) -> Dmp {
     }
     let (aa, bb) = (dmp_max_norm(f, u, k), dmp_max_norm(g, u, k));
     let (a, b) = (dmp_ground_lc(f, u, k), dmp_ground_lc(g, u, k));
-    let bound = Int::from(2)
-        * factorial(n + m)
-        * aa.as_int().pow(m as u64)
-        * bb.as_int().pow(n as u64);
+    let bound =
+        Int::from(2) * factorial(n + m) * aa.as_int().pow(m as u64) * bb.as_int().pow(n as u64);
     let (mut r, mut p, mut pp) = (dmp_zero(v), Int::ONE, Int::ONE);
     let divides = |c: &El, p: &Int| c.as_int().py_mod(p).expect("p > 0").is_zero();
     while pp <= bound {

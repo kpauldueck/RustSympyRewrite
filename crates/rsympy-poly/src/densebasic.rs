@@ -89,10 +89,7 @@ fn rec_degree_in(g: &[El], v: usize, i: usize, j: usize) -> i64 {
 
 fn check_index(j: i64, u: usize) -> usize {
     if j < 0 || j > u as i64 {
-        raise(
-            Kind::IndexError,
-            format!("0 <= j <= {u} expected, got {j}"),
-        );
+        raise(Kind::IndexError, format!("0 <= j <= {u} expected, got {j}"));
     }
     j as usize
 }
@@ -436,17 +433,11 @@ pub fn dmp_swap(f: &[El], i: i64, j: i64, u: usize, k: &Dom) -> Dmp {
         return f.to_vec();
     }
     if i > j {
-        // the slices of SymPy's exponent tuple overlap then
-        let F = dmp_to_dict(f, u);
-        let (i, j) = (i as usize, j as usize);
-        let g: Terms = F
-            .into_iter()
-            .map(|(e, c)| {
-                let m = [&e[..i], &[e[j]], &[], &[e[i]], &e[j + 1..]].concat();
-                (m, c)
-            })
-            .collect();
-        return dmp_from_dict(&g, u, k);
+        if dmp_zero_p(f, u) {
+            return f.to_vec();
+        }
+        // (SymPy's slices of the exponents overlap: they get too long)
+        raise(Kind::ValueError, "too many values to unpack (expected 1)");
     }
     remap(dmp_to_dict(f, u), u, k, |mut m| {
         m.swap(i as usize, j as usize);
@@ -655,17 +646,22 @@ pub fn dmp_include(f: &[El], j: &[usize], u: usize, k: &Dom) -> Dmp {
 pub fn dmp_inject(f: &[El], u: usize, k: &Dom, front: bool) -> (Dmp, usize) {
     let mut h = Terms::new();
     for (fm, g) in dmp_to_dict(f, u).iter() {
-        let p = match g {
-            El::Poly(p) => p,
-            _ => raise(Kind::AttributeError, "no attribute 'to_dict'"),
-        };
-        for (gm, c) in p.d.iter() {
+        let mut put = |gm: &[i64], c: &El| {
             let m = if front {
-                [&gm[..], &fm[..]].concat()
+                [gm, &fm[..]].concat()
             } else {
-                [&fm[..], &gm[..]].concat()
+                [&fm[..], gm].concat()
             };
             h.insert(m, c.clone());
+        };
+        match g {
+            El::Poly(p) => p.d.iter().for_each(|(m, c)| put(m, c)),
+            El::Alg(a) => {
+                for (i, c) in a.iter().rev().enumerate().filter(|(_, c)| c.truthy()) {
+                    put(&[i as i64], c);
+                }
+            }
+            _ => raise(Kind::AttributeError, "no attribute 'to_dict'"),
         }
     }
     let w = u + k.ngens();

@@ -21,7 +21,6 @@ use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
 use crate::power::pow;
-use crate::py::PyDict;
 
 impl Hints {
     /// `{name: value, ...}` for boolean hints.

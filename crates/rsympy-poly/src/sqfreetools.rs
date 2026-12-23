@@ -203,7 +203,10 @@ pub fn dmp_sqf_list(f: &[El], u: usize, k: &Dom, all: bool) -> (El, FactorList) 
         if deg <= 0 {
             return (coeff, vec![]);
         }
-        let result: FactorList = yun(&g, 0, k, all).into_iter().map(|(i, p)| (p, i)).collect();
+        let result: FactorList = yun(&g, 0, k, all)
+            .into_iter()
+            .map(|(i, p)| (p, i))
+            .collect();
         check_degrees(f, 0, &result);
         return (coeff, result);
     }

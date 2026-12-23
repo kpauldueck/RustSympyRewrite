@@ -358,7 +358,9 @@ mod tests {
         let mut l: Vec<(u64, u64)> = Vec::new();
         let mut x = 1u64;
         for _ in 0..20000 {
-            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            x = x
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             let (k, op) = ((x >> 40) % 300, (x >> 60) % 8);
             match op {
                 0..=3 => {
