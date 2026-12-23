@@ -5,6 +5,7 @@
 //! right hand side. A solution is a basis `h` of the possible `y` and a
 //! matrix `A` of the relations between its coefficients and the `ci`.
 
+pub(super) mod pending;
 mod polymatrix;
 
 pub use polymatrix::PolyMatrix;
@@ -31,9 +32,9 @@ use super::rde::{
 };
 use super::risch::{
     DifferentialExtension, as_poly, derivation, derivation_basic, frac_in, frac_in_cancel,
-    frac_in_field, gcdex_diophantine, must_poly, poly_in, poly_int, poly_of,
-    recognize_log_derivative, residue_reduce, residue_reduce_derivation, splitfactor,
+    frac_in_field, gcdex_diophantine, must_poly, poly_in, poly_int, poly_of, splitfactor,
 };
+use pending::{recognize_log_derivative, residue_reduce, residue_reduce_derivation};
 
 fn not_implemented(what: &str) -> ! {
     raise(ErrorKind::NotImplementedError, what)
@@ -147,7 +148,9 @@ pub fn prde_special_denom(
     let mut n = nc.map_or(0, |nc| (nc - below).min(0));
     if nb == Some(0) {
         // Possible cancellation.
-        let dcoeff = de.d().quo(&special_poly(case, t).expect("no other case"), true);
+        let dcoeff = de
+            .d()
+            .quo(&special_poly(case, t).expect("no other case"), true);
         let found = de.decremented(|| {
             let u = de.t();
             if case == "exp" {
@@ -195,10 +198,7 @@ pub fn prde_special_denom(
 
 /// `prde_linear_constraints(a, b, G, DE)`: the polynomial parts of the `gi`
 /// and the constraints for the others to vanish.
-pub fn prde_linear_constraints(
-    g: &[Frac],
-    de: &DifferentialExtension,
-) -> (Vec<Poly>, PolyMatrix) {
+pub fn prde_linear_constraints(g: &[Frac], de: &DifferentialExtension) -> (Vec<Poly>, PolyMatrix) {
     let Some(((_, first), rest)) = g.split_first() else {
         raise(
             ErrorKind::ValueError,
@@ -258,7 +258,12 @@ pub fn constant_system(
 
         let aj = a.col(j);
         a = a.sub(&aj.mul(&rm1));
-        u = u.sub(&aj.mul(&PolyMatrix::new(1, 1, std::slice::from_ref(&um1), &u.gens())));
+        u = u.sub(&aj.mul(&PolyMatrix::new(
+            1,
+            1,
+            std::slice::from_ref(&um1),
+            &u.gens(),
+        )));
 
         a = a.col_join(&rm1);
         u = u.col_join(&PolyMatrix::new(1, 1, &[um1], &u.gens()));
@@ -317,14 +322,7 @@ fn direct(q: &[Poly], de: &DifferentialExtension) -> PolyMatrix {
 }
 
 /// `Q[i], H[i]` after the term `c*t**n` of the solution for `Q[i]`.
-fn take_term(
-    q: &mut Poly,
-    h: &mut Poly,
-    c: &Expr,
-    n: i64,
-    b: &Poly,
-    de: &DifferentialExtension,
-) {
+fn take_term(q: &mut Poly, h: &mut Poly, c: &Expr, n: i64, b: &Poly, de: &DifferentialExtension) {
     let t = de.t();
     let term = poly_of(&ops::mul(c, &ops::pow(t, &int(n))), t);
     *h = h.add(&term);
@@ -439,8 +437,7 @@ pub fn prde_cancel_liouvillian(
 ) -> (Vec<Poly>, PolyMatrix) {
     let unbound = || -> ! { raise(ErrorKind::UnboundLocalError, "ba") };
     let t = de.t();
-    let primitive =
-        (de.case() == "primitive").then(|| de.decremented(|| frac_in_field(b, de.t())));
+    let primitive = (de.case() == "primitive").then(|| de.decremented(|| frac_in_field(b, de.t())));
     let mut h: Vec<Poly> = Vec::new();
     let mut q = q.to_vec();
     let mut m: Option<PolyMatrix> = None;
@@ -874,7 +871,10 @@ pub fn parametric_log_deriv(
 /// The arguments of the monomials with these indices.
 fn extargs(de: &DifferentialExtension, of: &[usize]) -> Vec<Expr> {
     let Some(all) = &de.extargs else {
-        raise(ErrorKind::TypeError, "'NoneType' object is not subscriptable");
+        raise(
+            ErrorKind::TypeError,
+            "'NoneType' object is not subscriptable",
+        );
     };
     let one = |i: &usize| match all.get(*i) {
         Some(Some(e)) => e.clone(),
@@ -893,7 +893,10 @@ fn structure(
 ) -> Option<(Vec<Expr>, Vec<usize>, Vec<usize>)> {
     let exts = de.exts.as_ref().map(Vec::len);
     let exts = exts.unwrap_or_else(|| {
-        raise(ErrorKind::TypeError, "object of type 'NoneType' has no len()")
+        raise(
+            ErrorKind::TypeError,
+            "object of type 'NoneType' has no len()",
+        )
     });
     // Our assumption here is that each monomial is recursively transcendental
     if exts != de.D.len() {
@@ -1103,7 +1106,9 @@ pub fn is_log_deriv_k_t_radical_in_field(
     };
 
     let common = common_multiple(&Int::from(1), residueterms.iter().map(|(_, i)| i));
-    let denom = n.as_int().unwrap_or_else(|| not_ported("ilcm of this object"));
+    let denom = n
+        .as_int()
+        .unwrap_or_else(|| not_ported("ilcm of this object"));
     let common = Expr::integer(common.lcm(denom));
     let m = ops::div(&common, &n);
     let u = ops::mul(&ops::pow(&u, &m), &powers(&residueterms, &common));

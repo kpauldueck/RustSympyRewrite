@@ -18,9 +18,10 @@ use crate::polys::polytools::cancel;
 use crate::symbol::dummy;
 
 use super::prde;
+use super::prde::pending::recognize_log_derivative;
 use super::risch::{
     DifferentialExtension, as_poly, derivation, frac_in, gcdex_diophantine, must_poly, poly_has,
-    poly_int, poly_of, recognize_log_derivative, splitfactor,
+    poly_int, poly_of, splitfactor,
 };
 
 /// A numerator and a denominator.
@@ -339,9 +340,7 @@ pub fn normal_denom(
 pub(super) fn common_denom(dn: &Poly, en: &Poly, de: &DifferentialExtension) -> Frac {
     let t = de.t();
     let p = dn.gcd(en);
-    let h = en
-        .gcd(&diff(en, t))
-        .quo(&p.gcd(&diff(&p, t)), true);
+    let h = en.gcd(&diff(en, t)).quo(&p.gcd(&diff(&p, t)), true);
     (dn.mul(&h), h)
 }
 
@@ -393,7 +392,9 @@ pub fn special_denom(
     let mut n = nc.map_or(0, |nc| (nc - below).min(0));
     if nb == Some(0) {
         // Possible cancellation.
-        let dcoeff = de.d().quo(&special_poly(case, t).expect("no other case"), true);
+        let dcoeff = de
+            .d()
+            .quo(&special_poly(case, t).expect("no other case"), true);
         let found = de.decremented(|| {
             let u = de.t();
             if case == "exp" {
@@ -769,9 +770,7 @@ pub fn cancel_primitive(b: &Poly, c: &Poly, n: &Num, de: &DifferentialExtension)
     let mut n = n.clone();
     let (ba, bd) = de.decremented(|| {
         let (ba, bd) = frac_in(b, de.t());
-        if let Some((m, _)) =
-            prde::is_log_deriv_k_t_radical_in_field(&ba, &bd, de, None, None)
-        {
+        if let Some((m, _)) = prde::is_log_deriv_k_t_radical_in_field(&ba, &bd, de, None, None) {
             // (SymPy gives the bound this value, too)
             if m == s::one() {
                 not_implemented(NEEDS_DERIV); // b == Dz/z
@@ -934,13 +933,7 @@ pub fn solve_poly_prde(
 
 /// `rischDE(fa, fd, ga, gd, DE)`: a solution `y` of `Dy + f*y == g`, as a
 /// numerator and a denominator.
-pub fn risch_de(
-    fa: &Poly,
-    fd: &Poly,
-    ga: &Poly,
-    gd: &Poly,
-    de: &DifferentialExtension,
-) -> Frac {
+pub fn risch_de(fa: &Poly, fd: &Poly, ga: &Poly, gd: &Poly, de: &DifferentialExtension) -> Frac {
     let (_, (fa, fd)) = weak_normalizer(fa, fd, de, None);
     let (a, (ba, bd), (ca, cd), hn) = normal_denom(&fa, &fd, ga, gd, de);
     let (a, b, c, hs) = special_denom(&a, &ba, &bd, &ca, &cd, de, None);

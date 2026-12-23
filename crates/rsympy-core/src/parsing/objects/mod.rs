@@ -75,6 +75,8 @@ const STATEFUL: &[&str] = &[
     small::SUBSET,
     free::GROUP,
     free::ELEMENT,
+    "sympy.integrals.risch.DifferentialExtension",
+    "sympy.polys.polymatrix.MutablePolyDenseMatrix",
 ];
 
 /// Those of them that are `Basic`.
