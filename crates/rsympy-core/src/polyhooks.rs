@@ -34,3 +34,9 @@ pub fn lcm(_a: &Expr, _b: &Expr) -> Expr {
 pub fn apart(_e: &Expr, _x: Option<&Expr>) -> Expr {
     not_ported("apart (sympy.polys)")
 }
+
+/// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
+/// `PolynomialError`.
+pub fn poly_all_coeffs(_e: &Expr, _gen: &Expr) -> Option<Vec<Expr>> {
+    not_ported("Poly.all_coeffs (sympy.polys)")
+}
