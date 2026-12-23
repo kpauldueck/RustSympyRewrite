@@ -543,7 +543,10 @@ pub fn piecewise_fold(expr: &Expr, evaluate: Option<bool>) -> Expr {
         if !rv.arg(0).is_cls(C::ExprCondPair) {
             raise(
                 ErrorKind::AttributeError,
-                format!("'{}' object has no attribute 'cond'", rv.arg(0).class_name()),
+                format!(
+                    "'{}' object has no attribute 'cond'",
+                    rv.arg(0).class_name()
+                ),
             );
         }
         if is_true(rv.arg(0).arg(1)) {

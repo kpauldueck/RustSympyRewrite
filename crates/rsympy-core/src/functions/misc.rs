@@ -94,7 +94,10 @@ pub fn real_root(arg: &Expr, n: Option<&Expr>, evaluate: Option<bool>) -> Expr {
         return super::piecewise::piecewise(vec![
             (
                 principal(),
-                or(vec![equality(n, &s::one()), equality(n, &s::negative_one())]),
+                or(vec![
+                    equality(n, &s::one()),
+                    equality(n, &s::negative_one()),
+                ]),
             ),
             (
                 mul_eval(sign(arg), root(&abs(arg), n, &zero, evaluate), evaluate),

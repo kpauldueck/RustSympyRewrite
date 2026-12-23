@@ -160,7 +160,11 @@ fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
         } else if a.cls() == ClassId::Not {
             d.get_mut(a.arg(0)).expect("a free symbol").0[1] += 1;
         } else {
-            let nots = a.args().iter().filter(|ai| ai.cls() == ClassId::Not).count();
+            let nots = a
+                .args()
+                .iter()
+                .filter(|ai| ai.cls() == ClassId::Not)
+                .count();
             let o = (a.args().len(), nots);
             for ai in a.args() {
                 if ai.is_Symbol() {

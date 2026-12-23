@@ -18,13 +18,13 @@ use crate::functions::piecewise::{intervals, piecewise_with};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_boolalg::{PATTERNS_AND, PATTERNS_AND3, PATTERNS_OR, PATTERNS_XOR};
 use crate::linear::linear_coeffs;
-use crate::logic::boolalg::{and, eq_py_bool, new_boolfunc, not, or, simplify_logic, to_anf_method};
+use crate::logic::boolalg::{
+    and, eq_py_bool, new_boolfunc, not, or, simplify_logic, to_anf_method,
+};
 use crate::numbers::{num_prec, s};
 use crate::ops;
 use crate::py::PyDict;
-use crate::relational::{
-    canonical, equality, eval_relation, negated, new_rel, reversed, strict,
-};
+use crate::relational::{canonical, equality, eval_relation, negated, new_rel, reversed, strict};
 use crate::simptools::count_ops;
 
 const RATIO: f64 = 1.7;
@@ -253,10 +253,7 @@ fn simplify_univariate(expr: &Expr) -> Expr {
     let [x] = free.as_slice() else {
         return c;
     };
-    let p = piecewise_with(
-        vec![raw(C::Tuple, vec![s::zero(), c.clone()])],
-        Some(false),
-    );
+    let p = piecewise_with(vec![raw(C::Tuple, vec![s::zero(), c.clone()])], Some(false));
     let Some(i) = intervals(&p, x, true) else {
         return c;
     };
@@ -330,8 +327,7 @@ fn and_simplify(e: &Expr) -> Expr {
     if rel.is_empty() {
         return rv;
     }
-    let (eqs, other): (Vec<Expr>, Vec<Expr>) =
-        rel.into_iter().partition(|i| i.is_cls(C::Equality));
+    let (eqs, other): (Vec<Expr>, Vec<Expr>) = rel.into_iter().partition(|i| i.is_cls(C::Equality));
     if !eqs.is_empty() {
         let mut args = substitute_equalities(eqs, other);
         args.extend(non_rel);
@@ -511,11 +507,7 @@ fn index_tuples(n: usize, terms: usize) -> Vec<Vec<usize>> {
             continue;
         }
         for j in (0..n).filter(|&j| j != i) {
-            out.extend(
-                (0..n)
-                    .filter(|&k| k != i && k != j)
-                    .map(|k| vec![i, j, k]),
-            );
+            out.extend((0..n).filter(|&k| k != i && k != j).map(|k| vec![i, j, k]));
         }
     }
     out

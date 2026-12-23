@@ -24,7 +24,10 @@ pub fn linear_coeffs(eq: &Expr, syms: &[Expr]) -> Option<Vec<Expr>> {
             terms.insert(k, new);
         }
         // don't store coefficients of 0, however
-        (coeff, terms.into_iter().filter(|(_, v)| v.truthy()).collect())
+        (
+            coeff,
+            terms.into_iter().filter(|(_, v)| v.truthy()).collect(),
+        )
     } else {
         lin_eq2dict(eq, syms)?
     };

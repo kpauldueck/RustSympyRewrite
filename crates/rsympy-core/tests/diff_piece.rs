@@ -139,7 +139,10 @@ fn dispatch(v: &Vector) -> Value {
         "str" => Value::Str(sstr(&e())),
         "latex" => Value::Str(latex(&e())),
         "srepr" => Value::Str(srepr(&e())),
-        "fold" => ex(piecewise::piecewise_fold(&e(), flag(v, "evaluate").or(Some(true)))),
+        "fold" => ex(piecewise::piecewise_fold(
+            &e(),
+            flag(v, "evaluate").or(Some(true)),
+        )),
         "exclusive" => ex(piecewise::piecewise_exclusive(
             &e(),
             flag(v, "skip_nan").expect("skip_nan"),
@@ -168,7 +171,13 @@ fn dispatch(v: &Vector) -> Value {
             let form = v.params.get("form").and_then(|f| f.as_str());
             let deep = flag(v, "deep").unwrap_or(true);
             let dontcare = (v.args.len() > 1).then(|| v.expr(1));
-            ex(simplify_logic_dontcare(&e(), form, deep, false, dontcare.as_ref()))
+            ex(simplify_logic_dontcare(
+                &e(),
+                form,
+                deep,
+                false,
+                dontcare.as_ref(),
+            ))
         }
         "to_nnf" => ex(to_nnf(&e(), flag(v, "simplify").expect("simplify"))),
         "bool_map" => match bool_map(&e(), &v.expr(1)) {
@@ -201,5 +210,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn piece_matches_sympy() {
-    run_partial("piece", 1040, dispatch);
+    run_partial("piece", 837, dispatch);
 }

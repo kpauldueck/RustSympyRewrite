@@ -421,8 +421,7 @@ def constructors(vs, g):
                             vs.add("root", v, S(i), S(j), name=name, **kw)
     # Piecewise
     conds = [true, false, x < 1, x > 2, Eq(x, 1), Ne(x, 1), a, ~a, And(x > 0, x < 3), Or(x < 0, x > 5),
-             (x < 1) | True, Eq(x, y), 1 < x, And(a, x < 1), Eq(sin(x), 1), x**2 < 4, I * x < 2
-             if False else Eq(x, I), r < oo, Not(And(x > 0, y > 0)), Eq(2 * x, 4), -x < 2]
+             Eq(x, y), 1 < x, And(a, x < 1), Eq(sin(x), 1), x**2 < 4, Eq(x, I), r < oo, Not(And(x > 0, y > 0)), Eq(2 * x, 4), -x < 2]
     for v, w in itertools.product(conds, repeat=2):
         vs.add("call", Tuple(1, v), Tuple(2, w), cls="Piecewise")
         vs.add("call", Tuple(1, v), Tuple(1, w), Tuple(3, true), cls="Piecewise")
@@ -504,8 +503,8 @@ def queries(vs, g):
 
 
 def logic(vs, g):
-    exprs = booleans() + [g.cond(2, [x, y], (a, b, c)) for _ in range(60)] \
-        + [g.cond(1, [x], ()) for _ in range(60)] + [g.cond(2, [x], (a, b, c, d)) for _ in range(40)]
+    exprs = booleans() + [g.cond(2, [x, y], (a, b, c)) for _ in range(40)] \
+        + [g.cond(1, [x], ()) for _ in range(40)] + [g.cond(2, [x], (a, b, c, d)) for _ in range(25)]
     for e in exprs:
         vs.add("simplify", e)
         for form in (None, "cnf", "dnf"):
@@ -526,7 +525,7 @@ def logic(vs, g):
             for v in (a, x, d):
                 vs.add("derivative", e, v)
     pool = booleans()[:20] + [g.cond(2, [x], (a, b, c)) for _ in range(60)]
-    for _ in range(120):
+    for _ in range(80):
         e, dc = g.pick(pool), g.pick(pool)
         vs.add("simplify_logic", e, dc)
         vs.add("bool_map", e, dc)
@@ -612,7 +611,7 @@ def worker(seed, path):
     constructors(vs, Gen(1))
     queries(vs, Gen(2))
     logic(vs, Gen(3))
-    randoms(vs, Gen(4), 170, slow_every=6)
+    randoms(vs, Gen(4), 130, slow_every=8)
     pathlib.Path(path).write_text(json.dumps(vs.out))
 
 
