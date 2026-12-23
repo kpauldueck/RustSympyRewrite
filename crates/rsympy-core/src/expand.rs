@@ -438,14 +438,14 @@ pub(crate) fn pow_eval_expand_multinomial(p: &Expr, hints: &Hints) -> Expr {
             if !order_terms.is_empty() {
                 // (f(x) + O(x^n))^m -> f(x)^m + m*f(x)^{m-1} *O(x^n)
                 let (f, o) = (add(other_terms), add(order_terms));
-                let two = Expr::integer(2);
-                if *exp == two {
+                let times_o = |g: &Expr| ops::mul(&ops::mul(exp, g), &o);
+                if n == Int::small(2) {
                     let square = expand_multinomial(&pow(&f, exp), false);
-                    return ops::add(&square, &ops::mul(&ops::mul(exp, &f), &o));
+                    return ops::add(&square, &times_o(&f));
                 }
-                let g = expand_multinomial(&pow(&f, &ops::sub(exp, &Expr::integer(1))), false);
-                let power = expand_mul(&ops::mul(&f, &g), false);
-                return ops::add(&power, &ops::mul(&ops::mul(exp, &g), &o));
+                let power = pow(&f, &ops::sub(exp, &s::one()));
+                let g = expand_multinomial(&power, false);
+                return ops::add(&expand_mul(&ops::mul(&f, &g), false), &times_o(&g));
             }
             if base.is_number() {
                 // Efficiently expand expressions of the form (a + b*I)**n

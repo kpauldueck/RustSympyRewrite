@@ -7,7 +7,7 @@ use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
-use crate::ops;
+use crate::power;
 use crate::sets;
 
 fn yes(v: Option<bool>) -> bool {
@@ -140,7 +140,8 @@ fn singularities(e: &Expr) -> Singularities {
             return Singularities::Known(Some(true));
         }
         C::Log => vec![s::zero(), zoo()],
-        C::LambertW => vec![-ops::pow(&s::exp1(), &s::negative_one()), zoo()],
+        // (an unevaluated `Pow`, which does not cancel against `exp(-1)`)
+        C::LambertW => vec![-power::from_args(&s::exp1(), &s::negative_one()), zoo()],
         C::Atan | C::Acot => vec![i(), -i()],
         C::Gamma | C::Sinc => vec![zoo()],
         _ if e.is_a(Tag::ExpBase) || e.is_a(Tag::TrigonometricFunction) => vec![zoo()],
