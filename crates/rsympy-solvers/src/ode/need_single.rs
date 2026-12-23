@@ -5,13 +5,13 @@
 //! solvers don't clash with this one.)
 
 use rsympy_core::Tag;
-use rsympy_core::derivative;
 use rsympy_core::error::not_ported;
 use rsympy_core::expr::Expr;
-use rsympy_core::functions::Hints;
 use rsympy_core::py::PyDict;
 use rsympy_core::symbol::symbol;
 
+pub(crate) use super::ode::{Sols, ode_sol_simplicity, odesimp};
+pub(crate) use super::subscheck::sub_func_doit;
 pub(crate) use crate::need::{
     SolveFlags, gcd, hyperexpand, posify, separatevars_expr, solve_one, together,
 };
@@ -101,61 +101,22 @@ pub(crate) fn solve_linear(fs: &[Expr], symbols: &[Expr]) -> PyDict<Expr, Expr> 
         .unwrap_or_default()
 }
 
-/// What `dsolve` and `odesimp` return: an equation, or a list of them.
-pub(crate) enum Solutions {
-    One(Expr),
-    Many(Vec<Expr>),
-}
-
 /// `dsolve(eq, func)`.
-pub(crate) fn dsolve(eq: &Expr, func: &Expr) -> Solutions {
-    let _ = (eq, func);
-    not_ported("dsolve")
+pub(crate) fn dsolve(eq: &Expr, func: &Expr) -> Sols {
+    super::ode::dsolve(eq, Some(func))
 }
 
-/// `odesimp(ode, eq, func, hint)`.
-pub(crate) fn odesimp(ode: &Expr, eq: &Expr, func: &Expr, hint: &str) -> Solutions {
-    let _ = (ode, eq, func, hint);
-    not_ported("odesimp")
-}
-
-/// `ode_sol_simplicity(sol, func, trysolving=trysolving)`; `oo` is
-/// `f64::INFINITY`.
-pub(crate) fn ode_sol_simplicity(sol: &Solutions, func: &Expr, trysolving: bool) -> f64 {
-    match sol {
-        Solutions::One(e) => drop(e.clone()),
-        Solutions::Many(v) => drop(v.clone()),
-    }
-    let _ = (func, trysolving);
-    not_ported("ode_sol_simplicity")
-}
-
-/// `checkinfsol(eq, infinitesimals, func=func, order=1)[0][0]`, for one
-/// pair of infinitesimals.
+/// `checkinfsol(eq, [inf], func=func, order=1)[0][0]`.
 pub(crate) fn checkinfsol(eq: &Expr, inf: &PyDict<Expr, Expr>, func: &Expr) -> bool {
-    let _ = (eq, inf, func);
-    not_ported("checkinfsol")
+    super::ode::checkinfsol(eq, std::slice::from_ref(inf), Some(func), Some(1))[0].0
 }
 
 /// `pdsolve(eq, func=func)`.
 pub(crate) fn pdsolve(eq: &Expr, func: &Expr) -> Expr {
-    let _ = (eq, func);
-    not_ported("pdsolve")
-}
-
-/// `sub_func_doit(eq, func, new)` (`subscheck.py`).
-pub(crate) fn sub_func_doit(eq: &Expr, func: &Expr, new: &Expr) -> Expr {
-    let single: PyDict<Expr, Expr> = [(func.clone(), new.clone())].into_iter().collect();
-    let mut reps = single.clone();
-    for d in crate::deutils::derivatives(eq) {
-        let v = if d.arg(0) == func {
-            derivative::diff(new, &d.args()[1..])
-        } else {
-            d.xreplace(&single).doit(&Hints::flags(&[("deep", false)]))
-        };
-        reps.insert(d, v);
+    match crate::pde::pdsolve(eq, Some(func), "default", None) {
+        crate::pde::PdsolveResult::Sol(e) => e,
+        crate::pde::PdsolveResult::All { .. } => unreachable!("one hint"),
     }
-    eq.xreplace(&reps)
 }
 
 /// `wronskian(functions, var)`.

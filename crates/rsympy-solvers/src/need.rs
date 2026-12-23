@@ -10,6 +10,8 @@ use rsympy_core::error::not_ported;
 use rsympy_core::expr::Expr;
 use rsympy_core::py::PyDict;
 
+pub(crate) mod matrix;
+
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
 
@@ -168,6 +170,26 @@ pub(crate) fn div(f: &Expr, g: &Expr, gens: &[Expr]) -> (Expr, Expr) {
     not_ported("div")
 }
 
+/// `solveset(f, symbol)` over the complex numbers
+pub(crate) fn solveset(f: &Expr, symbol: &Expr) -> Expr {
+    let _ = (f, symbol);
+    not_ported("solveset")
+}
+
+/// What the systems of ODEs read of a `Poly`: `coeffs()`, `monoms()` and
+/// `gens`.
+pub(crate) struct PolyTerms {
+    pub(crate) coeffs: Vec<Expr>,
+    pub(crate) monoms: Vec<Vec<i64>>,
+    pub(crate) gens: Vec<Expr>,
+}
+
+/// `Poly(f, *gens, expand=expand)`
+pub(crate) fn poly_terms(f: &Expr, gens: &[Expr], expand: bool) -> PolyTerms {
+    let _ = (f, gens, expand);
+    not_ported("Poly")
+}
+
 /// `integrate(f, x)`
 pub(crate) fn integrate(f: &Expr, x: &Expr) -> Expr {
     let _ = (f, x);
@@ -252,4 +274,22 @@ pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Exp
 pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
     let _ = (f, sol);
     not_ported("checksol")
+}
+
+/// `Poly(e, x).degree()`; `None` for `-oo`
+pub(crate) fn poly_degree(e: &Expr, x: &Expr) -> Option<i64> {
+    let _ = (e, x);
+    not_ported("Poly.degree")
+}
+
+/// `Poly(e, x).as_dict()`
+pub(crate) fn poly_as_dict(e: &Expr, x: &Expr) -> PyDict<i64, Expr> {
+    let _ = (e, x);
+    not_ported("Poly.as_dict")
+}
+
+/// `Poly([c1, c2, ...], x).as_dict()`
+pub(crate) fn poly_from_list_as_dict(coeffs: &[Expr], x: &Expr) -> PyDict<i64, Expr> {
+    let _ = (coeffs, x);
+    not_ported("Poly.as_dict")
 }

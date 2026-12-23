@@ -258,9 +258,7 @@ pub fn collect(expr: &Expr, syms: &[Expr], evaluate: Option<bool>, exact: bool) 
 /// each collected coefficient.
 pub fn collect_func(expr: &Expr, syms: &[Expr], func: CoeffFunc<'_>) -> Expr {
     match collect_mask(expr, syms) {
-        Some((e, syms, urep)) => {
-            collect_evaluated(&e, &syms, Some(func), false).xreplace(&urep)
-        }
+        Some((e, syms, urep)) => collect_evaluated(&e, &syms, Some(func), false).xreplace(&urep),
         None => collect_evaluated(expr, syms, Some(func), false),
     }
 }
@@ -307,7 +305,10 @@ fn collect_mask(expr: &Expr, syms: &[Expr]) -> Option<(Expr, Vec<Expr>, PyDict<E
 pub fn assumptions(expr: &Expr) -> Vec<(Fact, bool)> {
     if let Some(d) = expr.symbol_data() {
         let items = d.assumptions0.items(false);
-        return items.into_iter().map(|(f, v)| (f, v == Some(true))).collect();
+        return items
+            .into_iter()
+            .map(|(f, v)| (f, v == Some(true)))
+            .collect();
     }
     Fact::all()
         .filter_map(|f| expr.is(f).map(|v| (f, v)))
@@ -321,12 +322,7 @@ fn no_order(expr: &Expr) {
     }
 }
 
-fn collect_evaluated(
-    expr: &Expr,
-    syms: &[Expr],
-    func: Option<CoeffFunc<'_>>,
-    exact: bool,
-) -> Expr {
+fn collect_evaluated(expr: &Expr, syms: &[Expr], func: Option<CoeffFunc<'_>>, exact: bool) -> Expr {
     let mut expr = expr.clone();
     if expr.is_Add() {
         no_order(&expr);
@@ -392,12 +388,15 @@ fn collect_terms(expr: &Expr, syms: &[Expr], exact: bool) -> PyDict<Expr, Expr> 
         let (c, nc) = product.args_cnc(false);
         let mut args = ordered(c);
         args.extend(nc);
-        let terms: Vec<Term> = args.iter().map(parse_term).collect();
+        let mut terms: Vec<Term> = args.iter().map(parse_term).collect();
+        let mut small_first = true;
 
         let mut found = false;
         for symbol in &syms {
-            // (a Derivative among syms is not a Symbol: see
-            // collect_check_syms)
+            if symbol.is_cls(C::Derivative) && small_first {
+                terms.reverse();
+                small_first = false;
+            }
             let Some((rest, elems, has_deriv)) = parse_expression(&terms, symbol, exact) else {
                 continue;
             };
@@ -451,13 +450,16 @@ fn make_expression(terms: &[Term]) -> Expr {
     let product = terms
         .iter()
         .map(|t| {
-            if t.deriv.is_some() {
-                not_ported("collect: rebuilding a Derivative");
+            let mut term = t.base.clone();
+            if let Some((var, order)) = &t.deriv {
+                for _ in 0..*order {
+                    term = crate::derivative::derivative(&term, std::slice::from_ref(var));
+                }
             }
             match &t.sym {
-                None if t.rat.is_cls(C::One) => t.base.clone(),
-                None => crate::power::pow(&t.base, &t.rat),
-                Some(sym) => crate::power::pow(&t.base, &ops::mul(&t.rat, sym)),
+                None if t.rat.is_cls(C::One) => term,
+                None => crate::power::pow(&term, &t.rat),
+                Some(sym) => crate::power::pow(&term, &ops::mul(&t.rat, sym)),
             }
         })
         .collect();

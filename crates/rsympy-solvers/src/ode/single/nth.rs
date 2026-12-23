@@ -19,7 +19,7 @@ use super::{
 use crate::deutils::{Key, applied_undefs, derivatives};
 use crate::ode::lie_group::{_ode_lie_group, LieMatch};
 use crate::ode::need_single::{
-    self as need, Poly, Solutions, SolveFlags, cancel, factor, simplify, solve_one,
+    self as need, Poly, Sols, SolveFlags, cancel, factor, simplify, solve_one,
 };
 use crate::ode::nonhomogeneous::{
     _get_const_characteristic_eq_sols, _get_euler_characteristic_eq_sols, _get_simplified_sol,
@@ -155,8 +155,8 @@ impl Solver {
         for eqn in &eqns {
             match catch_kind(ErrorKind::NotImplementedError, || need::dsolve(eqn, &fx)) {
                 None => {}
-                Some(Solutions::Many(v)) => sols.extend(v),
-                Some(Solutions::One(e)) => sols.push(e),
+                Some(Sols::Many(v)) => sols.extend(v),
+                Some(Sols::One(e)) => sols.push(e),
             }
         }
         if sols.is_empty() {
@@ -223,16 +223,16 @@ impl Solver {
         let w = derivative::diff(&fx, &[x, n]);
         let geq = eqn.subs(&w, &gx);
         let gsol = match need::dsolve(&geq, &gx) {
-            Solutions::One(e) => vec![e],
-            Solutions::Many(v) => v,
+            Sols::One(e) => vec![e],
+            Sols::Many(v) => v,
         };
         // Might be multiple solutions to the reduced ODE:
         let mut fsol = Vec::new();
         for gsoli in gsol {
             // or do integration n times
             match need::dsolve(&gsoli.subs(&gx, &w), &fx) {
-                Solutions::One(e) => fsol.push(e),
-                Solutions::Many(_) => not_ported("NthOrderReducible: a list among the solutions"),
+                Sols::One(e) => fsol.push(e),
+                Sols::Many(_) => not_ported("NthOrderReducible: a list among the solutions"),
             }
         }
         fsol

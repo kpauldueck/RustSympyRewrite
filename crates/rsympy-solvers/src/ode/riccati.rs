@@ -758,7 +758,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         Some(Obj::UndefFunction(f)) => functions::call_undefined(&f, vec![x.clone()]),
         _ => not_ported("a Riccati equation of something that is no Function"),
     };
-    // (Python's ints are Integers in the arithmetic that follows)
+    // (a Python int is an Integer in the arithmetic that follows)
     let number = |o: Option<Obj>| sympify_expr(&o.expect("required"));
     let ints = |o: Option<Obj>| -> Vec<i64> {
         let Some(Obj::List(l)) = o else {
@@ -769,12 +769,15 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     };
     Ok(match name {
         "riccati_normal" => {
-            let [w, x, b1, b2] = args.bind(["w", "x", "b1", "b2"], 4).map(number);
+            let [w, x, b1, b2] = args.bind(["w", "x", "b1", "b2"], 4);
+            let [x, b1, b2] = [x, b1, b2].map(|o| expr_arg(o, name));
+            let w = number(w);
             Obj::Expr(riccati_normal(&w, &x, &b1, &b2))
         }
         "riccati_inverse_normal" => {
             let [y, x, b1, b2, bp] = args.bind(["y", "x", "b1", "b2", "bp"], 4);
-            let [y, x, b1, b2] = [y, x, b1, b2].map(number);
+            let [x, b1, b2] = [x, b1, b2].map(|o| expr_arg(o, name));
+            let y = number(y);
             let bp = crate::deutils::optional_expr(bp);
             Obj::Expr(riccati_inverse_normal(&y, &x, &b1, &b2, bp.as_ref()))
         }

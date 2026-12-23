@@ -16,7 +16,7 @@ use super::{
     sqrt, subs_dict, subs_seq, wild,
 };
 use crate::ode::need_single::{
-    self as need, Solutions, cancel, coeff_key, separatevars_dict, separatevars_expr, simplify,
+    self as need, Sols, cancel, coeff_key, separatevars_dict, separatevars_expr, simplify,
 };
 use crate::ode::ode::{expand, homogeneous_order};
 use crate::ode::riccati::{match_riccati, solve_riccati};
@@ -605,17 +605,17 @@ impl Solver {
             if simplify_flag {
                 need::odesimp(&self.ode_problem.eq, &v[0], &fx, hint)
             } else {
-                Solutions::Many(v)
+                Sols::Many(v)
             }
         };
         let sol1 = best(sol1, "1st_homogeneous_coeff_subs_indep_div_dep");
         let sol2 = best(sol2, "1st_homogeneous_coeff_subs_dep_div_indep");
         // (trysolving=not simplify, where simplify is the function)
-        let key = |x: &Solutions| need::ode_sol_simplicity(x, &fx, false);
+        let key = |x: &Sols| need::ode_sol_simplicity(x, &fx, false);
         let min = if key(&sol2) < key(&sol1) { sol2 } else { sol1 };
         match min {
-            Solutions::One(e) => vec![e],
-            Solutions::Many(v) => v,
+            Sols::One(e) => vec![e],
+            Sols::Many(v) => v,
         }
     }
 
