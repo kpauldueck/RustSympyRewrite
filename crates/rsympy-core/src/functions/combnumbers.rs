@@ -1249,6 +1249,35 @@ pub(crate) fn totient_int(n: &Int) -> Int {
         .fold(Int::ONE, |a, (p, k)| &(&a * &p.pow(k - 1)) * &(p - 1))
 }
 
+/// The two totients of a factorization `Dict({p: k, ...})`.
+fn totient_of_dict(cls: C, n: &Expr) -> Expr {
+    let items = crate::containers::dict_items(n);
+    if cls == C::Totient {
+        return items
+            .iter()
+            .fold(s::one(), |t, (p, k)| t * (ops::pow(p, &(k - 1)) * (p - 1)));
+    }
+    let entry = |x: &Expr, least: i64| match x.as_int() {
+        Some(i) if *i >= Int::from(least) => i.clone(),
+        _ => not_ported("reduced_totient of a Dict that is not a factorization"),
+    };
+    let t = items.iter().fold(Int::ONE, |t, (p, k)| {
+        let (p, k) = (entry(p, 2), entry(k, 1));
+        let k = k.as_i64().unwrap_or_else(|| not_ported("a huge exponent")) as u64;
+        let factor = if p == Int::from(2) {
+            if k > 2 {
+                p.pow(k - 2)
+            } else {
+                Int::from(k as i64)
+            }
+        } else {
+            &(&p - 1) * &p.pow(k - 1)
+        };
+        t.lcm(&factor)
+    });
+    int(t)
+}
+
 /// `totient.eval(n)` and `reduced_totient.eval(n)`.
 fn totient_eval(cls: C, n: &Expr) -> Option<Expr> {
     check_positive_integer(n);
@@ -1257,6 +1286,9 @@ fn totient_eval(cls: C, n: &Expr) -> Option<Expr> {
     }
     if yes(n.is_prime()) {
         return Some(n - 1);
+    }
+    if n.is_cls(C::Dict) {
+        return Some(totient_of_dict(cls, n));
     }
     if !n.is_Integer() {
         return None;

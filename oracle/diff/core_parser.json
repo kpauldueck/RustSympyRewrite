@@ -453603,6 +453603,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -453747,6 +453777,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -457498,6 +457558,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -457642,6 +457732,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "012346",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -461438,6 +461558,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -461582,6 +461732,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234b6",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -465408,6 +465588,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -465552,6 +465762,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -469363,6 +469603,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -469507,6 +469777,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "0123465",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -473423,6 +473723,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -473567,6 +473897,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "012346s8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -477453,6 +477813,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -477597,6 +477987,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "0123467",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -481393,6 +481813,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -481537,6 +481987,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "012346a",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -485348,6 +485828,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -485492,6 +486002,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234s",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -489303,6 +489843,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -489447,6 +490017,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "01234c8",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -493228,6 +493828,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -493372,6 +494002,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "012349",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -497153,6 +497813,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -497297,6 +497987,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "0123456789ab",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -501213,6 +501933,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -501357,6 +502107,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "012345",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {
@@ -505183,6 +505963,36 @@
    "op": "parse_expr",
    "args": [
     {
+     "str": "acsch(0)"
+    }
+   ],
+   "params": {
+    "t": "",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "acsch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "asech(0)"
+    }
+   ],
+   "params": {
+    "t": "",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "asech(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
      "str": "asinh(0)"
     }
    ],
@@ -505327,6 +506137,36 @@
    },
    "out": {
     "expr": "coth(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "csch(0)"
+    }
+   ],
+   "params": {
+    "t": "",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "csch(Integer(0))"
+   }
+  },
+  {
+   "op": "parse_expr",
+   "args": [
+    {
+     "str": "sech(0)"
+    }
+   ],
+   "params": {
+    "t": "",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "sech(Integer(0))"
    }
   },
   {

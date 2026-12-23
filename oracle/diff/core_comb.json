@@ -28437,6 +28437,62 @@
    "op": "call",
    "args": [
     {
+     "expr": "Dict(Tuple(Integer(2), Integer(1)), Tuple(Integer(17), Integer(1)), Tuple(Integer(19), Integer(1)))"
+    }
+   ],
+   "params": {
+    "cls": "reduced_totient"
+   },
+   "out": {
+    "expr": "Integer(144)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(2), Integer(2)), Tuple(Integer(11), Integer(1)))"
+    }
+   ],
+   "params": {
+    "cls": "reduced_totient"
+   },
+   "out": {
+    "expr": "Integer(10)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(2), Integer(3)), Tuple(Integer(17), Integer(1)), Tuple(Integer(19), Integer(2)))"
+    }
+   ],
+   "params": {
+    "cls": "reduced_totient"
+   },
+   "out": {
+    "expr": "Integer(2736)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(7), Integer(1)), Tuple(Integer(13), Integer(1)))"
+    }
+   ],
+   "params": {
+    "cls": "reduced_totient"
+   },
+   "out": {
+    "expr": "Integer(12)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
      "expr": "Integer(0)"
     }
    ],
@@ -29607,6 +29663,48 @@
    },
    "out": {
     "expr": "Add(Integer(-1), Symbol('p', prime=True))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(2), Integer(1)), Tuple(Integer(17), Integer(1)), Tuple(Integer(19), Integer(1)))"
+    }
+   ],
+   "params": {
+    "cls": "totient"
+   },
+   "out": {
+    "expr": "Integer(288)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(2), Integer(3)), Tuple(Integer(17), Integer(1)), Tuple(Integer(19), Integer(2)))"
+    }
+   ],
+   "params": {
+    "cls": "totient"
+   },
+   "out": {
+    "expr": "Integer(21888)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Integer(7), Integer(1)), Tuple(Integer(13), Integer(1)))"
+    }
+   ],
+   "params": {
+    "cls": "totient"
+   },
+   "out": {
+    "expr": "Integer(72)"
    }
   },
   {

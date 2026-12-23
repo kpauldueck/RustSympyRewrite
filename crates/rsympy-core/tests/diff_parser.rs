@@ -80,7 +80,7 @@ fn value(o: Obj) -> Value {
 
 #[test]
 fn parser_matches_sympy() {
-    run_partial("parser", 260, |v| match v.op.as_str() {
+    run_partial("parser", 65, |v| match v.op.as_str() {
         "tokens" => {
             let toks = tokenize::generate_tokens(v.str(0));
             let parts: Vec<String> = toks.iter().map(|(t, s)| format!("{t} {s}")).collect();
