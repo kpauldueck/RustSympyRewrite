@@ -212,6 +212,10 @@ impl StrPrinter {
             "_print_GoldenRatio" => self.print_GoldenRatio(e),
             "_print_TribonacciConstant" => self.print_TribonacciConstant(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_RandomSymbol" => self.print(e.arg(0)),
+            "_print_RandomDomain" => {
+                format!("Domain: {}", self.print(&crate::stats::rv::as_boolean(e)))
+            }
             "_print_Dummy" => self.print_Dummy(e),
             "_print_Wild" => self.print_Wild(e),
             "_print_BooleanTrue" => self.print_BooleanTrue(e),

@@ -79,6 +79,10 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             crate::vector::operators::operator_doit(e)
         }
         "Dot" => crate::vector::vector::dot_of(e.arg(0), e.arg(1)),
+        "Probability" | "Expectation" | "Moment" | "CentralMoment" => {
+            crate::stats::symbolic_probability::doit(e, hints)
+        }
+        "Density" => crate::stats::rv::density_doit_hints(e, hints).expr("Density.doit"),
         o => not_ported(format!("{o}.doit")),
     }
 }

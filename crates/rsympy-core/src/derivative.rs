@@ -77,7 +77,7 @@ pub fn diff_wrt(e: &Expr) -> bool {
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative => diff_wrt(e.arg(0)) && doit(e, &Hints::default()).is_cls(C::Derivative),
-        _ if e.is_Symbol() => true,
+        _ if e.is_Symbol() || e.is_a(Tag::RandomSymbol) => true,
         _ if e.is_a(Tag::Expr) => false,
         _ => attribute_error(e, "_diff_wrt"),
     }
