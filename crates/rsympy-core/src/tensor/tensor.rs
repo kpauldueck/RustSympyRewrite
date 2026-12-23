@@ -6,12 +6,14 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::combinatorics::perm_af::{Perm, identity};
+use crate::combinatorics::group::P;
+use crate::combinatorics::perm::{self, Af};
 use crate::combinatorics::tensor_can::{
-    self, Bsgs, Component, Dummies, Sym, bsgs_direct_product, canonicalize, get_symmetric_group_sgs,
+    self, Counted, Dummies, Sym, bsgs_direct_product, canonicalize_bases, symmetric_group_sgs,
 };
 use crate::compare::{default_sort_key, key_lt, py_sort_by};
 use crate::containers::tuple;
@@ -214,7 +216,7 @@ impl IndexStructure {
     }
 
     /// `self.indices_canon_args()`: `(g, dummies, msym)`.
-    pub fn indices_canon_args(&self) -> (Perm, Vec<Vec<usize>>, Vec<Sym>) {
+    pub fn indices_canon_args(&self) -> (Af, Vec<Vec<usize>>, Vec<Sym>) {
         let n = self.ext_rank();
         let mut g = vec![usize::MAX; n];
         g.extend([n, n + 1]);
@@ -310,7 +312,7 @@ fn symmetry_to_msym(sym: &Expr) -> Sym {
 }
 
 /// `components_canon_args(components)`.
-fn components_canon_args(components: &[Expr]) -> Vec<Component> {
+fn components_canon_args(components: &[Expr]) -> Vec<Counted> {
     let mut numtyp: Vec<(&Expr, usize)> = vec![];
     for t in components {
         match numtyp.last_mut() {
@@ -326,15 +328,7 @@ fn components_canon_args(components: &[Expr]) -> Vec<Component> {
                 c => get_comm(c, c),
             };
             let (base, gens) = symmetry_bsgs(head_symmetry(h));
-            Component {
-                base,
-                gens,
-                n,
-                sym,
-                // (`base` is a Tuple, which `_is_minimal_bsgs` finds unequal
-                // to any list)
-                tuple_base: true,
-            }
+            (base, gens, n, sym)
         })
         .collect()
 }
@@ -762,15 +756,31 @@ fn index_lt(a: &Expr, b: &Expr) -> bool {
 // ---------------------------------------------------------------------------
 // TensorSymmetry
 
+/// A base and strong generating set.
+pub type Bsgs = (Vec<usize>, Vec<P>);
+
+/// The identity of `n` elements, as a generator.
+fn unit(n: usize) -> P {
+    Rc::new(perm::identity(n))
+}
+
+/// `p._array_form`.
+pub(crate) fn array_form(p: &Expr) -> &[usize] {
+    match p.permutation() {
+        Some(p) => p,
+        None => not_ported(format!("a {} as a Permutation", p.class_name())),
+    }
+}
+
 /// `Permutation(array_form)`.
-pub(crate) fn permutation(p: Perm) -> Expr {
-    crate::combinatorics::permutation(p)
+pub(crate) fn permutation(p: Af) -> Expr {
+    perm::permutation(p)
 }
 
 /// `TensorSymmetry(base, generators)`.
 pub fn tensor_symmetry((base, gens): &Bsgs) -> Expr {
     let base = base.iter().map(|&i| Expr::integer(i as i64)).collect();
-    let gens = gens.iter().cloned().map(permutation).collect();
+    let gens = gens.iter().map(|g| permutation(g.to_vec())).collect();
     tensor_symmetry_args(tuple(base), tuple(gens))
 }
 
@@ -793,7 +803,7 @@ pub fn symmetry_bsgs(sym: &Expr) -> Bsgs {
         .arg(1)
         .args()
         .iter()
-        .map(|p| crate::combinatorics::array_form(p).to_vec())
+        .map(|p| Rc::new(array_form(p).to_vec()))
         .collect();
     (base, gens)
 }
@@ -801,7 +811,7 @@ pub fn symmetry_bsgs(sym: &Expr) -> Bsgs {
 /// `symmetry.rank`.
 pub fn symmetry_rank(sym: &Expr) -> i64 {
     match sym.arg(1).args().first() {
-        Some(p) => crate::combinatorics::array_form(p).len() as i64 - 2,
+        Some(p) => array_form(p).len() as i64 - 2,
         None => raise(ErrorKind::IndexError, "tuple index out of range"),
     }
 }
@@ -809,18 +819,18 @@ pub fn symmetry_rank(sym: &Expr) -> i64 {
 /// `TensorSymmetry.fully_symmetric(rank)`.
 pub fn fully_symmetric(rank: i64) -> Expr {
     tensor_symmetry(&if rank == 0 {
-        (vec![], vec![identity(2)])
+        (vec![], vec![unit(2)])
     } else {
-        get_symmetric_group_sgs(rank.unsigned_abs() as usize, rank < 0)
+        symmetric_group_sgs(rank.unsigned_abs() as usize, rank < 0)
     })
 }
 
 /// `TensorSymmetry.direct_product(*args)`.
 pub fn direct_product(args: &[i64]) -> Expr {
-    let (mut base, mut sgs) = (vec![], vec![identity(2)]);
+    let (mut base, mut sgs) = (vec![], vec![unit(2)]);
     for &arg in args {
         if arg != 0 {
-            let (b2, g2) = get_symmetric_group_sgs(arg.unsigned_abs() as usize, arg < 0);
+            let (b2, g2) = symmetric_group_sgs(arg.unsigned_abs() as usize, arg < 0);
             (base, sgs) = bsgs_direct_product(&base, &sgs, &b2, &g2, true);
         }
     }
@@ -834,7 +844,7 @@ pub fn riemann_symmetry() -> Expr {
 
 /// `TensorSymmetry.no_symmetry(rank)`.
 pub fn no_symmetry(rank: usize) -> Expr {
-    tensor_symmetry(&(vec![], vec![identity(rank + 2)]))
+    tensor_symmetry(&(vec![], vec![unit(rank + 2)]))
 }
 
 // ---------------------------------------------------------------------------
@@ -1206,7 +1216,8 @@ pub fn canon_bp(p: &Expr) -> Expr {
 fn canonical(t: &Expr, components: &[Expr]) -> Expr {
     let (g, dummies, msym) = structure(t).indices_canon_args();
     let v = components_canon_args(components);
-    match canonicalize(&g, &Dummies::Many(dummies, msym), &v) {
+    // (the bases are Tuples)
+    match canonicalize_bases(&g, &Dummies::Many(dummies, msym), &v, true) {
         None => s::zero(),
         Some(can) => perm2tensor(t, &can, true),
     }
@@ -2518,14 +2529,14 @@ pub fn get_coeff(t: &Expr) -> Expr {
 pub fn tensorsymmetry(args: &[Vec<i64>]) -> Expr {
     let tableau = |a: &[i64]| -> Bsgs {
         match a {
-            [n] => get_symmetric_group_sgs((*n).max(0) as usize, true),
-            _ if a.iter().all(|x| *x == 1) => get_symmetric_group_sgs(a.len(), false),
+            [n] => symmetric_group_sgs((*n).max(0) as usize, true),
+            _ if a.iter().all(|x| *x == 1) => symmetric_group_sgs(a.len(), false),
             [2, 2] => tensor_can::riemann_bsgs(),
             _ => raise(ErrorKind::NotImplementedError, ""),
         }
     };
     let Some((first, rest)) = args.split_first() else {
-        return tensor_symmetry(&(vec![], vec![identity(2)]));
+        return tensor_symmetry(&(vec![], vec![unit(2)]));
     };
     let (mut base, mut sgs) = tableau(first);
     for a in rest {

@@ -10,6 +10,7 @@
 //! | [`matching`] | `Basic.match`, `matches`, `replace`, `find`, `count` |
 //! | [`simptools`] | `count_ops`, `simplify.signsimp`, `radsimp.collect` |
 //! | [`facts`], [`assume`] | `core.facts`, `core.assumptions` (`is_*`) |
+//! | [`assumptions`] | `sympy.assumptions`: `Q`, `ask`, `refine`, ... |
 //! | [`numbers`] | `core.numbers` |
 //! | [`symbol`] | `core.symbol` |
 //! | [`compare`] | `Basic.compare`, `sort_key`, `core.sorting`, `list.sort` |
@@ -21,6 +22,7 @@
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
 //! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
+//! | [`polys`] | `polys`: `Poly`, `factor`, `cancel`, ... on top of the crate `rsympy-poly` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
 //! | [`evalf`], [`rounding`] | `core.evalf`; `Expr.round`, `__int__`, `__float__`, `__complex__` |
 //! | [`printing`] | `printing.printer`, `printing.str`, `printing.repr`, `printing.latex`, `printing.precedence`, `printing.conventions` |
@@ -46,15 +48,21 @@
 pub mod accumbounds;
 pub mod add;
 pub mod assume;
+pub mod assumptions;
 pub mod basic;
 pub mod binding;
+pub mod calculus;
+pub mod codegen;
 pub mod combinatorics;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;
+pub(crate) mod concrete_doit;
 pub mod construct;
 pub mod containers;
+pub mod cse;
 pub mod ctx;
+pub(crate) mod delta;
 pub mod derivative;
 mod doit;
 pub mod error;
@@ -64,38 +72,51 @@ pub mod expr;
 pub mod exprtools;
 pub mod facts;
 mod free_symbols;
+pub mod fu;
 pub mod functions;
 mod generated;
+mod generated_assumptions;
 mod generated_boolalg;
+mod generated_codeprinters;
 mod generated_compare;
 mod generated_function;
+mod generated_mathml;
+mod generated_pretty;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
 pub mod geometry;
+pub mod inequalities;
 pub mod integrals;
+pub mod kind;
 pub mod limit;
 pub mod linear;
 pub mod logic;
 pub mod matching;
+pub mod matrices;
 pub mod methods;
 pub mod mul;
+pub mod number_methods;
 pub mod numbers;
+pub mod numerically;
 pub mod ops;
 pub mod order;
 pub mod parsing;
+pub mod polys;
 pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
+pub mod radsimp;
 pub mod relational;
 pub mod rewrite;
+pub mod rewrite_sums;
 pub mod rounding;
 pub mod sets;
 
 pub mod simplify;
 pub mod simptools;
-pub mod specialpolys;
+pub mod sqrtdenest;
 pub mod stats;
 pub mod subs_class;
 pub mod subs_node;

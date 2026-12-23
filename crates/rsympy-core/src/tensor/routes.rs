@@ -377,7 +377,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "perm2tensor" => {
             let [e, g, canon] = args.bind(["t", "g", "is_canon_bp"], 2);
             let g = match need(g) {
-                Obj::Expr(p) => crate::combinatorics::array_form(&p).to_vec(),
+                Obj::Expr(p) => super::tensor::array_form(&p).to_vec(),
                 o => positions(&o),
             };
             expr(t::perm2tensor(&basic(&need(e)), &g, flag(canon, false)))
@@ -667,7 +667,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         "perm2tensor" => {
             let [g, canon] = args.bind(["g", "is_canon_bp"], 1);
             let g = match g.expect("required") {
-                Obj::Expr(p) => crate::combinatorics::array_form(&p).to_vec(),
+                Obj::Expr(p) => super::tensor::array_form(&p).to_vec(),
                 o => positions(&o),
             };
             expr(t::perm2tensor(e, &g, flag(canon, false)))

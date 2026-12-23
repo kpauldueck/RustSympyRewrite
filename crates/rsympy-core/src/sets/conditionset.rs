@@ -25,15 +25,6 @@ fn flatten(sym: &Expr) -> Vec<Expr> {
     }
 }
 
-/// `getattr(i, '_diff_wrt', False)`.
-fn diff_wrt(e: &Expr) -> bool {
-    if e.is_cls(C::Derivative) {
-        // self.expr._diff_wrt and isinstance(self.doit(), Derivative)
-        crate::error::not_ported("Derivative._diff_wrt");
-    }
-    e.is_Symbol() || matches!(e.cls(), C::AppliedUndef | C::Indexed | C::Idx)
-}
-
 /// Whether two signatures nest their symbols alike: what
 /// `ConditionSet(s, Eq(adummy, 0)).as_dummy().sym` compares.
 fn same_shape(a: &Expr, b: &Expr) -> bool {
@@ -84,7 +75,7 @@ pub fn new(sym: &Expr, condition: &Expr, base_set: &Expr) -> Expr {
         return s::empty_set();
     }
     // no simple answers, so now check syms
-    if let Some(i) = flat.iter().find(|i| !diff_wrt(i)) {
+    if let Some(i) = flat.iter().find(|i| !crate::derivative::has_diff_wrt(i)) {
         raise(ErrorKind::ValueError, format!("`{i}` is not symbol-like"));
     }
     if is_false(&contains(&base_set, &sym)) {
@@ -229,7 +220,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new_: &Expr) -> Expr {
     }
     // (no change of bound symbols via subs; an error about the symbol
     // comes from the constructor)
-    if !insym && diff_wrt(new_) {
+    if !insym && crate::derivative::has_diff_wrt(new_) {
         cond = cond.subs(old, new_);
     }
     new(sym, &cond, base)

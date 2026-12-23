@@ -2,8 +2,7 @@
 //! (`RoundFunction`): `eval` and the assumption handlers.
 //!
 //! A numerical part is rounded with `get_integer_part` ([`crate::evalf`]).
-//! `frac`, the comparison
-//! methods and the series methods are not ported.
+//! `frac` is here too. The series methods are not ported.
 
 use rsympy_num::Int;
 
@@ -51,12 +50,105 @@ impl Head for CeilingHead {
     }
 }
 
+/// The head of `frac`.
+pub struct FracHead;
+
+impl Head for FracHead {
+    fn class_id(&self) -> C {
+        C::Frac
+    }
+
+    fn eval(&self, args: &[Expr]) -> Option<Expr> {
+        let i = s::imaginary_unit();
+        let part = |arg: &Expr| {
+            if arg.is_infinite() == Some(true) && arg.is_Number() {
+                return crate::accumbounds::new(&s::zero(), &s::one());
+            }
+            if arg.is_integer() == Some(true) {
+                return s::zero();
+            }
+            if arg.is_number() {
+                if matches!(arg.cls(), C::NaN | C::ComplexInfinity) {
+                    return s::nan();
+                }
+                return ops::sub(arg, &call(C::Floor, vec![arg.clone()]));
+            }
+            call_with(C::Frac, vec![arg.clone()], Some(false))
+        };
+        let (mut real, mut imag) = (s::zero(), s::zero());
+        for t in args[0].add_args() {
+            // Two checks are needed for complex arguments
+            if imaginary(&t) {
+                let m = im(&t);
+                if !m.has(&i) {
+                    imag = ops::add(&imag, &m);
+                    continue;
+                }
+            }
+            real = ops::add(&real, &t);
+        }
+        Some(ops::add(&part(&real), &ops::mul(&i, &part(&imag))))
+    }
+
+    fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
+        let a = e.arg(0);
+        match e.handler_owner(fact) {
+            Some("frac._eval_is_finite") => Some(true),
+            Some("frac._eval_is_real") => a.is_extended_real(),
+            Some("frac._eval_is_imaginary") => a.is_imaginary(),
+            Some("frac._eval_is_integer") => a.is_integer(),
+            Some("frac._eval_is_zero") => crate::assume::fuzzy_or([a.is_zero(), a.is_integer()]),
+            Some("frac._eval_is_negative") => Some(false),
+            _ => default_eval_is(e, fact),
+        }
+    }
+}
+
+/// `frac._value_one_or_more(other)`: true, or not known.
+pub(crate) fn frac_reached_by(other: &Expr) -> bool {
+    if other.is_extended_real() != Some(true) {
+        return false;
+    }
+    if other.is_number() {
+        let res = ops::ge(other, &s::one());
+        if res.truthy() && !res.is_Relational() {
+            return true;
+        }
+    }
+    other.is_integer() == Some(true) && other.is_positive() == Some(true)
+}
+
+/// `floor`, `ceiling` and `frac` in terms of one another: `x - floor(x)`
+/// is `frac(x)`.
+pub(crate) fn rewrite_with_frac(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let x = &args[0];
+    let minus = ops::neg(x);
+    Some(if e.is_cls(C::Floor) {
+        ops::sub(x, &call(C::Frac, vec![x.clone()]))
+    } else {
+        // ceiling
+        ops::add(x, &call(C::Frac, vec![minus]))
+    })
+}
+
+/// `frac._eval_rewrite_as_floor(arg)`.
+pub(crate) fn frac_rewrite_floor(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    Some(ops::sub(&args[0], &call(C::Floor, vec![args[0].clone()])))
+}
+
+/// `frac._eval_rewrite_as_ceiling(arg)`.
+pub(crate) fn frac_rewrite_ceiling(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let up = call(C::Ceiling, vec![ops::neg(&args[0])]);
+    Some(ops::add(&args[0], &up))
+}
+
 /// The `_eval_is_*` handlers of `RoundFunction`, `floor` and `ceiling`.
-fn round_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
+pub(crate) fn round_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
     let a = e.arg(0);
     match e.handler_owner(fact) {
         Some("RoundFunction._eval_is_finite") => a.is_finite(),
         Some("RoundFunction._eval_is_real" | "RoundFunction._eval_is_integer") => a.is_real(),
+        Some("float_floor._eval_is_integer" | "float_ceiling._eval_is_integer") => Some(false),
         Some("floor._eval_is_negative") => a.is_negative(),
         Some("floor._eval_is_nonnegative") => a.is_nonnegative(),
         Some("ceiling._eval_is_positive") => a.is_positive(),
@@ -65,9 +157,14 @@ fn round_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
     }
 }
 
+/// Whether `cls` is `floor` or a subclass, and not `ceiling`.
+fn is_floor(cls: C) -> bool {
+    matches!(cls, C::Floor | C::FloatFloor)
+}
+
 /// `Number.floor()` or `Number.ceiling()`.
 fn round_number(cls: C, x: &Expr) -> Expr {
-    let ceiling = cls == C::Ceiling;
+    let ceiling = !is_floor(cls);
     if x.is_Rational() {
         let (p, q) = (x.p(), x.q());
         let floor = |p: &Int| p.floor_div(&q).expect("q > 0");
@@ -108,7 +205,7 @@ fn eval_number(cls: C, arg: &Expr) -> Option<Expr> {
             C::EulerGamma | C::Catalan => 0,
             _ => not_ported("approximation_interval(Integer)"),
         };
-        return Some(Expr::integer(lo + i64::from(cls == C::Ceiling)));
+        return Some(Expr::integer(lo + i64::from(!is_floor(cls))));
     }
     None
 }
@@ -133,7 +230,7 @@ fn eval_const_number(cls: C, arg: &Expr) -> Option<Expr> {
     };
     let yes = |v: Option<bool>| v == Some(true);
     let times = |n: i64, d: &Expr| ops::mul(&Expr::integer(n), d);
-    let floor = cls == C::Floor;
+    let floor = is_floor(cls);
     // `fuzzy_and([a, b])` on lists: both are evaluated
     if arg.is_positive() == Some(true) {
         let (num, den) = fraction()?;
@@ -194,7 +291,7 @@ fn imaginary(arg: &Expr) -> bool {
 }
 
 /// `RoundFunction.eval(arg)`.
-fn round_eval(cls: C, arg: &Expr) -> Option<Expr> {
+pub(crate) fn round_eval(cls: C, arg: &Expr) -> Option<Expr> {
     if let Some(v) = eval_number(cls, arg) {
         return Some(v);
     }
@@ -271,7 +368,7 @@ fn round_eval(cls: C, arg: &Expr) -> Option<Expr> {
 /// `Integer(r) + Integer(i)*I`; `None` when it gives up
 /// (`PrecisionExhausted` or `NotImplementedError`).
 fn integer_part(cls: C, x: &Expr) -> Option<Expr> {
-    let dir = if cls == C::Floor { -1 } else { 1 };
+    let dir = if is_floor(cls) { -1 } else { 1 };
     let (re, im) = catch_kind(ErrorKind::PrecisionExhausted, || {
         catch_kind(ErrorKind::NotImplementedError, || {
             crate::evalf::integer_part_ints(x, dir)

@@ -574,6 +574,10 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "ExprWithLimits" => Some(crate::concrete::eval_subs(e, old, new)),
         "Order" => crate::order::eval_subs(e, old, new),
         "TensMul" => crate::tensor::tensor::eval_subs(e, old, new),
+        "Poly" => {
+            let p = crate::polys::poly::Poly::of(e).expect("a Poly");
+            Some(crate::polys::poly::eval_subs(p, old, new))
+        }
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
@@ -631,7 +635,8 @@ pub fn xreplace(expr: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
 
 /// [`xreplace`] for any [`XreplaceRule`].
 pub fn xreplace_with(expr: &Expr, rule: &dyn XreplaceRule) -> Expr {
-    if expr.is_Atom() {
+    // (an Indexed has is_Atom = True, but it is no Atom)
+    if expr.is_a(Tag::Atom) {
         // Atom.xreplace: rule.get(self, self)
         return rule.lookup(expr).unwrap_or_else(|| expr.clone());
     }

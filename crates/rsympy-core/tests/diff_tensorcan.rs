@@ -3,8 +3,11 @@
 
 mod common;
 
+use std::rc::Rc;
+
 use common::{Value, Vector};
-use rsympy_core::combinatorics::perm_af::{self, Perm};
+use rsympy_core::combinatorics::group::{Group, P};
+use rsympy_core::combinatorics::perm::Af;
 use rsympy_core::combinatorics::tensor_can::*;
 use rsympy_num::Int;
 
@@ -30,6 +33,10 @@ fn lists(v: &Value) -> Vec<Vec<usize>> {
     items(v).iter().map(nums).collect()
 }
 
+fn gens(v: &Value) -> Vec<P> {
+    lists(v).into_iter().map(Rc::new).collect()
+}
+
 fn sym(v: &Value) -> Sym {
     match v {
         Value::None => None,
@@ -49,19 +56,19 @@ fn list(v: &[usize]) -> Value {
     Value::List(v.iter().map(|&i| int(i)).collect())
 }
 
-fn list2(v: &[Perm]) -> Value {
-    Value::List(v.iter().map(|p| list(p)).collect())
+fn list2<T: AsRef<Vec<usize>>>(v: &[T]) -> Value {
+    Value::List(v.iter().map(|p| list(p.as_ref())).collect())
 }
 
-fn bsgs((b, g): Bsgs) -> Value {
+fn bsgs((b, g): (Vec<usize>, Vec<P>)) -> Value {
     Value::Tuple(vec![list(&b), list2(&g)])
 }
 
-fn can(p: Option<Perm>) -> Value {
+fn can(p: Option<Af>) -> Value {
     p.map_or(int(0), |p| list(&p))
 }
 
-fn tensor(v: &Vector) -> (Perm, Dummies, Vec<Component>) {
+fn tensor(v: &Vector) -> (Af, Dummies, Vec<Counted>) {
     let dummies = match &v.args[2] {
         Value::List(m) => Dummies::Many(lists(&v.args[1]), m.iter().map(sym).collect()),
         m => Dummies::One(nums(&v.args[1]), sym(m)),
@@ -70,13 +77,7 @@ fn tensor(v: &Vector) -> (Perm, Dummies, Vec<Component>) {
         .iter()
         .map(|c| {
             let c = items(c);
-            Component {
-                base: nums(&c[0]),
-                gens: lists(&c[1]),
-                n: num(&c[2]),
-                sym: sym(&c[3]),
-                tuple_base: false,
-            }
+            (nums(&c[0]), gens(&c[1]), num(&c[2]), sym(&c[3]))
         })
         .collect();
     (nums(&v.args[0]), dummies, comps)
@@ -96,45 +97,45 @@ fn tensorcan() {
                 can(canonicalize_naive(&g, &d, &c))
             }
             "dummy_sgs" => list2(&dummy_sgs(&nums(&a[0]), sym(&a[1]), num(&a[2]))),
-            "sym_sgs" => bsgs(get_symmetric_group_sgs(num(&a[0]), flag(&a[1]))),
+            "sym_sgs" => bsgs(symmetric_group_sgs(num(&a[0]), flag(&a[1]))),
             "direct_product" => bsgs(bsgs_direct_product(
                 &nums(&a[0]),
-                &lists(&a[1]),
+                &gens(&a[1]),
                 &nums(&a[2]),
-                &lists(&a[3]),
+                &gens(&a[3]),
                 flag(&a[4]),
             )),
-            "minimal" => Value::Bool(is_minimal_bsgs(&nums(&a[0]), &lists(&a[1]))),
+            "minimal" => Value::Bool(is_minimal_bsgs(&nums(&a[0]), &gens(&a[1]))),
             "get_minimal" => {
-                get_minimal_bsgs(&nums(&a[0]), &lists(&a[1])).map_or(Value::None, bsgs)
+                get_minimal_bsgs(&gens(&a[1])).map_or(Value::None, bsgs)
             }
             "transversals" => Value::List(
-                get_transversals(&nums(&a[0]), &lists(&a[1]))
+                get_transversals(&nums(&a[0]), &gens(&a[1]))
                     .iter()
                     .map(|t| {
                         Value::List(
-                            t.iter()
-                                .map(|(k, p)| Value::Tuple(vec![int(*k), list(p)]))
+                            t.items()
+                                .map(|(k, p)| Value::Tuple(vec![int(k), list(p)]))
                                 .collect(),
                         )
                     })
                     .collect(),
             ),
             "tensor_gens" => {
-                let (n, b, g) = tensor_gens(&nums(&a[0]), &lists(&a[1]), &lists(&a[2]), sym(&a[3]));
+                let (n, b, g) = tensor_gens(&(nums(&a[0]), gens(&a[1]), lists(&a[2]), sym(&a[3])));
                 Value::Tuple(vec![int(n), list(&b), list2(&g)])
             }
             "canonical_free" => list(&canonical_free(
                 &nums(&a[0]),
-                &lists(&a[1]),
+                &gens(&a[1]),
                 &nums(&a[2]),
                 num(&a[3]),
             )),
-            "incremental" => bsgs(perm_af::schreier_sims_incremental(
-                &perm_af::group_generators(&lists(&a[0])),
-                &nums(&a[1]),
-            )),
-            "generate" => list2(&perm_af::generate(&lists(&a[0]))),
+            "incremental" => {
+                let (b, g, _) = Group::new(gens(&a[0])).schreier_sims_incremental(&nums(&a[1]), None);
+                bsgs((b, g))
+            }
+            "generate" => list2(&Group::new(gens(&a[0])).generate()),
             "graph" => {
                 let items: Vec<_> = items(&a[0])
                     .iter()

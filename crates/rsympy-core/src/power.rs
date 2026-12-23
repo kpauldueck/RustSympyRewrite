@@ -22,6 +22,9 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
     if b.is_a(Tag::Relational) || e.is_a(Tag::Relational) {
         raise(ErrorKind::TypeError, "Relational cannot be used in Pow");
     }
+    if !b.is_a(Tag::Expr) || !e.is_a(Tag::Expr) {
+        crate::ctx::warn_deprecated();
+    }
     let mut base = b.clone();
     let exp = e.clone();
     if evaluate {
@@ -122,6 +125,9 @@ fn recognize_exp(base: &Expr, exp: &Expr) -> Option<Expr> {
 
 /// `base._eval_power(exp)`, dispatched on the class that defines it.
 pub(crate) fn eval_power_of(base: &Expr, exp: &Expr) -> Option<Expr> {
+    if base.is_a(Tag::MatrixExpr) {
+        return Some(crate::matrices::expressions::eval_power(base, exp));
+    }
     match base.method_owner(Method::EvalPower) {
         "Expr" => None,
         "" => raise(

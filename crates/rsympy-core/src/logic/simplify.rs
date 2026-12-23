@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 use crate::basic::SubsArgs;
 use crate::compare::ordered;
 use crate::construct::raw;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::evalf::{EvalfOptions, n_with};
 use crate::expr::Expr;
 use crate::functions::piecewise::{intervals, piecewise_with};
@@ -23,6 +23,9 @@ use crate::logic::boolalg::{
 };
 use crate::numbers::{num_prec, s};
 use crate::ops;
+use crate::polys::options::Options;
+use crate::polys::poly::Poly;
+use crate::polys::{PolyOr, polytools};
 use crate::py::PyDict;
 use crate::relational::{canonical, equality, eval_relation, negated, new_rel, reversed, strict};
 use crate::simptools::count_ops;
@@ -106,14 +109,35 @@ fn equals_zero(dif: &Expr) -> bool {
     crate::relational::equals(dif, &s::zero()) == Some(true)
 }
 
-/// `gcd(numbers)` for a list of at least two rational numbers.
+/// `gcd(numbers)`.
 fn gcd_list(numbers: &[Expr]) -> Expr {
-    if !numbers.iter().all(Expr::is_Rational) {
-        not_ported("Relational._eval_simplify: gcd of coefficients that are not rational");
+    let opt = Options::default();
+    match polytools::gcd_or_lcm_list(numbers, &opt, true, true).0 {
+        PolyOr::Expr(e) => e,
+        PolyOr::Poly(p) => p.as_expr(),
     }
-    let mut it = numbers.iter();
-    let first = it.next().expect("coefficients").clone();
-    it.fold(first, |g, n| crate::numbers::number_gcd(&g, n))
+}
+
+/// `Relational._eval_simplify` where `dif` is not linear in `x`.
+fn simplify_poly(r: &Expr, dif: &Expr, x: &Expr) -> Expr {
+    let opt = Options {
+        expand: Some(false),
+        ..Options::with_gens(std::slice::from_ref(x))
+    };
+    let tried = catch_any(&[ErrorKind::PolynomialError], || {
+        let mut c = polytools::poly(dif, &opt).all_coeffs();
+        let constant = std::mem::replace(c.last_mut().expect("a coefficient"), s::zero());
+        let scale = gcd_list(&c);
+        let n = c.len() - 1;
+        let terms = c.iter().enumerate().map(|(i, a)| {
+            let power = ops::pow(x, &Expr::integer((n - i) as i64));
+            ops::mul(&ops::div(a, &scale), &power)
+        });
+        let e = Poly::with_gens(&crate::add::add(terms.collect()), std::slice::from_ref(x));
+        let rhs = ops::div(&ops::neg(&constant), &scale);
+        new_rel(r.cls(), &e.as_expr(), &rhs)
+    });
+    tried.unwrap_or_else(|_| r.clone())
 }
 
 /// `Relational._eval_simplify()`.
@@ -150,11 +174,14 @@ fn relational_simplify(e: &Expr) -> Expr {
         if free.len() == 1 {
             let x = &free[0];
             let dif = ops::sub(r.arg(0), r.arg(1));
-            let Some(mb) = linear_coeffs(&dif, &free) else {
-                not_ported("Relational._eval_simplify: Poly of a side that is not linear");
+            let mb = linear_coeffs(&dif, &free);
+            let (m, b) = match mb.as_deref() {
+                Some([m, b]) => (m, b),
+                _ => (&s::zero(), &s::zero()),
             };
-            let (m, b) = (&mb[0], &mb[1]);
-            if m.is_zero() == Some(false) {
+            if mb.is_none() {
+                r = simplify_poly(&r, &dif, x);
+            } else if m.is_zero() == Some(false) {
                 let value = ops::div(&ops::neg(b), m);
                 r = if m.is_negative() == Some(true) {
                     // Dividing with a negative number, so change order of arguments

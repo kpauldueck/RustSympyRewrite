@@ -1,63 +1,38 @@
-//! `combinatorics.tensor_can`: the Butler-Portugal algorithm, on array
-//! forms ([`Perm`]).
-//!
-//! A tensor with `n` indices is a permutation of size `n + 2`; the last two
-//! points hold its sign.
+//! `combinatorics.tensor_can`: the canonical form of a tensor monomial
+//! under its slot and dummy symmetries.
 
-use super::perm_af::*;
-use crate::error::{ErrorKind, raise};
+use std::rc::Rc;
 
-/// The symmetry of a metric, or how component tensors commute: `None`: no
-/// symmetry, 0: symmetric or commuting, 1: antisymmetric or anticommuting.
-pub type Sym = Option<i64>;
+use super::group::{self as gr, Group, P, Transversal};
+use super::perm::{self as pm, Af};
+use super::pyset::PySet;
+use crate::error::{ErrorKind, not_ported, raise};
 
-/// A base and strong generating set.
-pub type Bsgs = (Vec<usize>, Vec<Perm>);
-
-/// One of the `v` of `canonicalize`: `(base_i, gens_i, n_i, sym_i)`.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Component {
-    pub base: Vec<usize>,
-    pub gens: Vec<Perm>,
-    pub n: usize,
-    pub sym: Sym,
-    /// `base` is a SymPy `Tuple`. `_is_minimal_bsgs` compares it with a list,
-    /// which is never equal, so another BSGS is worked out in any case.
-    pub tuple_base: bool,
-}
-
-/// The arguments `dummies` and `msym` of `canonicalize`.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Dummies {
-    /// One type of index: a list of indices and an integer (or None).
-    One(Vec<usize>, Sym),
-    /// Lists, with one item for each type of index.
-    Many(Vec<Vec<usize>>, Vec<Sym>),
-}
-
-/// `gens[0].size`.
-fn degree(gens: &[Perm]) -> usize {
-    match gens.first() {
-        Some(g) => g.len(),
-        None => index_error(),
-    }
+fn value_error(m: impl Into<String>) -> ! {
+    raise(ErrorKind::ValueError, m)
 }
 
 fn index_error() -> ! {
     raise(ErrorKind::IndexError, "list index out of range")
 }
 
+/// The symmetry of a metric: 0, 1 (antisymmetric) or `None`.
+pub type Sym = Option<i64>;
+
+/// A tensor type: base, strong generators, how many there are of it (each
+/// with its free slots), and how they commute.
+pub type Tensors = (Vec<usize>, Vec<P>, Vec<Vec<usize>>, Sym);
+
 /// `dummy_sgs(dummies, sym, n)`.
-pub fn dummy_sgs(dummies: &[usize], sym: Sym, n: usize) -> Vec<Perm> {
+pub fn dummy_sgs(dummies: &[usize], sym: Sym, n: usize) -> Vec<Af> {
     if dummies.len() > n {
-        raise(ErrorKind::ValueError, "List too large");
+        value_error("List too large");
     }
-    let mut res = vec![];
-    // exchange of contravariant and covariant indices
-    if sym.is_some() {
+    let mut res = Vec::new();
+    if let Some(sym) = sym {
         for &j in dummies.iter().step_by(2) {
-            let mut a = identity(n + 2);
-            if sym == Some(1) {
+            let mut a = pm::identity(n + 2);
+            if sym == 1 {
                 a.swap(n, n + 1);
             }
             if j + 1 >= a.len() {
@@ -67,10 +42,8 @@ pub fn dummy_sgs(dummies: &[usize], sym: Sym, n: usize) -> Vec<Perm> {
             res.push(a);
         }
     }
-    // rename dummy indices
-    let end = dummies.len().saturating_sub(3);
-    for &j in dummies[..end].iter().step_by(2) {
-        let mut a = identity(n + 2);
+    for &j in dummies[..dummies.len().saturating_sub(3)].iter().step_by(2) {
+        let mut a = pm::identity(n + 2);
         if j + 3 >= a.len() {
             index_error();
         }
@@ -81,13 +54,13 @@ pub fn dummy_sgs(dummies: &[usize], sym: Sym, n: usize) -> Vec<Perm> {
     res
 }
 
-/// `_min_dummies(dummies, sym, indices)`.
-pub fn min_dummies(dummies: &[Vec<usize>], indices: &[usize]) -> Vec<usize> {
-    indices
-        .iter()
-        .map(|i| match dummies.iter().find(|dx| dx.contains(i)) {
-            Some(dx) => *dx.iter().min().expect("not empty"),
-            None => *i,
+/// `_min_dummies(dummies, sym, indices)` for the indices `0..n`.
+fn min_dummies(dummies: &[Vec<usize>], n: usize) -> Vec<usize> {
+    (0..n)
+        .map(|i| {
+            (dummies.iter().find(|d| d.contains(&i)))
+                .and_then(|d| d.iter().min().copied())
+                .unwrap_or(i)
         })
         .collect()
 }
@@ -95,681 +68,580 @@ pub fn min_dummies(dummies: &[Vec<usize>], indices: &[usize]) -> Vec<usize> {
 /// `_dumx_remove(dumx, dumx_flat, p0)`.
 fn dumx_remove(dumx: &mut [Vec<usize>], p0: usize) {
     for dx in dumx {
-        let Some(k) = dx.iter().position(|&x| x == p0) else {
-            continue;
-        };
-        let k = k - k % 2;
-        if k + 1 >= dx.len() {
-            index_error();
+        if let Some(k) = dx.iter().position(|&x| x == p0) {
+            let pair = if k % 2 == 0 {
+                dx.get(k + 1)
+            } else {
+                dx.get(k - 1)
+            };
+            let pair = *pair.unwrap_or_else(|| index_error());
+            dx.retain(|&x| x != p0 && x != pair);
         }
-        dx.drain(k..k + 2);
     }
 }
 
 /// `transversal2coset(size, base, transversal)`.
-pub fn transversal2coset(
-    size: usize,
-    base: &[usize],
-    transversal: &[Transversal],
-) -> Vec<Vec<Perm>> {
-    let mut a = vec![];
-    let mut j = 0;
-    for i in 0..size {
-        if base.contains(&i) {
-            let Some(t) = transversal.get(j) else {
-                index_error()
-            };
-            let mut v: Vec<Perm> = t.iter().map(|(_, p)| p.clone()).collect();
-            v.sort();
-            a.push(v);
-            j += 1;
-        } else {
-            a.push(vec![identity(size)]);
-        }
-    }
-    let trivial = [identity(size)];
-    match a.iter().rposition(|x| x[..] != trivial) {
-        Some(j) => a.truncate(j + 1),
-        // `while a[j] == ...: j -= 1` runs out of the list
-        None => index_error(),
+fn transversal2coset(size: usize, base: &[usize], tr: &[Vec<Af>]) -> Vec<Vec<Af>> {
+    let id = vec![pm::identity(size)];
+    let mut next = tr.iter();
+    let mut a: Vec<Vec<Af>> = (0..size)
+        .map(|i| {
+            if base.contains(&i) {
+                let mut t = next.next().unwrap_or_else(|| index_error()).clone();
+                t.sort();
+                t
+            } else {
+                id.clone()
+            }
+        })
+        .collect();
+    while a.last().unwrap_or_else(|| index_error()) == &id {
+        a.pop();
     }
     a
 }
 
-/// `double_coset_can_rep(dummies, sym, b_S, sgens, S_transversals, g)`;
-/// `None` is its 0: the tensor is zero.
+/// `double_coset_can_rep(...)`; `None` for 0.
 pub fn double_coset_can_rep(
     dummies: &[Vec<usize>],
     sym: &[Sym],
-    b_s: &[usize],
-    sgens: &[Perm],
-    s_transversals: &[Transversal],
-    g: &Perm,
-) -> Option<Perm> {
+    base: &[usize],
+    sgens: &[P],
+    transversals: &[Vec<Af>],
+    g: &[usize],
+) -> Option<Af> {
     let size = g.len();
-    let num_dummies = size - 2;
-    let indices = identity(num_dummies);
-    let all_metrics_with_sym = sym.iter().all(Option::is_some);
+    let n = size - 2;
+    let all_sym = sym.iter().all(Option::is_some);
     let mut dumx = dummies.to_vec();
-    let mut b_s = b_s.to_vec();
-    let mut sgensx = sgens.to_vec();
-    let s_transversals = if b_s.is_empty() {
+    let mut b_s = base.to_vec();
+    let mut sgensx: Vec<P> = sgens.to_vec();
+    let cosets = if b_s.is_empty() {
         vec![]
     } else {
-        transversal2coset(size, &b_s, s_transversals)
+        transversal2coset(size, &b_s, transversals)
     };
-    // strong generating set for D
-    let dummy_gens = |dumx: &[Vec<usize>]| -> Vec<Perm> {
-        sym.iter()
-            .zip(dumx)
-            .flat_map(|(s, dx)| dummy_sgs(dx, *s, num_dummies))
+    let dummy_gens = |dumx: &[Vec<usize>]| -> Vec<P> {
+        (dumx.iter().zip(sym))
+            .flat_map(|(d, s)| dummy_sgs(d, *s, n))
+            .map(Rc::new)
             .collect()
     };
-    let mut dsgsx = dummy_gens(&dumx);
-    let idn = identity(size);
-    // (s, d, h) where h = d*g*s
-    let mut tab = vec![(idn.clone(), idn.clone(), g.clone())];
-    for b in 0..size - 2 {
+    let mut dsgs = dummy_gens(&dumx);
+    let id = pm::identity(size);
+    let mut tab: Vec<(Af, Af, Af)> = vec![(id.clone(), id.clone(), g.to_vec())];
+    for b in 0..n {
         let testb = b_s.contains(&b) && !sgensx.is_empty();
-        let deltab = if testb {
-            // (a set in SymPy; its order does not change the result)
-            let mut v = orbit(size, &sgensx, b);
-            v.sort();
-            v
+        let deltab: PySet<usize> = if testb {
+            gr::orbit(size, &sgensx, b)
         } else {
-            vec![b]
+            [b].into_iter().collect()
         };
-        // p1 = min(IMAGES) = min(Union D_p*h*deltab for h in TAB)
-        let md = if all_metrics_with_sym {
-            min_dummies(&dumx, &indices)
+        let md = if all_sym {
+            min_dummies(&dumx, n)
         } else {
-            (0..size - 2)
-                .map(|ii| {
-                    orbit(size, &dsgsx, ii)
-                        .into_iter()
-                        .min()
-                        .expect("not empty")
-                })
+            (0..n)
+                .map(|i| *gr::orbit_list(size, &dsgs, i).iter().min().expect("itself"))
                 .collect()
         };
-        let at = |h: &Perm, x: usize| match md.get(h[x]) {
-            Some(&m) => m,
-            None => index_error(),
-        };
-        let lowest = |h: &Perm| deltab.iter().map(|&x| at(h, x)).min().expect("not empty");
-        let Some(p_i) = tab.iter().map(|(_, _, h)| lowest(h)).min() else {
-            raise(ErrorKind::ValueError, "min() arg is an empty sequence")
-        };
-        let dxtrav: Option<Vec<Perm>> = (!dsgsx.is_empty()).then(|| {
-            orbit_transversal(size, &dsgsx, p_i)
-                .iter()
-                .map(|(_, x)| af_invert(x))
-                .collect()
+        let at = |i: usize| *md.get(i).unwrap_or_else(|| index_error());
+        let low = |h: &Af| deltab.iter().map(|&x| at(h[x])).min().expect("not empty");
+        let p_i = tab
+            .iter()
+            .map(|t| low(&t.2))
+            .min()
+            .unwrap_or_else(|| index_error());
+        let dx: Option<Vec<Af>> = (!dsgs.is_empty()).then(|| {
+            let t = Transversal::new(size, &dsgs, p_i);
+            t.items().map(|(_, p)| pm::invert(p)).collect()
         });
-        // compute the orbit of p_i
-        let deltap: Vec<usize> = match dumx.iter().position(|dx| dx.contains(&p_i)) {
-            Some(ii) if sym[ii].is_some() => dumx[ii].clone(),
-            // all the even indices if p_i is even, else all the odd ones
-            Some(ii) => {
-                let k = dumx[ii].iter().position(|&x| x == p_i).expect("found") % 2;
-                dumx[ii].iter().skip(k).step_by(2).copied().collect()
+        let deltap: Vec<usize> = match dumx.iter().zip(sym).find(|(d, _)| d.contains(&p_i)) {
+            Some((d, Some(_))) => d.clone(),
+            Some((d, None)) => {
+                let k = d.iter().position(|&x| x == p_i).expect("there") % 2;
+                d.iter().skip(k).step_by(2).copied().collect()
             }
             None => vec![p_i],
         };
-        let mut tab1: Vec<(Perm, Perm, Perm)> = vec![];
+        let mut next: Vec<(Af, Af, Af)> = Vec::new();
         while let Some((s, d, h)) = tab.pop() {
-            if lowest(&h) != p_i {
+            if low(&h) != p_i {
                 continue;
             }
-            // NEXT = s*deltab1 intersection (d*g)**-1*deltap
-            let dg = af_rmul(&d, g);
-            let dginv = af_invert(&dg);
+            let dg = pm::rmul(&d, g);
+            let dginv = pm::invert(&dg);
             let gdeltap: Vec<usize> = deltap.iter().map(|&x| dginv[x]).collect();
-            let next = deltab
-                .iter()
-                .filter(|&&x| at(&h, x) == p_i)
-                .map(|&x| s[x])
-                .filter(|x| gdeltap.contains(x));
-            for j in next {
+            for &x in deltab.iter().filter(|x| at(h[**x]) == p_i) {
+                let j = s[x];
+                if !gdeltap.contains(&j) {
+                    continue;
+                }
                 let s1 = if testb {
-                    // solve s1*b = j with s1 = s*sx
-                    let Some(cosets) = s_transversals.get(b) else {
-                        index_error()
-                    };
-                    match cosets.iter().find(|h| s[h[b]] == j) {
-                        Some(sx) => af_rmul(&s, sx),
+                    let c = cosets.get(b).unwrap_or_else(|| index_error());
+                    match c.iter().find(|h| s[h[b]] == j) {
+                        Some(h) => pm::rmul(&s, h),
                         None => continue,
                     }
                 } else {
                     s.clone()
                 };
-                // solve d1*g*j = p_i with d1 = dx*d
-                let dx = match &dxtrav {
-                    Some(t) => match t.iter().find(|h| h[dg[j]] == p_i) {
-                        Some(dx) => dx,
+                let d1 = match &dx {
+                    Some(dx) => match dx.iter().find(|h| h[dg[j]] == p_i) {
+                        Some(h) => h.clone(),
                         None => continue,
                     },
                     None if p_i != dg[j] => continue,
-                    None => &idn,
+                    None => id.clone(),
                 };
-                let d1 = af_rmul(dx, &d);
-                let h1 = s1.iter().map(|&ix| d1[g[ix]]).collect();
-                tab1.push((s1, d1, h1));
+                let d1 = pm::rmul(&d1, &d);
+                let h1 = s1.iter().map(|&i| d1[g[i]]).collect();
+                next.push((s1, d1, h1));
             }
         }
-        // if TAB contains equal permutations, keep only one of them;
-        // if TAB contains equal permutations up to the sign, return 0
-        tab1.sort_by(|x, y| x.2.cmp(&y.2));
+        next.sort_by(|a, b| a.2.cmp(&b.2));
         let mut prev = vec![0; size];
-        while let Some((s, d, h)) = tab1.pop() {
-            let same = h[..size - 2] == prev[..size - 2];
-            if same && h[size - 1] != prev[size - 1] {
-                return None;
+        while let Some((s, d, h)) = next.pop() {
+            if h[..n] == prev[..n] {
+                if h[size - 1] != prev[size - 1] {
+                    return None;
+                }
+            } else {
+                tab.push((s, d, h.clone()));
             }
-            prev.clone_from(&h);
-            if !same {
-                tab.push((s, d, h));
-            }
+            prev = h;
         }
-        // stabilize the SGS
         sgensx.retain(|h| h[b] == b);
         if let Some(k) = b_s.iter().position(|&x| x == b) {
             b_s.remove(k);
         }
         dumx_remove(&mut dumx, p_i);
-        dsgsx = dummy_gens(&dumx);
+        dsgs = dummy_gens(&dumx);
     }
     match tab.into_iter().next() {
-        Some((_, _, h)) => Some(h),
+        Some(t) => Some(t.2),
         None => index_error(),
     }
 }
 
-/// `canonical_free(base, gens, g, num_free)`.
-pub fn canonical_free(base: &[usize], gens: &[Perm], g: &Perm, num_free: usize) -> Perm {
+/// `get_transversals(base, gens)`: the elements of each, in their order.
+pub fn get_transversals(base: &[usize], gens: &[P]) -> Vec<Transversal> {
     if base.is_empty() {
-        return g.clone();
+        return vec![];
     }
-    let size = g.len();
-    let mut h = g.clone();
-    for transv in get_transversals(base, gens) {
-        let mut h_i = vec![size; num_free];
+    gr::transversals_from_bsgs(base, &gr::distribute_gens(base, gens))
+}
+
+fn elements(t: &[Transversal]) -> Vec<Vec<Af>> {
+    (t.iter())
+        .map(|t| t.items().map(|(_, p)| p.to_vec()).collect())
+        .collect()
+}
+
+/// `canonical_free(base, gens, g, num_free)`.
+pub fn canonical_free(base: &[usize], gens: &[P], g: &[usize], num_free: usize) -> Af {
+    let mut h = g.to_vec();
+    for t in elements(&get_transversals(base, gens)) {
+        let mut best = vec![g.len(); num_free];
         let mut s = None;
-        // find the element s such that _af_rmul(h, s) has its free elements
-        // with the lowest position in h
-        for (_, sk) in &transv {
-            let h1 = af_rmul(&h, sk);
+        for sk in &t {
+            let h1 = pm::rmul(&h, sk);
             let hi: Vec<usize> = (0..num_free)
-                .map(|ix| match h1.iter().position(|&x| x == ix) {
+                .map(|i| match h1.iter().position(|&x| x == i) {
                     Some(p) => p,
-                    None => raise(ErrorKind::ValueError, "not in list"),
+                    None => value_error(format!("{i} is not in list")),
                 })
                 .collect();
-            if hi < h_i {
-                h_i = hi;
+            if hi < best {
+                best = hi;
                 s = Some(sk);
             }
         }
         if let Some(s) = s {
-            h = af_rmul(&h, s);
+            h = pm::rmul(&h, s);
         }
     }
     h
 }
 
-/// `_get_map_slots(size, fixed_slots)`.
-fn get_map_slots(size: usize, fixed_slots: &[usize]) -> Vec<usize> {
-    let mut res = identity(size);
-    let mut pos = 0;
-    for (i, r) in res.iter_mut().enumerate() {
-        if !fixed_slots.contains(&i) {
-            *r = pos;
-            pos += 1;
-        }
-    }
-    res
-}
-
-/// `_lift_sgens(size, fixed_slots, free, s)`.
-fn lift_sgens(size: usize, fixed_slots: &[usize], free: &[usize], s: &[usize]) -> Perm {
-    let mut fd: Vec<(usize, usize)> = fixed_slots
-        .iter()
-        .copied()
-        .zip(free.iter().copied())
-        .collect();
-    fd.sort();
-    let (mut j, mut k) = (0, 0);
-    (0..size)
-        .map(|i| {
-            if fixed_slots.contains(&i) {
-                k += 1;
-                fd[k - 1].1
-            } else {
-                j += 1;
-                s[j - 1] + free.len()
-            }
-        })
-        .collect()
-}
-
-/// `canonicalize(g, dummies, msym, *v)`; `None` is its 0: the tensor is
-/// zero.
-pub fn canonicalize(g: &Perm, dummies: &Dummies, v: &[Component]) -> Option<Perm> {
-    let bad = |s: &Sym| !matches!(s, None | Some(0 | 1));
-    let (dummy_lists, msym) = match dummies {
-        Dummies::One(d, m) => {
-            if bad(m) {
-                raise(ErrorKind::ValueError, "msym must be 0, 1 or None");
-            }
-            (vec![d.clone()], vec![*m])
-        }
-        Dummies::Many(d, m) => {
-            if m.iter().any(bad) {
-                raise(ErrorKind::ValueError, "msym entries must be 0, 1 or None");
-            }
-            if d.len() != m.len() {
-                raise(
-                    ErrorKind::ValueError,
-                    "dummies and msym must have the same number of elements",
-                );
-            }
-            (d.clone(), m.clone())
-        }
-    };
-    let size = g.len();
-    let mut v1 = vec![];
-    for t in v {
-        // the BSGS must be minimal for double_coset_can_rep
-        let (base, gens) = if !t.tuple_base && is_minimal_bsgs(&t.base, &t.gens) {
-            (t.base.clone(), t.gens.clone())
-        } else {
-            match get_minimal_bsgs(&t.base, &t.gens) {
-                Some(b) => b,
-                None => return canonicalize_naive(g, dummies, v),
-            }
-        };
-        v1.push((base, gens, vec![vec![]; t.n], t.sym));
-    }
-    let flat_dummies: Vec<usize> = dummy_lists.iter().flatten().copied().collect();
-    if let (Some(&a), Some(&b)) = (flat_dummies.first(), flat_dummies.last())
-        && !flat_dummies.iter().copied().eq(a..b + 1)
-    {
-        raise(ErrorKind::ValueError, "dummies is not valid");
-    }
-    // slot symmetry of the tensor
-    let (size1, sbase, sgens) = gens_products(&v1);
-    if size != size1 {
-        raise(
-            ErrorKind::ValueError,
-            format!("g has size {size}, generators have size {size1}"),
-        );
-    }
-    let free: Vec<usize> = (0..size - 2)
-        .filter(|i| !flat_dummies.contains(i))
-        .collect();
-    let num_free = free.len();
-    // g1 minimal tensor under slot symmetry
-    let g1 = canonical_free(&sbase, &sgens, g, num_free);
-    if flat_dummies.is_empty() {
-        return Some(g1);
-    }
-    let negative = g1[size - 1] != size - 1;
-    // The free indices are kept fixed: the slots they are in, for each
-    // component tensor.
-    let mut start = 0;
-    for (t, w) in v.iter().zip(&mut v1) {
-        let len_tens = degree(&t.gens) - 2;
-        let mut free_i = vec![];
-        for _ in 0..t.n {
-            let h = &g1[start..start + len_tens];
-            free_i.push(
-                free.iter()
-                    .filter_map(|k| h.iter().position(|x| x == k))
-                    .collect::<Vec<_>>(),
-            );
-            start += len_tens;
-        }
-        *w = (t.base.clone(), t.gens.clone(), free_i, t.sym);
-    }
-    // BSGS of the tensor with fixed free indices
-    let (size, sbase, sgens) = gens_products(&v1);
-    // reduce the permutations getting rid of the free indices
-    let pos_free: Vec<usize> = (0..num_free)
-        .map(|x| match g1.iter().position(|&y| y == x) {
-            Some(p) => p,
-            None => raise(ErrorKind::ValueError, "not in list"),
-        })
-        .collect();
-    let size_red = size - num_free;
-    let mut g1_red: Perm = g1
-        .iter()
-        .filter(|x| flat_dummies.contains(x))
-        .map(|x| x - num_free)
-        .collect();
-    if negative {
-        g1_red.extend([size_red - 1, size_red - 2]);
-    } else {
-        g1_red.extend([size_red - 2, size_red - 1]);
-    }
-    let map_slots = get_map_slots(size, &pos_free);
-    let reduce = |p: &[usize]| -> Vec<usize> {
-        p.iter()
-            .filter(|i| !pos_free.contains(i))
-            .map(|&i| map_slots[i])
-            .collect()
-    };
-    let sbase_red = reduce(&sbase);
-    let sgens_red: Vec<Perm> = sgens.iter().map(|y| reduce(y)).collect();
-    let dummies_red: Vec<Vec<usize>> = dummy_lists
-        .iter()
-        .map(|y| y.iter().map(|x| x - num_free).collect())
-        .collect();
-    let transv_red = get_transversals(&sbase_red, &sgens_red);
-    let g2 = double_coset_can_rep(
-        &dummies_red,
-        &msym,
-        &sbase_red,
-        &sgens_red,
-        &transv_red,
-        &g1_red,
-    )?;
-    // lift to the case with the free indices
-    Some(lift_sgens(size, &pos_free, &free, &g2))
-}
-
 /// `perm_af_direct_product(gens1, gens2, signed)`.
-pub fn perm_af_direct_product(gens1: &[Perm], gens2: &[Perm], signed: bool) -> Vec<Perm> {
+pub fn perm_af_direct_product(gens1: &[Af], gens2: &[Af], signed: bool) -> Vec<Af> {
+    let (Some(a), Some(b)) = (gens1.first(), gens2.first()) else {
+        index_error();
+    };
     let s = if signed { 2 } else { 0 };
-    let n1 = gens1[0].len() - s;
-    let n2 = gens2[0].len() - s;
-    let first = gens1.iter().map(|g| {
+    let (n1, n2) = (a.len() - s, b.len() - s);
+    let mut out = Vec::new();
+    for g in gens1 {
         let mut a = g[..g.len() - s].to_vec();
         a.extend(n1..n1 + n2);
         a.extend(g[g.len() - s..].iter().map(|x| x + n2));
-        a
-    });
-    let second = gens2
-        .iter()
-        .map(|g| (0..n1).chain(g.iter().map(|x| x + n1)).collect());
-    first.chain(second).collect()
+        out.push(a);
+    }
+    for g in gens2 {
+        let mut a = pm::identity(n1);
+        a.extend(g.iter().map(|x| x + n1));
+        out.push(a);
+    }
+    out
 }
 
 /// `bsgs_direct_product(base1, gens1, base2, gens2, signed)`.
 pub fn bsgs_direct_product(
     base1: &[usize],
-    gens1: &[Perm],
+    gens1: &[P],
     base2: &[usize],
-    gens2: &[Perm],
+    gens2: &[P],
     signed: bool,
-) -> Bsgs {
-    let n1 = gens1[0].len() - if signed { 2 } else { 0 };
+) -> (Vec<usize>, Vec<P>) {
+    let s = if signed { 2 } else { 0 };
+    let n1 = gens1.first().unwrap_or_else(|| index_error()).len() - s;
     let mut base = base1.to_vec();
     base.extend(base2.iter().map(|x| x + n1));
-    let mut gens = perm_af_direct_product(gens1, gens2, signed);
-    let id_af = identity(degree(&gens));
-    gens.retain(|h| *h != id_af);
+    let forms = |g: &[P]| -> Vec<Af> { g.iter().map(|p| p.to_vec()).collect() };
+    let mut gens = perm_af_direct_product(&forms(gens1), &forms(gens2), signed);
+    let size = gens[0].len();
+    gens.retain(|g| !pm::is_identity(g));
     if gens.is_empty() {
-        gens.push(id_af);
+        gens.push(pm::identity(size));
     }
-    (base, gens)
+    (base, gens.into_iter().map(Rc::new).collect())
 }
 
 /// `get_symmetric_group_sgs(n, antisym)`.
-pub fn get_symmetric_group_sgs(n: usize, antisym: bool) -> Bsgs {
+pub fn symmetric_group_sgs(n: usize, antisym: bool) -> (Vec<usize>, Vec<P>) {
     if n == 1 {
-        return (vec![], vec![identity(3)]);
+        return (vec![], vec![Rc::new(pm::identity(3))]);
     }
-    let m = n.saturating_sub(1);
-    let gens = (0..m)
+    if n == 0 {
+        // range(-1) has nothing
+        return (vec![], vec![]);
+    }
+    let gens = (0..n - 1)
         .map(|i| {
-            let mut a = identity(n + 2);
+            let mut a = pm::identity(n + 2);
             a.swap(i, i + 1);
             if antisym {
                 a.swap(n, n + 1);
             }
-            a
+            Rc::new(a)
         })
         .collect();
-    (identity(m), gens)
+    ((0..n - 1).collect(), gens)
 }
 
-/// `riemann_bsgs`: the slot symmetries of the Riemann tensor.
-pub fn riemann_bsgs() -> Bsgs {
+/// `riemann_bsgs`.
+pub fn riemann_bsgs() -> (Vec<usize>, Vec<P>) {
+    let gens = [[1, 0, 2, 3, 5, 4], [0, 1, 3, 2, 5, 4], [2, 3, 0, 1, 4, 5]];
     (
         vec![0, 2],
-        vec![
-            vec![1, 0, 2, 3, 5, 4],
-            vec![0, 1, 3, 2, 5, 4],
-            vec![2, 3, 0, 1, 4, 5],
-        ],
+        gens.iter().map(|g| Rc::new(g.to_vec())).collect(),
     )
 }
 
-/// `get_transversals(base, gens)`.
-pub fn get_transversals(base: &[usize], gens: &[Perm]) -> Vec<Transversal> {
-    if base.is_empty() {
-        return vec![];
-    }
-    let stabs = distribute_gens_by_base(base, gens);
-    let degree = stabs[0][0].len();
-    base.iter()
-        .zip(&stabs)
-        .map(|(&b, s)| orbit_transversal(degree, s, b))
-        .collect()
-}
-
 /// `_is_minimal_bsgs(base, gens)`.
-pub fn is_minimal_bsgs(base: &[usize], gens: &[Perm]) -> bool {
-    let mut base1 = vec![];
-    let mut sgs1: Vec<&Perm> = gens.iter().collect();
-    for i in 0..degree(gens) {
-        if !sgs1.iter().all(|h| h[i] == i) {
+pub fn is_minimal_bsgs(base: &[usize], gens: &[P]) -> bool {
+    let size = gens.first().unwrap_or_else(|| index_error()).len();
+    let mut base1 = Vec::new();
+    let mut sgs: Vec<&P> = gens.iter().collect();
+    for i in 0..size {
+        if sgs.iter().any(|h| h[i] != i) {
             base1.push(i);
-            sgs1.retain(|h| h[i] == i);
+            sgs.retain(|h| h[i] == i);
         }
     }
     base1 == base
 }
 
 /// `get_minimal_bsgs(base, gens)`.
-pub fn get_minimal_bsgs(_base: &[usize], gens: &[Perm]) -> Option<Bsgs> {
-    let (base, gens) = schreier_sims_incremental(&group_generators(gens), &[]);
+pub fn get_minimal_bsgs(gens: &[P]) -> Option<(Vec<usize>, Vec<P>)> {
+    let g = Group::new(gens.to_vec());
+    let (base, gens, _) = g.schreier_sims_incremental(&[], None);
     is_minimal_bsgs(&base, &gens).then_some((base, gens))
 }
 
-/// `tensor_gens(base, gens, list_free_indices, sym)`: `(size, base, gens)`.
-pub fn tensor_gens(
-    base: &[usize],
-    gens: &[Perm],
-    list_free_indices: &[Vec<usize>],
-    sym: Sym,
-) -> (usize, Vec<usize>, Vec<Perm>) {
-    let get_bsgs = |free_indices: &[usize]| -> Bsgs {
-        if free_indices.is_empty() {
-            (base.to_vec(), gens.to_vec())
-        } else {
-            schreier_sims_incremental(&pointwise_stabilizer(gens, free_indices), &[])
-        }
-    };
-    let mut size = degree(gens);
-    // no slot symmetry for the component tensors, no commutation symmetry
-    if base.is_empty() && list_free_indices.iter().filter(|x| x.is_empty()).count() < 2 {
-        let size = list_free_indices.len() * (size - 2) + 2;
-        return (size, vec![], vec![identity(size)]);
+/// `tensor_gens(base, gens, list_free_indices, sym)`.
+pub fn tensor_gens(t: &Tensors) -> (usize, Vec<usize>, Vec<P>) {
+    let (base, gens, free, sym) = t;
+    let size = gens.first().unwrap_or_else(|| index_error()).len();
+    if base.is_empty() && free.iter().filter(|f| f.is_empty()).count() < 2 {
+        let size = free.len() * (size - 2) + 2;
+        return (size, vec![], vec![Rc::new(pm::identity(size))]);
     }
-    let id_af = identity(size);
-    let num_indices = size - 2;
-    let Some(first) = list_free_indices.first() else {
-        index_error()
+    let bsgs = |f: &Vec<usize>| {
+        if f.is_empty() {
+            return (base.clone(), gens.clone());
+        }
+        let h = Group::new(gens.clone()).pointwise_stabilizer(f, true);
+        let (b, s, _) = h.schreier_sims_incremental(&[], None);
+        (b, s)
     };
-    // the indices of component tensors without fixed indices
-    let mut no_free: Vec<Vec<usize>> = vec![];
+    let id = pm::identity(size);
+    let n = size - 2;
+    let mut total = size;
+    let mut no_free: Vec<std::ops::Range<usize>> = Vec::new();
+    let Some(first) = free.first() else {
+        index_error();
+    };
     if first.is_empty() {
-        no_free.push(identity(num_indices));
+        no_free.push(0..n);
     }
-    let (mut res_base, mut res_gens) = get_bsgs(first);
-    for free in &list_free_indices[1..] {
-        let (base1, gens1) = get_bsgs(free);
-        (res_base, res_gens) = bsgs_direct_product(&res_base, &res_gens, &base1, &gens1, true);
-        if free.is_empty() {
-            no_free.push((size - 2..size - 2 + num_indices).collect());
+    let (mut base, mut res) = bsgs(first);
+    for f in &free[1..] {
+        let (b1, g1) = bsgs(f);
+        (base, res) = bsgs_direct_product(&base, &res, &b1, &g1, true);
+        if f.is_empty() {
+            no_free.push(total - 2..total - 2 + n);
         }
-        size += num_indices;
+        total += n;
     }
-    let nr = size - 2;
-    // (`id_af` keeps the size of the first tensor)
-    res_gens.retain(|h| *h != id_af);
-    // if there are no commuting tensors stop here
-    if sym.is_none() || no_free.is_empty() {
-        if res_gens.is_empty() {
-            res_gens.push(id_af);
+    let nr = total - 2;
+    res.retain(|h| **h != id);
+    if let Some(sym) = sym
+        && !no_free.is_empty()
+    {
+        for w in no_free.windows(2) {
+            let (a1, a2) = (w[0].clone(), w[1].clone());
+            let mut a: Af = (0..a1.start).collect();
+            a.extend(a2.clone());
+            a.extend(a1.clone());
+            a.extend(a2.end..nr);
+            if *sym == 0 {
+                a.extend([nr, nr + 1]);
+            } else {
+                a.extend([nr + 1, nr]);
+            }
+            res.push(Rc::new(a));
         }
-        return (size, res_base, res_gens);
-    }
-    // the generators that (anti)commute the component tensors
-    let mut base_comm = vec![];
-    for w in no_free.windows(2) {
-        let (ind1, ind2) = (&w[0], &w[1]);
-        let (Some(&start), Some(&end)) = (ind1.first(), ind2.last()) else {
-            index_error()
-        };
-        let mut a = identity(start);
-        a.extend(ind2);
-        a.extend(ind1);
-        base_comm.push(start);
-        a.extend(end + 1..nr);
-        if sym == Some(0) {
-            a.extend([nr, nr + 1]);
-        } else {
-            a.extend([nr + 1, nr]);
+        for w in no_free.windows(2) {
+            if !base.contains(&w[0].start) {
+                base.push(w[0].start);
+            }
         }
-        res_gens.push(a);
+        base.sort_unstable();
     }
-    for i in base_comm {
-        if !res_base.contains(&i) {
-            res_base.push(i);
-        }
+    if res.is_empty() {
+        res.push(Rc::new(id));
     }
-    res_base.sort();
-    if res_gens.is_empty() {
-        res_gens.push(id_af);
-    }
-    (size, res_base, res_gens)
+    (total, base, res)
 }
-
-/// One of the `v` of `gens_products`: `(base, gens, free_indices, sym)`.
-pub type Fixed = (Vec<usize>, Vec<Perm>, Vec<Vec<usize>>, Sym);
 
 /// `gens_products(*v)`.
-pub fn gens_products(v: &[Fixed]) -> (usize, Vec<usize>, Vec<Perm>) {
-    let Some((base, gens, free, sym)) = v.first() else {
-        raise(ErrorKind::IndexError, "tuple index out of range")
-    };
-    let (_, mut res_base, mut res_gens) = tensor_gens(base, gens, free, *sym);
-    for (base, gens, free, sym) in &v[1..] {
-        let (_, base, gens) = tensor_gens(base, gens, free, *sym);
-        (res_base, res_gens) = bsgs_direct_product(&res_base, &res_gens, &base, &gens, true);
+pub fn gens_products(v: &[Tensors]) -> (usize, Vec<usize>, Vec<P>) {
+    let (_, mut base, mut gens) = tensor_gens(match v.first() {
+        Some(t) => t,
+        None => raise(ErrorKind::IndexError, "tuple index out of range"),
+    });
+    for t in &v[1..] {
+        let (_, b, g) = tensor_gens(t);
+        (base, gens) = bsgs_direct_product(&base, &gens, &b, &g, true);
     }
-    // (SymPy means to drop the identity here, but compares permutations with
-    // a list, so nothing is dropped)
-    (degree(&res_gens), res_base, res_gens)
+    (gens[0].len(), base, gens)
 }
 
-/// `testutil.canonicalize_naive(g, dummies, sym, *v)`: tries all
-/// permutations.
-pub fn canonicalize_naive(g: &Perm, dummies: &Dummies, v: &[Component]) -> Option<Perm> {
-    let v1: Vec<Fixed> = v
-        .iter()
-        .map(|t| (t.base.clone(), t.gens.clone(), vec![vec![]; t.n], t.sym))
-        .collect();
-    let (size, _, sgens) = gens_products(&v1);
-    let dgens = match dummies {
-        Dummies::One(d, Some(s)) => dummy_sgs(d, Some(*s), size - 2),
-        Dummies::One(d, None) => {
-            dummy_sgs(d, None, size - 2);
-            raise(
-                ErrorKind::TypeError,
-                "object of type 'NoneType' has no len()",
-            )
-        }
-        // `dummy_sgs` is first called with the lists themselves
-        Dummies::Many(d, _) if !d.is_empty() => raise(
-            ErrorKind::TypeError,
-            "list indices must be integers or slices, not list",
-        ),
-        Dummies::Many(..) => vec![],
+/// `dummies` and `msym` of `canonicalize`: for one type of index, or a list
+/// for several.
+#[derive(Clone)]
+pub enum Dummies {
+    One(Vec<usize>, Sym),
+    Many(Vec<Vec<usize>>, Vec<Sym>),
+}
+
+/// The tensors with no free slot marked, `n_i` of each type.
+pub type Counted = (Vec<usize>, Vec<P>, usize, Sym);
+
+fn counted(v: &[Counted]) -> Vec<Tensors> {
+    (v.iter())
+        .map(|(b, g, n, s)| (b.clone(), g.clone(), vec![vec![]; *n], *s))
+        .collect()
+}
+
+/// `canonicalize(g, dummies, msym, *v)`; `None` for 0.
+pub fn canonicalize(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Option<Af> {
+    canonicalize_bases(g, dummies, v, false)
+}
+
+/// `canonicalize(g, dummies, msym, *v)`, where the bases in `v` may be SymPy
+/// `Tuple`s (as those of a `TensorSymmetry` are). `_is_minimal_bsgs` compares
+/// a base with a list, which a `Tuple` never equals, so another BSGS is
+/// worked out in any case.
+pub fn canonicalize_bases(
+    g: &[usize],
+    dummies: &Dummies,
+    v: &[Counted],
+    tuples: bool,
+) -> Option<Af> {
+    let (dums, msym) = match dummies {
+        Dummies::One(d, s) => (vec![d.clone()], vec![*s]),
+        Dummies::Many(d, s) => (d.clone(), s.clone()),
     };
-    let dlist = generate(&dgens);
-    let mut a: Vec<Perm> = generate(&sgens)
-        .iter()
-        .flat_map(|s| {
-            let h = af_rmul(g, s);
-            dlist
-                .iter()
-                .map(move |d| af_rmul(d, &h))
-                .collect::<Vec<_>>()
+    if msym.iter().flatten().any(|s| *s != 0 && *s != 1) {
+        value_error("msym must be 0, 1 or None");
+    }
+    if dums.len() != msym.len() {
+        value_error("dummies and msym must have the same number of elements");
+    }
+    let mut v1 = v.to_vec();
+    for t in &mut v1 {
+        if tuples || !is_minimal_bsgs(&t.0, &t.1) {
+            match get_minimal_bsgs(&t.1) {
+                Some((b, g)) => (t.0, t.1) = (b, g),
+                None => return canonicalize_naive(g, dummies, v),
+            }
+        }
+    }
+    let flat: Vec<usize> = dums.concat();
+    if !flat.windows(2).all(|w| w[1] == w[0] + 1) {
+        value_error("dummies is not valid");
+    }
+    let size = g.len();
+    let (size1, sbase, sgens) = gens_products(&counted(&v1));
+    if size != size1 {
+        value_error(format!("g has size {size}, generators have size {size1}"));
+    }
+    let free: Vec<usize> = (0..size - 2).filter(|i| !flat.contains(i)).collect();
+    let num_free = free.len();
+    let g1 = canonical_free(&sbase, &sgens, g, num_free);
+    if flat.is_empty() {
+        return Some(g1);
+    }
+    let sign = g1[size - 1] != size - 1;
+    let mut start = 0;
+    let v2: Vec<Tensors> = (v.iter())
+        .map(|(b, gens, n, s)| {
+            let len = gens[0].len() - 2;
+            let slots = (0..*n)
+                .map(|_| {
+                    let h = &g1[start.min(size)..(start + len).min(size)];
+                    start += len;
+                    (free.iter())
+                        .filter_map(|k| h.iter().position(|x| x == k))
+                        .collect()
+                })
+                .collect();
+            (b.clone(), gens.clone(), slots, *s)
         })
         .collect();
-    a.sort();
-    a.dedup();
-    let mut prev = &vec![0; size];
-    for h in &a {
+    let (size, sbase, sgens) = gens_products(&v2);
+    let place = |x: usize| match g1.iter().position(|&y| y == x) {
+        Some(i) => i,
+        None => value_error(format!("{x} is not in list")),
+    };
+    let pos_free: Vec<usize> = (0..num_free).map(place).collect();
+    let size_red = size - num_free;
+    let less = |x: usize| match x.checked_sub(num_free) {
+        Some(x) => x,
+        None => not_ported("canonicalize with dummies before free indices"),
+    };
+    let mut g_red: Af = (g1.iter())
+        .filter(|x| flat.contains(x))
+        .map(|&x| less(x))
+        .collect();
+    if sign {
+        g_red.extend([size_red - 1, size_red - 2]);
+    } else {
+        g_red.extend([size_red - 2, size_red - 1]);
+    }
+    // _get_map_slots(size, pos_free)
+    let mut slots = pm::identity(size);
+    let mut pos = 0;
+    for (i, slot) in slots.iter_mut().enumerate() {
+        if !pos_free.contains(&i) {
+            *slot = pos;
+            pos += 1;
+        }
+    }
+    let red = |v: &[usize]| -> Vec<usize> {
+        (v.iter())
+            .filter(|i| !pos_free.contains(i))
+            .map(|&i| slots[i])
+            .collect()
+    };
+    let base_red = red(&sbase);
+    let gens_red: Vec<P> = sgens.iter().map(|y| Rc::new(red(y))).collect();
+    let dums_red: Vec<Vec<usize>> = (dums.iter())
+        .map(|y| y.iter().map(|&x| less(x)).collect())
+        .collect();
+    let tr = elements(&get_transversals(&base_red, &gens_red));
+    let g2 = double_coset_can_rep(&dums_red, &msym, &base_red, &gens_red, &tr, &g_red)?;
+    // _lift_sgens(size, pos_free, free, g2)
+    let mut fd: Vec<(usize, usize)> = pos_free.iter().copied().zip(free).collect();
+    fd.sort_unstable();
+    let mut fd = fd.into_iter();
+    let mut rest = g2.into_iter();
+    Some(
+        (0..size)
+            .map(|i| {
+                if pos_free.contains(&i) {
+                    fd.next().unwrap_or_else(|| index_error()).1
+                } else {
+                    rest.next().unwrap_or_else(|| index_error()) + num_free
+                }
+            })
+            .collect(),
+    )
+}
+
+/// `testutil.canonicalize_naive(g, dummies, sym, *v)`; `None` for 0.
+pub fn canonicalize_naive(g: &[usize], dummies: &Dummies, v: &[Counted]) -> Option<Af> {
+    let (size, _, sgens) = gens_products(&counted(v));
+    let dgens = match dummies {
+        Dummies::One(d, s) => dummy_sgs(d, *s, size - 2),
+        // dummy_sgs(dummies, sym, size - 2) comes first, with the lists
+        Dummies::Many(..) => {
+            raise(
+                ErrorKind::TypeError,
+                "list indices must be integers or slices, not list",
+            );
+        }
+    };
+    let s = Group::new(sgens);
+    let d = Group::new(dgens.into_iter().map(Rc::new).collect());
+    let dlist = d.generate();
+    let mut all: std::collections::BTreeSet<Af> = Default::default();
+    for x in s.generate() {
+        let h = pm::rmul(g, &x);
+        all.extend(dlist.iter().map(|d| pm::rmul(d, &h)));
+    }
+    let mut prev = vec![0; size];
+    for h in &all {
         if h[..size - 2] == prev[..size - 2] && h[size - 1] != prev[size - 1] {
             return None;
         }
-        prev = h;
+        prev = h.clone();
     }
-    a.into_iter().next()
+    all.into_iter().next()
 }
 
-/// `testutil.graph_certificate(gr)`, for a graph given as its dict's items.
-pub fn graph_certificate(gr: &[(usize, Vec<usize>)]) -> Option<Perm> {
-    let mut items = gr.to_vec();
+/// `testutil.graph_certificate(gr)`: `gr` gives each vertex its neighbours.
+pub fn graph_certificate(graph: &[(usize, Vec<usize>)]) -> Option<Af> {
+    let mut items = graph.to_vec();
     items.sort_by_key(|x| std::cmp::Reverse(x.1.len()));
-    let pvert = af_invert(&items.iter().map(|x| x.0).collect::<Vec<_>>());
-    let num_indices: usize = items.iter().map(|x| x.1.len()).sum();
-    // for each line between two vertices the even index goes to the vertex
-    // which comes first in items, the odd one to the other
-    let mut vertices = vec![vec![]; items.len()];
+    let pvert = pm::invert(&items.iter().map(|x| x.0).collect::<Vec<_>>());
+    let num: usize = items.iter().map(|x| x.1.len()).sum();
+    let mut vertices: Vec<Vec<usize>> = vec![vec![]; items.len()];
     let mut i = 0;
     for (v, neigh) in &items {
-        for v2 in neigh {
-            if pvert[*v] < pvert[*v2] {
+        for w in neigh {
+            if pvert[*v] < pvert[*w] {
                 vertices[pvert[*v]].push(i);
-                vertices[pvert[*v2]].push(i + 1);
+                vertices[pvert[*w]].push(i + 1);
                 i += 2;
             }
         }
     }
-    let mut g: Perm = vertices.concat();
-    g.extend([num_indices, num_indices + 1]);
-    let mut sorted = g.clone();
-    sorted.sort();
-    if sorted != identity(num_indices + 2) {
+    let mut g = vertices.concat();
+    if g.len() != num {
         raise(ErrorKind::AssertionError, "");
     }
-    let mut vlen = vec![0; vertices[0].len() + 1];
-    for neigh in &vertices {
-        match vlen.get_mut(neigh.len()) {
-            Some(n) => *n += 1,
-            None => index_error(),
+    g.extend([num, num + 1]);
+    let most = vertices.first().unwrap_or_else(|| index_error()).len();
+    let mut v: Vec<Counted> = Vec::new();
+    for i in (0..=most).rev() {
+        let n = vertices.iter().filter(|x| x.len() == i).count();
+        if n > 0 {
+            let (b, s) = symmetric_group_sgs(i, false);
+            v.push((b, s, n, Some(0)));
         }
     }
-    let v: Vec<Component> = vlen
-        .iter()
-        .enumerate()
-        .rev()
-        .filter(|(_, n)| **n > 0)
-        .map(|(i, &n)| {
-            let (base, gens) = get_symmetric_group_sgs(i, false);
-            Component {
-                base,
-                gens,
-                n,
-                sym: Some(0),
-                tuple_base: false,
-            }
-        })
-        .collect();
-    canonicalize(&g, &Dummies::One(identity(num_indices), Some(0)), &v)
+    canonicalize(&g, &Dummies::One((0..num).collect(), Some(0)), &v)
 }
