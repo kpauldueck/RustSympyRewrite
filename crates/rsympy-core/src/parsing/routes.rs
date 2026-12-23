@@ -628,6 +628,42 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [n] = args.bind(["n"], 1);
             Obj::Bool(rsympy_ntheory::isprime(&as_int(&n.expect("required"))))
         }
+        "sympy.ntheory.primetest.is_square" => {
+            // (prep=False only leaves out the quick answers)
+            let [n, prep] = args.bind(["n", "prep"], 1);
+            if !flag(prep, true) {
+                not_ported("is_square(prep=False)");
+            }
+            Obj::Bool(rsympy_ntheory::is_square(&as_int(&n.expect("required"))))
+        }
+        t @ ("sympy.ntheory.primetest.is_lucas_prp"
+        | "sympy.ntheory.primetest.is_strong_lucas_prp") => {
+            let [n] = args.bind(["n"], 1);
+            let n = as_int(&n.expect("required"));
+            if n < Int::from(2) {
+                return Ok(Obj::Bool(false));
+            }
+            let answer = if t.ends_with("is_lucas_prp") {
+                rsympy_ntheory::is_selfridge_prp(&n)
+            } else {
+                rsympy_ntheory::is_strong_selfridge_prp(&n)
+            };
+            match answer {
+                Ok(v) => Obj::Bool(v),
+                Err(_) => raise(ErrorKind::ValueError, "no value for D"),
+            }
+        }
+        "sympy.ntheory.factor_.divisors" => {
+            let [n, generator, proper] = args.bind(["n", "generator", "proper"], 1);
+            let Some(Obj::Int(n)) = n else {
+                not_ported("divisors of this object");
+            };
+            if flag(generator, false) || flag(proper, false) {
+                not_ported("divisors with generator or proper");
+            }
+            let v = ctx::with_nt(|nt| rsympy_ntheory::divisors(nt, &n));
+            Obj::list(v.into_iter().map(Obj::Int).collect())
+        }
         "sympy.ntheory.primetest.mr" => {
             let [n, bases] = args.bind(["n", "bases"], 2);
             let bases = match bases.expect("required") {

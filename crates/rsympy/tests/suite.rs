@@ -51,6 +51,12 @@ const STACK: usize = 512 << 20;
 const MEMORY: u64 = 6 << 20;
 /// The files the default `cargo test` replays.
 const QUICK: [&str; 1] = ["core/"];
+/// Recordings that are too large for git (they are in .gitignore): loops
+/// over hundreds of thousands of numbers. `./ci.sh suite-record` makes them.
+const LARGE: [&str; 2] = [
+    "external/tests/test_ntheory.py",
+    "ntheory/tests/test_primetest.py",
+];
 
 fn suite_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../oracle/suite")
@@ -1058,7 +1064,16 @@ fn gate(reports: &[Report], opts: &Options, complete: bool) -> ExitCode {
     if complete {
         let there: HashSet<&str> = reports.iter().map(|r| r.shard.file.as_str()).collect();
         for file in baseline.as_object().into_iter().flatten().map(|(f, _)| f) {
-            if !there.contains(file.as_str()) {
+            if there.contains(file.as_str()) {
+                continue;
+            }
+            if LARGE.contains(&file.as_str()) {
+                println!(
+                    "NOT REPLAYED: {file} ({} tests and {} events pass in the baseline); \
+                     its recording is not in git, make it with ./ci.sh suite-record {file}",
+                    baseline[file][0], baseline[file][1]
+                );
+            } else {
                 problems.push(format!("{file} is in the baseline but has no recording"));
             }
         }
