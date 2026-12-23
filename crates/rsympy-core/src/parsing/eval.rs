@@ -37,7 +37,9 @@ use super::routes_gaps;
 use super::routes_matrices;
 use crate::matrices::operators;
 
-pub use super::pyfunc::PyLambda;
+/// A Python `lambda` object. The evaluator makes none yet: SymPy's
+/// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
+pub struct PyLambda;
 
 /// `compile(..., 'eval')`'s code object: the checked `Expression` tree.
 pub struct Compiled(N);
@@ -69,8 +71,7 @@ pub fn compile_expression(e: N) -> Compiled {
 
 /// `eval(code, globals, locals)`.
 pub fn eval_expr(code: &Compiled, ns: &mut Namespace) -> Obj {
-    let names = Names::Code(ns);
-    Evaluator { names }.eval(&code.0)
+    Evaluator { ns }.eval(&code.0)
 }
 
 /// The compiler's own errors, and the first construct the evaluator
@@ -88,13 +89,7 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
         ),
         Kind::Lambda => {
             // Its body is a function's, where other rules apply.
-            for name in ["defaults", "kw_defaults"] {
-                for d in node.child("args").borrow().get(name).list() {
-                    if let Some(d) = d.node() {
-                        check(d, unported);
-                    }
-                }
-            }
+            skip("a lambda");
             return;
         }
         Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp => {
@@ -135,20 +130,12 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
     }
 }
 
-/// Where the names of the running code are.
-pub(super) enum Names<'a> {
-    /// `eval`'s dicts.
-    Code(&'a mut Namespace),
-    /// The local names of a Python function.
-    Function(std::rc::Rc<super::pyfunc::Frame>),
-}
-
-pub(super) struct Evaluator<'a> {
-    pub(super) names: Names<'a>,
+struct Evaluator<'a> {
+    ns: &'a mut Namespace,
 }
 
 impl Evaluator<'_> {
-    pub(super) fn eval(&mut self, n: &N) -> Obj {
+    fn eval(&mut self, n: &N) -> Obj {
         let node = n.borrow();
         match node.kind {
             Kind::Constant => match node.get("value") {
@@ -199,39 +186,28 @@ impl Evaluator<'_> {
             Kind::Set => new_set(self.eval_all(&node.children("elts"))),
             Kind::Dict => {
                 let mut pairs = Vec::new();
-                for (k, v) in node.get("keys").list().iter().zip(&node.children("values")) {
-                    match k.node() {
-                        Some(k) => pairs.push((self.eval(k), self.eval(v))),
-                        None => match self.eval(v) {
-                            Obj::Dict(d) => pairs.extend(d.borrow().iter().cloned()),
-                            _ => not_ported("** of what is no dict"),
-                        },
-                    }
+                for (k, v) in node.children("keys").iter().zip(&node.children("values")) {
+                    pairs.push((self.eval(k), self.eval(v)));
                 }
                 new_dict(pairs)
             }
-            Kind::Lambda => super::pyfunc::lambda(self, n),
-            _ => super::pyfunc::special(self, n),
+            k => unreachable!("check() lets no {} through", k.name()),
         }
     }
 
     fn eval_all(&mut self, nodes: &[N]) -> Vec<Obj> {
-        super::pyfunc::elements(self, nodes)
+        nodes.iter().map(|n| self.eval(n)).collect()
     }
 
     /// `LOAD_NAME`: locals, globals, builtins.
     fn name(&mut self, id: &str) -> Obj {
-        let ns = match &self.names {
-            Names::Function(f) => return f.name(id),
-            Names::Code(ns) => ns,
-        };
-        if let Some(v) = ns.local_get(id) {
+        if let Some(v) = self.ns.local_get(id) {
             return v;
         }
-        if id == "__builtins__" && matches!(ns.global, Globals::Custom(_)) {
+        if id == "__builtins__" && matches!(self.ns.global, Globals::Custom(_)) {
             not_ported("the name __builtins__ in evaluated code");
         }
-        if let Some(v) = ns.global_get(id) {
+        if let Some(v) = self.ns.global_get(id) {
             return v;
         }
         match namespace::builtin(id) {
@@ -273,26 +249,14 @@ impl Evaluator<'_> {
 
     fn call(&mut self, n: &N) -> Obj {
         let node = n.borrow();
-        let callee = node.child("func");
-        if super::ast::kind(&callee) == Kind::Attribute && matches!(self.names, Names::Function(_))
-        {
-            let callee = callee.borrow();
-            let obj = self.eval(&callee.child("value"));
-            let name = callee.get("attr").str().expect("Attribute.attr");
-            if matches!(obj, Obj::List(_) | Obj::Dict(_) | Obj::Str(_) | Obj::Tuple(_)) {
-                let (args, kwargs) = super::pyfunc::arguments(self, n);
-                if kwargs.is_empty()
-                    && let Some(v) = super::pyfunc::container_method(&obj, name, &args)
-                {
-                    return v;
-                }
-                return super::dispatch::method(&obj, name, args, kwargs);
-            }
-            let (args, kwargs) = super::pyfunc::arguments(self, n);
-            return super::dispatch::method(&obj, name, args, kwargs);
+        let func = self.eval(&node.child("func"));
+        let args = self.eval_all(&node.children("args"));
+        let mut kwargs = Vec::new();
+        for k in node.children("keywords") {
+            let k = k.borrow();
+            let name = k.get("arg").str().expect("checked").to_string();
+            kwargs.push((name, self.eval(&k.child("value"))));
         }
-        let func = self.eval(&callee);
-        let (args, kwargs) = super::pyfunc::arguments(self, n);
         call(&func, args, kwargs)
     }
 }
@@ -323,7 +287,7 @@ pub(crate) fn new_set(items: Vec<Obj>) -> Obj {
 
 /// `{key: value, ...}`: an equal key given again keeps the first key and
 /// takes the new value.
-pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
+fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
     let mut dict: Vec<(Obj, Obj)> = Vec::new();
     for (k, v) in items {
         check_hashable(&k);
@@ -1141,7 +1105,6 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 }
                 (Obj::None, Obj::None) | (Obj::Ellipsis, Obj::Ellipsis) => true,
                 (Obj::Str(x), Obj::Str(y)) => x == y,
-                (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
                 (Obj::Bytes(x), Obj::Bytes(y)) => x == y,
                 (Obj::Tuple(x), Obj::Tuple(y)) => seq_eq(x, y),
                 (Obj::List(x), Obj::List(y)) => seq_eq(&x.borrow(), &y.borrow()),
@@ -1205,7 +1168,6 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 /// `a is b`, where that can be told.
 fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
-        (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::None, Obj::None) | (Obj::Ellipsis, Obj::Ellipsis) => true,
@@ -1831,7 +1793,7 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
-        Obj::Lambda(f) => super::pyfunc::call(f, args),
+        Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
 }

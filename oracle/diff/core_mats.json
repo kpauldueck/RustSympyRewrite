@@ -7797,7 +7797,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(-8, 4, 1, 0, 0, modulus=2)(*list(EllipticCurve(-8, 4, 1, 0, 0, modulus=2).points())[0]).order()"
+     "str": "EllipticCurve(-8, 4, 1, 0, 0, modulus=2)(*sorted(EllipticCurve(-8, 4, 1, 0, 0, modulus=2).points())[0]).order()"
     }
    ],
    "params": {
@@ -8224,7 +8224,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(-2, 1, 0, 0, 0, modulus=2)(*list(EllipticCurve(-2, 1, 0, 0, 0, modulus=2).points())[0]).order()"
+     "str": "EllipticCurve(-2, 1, 0, 0, 0, modulus=2)(*sorted(EllipticCurve(-2, 1, 0, 0, 0, modulus=2).points())[0]).order()"
     }
    ],
    "params": {
@@ -8651,7 +8651,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(-1, 9, 2, 0, 0, modulus=2)(*list(EllipticCurve(-1, 9, 2, 0, 0, modulus=2).points())[0]).order()"
+     "str": "EllipticCurve(-1, 9, 2, 0, 0, modulus=2)(*sorted(EllipticCurve(-1, 9, 2, 0, 0, modulus=2).points())[0]).order()"
     }
    ],
    "params": {
@@ -9324,7 +9324,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(-1, 9, 2, 0, 0, modulus=15)(*list(EllipticCurve(-1, 9, 2, 0, 0, modulus=15).points())[0]).order()"
+     "str": "EllipticCurve(-1, 9, 2, 0, 0, modulus=15)(*sorted(EllipticCurve(-1, 9, 2, 0, 0, modulus=15).points())[0]).order()"
     }
    ],
    "params": {
@@ -9920,7 +9920,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(0, 4, 2, 0, 0, modulus=11)(*list(EllipticCurve(0, 4, 2, 0, 0, modulus=11).points())[0]).order()"
+     "str": "EllipticCurve(0, 4, 2, 0, 0, modulus=11)(*sorted(EllipticCurve(0, 4, 2, 0, 0, modulus=11).points())[0]).order()"
     }
    ],
    "params": {
@@ -9930,7 +9930,7 @@
     ]
    },
    "out": {
-    "error": "NotInvertible"
+    "int": "6"
    }
   },
   {
@@ -10436,7 +10436,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(4, 4, 2, 0, 1, modulus=7)(*list(EllipticCurve(4, 4, 2, 0, 1, modulus=7).points())[0]).order()"
+     "str": "EllipticCurve(4, 4, 2, 0, 1, modulus=7)(*sorted(EllipticCurve(4, 4, 2, 0, 1, modulus=7).points())[0]).order()"
     }
    ],
    "params": {
@@ -10446,7 +10446,7 @@
     ]
    },
    "out": {
-    "int": "2"
+    "error": "NotInvertible"
    }
   },
   {
@@ -11032,7 +11032,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(0, 1, 0, 0, 0, modulus=13)(*list(EllipticCurve(0, 1, 0, 0, 0, modulus=13).points())[0]).order()"
+     "str": "EllipticCurve(0, 1, 0, 0, 0, modulus=13)(*sorted(EllipticCurve(0, 1, 0, 0, 0, modulus=13).points())[0]).order()"
     }
    ],
    "params": {
@@ -11839,7 +11839,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(-1, 0, 0, 0, 0, modulus=15)(*list(EllipticCurve(-1, 0, 0, 0, 0, modulus=15).points())[0]).order()"
+     "str": "EllipticCurve(-1, 0, 0, 0, 0, modulus=15)(*sorted(EllipticCurve(-1, 0, 0, 0, 0, modulus=15).points())[0]).order()"
     }
    ],
    "params": {
@@ -12555,6 +12555,23 @@
    "op": "eval",
    "args": [
     {
+     "str": "EllipticCurve(-2, -6, 1, 0, 1, modulus=23)(*sorted(EllipticCurve(-2, -6, 1, 0, 1, modulus=23).points())[0]).order()"
+    }
+   ],
+   "params": {
+    "names": [],
+    "imports": [
+     "sympy.ntheory.elliptic_curve.EllipticCurve"
+    ]
+   },
+   "out": {
+    "error": "NotInvertible"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
      "str": "EllipticCurve(-1, 0, 0, 0, 0, modulus=7).discriminant"
     }
    ],
@@ -12861,7 +12878,7 @@
    "op": "eval",
    "args": [
     {
-     "str": "EllipticCurve(-1, 0, 0, 0, 0, modulus=7)(*list(EllipticCurve(-1, 0, 0, 0, 0, modulus=7).points())[0]).order()"
+     "str": "EllipticCurve(-1, 0, 0, 0, 0, modulus=7)(*sorted(EllipticCurve(-1, 0, 0, 0, 0, modulus=7).points())[0]).order()"
     }
    ],
    "params": {
@@ -13432,6 +13449,23 @@
    },
    "out": {
     "bool": false
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "EllipticCurve(-7, -4, 0, 0, 1, modulus=5)(*sorted(EllipticCurve(-7, -4, 0, 0, 1, modulus=5).points())[0]).order()"
+    }
+   ],
+   "params": {
+    "names": [],
+    "imports": [
+     "sympy.ntheory.elliptic_curve.EllipticCurve"
+    ]
+   },
+   "out": {
+    "error": "NotInvertible"
    }
   },
   {

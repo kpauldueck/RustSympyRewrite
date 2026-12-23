@@ -58,7 +58,6 @@ pub mod evaluate_false;
 pub mod instance;
 pub mod namespace;
 pub mod parser;
-mod pyfunc;
 pub mod pyobj;
 pub mod pyrepr;
 pub mod tokenize;

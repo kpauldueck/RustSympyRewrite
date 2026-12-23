@@ -399,7 +399,6 @@ fn encode(o: &Obj) -> Json {
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::text(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::text(o)]}),
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::text(o)]}),
-        Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::text(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();
             let module = if m.cls.is_sparse() { "sparse" } else { "dense" };

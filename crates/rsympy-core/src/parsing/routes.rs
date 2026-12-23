@@ -1427,7 +1427,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
-            o => not_ported(format!("int() of a {}", type_name(&o))),
+            o => Obj::Int(match (index(&o), &o) {
+                (Some(i), _) => i,
+                (None, Obj::Elem(e)) if let rsympy_poly::El::Ff(n) = &e.1 => n.clone(),
+                (None, Obj::Elem(e)) if let rsympy_poly::El::Rat(r) = &e.1 => {
+                    let n = r.numer().abs().floor_div(r.denom()).expect("no zero");
+                    if r.numer().is_negative() { -n } else { n }
+                }
+                _ => not_ported(format!("int() of a {}", type_name(&o))),
+            }),
         },
         "float" | "complex" => match one(&args) {
             Obj::Expr(e) if e.is_a(Tag::Expr) && is_plain(&e) => {

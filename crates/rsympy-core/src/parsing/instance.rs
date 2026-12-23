@@ -17,9 +17,6 @@
 //!                                   a class SymPy made as it ran
 //! Shared_(9, [...])                 a list, dict or set in several places
 //! Ref_(7)                           the object with that number, again
-//! PyFunc_(1, 'lambda x: x + a', {'a': value}, defaults, kw_defaults)
-//!                                   a function that a test defines
-//! Gen_([item, ...])                 a generator, by what it gives
 //! ```
 
 use std::any::Any;
@@ -205,10 +202,6 @@ pub fn forget() {
 /// ([`crate::testing::parse`]).
 pub fn is_instance(text: &str) -> bool {
     text.contains("New_(")
-        || text.contains("PyFunc_(")
-        || text.contains("PyClass_(")
-        || text.contains("Closure_(")
-        || text.starts_with("Gen_(")
         || text.starts_with("Cycle_(")
         || super::objects::PLAIN.iter().any(|p| {
             text.strip_prefix(p)
@@ -438,22 +431,6 @@ impl Reader<'_> {
             self.expect(")");
             return Obj::MadeClass(c);
         }
-        if self.eat("PyFunc_(") {
-            return self.function();
-        }
-        for (t, what) in [
-            ("PyClass_(", "a class defined in a test file"),
-            ("Closure_(", "a function made inside of SymPy"),
-        ] {
-            if self.rest().starts_with(t) {
-                not_ported(what);
-            }
-        }
-        if self.eat("Gen_(") {
-            let v = super::dispatch::iterate(&self.value());
-            self.expect(")");
-            return Obj::Iter(Rc::new(super::pyobj::PyIter::new(v.into_iter())));
-        }
         if self.eat("Cycle_(") {
             let d = self.value();
             self.expect(")");
@@ -494,44 +471,6 @@ impl Reader<'_> {
             }
             _ => Obj::Expr(crate::testing::parse(text)),
         }
-    }
-}
-
-impl Reader<'_> {
-    /// After `PyFunc_(`. The function can be among the names it uses.
-    fn function(&mut self) -> Obj {
-        let start = self.pos - "PyFunc_(".len();
-        let n = self.number();
-        if let Some(v) = self.read_before(n, start) {
-            return v;
-        }
-        self.expect(", ");
-        let source = self.string();
-        self.expect(", ");
-        let f = |defaults: Vec<Obj>, kw: Vec<(String, Obj)>| {
-            super::pyfunc::from_source(&source, vec![]).with_defaults(defaults, kw)
-        };
-        let known = Obj::Lambda(Rc::new(f(vec![], vec![])));
-        self.objects.insert(n, known.clone());
-        let names = self.attributes();
-        let mut made = known;
-        if self.eat(", ") {
-            let defaults = dispatch::iterate(&self.value());
-            let kw = match self.eat(", ") {
-                true => self.attributes(),
-                false => vec![],
-            };
-            if matches!(&made, Obj::Lambda(f) if Rc::strong_count(f) > 2) {
-                not_ported("a function with default values that refers to itself");
-            }
-            made = Obj::Lambda(Rc::new(f(defaults, kw)));
-            self.objects.insert(n, made.clone());
-        }
-        self.expect(")");
-        if let Obj::Lambda(f) = &made {
-            *f.names().expect("a recorded function").borrow_mut() = names;
-        }
-        made
     }
 }
 
@@ -662,7 +601,6 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
-            Obj::Lambda(f) => self.function(f),
             _ => not_ported(format!("writing {v:?}")),
         }
     }
@@ -677,29 +615,6 @@ impl Writer {
             blank.value(x)
         });
         format!("{name}([{}])", self.all(&items).join(", "))
-    }
-
-    fn function(&mut self, f: &Rc<super::pyfunc::PyLambda>) -> String {
-        let (Some(source), Some(names)) = (&f.source, f.names()) else {
-            not_ported("writing a function without a source");
-        };
-        if self.blank {
-            return source.to_string();
-        }
-        let at = address(f);
-        if let Some(t) = self.seen(at) {
-            return t;
-        }
-        let mut out = format!("PyFunc_({at}, {}", pyrepr::str_repr(source));
-        out += &format!(", {}", self.attributes(&names.borrow()));
-        let (defaults, kw) = f.defaults();
-        if !defaults.is_empty() || !kw.is_empty() {
-            out += &format!(", {}", self.tuple(defaults));
-        }
-        if !kw.is_empty() {
-            out += &format!(", {}", self.attributes(kw));
-        }
-        out + ")"
     }
 
     fn instance(&mut self, i: &Rc<Instance>) -> String {

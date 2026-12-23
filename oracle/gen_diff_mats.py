@@ -357,7 +357,7 @@ def number_theory():
         for t in ("discriminant", "j_invariant", "points()", "order", "rank", "points_x(1)", "minimal().points()", "torsion_points()"):
             case(f"{c}.{t}")
         case(f"({R.randrange(m)}, {R.randrange(m)}) in {c}")
-        case(f"{c}(*list({c}.points())[0]).order()")
+        case(f"{c}(*sorted({c}.points())[0]).order()")
     for k in ("p + p", "p + q", "2*p + q", "-p + q", "p - q", "3*p - 2*q", "p*0", "p*-3", "4*q"):
         k = re.sub(r"\b[pq]\b", lambda m: {"p": "EllipticCurve(-1, 9)(0, 3)", "q": "EllipticCurve(-1, 9)(-1, 3)"}[m[0]], k)
         for x in "xy":
