@@ -37,6 +37,11 @@ const SET_DUMMY: u64 = u64::MAX;
 /// `hash(k)` of a Python int: `|k| mod (2**61 - 1)` with the sign of `k`,
 /// and -2 for -1.
 fn py_int_hash(k: &rsympy_num::Int) -> u64 {
+    if let Some(small) = k.as_i64()
+        && small.unsigned_abs() < (1 << 61) - 1
+    {
+        return if small == -1 { -2i64 } else { small } as u64;
+    }
     let modulus = rsympy_num::Int::from((1u64 << 61) - 1);
     let h = k
         .abs()
