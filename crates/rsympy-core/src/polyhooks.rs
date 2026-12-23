@@ -34,3 +34,24 @@ pub fn lcm(_a: &Expr, _b: &Expr) -> Expr {
 pub fn apart(_e: &Expr, _x: Option<&Expr>) -> Expr {
     not_ported("apart (sympy.polys)")
 }
+
+/// `nsimplify(e)` with its defaults.
+pub fn nsimplify(_e: &Expr) -> Expr {
+    not_ported("nsimplify (sympy.simplify)")
+}
+
+/// `ratsimp(e)`; raises `PolynomialError`.
+pub fn ratsimp(_e: &Expr) -> Expr {
+    not_ported("ratsimp (sympy.simplify)")
+}
+
+/// `e.simplify()` with its defaults.
+pub fn simplify(_e: &Expr) -> Expr {
+    not_ported("simplify (sympy.simplify)")
+}
+
+/// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
+/// takes (`Order._eval_subs`).
+pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
+    not_ported("solveset (sympy.solvers)")
+}
