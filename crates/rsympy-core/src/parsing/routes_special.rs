@@ -3,6 +3,9 @@
 //! functions that are no classes (`E1`, `Ynm_c`, `jn_zeros`, ...), and the
 //! attributes of these classes.
 
+use std::cmp::Ordering;
+
+use crate::compare::{SortKey, default_sort_key, key_lt, nodes};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical};
@@ -40,14 +43,36 @@ fn exprs(o: &Obj) -> Vec<Expr> {
     items(o).iter().map(sympify_expr).collect()
 }
 
-fn tuple(v: Vec<Expr>) -> Expr {
-    crate::containers::tuple(v)
+/// `list(ordered(o))`, sympified: `ordered` sees the Python numbers, whose
+/// floats count as a whole node where a Float is half a one.
+fn python_ordered(o: &Obj) -> Vec<Expr> {
+    let mut v: Vec<(f64, SortKey, Expr)> = items(o)
+        .iter()
+        .map(|x| {
+            let e = sympify_expr(x);
+            let count = match x {
+                Obj::Expr(e) => nodes(e),
+                _ => 1.0,
+            };
+            (count, default_sort_key(&e, None), e)
+        })
+        .collect();
+    v.sort_by(|(m, a, _), (n, b, _)| {
+        m.total_cmp(n).then_with(|| {
+            if key_lt(a, b) {
+                Ordering::Less
+            } else if key_lt(b, a) {
+                Ordering::Greater
+            } else {
+                Ordering::Equal
+            }
+        })
+    });
+    v.into_iter().map(|(_, _, e)| e).collect()
 }
 
-/// `cls(*args, evaluate=...)`.
-fn made(cls: C, args: Vec<Expr>, evaluate: Option<Obj>) -> Obj {
-    let evaluate = evaluate.map(|v| v.truthy());
-    Obj::Expr(functions::call_with(cls, args, evaluate))
+fn tuple(v: Vec<Expr>) -> Expr {
+    crate::containers::tuple(v)
 }
 
 fn int(o: Option<Obj>, what: &str) -> i64 {
@@ -68,25 +93,32 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "hyper.hyper" => {
             let evaluate = args.take("evaluate");
             let [ap, bq, z] = args.bind(["ap", "bq", "z"], 3);
-            let list = |o: Option<Obj>| tuple(exprs(&o.expect("required")));
-            let (ap, bq) = (list(ap), list(bq));
-            made(C::Hyper, vec![ap, bq, required(z)], evaluate)
+            let (ap, bq) = (ap.expect("required"), bq.expect("required"));
+            let evaluate = evaluate.map(|v| v.truthy());
+            if evaluate.unwrap_or_else(crate::ctx::evaluate) {
+                let args = vec![tuple(exprs(&ap)), tuple(exprs(&bq)), required(z)];
+                return Ok(Obj::Expr(functions::call_with(C::Hyper, args, evaluate)));
+            }
+            let (ap, bq) = (python_ordered(&ap), python_ordered(&bq));
+            Obj::Expr(hyper::hyper_ordered(&ap, &bq, &required(z), evaluate))
         }
         "hyper.meijerg" => {
-            let evaluate = args.take("evaluate");
+            let evaluate = args.take("evaluate").map(|v| v.truthy());
             args.no_more_keywords();
-            let list = |o: &Obj| tuple(exprs(o));
-            let v = match &args.pos[..] {
-                [an, ap, bm, bq, z] => {
-                    vec![list(an), list(ap), list(bm), list(bq), sympify_expr(z)]
-                }
+            let pair = |o: &Obj| match &items(o)[..] {
+                [a, b] => [python_ordered(a), python_ordered(b)],
+                _ => type_error("wrong argument"),
+            };
+            let list = python_ordered;
+            let (parts, z) = match &args.pos[..] {
+                [an, ap, bm, bq, z] => ([list(an), list(ap), list(bm), list(bq)], z),
                 [a, b, z] => {
-                    let pair = |o: &Obj| tuple(items(o).iter().map(list).collect());
-                    vec![pair(a), pair(b), sympify_expr(z)]
+                    let ([an, ap], [bm, bq]) = (pair(a), pair(b));
+                    ([an, ap, bm, bq], z)
                 }
                 _ => type_error("args must be either as, as', bs, bs', z or as, bs, z"),
             };
-            made(C::Meijerg, v, evaluate)
+            Obj::Expr(hyper::meijerg_ordered(parts, &sympify_expr(z), evaluate))
         }
         "error_functions.E1" => {
             let [z] = args.bind(["z"], 1);
@@ -124,7 +156,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "bsplines.bspline_basis" => {
             let [d, knots, n, x] = args.bind(["d", "knots", "n", "x"], 4);
-            let knots = exprs(&knots.expect("required"));
+            let knots = knots.expect("required");
+            if matches!(knots, Obj::List(_)) {
+                type_error("unhashable type: 'list'"); // (it is cached)
+            }
+            let knots = exprs(&knots);
             let (d, n) = (int(d, "a degree"), int(n, "an index"));
             Obj::Expr(bsplines::bspline_basis(d, &knots, n, &required(x)))
         }

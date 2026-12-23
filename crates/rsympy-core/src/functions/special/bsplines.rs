@@ -146,17 +146,17 @@ fn solve(mut a: Vec<Vec<Expr>>, mut y: Vec<Expr>) -> Vec<Expr> {
         };
         a.swap(col, row);
         y.swap(col, row);
-        let (pivot, value) = (a[col].clone(), &y[col] / &a[col][col]);
-        for r in 0..n {
-            if r == col {
-                y[r] = value.clone();
-                continue;
-            }
-            let f = &a[r][col] / &pivot[col];
+        let lead = a[col][col].clone();
+        let pivot: Vec<Expr> = a[col].iter().map(|v| v / &lead).collect();
+        a[col].clone_from(&pivot);
+        y[col] = &y[col] / &lead;
+        let value = y[col].clone();
+        for r in (0..n).filter(|&r| r != col) {
+            let f = a[r][col].clone();
             for c in col..n {
                 a[r][c] = &a[r][c] - &f * &pivot[c];
             }
-            y[r] = &y[r] - f * &pivot[col] * &value;
+            y[r] = &y[r] - f * &value;
         }
     }
     y

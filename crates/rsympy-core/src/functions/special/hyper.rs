@@ -131,6 +131,13 @@ fn counter(args: &[Expr]) -> (Vec<Expr>, HashMap<Expr, usize>) {
     (order, counts)
 }
 
+/// The rest of `hyper.__new__` for parameters in the order `ordered` gives
+/// them.
+pub(crate) fn hyper_ordered(ap: &[Expr], bq: &[Expr], z: &Expr, evaluate: Option<bool>) -> Expr {
+    let args = vec![prep_tuple(ap), prep_tuple(bq), z.clone()];
+    crate::functions::application::function_new(&HyperHead, args, evaluate)
+}
+
 impl Head for HyperHead {
     fn class_id(&self) -> C {
         C::Hyper
@@ -175,8 +182,7 @@ impl Head for HyperHead {
             ap = crate::compare::ordered(ap);
             bq = crate::compare::ordered(bq);
         }
-        let args = vec![prep_tuple(&ap), prep_tuple(&bq), z.clone()];
-        crate::functions::application::function_new(self, args, evaluate)
+        hyper_ordered(&ap, &bq, z, evaluate)
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -363,6 +369,35 @@ impl Params {
     }
 }
 
+/// The rest of `meijerg.__new__` for parameters in the order `ordered`
+/// gives them.
+pub(crate) fn meijerg_ordered(parts: [Vec<Expr>; 4], z: &Expr, evaluate: Option<bool>) -> Expr {
+    let [an, ap, bm, bq] = parts;
+    let arg0 = tuple_arg(vec![prep_tuple(&an), prep_tuple(&ap)]);
+    let arg1 = tuple_arg(vec![prep_tuple(&bm), prep_tuple(&bq)]);
+    let infinite = [s::infinity(), s::complex_infinity(), s::negative_infinity()];
+    if infinite.iter().any(|x| arg0.has(x) || arg1.has(x)) {
+        raise(
+            ErrorKind::ValueError,
+            "G-function parameters must be finite",
+        );
+    }
+    for a in arg0.arg(0).args() {
+        for b in arg1.arg(0).args() {
+            let d = a - b;
+            if d.is_Integer() && d.p().is_positive() {
+                raise(
+                    ErrorKind::ValueError,
+                    "no parameter a1, ..., an may differ from any b1, ..., bm by a \
+                         positive integer",
+                );
+            }
+        }
+    }
+    // TODO should we check convergence conditions?
+    crate::functions::application::function_new(&MeijergHead, vec![arg0, arg1, z.clone()], evaluate)
+}
+
 impl Head for MeijergHead {
     fn class_id(&self) -> C {
         C::Meijerg
@@ -383,31 +418,11 @@ impl Head for MeijergHead {
             let [first, second] = p[..] else {
                 raise(ErrorKind::TypeError, "wrong argument")
             };
-            let part = |t: &Expr| prep_tuple(&crate::compare::ordered(t.args().to_vec()));
-            tuple_arg(vec![part(first), part(second)])
+            let part = |t: &Expr| crate::compare::ordered(t.args().to_vec());
+            [part(first), part(second)]
         };
-        let (arg0, arg1) = (tr(a), tr(b));
-        let infinite = [s::infinity(), s::complex_infinity(), s::negative_infinity()];
-        if infinite.iter().any(|x| arg0.has(x) || arg1.has(x)) {
-            raise(
-                ErrorKind::ValueError,
-                "G-function parameters must be finite",
-            );
-        }
-        for a in arg0.arg(0).args() {
-            for b in arg1.arg(0).args() {
-                let d = a - b;
-                if d.is_Integer() && d.p().is_positive() {
-                    raise(
-                        ErrorKind::ValueError,
-                        "no parameter a1, ..., an may differ from any b1, ..., bm by a \
-                         positive integer",
-                    );
-                }
-            }
-        }
-        // TODO should we check convergence conditions?
-        crate::functions::application::function_new(self, vec![arg0, arg1, z.clone()], evaluate)
+        let ([an, ap], [bm, bq]) = (tr(a), tr(b));
+        meijerg_ordered([an, ap, bm, bq], z, evaluate)
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {

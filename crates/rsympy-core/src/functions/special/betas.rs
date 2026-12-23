@@ -61,21 +61,24 @@ impl Head for BetaHead {
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
         match e.handler_owner(fact) {
             Some("beta._eval_is_real") => {
-                let (x, y) = pair(e);
-                let r = x.is_real();
-                if yes(r) { y.is_real() } else { r }
+                let r = e.arg(0).is_real();
+                if yes(r) { second(e).is_real() } else { r }
             }
             _ => default_eval_is(e, fact),
         }
     }
 
     fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
-        // self.args[1]
-        let [x, y] = e.args() else {
-            raise(ErrorKind::IndexError, "tuple index out of range")
-        };
+        let (x, y) = (e.arg(0), second(e));
         Some(beta(&conjugate(x), &conjugate(y)))
     }
+}
+
+/// `self.args[1]`.
+fn second(e: &Expr) -> &Expr {
+    e.args()
+        .get(1)
+        .unwrap_or_else(|| raise(ErrorKind::IndexError, "tuple index out of range"))
 }
 
 /// `x, y = self.args`.

@@ -307,8 +307,8 @@ OPS = {
     "property": lambda e, name: text(getattr(e, name)),
     "get_period": lambda e: e.get_period(),
     "integrand": lambda e, v: e.integrand(v),
-    "bspline": lambda t, v, d, n: bsplines.bspline_basis(d, list(t), n, v),
-    "spline": lambda xs, ys, v, d: bsplines.interpolating_spline(d, v, list(xs), list(ys)),
+    "bspline": lambda t, v, d, n: bsplines.bspline_basis(d, tuple(t), n, v),
+    "spline": lambda xs, ys, v, d: bsplines.interpolating_spline(d, v, tuple(xs), tuple(ys)),
     "jn_zeros": lambda e, n: sp.Tuple(*sp.jn_zeros(e, n)),
 }
 # SymPy's methods that return None where there is nothing to expand or
@@ -484,8 +484,65 @@ def stress(seed, count, where):
     exprenc.write("special", vs.out, "a throwaway comparison")
 
 
+FACT_ARGS = [x, p, r, n, k, m, q, w, k + half, Integer(3), Integer(-2), half, I*r, Float("1.25")]
+
+
+def fact_exprs(rng):
+    """Two expressions of each class, mostly unevaluated."""
+    out = []
+    for name in sorted(HEADS):
+        if name in ("hyper", "meijerg"):
+            continue
+        for _ in range(2):
+            args = [rng.choice(FACT_ARGS) for _ in rng.choice(SHAPES[name])]
+            exprenc.fresh_state()
+            try:
+                out.append(HEADS[name](*args, evaluate=False))
+            except Exception:  # noqa: BLE001
+                pass
+    return [e for i, e in enumerate(out) if e not in out[:i]]
+
+
+# The random draws that take SymPy more than a second
+CORE_SLOW = {135, 1595}
+
+
+def core_vectors(find_slow=False):
+    warnings.simplefilter("ignore")
+    vs = el.Vectors(OPS, UNKNOWN)
+    sp.core.random.seed(1)
+    random.seed(1)
+    el.test_vectors(vs, el.traced_calls(HEADS, TEST_FILES, SLOW))
+    print(f"{len(vs.out)} vectors from SymPy's tests")
+    draw = Draw(20251223)
+    names = sorted(HEADS)
+    for i in range(2000):
+        if i in CORE_SLOW:
+            draw.rng.seed(i)
+            continue
+        if find_slow:
+            signal.signal(signal.SIGALRM, late)
+            signal.setitimer(signal.ITIMER_REAL, 1)
+        try:
+            draw.vector(vs, names[i % len(names)])
+        except Late:
+            print(f"slow: {i}")
+            draw.rng.seed(i)
+        if find_slow:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+    for _ in range(40):
+        draw.spline(vs)
+    for e in (Integer(0), Integer(2), Rational(7, 2)):
+        vs.add("jn_zeros", e, 3)
+    print(f"{len(vs.out)} with the random draws")
+    el.fact_vectors(vs, fact_exprs(draw.rng))
+    print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
+    exprenc.write("special", vs.out, "Differential vectors of sympy/functions/special.")
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--stress"]:
         stress(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     else:
         dump("mpf_special.json", mpf_vectors())
+        core_vectors(find_slow="--slow" in sys.argv)
