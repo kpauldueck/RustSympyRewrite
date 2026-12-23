@@ -442,6 +442,14 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // Frac
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_frac",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
     // Factorial
     PrintInfo {
         repr_print: "_print_Function",

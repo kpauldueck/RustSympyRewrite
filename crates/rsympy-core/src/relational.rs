@@ -183,6 +183,7 @@ pub fn rich_method(a: &Expr, b: &Expr, op: CmpOp) -> Option<Expr> {
         "Tuple" => Some(tuple_rich(a, b, op)),
         "floor" => Some(round_rich(a, b, op, true)),
         "ceiling" => Some(round_rich(a, b, op, false)),
+        "frac" => Some(crate::functions::integers::frac::rich(a, b, op)),
         // FiniteSet.__lt__ etc.
         "FiniteSet" => {
             if !b.is_a(Tag::Set) {
@@ -201,7 +202,7 @@ pub fn rich_method(a: &Expr, b: &Expr, op: CmpOp) -> Option<Expr> {
     }
 }
 
-fn boolean(b: bool) -> Expr {
+pub(crate) fn boolean(b: bool) -> Expr {
     if b { s::true_() } else { s::false_() }
 }
 
@@ -1114,6 +1115,9 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     .zip(rhs.args())
                     .map(|(s, o)| is_eq_exact(s, o).fuzzy_bool()),
             ))
+        }
+        "integers(floor, Expr)" | "integers(ceiling, Basic)" | "integers(frac, Basic)" => {
+            crate::functions::integers::frac::eval_is_eq(lhs, rhs)
         }
         other => not_ported(format!("_eval_is_eq {other}")),
     }

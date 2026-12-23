@@ -2,8 +2,8 @@
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
 //! Not ported: `piecewise_simplify`, the solvers (`_intervals` for a
-//! relational that is not solved for the symbol already), and the series
-//! and integration methods.
+//! relational that is not solved for the symbol already), and
+//! the integration methods.
 
 mod series;
 

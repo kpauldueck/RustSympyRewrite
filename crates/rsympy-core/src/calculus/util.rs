@@ -67,9 +67,9 @@ const IMPLEMENTED: [C; 27] = [
     C::Acsch,
 ];
 
-/// Whether `e` is a `frac(x)`. (By name: the class is not in the tables yet.)
+/// Whether `e` is a `frac(x)`.
 fn is_frac(e: &Expr) -> bool {
-    e.class_name() == "frac" && !e.is_a(Tag::AppliedUndef)
+    e.is_cls(C::Frac)
 }
 
 /// The relations that the argument `x` of a function must satisfy: all of

@@ -86,6 +86,7 @@ CLASSES = [
     ("Conjugate", sp.conjugate),
     ("Floor", sp.floor),
     ("Ceiling", sp.ceiling),
+    ("Frac", sp.frac),
     ("Factorial", sp.factorial),
     ("Binomial", sp.binomial),
     ("Mod", sp.Mod),
