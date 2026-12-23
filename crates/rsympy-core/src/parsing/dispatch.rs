@@ -154,6 +154,14 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
     eval::unary(op, a)
 }
 
+/// `next(iterator)` for a generator: `None` at its end.
+pub fn next(iterator: &Obj) -> Option<Obj> {
+    match iterator {
+        Obj::Iter(i) => i.borrow_mut().next(),
+        o => not_ported(format!("next of a {}", eval::type_name(o))),
+    }
+}
+
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
