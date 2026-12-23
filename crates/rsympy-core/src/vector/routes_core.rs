@@ -12,12 +12,15 @@ use crate::evalf::{Chop, EvalfOptions};
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
+use crate::matrices::{MatClass, special};
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
+use crate::parsing::calls::class_has;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, convert, sympify_expr, type_error, type_name};
+use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, dict, expr, exprs, flag, fuzzy, given, small, sympified};
 
@@ -510,8 +513,8 @@ fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
         "rotation_matrix" => {
             let [other] = args.bind(["other"], 1);
             let other = sympified(other);
-            if other == *this || !via_parent(this, &other) {
-                not_ported("CoordSys3D.rotation_matrix: a mutable matrix");
+            if other == *this {
+                return Ok(matobj::wrap(special::eye(MatClass::Dense, 3, 3)));
             }
             expr(coordsys::rotation_matrix(this, &other))
         }
@@ -664,15 +667,6 @@ fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-/// Whether `this.rotation_matrix(other)` is one that a system stores (or its
-/// transpose): an immutable matrix. What `eye(3)` is multiplied to is
-/// mutable.
-fn via_parent(this: &Expr, other: &Expr) -> bool {
-    !coordsys::is_system(other)
-        || coordsys::parent(this) == Some(other)
-        || coordsys::parent(other) == Some(this)
-}
-
 /// Calls `f` with `[location, vector_names, variable_names]`.
 fn with_names(given_: [Option<Obj>; 3], f: impl FnOnce(Names) -> Expr) -> Obj {
     let [location, vectors, variables] = given_;
@@ -783,6 +777,12 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 "_parent_rotation_matrix" => coordsys::parent_rotation_matrix(e),
                 "_transformation" => coordsys::transformation(e).clone(),
                 "_name" => return Some(Obj::str(coordsys::name(e))),
+                // (all that __new__ sets starts with "_", but for the
+                // names of the vectors and scalars)
+                _ if !name.starts_with('_') && !class_has(e, name) => raise(
+                    ErrorKind::AttributeError,
+                    format!("'CoordSys3D' object has no attribute '{name}'"),
+                ),
                 _ => return None,
             }
         }

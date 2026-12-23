@@ -287,6 +287,9 @@ fn make_explicit(o: &Obj) -> Obj {
         {
             wrap(mex::as_explicit(e))
         }
+        Obj::Expr(e) if e.is_cls(C::RandomMatrixSymbol) => {
+            not_ported("RandomMatrixSymbol.as_explicit")
+        }
         o => o.clone(),
     }
 }

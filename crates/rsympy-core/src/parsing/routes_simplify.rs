@@ -37,13 +37,13 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             args.take("deep");
             args.take("recursive");
-            let [e, inverse] = args.bind(["expr", "inverse"], 1);
-            let e = sympify_expr(&e.expect("required"));
             // (where there is an _eval_trigsimp, all options go to it, and
             // from there to `trigsimp` of the parts)
             if old || !default {
                 not_ported("trigsimp with another method");
             }
+            let [e, inverse] = args.bind(["expr", "inverse"], 1);
+            let e = sympify_expr(&e.expect("required"));
             expr(crate::trigsimp::trigsimp_with(&e, flag(inverse, false)))
         }
         "trigsimp.futrig" => {
