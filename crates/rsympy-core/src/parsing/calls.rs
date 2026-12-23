@@ -43,7 +43,7 @@ const METHODS: [&str; 9] = [
 /// `getattr(e, name)` for a SymPy object.
 pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if name == "name" && e.is_a(Tag::AppliedUndef) {
-        return Obj::str(&e.class_name()); // set on each undefined function
+        return Obj::str(e.class_name()); // set on each undefined function
     }
     let has = ATTRIBUTES
         .binary_search(&name)
