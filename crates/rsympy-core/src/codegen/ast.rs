@@ -848,6 +848,16 @@ fn check(t: &Expr, value: &Obj) {
 /// `FloatType._check(t, value)`.
 fn float_check(t: &Expr, value: &Obj) {
     let m = max(t);
+    // (the messages have the value as "%d")
+    let value_error = |message: &str| -> ! {
+        if matches!(value, Obj::Float(x) if x.is_infinite()) {
+            raise(
+                ErrorKind::OverflowError,
+                "cannot convert float infinity to integer",
+            );
+        }
+        value_error(message)
+    };
     if operate("<", value, &Obj::Expr(ops::neg(&m))).truthy() {
         value_error("Value is too small");
     }

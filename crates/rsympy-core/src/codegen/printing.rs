@@ -2,6 +2,7 @@
 //! and its like, which `StrPrinter` and `ReprPrinter` share.
 
 use super::ast::{self, get};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::printing::repr::ReprPrinter;
@@ -35,6 +36,20 @@ impl Printer<'_> {
     /// `self._print(e, joiner=joiner)`, where `e` may use it.
     fn print_joined(&self, e: &Expr, joiner: &str) -> String {
         match self {
+            // Attribute._sympystr hands it on to the printing of its
+            // parameters
+            Printer::Str(_)
+                if e.is_cls(C::Attribute)
+                    && get(e, "parameters")
+                        .args()
+                        .iter()
+                        .any(|p| !p.is_a(Tag::Token)) =>
+            {
+                raise(
+                    ErrorKind::TypeError,
+                    "got an unexpected keyword argument 'joiner'",
+                )
+            }
             // (a class with its own _sympystr has no use for it)
             Printer::Str(p) if !prints_as_repr(e) => p.print(e),
             _ if e.is_a(Tag::Token) => self.token(e, joiner),

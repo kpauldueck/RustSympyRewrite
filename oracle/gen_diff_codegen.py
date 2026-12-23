@@ -48,7 +48,7 @@ def enc(e):
         if isinstance(e, ast.String):
             return f"{path}({e.text!r})"
         if isinstance(e, fnodes._literal):
-            return f"{path}({srepr(e)[len('Float('):]}"
+            return f"{path}({srepr(e).split('(', 1)[1]}"
         return f"{path}({', '.join(map(enc, e.args))})"
     if any(type(a).__module__.startswith("sympy.codegen.") for a in sp.preorder_traversal(e)):
         if not e.args or cls.__name__ not in vars(sp):
@@ -58,6 +58,8 @@ def enc(e):
 
 
 def value(v):
+    if isinstance(v, sp.Rational) and max(abs(v.p), v.q) > 10**4000:
+        raise Skip  # (more digits than Python turns into text)
     if isinstance(v, Basic):
         return {"expr": enc(v)}
     if isinstance(v, bool):

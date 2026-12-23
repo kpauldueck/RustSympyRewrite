@@ -344660,6 +344660,1131 @@
    }
   },
   {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-1))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-3))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(-3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(sin(Symbol('x')), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(sin(Symbol('x')), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "sin(Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "sin(Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "0",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-1))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(UnevaluatedExpr(Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-3))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(-3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(sin(Symbol('x')), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(sin(Symbol('x')), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "sin(Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "sin(Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "1",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "UnevaluatedExpr(Mul(Symbol('x'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-1))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(UnevaluatedExpr(Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-3))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(-3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Pow(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(sin(Symbol('x')), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(sin(Symbol('x')), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(3)), UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "sin(Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "sin(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Integer(2), UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), Pow(UnevaluatedExpr(Mul(Symbol('y'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "2",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "UnevaluatedExpr(Mul(Symbol('x'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(5)), UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-1))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(UnevaluatedExpr(Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-3))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x'))), Integer(-1))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Pow(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(sin(Symbol('x')), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(sin(Symbol('x')), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), UnevaluatedExpr(Mul(Symbol('y'), Symbol('y'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "sin(Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "sin(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Integer(2), UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), Pow(UnevaluatedExpr(Mul(Symbol('y'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "3",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x')))), Integer(2)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "UnevaluatedExpr(Mul(Symbol('x'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x'))), UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x'), Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-1))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(UnevaluatedExpr(Symbol('x')), Integer(-1))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-3))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x'))), Integer(-1))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Pow(Symbol('x'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Integer(1), Pow(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(sin(Symbol('x')), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(sin(Symbol('x')), Integer(3))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3)))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), UnevaluatedExpr(Mul(Symbol('y'), Symbol('y'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "sin(Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "sin(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(Symbol('x'), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(Integer(2), UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(-2)))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Mul(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'))), Pow(UnevaluatedExpr(Mul(Symbol('y'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "expand_pow",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(5)), Pow(sin(Pow(Symbol('x'), Integer(3))), Integer(2)))"
+    }
+   ],
+   "params": {
+    "target": "5",
+    "names": ""
+   },
+   "out": {
+    "expr": "Add(Pow(sin(UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x')))), Integer(2)), UnevaluatedExpr(Mul(Symbol('x'), Symbol('x'), Symbol('x'), Symbol('x'), Symbol('x'))))"
+   }
+  },
+  {
    "op": "call",
    "args": [],
    "params": {

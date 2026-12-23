@@ -88,6 +88,15 @@ fn is_ours(cls: C) -> bool {
     CLASSES[cls as usize].path.starts_with("sympy.codegen.")
 }
 
+/// Whether `e` is of one of the classes that are neither nodes nor
+/// functions (`List`, `PreIncrement`, ...).
+fn is_basic(e: &Expr) -> bool {
+    is_ours(e.cls())
+        && !e.is_a(Tag::CodegenAST)
+        && !is_function(e.cls())
+        && !fnodes::is_literal(e.cls())
+}
+
 /// Whether `cls` is a function class.
 fn is_function(cls: C) -> bool {
     CLASSES[cls as usize].tags >> Tag::Application as u8 & 1 == 1
@@ -265,6 +274,10 @@ fn construct_class(cls: C, mut args: Args) -> Result<Obj, Args> {
         let [lhs, rhs] = args.bind(["lhs", "rhs"], 2).map(|o| o.expect("required"));
         return Ok(Obj::Expr(ast::assignment(cls, &lhs, &rhs)));
     }
+    // Tuple.__new__(cls, *args, **kwargs) only looks at `sympify`
+    if matches!(cls, C::CodegenList | C::PyList) && args.take("sympify").is_none() {
+        args.kw.clear();
+    }
     args.no_more_keywords();
     Ok(Obj::Expr(match cls {
         C::Extent => fnodes::extent(&args.pos),
@@ -386,7 +399,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             args.bind::<0>([], 0);
             obj.clone()
         }
-        "func" if e.is_a(Tag::CodegenAST) => {
+        "func" if e.is_a(Tag::CodegenAST) || is_basic(e) => {
             crate::parsing::dispatch::call(&routes::class_of(e), args.pos, args.kw)
         }
         "kwargs" if e.is_a(Tag::Token) => {
@@ -432,6 +445,14 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 crate::parsing::eval::type_error("as_Declaration() takes 1 positional argument");
             }
             Obj::Expr(ast::as_declaration(e, args.kw))
+        }
+        "attr_params"
+            if e.is_instance("sympy.codegen.ast.Node") && ast::field(e, "attrs").is_none() =>
+        {
+            crate::error::raise(
+                crate::error::ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'attrs'", e.class_name()),
+            )
         }
         "attr_params" if ast::field(e, "attrs").is_some() => {
             let [name] = args.bind(["looking_for"], 1).map(required);
@@ -489,9 +510,13 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "rhs" => return Some(Obj::Expr(e.arg(1).clone())),
             "op" => return Some(Obj::str(&ast::op(e))),
             "binop" => {
-                if let Some(b) = ast::binop(e.cls()) {
-                    return Some(Obj::str(b));
-                }
+                return Some(match ast::binop(e.cls()) {
+                    Some(b) => Obj::str(b),
+                    None => crate::error::raise(
+                        crate::error::ErrorKind::AttributeError,
+                        "'Assignment' object has no attribute 'binop'",
+                    ),
+                });
             }
             _ => {}
         }
