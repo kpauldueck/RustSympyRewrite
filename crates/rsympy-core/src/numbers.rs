@@ -958,7 +958,7 @@ pub(crate) fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         C::ImaginaryUnit => imaginary_unit_eval_power(expt),
         C::Exp1 => {
             if ctx::exp_is_pow() {
-                not_ported("Exp1._eval_power_exp_is_pow");
+                return exp1_power_exp_is_pow(expt);
             }
             Some(crate::functions::exp(expt))
         }
@@ -1657,4 +1657,93 @@ pub fn equal_valued(x: &Expr, y: &Expr) -> bool {
         }
         (Int::ONE << neg_exp) == q
     }
+}
+
+/// `Exp1._eval_power_exp_is_pow(arg)`: `E**arg` where `exp(x)` is a `Pow`.
+fn exp1_power_exp_is_pow(arg: &Expr) -> Option<Expr> {
+    use crate::ops;
+    if arg.is_cls(C::Infinity) {
+        return Some(s::infinity());
+    } else if arg.is_cls(C::NegativeInfinity) {
+        return Some(s::zero());
+    }
+    if arg.is_cls(C::Log) {
+        return Some(arg.arg(0).clone());
+    }
+    let e = s::exp1();
+    let i = s::imaginary_unit;
+    if arg.is_Add() {
+        let (mut out, mut add, mut changed) = (vec![], vec![], false);
+        for a in arg.args() {
+            if a.is_cls(C::One) {
+                add.push(a.clone());
+                continue;
+            }
+            let new = crate::power::pow(&e, a);
+            if new.is_Pow() && new.arg(0) == &e {
+                changed |= new.arg(1) != a;
+                add.push(new.arg(1).clone());
+            } else {
+                out.push(new);
+            }
+        }
+        if out.is_empty() && !changed {
+            return None;
+        }
+        let rest = crate::power::from_args(&e, &crate::add::add(add));
+        return Some(ops::mul(&crate::mul::mul(out), &rest));
+    }
+    // don't autoexpand Pow or Mul
+    let ioo = ops::mul(&i(), &s::infinity());
+    if *arg == ioo || *arg == ops::neg(&ioo) {
+        return Some(s::nan());
+    }
+    let coeff = arg.coeff(&ops::mul(&s::pi(), &i()), 1, false);
+    if coeff.truthy() {
+        let two = Expr::integer(2);
+        if ops::mul(&two, &coeff).is_integer() == Some(true) {
+            let shifted = ops::add(&coeff, &s::half());
+            if coeff.is_even() == Some(true) {
+                return Some(s::one());
+            } else if coeff.is_odd() == Some(true) {
+                return Some(s::negative_one());
+            } else if shifted.is_even() == Some(true) {
+                return Some(ops::neg(&i()));
+            } else if shifted.is_odd() == Some(true) {
+                return Some(i());
+            }
+        } else if coeff.is_Rational() {
+            // restrict to [0, 2pi), then to (-pi, pi]
+            let mut n = ops::rem(&coeff, &two);
+            if ops::gt(&n, &s::one()).truthy() {
+                n = ops::sub(&n, &two);
+            }
+            if n != coeff {
+                let arg = ops::mul(&ops::mul(&n, &s::pi()), &i());
+                return Some(crate::power::pow(&e, &arg));
+            }
+        }
+    }
+    // look for a single log factor
+    let (coeff, terms) = arg.as_coeff_Mul(false);
+    // but it can't be multiplied by oo
+    if matches!(coeff.cls(), C::Infinity | C::NegativeInfinity) {
+        return None;
+    }
+    let (mut coeffs, mut log_term) = (vec![coeff], None);
+    for term in terms.mul_args() {
+        if term.is_cls(C::Log) {
+            if log_term.is_some() {
+                return None;
+            }
+            log_term = Some(term.arg(0).clone());
+        } else if term.is_comparable() {
+            coeffs.push(term);
+        } else {
+            return None;
+        }
+    }
+    log_term
+        .filter(Expr::truthy)
+        .map(|x| crate::power::pow(&x, &crate::mul::mul(coeffs)))
 }

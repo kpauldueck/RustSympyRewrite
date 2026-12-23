@@ -21,6 +21,7 @@ mod lexer;
 mod routes;
 mod routes_classes;
 mod routes_gaps;
+mod routes_numbers;
 
 pub mod ast;
 pub mod dispatch;

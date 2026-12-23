@@ -1393,11 +1393,11 @@ fn negate(k: &SortKey) -> SortKey {
 }
 
 /// One entry of `as_terms`' result: `(term, ((re, im), monom, ncpart))`.
-struct TermData {
-    term: Expr,
-    coeff: (f64, f64),
-    monom: Vec<i64>,
-    ncpart: Vec<Expr>,
+pub(crate) struct TermData {
+    pub(crate) term: Expr,
+    pub(crate) coeff: (f64, f64),
+    pub(crate) monom: Vec<i64>,
+    pub(crate) ncpart: Vec<Expr>,
 }
 
 /// `Expr._parse_order(order)`'s key applied to a term.
@@ -1484,7 +1484,7 @@ fn expr_as_ordered_terms(e: &Expr, order: Option<&str>) -> Vec<Expr> {
 
 /// `expr.as_terms()`: each term's complex coefficient, monomial over the
 /// sorted generators, and non-commutative factors; and the generators.
-fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
+pub(crate) fn as_terms(e: &Expr) -> (Vec<TermData>, Vec<Expr>) {
     // gens is a set in SymPy; it is sorted by default_sort_key below, so
     // only generators with equal sort keys depend on the set's order.
     // KNOWN LIMITATION: SymPy's order for such ties follows the set's hash

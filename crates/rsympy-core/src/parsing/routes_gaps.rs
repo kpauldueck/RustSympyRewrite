@@ -34,6 +34,7 @@ use super::eval::{
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
+use super::routes_numbers;
 
 pub(super) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -151,6 +152,9 @@ fn rule_name(o: &Obj) -> String {
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     let set = e.is_a(Tag::Set);
+    if routes_numbers::has_method(e, name) {
+        return true;
+    }
     match name {
         "rewrite" | "doit" | "as_dummy" => true,
         // Basic's, which routes::call_method knows; the containers and sets
@@ -205,6 +209,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         return Err(args);
     }
     args.name = name.to_string();
+    let mut args = match routes_numbers::method(e, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let none = |args: &mut Args| {
         args.bind::<0>([], 0);
     };
@@ -834,7 +842,11 @@ fn nargs(n: &functions::Nargs) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`.
 pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
-    let mut args = match routes_classes::function(target, args) {
+    let args = match routes_classes::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
+    let mut args = match routes_numbers::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };

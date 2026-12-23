@@ -1114,7 +1114,7 @@ pub(crate) fn harmonic_expand_func(e: &Expr, _h: &Hints) -> Expr {
 // number theory
 
 /// `factorint(n)` for an int, in the order SymPy finds the factors.
-fn factors(n: &Int) -> Vec<(Int, u64)> {
+pub(crate) fn factors(n: &Int) -> Vec<(Int, u64)> {
     crate::ctx::with_nt(|nt| {
         factorint(nt, n, &FactorOpts::default())
             .iter()

@@ -79,7 +79,7 @@ fn given(o: Option<Obj>) -> Option<Obj> {
 }
 
 /// `as_int(n)`.
-fn as_int(o: &Obj) -> Int {
+pub(super) fn as_int(o: &Obj) -> Int {
     let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
     match o {
         Obj::Bool(_) => bad(),
@@ -217,9 +217,14 @@ fn class_of(e: &Expr) -> Obj {
     if e.is_a(Tag::AppliedUndef) {
         return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
     }
-    let name = CLASSES[e.cls() as usize].name;
+    class_named(e.cls())
+}
+
+/// The class `cls` as an object.
+pub(super) fn class_named(cls: C) -> Obj {
+    let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
-        Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),
         _ => dispatch::hidden_class(name)
             .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
     }
@@ -469,12 +474,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.functions.elementary.miscellaneous.root" => {
             let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
-            if given(evaluate).is_some() || k.is_some_and(|k| k.truthy()) {
-                not_ported("root with k or evaluate");
-            }
-            let n = sympified(n);
-            let inverse = crate::ops::div(&crate::numbers::s::one(), &n);
-            expr(crate::power::pow(&sympified(arg), &inverse))
+            let k = k.map_or_else(s::zero, |k| sympify_expr(&k));
+            let evaluate = given(evaluate).map(|v| v.truthy());
+            expr(functions::misc::root(
+                &sympified(arg),
+                &sympified(n),
+                &k,
+                evaluate,
+            ))
         }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
