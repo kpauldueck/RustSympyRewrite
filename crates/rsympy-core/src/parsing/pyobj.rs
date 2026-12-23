@@ -56,6 +56,9 @@ pub enum Obj {
     Inst(Rc<super::instance::Instance>),
     /// A class that SymPy made as it ran.
     MadeClass(Rc<super::instance::MadeClass>),
+    /// `sympy.printing.numpy.NumPyPrinter(settings)`: the class and all its
+    /// settings.
+    Printer(Rc<(&'static str, Vec<(String, Obj)>)>),
 }
 
 /// The items a generator has yet to give.
@@ -101,6 +104,7 @@ impl fmt::Debug for Obj {
             Obj::Iter(_) => f.write_str("<generator>"),
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
             Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
+            Obj::Printer(p) => write!(f, "<{}>", p.0),
         }
     }
 }
@@ -150,7 +154,11 @@ impl Obj {
             Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => true,
+            Obj::UndefFunction(_)
+            | Obj::Lambda(_)
+            | Obj::Method(_)
+            | Obj::Iter(_)
+            | Obj::Printer(_) => true,
             Obj::Inst(_) => super::objects::truthy(self),
             Obj::MadeClass(_) => true,
             Obj::Entry(e) => match e.truthy {

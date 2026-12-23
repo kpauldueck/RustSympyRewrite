@@ -118,6 +118,15 @@ fn new_indexed_base(mut args: Args) -> Obj {
     Obj::Expr(tensor::indexed_base(&label, shape, &facts))
 }
 
+/// `cls(*args, **kwargs)` for the classes of `sympy.tensor.indexed`.
+pub(super) fn construct(cls: crate::generated::ClassId, args: Args) -> Expr {
+    let name = crate::generated::CLASSES[cls as usize].name;
+    match call_function(&format!("sympy.tensor.indexed.{name}"), args) {
+        Ok(Obj::Expr(e)) => e,
+        _ => unreachable!("{name} makes an expression"),
+    }
+}
+
 /// See [`super::routes::call_function`].
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(

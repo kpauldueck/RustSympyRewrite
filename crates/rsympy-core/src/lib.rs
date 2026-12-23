@@ -75,6 +75,7 @@ mod generated_boolalg;
 mod generated_codeprinters;
 mod generated_compare;
 mod generated_function;
+mod generated_mathml;
 mod generated_pretty;
 mod generated_printing;
 mod generated_relational;

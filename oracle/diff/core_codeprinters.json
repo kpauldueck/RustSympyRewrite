@@ -372529,6 +372529,266 @@
    "out": {
     "str": "pow(1j, x)"
    }
+  },
+  {
+   "op": "rust_code",
+   "args": [
+    {
+     "expr": "Equality(Symbol('x'), Equality(Symbol('x'), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "str": "x == x == 1.0"
+   }
+  },
+  {
+   "op": "ccode",
+   "args": [
+    {
+     "expr": "Equality(Symbol('x'), Equality(Symbol('x'), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "str": "x == x == 1"
+   }
+  },
+  {
+   "op": "rust_code",
+   "args": [
+    {
+     "expr": "Unequality(true, Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "str": "true != x"
+   }
+  },
+  {
+   "op": "ccode",
+   "args": [
+    {
+     "expr": "Unequality(true, Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "str": "true != x"
+   }
+  },
+  {
+   "op": "rust_code",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('n', integer=True), StrictGreaterThan(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "str": "n as f64 < x > y"
+   }
+  },
+  {
+   "op": "ccode",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('n', integer=True), StrictGreaterThan(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "str": "n < x > y"
+   }
+  },
+  {
+   "op": "rust_code",
+   "args": [
+    {
+     "expr": "Heaviside(Tuple(), Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "ccode",
+   "args": [
+    {
+     "expr": "Heaviside(Tuple(), Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "rust_code",
+   "args": [
+    {
+     "expr": "Heaviside(Tuple(Symbol('x')), Integer(0))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "ccode",
+   "args": [
+    {
+     "expr": "Heaviside(Tuple(Symbol('x')), Integer(0))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "strict"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    },
+    {
+     "none": null
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
   }
  ]
 }

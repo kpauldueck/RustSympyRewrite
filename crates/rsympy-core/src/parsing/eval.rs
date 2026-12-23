@@ -329,6 +329,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Iter(_) => "generator".into(),
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
+        Obj::Printer(p) => p.0.rsplit('.').next().expect("a name").into(),
     }
 }
 
@@ -482,6 +483,9 @@ fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 
 /// `a op b`.
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let (Kind::Mod, Obj::Str(text)) = (op, a) {
+        return calls::format_str(text, b);
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
     }
@@ -507,7 +511,6 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             let (x, y) = (x.borrow(), y.borrow());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
-        (Kind::Mod, Obj::Str(text), _) => return calls::format_str(text, b),
         (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Bytes(_), _) => {
             not_ported("Python string formatting and bytes concatenation")
         }
@@ -651,12 +654,8 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
     {
         return v;
     }
-    if op == Kind::Mod {
-        match a {
-            Obj::Str(text) => return calls::format_str(text, b),
-            Obj::Bytes(_) => not_ported("Python string formatting"),
-            _ => {}
-        }
+    if op == Kind::Mod && matches!(a, Obj::Bytes(_)) {
+        not_ported("Python string formatting");
     }
     if let Obj::Entry(en) = o
         && !is_opaque(en)
@@ -1009,10 +1008,22 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
                 }
-                (Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_), _)
-                | (_, Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_)) => {
-                    not_ported("comparing these Python objects")
-                }
+                (
+                    Obj::Dict(_)
+                    | Obj::Slice(_)
+                    | Obj::Lambda(_)
+                    | Obj::Method(_)
+                    | Obj::Printer(_),
+                    _,
+                )
+                | (
+                    _,
+                    Obj::Dict(_)
+                    | Obj::Slice(_)
+                    | Obj::Lambda(_)
+                    | Obj::Method(_)
+                    | Obj::Printer(_),
+                ) => not_ported("comparing these Python objects"),
                 // objects of different types
                 _ => false,
             },
@@ -1253,6 +1264,9 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         },
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
+        }
+        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         _ => not_ported(format!("the attribute {name} of a {}", type_name(obj))),
     }
@@ -1501,6 +1515,9 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
             objects::call_method(&m.0, &m.1, args)
         }
+        Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
+            super::routes_printing::printer_method(&m.0, &m.1, args)
+        }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;
@@ -1719,6 +1736,9 @@ fn optional_evaluate(v: Option<Obj>) -> bool {
 /// `cls(*args, **options)` for the classes built through a table: the
 /// Relationals, the Boolean functions and the `Function`s.
 fn new_node(cls: C, mut args: Args) -> Expr {
+    if matches!(cls, C::IndexedBase | C::Indexed | C::Idx) {
+        return super::routes_tensor::construct(cls, args);
+    }
     let evaluate = args.take("evaluate");
     if matches!(
         cls,

@@ -240,6 +240,12 @@ def main():
                 for v, to in ((sp.Tuple(x, S.Catalan), ["s", y]), (sp.Tuple(x), ["s", y]),
                               ([x, sin(y)], ["s", y]), ([1, 2], ["s", "t"]), ([x], y)):
                     prints(name, v, {}, to)
+        # what the stress run found
+        for e in (raw(Eq, x, raw(Eq, x, 1)), raw(sp.Ne, sp.true, x),
+                  raw(sp.Lt, Symbol("n", integer=True), raw(sp.Gt, x, y)),
+                  raw(sp.Heaviside, sp.Tuple(), x), raw(sp.Heaviside, sp.Tuple(x), S.Zero)):
+            for name in ("rust_code", "ccode"):
+                prints(name, e, {"strict": False})
     write("codeprinters", VECTORS, __doc__.splitlines()[0])
 
 

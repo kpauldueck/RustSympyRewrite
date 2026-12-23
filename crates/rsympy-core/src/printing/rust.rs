@@ -236,11 +236,7 @@ impl CodePrinter {
             "_print_Rational" => format!("{}_f64/{}.0", e.p(), e.q()),
             "_print_Relational" => {
                 let (mut lhs, mut rhs) = (e.arg(0).clone(), e.arg(1).clone());
-                let integer = |x: &Expr| match x.is_a(Tag::Boolean) && !x.is_a(Tag::Expr) {
-                    true => raise(ErrorKind::AttributeError, "no attribute 'is_integer'"),
-                    false => holds(x.is_integer()),
-                };
-                let (l, r) = (integer(&lhs), integer(&rhs));
+                let (l, r) = (holds(lhs.is_integer()), holds(rhs.is_integer()));
                 if l != r {
                     (lhs, rhs) = (cast_to_float(&lhs), cast_to_float(&rhs));
                 }

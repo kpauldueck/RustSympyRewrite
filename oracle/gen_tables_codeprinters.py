@@ -21,6 +21,7 @@ CI regenerates the file and fails if it differs from what is committed.
 import importlib
 import pathlib
 import subprocess
+import sys
 
 import sympy as sp
 from sympy import Rational
@@ -59,6 +60,8 @@ PRINTERS = [
     jscode.JavascriptCodePrinter, rust.RustCodePrinter, rcode.RCodePrinter,
     glsl.GLSLPrinter,
 ]
+
+python_printer = importlib.import_module("sympy.printing.python")
 
 # The conditions of `known_functions`, with what Rust calls them.
 CONDITIONS = {
@@ -144,6 +147,24 @@ def main():
     out.append("];")
     out.append("")
 
+    printer = python_printer.PythonPrinter()  # (which adds methods to its class)
+    methods = {m[len("_print_"):]: getattr(type(printer), m).__qualname__
+               for m in dir(type(printer)) if m.startswith("_print_")}
+    out.append("/// The `_print_*` methods of `sympy.printing.python.PythonPrinter`.")
+    out.append("pub(crate) static PYTHON_PRINTER_METHODS: &[(&str, &str)] = &[")
+    out.extend(f"    ({rust_str(k)}, {rust_str(v)})," for k, v in sorted(methods.items()))
+    out.append("];")
+    out.append("")
+
+    # hasattr(sympy, name), before anything imports more of its packages
+    names = subprocess.run([sys.executable, "-c", "import sympy; print(*dir(sympy))"],
+                           check=True, capture_output=True, text=True).stdout.split()
+    out.append("/// `dir(sympy)`.")
+    out.append("pub(crate) static SYMPY_ATTRIBUTES: &[&str] = &[")
+    out.extend(f"    {rust_str(n)}," for n in sorted(names))
+    out.append("];")
+    out.append("")
+
     tables = {}
 
     def table(name, ty, items):
@@ -163,6 +184,17 @@ def main():
     def pairs(d):
         return [f"({rust_str(k)}, {rust_str(v)})" for k, v in d.items()]
 
+    def rust_bool(b):
+        return "true" if b else "false"
+
+    def takes_none(cls):
+        """Whether `cls(None)` works."""
+        try:
+            cls(None)
+        except AttributeError:
+            return False
+        return True
+
     infos = []
     for cls in PRINTERS:
         p = cls()
@@ -181,6 +213,7 @@ def main():
             module: {rust_str(getattr(cls, '_module', ''))},
             ns: {rust_str(getattr(cls, '_ns', ''))},
             methods: {table(upper + '_METHODS', pair, pairs(dict(sorted(methods.items()))))},
+            takes_none: {rust_bool(takes_none(cls))},
             settings: {table(upper + '_SETTINGS', '(&str, Setting)',
                              [f'({rust_str(k)}, {setting(v)})'
                               for k, v in cls._default_settings.items()])},

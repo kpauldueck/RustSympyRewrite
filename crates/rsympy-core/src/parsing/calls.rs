@@ -631,15 +631,97 @@ pub(super) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
     }
 }
 
-/// `text % value` for a string without a conversion: every value must be
-/// used, unless it is a mapping.
+/// `text % value` for conversions without flags, a width or a precision:
+/// `%s`, `%r`, `%d`, `%i` and `%%`. Every value must be used, unless it is
+/// a mapping.
 pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
-    if text.contains('%') {
-        return super::format::percent(text, value);
+    let mut values = match value {
+        Obj::Tuple(t) => t.to_vec(),
+        v => vec![v.clone()],
+    }
+    .into_iter();
+    let mut used = 0;
+    let mut out = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        let mut conversion = chars.next();
+        let mut named = None;
+        if conversion == Some('(') {
+            // %(key)s
+            let mut key = String::new();
+            loop {
+                match chars.next() {
+                    Some(')') => break,
+                    Some('(') => not_ported("Python string formatting"),
+                    Some(c) => key.push(c),
+                    None => raise(ErrorKind::ValueError, "incomplete format key"),
+                }
+            }
+            let Obj::Dict(d) = value else {
+                type_error("format requires a mapping")
+            };
+            let item = d
+                .borrow()
+                .iter()
+                .find(|(k, _)| matches!(k, Obj::Str(k) if **k == *key))
+                .map(|(_, v)| v.clone());
+            named = match item {
+                None => raise(ErrorKind::KeyError, key),
+                item => item,
+            };
+            conversion = chars.next();
+        }
+        if conversion == Some('%') {
+            out.push('%');
+            continue;
+        }
+        if conversion.is_none() {
+            raise(ErrorKind::ValueError, "incomplete format");
+        }
+        if !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
+            not_ported("Python string formatting");
+        }
+        let is_named = named.is_some();
+        let Some(v) = named.or_else(|| values.next()) else {
+            type_error("not enough arguments for format string")
+        };
+        used += usize::from(!is_named);
+        out += &match (conversion, &v) {
+            (Some('s'), Obj::Str(s)) => s.to_string(),
+            (Some('r'), Obj::Str(_)) => format!("{v:?}"),
+            (Some('d' | 'i'), Obj::Int(i)) => i.to_string(),
+            // int(x), exactly; -0.5 is 0
+            (Some('d' | 'i'), Obj::Float(x)) if x.is_finite() => match x.trunc() {
+                0.0 => "0".to_string(),
+                x => format!("{x:.0}"),
+            },
+            (Some('d' | 'i'), Obj::Bool(b)) => i32::from(*b).to_string(),
+            (Some('d' | 'i'), Obj::Expr(e)) if e.is_a(Tag::Expr) => {
+                match crate::functions::core_mod::py_int(e) {
+                    Some(i) => i.to_string(),
+                    None => type_error("%d format: a real number is required"),
+                }
+            }
+            (Some('d' | 'i'), Obj::Expr(_)) => type_error("%d format: a real number is required"),
+            (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
+                type_error("%d format: a real number is required")
+            }
+            (Some('s' | 'r'), v) => crate::printing::obj_from_py(v).to_string(),
+            _ => not_ported("Python string formatting"),
+        };
+    }
+    if values.next().is_none()
+        || used == 0 && matches!(value, Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_))
+    {
+        return Obj::str(&out);
     }
     match value {
-        Obj::Tuple(t) if t.is_empty() => Obj::str(text),
-        Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_) => Obj::str(text),
+        // (which has a __getitem__, like a mapping)
+        Obj::Expr(e) if e.is_cls(C::IndexedBase) && used == 0 => Obj::str(&out),
         Obj::Expr(e) if !is_plain(e) => not_ported("Python string formatting"),
         Obj::Entry(e) if !super::eval::is_opaque(e) => not_ported("Python string formatting"),
         _ => type_error("not all arguments converted during string formatting"),

@@ -2,6 +2,7 @@
 //! correspond to arrays in the generated code, as loops over their indices.
 
 use super::codeprinter::CodePrinter;
+use super::str::Derived;
 use super::str_of;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

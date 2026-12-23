@@ -2,6 +2,9 @@
 
 use rsympy_mpf as mlib;
 
+use std::rc::{Rc, Weak};
+
+use super::str::Derived;
 use super::{Obj, str_of, wild_function_name};
 use crate::combinatorics::perm;
 use crate::error::not_ported;
@@ -29,12 +32,29 @@ impl Default for ReprSettings {
 /// A `ReprPrinter(settings)`.
 pub struct ReprPrinter {
     pub settings: ReprSettings,
+    /// The printer this is the `ReprPrinter` part of: its methods come first.
+    derived: Option<Weak<dyn Derived>>,
 }
 
 #[allow(non_snake_case)]
 impl ReprPrinter {
     pub fn new(settings: ReprSettings) -> ReprPrinter {
-        ReprPrinter { settings }
+        ReprPrinter {
+            settings,
+            derived: None,
+        }
+    }
+
+    /// The `ReprPrinter` part of `derived`.
+    pub(super) fn of_derived(settings: ReprSettings, derived: Weak<dyn Derived>) -> Self {
+        ReprPrinter {
+            settings,
+            derived: Some(derived),
+        }
+    }
+
+    fn derived(&self) -> Option<Rc<dyn Derived>> {
+        self.derived.as_ref()?.upgrade()
     }
 
     /// `self.doprint(expr)`.
@@ -44,7 +64,15 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
-        match PRINT_INFO[e.cls() as usize].repr_print {
+        match self.derived() {
+            Some(p) => p.dispatch(e),
+            None => self.method(PRINT_INFO[e.cls() as usize].repr_print, e),
+        }
+    }
+
+    /// `self.<method>(e)`.
+    pub(super) fn method(&self, method: &str, e: &Expr) -> String {
+        match method {
             "emptyPrinter" => self.call(e.class_name(), e.args()),
             "_print_Integer" => format!("Integer({})", super::py_int_str(&e.p())),
             "_print_Rational" => {
@@ -132,6 +160,14 @@ impl ReprPrinter {
 
     /// `self._print(expr)` for any Python object.
     pub fn print_obj(&self, o: &Obj) -> String {
+        match self.derived() {
+            Some(p) => p.print_py(o),
+            None => self.print_builtin(o),
+        }
+    }
+
+    /// The `ReprPrinter` method for a Python object.
+    pub(super) fn print_builtin(&self, o: &Obj) -> String {
         let all = |v: &[Obj]| -> String {
             let l: Vec<String> = v.iter().map(|x| self.print_obj(x)).collect();
             l.join(", ")
