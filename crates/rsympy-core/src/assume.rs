@@ -121,6 +121,20 @@ fn ask(fact: Fact, obj: &Expr) -> Option<bool> {
     None
 }
 
+/// The `_eval_is_<fact>` of a class outside the core, if it has its own.
+fn area_handler(obj: &Expr, fact: Fact) -> Option<Option<bool>> {
+    use crate::parsing::{Obj, areas};
+    if obj.is_a(crate::generated::Tag::Application) {
+        return None; // (has a head)
+    }
+    let name = format!("_eval_is_{}", fact.name());
+    let v = areas::overridden(obj, &name, vec![], &crate::functions::Hints::default())?;
+    Some(match v {
+        Obj::Bool(b) => Some(b),
+        _ => None,
+    })
+}
+
 /// Calls `type(obj)._prop_handler[fact](obj)`. Only reached for facts the
 /// generated table says the class handles.
 pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
@@ -134,6 +148,11 @@ pub(crate) fn handler(obj: &Expr, fact: Fact) -> Option<bool> {
         C::Mul => crate::mul::handler(obj, fact),
         C::Pow => crate::power::handler(obj, fact),
         C::Symbol | C::Dummy | C::Wild => None,
+        _ if obj.info().area
+            && let Some(v) = area_handler(obj, fact) =>
+        {
+            v
+        }
         _ => crate::functions::handler(obj, fact),
     }
 }

@@ -74,6 +74,7 @@ mod generated_relational;
 mod generated_sets;
 pub mod geometry;
 pub mod integrals;
+pub mod kind;
 pub mod limit;
 pub mod linear;
 pub mod logic;

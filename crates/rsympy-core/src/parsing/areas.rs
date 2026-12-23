@@ -13,6 +13,7 @@ use super::eval::Args;
 use super::pyobj::Obj;
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::functions::Hints;
 use crate::printing::latex::LatexPrinter;
 use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
@@ -102,6 +103,24 @@ pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
         .map_or_else(Ok, Err)
 }
 
+/// `cls(*args)` for the class of an object of an area, if its area makes
+/// them (`obj.func(*args)`).
+pub(crate) fn construct(path: &str, args: Vec<Expr>) -> Option<Expr> {
+    let args = Args {
+        name: path.to_string(),
+        pos: args.into_iter().map(Obj::Expr).collect(),
+        kw: vec![],
+    };
+    match call(path, args) {
+        Ok(Obj::Expr(e)) => Some(e),
+        Ok(o) => not_ported(format!(
+            "{path} that makes a {}",
+            super::eval::type_name(&o)
+        )),
+        Err(_) => None,
+    }
+}
+
 pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     let args = AREAS
         .iter()
@@ -120,6 +139,49 @@ pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 fn check(obj: &Obj, name: &str) {
     if let Obj::Expr(e) = obj {
         check_expr(e, name);
+    }
+}
+
+/// `e.name(*args, **hints)` for core code that asks an object of any class:
+/// `None` if the class has no such method, or none but the core's own.
+pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) -> Option<Obj> {
+    if !e.info().area || e.info().own.binary_search(&name).is_err() {
+        return None;
+    }
+    let args = Args {
+        name: name.to_string(),
+        pos: args,
+        kw: hints
+            .0
+            .iter()
+            .map(|(k, v)| (k.clone(), v.to_obj()))
+            .collect(),
+    };
+    match method(&Obj::Expr(e.clone()), name, args) {
+        Ok(v) => Some(v),
+        Err(_) => unreachable!("checked by method"),
+    }
+}
+
+/// [`overridden`] for a method that takes expressions and gives one or
+/// `None`.
+pub(crate) fn overridden_expr(e: &Expr, name: &str, args: &[&Expr]) -> Option<Option<Expr>> {
+    if !e.info().area {
+        return None;
+    }
+    let args = args.iter().map(|&a| Obj::Expr(a.clone())).collect();
+    overridden(e, name, args, &Hints::default()).map(|v| optional(v, name))
+}
+
+/// An expression or `None`.
+pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
+    match v {
+        Obj::Expr(e) => Some(e),
+        Obj::None => None,
+        o => not_ported(format!(
+            "{name} that gives a {}",
+            super::eval::type_name(&o)
+        )),
     }
 }
 

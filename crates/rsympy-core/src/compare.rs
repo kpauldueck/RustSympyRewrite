@@ -885,6 +885,10 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        "Tr._hashable_content" => match e.subs_content() {
+            Some(v) => v.iter().cloned().map(Hc::Basic).collect(),
+            None => not_ported("Tr._hashable_content"),
+        },
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         other => not_ported(other),
     }
@@ -1042,6 +1046,11 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         return crate::functions::head_of(e).class_key();
     }
     let (a, b, n) = info(e).class_key;
+    let n = if e.is_cls(C::Adjoint) {
+        e.class_name()
+    } else {
+        n
+    };
     (a, b, n.to_string())
 }
 

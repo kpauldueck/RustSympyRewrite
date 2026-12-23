@@ -50,6 +50,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             crate::power::from_args(&b, &e)
         }
         C::Subs => crate::subs_node::raw(args),
+        C::Tr => crate::physics::quantum::trace::raw(args),
+        // a property, which no assumption changes
+        C::Wavefunction => node_with_commutative(cls, args, Some(false)),
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
@@ -76,6 +79,11 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
 
 /// `e.func(*args)`.
 pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
+    if e.info().area
+        && let Some(v) = crate::parsing::areas::construct(e.info().path, args.clone())
+    {
+        return v;
+    }
     match e.cls() {
         C::Add => crate::add::add(args),
         C::Mul => crate::mul::mul(args),
