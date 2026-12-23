@@ -90,11 +90,17 @@ fn call(v: &Vector) -> Value {
 #[test]
 fn simplex() {
     rsympy_solvers::install();
-    common::run_partial("simplex", 13, call);
+    common::run_partial("simplex", 0, call);
 }
 
 #[test]
 fn systems() {
     rsympy_solvers::install();
-    common::run_partial("systems", 402, call);
+    common::run_partial("systems", 126, call);
+}
+
+#[test]
+fn combsimp() {
+    rsympy_solvers::install();
+    common::run_partial("combsimp", 0, call);
 }
