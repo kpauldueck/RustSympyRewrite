@@ -113,7 +113,7 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Expr(e) if let Some(group) = area_of(e, name) => {
             Ok((group.call_method)(e, name, args))
         }
-        _ => Err(args),
+        _ => manual::object_method(obj, name, args),
     }
 }
 
@@ -130,5 +130,6 @@ pub(crate) const AREA: Area = Area {
     call: call_function,
     method: call_method,
     attribute,
+    eq: manual::object_eq,
     ..Area::NONE
 };

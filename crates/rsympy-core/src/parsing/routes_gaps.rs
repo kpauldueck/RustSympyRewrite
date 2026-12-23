@@ -154,9 +154,7 @@ fn rule_name(o: &Obj) -> String {
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     let set = e.is_a(Tag::Set);
-    if routes_numbers::has_method(e, name)
-        || routes_misc::has_method(e, name)
-    {
+    if routes_numbers::has_method(e, name) || routes_misc::has_method(e, name) {
         return true;
     }
     match name {
