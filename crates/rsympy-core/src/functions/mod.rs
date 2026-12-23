@@ -77,7 +77,8 @@
 //! | `as_base_exp()`, `as_numer_denom()` | [`Head::as_base_exp`], [`Head::as_numer_denom`] | `Expr`'s: `(self, 1)` |
 //! | `as_real_imag(deep, **hints)` | [`Head::as_real_imag`] | `Expr`'s: `(re(self), im(self))` |
 //! | `_eval_derivative(s)` | [`Head::eval_derivative`] | `Function._eval_derivative`, the chain rule |
-//! | `_eval_nseries`, `_eval_as_leading_term`, `_eval_simplify` | same names | not ported yet |
+//! | `_eval_nseries`, `_eval_as_leading_term`, `_eval_aseries`, `taylor_term` | same names | `Function`'s, in `series::function` |
+//! | `_eval_simplify` | same name | not ported yet |
 //! | `_eval_rewrite(rule, args)` | [`Head::eval_rewrite`] | `Basic._eval_rewrite`: `None` |
 //! | `_eval_rewrite_as_<target>` | [`Head::eval_rewrite_as`] | the rewrite registry |
 //! | `_eval_expand_<hint>` | [`Head::eval_expand`] | the expand registry |
@@ -382,22 +383,42 @@ pub trait Head: Send + Sync {
         }
     }
 
-    /// `e._eval_nseries(x, n, logx, cdir)`.
+    /// `e._eval_nseries(x, n, logx, cdir)`; the default is `Function`'s.
     fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, n, logx, cdir);
-        not_ported(format!(
-            "{}._eval_nseries",
-            hook_owner(self, Hook::EvalNseries)
-        ))
+        match hook_owner(self, Hook::EvalNseries) {
+            "Function" => crate::series::protocol::function_eval_nseries(e, x, n, logx, cdir),
+            o => not_ported(format!("{o}._eval_nseries")),
+        }
     }
 
-    /// `e._eval_as_leading_term(x, logx, cdir)`.
+    /// [`Head::eval_nseries`] for an `n` that SymPy worked out from the
+    /// order of a term, which need not be an int (`3/2`). A class whose
+    /// method can use such an `n` implements this one too.
+    fn eval_nseries_to(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        n: &Expr,
+        logx: Option<&Expr>,
+        cdir: &Expr,
+    ) -> Expr {
+        if let Some(n) = n.as_int().and_then(Int::as_i64) {
+            return self.eval_nseries(e, x, n, logx, cdir);
+        }
+        match hook_owner(self, Hook::EvalNseries) {
+            "Function" => crate::series::function::eval_nseries(e, x, n, logx, cdir),
+            o => not_ported(format!("{o}._eval_nseries with an n that is no int")),
+        }
+    }
+
+    /// `e._eval_as_leading_term(x, logx, cdir)`; the default is
+    /// `Function`'s.
     fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, logx, cdir);
-        not_ported(format!(
-            "{}._eval_as_leading_term",
-            hook_owner(self, Hook::EvalAsLeadingTerm)
-        ))
+        let _ = cdir;
+        match hook_owner(self, Hook::EvalAsLeadingTerm) {
+            "Function" => crate::series::protocol::function_eval_as_leading_term(e, x, logx),
+            o => not_ported(format!("{o}._eval_as_leading_term")),
+        }
     }
 
     /// `e._eval_aseries(n, args0, x, logx)`; the default is `Function`'s.
@@ -409,14 +430,16 @@ pub trait Head: Send + Sync {
         x: &Expr,
         logx: Option<&Expr>,
     ) -> Expr {
-        let _ = (e, n, args0, x, logx);
-        not_ported(format!(
-            "{}._eval_aseries",
-            hook_owner(self, Hook::EvalAseries)
-        ))
+        let _ = (n, x, logx);
+        match hook_owner(self, Hook::EvalAseries) {
+            "Function" => crate::series::protocol::function_eval_aseries(e, args0),
+            o => not_ported(format!("{o}._eval_aseries")),
+        }
     }
 
-    /// `cls.taylor_term(n, x, *previous_terms)`.
+    /// `cls.taylor_term(n, x, *previous_terms)`, for the classes that define
+    /// it (`Expr`'s needs the expression: see
+    /// [`crate::series::protocol::taylor_term`]).
     fn taylor_term(&self, n: i64, x: &Expr, previous_terms: &[Expr]) -> Expr {
         let _ = (n, x, previous_terms);
         not_ported(format!(
