@@ -1119,6 +1119,10 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     .map(|(s, o)| is_eq_exact(s, o).fuzzy_bool()),
             ))
         }
+        "permutations(Permutation, Permutation)" => match (lhs.permutation(), rhs.permutation()) {
+            (Some(a), Some(b)) if a.len() == b.len() => Fuzzy::Py(Some(a == b)),
+            _ => Fuzzy::Py(None),
+        },
         other => not_ported(format!("_eval_is_eq {other}")),
     }
 }

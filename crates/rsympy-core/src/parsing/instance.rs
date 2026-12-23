@@ -195,6 +195,7 @@ thread_local! {
 /// The numbers in the texts that follow are for other objects.
 pub fn forget() {
     READ.with(|r| r.borrow_mut().clear());
+    super::objects::forget();
 }
 
 /// Whether [`parse`] is for this text; the others are expressions
@@ -284,6 +285,8 @@ impl Reader<'_> {
         while !self.eat(close) {
             out.push(self.value());
             if !self.eat(", ") {
+                // (Python's own `(3,)`)
+                self.eat(",");
                 self.expect(close);
                 break;
             }
@@ -323,6 +326,16 @@ impl Reader<'_> {
         }
     }
 
+    /// The object `n` if an earlier text had it; its text, from `start` on, is
+    /// then passed over.
+    fn read_before(&mut self, n: u64, start: usize) -> Option<Obj> {
+        let v = READ.with(|r| r.borrow().get(&n).cloned())?;
+        self.pos = start;
+        self.pos = self.end();
+        self.objects.insert(n, v.clone());
+        Some(v)
+    }
+
     fn value(&mut self) -> Obj {
         if self.eat("(") {
             return Obj::tuple(self.items(")"));
@@ -346,8 +359,9 @@ impl Reader<'_> {
         if self.eat("Ref_(") {
             let n = self.number();
             self.expect(")");
-            return match self.objects.get(&n) {
-                Some(v) => v.clone(),
+            let known = self.objects.get(&n).cloned();
+            return match known.or_else(|| READ.with(|r| r.borrow().get(&n).cloned())) {
+                Some(v) => v,
                 None => not_ported("an object that refers to one written after it"),
             };
         }
@@ -363,10 +377,7 @@ impl Reader<'_> {
         if self.eat("New_(") {
             let start = self.pos - "New_(".len();
             let n = self.number();
-            if let Some(v) = READ.with(|r| r.borrow().get(&n).cloned()) {
-                self.pos = start;
-                self.pos = self.end();
-                self.objects.insert(n, v.clone());
+            if let Some(v) = self.read_before(n, start) {
                 return v;
             }
             self.expect(", ");
@@ -393,7 +404,11 @@ impl Reader<'_> {
             return Obj::Inst(v);
         }
         if self.eat("Class_(") {
+            let start = self.pos - "Class_(".len();
             let n = self.number();
+            if let Some(v) = self.read_before(n, start) {
+                return v;
+            }
             self.expect(", ");
             let name = self.string();
             self.expect(", ");
@@ -423,6 +438,11 @@ impl Reader<'_> {
         }
         let end = self.end();
         let text = &self.src[self.pos..end];
+        if let Some(rest) = text.strip_prefix("ImmutableDenseNDimArray(") {
+            self.pos = end - rest.len();
+            let args = self.items(")");
+            return Obj::Inst(Instance::plain(super::objects::NDARRAY, args));
+        }
         if let Some(path) = super::objects::PLAIN
             .iter()
             .find(|p| text.strip_prefix(**p).is_some_and(|r| r.starts_with('(')))
@@ -602,6 +622,15 @@ impl Writer {
         if path == super::objects::CYCLE {
             let base = self.value(&i.base());
             return format!("Cycle_({base})");
+        }
+        if path == super::objects::NDARRAY {
+            let args = i.args();
+            let shape = self.all(&dispatch::iterate(&args[1]));
+            let shape = match &shape[..] {
+                [n] => format!("({n},)"),
+                v => format!("({})", v.join(", ")),
+            };
+            return format!("ImmutableDenseNDimArray({}, {shape})", self.value(&args[0]));
         }
         if i.plain {
             return format!("{path}({})", self.all(&i.args()).join(", "));

@@ -219,6 +219,10 @@ fn class_of(e: &Expr) -> Obj {
     let name = CLASSES[e.cls() as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        _ if name == "Permutation" || name == "AppliedPermutation" => {
+            let path = format!("sympy.combinatorics.permutations.{name}");
+            super::dispatch::object(&path, true)
+        }
         _ => not_ported(format!("the class {name} as an object")),
     }
 }
@@ -256,6 +260,17 @@ pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
             } else {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
+        }
+        Obj::Inst(i) if e.target.starts_with("sympy.") => {
+            let basic = e.target == "sympy.core.basic.Basic";
+            if !(i.is(e.target) || basic) {
+                not_ported(format!(
+                    "isinstance of a {} and {}",
+                    i.class_name(),
+                    e.target
+                ));
+            }
+            !basic || super::instance::is_basic(i)
         }
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
@@ -661,8 +676,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported("mr with these bases"),
             };
             let n = as_int(&n.expect("required"));
-            if n < Int::from(2) || bases.iter().any(|b| *b < Int::from(2)) {
-                not_ported("mr with small numbers");
+            if n < Int::from(2) {
+                return Ok(Obj::Bool(false));
             }
             Obj::Bool(rsympy_ntheory::mr(&n, &bases))
         }
@@ -960,8 +975,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let st = latex_settings(&mut args);
             Obj::str(&latex_obj(&printed(&args), st))
         }
-        "sympy.srepr" | "sympy.printing.repr.srepr" if args.kw.is_empty() => {
-            Obj::str(&srepr_obj(&printed(&args), ReprSettings::default()))
+        "sympy.srepr" | "sympy.printing.repr.srepr"
+            if args.kw.iter().all(|k| k.0 == "perm_cyclic") =>
+        {
+            let st = ReprSettings {
+                perm_cyclic: args.take("perm_cyclic").is_none_or(|v| v.truthy()),
+                ..ReprSettings::default()
+            };
+            Obj::str(&srepr_obj(&printed(&args), st))
         }
         "sympy.printing.precedence.precedence" => {
             let [e] = args.bind(["item"], 1);
@@ -1139,8 +1160,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
-            if super::objects::involved(&o) {
-                return Ok(Obj::str(&super::objects::py_str(&o)));
+            if super::objects::involved(&o) || super::objects::holds(&o) {
+                return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
             if matches!(&o, Obj::Expr(_)) {
                 return Ok(Obj::str(&sstr_obj(
@@ -1168,7 +1189,25 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "list" | "tuple" => {
+            let v = match args.pos.as_slice() {
+                [] => vec![],
+                [Obj::Set(_) | Obj::Dict(_)] => not_ported(format!("{name}() of a set or dict")),
+                [Obj::Expr(e)] if e.is_a(Tag::Set) => match e.is_cls(C::FiniteSet) {
+                    true => exprs(e.args().to_vec()),
+                    false => not_ported(format!("{name}() of a {}", e.class_name())),
+                },
+                [o] => dispatch::iterate(o),
+                _ => type_error(format!("{name} expected at most 1 argument")),
+            };
+            if name == "list" {
+                Obj::list(v)
+            } else {
+                Obj::tuple(v)
+            }
+        }
         "len" => match one(&args) {
+            Obj::Expr(e) if e.is_cls(C::FiniteSet) => Obj::Int(Int::from(e.args().len() as i64)),
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Expr(e) if is_plain(&e) => {
@@ -1262,15 +1301,24 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(Obj::Entry(e))
                     if e.target == "sympy.core.sorting.default_sort_key" && !reverse =>
                 {
-                    let mut v = items
-                        .iter()
+                    let all: Option<Vec<Expr>> = (items.iter())
                         .map(|o| match o {
-                            Obj::Expr(e) => e.clone(),
-                            o => not_ported(format!("sorting a {}", type_name(o))),
+                            Obj::Expr(e) => Some(e.clone()),
+                            _ => None,
                         })
+                        .collect();
+                    if let Some(mut v) = all {
+                        compare::sorted_default(&mut v);
+                        return Ok(Obj::list(exprs(v)));
+                    }
+                    let mut v = items
+                        .into_iter()
+                        .map(|o| (super::objects::default_sort_key(&o, None), o))
                         .collect::<Vec<_>>();
-                    compare::sorted_default(&mut v);
-                    Obj::list(exprs(v))
+                    let lt =
+                        |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
+                    compare::py_sort_by(&mut v, lt);
+                    Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
                 Some(_) => not_ported("sorted() with this key"),
             }

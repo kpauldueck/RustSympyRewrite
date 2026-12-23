@@ -42,6 +42,7 @@ pub enum ErrorKind {
     ComplexResult,
     PolificationFailed,
     RecursionError,
+    RuntimeError,
     MemoryError,
     OverflowError,
     IndexError,
@@ -99,6 +100,7 @@ impl ErrorKind {
             ErrorKind::ComplexResult => "ComplexResult",
             ErrorKind::PolificationFailed => "PolificationFailed",
             ErrorKind::RecursionError => "RecursionError",
+            ErrorKind::RuntimeError => "RuntimeError",
             ErrorKind::MemoryError => "MemoryError",
             ErrorKind::OverflowError => "OverflowError",
             ErrorKind::IndexError => "IndexError",
@@ -141,6 +143,10 @@ impl ErrorKind {
                     | (
                         ErrorKind::PrintMethodNotImplementedError,
                         ErrorKind::NotImplementedError
+                    )
+                    | (
+                        ErrorKind::NotImplementedError | ErrorKind::RecursionError,
+                        ErrorKind::RuntimeError,
                     )
             )
     }

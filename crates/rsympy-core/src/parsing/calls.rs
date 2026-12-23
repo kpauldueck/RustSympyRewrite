@@ -543,6 +543,13 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         o if matches!(&o, Obj::Dict(_)) || matches!(&o, Obj::Expr(e) if e.is_Mul()) => {
             return super::objects::factor_product(&o, &opts, visual.as_ref(), multiple);
         }
+        Obj::Expr(e) if e.is_cls(C::Dict) => {
+            let pairs = (e.args().iter())
+                .map(|t| (Obj::Expr(t.arg(0).clone()), Obj::Expr(t.arg(1).clone())))
+                .collect();
+            let d = Obj::Dict(Rc::new(std::cell::RefCell::new(pairs)));
+            return super::objects::factor_product(&d, &opts, visual.as_ref(), multiple);
+        }
         Obj::Expr(e) if e.is_cls(C::Factorial) => {
             let Some(x) = e.arg(0).as_int() else {
                 raise(ErrorKind::ValueError, format!("{e} is not an integer"));

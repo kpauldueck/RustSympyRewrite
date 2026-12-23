@@ -179,7 +179,9 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Set(v) | Obj::FrozenSet(v) => set_order(v),
         Obj::Iter(it) => std::iter::from_fn(|| it.next()).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
-        Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
+        Obj::Expr(e) if e.is_cls(C::Tuple) || e.is_cls(C::FiniteSet) => {
+            e.args().iter().cloned().map(Obj::Expr).collect()
+        }
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),

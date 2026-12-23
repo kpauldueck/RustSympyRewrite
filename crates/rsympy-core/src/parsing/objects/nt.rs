@@ -18,6 +18,7 @@ use crate::ops;
 use crate::power::pow_with;
 
 use super::super::calls;
+use super::super::dispatch;
 use super::super::eval::{
     Args, index, is_plain, num, sympify_expr, sympify_strict, type_error, type_name,
 };
@@ -113,6 +114,47 @@ fn pair((a, b): (Int, Int)) -> Obj {
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let name = &target["sympy.ntheory.".len()..];
     Ok(match name {
+        // ------------------------------------------------ deprecated
+        "factor_.totient"
+        | "factor_.reduced_totient"
+        | "factor_.divisor_sigma"
+        | "factor_.udivisor_sigma"
+        | "factor_.primenu"
+        | "factor_.primeomega"
+        | "generate.primepi"
+        | "partitions_.npartitions"
+        | "residue_ntheory.legendre_symbol"
+        | "residue_ntheory.jacobi_symbol"
+        | "residue_ntheory.mobius" => {
+            crate::ctx::warn_deprecated();
+            let name = match name.rsplit('.').next().unwrap_or(name) {
+                "npartitions" => "partition",
+                name => name,
+            };
+            let f = format!("sympy.functions.combinatorial.numbers.{name}");
+            let names: &[&str] = match name {
+                "divisor_sigma" | "udivisor_sigma" => &["n", "k"],
+                "legendre_symbol" => &["a", "p"],
+                "jacobi_symbol" => &["m", "n"],
+                "partition" => &["n", "verbose"],
+                _ => &["n"],
+            };
+            let mut v = Vec::new();
+            for (i, key) in names.iter().enumerate() {
+                match args.take(key).or_else(|| args.pos.get(i).cloned()) {
+                    Some(x) => v.push(x),
+                    None if i == 1 && !name.ends_with("symbol") => {}
+                    None => type_error(format!("{name}() missing an argument")),
+                }
+            }
+            if args.pos.len() > names.len() || !args.kw.is_empty() {
+                type_error(format!("{name}() got an unexpected argument"));
+            }
+            if name == "partition" {
+                v.truncate(1);
+            }
+            dispatch::call(&dispatch::object(&f, true), v, vec![])
+        }
         // ------------------------------------------------ generate
         "generate.primerange" => {
             let [a, b] = args.bind(["a", "b"], 1);
@@ -300,6 +342,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("the convergents of other than a list")
             };
             let mut terms = l.borrow().clone();
+            if terms.is_empty() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
             // enough of an endless list for any test
             if let Some(Obj::List(period)) = terms.last().cloned() {
                 terms.pop();
@@ -1413,8 +1458,8 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Bool(ok(with_nt(|c| residue::is_quad_residue(c, &a, &p))))
         }
         "is_nthpow_residue" => {
-            let [a, n, m] = args.bind(["a", "n", "m"], 3).map(need);
-            nonzero(&m);
+            let [a, n, m] = args.bind(["a", "n", "m"], 3);
+            let (a, n, m) = (residue_of(a, &m), need(n), need(m));
             Obj::Bool(ok(with_nt(|c| residue::is_nthpow_residue(c, &a, &n, &m))))
         }
         "_nthroot_mod_prime_power" => {
@@ -1426,8 +1471,8 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "nthroot_mod" => {
             let [a, n, p, all] = args.bind(["a", "n", "p", "all_roots"], 3);
-            let ([a, n, p], all) = ([a, n, p].map(need), flag(all, false));
-            nonzero(&p);
+            let (a, n, p) = (residue_of(a, &p), need(n), need(p));
+            let all = flag(all, false);
             ok(with_nt(|c| nthroot_mod(c, &a, &n, &p, all)))
         }
         "quadratic_residues" => {
@@ -1539,6 +1584,15 @@ fn nthroot_mod(c: &mut NtCtx, a: &Int, n: &Int, p: &Int, all: bool) -> nt::NtRes
     } else {
         Obj::Int(v.swap_remove(0))
     })
+}
+
+/// `as_int(a % p)`, where `a` may be an expression.
+fn residue_of(a: Option<Obj>, p: &Option<Obj>) -> Int {
+    let (a, p) = (required(a), required(p.clone()));
+    if let (Some(a), Some(p)) = (index(&a), index(&p)) {
+        return rem(&a, &p);
+    }
+    as_int(&super::super::eval::binop(Kind::Mod, &a, &p))
 }
 
 /// `_valid_expr(expr)`: the coefficients, highest power first.
@@ -1920,7 +1974,11 @@ fn surd(u: Int, v: Int, n: Int, den: Int) -> Obj {
     let g = u.gcd(&v).gcd(&den);
     let [u, v, den] = [u, v, den].map(|x| x.div_exact(&g));
     let sum = ops::add(&Expr::integer(u), &ops::mul(&Expr::integer(v), &root));
-    let rv = ops::div(&sum, &Expr::integer(den));
+    let rv = if den.is_one() {
+        sum
+    } else {
+        mul_with(vec![Expr::rational(Int::ONE, den), sum], false)
+    };
     if !rv.is_Add() {
         return expr(rv);
     }

@@ -15,6 +15,10 @@ copy, and the event is labelled `unstable`:
   (caches, random numbers, Dummy counts) or on state of an object that the
   recording does not hold.
 
+Two items of a set come out in the same order under two seeds half of the
+time. `--recheck` replays a verified file once more, under the hash seed of
+this run (PYTHONHASHSEED=3, say), and labels what then differs.
+
 So every event left without a label is one that SymPy, replayed from this
 recording, answers as recorded. That also proves that the recording itself
 loses nothing.

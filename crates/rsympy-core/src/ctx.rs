@@ -16,7 +16,10 @@ thread_local! {
     static EVALUATE: Cell<bool> = const { Cell::new(true) };
     static DISTRIBUTE: Cell<bool> = const { Cell::new(true) };
     static EXP_IS_POW: Cell<bool> = const { Cell::new(false) };
+    static PY_RANDOM: RefCell<rsympy_num::PyRandom> =
+        RefCell::new(rsympy_num::PyRandom::new(&rsympy_num::Int::ZERO));
     static NT: RefCell<NtCtx> = RefCell::new(NtCtx::default());
+    static WARNED: Cell<bool> = const { Cell::new(false) };
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
 
@@ -78,6 +81,22 @@ pub fn with_nt<T>(f: impl FnOnce(&mut NtCtx) -> T) -> T {
     NT.with(|nt| f(&mut nt.borrow_mut()))
 }
 
+/// Runs `f` on the generator of Python's `random` module, which a few
+/// functions of `combinatorics` use instead of SymPy's own.
+pub fn with_py_random<T>(f: impl FnOnce(&mut rsympy_num::PyRandom) -> T) -> T {
+    PY_RANDOM.with(|r| f(&mut r.borrow_mut()))
+}
+
+/// `sympy_deprecation_warning(...)`: only that there was one is kept.
+pub fn warn_deprecated() {
+    WARNED.with(|w| w.set(true));
+}
+
+/// Whether [`warn_deprecated`] was called since [`reset`].
+pub fn warned() -> bool {
+    WARNED.with(Cell::get)
+}
+
 /// Sets `Dummy._count`, which names the next `Dummy()` (`Dummy_7`).
 pub fn set_dummy_count(n: u64) {
     DUMMY_COUNT.with(|c| c.set(n));
@@ -99,8 +118,10 @@ pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
+    WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
     NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
+    with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
     crate::assumptions::set_global_assumptions(Vec::new());

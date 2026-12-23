@@ -3,6 +3,7 @@
 use rsympy_mpf as mlib;
 
 use super::{Obj, str_of, wild_function_name};
+use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
@@ -71,6 +72,14 @@ impl ReprPrinter {
             "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
             "_print_AppliedPredicate" => self.call(e.class_name(), e.args()),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
+            "_print_Permutation" => {
+                let a = e.permutation().expect("a Permutation");
+                match self.settings.perm_cyclic {
+                    true if a.is_empty() => "Permutation()".to_string(),
+                    true => format!("Permutation{}", perm::cyclic_text(a)),
+                    false => perm::array_text(a),
+                }
+            }
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Add" => {
                 let args = super::as_ordered_terms(self.settings.order.as_deref(), e, None);

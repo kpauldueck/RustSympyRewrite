@@ -247,7 +247,7 @@ fn encode(o: &Obj) -> Json {
         Obj::List(l) => json!({"list": items(&l.borrow())}),
         Obj::Set(v) => {
             let mut v = items(v);
-            v.sort_by_key(Json::to_string);
+            v.sort_by_cached_key(set_key);
             json!({ "set": v })
         }
         Obj::FrozenSet(v) => {
@@ -266,7 +266,7 @@ fn encode(o: &Obj) -> Json {
         Obj::Expr(e) => json!({"expr": testing::encode(e)}),
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::text(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::text(o)]}),
-        Obj::MadeClass(_) => json!({ "expr": instance::text(o) }),
+        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::text(o)]}),
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {
             let name = match e.target {
@@ -327,30 +327,31 @@ fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
     out
 }
 
-/// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
-/// the order they appear.
-fn number_objects(text: &str) -> String {
-    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
-    if !MARKS.iter().any(|m| text.contains(m)) {
-        return text.to_string();
-    }
-    let mut seen: std::collections::HashMap<u64, usize> = Default::default();
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(i) = rest.find("_(") {
-        let (head, tail) = rest.split_at(i + 2);
-        out.push_str(head);
+/// The key that sorts the items of a set: the text without the numbers of its
+/// objects (`_set_key` in oracle/suite/codec.py).
+fn set_key(item: &Json) -> (String, String) {
+    const MARKS: [&str; 6] = [
+        "dummy_index=",
+        "New_(",
+        "Class_(",
+        "Shared_(",
+        "Ref_(",
+        "Count_(",
+    ];
+    let text = item.to_string();
+    let mut key = String::with_capacity(text.len());
+    let mut rest = text.as_str();
+    while let Some(i) = rest.find(['=', '(']) {
+        let (head, tail) = rest.split_at(i + 1);
+        key.push_str(head);
         rest = tail;
-        if MARKS.iter().any(|m| head.ends_with(m)) && tail.starts_with(|c: char| c.is_ascii_digit())
-        {
-            let (n, end) = leading_number(tail);
-            let next = seen.len() + 1;
-            out.push_str(&seen.entry(n).or_insert(next).to_string());
-            rest = &tail[end..];
+        if MARKS.iter().any(|m| head.ends_with(m)) {
+            rest = rest.strip_prefix('-').unwrap_or(rest);
+            rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
         }
     }
-    out.push_str(rest);
-    out
+    key.push_str(rest);
+    (key, text)
 }
 
 /// Whether two recorded values are the same: the same text, or the same
@@ -455,9 +456,6 @@ impl<'de> serde::Deserialize<'de> for Keywords {
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
     let op = ev["o"].as_str().expect("o");
-    if ev.get("w").is_some() {
-        unported("SymPyDeprecationWarning");
-    }
     if ev.get("p").is_some() {
         unported("printing to the screen");
     }
@@ -515,6 +513,11 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
+    match (ev.get("w").is_some(), ctx::warned()) {
+        (true, false) => unported("SymPyDeprecationWarning"),
+        (false, true) => return json!({"answer": encode(&answer), "deprecated": true}),
+        _ => {}
+    }
     let taken = ev["r"].get("iter").and_then(Json::as_array);
     let answer = match (&answer, taken) {
         // one more than the test took, to see whether it goes on
@@ -525,9 +528,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = number_objects(&encode(&args[0]).to_string());
+        let after = testing::number_objects(&encode(&args[0]).to_string());
         let after: Json = serde_json::from_str(&after).expect("JSON");
-        let m: Json = serde_json::from_str(&number_objects(&m.to_string())).expect("JSON");
+        let m: Json = serde_json::from_str(&testing::number_objects(&m.to_string())).expect("JSON");
         if !same(&after, &m) {
             return json!({"answer": answer, "object afterwards": after});
         }
@@ -575,7 +578,7 @@ fn replay(line: &str) -> Outcome {
     if got.get("set").is_some() && want.get("fset").is_some() {
         return Outcome::NotPorted("answers that are a frozenset".to_string());
     }
-    let got = number_objects(&number_dummies(&got.to_string(), &input_dummies(&ev)));
+    let got = testing::number_objects(&number_dummies(&got.to_string(), &input_dummies(&ev)));
     let got: Json = serde_json::from_str(&got).expect("JSON");
     match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
         Ok(true) => Outcome::Pass,
@@ -772,8 +775,9 @@ fn event_id(line: &str) -> String {
     format!("{h:016x}")
 }
 
+/// The start of a long text. RSYMPY_SUITE_FULL=1 keeps the whole of it.
 fn clip(s: &str, n: usize) -> String {
-    if s.chars().count() <= n {
+    if std::env::var_os("RSYMPY_SUITE_FULL").is_some() || s.chars().count() <= n {
         return s.to_string();
     }
     let head: String = s.chars().take(n).collect();

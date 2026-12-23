@@ -2157,6 +2157,15 @@ pub(crate) static PRINT_NAMES: [&[&str]; NUM_CLASSES] = [
         "EvalfMixin",
         "object",
     ],
+    &["Permutation", "Atom", "Basic", "Printable", "object"],
+    &[
+        "AppliedPermutation",
+        "Expr",
+        "Basic",
+        "Printable",
+        "EvalfMixin",
+        "object",
+    ],
 ];
 
 /// `cls.__module__`, by `ClassId`.
@@ -2399,6 +2408,8 @@ pub(crate) static MODULES: [&str; NUM_CLASSES] = [
     "sympy.printing.rust",
     "sympy.printing.rust",
     "sympy.printing.rust",
+    "sympy.combinatorics.permutations",
+    "sympy.combinatorics.permutations",
 ];
 
 static C89CODEPRINTER_METHODS: &[(&str, &str)] = &[

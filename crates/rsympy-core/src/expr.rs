@@ -52,6 +52,8 @@ pub(crate) enum Data {
     WildFunction(Arc<WildFunctionData>),
     /// `Str.name`.
     Str(Arc<str>),
+    /// `Permutation._array_form`.
+    Perm(Arc<Vec<usize>>),
     /// `Subs._hashable_content()`, by which `Subs` compare equal instead of
     /// by their args (see `subs_node`).
     Subs(Arc<Vec<Expr>>),
@@ -416,6 +418,14 @@ impl Expr {
                 WildFunctionName::Str(s) => Some(s),
                 _ => None,
             },
+            _ => None,
+        }
+    }
+
+    /// `Permutation.array_form`.
+    pub fn permutation(&self) -> Option<&[usize]> {
+        match &self.0.data {
+            Data::Perm(a) => Some(a),
             _ => None,
         }
     }

@@ -24,6 +24,7 @@ import subprocess
 import exprenc
 import sympy as sp
 from sympy.assumptions.wrapper import AssumptionsWrapper
+import sympy.combinatorics
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.core.singleton import Singleton
@@ -225,6 +226,8 @@ CLASSES = [
     ("TypeCast", rust.TypeCast),
     ("FloatFloor", rust.float_floor),
     ("FloatCeiling", rust.float_ceiling),
+    ("Permutation", sp.combinatorics.Permutation),
+    ("AppliedPermutation", sp.combinatorics.permutations.AppliedPermutation),
 ]
 
 

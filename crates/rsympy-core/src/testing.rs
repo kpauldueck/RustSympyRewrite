@@ -208,6 +208,36 @@ impl Parser<'_> {
         String::from_utf8_lossy(&self.src[start..self.pos]).into_owned()
     }
 
+    /// `([1, 0, 2], 3)` after `Permutation`.
+    fn permutation(&mut self) -> Expr {
+        self.expect(b'(');
+        self.expect(b'[');
+        let mut af = Vec::new();
+        while !self.eat(b']') {
+            let i = self.int().as_usize();
+            af.push(i.unwrap_or_else(|| self.fail("a point of a permutation")));
+            self.eat(b',');
+        }
+        self.expect(b',');
+        self.int();
+        self.expect(b')');
+        crate::combinatorics::perm::permutation(af)
+    }
+
+    /// `(permutation, x)`.
+    fn applied_permutation(&mut self) -> Expr {
+        let mut args = Vec::new();
+        self.expect(b'(');
+        while !self.eat(b')') {
+            match self.value() {
+                Val::Expr(e) => args.push(e),
+                _ => self.fail("an expression"),
+            }
+            self.eat(b',');
+        }
+        crate::construct::raw(C::AppliedPermutation, args)
+    }
+
     fn int(&mut self) -> Int {
         self.skip_ws();
         let start = self.pos;
@@ -422,6 +452,9 @@ impl Parser<'_> {
                 return e;
             }
             not_ported(format!("the object {name} in an encoded expression"));
+        }
+        if name == "Permutation" {
+            return self.permutation();
         }
         if name == "New_" {
             // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
@@ -709,6 +742,16 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("Str({})", crate::py::repr_str(name)));
             return;
         }
+        C::Permutation => {
+            let a = e.permutation().expect("a Permutation has its array form");
+            out.push_str(&format!("Permutation({a:?}, {})", a.len()));
+            return;
+        }
+        C::AppliedPermutation => {
+            out.push_str("sympy.combinatorics.permutations.AppliedPermutation");
+            write_args(out, e.args());
+            return;
+        }
         C::AppliedUndef => {
             let u = e.undef_data().expect("AppliedUndef has its function");
             write_undef(out, u);
@@ -800,6 +843,35 @@ fn write_args(out: &mut String, args: &[Expr]) {
 
 fn py_bool(v: bool) -> &'static str {
     if v { "True" } else { "False" }
+}
+
+/// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
+/// the order they appear.
+pub fn number_objects(text: &str) -> String {
+    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
+    if !MARKS.iter().any(|m| text.contains(m)) {
+        return text.to_string();
+    }
+    let mut seen: std::collections::HashMap<&str, usize> = Default::default();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("_(") {
+        let (head, tail) = rest.split_at(i + 2);
+        out.push_str(head);
+        rest = tail;
+        if MARKS.iter().any(|m| head.ends_with(m)) && tail.starts_with(|c: char| c.is_ascii_digit())
+        {
+            let (n, after) = tail.split_at(
+                tail.find(|c: char| !c.is_ascii_digit())
+                    .unwrap_or(tail.len()),
+            );
+            let next = seen.len() + 1;
+            out.push_str(&seen.entry(n).or_insert(next).to_string());
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]
