@@ -44,6 +44,7 @@ mod system;
 mod unrad;
 
 pub use invert::invert;
+pub(crate) use invert::with_diffx;
 pub use nsolve::{Fs, NsolveArgs, NsolveResult, X0, nsolve};
 pub(crate) use routes::{route, route_nfloat};
 pub(crate) use single::poly;

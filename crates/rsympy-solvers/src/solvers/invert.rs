@@ -1,5 +1,7 @@
 //! `_invert`.
 
+use std::cell::RefCell;
+
 use rsympy_core::ErrorKind::{NotImplementedError, ValueError};
 use rsympy_core::basic::Pattern;
 use rsympy_core::compare::ordered;
@@ -10,9 +12,39 @@ use rsympy_core::numbers::s;
 use rsympy_core::ops;
 use rsympy_core::powsimp::{Combine, powdenest, powsimp};
 use rsympy_core::py::PyDict;
-use rsympy_core::{ClassId as C, ErrorKind, Expr, add};
+use rsympy_core::symbol::dummy;
+use rsympy_core::{ClassId as C, ErrorKind, Expr, Tag, add};
 
 use super::{intersects, ispow, patterns};
+
+thread_local! {
+    /// `var` of the class `diffx(Function)` that `NthAlgebraic` makes for it.
+    static DIFFX: RefCell<Option<Expr>> = const { RefCell::new(None) };
+}
+
+/// `f()`, in which the function named `diffx` is the class `diffx` of
+/// `NthAlgebraic._get_diffx(var)`: its `inverse()` is
+/// `lambda expr: Integral(expr, var) + Dummy('C')`.
+pub(crate) fn with_diffx<T>(var: &Expr, f: impl FnOnce() -> T) -> T {
+    /// Puts the old value back, on a panic too.
+    struct Restore(Option<Expr>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            DIFFX.with(|d| *d.borrow_mut() = self.0.take());
+        }
+    }
+    let _restore = Restore(DIFFX.with(|d| d.borrow_mut().replace(var.clone())));
+    f()
+}
+
+/// `lhs.inverse()(rhs)` if `lhs` is a `diffx`.
+fn diffx_inverse(lhs: &Expr, rhs: &Expr) -> Option<Expr> {
+    if !lhs.is_a(Tag::AppliedUndef) || lhs.class_name() != "diffx" {
+        return None;
+    }
+    let var = DIFFX.with(|d| d.borrow().clone())?;
+    Some(crate::ode::single::integral(rhs, &var) + dummy(Some("C"), &[]))
+}
 
 /// `_invert(eq, *symbols, integer_power=integer_power)`: `(i, d)` where `d`
 /// is a function of the symbols and `i` is independent of them, with
@@ -116,7 +148,10 @@ pub fn invert(eq: &Expr, symbols: &[Expr], integer_power: bool) -> (Expr, Expr) 
                 (lhs.args().len() == 1).then(|| head.inverse(&lhs, 1))
             })
             .flatten();
-            if let Some(inverse) = inverse {
+            if let Some(new) = diffx_inverse(&lhs, &rhs) {
+                rhs = new;
+                lhs = lhs.arg(0).clone();
+            } else if let Some(inverse) = inverse {
                 //                    -1
                 // f(x) = g  ->  x = f  (g)
                 //

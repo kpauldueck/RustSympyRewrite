@@ -1,6 +1,9 @@
 //! `sympy.solvers.ode.riccati`: rational solutions of Riccati equations
 //! `f'(x) = b0(x) + b1(x)*f(x) + b2(x)*f(x)**2` with rational coefficients.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use rsympy_core::basic::{Pattern, atoms};
 use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;
@@ -815,6 +818,52 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [ser] = args.bind(["ser"], 1);
             vectors_obj(construct_d_case_5(&series_arg(ser)))
         }
+        "val_at_inf" => {
+            let [num, den, _x] = args.bind(["num", "den", "x"], 3);
+            Obj::Int(val_at_inf(&poly_arg(num), &poly_arg(den)).into())
+        }
+        "inverse_transform_poly" => {
+            let [num, den, x] = args.bind(["num", "den", "x"], 3);
+            let x = expr_arg(x, name);
+            let (num, den) = inverse_transform_poly(&poly_arg(num), &poly_arg(den), &x);
+            Obj::tuple(vec![Obj::Expr(num.node()), Obj::Expr(den.node())])
+        }
+        "limit_at_inf" => {
+            let [num, den, _x] = args.bind(["num", "den", "x"], 3);
+            Obj::Expr(limit_at_inf(&poly_arg(num), &poly_arg(den)))
+        }
+        "construct_c_case_1" => {
+            let [num, den, x, pole] = args.bind(["num", "den", "x", "pole"], 4);
+            let (x, pole) = (expr_arg(x, name), number(pole));
+            vectors_obj(construct_c_case_1(
+                &poly_arg(num),
+                &poly_arg(den),
+                &x,
+                &pole,
+            ))
+        }
+        "construct_c_case_2" => {
+            let [num, den, x, pole, mul] = args.bind(["num", "den", "x", "pole", "mul"], 5);
+            let (x, pole) = (expr_arg(x, name), number(pole));
+            let mul = int_arg(&mul.expect("required"));
+            let (num, den) = (poly_arg(num), poly_arg(den));
+            vectors_obj(construct_c_case_2(&num, &den, &x, &pole, mul))
+        }
+        "construct_d_case_6" => {
+            let [num, den, x] = args.bind(["num", "den", "x"], 3);
+            let x = expr_arg(x, name);
+            vectors_obj(construct_d_case_6(&poly_arg(num), &poly_arg(den), &x))
+        }
+        "rational_laurent_series" => {
+            let [num, den, x, r, m, n] = args.bind(["num", "den", "x", "r", "m", "n"], 6);
+            let (x, r) = (expr_arg(x, name), number(r));
+            let [m, n] = [m, n].map(|o| int_arg(&o.expect("required")));
+            let (num, den) = (poly_arg(num), poly_arg(den));
+            let n = usize::try_from(n).unwrap_or(0);
+            let ser = rational_laurent_series(&num, &den, &x, &r, m, n);
+            let pair = |(k, v): (i64, Expr)| (Obj::Int(k.into()), Obj::Expr(v));
+            Obj::Dict(Rc::new(RefCell::new(ser.into_iter().map(pair).collect())))
+        }
         "get_gen_sol_from_part_sol" => {
             let [sols, a, x] = args.bind(["part_sols", "a", "x"], 3);
             let Some(Obj::List(sols)) = sols else {
@@ -845,6 +894,12 @@ fn int_arg(o: &Obj) -> i64 {
     rsympy_core::parsing::eval::index(o)
         .and_then(|i| i.as_i64())
         .unwrap_or_else(|| not_ported("riccati: an int of this type or size"))
+}
+
+fn poly_arg(o: Option<Obj>) -> Poly {
+    o.as_ref()
+        .and_then(Poly::from_obj)
+        .unwrap_or_else(|| not_ported("riccati: something that is no Poly"))
 }
 
 /// A Laurent series from a dict.

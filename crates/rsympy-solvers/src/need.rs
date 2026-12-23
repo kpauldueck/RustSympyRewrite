@@ -20,6 +20,7 @@ use rsympy_core::polys::polytools;
 pub(crate) mod matrix;
 
 use crate::recorded;
+use crate::solvers::{self, Eqs, Flags, Syms};
 
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
@@ -390,6 +391,14 @@ pub(crate) struct SolveFlags {
 /// `solve(f, symbol, **flags)` for one expression and one symbol (or
 /// function, or derivative): the list of solutions.
 pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr> {
+    if !recorded::active() {
+        let flags = Flags {
+            force: flags.force,
+            rational: flags.rational,
+            ..Flags::default()
+        };
+        return solvers::solve_for(f, symbol, flags);
+    }
     let flags = format!("{},{:?}", flags.force == Some(true), flags.rational);
     let rows = recorded::rows("solve", &[f, symbol], &flags);
     rows.into_iter().flatten().collect()
@@ -399,6 +408,14 @@ pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr>
 /// (Without `dict=True` SymPy returns one dict for a linear system, a list
 /// of tuples for others; the callers here read either as dicts.)
 pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
+    if !recorded::active() {
+        let flags = Flags {
+            dict: Some(true),
+            ..Flags::default()
+        };
+        let symbols = Syms::Seq(symbols.to_vec());
+        return solvers::solve(Eqs::Many(fs.to_vec()), symbols, flags).into_dicts();
+    }
     // (sorted only to find the recorded answer: a real solve takes them in the
     // order given, which decides what stays free)
     let mut symbols: Vec<&Expr> = symbols.iter().collect();
@@ -412,6 +429,9 @@ pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Exp
 
 /// `checksol(f, sol)` with a dict
 pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
+    if !recorded::active() {
+        return solvers::checksol_dict(f, &mut sol.clone(), &Flags::default());
+    }
     let mut sol: Vec<(&Expr, &Expr)> = sol.iter().collect();
     sol.sort_by_key(|(k, _)| k.to_string());
     let mut args = vec![f];
