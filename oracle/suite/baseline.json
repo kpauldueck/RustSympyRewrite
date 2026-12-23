@@ -368,12 +368,12 @@
     9656
   ],
   "diffgeom/tests/test_class_structure.py": [
-    2,
-    30
+    3,
+    31
   ],
   "diffgeom/tests/test_diffgeom.py": [
     9,
-    295
+    298
   ],
   "diffgeom/tests/test_function_diffgeom_book.py": [
     1,
@@ -1616,8 +1616,8 @@
     155
   ],
   "printing/pretty/tests/test_pretty.py": [
-    105,
-    2279
+    106,
+    2378
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1657,7 +1657,7 @@
   ],
   "printing/tests/test_jax.py": [
     0,
-    5
+    7
   ],
   "printing/tests/test_jscode.py": [
     21,
@@ -1672,8 +1672,8 @@
     89
   ],
   "printing/tests/test_latex.py": [
-    118,
-    2898
+    125,
+    2993
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1681,7 +1681,7 @@
   ],
   "printing/tests/test_mathematica.py": [
     11,
-    237
+    241
   ],
   "printing/tests/test_mathml.py": [
     41,
@@ -1689,7 +1689,7 @@
   ],
   "printing/tests/test_numpy.py": [
     1,
-    23
+    31
   ],
   "printing/tests/test_octave.py": [
     36,
@@ -1728,8 +1728,8 @@
     150
   ],
   "printing/tests/test_str.py": [
-    76,
-    1122
+    79,
+    1150
   ],
   "printing/tests/test_tableform.py": [
     0,

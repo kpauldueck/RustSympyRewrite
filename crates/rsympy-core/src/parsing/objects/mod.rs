@@ -82,7 +82,10 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path) || fp::OURS.contains(&path) || lie::OURS.contains(&path)
+    STATEFUL.contains(&path)
+        || path.starts_with(crate::diffgeom::DEPRECATED)
+        || fp::OURS.contains(&path)
+        || lie::OURS.contains(&path)
 }
 
 /// Forgets the objects that SymPy keeps one of.

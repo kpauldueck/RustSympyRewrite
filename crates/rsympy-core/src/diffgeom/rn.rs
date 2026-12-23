@@ -208,6 +208,11 @@ pub fn attribute(e: &Expr, name: &str) -> Option<Expr> {
     })
 }
 
+/// Whether `e` is an object of this module.
+pub(crate) fn is_ours(e: &Expr) -> bool {
+    e.attr(FLAG).is_some()
+}
+
 /// `from.coord_tuple_transform_to(to, coords)` for two different systems of
 /// this module, whose deprecated `transforms` are the relations written in
 /// `Dummy`s.

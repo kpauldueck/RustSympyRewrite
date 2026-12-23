@@ -108,9 +108,13 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             Some(c) => Obj::Class(c),
             None => not_ported(format!("printing {o:?}")),
         },
-        Py::Domain(_) | Py::Ring(_) | Py::Field(_) | Py::Order(_) | Py::Elem(_) | Py::Dmp(_) => {
-            Obj::Other(o.clone())
-        }
+        Py::Array(_)
+        | Py::Domain(_)
+        | Py::Ring(_)
+        | Py::Field(_)
+        | Py::Order(_)
+        | Py::Elem(_)
+        | Py::Dmp(_) => Obj::Other(o.clone()),
         _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
     }

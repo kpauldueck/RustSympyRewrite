@@ -1,6 +1,7 @@
 //! The names, methods and operators of `sympy.diffgeom` (see
 //! `parsing::areas`).
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::{coords, fields, metric, rn};
@@ -12,11 +13,28 @@ use crate::numbers::s;
 use crate::parsing::areas::Area;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr, sympify_strict, type_error, type_name};
+use crate::parsing::instance::Instance;
 use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, expr, exprs, flag, given, small};
 use crate::rcall::{call as call_expr, rcall};
 use crate::tensor::array::{Class, NDimArray};
+
+/// `CoordSystem.transforms`, which only `connect_to` (not ported) fills.
+fn transforms() -> Obj {
+    let message = "
+            CoordSystem.transforms is deprecated. The CoordSystem class is now
+            immutable. Use the 'relations' keyword argument to the
+            CoordSystems() constructor to specify relations.
+            ";
+    let path = format!("{}dict", super::DEPRECATED);
+    let empty = Obj::Dict(Rc::new(RefCell::new(Vec::new())));
+    Obj::Inst(Instance::new(
+        &path,
+        empty,
+        vec![("message", Obj::str(message))],
+    ))
+}
 
 const MODULE: &str = "sympy.diffgeom.diffgeom.";
 
@@ -443,6 +461,13 @@ fn call_object(e: &Expr, args: &Args) -> Obj {
     if e.is_cls(C::Differential) && args.pos.is_empty() {
         return Obj::Int(0.into());
     }
+    if e.is_cls(C::BaseScalarField)
+        && !args.pos.is_empty()
+        && !args.pos.iter().any(|a| matches!(a, Obj::Expr(_)))
+    {
+        // (it is a function of Points only)
+        return expr(e.clone());
+    }
     expr(call_expr(
         e,
         &args.pos.iter().map(field).collect::<Vec<_>>(),
@@ -475,6 +500,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::Manifold | C::Patch | C::CoordSystem, "name") => arg(0),
         (C::Manifold, "dim") | (C::Patch, "manifold") | (C::CoordSystem, "patch") => arg(1),
         (C::Patch, "dim") => arg(1).and_then(|m| attribute(&m, name)),
+        (C::CoordSystem, "transforms") if !rn::is_ours(e) => Some(transforms()),
         (C::CoordSystem, "symbols") => Some(Obj::tuple(exprs(coords::symbols(e)))),
         (C::CoordSystem, "relations") => arg(3),
         (C::CoordSystem, "manifold" | "dim") => system(e),
@@ -534,6 +560,13 @@ pub(crate) static AREA: Area = Area {
             if a.is_cls(C::CoordinateSymbol) || b.is_cls(C::CoordinateSymbol) =>
         {
             Some(a == b)
+        }
+        _ => None,
+    },
+    iterate: |obj| match obj {
+        Obj::Inst(i) if i.path().starts_with(super::DEPRECATED) => {
+            crate::ctx::warn_deprecated();
+            Some(dispatch::iterate(&i.base()))
         }
         _ => None,
     },

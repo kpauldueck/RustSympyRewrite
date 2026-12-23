@@ -389,7 +389,8 @@ impl Reader<'_> {
                 return v;
             }
             self.expect(", ");
-            if self.rest().starts_with(DIFFGEOM) {
+            let ours = crate::diffgeom::DEPRECATED;
+            if self.rest().starts_with(DIFFGEOM) && !self.rest()[1..].starts_with(ours) {
                 // an expression of the core
                 self.pos = start;
                 let end = self.end();

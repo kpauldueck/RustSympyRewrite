@@ -84,7 +84,7 @@ fn locals() -> PyDict<String, Obj> {
 #[test]
 fn diffgeom_matches_sympy() {
     let repr = |o: &Obj| srepr_obj(&obj_from_py(o), ReprSettings::default());
-    run_partial("diffgeom", 27, |v| {
+    run_partial("diffgeom", 13, |v| {
         let names = locals();
         let o = parse_expr_with(v.str(0), Some(names.clone()), &[], None, true);
         let printed = obj_from_py(&o);

@@ -27,6 +27,7 @@ use crate::generated_printing::{
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::py::PyDict;
+use crate::tensor::array::NDimArray;
 
 /// `latex_escape(s)`: escapes a string so that LaTeX reads it as plain text.
 pub fn latex_escape(s: &str) -> String {
@@ -901,6 +902,7 @@ impl LatexPrinter {
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
+            "_print_NDimArray" => self.print_ndim_array(&NDimArray::of_expr(e).expect("an array")),
             m => self
                 .print_matrix_expr(m, e)
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),

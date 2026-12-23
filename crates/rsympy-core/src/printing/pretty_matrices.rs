@@ -4,9 +4,11 @@ use super::latex::unpack;
 use super::precedence::{PREC_MUL, precedence, precedence_traditional};
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::stringpict::{FUNC, Pict};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::{Mat, expressions as mex};
+use crate::tensor::array::NDimArray;
 
 /// `x**e` prints the base in parentheses.
 fn needs_parens(base: &Expr) -> bool {
@@ -22,9 +24,47 @@ impl PrettyPrinter {
             _ => m.tolist(),
         };
         let cells = |r: &Vec<Expr>| r.iter().map(|e| self.print(e)).collect();
-        let d = self.grid(&rows.iter().map(cells).collect::<Vec<_>>());
+        self.cells(&rows.iter().map(cells).collect::<Vec<_>>(), left, right)
+    }
+
+    /// A matrix of these cells.
+    fn cells(&self, rows: &[Vec<Pict>], left: &str, right: &str) -> Pict {
+        let d = self.grid(rows);
         let middle = d.height() / 2;
         d.base(middle).brackets(self.sym, left, right, false)
+    }
+
+    /// `_print_NDimArray`: matrices within matrices, the last axis along
+    /// the rows.
+    pub(super) fn print_ndim_array(&self, a: &NDimArray) -> Pict {
+        let print = |o: &crate::parsing::Obj| self.print_obj(&super::obj_from_py(o));
+        let values = a.values();
+        if a.rank() == 0 {
+            return print(&values[0]);
+        }
+        if values.is_empty() {
+            raise(ErrorKind::IndexError, "list index out of range");
+        }
+        let dims: Vec<usize> = a.dims().iter().map(|d| *d as usize).collect();
+        let mat = |rows: &[Vec<Pict>]| self.cells(rows, "[", "]");
+        let mut items: Vec<Pict> = values.iter().map(print).collect();
+        // the axes in pairs from the last: columns and rows
+        for axis in dims.rchunks(2) {
+            let (rows, cols) = match axis {
+                [rows, cols] => (*rows, *cols),
+                axis => (1, axis[0]),
+            };
+            let cells: Vec<Vec<Pict>> = items.chunks(cols).map(<[Pict]>::to_vec).collect();
+            items = cells
+                .chunks(rows)
+                .map(|m| match mat(m) {
+                    // (a single row gets brackets of its own)
+                    p if axis.len() == 2 && rows == 1 => mat(&[vec![p]]),
+                    p => p,
+                })
+                .collect();
+        }
+        items.remove(0)
     }
 
     /// `_print_seq(args, None, None, delimiter, parenthesize)`.

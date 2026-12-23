@@ -22,6 +22,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::generated_pretty::{PRETTY_PRINT, ROOT};
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::tensor::array::NDimArray;
 
 /// `PrettyPrinter._default_settings`, with values as given to
 /// `pretty(expr, **settings)`.
@@ -571,6 +572,7 @@ impl PrettyPrinter {
                 }
                 self.pretty_cycle(a)
             }
+            "_print_NDimArray" => self.print_ndim_array(&NDimArray::of_expr(e).expect("an array")),
             m => self
                 .matrix_method(m, e)
                 .unwrap_or_else(|| not_ported(format!("PrettyPrinter.{m}"))),

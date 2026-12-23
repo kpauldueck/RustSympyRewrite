@@ -265,6 +265,9 @@ pub(super) fn class_named(cls: C) -> Obj {
             let path = format!("sympy.combinatorics.permutations.{name}");
             super::dispatch::object(&path, true)
         }
+        _ if crate::diffgeom::is_own(cls) => {
+            super::dispatch::object(CLASSES[cls as usize].path, true)
+        }
         _ => dispatch::hidden_class(name)
             .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
     }
@@ -426,7 +429,13 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
             }
             "min" => st.min = fixed(&v, k),
             "max" => st.max = fixed(&v, k),
-            "mat_delim" | "mat_str" => not_ported(format!("latex with {k}")),
+            "mat_delim" => {
+                st.mat_delim = match &v {
+                    Obj::None => String::new(),
+                    v => text(k, v),
+                }
+            }
+            "mat_str" => st.mat_str = (!matches!(v, Obj::None)).then(|| text(k, &v)),
             _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }

@@ -10,6 +10,10 @@ pub(crate) mod routes;
 pub use coords::*;
 pub use fields::*;
 
+/// How the path of the containers `_deprecated_list` and `_deprecated_dict`
+/// starts.
+pub(crate) const DEPRECATED: &str = "sympy.diffgeom.diffgeom._deprecated_";
+
 /// Whether `cls` is a class of `sympy.diffgeom` whose objects are their args
 /// (`CoordinateSymbol` is a Symbol).
 pub(crate) fn is_own(cls: crate::generated::ClassId) -> bool {
