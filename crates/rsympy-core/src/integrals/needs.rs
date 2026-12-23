@@ -17,6 +17,9 @@ use crate::generated::{ClassId as C, Tag};
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::eval::sympify_expr;
+use crate::parsing::{Obj, dispatch};
+use crate::polyhooks::call_by_name;
 use crate::py::PyDict;
 use crate::univariate;
 
@@ -89,12 +92,12 @@ pub fn factor(e: &Expr) -> Expr {
     if e.is_Atom() || e.is_a(Tag::AppliedUndef) {
         return e.clone();
     }
-    not_ported("factor")
+    crate::polys::polytools::factor(e)
 }
 
 /// `simplify(e, **kwargs)`.
-pub fn simplify(_e: &Expr) -> Expr {
-    not_ported("simplify")
+pub fn simplify(e: &Expr) -> Expr {
+    crate::polyhooks::simplify(e)
 }
 
 // ---------------------------------------------------------------------------
@@ -657,8 +660,17 @@ pub fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
 /// `risch_integrate(f, x, separate_integral=True, conds=conds)`: the
 /// elementary part and the `NonElementaryIntegral` that is left (0 if none).
 /// `NotImplementedError` where the algorithm gives up.
-pub fn risch_integrate_separate(_f: &Expr, _x: &Expr, _conds: &str) -> (Expr, Expr) {
-    not_ported("risch_integrate(separate_integral=True)")
+pub fn risch_integrate_separate(f: &Expr, x: &Expr, conds: &str) -> (Expr, Expr) {
+    let kw = vec![
+        ("separate_integral", Obj::Bool(true)),
+        ("conds", Obj::str(conds)),
+    ];
+    // (by its name, so that it works from when it has a route)
+    let r = call_by_name("sympy.integrals.risch.risch_integrate", &[f, x], kw);
+    match dispatch::iterate(&r).as_slice() {
+        [h, i] => (sympify_expr(h), sympify_expr(i)),
+        _ => raise(ErrorKind::ValueError, "not enough values to unpack"),
+    }
 }
 
 /// `risch_integrate(f, x, conds=conds)`.
@@ -670,15 +682,23 @@ pub fn risch_integrate(f: &Expr, x: &Expr, conds: &str) -> Expr {
 }
 
 /// `NonElementaryIntegral(f, x)`.
-pub fn non_elementary_integral(_f: &Expr, _x: &Expr) -> Expr {
-    not_ported("NonElementaryIntegral")
+pub fn non_elementary_integral(f: &Expr, x: &Expr) -> Expr {
+    let name = "sympy.integrals.risch.NonElementaryIntegral";
+    sympify_expr(&call_by_name(name, &[f, x], vec![]))
 }
 
 /// `heurisch_wrapper(f, x, hints=[])` for `conds` "piecewise", else
 /// `heurisch(f, x, hints=[])`. (The empty list is not the default `None`:
 /// with it the algorithm tries `li`, `erf`, `erfi`, ... as well.)
-pub fn heurisch_with_hints(_f: &Expr, _x: &Expr, _conds: &str) -> Option<Expr> {
-    not_ported("heurisch(hints=[])")
+pub fn heurisch_with_hints(f: &Expr, x: &Expr, conds: &str) -> Option<Expr> {
+    let name = match conds {
+        "piecewise" => "sympy.integrals.heurisch.heurisch_wrapper",
+        _ => "sympy.integrals.heurisch.heurisch",
+    };
+    match call_by_name(name, &[f, x], vec![("hints", Obj::list(vec![]))]) {
+        Obj::None => None,
+        o => Some(sympify_expr(&o)),
+    }
 }
 
 /// `simplify.fu.sincos_to_sum(expr)`.
@@ -686,10 +706,10 @@ pub fn sincos_to_sum(e: &Expr) -> Expr {
     if !e.has_cls(C::Sin) && !e.has_cls(C::Cos) {
         return e.clone();
     }
-    not_ported("sincos_to_sum")
+    crate::fu::sincos_to_sum(e)
 }
 
 /// `list(singularities(f, x))`.
-pub fn singularities(_f: &Expr, _x: &Expr) -> Vec<Expr> {
-    not_ported("singularities")
+pub fn singularities(f: &Expr, x: &Expr) -> Vec<Expr> {
+    crate::sets::iter::list(&crate::calculus::singularities::singularities(f, x, None))
 }

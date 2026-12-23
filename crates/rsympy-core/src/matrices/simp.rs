@@ -20,7 +20,7 @@ pub fn simplify(e: &Expr) -> Expr {
     if e.args().is_empty() {
         return e.clone();
     }
-    not_ported("simplify")
+    crate::polyhooks::simplify(e)
 }
 
 /// `sympy.polys.polytools.cancel(e)`.

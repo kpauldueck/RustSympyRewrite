@@ -18,8 +18,10 @@ use rsympy_core::polys::poly::Poly;
 use rsympy_core::polys::polyroots::{self, RootsOptions};
 use rsympy_core::polys::polytools;
 
+pub(crate) mod besselsimp;
 pub(crate) mod combsimp;
 pub(crate) mod matrix;
+pub(crate) mod piecewise;
 pub(crate) mod simplify;
 pub(crate) mod trigsimp;
 
@@ -118,9 +120,7 @@ pub(crate) fn sqrtdenest(e: &Expr) -> Expr {
 
 /// `besselsimp(e)`
 pub(crate) fn besselsimp(e: &Expr) -> Expr {
-    recorded::or("besselsimp", &[e], || {
-        by_name("sympy.simplify.simplify.besselsimp", &[e])
-    })
+    recorded::or("besselsimp", &[e], || besselsimp::besselsimp(e))
 }
 
 /// `hyperexpand(e)`

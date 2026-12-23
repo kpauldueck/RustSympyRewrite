@@ -333,9 +333,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             expr(crate::logic::boolalg::to_anf_method(e, flag(deep, true)))
         }
         "simplify" if e.is_a(Tag::Expr) => {
-            let f = super::dispatch::object("sympy.simplify.simplify.simplify", false);
-            args.pos.insert(0, expr(e.clone()));
-            super::dispatch::call(&f, args.pos, args.kw)
+            if !args.pos.is_empty() {
+                type_error("simplify() takes 1 positional argument");
+            }
+            expr(crate::logic::simplify::by_name(e, args.kw))
         }
         "simplify" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {
@@ -1330,11 +1331,6 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             match args.pos.as_slice() {
                 [Obj::Dict(_)] => eval::convert(&args.pos[0]).expect("a dict"),
-                [Obj::Py(o)] if o.as_any().is::<super::ext::DefaultDict>() => {
-                    let d = o.as_any().downcast_ref::<super::ext::DefaultDict>();
-                    let d = Rc::new(RefCell::new(d.expect("one").0.borrow().clone()));
-                    eval::convert(&Obj::Dict(d)).expect("a dict")
-                }
                 _ => containers::dict(args.sympify()),
             }
         }
