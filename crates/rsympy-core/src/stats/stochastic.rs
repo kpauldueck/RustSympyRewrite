@@ -2007,8 +2007,7 @@ pub(crate) fn canonical_form(p: &Expr) -> (Vec<Expr>, Expr) {
     let (a, b, c) = (mx::tolist(&a), mx::tolist(&b), mx::tolist(&c));
     let n = states.len();
     if n == 0 {
-        // BlockMatrix([[A, O], [B, C]]).as_explicit() of empty blocks
-        not_ported("the canonical form of a chain without states");
+        return (states, mx::dense(0, 0, vec![]));
     }
     let mut flat = Vec::new();
     for row in &a {

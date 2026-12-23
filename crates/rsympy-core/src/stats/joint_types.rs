@@ -510,6 +510,12 @@ fn log_gamma_pdf(d: &Expr, y: &[Expr]) -> Expr {
 // ---------------------------------------------------------------------------
 // marginal distributions
 
+/// Whether `x` is a random variable with a NormalGammaDistribution.
+pub(crate) fn is_normal_gamma(x: &Expr) -> bool {
+    rv::is_random_symbol(x)
+        && rv::distribution(rv::pspace_of(x)).is_some_and(|d| d.is_cls(C::NormalGammaDistribution))
+}
+
 /// `marginal_distribution(rv, *indices)`.
 pub(crate) fn marginal_distribution(x: &Expr, indices: &[Expr]) -> Expr {
     let indices: Vec<Expr> = indices

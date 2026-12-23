@@ -130,6 +130,17 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "marginal_distribution" => {
             args.no_more_keywords();
+            if let Some(Obj::Expr(x)) = args.pos.first()
+                && joint_types::is_normal_gamma(x)
+            {
+                // (it only asks whether the first index is 0)
+                for i in &mut args.pos[1..] {
+                    if let Obj::List(v) = i {
+                        let items = v.borrow().clone();
+                        *i = Obj::tuple(items);
+                    }
+                }
+            }
             let v = args.sympify();
             let Some((x, indices)) = v.split_first() else {
                 type_error("marginal_distribution() misses its argument 'rv'")

@@ -1,6 +1,7 @@
 //! What the evaluator sees of `stats::matrix`, `stats::ensembles` and
 //! `stats::symbolic_multivariate` (see `parsing::areas`).
 
+use super::routes::kwargs;
 use super::stochastic::symbol_converter;
 use super::{ensembles, matrix, mx, rv, symbolic_multivariate as sm};
 use crate::error::{ErrorKind, raise};
@@ -235,6 +236,9 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             Some(v) => Ok(expr(v)),
             None => Err(args),
         };
+    }
+    if name == "doit" && is_matrix_class(e) && args.pos.is_empty() {
+        return Ok(expr(e.doit(&kwargs(&mut args))));
     }
     if is_matrix_class(e) && !matches!(name, "doit" | "expand" | "rewrite") {
         return routes_matrices::method(e, name, args);

@@ -16,7 +16,10 @@ use crate::matrices::{self, Mat, MatClass, determinant};
 use crate::numbers::s;
 use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
-use crate::symbol::str_;
+use crate::polys::poly::Poly;
+use crate::polys::polyroots::{self, RootsOptions};
+use crate::polys::polytools;
+use crate::symbol::{dummy, str_};
 use crate::{ops, sets};
 
 fn mat(e: &Expr) -> &Mat {
@@ -133,15 +136,48 @@ pub(crate) fn pow(a: &Expr, b: &Expr) -> Expr {
     ops::pow(a, b)
 }
 
-/// `exp(a)`: `Matrix.exp()` for an explicit matrix, here only for one
-/// Rational entry `q`, whose Jordan form is `[1], [q]`.
+/// `exp(a)`, of a matrix too.
 pub(crate) fn exp(a: &Expr) -> Expr {
-    match a.as_mat() {
-        Some(m) if m.shape() == (1, 1) && m.get(0, 0).is_Rational() => {
-            dense(1, 1, vec![functions::exp(&m.get(0, 0))])
-        }
-        Some(_) => not_ported("matrices: exp"),
-        None => functions::exp(a),
+    functions::exp(a)
+}
+
+/// `m.exp()` for a 1x1 matrix: `exp(v)` of its eigenvalue `v`, with the basis
+/// `[1]` on both sides. (Larger ones wait for `jordan_form`.)
+pub(crate) fn matrix_exp(m: &Mat) -> Mat {
+    if m.shape() != (1, 1) {
+        not_ported("matrices: exp");
+    }
+    let e = m.get(0, 0);
+    if e.has_cls(C::Float) {
+        // jordan_form: nsimplify, and evalf after it
+        not_ported("matrices: exp with Floats");
+    }
+    let value = if e.is_Rational() {
+        e.clone()
+    } else {
+        eigenvalue(&e)
+    };
+    // The nullspace of m - value*eye(1) must be [1]. (The pivot search asks
+    // simplify(e - value) == 0, which cancels a rational function.)
+    let rest = ops::sub(&e, &value);
+    if rest.is_zero() != Some(true) && polytools::cancel(&rest) != s::zero() {
+        not_ported("matrices: exp, an eigenvalue that is not found to be one");
+    }
+    let mut r = functions::exp(&value);
+    if e.is_real() == Some(true) {
+        r = functions::re(&r);
+    }
+    Mat::new(m.cls, 1, 1, vec![r])
+}
+
+/// The key of `Matrix([[e]]).eigenvals()`: the root of `lamda - e`.
+fn eigenvalue(e: &Expr) -> Expr {
+    let x = dummy(Some("lamda"), &[]);
+    let p = Poly::with_gens(&ops::sub(&x, e), std::slice::from_ref(&x));
+    let roots = polyroots::roots(&p.expr(), &[], &RootsOptions::default());
+    match roots.iter().next() {
+        Some((v, _)) if roots.len() == 1 => v.clone(),
+        _ => not_ported("matrices: eigenvals without roots"),
     }
 }
 

@@ -1105,6 +1105,8 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
                 seq_eq(&args, t)
             }
+            // a Tuple, or what cannot be sympified: no Set
+            Obj::Tuple(_) if e.is_a(Tag::Set) => false,
             // no converter for the class of a class
             Obj::None => false,
             Obj::Entry(en) if en.kind == NsKind::Type => false,

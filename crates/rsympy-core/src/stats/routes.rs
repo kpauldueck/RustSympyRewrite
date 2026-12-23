@@ -387,6 +387,15 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     _ => fuzzy(rv::pspace_independent(&a, &b)),
                 }
             }
+            "sample_stochastic_process"
+                if matches!(args.pos.as_slice(), [Obj::Expr(e)] if args.kw.is_empty()
+                    && !e.is_instance("sympy.stats.stochastic_process_types.StochasticProcess")) =>
+            {
+                raise(
+                    ErrorKind::ValueError,
+                    "Process must be an instance of Stochastic Process",
+                )
+            }
             "sample"
             | "sample_iter"
             | "sampling_P"
