@@ -18,18 +18,27 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+mod objects;
 mod routes;
+mod routes_assumptions;
+mod routes_calculus;
+mod routes_printing;
+mod routes_tensor;
+mod routes_util;
 
+pub mod alike;
 pub mod ast;
 pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
+pub mod instance;
 pub mod namespace;
 pub mod parser;
 pub mod pyobj;
 pub mod pyrepr;
 pub mod tokenize;
 pub mod transform;
+pub mod utilities;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -38,6 +47,12 @@ use crate::py::PyDict;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
+pub use routes_printing::doprint;
+
+/// `sympify(text)` of a Python string.
+pub(crate) fn sympify_text(text: &str) -> crate::expr::Expr {
+    eval::sympify_expr(&Obj::str(text))
+}
 
 /// The transformations of `sympy_parser`, by their SymPy names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

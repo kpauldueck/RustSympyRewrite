@@ -852,6 +852,13 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let args = e.args().iter().cloned().map(Hc::Basic);
+            let facts = crate::tensor::sorted_assumptions(e)
+                .into_iter()
+                .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]));
+            args.chain(facts).collect()
+        }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
             let i = e.symbol_data().and_then(|d| d.dummy_index).expect("index");
@@ -886,6 +893,9 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
+        "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
+            .map(|&i| Hc::Int(Int::from(i as i64)))
+            .collect(),
         other => not_ported(other),
     }
 }
@@ -1108,6 +1118,7 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
                 SortKey::Num(s::one()),
             ])
         }
+        "TypeCast.sort_key" => sort_key(e.arg(0), order),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),

@@ -143,8 +143,23 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             None => missing_arguments(e),
         },
         // (their assumptions are read off the label)
-        C::IndexedBase if args.first().is_some_and(Expr::is_Symbol) => raw(e.cls(), args),
-        C::Indexed if args.len() > 1 && args[0].is_cls(C::IndexedBase) => raw(e.cls(), args),
+        C::IndexedBase => match args.as_slice() {
+            [label] => crate::tensor::indexed_base(label, None, &[]),
+            [label, shape] if shape.is_cls(C::Tuple) => {
+                crate::tensor::indexed_base(label, Some(shape.clone()), &[])
+            }
+            _ => missing_arguments(e),
+        },
+        C::Indexed => match args.split_first() {
+            Some((base, indices)) => crate::tensor::indexed(base, indices.to_vec()),
+            None => missing_arguments(e),
+        },
+        C::Idx => match args.as_slice() {
+            [label] => crate::tensor::idx(label, None),
+            [label, range] => crate::tensor::idx(label, Some(range)),
+            _ => missing_arguments(e),
+        },
+        C::TensorProduct => crate::tensor::tensor_product(args, true),
         C::AccumulationBounds => {
             let [a, b] = args.as_slice() else {
                 crate::error::raise(
@@ -155,6 +170,12 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        C::AppliedPredicate | C::AppliedBinaryRelation => {
+            crate::assumptions::new_applied(e.cls(), args)
+        }
+        C::AppliedPermutation if args.len() == 2 => {
+            crate::combinatorics::perm::applied(&args[0], &args[1], crate::ctx::evaluate())
+        }
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

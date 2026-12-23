@@ -25,6 +25,7 @@ use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 use super::ast::{Const, Kind, N, V};
 use super::calls;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
+use super::objects;
 use super::parser::parse_eval;
 use super::pyobj::Obj;
 use super::routes;
@@ -318,12 +319,17 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::List(_) => "list".into(),
         Obj::Dict(_) => "dict".into(),
         Obj::Set(_) => "set".into(),
+        Obj::FrozenSet(_) => "frozenset".into(),
         Obj::Slice(_) => "slice".into(),
         Obj::Expr(e) => e.class_name().to_string(),
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
+        Obj::Iter(_) => "generator".into(),
+        Obj::Inst(i) => i.class_name(),
+        Obj::MadeClass(_) => "type".into(),
+        Obj::Printer(p) => p.0.rsplit('.').next().expect("a name").into(),
     }
 }
 
@@ -366,7 +372,12 @@ pub(super) fn convert(o: &Obj) -> Option<Expr> {
 
 /// `_sympify(a)`.
 pub(super) fn sympify_strict(o: &Obj) -> Expr {
-    convert(o).unwrap_or_else(|| sympify_error(o))
+    convert(o).unwrap_or_else(|| {
+        if matches!(o, Obj::Inst(i) if super::instance::is_basic(i)) {
+            not_ported(format!("a {} in an expression", type_name(o)));
+        }
+        sympify_error(o)
+    })
 }
 
 /// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay
@@ -377,6 +388,7 @@ pub(super) fn sympify(o: &Obj) -> Obj {
     }
     match o {
         Obj::None | Obj::UndefFunction(_) => o.clone(),
+        Obj::Inst(i) if super::instance::is_basic(i) => o.clone(),
         Obj::Str(s) => sympify_str_with(s, SympifyOptions::default()),
         Obj::List(l) => calls::sympify_items(o, &l.borrow(), &sympify),
         // A Basic class is returned as it is; other classes and functions
@@ -471,6 +483,12 @@ fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 
 /// `a op b`.
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let (Kind::Mod, Obj::Str(text)) = (op, a) {
+        return calls::format_str(text, b);
+    }
+    if objects::involved(a) || objects::involved(b) {
+        return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
+    }
     if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
         return Obj::Expr(expr_binop(op, x, y));
     }
@@ -493,7 +511,6 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
             let (x, y) = (x.borrow(), y.borrow());
             return Obj::list(x.iter().chain(y.iter()).cloned().collect());
         }
-        (Kind::Mod, Obj::Str(text), _) => return calls::format_str(text, b),
         (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Bytes(_), _) => {
             not_ported("Python string formatting and bytes concatenation")
         }
@@ -555,11 +572,7 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// An ordinary expression or Boolean: not a container, a set or another
 /// object with operators and methods of its own.
 pub(super) fn is_plain(e: &Expr) -> bool {
-    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
-        && !matches!(
-            e.cls(),
-            C::Order | C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
-        )
+    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean)) && !e.is_cls(C::Order)
 }
 
 /// `a op b` where one is the SymPy object `e` and the other the Python
@@ -641,12 +654,8 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
     {
         return v;
     }
-    if op == Kind::Mod {
-        match a {
-            Obj::Str(text) => return calls::format_str(text, b),
-            Obj::Bytes(_) => not_ported("Python string formatting"),
-            _ => {}
-        }
+    if op == Kind::Mod && matches!(a, Obj::Bytes(_)) {
+        not_ported("Python string formatting");
     }
     if let Obj::Entry(en) = o
         && !is_opaque(en)
@@ -885,6 +894,9 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
+    if objects::involved(a) {
+        return objects::unary(op, a);
+    }
     if let Obj::Expr(e) = a {
         if !is_plain(e) {
             not_ported(format!("a unary operator on a {}", e.class_name()));
@@ -936,6 +948,9 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 
 /// `a == b`, as a `bool`.
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
+    if objects::involved(a) || objects::involved(b) {
+        return objects::eq(a, b);
+    }
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
@@ -984,7 +999,7 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                     }
                     x.name == y.name
                 }
-                (Obj::Set(x), Obj::Set(y)) => {
+                (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
                     x.len() == y.len() && x.iter().all(|a| y.iter().any(|b| py_eq(a, b)))
                 }
                 (Obj::Dict(x), Obj::Dict(y)) => {
@@ -993,10 +1008,22 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
                 }
-                (Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_), _)
-                | (_, Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_)) => {
-                    not_ported("comparing these Python objects")
-                }
+                (
+                    Obj::Dict(_)
+                    | Obj::Slice(_)
+                    | Obj::Lambda(_)
+                    | Obj::Method(_)
+                    | Obj::Printer(_),
+                    _,
+                )
+                | (
+                    _,
+                    Obj::Dict(_)
+                    | Obj::Slice(_)
+                    | Obj::Lambda(_)
+                    | Obj::Method(_)
+                    | Obj::Printer(_),
+                ) => not_ported("comparing these Python objects"),
                 // objects of different types
                 _ => false,
             },
@@ -1026,6 +1053,8 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 /// `a is b`, where that can be told.
 fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
+        (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
+        (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::None, Obj::None) | (Obj::Ellipsis, Obj::Ellipsis) => true,
         (Obj::Bool(x), Obj::Bool(y)) => x == y,
         (Obj::Expr(x), Obj::Expr(y)) => {
@@ -1050,10 +1079,13 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
 
 /// `item in container`.
 fn contains(container: &Obj, item: &Obj) -> bool {
+    if objects::involved(container) {
+        return objects::contains(container, item);
+    }
     match container {
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
-        Obj::Set(v) => {
+        Obj::Set(v) | Obj::FrozenSet(v) => {
             if matches!(item, Obj::Set(_)) {
                 not_ported("whether a set holds a set");
             }
@@ -1064,7 +1096,16 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
-        Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
+        Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
+            crate::accumbounds::contains(e, &sympify_expr(item))
+        }
+        Obj::Expr(e)
+            if !is_plain(e)
+                || e.is_a(Tag::Set)
+                || matches!(e.cls(), C::Tuple | C::Dict | C::Indexed | C::IndexedBase) =>
+        {
+            not_ported(format!("membership in a {}", e.class_name()))
+        }
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
         }
@@ -1082,7 +1123,10 @@ fn contains(container: &Obj, item: &Obj) -> bool {
 }
 
 /// `a < b` and the other orderings.
-fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if objects::involved(a) || objects::involved(b) {
+        return objects::order(op, a, b);
+    }
     let fail = || -> ! {
         type_error(format!(
             "'{op:?}' not supported between instances of '{}' and '{}'",
@@ -1165,9 +1209,8 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     }
     match (a, b) {
         (Obj::Str(x), Obj::Str(y)) => decide(Some(x.cmp(y))),
-        (Obj::Tuple(_), Obj::Tuple(_)) | (Obj::List(_), Obj::List(_)) => {
-            not_ported("ordering Python sequences")
-        }
+        (Obj::Tuple(x), Obj::Tuple(y)) => order_seq(op, x, y),
+        (Obj::List(x), Obj::List(y)) => order_seq(op, &x.borrow(), &y.borrow()),
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
@@ -1179,10 +1222,25 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     }
 }
 
+/// `x < y` and the other orderings of two lists or tuples: the first items
+/// that differ decide, or else the lengths.
+fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
+    match x.iter().zip(y).find(|(a, b)| !py_eq(a, b)) {
+        Some((a, b)) => order(op, a, b),
+        None => {
+            let len = |v: &[Obj]| Obj::Int(Int::from(v.len() as i64));
+            order(op, &len(x), &len(y))
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // attributes and subscripts
 
 pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(v) = objects::getattr(obj, name) {
+        return v;
+    }
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
@@ -1190,9 +1248,25 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
-        Obj::Expr(e) => calls::expr_attribute(e, name),
+        Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
+            match crate::assumptions::q_attribute(name) {
+                Some(p) => Obj::Expr(p),
+                None if name.starts_with("__") => not_ported(format!("Q.{name}")),
+                None => raise(
+                    ErrorKind::AttributeError,
+                    format!("'AssumptionKeys' object has no attribute '{name}'"),
+                ),
+            }
+        }
+        Obj::Expr(e) => match super::routes_util::attribute(e, name) {
+            Some(v) => v,
+            None => calls::expr_attribute(e, name),
+        },
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
+        }
+        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         _ => not_ported(format!("the attribute {name} of a {}", type_name(obj))),
     }
@@ -1229,7 +1303,46 @@ fn singleton(name: &str) -> Obj {
     })
 }
 
+/// `range(*slice.indices(len))`.
+fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
+    let len = i64::try_from(len).expect("a length");
+    let part = |o: &Obj| {
+        (!matches!(o, Obj::None)).then(|| {
+            let Some(i) = index(o) else {
+                type_error("slice indices must be integers or None or have an __index__ method")
+            };
+            let end = if i.is_negative() { -i64::MAX } else { i64::MAX };
+            i.as_i64().unwrap_or(end)
+        })
+    };
+    let step = part(&s.2).unwrap_or(1);
+    if step == 0 {
+        raise(ErrorKind::ValueError, "slice step cannot be zero");
+    }
+    let (low, high) = if step > 0 { (0, len) } else { (-1, len - 1) };
+    let bound = |o: &Obj, default: i64| {
+        part(o).map_or(default, |i| {
+            if i < 0 {
+                (i + len).max(low)
+            } else {
+                i.min(high)
+            }
+        })
+    };
+    let (start, stop) = if step > 0 {
+        (bound(&s.0, low), bound(&s.1, high))
+    } else {
+        (bound(&s.0, high), bound(&s.1, low))
+    };
+    std::iter::successors(Some(start), move |i| i.checked_add(step))
+        .take_while(move |i| if step > 0 { *i < stop } else { *i > stop })
+        .map(|i| usize::try_from(i).expect("in range"))
+}
+
 pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    if objects::involved(obj) {
+        return objects::subscript(obj, idx);
+    }
     let pick = |len: usize| -> usize {
         let Some(i) = index(idx) else {
             type_error("indices must be integers or slices")
@@ -1240,6 +1353,18 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             _ => raise(ErrorKind::IndexError, "index out of range"),
         }
     };
+    if let Obj::Slice(s) = idx {
+        let some = |v: &[Obj]| slice_places(s, v.len()).map(|i| v[i].clone()).collect();
+        match obj {
+            Obj::Tuple(t) => return Obj::tuple(some(t)),
+            Obj::List(l) => return Obj::list(some(&l.borrow())),
+            Obj::Str(t) => {
+                let t: Vec<char> = t.chars().collect();
+                return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
+            }
+            _ => {}
+        }
+    }
     match obj {
         Obj::Tuple(t) => t[pick(t.len())].clone(),
         Obj::List(l) => {
@@ -1249,6 +1374,9 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
+        }
+        Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
+            Obj::Expr(super::routes_tensor::getitem(e, idx))
         }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {
@@ -1383,6 +1511,13 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
+        _ if objects::involved(func) => objects::call(func, args),
+        Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
+            objects::call_method(&m.0, &m.1, args)
+        }
+        Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
+            super::routes_printing::printer_method(&m.0, &m.1, args)
+        }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;
@@ -1391,6 +1526,9 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        Obj::Expr(e) if e.is_a(Tag::Predicate) => {
+            super::routes_assumptions::call_predicate(e, &args)
+        }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),
@@ -1598,6 +1736,9 @@ fn optional_evaluate(v: Option<Obj>) -> bool {
 /// `cls(*args, **options)` for the classes built through a table: the
 /// Relationals, the Boolean functions and the `Function`s.
 fn new_node(cls: C, mut args: Args) -> Expr {
+    if matches!(cls, C::IndexedBase | C::Indexed | C::Idx) {
+        return super::routes_tensor::construct(cls, args);
+    }
     let evaluate = args.take("evaluate");
     if matches!(
         cls,

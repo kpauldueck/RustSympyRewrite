@@ -10,6 +10,7 @@
 //! | [`matching`] | `Basic.match`, `matches`, `replace`, `find`, `count` |
 //! | [`simptools`] | `count_ops`, `simplify.signsimp`, `radsimp.collect` |
 //! | [`facts`], [`assume`] | `core.facts`, `core.assumptions` (`is_*`) |
+//! | [`assumptions`] | `sympy.assumptions`: `Q`, `ask`, `refine`, ... |
 //! | [`numbers`] | `core.numbers` |
 //! | [`symbol`] | `core.symbol` |
 //! | [`compare`] | `Basic.compare`, `sort_key`, `core.sorting`, `list.sort` |
@@ -46,8 +47,12 @@
 pub mod accumbounds;
 pub mod add;
 pub mod assume;
+pub mod assumptions;
 pub mod basic;
 pub mod binding;
+pub mod calculus;
+pub mod codegen;
+pub mod combinatorics;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;
@@ -65,9 +70,13 @@ pub mod facts;
 mod free_symbols;
 pub mod functions;
 mod generated;
+mod generated_assumptions;
 mod generated_boolalg;
+mod generated_codeprinters;
 mod generated_compare;
 mod generated_function;
+mod generated_mathml;
+mod generated_pretty;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
@@ -98,6 +107,7 @@ pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
 pub mod sympify;
+pub mod tensor;
 pub mod testing;
 pub mod traversal;
 pub mod univariate;

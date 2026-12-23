@@ -48,19 +48,19 @@ use super::eval::{
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 
-fn expr(e: Expr) -> Obj {
+pub(super) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
 }
 
-fn fuzzy(b: Option<bool>) -> Obj {
+pub(super) fn fuzzy(b: Option<bool>) -> Obj {
     b.map_or(Obj::None, Obj::Bool)
 }
 
-fn exprs(v: Vec<Expr>) -> Vec<Obj> {
+pub(super) fn exprs(v: Vec<Expr>) -> Vec<Obj> {
     v.into_iter().map(Obj::Expr).collect()
 }
 
-fn pair(a: Expr, b: Expr) -> Obj {
+pub(super) fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
@@ -69,16 +69,16 @@ fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
 }
 
 /// A flag parameter with its default.
-fn flag(o: Option<Obj>, default: bool) -> bool {
+pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
 /// `as_int(n)`.
-fn as_int(o: &Obj) -> Int {
+pub(super) fn as_int(o: &Obj) -> Int {
     let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
     match o {
         Obj::Bool(_) => bad(),
@@ -87,14 +87,14 @@ fn as_int(o: &Obj) -> Int {
     }
 }
 
-fn small(o: &Obj, what: &str) -> i64 {
+pub(super) fn small(o: &Obj, what: &str) -> i64 {
     match index(o).and_then(|i| i.as_i64()) {
         Some(i) if i.unsigned_abs() < 1 << 31 => i,
         _ => not_ported(format!("{what} of this type or size")),
     }
 }
 
-fn string(o: &Obj, what: &str) -> String {
+pub(super) fn string(o: &Obj, what: &str) -> String {
     match o {
         Obj::Str(t) => t.to_string(),
         _ => not_ported(format!("{what} that is no string")),
@@ -103,13 +103,13 @@ fn string(o: &Obj, what: &str) -> String {
 
 /// A SymPy object as it is; a Python number converted. (For the functions
 /// that sympify their argument.)
-fn sympified(o: Option<Obj>) -> Expr {
+pub(super) fn sympified(o: Option<Obj>) -> Expr {
     sympify_expr(&o.expect("required"))
 }
 
 /// A SymPy object, for a function that calls its methods without
 /// sympifying it first.
-fn basic(o: Option<Obj>, what: &str) -> Expr {
+pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
     match o.expect("required") {
         Obj::Expr(e) => e,
         o => not_ported(format!("{what} of a {}", type_name(&o))),
@@ -219,12 +219,16 @@ fn class_of(e: &Expr) -> Obj {
     let name = CLASSES[e.cls() as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        _ if name == "Permutation" || name == "AppliedPermutation" => {
+            let path = format!("sympy.combinatorics.permutations.{name}");
+            super::dispatch::object(&path, true)
+        }
         _ => not_ported(format!("the class {name} as an object")),
     }
 }
 
 /// `isinstance(o, class)`.
-fn isinstance(o: &Obj, class: &Obj) -> bool {
+pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
     let e = match class {
         Obj::Tuple(classes) => return classes.iter().any(|c| isinstance(o, c)),
         Obj::UndefFunction(f) => {
@@ -248,6 +252,7 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
     }
     match o {
         Obj::Expr(x) => class_pattern(e).isinstance(x),
+        Obj::Inst(i) if i.is(e.target) => true,
         Obj::Entry(_) | Obj::UndefFunction(_) => {
             // (a class is an instance of its metaclass)
             if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
@@ -255,6 +260,17 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
             } else {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
+        }
+        Obj::Inst(i) if e.target.starts_with("sympy.") => {
+            let basic = e.target == "sympy.core.basic.Basic";
+            if !(i.is(e.target) || basic) {
+                not_ported(format!(
+                    "isinstance of a {} and {}",
+                    i.class_name(),
+                    e.target
+                ));
+            }
+            !basic || super::instance::is_basic(i)
         }
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
@@ -337,7 +353,7 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
 }
 
 /// The one positional argument of a printing function.
-fn printed(args: &Args) -> crate::printing::Obj {
+pub(super) fn printed(args: &Args) -> crate::printing::Obj {
     match args.pos.as_slice() {
         [o] => obj_from_py(o),
         _ => type_error(format!("{}() takes one argument", args.name)),
@@ -653,17 +669,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Err(_) => raise(ErrorKind::ValueError, "no value for D"),
             }
         }
-        "sympy.ntheory.factor_.divisors" => {
-            let [n, generator, proper] = args.bind(["n", "generator", "proper"], 1);
-            let Some(Obj::Int(n)) = n else {
-                not_ported("divisors of this object");
-            };
-            if flag(generator, false) || flag(proper, false) {
-                not_ported("divisors with generator or proper");
-            }
-            let v = ctx::with_nt(|nt| rsympy_ntheory::divisors(nt, &n));
-            Obj::list(v.into_iter().map(Obj::Int).collect())
-        }
         "sympy.ntheory.primetest.mr" => {
             let [n, bases] = args.bind(["n", "bases"], 2);
             let bases = match bases.expect("required") {
@@ -671,8 +676,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported("mr with these bases"),
             };
             let n = as_int(&n.expect("required"));
-            if n < Int::from(2) || bases.iter().any(|b| *b < Int::from(2)) {
-                not_ported("mr with small numbers");
+            if n < Int::from(2) {
+                return Ok(Obj::Bool(false));
             }
             Obj::Bool(rsympy_ntheory::mr(&n, &bases))
         }
@@ -689,16 +694,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     },
                     _ => raise(ErrorKind::ValueError, "ith should be positive"),
                 },
-            }
-        }
-        "sympy.ntheory.factor_.multiplicity" => {
-            let [p, n] = args.bind(["p", "n"], 2).map(|o| o.expect("required"));
-            let (Obj::Int(p), Obj::Int(n)) = (&p, &n) else {
-                not_ported("multiplicity of these objects");
-            };
-            match rsympy_ntheory::multiplicity(p, n) {
-                Ok(m) => Obj::Int(Int::from(m as i64)),
-                Err(_) => raise(ErrorKind::ValueError, "no such integer exists"),
             }
         }
         "sympy.ntheory.factor_.primefactors" => {
@@ -980,8 +975,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let st = latex_settings(&mut args);
             Obj::str(&latex_obj(&printed(&args), st))
         }
-        "sympy.srepr" | "sympy.printing.repr.srepr" if args.kw.is_empty() => {
-            Obj::str(&srepr_obj(&printed(&args), ReprSettings::default()))
+        "sympy.srepr" | "sympy.printing.repr.srepr"
+            if args.kw.iter().all(|k| k.0 == "perm_cyclic") =>
+        {
+            let st = ReprSettings {
+                perm_cyclic: args.take("perm_cyclic").is_none_or(|v| v.truthy()),
+                ..ReprSettings::default()
+            };
+            Obj::str(&srepr_obj(&printed(&args), st))
         }
         "sympy.printing.precedence.precedence" => {
             let [e] = args.bind(["item"], 1);
@@ -995,12 +996,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => return Err(args),
+        _ => match super::objects::call_function(target, args) {
+            Ok(v) => v,
+            Err(args) => return super::routes_util::call_function(target, args),
+        },
     })
 }
 
 /// `int(n)` for what is an integer already.
-fn as_int_plain(o: &Option<Obj>) -> Int {
+pub(super) fn as_int_plain(o: &Option<Obj>) -> Int {
     let o = o.as_ref().expect("required");
     match o {
         Obj::Int(i) => i.clone(),
@@ -1156,6 +1160,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
+            if super::objects::involved(&o) || super::objects::holds(&o) {
+                return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
+            }
             if matches!(&o, Obj::Expr(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),
@@ -1170,11 +1177,39 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "type" => match one(&args) {
             Obj::Expr(e) => class_of(&e),
+            Obj::Inst(i) => i.class(),
+            o @ (Obj::Int(_)
+            | Obj::Bool(_)
+            | Obj::Str(_)
+            | Obj::Float(_)
+            | Obj::List(_)
+            | Obj::Tuple(_)
+            | Obj::Dict(_)
+            | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "list" | "tuple" => {
+            let v = match args.pos.as_slice() {
+                [] => vec![],
+                [Obj::Set(_) | Obj::Dict(_)] => not_ported(format!("{name}() of a set or dict")),
+                [Obj::Expr(e)] if e.is_a(Tag::Set) => match e.is_cls(C::FiniteSet) {
+                    true => exprs(e.args().to_vec()),
+                    false => not_ported(format!("{name}() of a {}", e.class_name())),
+                },
+                [o] => dispatch::iterate(o),
+                _ => type_error(format!("{name} expected at most 1 argument")),
+            };
+            if name == "list" {
+                Obj::list(v)
+            } else {
+                Obj::tuple(v)
+            }
+        }
         "len" => match one(&args) {
+            Obj::Expr(e) if e.is_cls(C::FiniteSet) => Obj::Int(Int::from(e.args().len() as i64)),
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
+            o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
             }
@@ -1249,7 +1284,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             let reverse = args.take("reverse").is_some_and(|v| v.truthy());
             args.no_more_keywords();
             let items = match args.pos.as_slice() {
-                [Obj::Set(_)] => not_ported("sorted() of a set"),
                 [o] => dispatch::iterate(o),
                 _ => type_error("sorted expected 1 argument"),
             };
@@ -1267,15 +1301,24 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(Obj::Entry(e))
                     if e.target == "sympy.core.sorting.default_sort_key" && !reverse =>
                 {
-                    let mut v = items
-                        .iter()
+                    let all: Option<Vec<Expr>> = (items.iter())
                         .map(|o| match o {
-                            Obj::Expr(e) => e.clone(),
-                            o => not_ported(format!("sorting a {}", type_name(o))),
+                            Obj::Expr(e) => Some(e.clone()),
+                            _ => None,
                         })
+                        .collect();
+                    if let Some(mut v) = all {
+                        compare::sorted_default(&mut v);
+                        return Ok(Obj::list(exprs(v)));
+                    }
+                    let mut v = items
+                        .into_iter()
+                        .map(|o| (super::objects::default_sort_key(&o, None), o))
                         .collect::<Vec<_>>();
-                    compare::sorted_default(&mut v);
-                    Obj::list(exprs(v))
+                    let lt =
+                        |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
+                    compare::py_sort_by(&mut v, lt);
+                    Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
                 Some(_) => not_ported("sorted() with this key"),
             }

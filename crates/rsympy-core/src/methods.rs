@@ -25,6 +25,7 @@ impl Expr {
                 ErrorKind::TypeError,
                 "cannot determine truth value of Relational",
             ),
+            "AppliedBinaryRelation" => crate::assumptions::truth(self),
             "" => match self.method_owner(Method::Len) {
                 "" => true,
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),

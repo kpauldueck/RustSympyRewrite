@@ -15,9 +15,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
-use crate::mul::mul_with;
-use crate::numbers::{self, s};
-use crate::power::pow_with;
+use crate::numbers;
 use crate::py::PyDict;
 use crate::sympify::{SympifyOptions, sympify_str_with};
 
@@ -540,18 +538,44 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         use_pm1: flag(pm1),
         use_ecm: flag(ecm),
     };
+    let multiple = multiple.is_some_and(|v| v.truthy());
     let n = match n.expect("required") {
+        o if matches!(&o, Obj::Dict(_)) || matches!(&o, Obj::Expr(e) if e.is_Mul()) => {
+            return super::objects::factor_product(&o, &opts, visual.as_ref(), multiple);
+        }
+        Obj::Expr(e) if e.is_cls(C::Dict) => {
+            let pairs = (e.args().iter())
+                .map(|t| (Obj::Expr(t.arg(0).clone()), Obj::Expr(t.arg(1).clone())))
+                .collect();
+            let d = Obj::Dict(Rc::new(std::cell::RefCell::new(pairs)));
+            return super::objects::factor_product(&d, &opts, visual.as_ref(), multiple);
+        }
+        Obj::Expr(e) if e.is_cls(C::Factorial) => {
+            let Some(x) = e.arg(0).as_int() else {
+                raise(ErrorKind::ValueError, format!("{e} is not an integer"));
+            };
+            // (its factors in the order of the primes)
+            let f = ctx::with_nt(|nt| {
+                rsympy_ntheory::primerange(&Int::from(2), &(x + 1))
+                    .into_iter()
+                    .map(|p| {
+                        let e = rsympy_ntheory::multiplicity_in_factorial(nt, &p, x);
+                        (Obj::Int(p), Obj::Int(e.expect("a prime")))
+                    })
+                    .collect()
+            });
+            let visual = Some(Obj::Bool(visual.is_some_and(|v| v.truthy())));
+            let f = Obj::Dict(Rc::new(std::cell::RefCell::new(f)));
+            return super::objects::factor_product(&f, &opts, visual.as_ref(), multiple);
+        }
         // n = as_int(n)
         Obj::Bool(_) => raise(ErrorKind::ValueError, "True is not an integer"),
-        Obj::Dict(_) => not_ported("factorint of a dict"),
-        Obj::Expr(e) if e.is_Mul() || !is_plain(&e) || matches!(e.cls(), C::Factorial) => {
-            not_ported(format!("factorint of a {}", e.class_name()))
-        }
+        Obj::Expr(e) if !is_plain(&e) => not_ported(format!("factorint of a {}", e.class_name())),
         o => index(&o)
             .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
     };
     let factors = ctx::with_nt(|nt| factorint(nt, &n, &opts));
-    if multiple.is_some_and(|v| v.truthy()) {
+    if multiple {
         let mut out = Vec::new();
         for (p, e) in factors.sorted() {
             out.extend(std::iter::repeat_n(Obj::Int(p), e as usize));
@@ -559,20 +583,8 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         return Obj::list(out);
     }
     if visual.is_some_and(|v| v.truthy()) {
-        if factors.is_empty() {
-            return Obj::Expr(s::one());
-        }
-        let mut sorted = factors.sorted();
-        let mut parts = Vec::new();
-        // -1 comes first, as itself
-        if let Some(i) = sorted.iter().position(|(p, _)| *p == Int::from(-1)) {
-            sorted.remove(i);
-            parts.push(s::negative_one());
-        }
-        for (p, e) in sorted {
-            parts.push(pow_with(&Expr::integer(p), &Expr::integer(e as i64), false));
-        }
-        return Obj::Expr(mul_with(parts, false));
+        let factors = factors.iter().map(|(p, e)| (p.clone(), e as i64));
+        return Obj::Expr(super::objects::visual_factors(factors.collect()));
     }
     Obj::Dict(Rc::new(std::cell::RefCell::new(
         factors
@@ -619,15 +631,97 @@ pub(super) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
     }
 }
 
-/// `text % value` for a string without a conversion: every value must be
-/// used, unless it is a mapping.
+/// `text % value` for conversions without flags, a width or a precision:
+/// `%s`, `%r`, `%d`, `%i` and `%%`. Every value must be used, unless it is
+/// a mapping.
 pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
-    if text.contains('%') {
-        not_ported("Python string formatting");
+    let mut values = match value {
+        Obj::Tuple(t) => t.to_vec(),
+        v => vec![v.clone()],
+    }
+    .into_iter();
+    let mut used = 0;
+    let mut out = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        let mut conversion = chars.next();
+        let mut named = None;
+        if conversion == Some('(') {
+            // %(key)s
+            let mut key = String::new();
+            loop {
+                match chars.next() {
+                    Some(')') => break,
+                    Some('(') => not_ported("Python string formatting"),
+                    Some(c) => key.push(c),
+                    None => raise(ErrorKind::ValueError, "incomplete format key"),
+                }
+            }
+            let Obj::Dict(d) = value else {
+                type_error("format requires a mapping")
+            };
+            let item = d
+                .borrow()
+                .iter()
+                .find(|(k, _)| matches!(k, Obj::Str(k) if **k == *key))
+                .map(|(_, v)| v.clone());
+            named = match item {
+                None => raise(ErrorKind::KeyError, key),
+                item => item,
+            };
+            conversion = chars.next();
+        }
+        if conversion == Some('%') {
+            out.push('%');
+            continue;
+        }
+        if conversion.is_none() {
+            raise(ErrorKind::ValueError, "incomplete format");
+        }
+        if !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
+            not_ported("Python string formatting");
+        }
+        let is_named = named.is_some();
+        let Some(v) = named.or_else(|| values.next()) else {
+            type_error("not enough arguments for format string")
+        };
+        used += usize::from(!is_named);
+        out += &match (conversion, &v) {
+            (Some('s'), Obj::Str(s)) => s.to_string(),
+            (Some('r'), Obj::Str(_)) => format!("{v:?}"),
+            (Some('d' | 'i'), Obj::Int(i)) => i.to_string(),
+            // int(x), exactly; -0.5 is 0
+            (Some('d' | 'i'), Obj::Float(x)) if x.is_finite() => match x.trunc() {
+                0.0 => "0".to_string(),
+                x => format!("{x:.0}"),
+            },
+            (Some('d' | 'i'), Obj::Bool(b)) => i32::from(*b).to_string(),
+            (Some('d' | 'i'), Obj::Expr(e)) if e.is_a(Tag::Expr) => {
+                match crate::functions::core_mod::py_int(e) {
+                    Some(i) => i.to_string(),
+                    None => type_error("%d format: a real number is required"),
+                }
+            }
+            (Some('d' | 'i'), Obj::Expr(_)) => type_error("%d format: a real number is required"),
+            (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
+                type_error("%d format: a real number is required")
+            }
+            (Some('s' | 'r'), v) => crate::printing::obj_from_py(v).to_string(),
+            _ => not_ported("Python string formatting"),
+        };
+    }
+    if values.next().is_none()
+        || used == 0 && matches!(value, Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_))
+    {
+        return Obj::str(&out);
     }
     match value {
-        Obj::Tuple(t) if t.is_empty() => Obj::str(text),
-        Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_) => Obj::str(text),
+        // (which has a __getitem__, like a mapping)
+        Obj::Expr(e) if e.is_cls(C::IndexedBase) && used == 0 => Obj::str(&out),
         Obj::Expr(e) if !is_plain(e) => not_ported("Python string formatting"),
         Obj::Entry(e) if !super::eval::is_opaque(e) => not_ported("Python string formatting"),
         _ => type_error("not all arguments converted during string formatting"),

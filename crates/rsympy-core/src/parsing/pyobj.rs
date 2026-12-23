@@ -48,6 +48,32 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// A `frozenset`.
+    FrozenSet(Rc<Vec<Obj>>),
+    /// A generator.
+    Iter(Rc<PyIter>),
+    /// Any other object: a `FreeGroup`, a `Sieve`, ...
+    Inst(Rc<super::instance::Instance>),
+    /// A class that SymPy made as it ran.
+    MadeClass(Rc<super::instance::MadeClass>),
+    /// `sympy.printing.numpy.NumPyPrinter(settings)`: the class and all its
+    /// settings.
+    Printer(Rc<(&'static str, Vec<(String, Obj)>)>),
+}
+
+/// The items a generator has yet to give.
+pub struct PyIter(RefCell<Box<dyn Iterator<Item = Obj>>>);
+
+impl PyIter {
+    pub fn new(it: impl Iterator<Item = Obj> + 'static) -> PyIter {
+        PyIter(RefCell::new(Box::new(it)))
+    }
+
+    /// `next(it)`; `None` at the end.
+    #[allow(clippy::should_implement_trait)]
+    pub fn next(&self) -> Option<Obj> {
+        self.0.borrow_mut().next()
+    }
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +100,11 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::FrozenSet(v) => write!(f, "frozenset({v:?})"),
+            Obj::Iter(_) => f.write_str("<generator>"),
+            Obj::Inst(i) => write!(f, "<{}>", i.path()),
+            Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
+            Obj::Printer(p) => write!(f, "<{}>", p.0),
         }
     }
 }
@@ -120,10 +151,16 @@ impl Obj {
             Obj::Tuple(t) => !t.is_empty(),
             Obj::List(l) => !l.borrow().is_empty(),
             Obj::Dict(d) => !d.borrow().is_empty(),
-            Obj::Set(v) => !v.is_empty(),
+            Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_)
+            | Obj::Lambda(_)
+            | Obj::Method(_)
+            | Obj::Iter(_)
+            | Obj::Printer(_) => true,
+            Obj::Inst(_) => super::objects::truthy(self),
+            Obj::MadeClass(_) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

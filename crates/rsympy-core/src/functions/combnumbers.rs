@@ -928,31 +928,7 @@ fn partition_eval(n: &Expr) -> Option<Expr> {
     if !n.is_Integer() {
         return None;
     }
-    let n = small(&n.p(), "partition");
-    if n > 200_000 {
-        not_ported("partition of a number over 200000 (the Rademacher sum)");
-    }
-    // `_partition_rec`: Euler's pentagonal number recurrence
-    let mut p = vec![Int::ONE];
-    for m in 1..=n {
-        let mut v = Int::ZERO;
-        let mut penta = 0;
-        for i in 0.. {
-            penta += 3 * i + 1;
-            let mut np = m - penta;
-            if np < 0 {
-                break;
-            }
-            let mut t = p[np as usize].clone();
-            np -= i + 1;
-            if np >= 0 {
-                t = &t + &p[np as usize];
-            }
-            v = if i % 2 == 1 { &v - &t } else { &v + &t };
-        }
-        p.push(v);
-    }
-    Some(int(p.pop().expect("not empty")))
+    Some(int(super::partitions::partition(&n.p())))
 }
 
 /// `motzkin.eval(n)`.

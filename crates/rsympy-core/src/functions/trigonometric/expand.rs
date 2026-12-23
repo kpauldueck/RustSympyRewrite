@@ -9,7 +9,7 @@ use crate::functions::re as real_part;
 use crate::specialpolys::symmetric_poly;
 
 /// `Add.as_two_terms()`.
-fn add_as_two_terms(arg: &Expr) -> (Expr, Expr) {
+pub(crate) fn add_as_two_terms(arg: &Expr) -> (Expr, Expr) {
     let tail = crate::add::new_rawargs(arg, arg.args()[1..].to_vec());
     (arg.arg(0).clone(), tail)
 }

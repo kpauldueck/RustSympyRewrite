@@ -73,6 +73,15 @@ pub fn dummy_with_index(name: &str, index: u64, assumptions: &[(Fact, bool)]) ->
     make(C::Dummy, name, assumptions, Some(index))
 }
 
+/// `Str(name)`.
+pub fn str_(name: &str) -> Expr {
+    Expr::make(
+        crate::generated::ClassId::Str,
+        crate::expr::Data::Str(name.into()),
+        Vec::new(),
+    )
+}
+
 /// `Symbol.as_dummy()`: a Dummy of the same name, with none of the
 /// assumptions but non-commutativity.
 pub fn as_dummy(e: &Expr) -> Expr {

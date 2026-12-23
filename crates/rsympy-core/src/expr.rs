@@ -52,6 +52,8 @@ pub(crate) enum Data {
     WildFunction(Arc<WildFunctionData>),
     /// `Str.name`.
     Str(Arc<str>),
+    /// `Permutation._array_form`.
+    Perm(Arc<Vec<usize>>),
     /// `Subs._hashable_content()`, by which `Subs` compare equal instead of
     /// by their args (see `subs_node`).
     Subs(Arc<Vec<Expr>>),
@@ -420,6 +422,14 @@ impl Expr {
         }
     }
 
+    /// `Permutation.array_form`.
+    pub fn permutation(&self) -> Option<&[usize]> {
+        match &self.0.data {
+            Data::Perm(a) => Some(a),
+            _ => None,
+        }
+    }
+
     pub fn undef_data(&self) -> Option<&Arc<UndefData>> {
         match &self.0.data {
             Data::Undef(u) => Some(u),
@@ -554,6 +564,8 @@ impl PartialEq for Expr {
             && a.data == b.data
             && (matches!(a.data, Data::Subs(_))
                 || a.args == b.args
+                    && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
+                        || a.facts.load().items(false) == b.facts.load().items(false))
                 || matches!(a.data, Data::SubsUnknown)
                     && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }

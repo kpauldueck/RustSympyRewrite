@@ -18,6 +18,7 @@ use super::calls;
 use super::eval;
 use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
 use super::namespace::{NsEntry, NsKind, Truth};
+use super::objects;
 use super::pyobj::Obj;
 
 /// The table entries by what they are (`sympy.core.symbol.Symbol`).
@@ -85,6 +86,10 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if objects::involved(obj) || objects::has_static(obj, name) {
+        let method = Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
+        return eval::call(&method, args, kwargs);
+    }
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
     {
@@ -104,6 +109,14 @@ pub fn attribute(obj: &Obj, name: &str) -> Obj {
 /// `obj[index]`.
 pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
     eval::subscript(obj, index)
+}
+
+/// `obj[index] = value`.
+pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
+    if !objects::set_subscript(obj, index, value) {
+        not_ported(format!("item assignment to a {}", eval::type_name(obj)));
+    }
+    Obj::None
 }
 
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
@@ -156,16 +169,40 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
+    if objects::involved(obj) {
+        return objects::iterate(obj);
+    }
     match obj {
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
+        Obj::Set(v) | Obj::FrozenSet(v) => set_order(v),
+        Obj::Iter(it) => std::iter::from_fn(|| it.next()).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
-        Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
+        Obj::Expr(e) if e.is_cls(C::Tuple) || e.is_cls(C::FiniteSet) => {
+            e.args().iter().cloned().map(Obj::Expr).collect()
+        }
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
         ),
         o => not_ported(format!("iterating over a {}", eval::type_name(o))),
     }
+}
+
+/// The items of a set in an order that Python may have: CPython's for a set
+/// of ints; of all others the order depends on the hashes of strings, which
+/// are others in each process.
+fn set_order(items: &[Obj]) -> Vec<Obj> {
+    let int = |o: &Obj| match o {
+        Obj::Int(i) => Some(i.clone()),
+        Obj::Expr(e) if e.is_Integer() => Some(e.p()),
+        _ => None,
+    };
+    let Some(ints) = items.iter().map(int).collect::<Option<Vec<_>>>() else {
+        return items.to_vec();
+    };
+    let set: crate::py::PyIntSet = ints.iter().cloned().collect();
+    let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");
+    set.iter().map(|i| items[at(i)].clone()).collect()
 }

@@ -728,7 +728,10 @@ fn indexed_eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
     if wrt.is_cls(C::Indexed) && wrt.arg(0) == e.arg(0) {
         let other = &wrt.args()[1..];
         if indices.len() != other.len() {
-            not_ported("Indexed._eval_derivative: IndexException");
+            raise(
+                ErrorKind::IndexException,
+                format!("Different # of indices: d({e})/d({wrt})"),
+            );
         }
         return indices.iter().zip(other).fold(s::one(), |acc, (i, j)| {
             ops::mul(&acc, &call(C::KroneckerDelta, vec![i.clone(), j.clone()]))

@@ -16,6 +16,7 @@ use super::precedence::{
 };
 use super::str::FullPrec;
 use super::{Obj, items, neg, py_int_str, sorted_keys, sorted_objs, str_of};
+use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Flag, Tag};
@@ -480,6 +481,19 @@ impl LatexPrinter {
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_Permutation" => {
+                let a = e.permutation().expect("a Permutation");
+                if self.settings.perm_cyclic {
+                    return perm::cycles_latex(a);
+                }
+                perm::array_latex(a)
+            }
+            "_print_AppliedPermutation" => {
+                let [p, x] = e.args() else {
+                    not_ported("latex of an AppliedPermutation of this shape");
+                };
+                format!(r"\sigma_{{{}}}({})", self.print(p), self.print(x))
+            }
             "_print_Str" => e.name().expect("a Str").to_string(),
             "_print_BooleanTrue" => r"\text{True}".to_string(),
             "_print_BooleanFalse" => r"\text{False}".to_string(),
@@ -763,6 +777,14 @@ impl LatexPrinter {
                     self.print(&expr),
                     self.print(arg(e, 0))
                 )
+            }
+            "_print_Predicate" => format!(
+                r"\operatorname{{Q}}_{{\text{{{}}}}}",
+                latex_escape(&crate::assumptions::name(e))
+            ),
+            "_print_AppliedPredicate" => {
+                let args: Vec<String> = e.args()[1..].iter().map(|a| self.print(a)).collect();
+                format!("{}({})", self.print(arg(e, 0)), args.join(", "))
             }
             "_print_Contains" => {
                 let [x, set] = unpack(e);
@@ -1646,14 +1668,14 @@ impl LatexPrinter {
 }
 
 /// `expr.args[i]`.
-fn arg(e: &Expr, i: usize) -> &Expr {
+pub(super) fn arg(e: &Expr, i: usize) -> &Expr {
     e.args()
         .get(i)
         .unwrap_or_else(|| raise(ErrorKind::IndexError, "tuple index out of range"))
 }
 
 /// `a, b, ... = expr.args`.
-fn unpack<const N: usize>(e: &Expr) -> &[Expr; N] {
+pub(super) fn unpack<const N: usize>(e: &Expr) -> &[Expr; N] {
     <&[Expr; N]>::try_from(e.args()).unwrap_or_else(|_| {
         raise(
             ErrorKind::ValueError,
