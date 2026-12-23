@@ -840,7 +840,7 @@ pub fn binary_symbols(e: &Expr) -> Vec<Expr> {
 /// same, None if that cannot be decided (or `other` is not a Relational).
 pub fn equals(e: &Expr, other: &Expr) -> Option<bool> {
     if e.is_a(Tag::Expr) {
-        return expr_equals(e, other);
+        return crate::simplify::constant::equals(e, other);
     }
     if !e.is_a(Tag::Boolean) {
         raise(
@@ -913,32 +913,6 @@ fn side_equals(side: &Expr, other: &Expr) -> Option<bool> {
         );
     }
     equals(side, other)
-}
-
-/// `Expr.equals(self, other)`, as far as the difference simplifies to
-/// itself: an atom or a rational multiple of a symbol.
-fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
-    if !other.is_a(Tag::Expr) {
-        return Some(false);
-    }
-    if e == other {
-        return Some(true);
-    }
-    let diff = ops::sub(e, other);
-    if diff.is_zero() == Some(true) {
-        return Some(true);
-    }
-    let simple = diff.is_Atom()
-        || (diff.is_Mul()
-            && diff.args().len() == 2
-            && diff.arg(0).is_Rational()
-            && diff.arg(1).is_Symbol());
-    if !simple {
-        not_ported("Expr.equals: simplify of the difference");
-    }
-    // if there is no expanding to be done after simplifying
-    // then this can't be a zero
-    Some(false)
 }
 
 /// `self._eval_simplify()` / `simplify(self)`.

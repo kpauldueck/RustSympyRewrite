@@ -162,23 +162,27 @@ pub fn continuous_domain(f: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
     complement(&cont_domain, &singularities(f, symbol, Some(domain)))
 }
 
-/// `iterable(set)`: whether `iter(set)` works. (It does for every Union,
-/// ImageSet and Intersection, whose iterators are generators.)
+/// `iterable(set)`: whether `iter(set)` works. It asks the arguments of a
+/// Union for their iterators at once; the other iterators are generators,
+/// which fail later.
 fn iterable(set: &Expr) -> bool {
-    matches!(
-        set.cls(),
+    match set.cls() {
+        C::Union => set.args().iter().all(iterable),
         C::EmptySet
-            | C::FiniteSet
-            | C::Union
-            | C::Intersection
-            | C::ImageSet
-            | C::ProductSet
-            | C::PowerSet
-            | C::Range
-            | C::Integers
-            | C::Naturals
-            | C::Naturals0
-    )
+        | C::FiniteSet
+        | C::Intersection
+        | C::Complement
+        | C::SymmetricDifference
+        | C::ImageSet
+        | C::ProductSet
+        | C::PowerSet
+        | C::Range
+        | C::Integers
+        | C::Naturals
+        | C::Naturals0
+        | C::Rationals => true,
+        _ => false,
+    }
 }
 
 /// `function_range(f, symbol, domain)`.
