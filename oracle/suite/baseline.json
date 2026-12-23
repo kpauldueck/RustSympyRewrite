@@ -1609,7 +1609,7 @@
   ],
   "series/tests/test_formal.py": [
     2,
-    1251
+    1255
   ],
   "series/tests/test_fourier.py": [
     1,
@@ -1741,7 +1741,7 @@
   ],
   "simplify/tests/test_trigsimp.py": [
     2,
-    1049
+    1055
   ],
   "solvers/diophantine/tests/test_diophantine.py": [
     0,
