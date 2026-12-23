@@ -1657,6 +1657,7 @@ fn new_node(cls: C, mut args: Args) -> Expr {
         }
         C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
         C::Limit if evaluate.is_none() => return new_limit(args),
+        C::Subs if evaluate.is_none() && !unknown => return new_subs(args),
         C::Interval if evaluate.is_none() => {
             let ends = args.bind(["start", "end", "left_open", "right_open"], 2);
             let [start, end, left, right] = ends.map(|o| o.unwrap_or(Obj::Bool(false)));
@@ -1739,6 +1740,22 @@ fn new_node(cls: C, mut args: Args) -> Expr {
         }
     }
     functions::call_with(cls, a, evaluate.map(|v| cached_truthy(&v)))
+}
+
+/// `Subs(expr, variables, point)`: a sequence of variables, or one.
+fn new_subs(mut args: Args) -> Expr {
+    let [e, variables, point] = args
+        .bind(["expr", "variables", "point"], 3)
+        .map(|a| a.expect("required"));
+    let sequence = |o: &Obj| match o {
+        Obj::List(l) => l.borrow().iter().map(sympify_expr).collect(),
+        Obj::Tuple(t) => t.iter().map(sympify_expr).collect(),
+        Obj::Expr(t) if t.is_cls(C::Tuple) => t.args().to_vec(),
+        Obj::Expr(_) | Obj::Int(_) | Obj::Float(_) => vec![sympify_expr(o)],
+        o => not_ported(format!("Subs with a {}", type_name(o))),
+    };
+    let (variables, point) = (sequence(&variables), sequence(&point));
+    crate::subs_node::subs_seq(&sympify_expr(&e), variables, point)
 }
 
 /// `Limit(e, z, z0, dir="+")`.

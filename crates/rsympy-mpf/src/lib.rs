@@ -13,7 +13,8 @@
 //! (`ctx`: mpf/mpc values, `workprec`, the wrapped elementary functions).
 //!
 //! Later: the gamma-function part of `gammazeta`, and the context functions
-//! built on it with `lambertw` (`ctx_gamma`).
+//! built on it with `lambertw` (`ctx_gamma`),
+//! and `identify`, `pslq` and `findpoly` (`identification`).
 //!
 //! The port follows mpmath's pure-Python backend operation for operation,
 //! at the same working precisions, so it produces the same digits.
@@ -24,6 +25,7 @@ pub mod ctx_gamma;
 mod elefun;
 mod gammazeta;
 pub mod hyper;
+pub mod identification;
 mod intmath;
 mod mpc;
 mod mpf;

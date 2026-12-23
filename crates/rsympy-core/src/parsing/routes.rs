@@ -500,12 +500,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
-            let e = sympified(e);
-            if flag(visual, false) {
-                expr(simptools::count_ops_visual(&e))
-            } else {
-                Obj::Int(Int::from(simptools::count_ops(&e)))
-            }
+            count_ops(&e.expect("required"), flag(visual, false))
         }
         // ------------------------------------ core.add, mul, exprtools, ...
         "sympy.core.mul._unevaluated_Mul" => expr(crate::mul::unevaluated_mul(plain(&args))),
@@ -960,6 +955,35 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             return Err(args);
         }
     })
+}
+
+/// `count_ops(expr, visual)`: for a container, the sum over its items.
+fn count_ops(o: &Obj, visual: bool) -> Obj {
+    let items = match o {
+        Obj::Dict(d) => {
+            let pairs = d.borrow();
+            pairs
+                .iter()
+                .flat_map(|(k, v)| [k.clone(), v.clone()])
+                .collect()
+        }
+        Obj::Set(v) => v.to_vec(),
+        Obj::List(_) | Obj::Tuple(_) => dispatch::iterate(o),
+        o => {
+            let e = sympify_expr(o);
+            return if visual {
+                expr(simptools::count_ops_visual(&e))
+            } else {
+                Obj::Int(Int::from(simptools::count_ops(&e)))
+            };
+        }
+    };
+    let counts = items.iter().map(|i| count_ops(i, visual));
+    if visual {
+        expr(crate::add::add(counts.map(|c| sympify_expr(&c)).collect()))
+    } else {
+        counts.fold(Obj::Int(Int::from(0)), |a, b| dispatch::binary("+", &a, &b))
+    }
 }
 
 /// `int(n)` for what is an integer already.

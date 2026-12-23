@@ -537,7 +537,7 @@ fn block(d: &Expr, v: &Expr, wrt: bool) -> bool {
 }
 
 /// `topological_sort((range(n), edges), key=key)`.
-fn topological_sort(
+pub(crate) fn topological_sort(
     n: usize,
     mut edges: Vec<(usize, usize)>,
     key: &dyn Fn(usize) -> usize,
