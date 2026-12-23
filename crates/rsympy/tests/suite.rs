@@ -505,18 +505,30 @@ fn replay(line: &str) -> Outcome {
 // ---------------------------------------------------------------------------
 // workers
 
+/// The CPU time this process has used, in milliseconds, where Linux's
+/// `/proc` has it (there in ticks of 10 ms).
+fn cpu_millis() -> Option<u64> {
+    let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+    // the fields after the command's name; utime and stime are 14 and 15
+    let mut fields = stat.rsplit_once(')')?.1.split_whitespace().skip(11);
+    let mut ticks = || fields.next()?.parse::<u64>().ok();
+    Some((ticks()? + ticks()?) * 10)
+}
+
 /// The worker process: reads `path start` lines and answers with one line
 /// for each event from `start` on, then `done`. An event over [`LIMIT`]
-/// ends the process with the line `timeout`.
+/// (of CPU time, so that a busy machine changes no answer) ends the process
+/// with the line `timeout`.
 fn worker() {
     static STARTED: AtomicU64 = AtomicU64::new(0);
-    let clock = Instant::now();
+    let start = Instant::now();
+    let clock = move || cpu_millis().unwrap_or_else(|| start.elapsed().as_millis() as u64);
     std::panic::set_hook(Box::new(|_| {}));
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(Duration::from_millis(100));
             let t = STARTED.load(Ordering::Relaxed);
-            if t != 0 && clock.elapsed().as_millis() as u64 > t + LIMIT * 1000 {
+            if t != 0 && clock() > t + LIMIT * 1000 {
                 println!("timeout");
                 std::process::exit(3);
             }
@@ -530,7 +542,7 @@ fn worker() {
                 let (start, path) = line.split_once(' ').expect("start path");
                 let shard = load(Path::new(path));
                 for ev in &shard.events[start.parse().expect("a number")..] {
-                    STARTED.store(clock.elapsed().as_millis() as u64 + 1, Ordering::Relaxed);
+                    STARTED.store(clock() + 1, Ordering::Relaxed);
                     let r = replay(ev);
                     STARTED.store(0, Ordering::Relaxed);
                     println!("{}", r.write());
