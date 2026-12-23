@@ -6,7 +6,7 @@ use std::rc::Rc;
 use rsympy_core::ErrorKind::{TypeError, ValueError};
 use rsympy_core::error::{not_ported, raise};
 use rsympy_core::parsing::Obj;
-use rsympy_core::parsing::eval::{Args, new_set, sympify, sympify_expr, type_error};
+use rsympy_core::parsing::eval::{Args, new_set, sympify_expr, type_error};
 use rsympy_core::{ClassId as C, Expr};
 use rsympy_mpf::ctx::{Num, Value};
 
@@ -194,40 +194,6 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-/// `sympy.core.function.nfloat(expr, n=15, exponent=False, dkeys=False)`
-pub(crate) fn route_nfloat(mut args: Args) -> Obj {
-    let [expr, n, exponent, dkeys] = args.bind(["expr", "n", "exponent", "dkeys"], 1);
-    let n = match n {
-        None => 15,
-        Some(n) => small_int(&n).unwrap_or_else(|| not_ported("nfloat: this n")),
-    };
-    let exponent = exponent.is_some_and(|e| e.truthy());
-    let dkeys = dkeys.is_some_and(|e| e.truthy());
-    nfloat_obj(&expr.expect("required"), n, exponent, dkeys)
-}
-
-fn nfloat_obj(o: &Obj, n: i64, exponent: bool, dkeys: bool) -> Obj {
-    let go = |o: &Obj| nfloat_obj(o, n, exponent, dkeys);
-    match o {
-        Obj::List(v) => Obj::list(v.borrow().iter().map(go).collect()),
-        Obj::Tuple(v) => Obj::tuple(v.iter().map(go).collect()),
-        Obj::Set(v) => new_set(v.iter().map(go).collect()),
-        Obj::Dict(d) => {
-            let items = d.borrow();
-            let new = items
-                .iter()
-                .map(|(k, v)| (if dkeys { go(k) } else { k.clone() }, go(v)));
-            Obj::Dict(Rc::new(RefCell::new(new.collect())))
-        }
-        o => match sympify(o) {
-            Obj::Expr(e) if e.is_a(Tag::Expr) || e.is_Relational() => {
-                Obj::Expr(nfloat(&e, n, exponent))
-            }
-            _ => not_ported("nfloat of this object"),
-        },
-    }
-}
-
 fn exprs(v: impl IntoIterator<Item = Expr>) -> Vec<Obj> {
     v.into_iter().map(Obj::Expr).collect()
 }
@@ -266,15 +232,16 @@ fn python_items(o: &Obj) -> Option<Vec<Obj>> {
     match o {
         Obj::List(v) => Some(v.borrow().clone()),
         Obj::Tuple(v) => Some(v.to_vec()),
-        Obj::Set(v) => Some(v.to_vec()),
-        _ => None,
+        Obj::Set(v) | Obj::FrozenSet(v) => Some(v.to_vec()),
+        Obj::Dict(d) => Some(d.borrow().iter().map(|(k, _)| k.clone()).collect()),
+        o => matrix_rows(o).map(|rows| exprs(rows.into_iter().flatten())),
     }
 }
 
 /// `iterable(o)`
 fn is_iterable(o: &Obj) -> bool {
     match o {
-        Obj::Expr(e) => iterable_items(e).is_some(),
+        Obj::Expr(e) if !e.is_Matrix() => iterable_items(e).is_some(),
         o => python_items(o).is_some(),
     }
 }
@@ -286,7 +253,6 @@ fn items(o: &Obj) -> Vec<Expr> {
     }
     match o {
         Obj::Expr(e) if let Some(v) = iterable_items(e) => v,
-        Obj::Dict(d) => d.borrow().iter().map(|(k, _)| sympify_expr(k)).collect(),
         _ => type_error("object is not iterable"),
     }
 }
@@ -294,14 +260,6 @@ fn items(o: &Obj) -> Vec<Expr> {
 /// The first argument of `solve`.
 fn equations(f: &Obj) -> Eqs {
     match f {
-        Obj::Dict(_) => not_ported("solve of a dict"),
-        f if matrix_rows(f).is_some() => Eqs::Many(
-            matrix_rows(f)
-                .expect("some")
-                .into_iter()
-                .flatten()
-                .collect(),
-        ),
         f if python_items(f).is_some() => Eqs::Many(items(f)),
         f => sympify_expr(f).into(),
     }
@@ -311,7 +269,7 @@ fn equations(f: &Obj) -> Eqs {
 fn symbols(given: Vec<Obj>) -> Syms {
     match given.as_slice() {
         [] => Syms::Free,
-        [Obj::Set(v)] => Syms::Set(v.iter().map(sympify_expr).collect()),
+        [Obj::Set(v) | Obj::FrozenSet(v)] => Syms::Set(v.iter().map(sympify_expr).collect()),
         [Obj::Expr(e)] if e.is_a(Tag::Set) && iterable_items(e).is_some() => {
             Syms::Set(iterable_items(e).expect("some"))
         }
@@ -450,9 +408,8 @@ fn route_nsolve(mut args: Args) -> Obj {
         not_ported(format!("nsolve with {k}"));
     }
     let fs = |o: &Obj| {
-        if let Some(rows) = matrix_rows(o) {
-            Fs::Many(rows.into_iter().flatten().collect(), false)
-        } else if is_iterable(o) {
+        if is_iterable(o) {
+            // (a Matrix is iterable, and only an immutable one has a hash)
             Fs::Many(items(o), matches!(o, Obj::Tuple(_) | Obj::Expr(_)))
         } else {
             Fs::One(sympify_expr(o))

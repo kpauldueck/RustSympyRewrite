@@ -43,6 +43,8 @@ pub enum CtxError {
     Attribute(String),
     /// Python `NotImplementedError` raised by the context code.
     NotImplemented(String),
+    /// Python `AssertionError`.
+    Assertion(String),
     /// mpmath's `NoConvergence`.
     NoConvergence(String),
     /// Python `RecursionError` (`mpc % mpf` recurses without end).
@@ -59,6 +61,7 @@ impl CtxError {
             CtxError::Type(_) => "TypeError",
             CtxError::Attribute(_) => "AttributeError",
             CtxError::NotImplemented(_) => "NotImplementedError",
+            CtxError::Assertion(_) => "AssertionError",
             CtxError::NoConvergence(_) => "NoConvergence",
             CtxError::Recursion => "RecursionError",
             CtxError::NotPorted(_) => "NotPortedYet",
@@ -73,6 +76,7 @@ impl fmt::Display for CtxError {
             CtxError::Type(m) => write!(f, "TypeError: {m}"),
             CtxError::Attribute(m) => write!(f, "AttributeError: {m}"),
             CtxError::NotImplemented(m) => write!(f, "NotImplementedError: {m}"),
+            CtxError::Assertion(m) => write!(f, "AssertionError: {m}"),
             CtxError::NoConvergence(m) => write!(f, "NoConvergence: {m}"),
             CtxError::Recursion => f.write_str("RecursionError"),
             CtxError::NotPorted(m) => write!(f, "NotPortedYet: {m}"),

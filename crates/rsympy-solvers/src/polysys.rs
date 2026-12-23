@@ -250,7 +250,7 @@ pub(crate) fn solve_triangulated(polys: &[Expr], gens: &[Expr], args: &PolyArgs)
         if extension {
             f.all_roots().into_iter().map(|(r, _)| r).collect()
         } else {
-            f.ground_roots().keys().cloned().collect()
+            f.ground_roots()
         }
     };
 
@@ -542,7 +542,7 @@ fn rep_eq(a: &Rep, b: &Rep) -> bool {
         (Rep::List(a), Rep::List(b)) => {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| rep_eq(a, b))
         }
-        (Rep::Element(a), Rep::Element(b)) => need::element_eq(a, b),
+        (Rep::Element(_, a), Rep::Element(_, b)) => need::element_eq(a, b),
         _ => false,
     }
 }
@@ -558,7 +558,7 @@ fn list_lt<T>(a: &[T], b: &[T], eq: impl Fn(&T, &T) -> bool, lt: impl Fn(&T, &T)
 fn rep_lt(a: &Rep, b: &Rep) -> bool {
     match (a, b) {
         (Rep::List(a), Rep::List(b)) => list_lt(a, b, rep_eq, rep_lt),
-        (Rep::Element(a), Rep::Element(b)) => need::element_lt(a, b),
+        (Rep::Element(d, a), Rep::Element(_, b)) => need::element_lt(d, a, b),
         _ => raise(
             ErrorKind::TypeError,
             "'<' not supported between a list and a domain element",

@@ -5,12 +5,14 @@ use std::cell::Cell;
 
 use rsympy_num::Int;
 
+use crate::basic::{SubsArgs, subs};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
+use crate::py::PyDict;
 
 /// `sympy.simplify.simplify.simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
@@ -26,7 +28,7 @@ pub fn cancel(e: &Expr) -> Expr {
     if e.is_Rational() || e.is_Symbol() {
         return e.clone();
     }
-    not_ported("cancel")
+    crate::polys::polytools::cancel(e)
 }
 
 /// `expand_mul(e)`.
@@ -102,6 +104,25 @@ fn count_ops_alg(expr: &Expr) -> (i64, bool) {
     (ops, ratfunc)
 }
 
+/// `nonalg_subs_dummies(expr, dummies)`: a Dummy for each term that is not
+/// algebraic; `None` where nothing was replaced (SymPy gives `expr` itself).
+fn nonalg_subs_dummies(expr: &Expr, dummies: &mut PyDict<Expr, Expr>) -> Option<Expr> {
+    if expr.args().is_empty() {
+        return None;
+    }
+    if expr.is_Add() || expr.is_Mul() || expr.is_Pow() {
+        let mut args: Option<Vec<Expr>> = None;
+        for (i, a) in expr.args().iter().enumerate() {
+            if let Some(c) = nonalg_subs_dummies(a, dummies) {
+                args.get_or_insert_with(|| expr.args().to_vec())[i] = c;
+            }
+        }
+        return args.map(|args| expr.func(args));
+    }
+    let new = || crate::symbol::dummy(None, &[]);
+    Some(dummies.setdefault_with(expr.clone(), new).clone())
+}
+
 /// `dotprodsimp(expr, withsimp=True)`.
 pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
     if !(expr.is_Add() || expr.is_Mul() || expr.is_Pow()) {
@@ -124,7 +145,18 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
     let (n, ratfunc) = count_ops_alg(&expr);
     if n >= 6 {
         if ratfunc {
-            not_ported("dotprodsimp: cancel");
+            let mut dummies = PyDict::new();
+            let sub = nonalg_subs_dummies(&expr, &mut dummies);
+            // check again after substitution
+            if sub.as_ref().is_none_or(|e| count_ops_alg(e).0 >= 6) {
+                let expr2 = sub.unwrap_or_else(|| expr.clone());
+                let expr3 = cancel(&expr2);
+                if expr3 != expr2 {
+                    let back = dummies.iter().map(|(e, d)| (d.clone(), e.clone()));
+                    let expr = subs(&expr3, SubsArgs::Sequence(back.collect()), false);
+                    return (expr, true);
+                }
+            }
         }
     } else if n == 5
         && expr.is_Add()
@@ -135,7 +167,11 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
                     .is_some_and(|p| p.is_Pow() && p.arg(1).is_cls(C::NegativeOne))
         })
     {
-        not_ported("dotprodsimp: together");
+        // very special case: x/(x-1) - 1/(x-1) -> 1
+        let expr2 = crate::polys::rationaltools::together(&expr, false, true);
+        if count_ops_alg(&expr2).0 < n {
+            return (expr2, true);
+        }
     } else {
         simplified = true;
     }

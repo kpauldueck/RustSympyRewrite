@@ -2,77 +2,131 @@
 //! simplify and other modules here.
 
 use rsympy_core::Expr;
-use rsympy_core::error::not_ported;
+use rsympy_core::error::{ErrorKind, catch, raise, reraise};
+use rsympy_core::matrices::{self, Mat, MatClass};
+use rsympy_core::nsimplify::{NsimplifyOptions, nsimplify};
+use rsympy_core::parsing::eval::sympify_expr;
+use rsympy_core::parsing::{Obj, dispatch, matobj};
+use rsympy_core::polys::options::{Extension, Options};
+use rsympy_core::polys::{domains, numberfields, poly, polyroots, polytools, solvers as linear};
 use rsympy_core::py::PyDict;
+use rsympy_core::symbol::dummy;
 
 use super::Opts;
 
 /// `nsimplify(e, rational=True)`
 pub(crate) fn nsimplify_rational(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("nsimplify")
+    let options = NsimplifyOptions {
+        rational: Some(true),
+        ..NsimplifyOptions::default()
+    };
+    nsimplify(e, &options)
 }
 
 /// `nsimplify(e, constants)`
 pub(crate) fn nsimplify_constants(e: &Expr, constants: &[Expr]) -> Expr {
-    let _ = (e, constants);
-    not_ported("nsimplify")
+    let options = NsimplifyOptions {
+        constants: constants.to_vec(),
+        ..NsimplifyOptions::default()
+    };
+    nsimplify(e, &options)
 }
 
 /// `minimal_polynomial(e)`; None for `NotAlgebraic`
 pub(crate) fn minimal_polynomial(e: &Expr) -> Option<Expr> {
-    let _ = e;
-    not_ported("minimal_polynomial")
+    let x = dummy(Some("x"), &[]);
+    match catch(|| numberfields::minimal_polynomial(e, &x, true, None)) {
+        Ok(p) => Some(p),
+        Err(e) if e.kind == ErrorKind::NotAlgebraic => None,
+        Err(e) => reraise(e),
+    }
 }
 
 /// `factor(e, deep=True)`
 pub(crate) fn factor_deep(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("factor")
+    super::factor_gens(e, &[], &[("deep", true)])
 }
 
 /// `TR11(e, base)`
 pub(crate) fn tr11_base(e: &Expr, base: &Expr) -> Expr {
-    let _ = (e, base);
-    not_ported("TR11")
+    rsympy_core::fu::tr11(e, Some(base))
 }
 
 /// `simplify(e, ratio=2, measure=lambda x: 1)` through `e._eval_simplify`,
 /// for a Boolean
 pub(crate) fn simplify_ratio2(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("Boolean._eval_simplify with another measure")
+    rsympy_core::logic::simplify::simplify_unmeasured(e)
 }
 
-/// `M.as_explicit()`'s elements for a matrix expression; an `Expr` never
-/// is a `Matrix` with elements yet
+/// `list(M)` for a matrix or a matrix expression.
 pub(crate) fn matrix_elements(m: &Expr) -> Vec<Expr> {
-    let _ = m;
-    not_ported("MatrixExpr.as_explicit")
+    match m.as_mat() {
+        Some(m) => m.flat(),
+        None => matrices::expressions::as_explicit(m).flat(),
+    }
+}
+
+/// `Matrix(rows)`, where the number of columns is that of the first row.
+fn dense(rows: &[Vec<Expr>]) -> Mat {
+    let cols = rows.first().map_or(0, Vec::len);
+    let flat = rows.iter().flatten().cloned().collect();
+    Mat::new(MatClass::Dense, rows.len(), cols, flat)
 }
 
 /// `M.det(method=method)`, for a matrix given by its rows
 pub(crate) fn matrix_det(rows: &[Vec<Expr>], method: Option<&str>) -> Expr {
-    let _ = (rows, method);
-    not_ported("Matrix.det")
+    dense(rows).det(method.unwrap_or("bareiss"))
 }
 
 /// `M.inv()`, by rows
 pub(crate) fn matrix_inv(rows: &[Vec<Expr>]) -> Vec<Vec<Expr>> {
-    let _ = rows;
-    not_ported("Matrix.inv")
+    dense(rows).inv(None, false).tolist()
 }
 
 /// `A.LUsolve(b)` for a column `b`
 pub(crate) fn matrix_lusolve(a: &[Vec<Expr>], b: &[Expr]) -> Vec<Expr> {
-    let _ = (a, b);
-    not_ported("Matrix.LUsolve")
+    let b = Mat::new(MatClass::Dense, b.len(), 1, b.to_vec());
+    dense(a).lu_solve(&b).flat()
 }
 
 /// `solve_lin_sys(*sympy_eqs_to_ring(eqs, symbols), _raw=False)`
 pub(crate) fn solve_lin_sys_exprs(eqs: &[Expr], symbols: &[Expr]) -> Option<PyDict<Expr, Expr>> {
-    let _ = (eqs, symbols);
-    not_ported("solve_lin_sys")
+    let gens = Options::with_gens(symbols);
+    let opt = Options {
+        field: Some(true),
+        extension: Some(Extension::True),
+        ..gens.clone()
+    };
+    let (ring, eqs, _) = match catch(|| polytools::sring(eqs, &opt.done())) {
+        Ok(v) => v,
+        // https://github.com/sympy/sympy/issues/18874
+        Err(e) if e.kind == ErrorKind::NotInvertible => {
+            let opt = Options {
+                domain: Some(domains::ex_domain()),
+                ..gens
+            };
+            polytools::sring(eqs, &opt.done())
+        }
+        Err(e) => reraise(e),
+    };
+    let k = &ring.domain;
+    let gens = ring.gens();
+    let solved = linear::solve_lin_sys(&eqs, &ring)?;
+    let solved = solved.into_iter().map(|(i, v)| {
+        let v = match v {
+            linear::Value::Ground(c) => domains::to_sympy(k, &c),
+            linear::Value::Poly(p) => domains::poly_as_expr(&p, None),
+        };
+        // Remove 1.0x
+        let s = domains::poly_as_expr(&gens[i], None);
+        if s.is_Mul() {
+            let (c, s) = s.as_coeff_Mul(false);
+            (s, v / c)
+        } else {
+            (s, v)
+        }
+    });
+    Some(solved.collect())
 }
 
 /// The keywords of `Poly(e, *gens, **args)` that are used here.
@@ -90,105 +144,119 @@ pub(crate) enum PolyError {
     Polynomial(String),
 }
 
-/// A `sympy.polys.polytools.Poly`. Nothing makes one yet, so its methods
-/// cannot be reached.
+/// A `sympy.polys.polytools.Poly`.
 #[derive(Clone)]
-pub(crate) struct Poly(());
+pub(crate) struct Poly(pub(crate) poly::Poly);
 
-#[allow(clippy::unused_self)]
 impl Poly {
     /// `Poly(e, *gens, **args)`
     pub(crate) fn new(e: &Expr, gens: &[Expr], args: PolyArgs) -> Result<Poly, PolyError> {
-        let _ = (e, gens, args);
-        not_ported("Poly")
+        let given = [("composite", args.composite), ("extension", args.extension)];
+        let flags: Vec<(&str, bool)> = given
+            .into_iter()
+            .filter_map(|(k, v)| v.map(|v| (k, v)))
+            .collect();
+        match catch(|| poly::Poly::from_basic(e, &super::options(gens, &flags))) {
+            Ok(p) => Ok(Poly(p)),
+            Err(e) if e.kind == ErrorKind::GeneratorsNeeded => Err(PolyError::GeneratorsNeeded),
+            Err(e) if e.kind.is_subclass_of(ErrorKind::PolynomialError) => {
+                Err(PolyError::Polynomial(e.message.to_string()))
+            }
+            Err(e) => reraise(e),
+        }
     }
 
     /// `e.as_poly(*gens, **args)`
     pub(crate) fn as_poly(e: &Expr, gens: &[Expr], args: PolyArgs) -> Option<Poly> {
-        let _ = (e, gens, args);
-        not_ported("Expr.as_poly")
+        Poly::new(e, gens, args).ok()
     }
 
     /// `p.gens`
     pub(crate) fn gens(&self) -> Vec<Expr> {
-        not_ported("Poly.gens")
+        self.0.gens.clone()
     }
 
     /// `p.gen`
     pub(crate) fn generator(&self) -> Expr {
-        not_ported("Poly.generator")
+        self.0.generator().clone()
     }
 
     /// `p.degree(gen)`: None is `-oo`
     pub(crate) fn degree(&self, generator: Option<&Expr>) -> Option<i64> {
-        let _ = generator;
-        not_ported("Poly.degree")
+        self.0.degree(generator.map_or(0, |g| self.0.level_of(g)))
     }
 
     /// `p.as_expr()`
     pub(crate) fn as_expr(&self) -> Expr {
-        not_ported("Poly.as_expr")
+        self.0.as_expr()
     }
 
     /// `p.is_linear`
     pub(crate) fn is_linear(&self) -> bool {
-        not_ported("Poly.is_linear")
+        self.0.rep.is_of_degree(1)
     }
 
     /// `p.terms()`
     pub(crate) fn terms(&self) -> Vec<(Vec<i64>, Expr)> {
-        not_ported("Poly.terms")
+        let terms = self.0.terms(None).into_iter();
+        terms.map(|(m, c)| (m.to_vec(), c)).collect()
     }
 
     /// `p.LC()`
     pub(crate) fn lc(&self) -> Expr {
-        not_ported("Poly.lc")
+        self.0.lc()
     }
 
     /// `p.coeff_monomial(monom)`
     pub(crate) fn coeff_monomial(&self, monom: &Expr) -> Expr {
-        let _ = monom;
-        not_ported("Poly.coeff_monomial")
+        // Monomial(monom, f.gens).exponents
+        let p = poly::Poly::with_gens(monom, &self.0.gens);
+        match p.terms(None).as_slice() {
+            [(m, c)] if c.is_cls(rsympy_core::ClassId::One) => self.0.nth(m),
+            _ => raise(
+                ErrorKind::ValueError,
+                format!("Expected a monomial got {monom}"),
+            ),
+        }
     }
 
     /// `p.free_symbols`
     pub(crate) fn free_symbols(&self) -> Vec<Expr> {
-        not_ported("Poly.free_symbols")
+        self.0.free_symbols()
     }
 
     /// `p.all_roots()` (may raise `NotImplementedError`)
     pub(crate) fn all_roots(&self) -> Vec<Expr> {
-        not_ported("Poly.all_roots")
+        let p = Obj::Expr(self.0.expr());
+        let v = dispatch::method(&p, "all_roots", vec![], vec![]);
+        dispatch::iterate(&v).iter().map(sympify_expr).collect()
     }
 
     /// `roots(p, **opts)`
     pub(crate) fn roots(&self, opts: Opts) -> PyDict<Expr, usize> {
-        let _ = opts;
-        not_ported("Poly.roots")
+        let v = polyroots::roots(&self.0.expr(), &[], &super::roots_options(opts));
+        v.iter().map(|(r, k)| (r.clone(), *k as usize)).collect()
     }
 }
 
 /// `reduce_inequalities(inequalities, symbols)`
 pub(crate) fn reduce_inequalities(inequalities: &[Expr], symbols: &[Expr]) -> Expr {
-    let _ = (inequalities, symbols);
-    not_ported("reduce_inequalities")
+    crate::inequalities::reduce_inequalities(inequalities, symbols)
 }
 
 /// `solve_poly_system(polys, *gens)`: None or a list of tuples. May raise
 /// `NotImplementedError`.
 pub(crate) fn solve_poly_system(polys: &[Poly], gens: &[Expr]) -> Option<Vec<Vec<Expr>>> {
-    let _ = (polys, gens);
-    not_ported("solve_poly_system")
+    let polys: Vec<Expr> = polys.iter().map(|p| p.0.expr()).collect();
+    crate::polysys::solve_poly_system(&polys, gens, false, &[])
 }
 
 /// The rows of `Matrix(...)`, if `obj` is one with elements.
-pub(crate) fn matrix_rows(obj: &rsympy_core::parsing::Obj) -> Option<Vec<Vec<Expr>>> {
-    let _ = obj;
-    None
+pub(crate) fn matrix_rows(obj: &Obj) -> Option<Vec<Vec<Expr>>> {
+    matobj::matrix(obj).map(|m| m.tolist())
 }
 
 /// `Matrix(rows)`
-pub(crate) fn matrix(rows: Vec<Vec<Expr>>) -> rsympy_core::parsing::Obj {
-    let _ = rows;
-    not_ported("Matrix")
+pub(crate) fn matrix(rows: Vec<Vec<Expr>>) -> Obj {
+    matobj::wrap(dense(&rows))
 }

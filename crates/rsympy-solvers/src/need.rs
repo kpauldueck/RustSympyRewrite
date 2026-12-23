@@ -9,7 +9,6 @@
 
 use rsympy_core::error::not_ported;
 use rsympy_core::expr::Expr;
-use rsympy_core::numbers::s;
 use rsympy_core::py::PyDict;
 
 use rsympy_core::parsing::eval::sympify_expr;
@@ -19,10 +18,15 @@ use rsympy_core::polys::poly::Poly;
 use rsympy_core::polys::polyroots::{self, RootsOptions};
 use rsympy_core::polys::polytools;
 
+pub(crate) mod combsimp;
 pub(crate) mod matrix;
+pub(crate) mod simplify;
+pub(crate) mod trigsimp;
 
 use crate::recorded;
 use crate::solvers::{self, Eqs, Syms};
+
+pub(crate) use combsimp::{hypersimilar, hypersimp};
 
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
@@ -66,14 +70,7 @@ pub(crate) fn roots_options(flags: Opts) -> RootsOptions<'static> {
 
 /// `simplify(e)`
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    recorded::or("simplify", &[e], || {
-        if e.args().is_empty() && e.is_a(rsympy_core::Tag::Expr) {
-            // (what `simplify` answers before it tries anything)
-            let zero = e.is_zero() == Some(true) && !e.is_Number();
-            return if zero { s::zero() } else { e.clone() };
-        }
-        by_name("sympy.simplify.simplify.simplify", &[e])
-    })
+    recorded::or("simplify", &[e], || simplify::simplify(e))
 }
 
 /// `together(e)`
@@ -108,7 +105,7 @@ pub(crate) fn ratsimp(e: &Expr) -> Expr {
 /// `nsimplify(e)`
 pub(crate) fn nsimplify(e: &Expr) -> Expr {
     recorded::or("nsimplify", &[e], || {
-        by_name("sympy.simplify.simplify.nsimplify", &[e])
+        rsympy_core::nsimplify::nsimplify(e, &Default::default())
     })
 }
 
@@ -135,9 +132,7 @@ pub(crate) fn hyperexpand(e: &Expr) -> Expr {
 
 /// `trigsimp(e)`
 pub(crate) fn trigsimp(e: &Expr) -> Expr {
-    recorded::or("trigsimp", &[e], || {
-        by_name("sympy.simplify.trigsimp.trigsimp", &[e])
-    })
+    recorded::or("trigsimp", &[e], || trigsimp::trigsimp(e))
 }
 
 /// `TR1(e)`
@@ -201,36 +196,18 @@ pub(crate) fn separatevars(
             .first()
             .map(|r| recorded::pairs(r).into_iter().collect());
     }
-    let symbols = Obj::list(symbols.iter().cloned().map(Obj::Expr).collect());
-    let kw = |k: &str, v| (k.to_string(), v);
-    let kw = vec![
-        kw("symbols", symbols),
-        kw("dict", Obj::Bool(dict)),
-        kw("force", Obj::Bool(force)),
-    ];
-    match call_by_name("sympy.simplify.simplify.separatevars", &[e], kw) {
-        Obj::Dict(d) => {
-            let key = |k: &Obj| match k {
-                Obj::Str(t) => rsympy_core::symbol::symbol(t),
-                k => sympify_expr(k),
-            };
-            let d = d.borrow();
-            Some(d.iter().map(|(k, v)| (key(k), sympify_expr(v))).collect())
-        }
-        _ => None,
+    if !dict {
+        not_ported("separatevars without dict=True: see separatevars_expr");
     }
+    let sep = simplify::separatevars(e, force);
+    simplify::separatevars_dict(&sep, symbols)
 }
 
 /// `separatevars(e, force=force)`
 pub(crate) fn separatevars_expr(e: &Expr, force: bool) -> Expr {
     let flags = if force { "force" } else { "" };
     recorded::or_flags("separatevars of an expression", &[e], flags, || {
-        let kw = vec![("force".to_string(), Obj::Bool(force))];
-        sympify_expr(&call_by_name(
-            "sympy.simplify.simplify.separatevars",
-            &[e],
-            kw,
-        ))
+        simplify::separatevars(e, force)
     })
 }
 
@@ -242,20 +219,6 @@ pub(crate) fn posify(e: &Expr) -> (Expr, PyDict<Expr, Expr>) {
     let rows = recorded::rows("posify", &[e], "");
     let reps = recorded::pairs(&rows[1]).into_iter().collect();
     (rows[0][0].clone(), reps)
-}
-
-/// `hypersimp(f, k)`
-pub(crate) fn hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
-    let r = call_by_name("sympy.simplify.simplify.hypersimp", &[f, k], vec![]);
-    match r {
-        Obj::None => None,
-        o => Some(sympify_expr(&o)),
-    }
-}
-
-/// `hypersimilar(f, g, k)`
-pub(crate) fn hypersimilar(f: &Expr, g: &Expr, k: &Expr) -> bool {
-    call_by_name("sympy.simplify.simplify.hypersimilar", &[f, g, k], vec![]).truthy()
 }
 
 /// `roots(f, *gens, **opts)`
