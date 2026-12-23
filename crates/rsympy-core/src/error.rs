@@ -59,6 +59,8 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
     NotPortedYet,
 }
 
@@ -94,6 +96,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -115,6 +118,7 @@ impl ErrorKind {
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
             )
     }
