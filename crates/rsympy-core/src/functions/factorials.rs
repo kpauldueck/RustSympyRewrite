@@ -659,9 +659,17 @@ fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
         }
         let mut d = &n - &k;
         let mut result = Int::ONE;
-        for i in 1..=small(&k, "binomial") {
-            d = &d + 1;
-            result = (&result * &d).floor_div(&Int::from(i)).expect("i > 0");
+        // result = result*d//i for each i; after any step it is a binomial
+        // coefficient, so that some steps can be taken together
+        let last = small(&k, "binomial");
+        for first in (1..=last).step_by(64) {
+            let (mut over, mut under) = (Int::ONE, Int::ONE);
+            for i in first..=last.min(first + 63) {
+                d = &d + 1;
+                over = &over * &d;
+                under = &under * &Int::from(i);
+            }
+            result = (&result * &over).floor_div(&under).expect("i > 0");
         }
         return Some(int(result));
     }
