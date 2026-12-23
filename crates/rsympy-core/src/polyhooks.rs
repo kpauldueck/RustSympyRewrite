@@ -17,6 +17,8 @@ use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
+use crate::ops;
 use crate::py::PyDict;
 use crate::simplify::signsimp;
 use crate::testing;
@@ -161,6 +163,9 @@ pub fn cancel(e: &Expr) -> Expr {
         if is_cancelled(&e) || is_quotient(&e, made) {
             return e;
         }
+        if let Some(e) = linear_quotient(&e) {
+            return e;
+        }
     }
     hook("cancel", std::slice::from_ref(e))
 }
@@ -265,6 +270,62 @@ fn is_quotient(e: &Expr, made: bool) -> bool {
             && !sum.has(f.arg(0))
     };
     !others.is_empty() && others.iter().all(denominator) && sum.args().iter().all(term)
+}
+
+/// `cancel(p/q)` for sums `p` and `q` of functions with integer
+/// coefficients, not all the same functions: linear polynomials, so without
+/// a common factor. The leading coefficient of `q` becomes positive; its
+/// leading generator is the first by name, as `_sort_gens` has them.
+fn linear_quotient(e: &Expr) -> Option<Expr> {
+    if e.is_Add() {
+        // a/q + b/q
+        let below = |f: &&Expr| f.is_Pow() && f.arg(0).is_Add() && *f.arg(1) == s::negative_one();
+        let q = e.arg(0).mul_args().iter().find(below)?.clone();
+        let above = |t: &Expr| {
+            let (q, rest): (Vec<Expr>, Vec<Expr>) =
+                t.mul_args().iter().cloned().partition(|f| *f == q);
+            (q.len() == 1).then(|| crate::mul::mul(rest))
+        };
+        let p: Option<Vec<Expr>> = e.args().iter().map(above).collect();
+        return linear_quotient(&ops::mul(&crate::add::add(p?), &q));
+    }
+    let factors = e.mul_args().to_vec();
+    let is_denominator = |f: &&Expr| f.is_Pow() && *f.arg(1) == s::negative_one();
+    let (below, above): (Vec<&Expr>, Vec<&Expr>) = factors.iter().partition(is_denominator);
+    let ([p], [q]) = (&above[..], &below[..]) else {
+        return None;
+    };
+    let linear = |p: &Expr| -> Option<Vec<(Expr, Expr)>> {
+        let term = |t: &Expr| {
+            let (c, g) = t.as_coeff_Mul(false);
+            let name = g.to_string();
+            let known = c.is_Integer()
+                && (g == s::one() || g.is_Function() && is_generator(&g) && name.ends_with(')'));
+            known.then_some((g, c))
+        };
+        p.is_Add().then(|| p.args().iter().map(term).collect())?
+    };
+    let (ps, qs) = (linear(p)?, linear(q.arg(0))?);
+    let has = |terms: &[(Expr, Expr)], g: &Expr| terms.iter().any(|(h, _)| h == g);
+    let same = ps.len() == qs.len() && ps.iter().all(|(g, _)| has(&qs, g));
+    let unit = |(_, c): &(Expr, Expr)| *c == s::one() || *c == s::negative_one();
+    if same || !ps.iter().chain(&qs).any(unit) {
+        return None;
+    }
+    let generators = qs.iter().filter(|(g, _)| *g != s::one());
+    let (_, leading) = generators.min_by_key(|(g, _)| g.to_string())?;
+    if leading.p().is_positive() {
+        return Some(e.clone());
+    }
+    let negated = |terms: &[(Expr, Expr)]| {
+        crate::add::add(
+            terms
+                .iter()
+                .map(|(g, c)| ops::mul(&ops::neg(c), g))
+                .collect(),
+        )
+    };
+    Some(ops::div(&negated(&ps), &negated(&qs)))
 }
 
 /// What a Poly has as a generator, if it has no `expand` hint left to follow.
