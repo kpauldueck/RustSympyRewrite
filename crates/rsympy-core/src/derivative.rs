@@ -716,31 +716,9 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Sum" => crate::concrete::sum_eval_derivative(e, v),
         "Product" => crate::concrete::product_eval_derivative(e, v),
         "Order" => Some(crate::order::eval_derivative(e, v)),
-        "Indexed" => Some(indexed_eval_derivative(e, v)),
+        "Indexed" => Some(crate::tensor::indexed::eval_derivative(e, v)),
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
-    }
-}
-
-/// `Indexed._eval_derivative(wrt)`.
-fn indexed_eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
-    let indices = &e.args()[1..];
-    if wrt.is_cls(C::Indexed) && wrt.arg(0) == e.arg(0) {
-        let other = &wrt.args()[1..];
-        if indices.len() != other.len() {
-            not_ported("Indexed._eval_derivative: IndexException");
-        }
-        return indices.iter().zip(other).fold(s::one(), |acc, (i, j)| {
-            ops::mul(&acc, &call(C::KroneckerDelta, vec![i.clone(), j.clone()]))
-        });
-    }
-    if indices
-        .iter()
-        .any(|i| has(i, &[Pattern::Expr(wrt.clone())]))
-    {
-        s::nan()
-    } else {
-        s::zero()
     }
 }
 

@@ -38,6 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use rsympy::core::parsing::pyobj::PyRange;
 use rsympy::core::parsing::{Obj, dispatch, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
@@ -213,6 +214,18 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
         "bytes" => unported("bytes"),
+        "obj" if v[0] == "builtins.range" => {
+            let text = v[1].as_str().expect("text");
+            let n: Vec<Int> = text["range(".len()..text.len() - 1]
+                .split(", ")
+                .map(|i| i.parse().expect("an int"))
+                .collect();
+            Obj::Range(Rc::new(PyRange {
+                start: n[0].clone(),
+                stop: n[1].clone(),
+                step: n.get(2).cloned().unwrap_or_else(|| 1.into()),
+            }))
+        }
         "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
         _ => panic!("unknown value tag {tag}"),
     }
@@ -261,6 +274,7 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
+        Obj::Range(_) => json!({"obj": ["builtins.range", format!("{o:?}")]}),
         Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
             unported(format!("the answer {o:?}"))
         }

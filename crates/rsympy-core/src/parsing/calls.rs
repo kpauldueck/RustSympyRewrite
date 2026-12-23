@@ -27,6 +27,7 @@ use super::eval::{
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_array;
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -43,14 +44,21 @@ const METHODS: [&str; 9] = [
 
 /// Whether [`call_method`] knows the method `name`.
 pub(super) fn has_method(name: &str) -> bool {
-    METHODS.contains(&name) || routes::METHODS.contains(&name)
+    METHODS.contains(&name)
+        || routes::METHODS.contains(&name)
+        || routes_array::METHODS.contains(&name)
+}
+
+/// `hasattr(type(e), name)`.
+pub(crate) fn has_attribute(e: &Expr, name: &str) -> bool {
+    ATTRIBUTES
+        .binary_search(&name)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
 pub(super) fn check_attribute(e: &Expr, name: &str) {
-    let has = ATTRIBUTES
-        .binary_search(&name)
-        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
+    let has = has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
     if !has && !e.is_cls(C::WildFunction) {
         raise(

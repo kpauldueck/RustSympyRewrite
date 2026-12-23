@@ -59,6 +59,12 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.tensor.indexed.IndexException`, a plain `Exception` subclass.
+    IndexException,
+    /// `sympy.tensor.index_methods.IndexConformanceException`, likewise.
+    IndexConformanceException,
+    /// `sympy.tensor.functions.NoShapeError`, likewise.
+    NoShapeError,
     NotPortedYet,
 }
 
@@ -94,6 +100,9 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::IndexException => "IndexException",
+            ErrorKind::IndexConformanceException => "IndexConformanceException",
+            ErrorKind::NoShapeError => "NoShapeError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

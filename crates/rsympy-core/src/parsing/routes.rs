@@ -64,7 +64,7 @@ fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
-fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
+pub(super) fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
     Obj::Dict(Rc::new(RefCell::new(d.map(|(k, v)| (key(k), v)).collect())))
 }
 
@@ -73,7 +73,7 @@ fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
@@ -87,7 +87,7 @@ fn as_int(o: &Obj) -> Int {
     }
 }
 
-fn small(o: &Obj, what: &str) -> i64 {
+pub(super) fn small(o: &Obj, what: &str) -> i64 {
     match index(o).and_then(|i| i.as_i64()) {
         Some(i) if i.unsigned_abs() < 1 << 31 => i,
         _ => not_ported(format!("{what} of this type or size")),
@@ -109,7 +109,7 @@ fn sympified(o: Option<Obj>) -> Expr {
 
 /// A SymPy object, for a function that calls its methods without
 /// sympifying it first.
-fn basic(o: Option<Obj>, what: &str) -> Expr {
+pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
     match o.expect("required") {
         Obj::Expr(e) => e,
         o => not_ported(format!("{what} of a {}", type_name(&o))),
@@ -117,7 +117,7 @@ fn basic(o: Option<Obj>, what: &str) -> Expr {
 }
 
 /// The items of a list, tuple or set of SymPy objects.
-fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
+pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
     let items: Vec<Obj> = match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
@@ -356,10 +356,14 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return call_builtin(name, args);
     }
+    let mut args = match super::routes_array::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
         let [e, deep] = args.bind(["expr", "deep"], 1);
@@ -1535,6 +1539,7 @@ const OF_BASIC: [&str; 11] = [
 /// Whether `e.name` can be handed out as a bound method.
 pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
     METHODS.contains(&name) && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+        || super::routes_array::is_method_of(e, name)
 }
 
 /// `{key: value}` of a Python dict of expressions.
@@ -1581,6 +1586,9 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     };
     let int = |i: i64| Obj::Int(Int::from(i));
     let coeffs = |(c, v): (Expr, Vec<Expr>)| Obj::tuple(vec![expr(c), Obj::tuple(exprs(v))]);
+    if super::routes_array::METHODS.contains(&name) {
+        return super::routes_array::call_method(e, name, args);
+    }
     match name {
         "adjoint" => {
             none(&mut args);
@@ -1836,6 +1844,9 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if name == "func" || name == "__class__" {
         return Some(class_of(e));
+    }
+    if let Some(v) = super::routes_array::attribute(e, name) {
+        return Some(v);
     }
     if let Some(f) = name.strip_prefix("is_").and_then(class_flag) {
         return Some(Obj::Bool(e.flag(f)));

@@ -142,9 +142,27 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             Some((f, vars)) => crate::order::order(f, vars),
             None => missing_arguments(e),
         },
-        // (their assumptions are read off the label)
-        C::IndexedBase if args.first().is_some_and(Expr::is_Symbol) => raw(e.cls(), args),
-        C::Indexed if args.len() > 1 && args[0].is_cls(C::IndexedBase) => raw(e.cls(), args),
+        C::IndexedBase => match args.as_slice() {
+            [label] => crate::tensor::indexed::indexed_base_with(label, Default::default()),
+            [label, shape] if shape.is_cls(C::Tuple) => crate::tensor::indexed::indexed_base_with(
+                label,
+                crate::tensor::indexed::Options {
+                    shape: Some(shape.args().to_vec()),
+                    ..Default::default()
+                },
+            ),
+            [_, _] => not_ported("IndexedBase with this shape"),
+            _ => missing_arguments(e),
+        },
+        C::Indexed => match args.split_first() {
+            Some((base, indices)) => crate::tensor::indexed::indexed(base, indices),
+            None => missing_arguments(e),
+        },
+        C::Idx => match args.as_slice() {
+            [label] => crate::tensor::indexed::idx(label, None),
+            [label, range] => crate::tensor::indexed::idx(label, Some(range)),
+            _ => missing_arguments(e),
+        },
         C::AccumulationBounds => {
             let [a, b] = args.as_slice() else {
                 crate::error::raise(

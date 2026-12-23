@@ -158,6 +158,7 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
         Obj::Tuple(t) => t.to_vec(),
+        Obj::Range(r) => r.items(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),

@@ -319,6 +319,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Dict(_) => "dict".into(),
         Obj::Set(_) => "set".into(),
         Obj::Slice(_) => "slice".into(),
+        Obj::Range(_) => "range".into(),
         Obj::Expr(e) => e.class_name().to_string(),
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
@@ -354,7 +355,14 @@ pub(super) fn convert(o: &Obj) -> Option<Expr> {
         }
         // Tuple(*tup), which sympifies its items (not strictly)
         Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
-        Obj::Dict(_) => not_ported("sympify of a dict"),
+        // Dict(*a.items())
+        Obj::Dict(d) => crate::containers::dict(
+            d.borrow()
+                .iter()
+                .map(|(k, v)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]))
+                .collect(),
+        ),
+        Obj::Range(r) => crate::sets::range::new(&r.map_expr()),
         // lambda x: FiniteSet(*x)
         Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -558,7 +566,7 @@ pub(super) fn is_plain(e: &Expr) -> bool {
     (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
         && !matches!(
             e.cls(),
-            C::Order | C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
+            C::Order | C::AccumulationBounds
         )
 }
 
@@ -977,6 +985,11 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 (Obj::Str(x), Obj::Str(y)) => x == y,
                 (Obj::Bytes(x), Obj::Bytes(y)) => x == y,
                 (Obj::Tuple(x), Obj::Tuple(y)) => seq_eq(x, y),
+                (Obj::Range(x), Obj::Range(y)) => {
+                    let n = x.len();
+                    n == y.len()
+                        && (n == 0 || x.start == y.start && (n == 1 || x.step == y.step))
+                }
                 (Obj::List(x), Obj::List(y)) => seq_eq(&x.borrow(), &y.borrow()),
                 (Obj::UndefFunction(x), Obj::UndefFunction(y)) => {
                     if !std::sync::Arc::ptr_eq(x, y) && x.name == y.name {
@@ -1249,6 +1262,9 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
+        }
+        Obj::Expr(e) if super::routes_array::has_subscript(e) => {
+            super::routes_array::subscript(e, idx)
         }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {

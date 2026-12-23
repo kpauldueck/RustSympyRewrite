@@ -19,6 +19,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod routes;
+mod routes_array;
 
 pub mod ast;
 pub mod dispatch;
@@ -35,6 +36,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::py::PyDict;
 
+pub(crate) use calls::has_attribute;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;

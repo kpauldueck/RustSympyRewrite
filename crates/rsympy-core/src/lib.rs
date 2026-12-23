@@ -30,6 +30,7 @@
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
+//! | [`tensor`] | `sympy.tensor`: indexed objects |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
@@ -98,6 +99,7 @@ pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
 pub mod sympify;
+pub mod tensor;
 pub mod testing;
 pub mod traversal;
 pub mod univariate;

@@ -16,6 +16,54 @@ use crate::generated::Tag;
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::namespace::{NsEntry, NsKind, Truth};
 
+/// A Python `range` object.
+#[derive(Clone, Debug)]
+pub struct PyRange {
+    pub start: Int,
+    pub stop: Int,
+    pub step: Int,
+}
+
+impl PyRange {
+    /// `[start, stop, step]` as Integers.
+    pub fn map_expr(&self) -> [Expr; 3] {
+        [&self.start, &self.stop, &self.step].map(|i| Expr::integer(i.clone()))
+    }
+
+    /// `len(self)`; not ported past 2**24.
+    pub fn len(&self) -> usize {
+        let (span, step) = if self.step.is_negative() {
+            (&self.start - &self.stop, -self.step.clone())
+        } else {
+            (&self.stop - &self.start, self.step.clone())
+        };
+        if !span.is_positive() {
+            return 0;
+        }
+        let n = (span + &step - Int::ONE).floor_div(&step).expect("no zero");
+        match n.as_usize() {
+            Some(n) if n <= 1 << 24 => n,
+            _ => not_ported("a very long range"),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// `list(self)`.
+    pub fn items(&self) -> Vec<Obj> {
+        let mut i = self.start.clone();
+        (0..self.len())
+            .map(|_| {
+                let item = Obj::Int(i.clone());
+                i = &i + &self.step;
+                item
+            })
+            .collect()
+    }
+}
+
 /// A Python object.
 #[derive(Clone)]
 pub enum Obj {
@@ -37,6 +85,8 @@ pub enum Obj {
     Set(Rc<Vec<Obj>>),
     /// `slice(start, stop, step)`.
     Slice(Rc<(Obj, Obj, Obj)>),
+    /// `range(start, stop, step)`.
+    Range(Rc<PyRange>),
     /// A SymPy object (`Basic` instance).
     Expr(Expr),
     /// `Function('f')`: an `UndefinedFunction` class.
@@ -69,6 +119,8 @@ impl fmt::Debug for Obj {
                 .finish(),
             Obj::Set(v) => f.debug_set().entries(v.iter()).finish(),
             Obj::Slice(s) => write!(f, "slice({:?}, {:?}, {:?})", s.0, s.1, s.2),
+            Obj::Range(r) if r.step == 1 => write!(f, "range({}, {})", r.start, r.stop),
+            Obj::Range(r) => write!(f, "range({}, {}, {})", r.start, r.stop, r.step),
             Obj::Expr(e) => write!(f, "{e:?}"),
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
             Obj::Entry(e) => write!(f, "<{}>", e.target),
@@ -122,6 +174,7 @@ impl Obj {
             Obj::Dict(d) => !d.borrow().is_empty(),
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
+            Obj::Range(r) => !r.is_empty(),
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
             Obj::Entry(e) => match e.truthy {
