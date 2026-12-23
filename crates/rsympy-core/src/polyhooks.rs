@@ -5,10 +5,19 @@
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
+use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
+    // built with evaluate=False: 1 + I*I
+    if e.is_Add() && e.args().iter().all(is_gaussian) {
+        let terms = e.args().iter().map(|t| match t.is_Mul() {
+            true => crate::mul::mul(t.args().to_vec()),
+            false => t.clone(),
+        });
+        return crate::add::add(terms.collect());
+    }
     if e.is_Number()
         || e.is_Relational()
         || !e.is_a(Tag::Expr)
@@ -32,18 +41,23 @@ pub fn factor(e: &Expr) -> Expr {
 /// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
 /// nothing in a denominator but integers.
 fn is_cancelled(e: &Expr) -> bool {
+    // a sum or product built with evaluate=False is worked out
+    let evaluated = |e: &Expr| !(e.is_Add() || e.is_Mul()) || e.func(e.args().to_vec()) == *e;
+    if !evaluated(e) || e.is_Add() && !e.args().iter().all(evaluated) {
+        return false;
+    }
     if !e.is_Add() {
         return is_term(e, true);
     }
-    let gaussian = |t: &Expr| {
-        t.mul_args()
-            .iter()
-            .all(|f| f.is_Rational() || f.is_cls(C::ImaginaryUnit))
-    };
-    e.args().iter().all(gaussian)
-        || e.args()
-            .iter()
-            .all(|t| is_term(t, false) && !t.mul_args().iter().any(|f| f.is_cls(C::ImaginaryUnit)))
+    e.args()
+        .iter()
+        .all(|t| is_term(t, false) && !t.mul_args().iter().any(|f| f.is_cls(C::ImaginaryUnit)))
+}
+
+/// A product of Rationals and `I`.
+fn is_gaussian(t: &Expr) -> bool {
+    let known = |f: &Expr| f.is_Rational() || f.is_cls(C::ImaginaryUnit);
+    t.mul_args().iter().all(known)
 }
 
 /// A rational times a product of rational powers of atoms and functions,
@@ -56,6 +70,8 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
                 || g.is_Function()
                     && !g.is_a(Tag::ExpBase)
                     && !g.is_Piecewise()
+                    // a Poly expands its expression: log(4) is 2*log(2) there
+                    && g.expand(true, &Hints::default()) == *g
                     && g.args().iter().all(|a| {
                         a.is_a(Tag::Expr) && factor_terms(a, true, false, false, true) == *a
                     }))
