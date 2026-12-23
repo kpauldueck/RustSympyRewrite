@@ -3,6 +3,7 @@
 pub(crate) mod activation;
 pub(crate) mod curve;
 pub(crate) mod mixin;
+pub(crate) mod musculotendon;
 
 use std::rc::Rc;
 
@@ -22,6 +23,7 @@ use crate::printing::latex::LatexPrinter;
 pub(crate) static AREA: Area = Area {
     head: curve::head,
     method,
+    eq: musculotendon::eq,
     latex,
     ..Area::NONE
 };
@@ -32,7 +34,13 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     method: object_method,
     property: object_property,
     set_property: object_set_property,
-    class_method: activation::class_method,
+    class_method: |owner, name, cls, args| {
+        if owner.starts_with(musculotendon::MODULE) {
+            return musculotendon::class_method(owner, name, cls, args);
+        }
+        activation::class_method(owner, name, cls, args)
+    },
+    class_value: musculotendon::class_value,
     ..ObjectArea::NONE
 };
 
@@ -160,12 +168,18 @@ fn object_method(owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -> Op
     if owner == COLLECTION {
         return collection_method(name, obj, args);
     }
+    if owner == musculotendon::BASE {
+        return musculotendon::method(owner, name, obj, args);
+    }
     activation::method(owner, name, obj, args)
 }
 
 fn object_property(owner: &str, name: &str, obj: &Rc<Inst>) -> Option<Obj> {
     if owner == mixin::CLASS {
         return mixin::property(name, obj);
+    }
+    if owner == musculotendon::BASE {
+        return musculotendon::property(owner, name, obj);
     }
     activation::property(owner, name, obj)
 }
