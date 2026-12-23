@@ -1234,7 +1234,8 @@ fn split_real_imag(expr: &Expr, assumptions: Option<&Expr>) -> (Vec<Expr>, Vec<E
         if wrapper::is_extended_real(&t, assumptions) == Some(true) {
             re.push(t);
         } else if wrapper::is_extended_real(&ops::mul(&s::imaginary_unit(), &t), assumptions)
- == Some(true) {
+            == Some(true)
+        {
             im.push(t);
         } else {
             none.push(t);
@@ -1300,11 +1301,12 @@ pub fn is_eq_assuming(lhs: &Expr, rhs: &Expr, assumptions: Option<&Expr>) -> Fuz
             let (rre, rim, rnone) = split_real_imag(rhs, assumptions);
             if rnone.is_empty() {
                 let i = s::imaginary_unit();
-                let eq_real = is_eq_assuming(&crate::add::add(lre), &crate::add::add(rre), assumptions);
+                let eq_real =
+                    is_eq_assuming(&crate::add::add(lre), &crate::add::add(rre), assumptions);
                 let eq_imag = is_eq_assuming(
                     &ops::mul(&i, &crate::add::add(lim)),
                     &ops::mul(&i, &crate::add::add(rim)),
-assumptions,
+                    assumptions,
                 );
                 return Fuzzy::Py(fuzzy_and([eq_real.fuzzy_bool(), eq_imag.fuzzy_bool()]));
             }
@@ -1371,7 +1373,11 @@ assumptions,
                     }
                 }
             }
-        } else if n.add_args().iter().any(|a| wrapper::is_infinite(a, assumptions) == Some(true)) {
+        } else if n
+            .add_args()
+            .iter()
+            .any(|a| wrapper::is_infinite(a, assumptions) == Some(true))
+        {
             // (inf or nan)/x != 0
             rv = Some(false);
         }

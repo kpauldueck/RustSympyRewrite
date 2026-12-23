@@ -85,7 +85,9 @@ pub fn commutative_symbol(expr: &Expr, a: &Expr) -> Handled {
 }
 
 pub fn commutative_basic(expr: &Expr, a: &Expr) -> Handled {
-    Ok(Some(expr.args().iter().all(|arg| yes(P::Commutative, arg, a))))
+    Ok(Some(
+        expr.args().iter().all(|arg| yes(P::Commutative, arg, a)),
+    ))
 }
 
 // IsTruePredicate

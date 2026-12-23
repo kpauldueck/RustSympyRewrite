@@ -176,9 +176,11 @@ pub fn nonzero_basic(expr: &Expr) -> Handled {
     if expr.is_number() {
         // if there are no symbols just evalf
         let (re, im) = evalf(expr, 2).as_real_imag();
-        return Ok(fuzzy_or([re, im].iter().map(|i| {
-            (prec(i) != 1).then(|| !py_eq(i, &s::zero()))
-        })));
+        return Ok(fuzzy_or(
+            [re, im]
+                .iter()
+                .map(|i| (prec(i) != 1).then(|| !py_eq(i, &s::zero()))),
+        ));
     }
     Ok(None)
 }
@@ -213,7 +215,9 @@ pub fn zero_basic(expr: &Expr, a: &Expr) -> Handled {
 }
 
 pub fn zero_mul(expr: &Expr, a: &Expr) -> Handled {
-    Ok(fuzzy_or(expr.args().iter().map(|arg| askq(P::Zero, arg, a))))
+    Ok(fuzzy_or(
+        expr.args().iter().map(|arg| askq(P::Zero, arg, a)),
+    ))
 }
 
 // NonPositivePredicate

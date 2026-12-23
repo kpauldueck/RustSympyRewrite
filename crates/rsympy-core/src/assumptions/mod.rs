@@ -110,7 +110,10 @@ pub fn apply(predicate: &Expr, args: Vec<Expr>) -> Expr {
     let wrong = |what: &str, kind| -> ! {
         raise(
             kind,
-            format!("{what} takes another number of arguments than {}", args.len()),
+            format!(
+                "{what} takes another number of arguments than {}",
+                args.len()
+            ),
         )
     };
     let cls = match P::of(predicate) {
@@ -133,7 +136,10 @@ pub fn apply(predicate: &Expr, args: Vec<Expr>) -> Expr {
             format!("{} is not a Predicate.", predicate.class_name()),
         ),
     };
-    applied_new(cls, std::iter::once(predicate.clone()).chain(args).collect())
+    applied_new(
+        cls,
+        std::iter::once(predicate.clone()).chain(args).collect(),
+    )
 }
 
 /// `AppliedPredicate(*args)` (or a subclass), as `func` rebuilds one.

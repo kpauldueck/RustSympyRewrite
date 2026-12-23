@@ -35,7 +35,10 @@ pub fn reversed(e: &Expr) -> Expr {
 
 /// `e.reversedsign`: the relationship with signs reversed.
 pub fn reversedsign(e: &Expr) -> Expr {
-    if arguments(e).iter().any(crate::assumptions::has_boolean_kind) {
+    if arguments(e)
+        .iter()
+        .any(crate::assumptions::has_boolean_kind)
+    {
         return e.clone();
     }
     q2(
