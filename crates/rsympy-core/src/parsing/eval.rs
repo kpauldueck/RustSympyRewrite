@@ -1260,7 +1260,9 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
         }
-        Obj::Expr(e) if e.is_a(Tag::SeqBase) => super::routes_sequences::subscript(e, idx),
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) || e.is_a(Tag::SeriesBase) => {
+            super::routes_sequences::subscript(e, idx)
+        }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {
             check_hashable(idx);

@@ -16,6 +16,7 @@ use crate::facts::Fact;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::series::sequences::{self, Limits};
+use crate::series::{fourier, series_class};
 
 use crate::symbol;
 
@@ -33,6 +34,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     }
     if let Some(name) = target.strip_prefix("sympy.series.sequences.") {
         return call_sequences(name, args);
+    }
+    if let Some(name) = target.strip_prefix("sympy.series.fourier.") {
+        return call_fourier(name, args);
     }
     match target {
         "sympy.discrete.recurrences.linrec" => Ok(linrec(args)),
@@ -360,9 +364,13 @@ pub(super) fn mixed_operator(reflected_sub: bool, e: &Expr, o: &Obj) -> Obj {
 
 /// `e[idx]`.
 pub(super) fn subscript(e: &Expr, idx: &Obj) -> Obj {
+    let series = e.is_a(Tag::SeriesBase);
     match idx {
         Obj::Int(_) | Obj::Bool(_) => {
             let i = Expr::integer(index(idx).expect("an int"));
+            if series {
+                return expr(series_class::term(e, &series_class::ith_point(e, &i)));
+            }
             expr(sequences::coeff(e, &sequences::ith_point(e, &i)))
         }
         Obj::Slice(parts) => {
@@ -371,12 +379,12 @@ pub(super) fn subscript(e: &Expr, idx: &Obj) -> Obj {
                 o => Some(sympify_expr(o)),
             };
             let (from, to, step) = (bound(&parts.0), bound(&parts.1), bound(&parts.2));
-            expr_list(sequences::slice(
-                e,
-                from.as_ref(),
-                to.as_ref(),
-                step.as_ref(),
-            ))
+            let slice = if series {
+                series_class::slice
+            } else {
+                sequences::slice
+            };
+            expr_list(slice(e, from.as_ref(), to.as_ref(), step.as_ref()))
         }
         // __getitem__ falls through
         _ => Obj::None,
@@ -454,10 +462,118 @@ fn sequence_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 }
 
 // ---------------------------------------------------------------------------
+// sympy.series.fourier
+
+fn call_fourier(name: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match name {
+        "fourier_series" => {
+            let [f, l, finite] = args.bind(["f", "limits", "finite"], 1);
+            let f = sympify_expr(&f.expect("required"));
+            let finite = finite.is_none_or(|o| o.truthy());
+            expr(fourier::fourier_series(&f, limits(l), finite))
+        }
+        "FourierSeries" if args.kw.is_empty() => {
+            expr(construct::raw(C::FourierSeries, args.sympify()))
+        }
+        "FiniteFourierSeries" => {
+            let [f, l, exprs] = args.bind(["f", "limits", "exprs"], 3);
+            let [f, l, e] = [f, l, exprs].map(|o| sympify_expr(&o.expect("required")));
+            expr(fourier::finite_fourier_series(&f, &l, &e))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `e.name` for the properties of the series classes.
+fn series_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    Some(match name {
+        "interval" => expr(series_class::interval(e)),
+        "start" => expr(series_class::start(e)),
+        "stop" => expr(series_class::stop(e)),
+        "length" => expr(series_class::length(e)),
+        "variables" => Obj::tuple(vec![]),
+        _ => return fourier_attribute(e, name),
+    })
+}
+
+fn fourier_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    let (a0, an, bn) = fourier::coefficients(e);
+    Some(match name {
+        "function" => expr(fourier::function(e).clone()),
+        "x" => expr(fourier::x(e).clone()),
+        "period" => {
+            let (a, b) = fourier::period(e);
+            super::routes::pair(a.clone(), b.clone())
+        }
+        "a0" => expr(a0.clone()),
+        "an" => expr(an.clone()),
+        "bn" => expr(bn.clone()),
+        "L" => expr(fourier::half_period(e)),
+        _ => return None,
+    })
+}
+
+const SERIES_METHODS: [&str; 9] = [
+    "_eval_term",
+    "_ith_point",
+    "scale",
+    "scalex",
+    "shift",
+    "shiftx",
+    "sigma_approximation",
+    "term",
+    "truncate",
+];
+
+fn series_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    let mut one = |key: &str| {
+        let [o] = args.bind([key], 1);
+        sympify_expr(&o.expect("required"))
+    };
+    let f = match name {
+        "_eval_term" => return expr(series_class::eval_term(e, &one("pt"))),
+        "_ith_point" => return expr(series_class::ith_point(e, &one("i"))),
+        "term" => return expr(series_class::term(e, &one("pt"))),
+        "truncate" => {
+            let [n] = args.bind(["n"], 0);
+            let n = match n {
+                None => Some(3),
+                Some(Obj::None) => not_ported("truncate(None), a Python iterator"),
+                Some(n) => index(&n).and_then(|n| n.as_usize()),
+            };
+            return expr(fourier::truncate(e, n));
+        }
+        "sigma_approximation" => {
+            let [n] = args.bind(["n"], 0);
+            let n = n.map_or_else(|| Expr::integer(3), |n| sympify_expr(&n));
+            return expr(fourier::sigma_approximation(e, &n));
+        }
+        "shift" => fourier::shift,
+        "shiftx" => fourier::shiftx,
+        "scale" => fourier::scale,
+        "scalex" => fourier::scalex,
+        _ => not_ported(format!("the method {name} of a series")),
+    };
+    expr(f(e, &one("s")))
+}
+
+// ---------------------------------------------------------------------------
 // methods and attributes
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &["_ith_point", "coeff_mul", "find_linear_recurrence"];
+pub(super) const METHODS: &[&str] = &[
+    "_eval_term",
+    "_ith_point",
+    "coeff_mul",
+    "find_linear_recurrence",
+    "scale",
+    "scalex",
+    "shift",
+    "shiftx",
+    "sigma_approximation",
+    "term",
+    "truncate",
+];
 
 /// The methods of the sequence classes, some of which other classes have
 /// too.
@@ -472,11 +588,15 @@ const SEQUENCE_METHODS: [&str; 5] = [
 /// Whether `e` is of a class of this area whose method `name` is here.
 pub(super) fn has_own_method(e: &Expr, name: &str) -> bool {
     e.is_a(Tag::SeqBase) && SEQUENCE_METHODS.contains(&name)
+        || e.is_a(Tag::SeriesBase) && SERIES_METHODS.contains(&name)
 }
 
 pub(super) fn call_method(e: &Expr, name: &str, args: Args) -> Obj {
     if e.is_a(Tag::SeqBase) {
         return sequence_method(e, name, args);
+    }
+    if e.is_a(Tag::SeriesBase) {
+        return series_method(e, name, args);
     }
     not_ported(format!("the method {name}"))
 }
@@ -489,6 +609,9 @@ pub(super) fn own_attribute(e: &Expr, name: &str) -> Option<Obj> {
     }
     if e.is_a(Tag::SeqBase) {
         return sequence_attribute(e, name);
+    }
+    if e.is_a(Tag::SeriesBase) {
+        return series_attribute(e, name);
     }
     None
 }

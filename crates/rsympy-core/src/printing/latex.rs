@@ -720,6 +720,7 @@ impl LatexPrinter {
             "_print_SeqFormula" | "_print_SeqPer" | "_print_SeqAdd" | "_print_SeqMul" => {
                 self.print_SeqFormula(e)
             }
+            "_print_FourierSeries" => self.print_FourierSeries(e),
             "_print_UniversalSet" => r"\mathbb{U}".to_string(),
             "_print_Naturals" => r"\mathbb{N}".to_string(),
             "_print_Naturals0" => r"\mathbb{N}_0".to_string(),
@@ -1614,6 +1615,26 @@ impl LatexPrinter {
             self.print_all(&seq::terms(e))
         };
         format!(r"\left[{}\right]", printset.join(", "))
+    }
+
+    /// `_print_FourierSeries`.
+    fn print_FourierSeries(&self, e: &Expr) -> String {
+        use crate::series::{fourier, sequences};
+        let (a0, an, bn) = fourier::coefficients(e);
+        let is_zero = |q: &Expr| {
+            if !q.is_cls(C::SeqFormula) {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'formula'", q.class_name()),
+                );
+            }
+            sequences::generator(q).is_cls(C::Zero)
+        };
+        if is_zero(an) && is_zero(bn) {
+            return self.print(a0);
+        }
+        let sum = fourier::truncate(e, Some(3));
+        format!(r"{} + \ldots", self.print_Add(&sum, None))
     }
 
     /// `_print_Range`.

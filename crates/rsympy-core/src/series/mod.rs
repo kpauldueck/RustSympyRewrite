@@ -5,5 +5,7 @@
 //! `Head` hooks `eval_nseries`, `eval_as_leading_term`, `eval_aseries` and
 //! `taylor_term` (see `functions`).
 
+pub mod fourier;
 pub mod protocol;
 pub mod sequences;
+pub mod series_class;

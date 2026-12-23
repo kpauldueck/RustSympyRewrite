@@ -133,6 +133,9 @@ pub fn add(a: &Expr, b: &Expr) -> Expr {
         // NaN.__add__ returns self for anything sympify takes.
         return a.clone();
     }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::add(a, b);
+    }
     if let Some(r) = check_operands(a, b, "add") {
         return r;
     }
@@ -147,6 +150,9 @@ pub fn sub(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__sub__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::sub(a, b);
     }
     if let Some(r) = check_operands(a, b, "sub") {
         return r;
@@ -203,6 +209,9 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 pub fn neg(a: &Expr) -> Expr {
     if a.is_a(Tag::SeqBase) {
         return crate::series::sequences::neg(a);
+    }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::neg(a);
     }
     check_unary(a, "neg");
     match a.cls() {

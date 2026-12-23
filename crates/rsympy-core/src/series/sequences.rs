@@ -414,7 +414,7 @@ pub fn ith_point(e: &Expr, i: &Expr) -> Expr {
 /// What Python's `@cacheit` makes of a `TypeError`: its wrapper looks at
 /// `e.args[0].startswith(...)`, which a Relational's `LazyExceptionMessage`
 /// does not have.
-fn cacheit<T>(f: impl FnOnce() -> T) -> T {
+pub(super) fn cacheit<T>(f: impl FnOnce() -> T) -> T {
     match catch(f) {
         Ok(v) => v,
         Err(e) if is_undecided_relational(&e) => raise(
@@ -573,7 +573,7 @@ pub fn coeff(e: &Expr, pt: &Expr) -> Expr {
 }
 
 /// The integer `e` as the argument of `range()`.
-fn range_index(e: &Expr) -> Int {
+pub(super) fn range_index(e: &Expr) -> Int {
     match e.as_int() {
         Some(i) => i.clone(),
         None => raise(
@@ -597,19 +597,26 @@ pub fn terms(e: &Expr) -> Vec<Expr> {
 
 /// `seq[start:stop:step]`, whose bounds count the terms.
 pub fn slice(e: &Expr, from: Option<&Expr>, to: Option<&Expr>, step: Option<&Expr>) -> Vec<Expr> {
+    let to = to.cloned().unwrap_or_else(|| length(e));
+    let mut values = Terms::new(e);
+    indices(from, &to, step)
+        .map(|i| values.coeff(&ith_point(e, &Expr::integer(i))))
+        .collect()
+}
+
+/// `range(from or 0, to, step or 1)`, for the slices of sequences and series.
+pub(super) fn indices(
+    from: Option<&Expr>,
+    to: &Expr,
+    step: Option<&Expr>,
+) -> impl Iterator<Item = Int> {
     let from = from.map_or(Int::ZERO, range_index);
-    let to = range_index(&to.cloned().unwrap_or_else(|| length(e)));
-    // index.step or 1
+    let to = range_index(to);
     let step = step.map_or(Int::ONE, range_index);
     let step = if step.is_zero() { Int::ONE } else { step };
-    let mut values = Terms::new(e);
-    let mut out = Vec::new();
-    let mut i = from;
-    while if step.is_negative() { i > to } else { i < to } {
-        out.push(values.coeff(&ith_point(e, &Expr::integer(i.clone()))));
-        i = &i + &step;
-    }
-    out
+    let down = step.is_negative();
+    std::iter::successors(Some(from), move |i| Some(i + &step))
+        .take_while(move |i| if down { *i > to } else { *i < to })
 }
 
 // ---------------------------------------------------------------------------

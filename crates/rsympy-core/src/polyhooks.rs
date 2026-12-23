@@ -30,6 +30,11 @@ pub fn lcm(_a: &Expr, _b: &Expr) -> Expr {
     not_ported("lcm (sympy.polys)")
 }
 
+/// `integrate(f, limits)` with `limits` a symbol or `Tuple(x, a, b)`.
+pub fn integrate(_f: &Expr, _limits: &Expr) -> Expr {
+    not_ported("integrate (sympy.integrals)")
+}
+
 /// `apart(e, x)`.
 pub fn apart(_e: &Expr, _x: Option<&Expr>) -> Expr {
     not_ported("apart (sympy.polys)")

@@ -573,6 +573,9 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "Subs" => Some(crate::subs_node::eval_subs(e, old, new)),
         "ExprWithLimits" => Some(crate::concrete::eval_subs(e, old, new)),
         "Order" => crate::order::eval_subs(e, old, new),
+        // if old.has(self.x): return self
+        "FourierSeries" => has(old, &[Pattern::Expr(e.arg(1).arg(0).clone())]).then(|| e.clone()),
+        "FormalPowerSeries" => has(old, &[Pattern::Expr(e.arg(1).clone())]).then(|| e.clone()),
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
