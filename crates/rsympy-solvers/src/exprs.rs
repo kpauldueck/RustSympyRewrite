@@ -396,7 +396,7 @@ fn prove_zero(diff: &Expr) -> Option<bool> {
 
 /// `nfloat(expr, n=n, exponent=exponent)` for an expression.
 pub(crate) fn nfloat(rv: &Expr, n: i64, exponent: bool) -> Expr {
-    if let C::Tuple | C::FiniteSet = rv.cls() {
+    if let C::Tuple | C::FiniteSet | C::ExprCondPair = rv.cls() {
         return rv.func(rv.args().iter().map(|a| nfloat(a, n, exponent)).collect());
     }
     if rv.is_Number() {
@@ -417,7 +417,7 @@ pub(crate) fn nfloat(rv: &Expr, n: i64, exponent: bool) -> Expr {
     if rv.is_Relational() {
         return rv.func(rv.args().iter().map(|a| nfloat(a, n, exponent)).collect());
     }
-    if !rv.is_a(Tag::Expr) {
+    if !rv.is_a(Tag::Expr) && !rv.is_a(Tag::BooleanFunction) {
         not_ported(format!("nfloat of a {}", rv.class_name()));
     }
 
