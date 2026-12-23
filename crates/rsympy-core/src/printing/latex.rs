@@ -821,6 +821,9 @@ impl LatexPrinter {
             Obj::UndefFunction(u) => self.hprint_Function(&u.name),
             Obj::Class(C::KroneckerDelta | C::DiracDelta) => r"\delta".to_string(),
             Obj::Class(C::Gamma) => r"\Gamma".to_string(),
+            Obj::Class(C::Lowergamma) => r"\gamma".to_string(),
+            Obj::Class(C::Beta) => r"\operatorname{B}".to_string(),
+            Obj::Class(C::Chi) => r"\operatorname{Chi}".to_string(),
             Obj::Class(_) => self.hprint_Function(&o.py_str()),
             // emptyPrinter: printed as monospace
             Obj::Str(_) => format!(r"\mathtt{{\text{{{}}}}}", latex_escape(&o.py_str())),

@@ -1,5 +1,5 @@
 //! `sympy.functions.special.polynomials`: `chebyshevt` and `chebyshevu`.
-//! (The rewrites to `Sum` are not ported.)
+//! (The rewrites are in [`super::special::orthogonal`].)
 
 use crate::expr::Expr;
 use crate::functions::exponential::argument_index_error;

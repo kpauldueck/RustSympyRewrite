@@ -137,13 +137,24 @@ fn dirichlet(s_: &N, chi: &[N]) -> N {
     z.pos()
 }
 
-/// `mpmath.eulerpoly(n, x)` at the precision of a Float `x`
+/// `mpmath.eulerpoly(n, x)` for `x` with Floats and Integers as its parts
+/// `re` and `im`, at the precision of the less precise Float
 /// (`euler.eval`).
-pub(crate) fn euler_poly_at(n: i64, x: &Expr) -> Expr {
-    let Some((m, prec)) = x.as_float() else {
-        // (mpmath takes no sum or product)
-        raise(ErrorKind::TypeError, format!("cannot create mpf from {x}"));
+pub(crate) fn euler_poly_at(n: i64, re: &Expr, im: &Expr) -> Expr {
+    let prec = [re, im]
+        .iter()
+        .filter_map(|x| x.as_float().map(|(_, p)| p))
+        .min()
+        .expect("a Float");
+    // Add._mpc_ and Mul._mpc_: Float(part)._mpf_
+    let part = |x: &Expr| match x.as_float() {
+        Some((m, _)) => m.clone(),
+        None => crate::numbers::as_mpf_val(x, 53),
     };
-    let x = N::from(m.clone());
+    let x = if im.truthy() || im.is_Float() {
+        N::V(mp::Value::Mpc((part(re), part(im))))
+    } else {
+        N::from(part(re))
+    };
     eval_at(prec, prec, || eulerpoly(&n.into(), &x))
 }

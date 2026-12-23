@@ -520,6 +520,18 @@ def taylor_vectors(vs):
                 vs.add("taylor_term", x, y, x**2, cls=cls, n=n)
 
 
+def bessel_vectors(vs):
+    """The elementary functions in terms of Bessel functions, and `euler`
+    at Floats with an imaginary part."""
+    for name in ("sin", "cos", "tan", "cot", "sec", "csc", "sinc"):
+        target = "jn" if name == "sinc" else "besselj"
+        for e in (x, 2 * p, x + y, Integer(3), Rational(1, 2), I * r, sqrt(2) * x):
+            vs.add("rewrite", getattr(sp, name)(e, evaluate=False), target=target)
+    for n in (0, 1, 2, 3, 4, 12, 13, 30):
+        for e in (0.1 + 0.2 * I, 1 + 0.5 * I, 2.5 * I, Float("1.5", 30) + Float(2, 10) * I, 1e30 * I):
+            vs.add("call", Integer(n), e, cls="euler")
+
+
 def numerical_vectors(vs):
     """The number checks of `sympy.core.random`, and `comp`."""
     x, y = sp.symbols("x y")
@@ -602,6 +614,7 @@ def core_vectors(find_slow=False):
         vs.add("jn_zeros", e, 3)
     print(f"{len(vs.out)} with the random draws")
     numerical_vectors(vs)
+    bessel_vectors(vs)
     taylor_vectors(vs)
     el.fact_vectors(vs, fact_exprs(draw.rng))
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")

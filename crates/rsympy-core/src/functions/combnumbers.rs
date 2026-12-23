@@ -569,7 +569,7 @@ fn euler_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
         if parts.iter().all(|a| a.is_Float() || a.is_Integer())
             && parts.iter().any(|a| a.is_Float())
         {
-            return Some(evalfs::euler_poly_at(n, x));
+            return Some(evalfs::euler_poly_at(n, &re, &im));
         }
     }
     Some(poly_expr(&named_polys::euler(n), x))

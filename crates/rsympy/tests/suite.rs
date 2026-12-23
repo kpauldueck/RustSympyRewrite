@@ -327,6 +327,15 @@ fn same(got: &Json, want: &Json) -> bool {
         want.as_object().and_then(|o| o.iter().next()),
     ) {
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
+            // (sorted by their text, and a class has more than one spelling)
+            (Json::Array(x), Json::Array(y)) if a == "set" => {
+                let mut rest: Vec<&Json> = y.iter().collect();
+                x.len() == y.len()
+                    && x.iter().all(|p| {
+                        let at = rest.iter().position(|q| same(p, q));
+                        at.map(|i| rest.swap_remove(i)).is_some()
+                    })
+            }
             (Json::Array(x), Json::Array(y)) => {
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
             }

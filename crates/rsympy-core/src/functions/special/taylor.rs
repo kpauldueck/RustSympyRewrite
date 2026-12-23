@@ -89,7 +89,10 @@ pub fn taylor_term(cls: C, n: i64, x: &Expr, previous: &[Expr]) -> Expr {
         }
         (C::Airybi, Some(p)) => {
             let abs = |e: Expr| call(C::Abs, vec![e]);
-            root(&int(3), 3) * x * abs(sin(&(rat(2, 3) * pi() * int(n + 1)))) * factorial(&rat(n - 1, 3))
+            root(&int(3), 3)
+                * x
+                * abs(sin(&(rat(2, 3) * pi() * int(n + 1))))
+                * factorial(&rat(n - 1, 3))
                 / (int(n + 1)
                     * abs(cos(&(rat(2, 3) * pi() * (int(n) + s::half()))))
                     * factorial(&rat(n - 2, 3)))

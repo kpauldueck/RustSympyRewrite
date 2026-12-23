@@ -18,7 +18,13 @@ use super::pyobj::Obj;
 
 /// The methods of [`call_method`]: those the classes here define, which
 /// `Expr` does not have.
-pub(super) const METHODS: &[&str] = &["_eval_expand_func", "get_period", "integrand", "inverse", "taylor_term"];
+pub(super) const METHODS: &[&str] = &[
+    "_eval_expand_func",
+    "get_period",
+    "integrand",
+    "inverse",
+    "taylor_term",
+];
 
 /// `for x in o` of a list, tuple or SymPy tuple; Python's `TypeError` for
 /// what has no items.
@@ -95,6 +101,15 @@ fn tolerance(o: Option<&Obj>, default: Tol) -> Tol {
     }
 }
 
+/// `str(o)` of a number.
+fn str_of(o: &Obj) -> String {
+    match o {
+        Obj::Expr(e) => e.to_string(),
+        Obj::Int(_) | Obj::Float(_) => format!("{o:?}"),
+        o => not_ported(format!("str() of a {}", type_name(o))),
+    }
+}
+
 /// The number checks of `sympy.core.random`, and `comp`.
 fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
     fn rect(v: [Option<Obj>; 4]) -> Rect {
@@ -162,15 +177,26 @@ fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         "sympy.core.numbers.comp" => {
-            let [z1, z2, tol] = args.bind(["z1", "z2", "tol"], 2);
-            let z1 = sym(z1);
+            let [z1_arg, z2, tol] = args.bind(["z1", "z2", "tol"], 2);
+            let z1 = sym(z1_arg.clone());
             if let Some(Obj::Str(z2)) = &z2 {
                 if crate::evalf::pure_complex(&z1, true).is_none() {
-                    raise(ErrorKind::ValueError, "when z2 is a str z1 must be a Number");
+                    raise(
+                        ErrorKind::ValueError,
+                        "when z2 is a str z1 must be a Number",
+                    );
                 }
                 return Ok(Obj::Bool(z1.to_string() == **z2));
             }
             let tol = tolerance(tol.as_ref(), Tol::Precision);
+            if matches!(tol, Tol::Text) {
+                // str() of Python's float is its repr
+                let z1_ = z1_arg.expect("required");
+                let z2 = z2.expect("required");
+                return Ok(Obj::Bool(
+                    !z1_.truthy() && !z2.truthy() || str_of(&z1_) == str_of(&z2),
+                ));
+            }
             answer(numerically::comp(&z1, &sym(z2), &tol))
         }
         _ => return Err(args),

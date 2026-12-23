@@ -13,8 +13,8 @@ use crate::basic::{self, SubsArgs};
 use crate::error::{ErrorKind, raise};
 use crate::evalf::{evalf, from_mpmath, pure_complex};
 use crate::expr::Expr;
-use crate::functions::special::mpmath_args;
 use crate::functions::call;
+use crate::functions::special::mpmath_args;
 use crate::generated::ClassId as C;
 use crate::numbers::{self, float_from_f64, s};
 use crate::ops;
@@ -212,7 +212,9 @@ fn comp_precision(z1: &Expr, z2: &Expr) -> bool {
     if let (Some(ca), Some(cb)) = (&ca, &cb)
         && (ca.1.truthy() || cb.1.truthy())
     {
-        return [(&ca.0, &cb.0), (&ca.1, &cb.1)].iter().all(|(i, j)| comp(i, j, &Tol::Precision).truthy());
+        return [(&ca.0, &cb.0), (&ca.1, &cb.1)]
+            .iter()
+            .all(|(i, j)| comp(i, j, &Tol::Precision).truthy());
     }
     // (Number._prec is -1)
     let prec_of = |x: &Expr| match x.as_float() {

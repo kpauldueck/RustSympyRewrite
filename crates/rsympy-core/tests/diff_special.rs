@@ -126,7 +126,9 @@ fn dispatch(v: &Vector) -> Value {
             e().args(),
             v.expr(1).args(),
         )),
-        "random_complex_number" => Value::Expr(numerically::random_complex_number(&Rect::default())),
+        "random_complex_number" => {
+            Value::Expr(numerically::random_complex_number(&Rect::default()))
+        }
         "verify_numerically" => answer(numerically::verify_numerically(
             &e(),
             &v.expr(1),
