@@ -1164,12 +1164,36 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::harmonic_rewrite_polygamma,
     ),
     ("harmonic", "zeta", combnumbers::harmonic_rewrite_zeta),
-    ("RisingFactorial", "tractable", factorials::via_gamma_rewrite_tractable),
-    ("FallingFactorial", "tractable", factorials::via_gamma_rewrite_tractable),
-    ("binomial", "tractable", factorials::binomial_rewrite_tractable),
-    ("harmonic", "digamma", combnumbers::harmonic_rewrite_via_polygamma),
-    ("harmonic", "trigamma", combnumbers::harmonic_rewrite_via_polygamma),
-    ("harmonic", "tractable", combnumbers::harmonic_rewrite_tractable),
+    (
+        "RisingFactorial",
+        "tractable",
+        factorials::via_gamma_rewrite_tractable,
+    ),
+    (
+        "FallingFactorial",
+        "tractable",
+        factorials::via_gamma_rewrite_tractable,
+    ),
+    (
+        "binomial",
+        "tractable",
+        factorials::binomial_rewrite_tractable,
+    ),
+    (
+        "harmonic",
+        "digamma",
+        combnumbers::harmonic_rewrite_via_polygamma,
+    ),
+    (
+        "harmonic",
+        "trigamma",
+        combnumbers::harmonic_rewrite_via_polygamma,
+    ),
+    (
+        "harmonic",
+        "tractable",
+        combnumbers::harmonic_rewrite_tractable,
+    ),
     ("trigamma", "polygamma", gamma::digamma_rewrite_polygamma),
 ];
 

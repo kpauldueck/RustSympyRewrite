@@ -2756,6 +2756,62 @@
    "op": "latex",
    "args": [
     {
+     "expr": "LeviCivita(Add(Integer(1), Symbol('x')), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\varepsilon_{x + 1, y, z}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "LeviCivita(Symbol('x'), Add(Integer(1), Symbol('y')), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\varepsilon_{x, y + 1, z}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "LeviCivita(Symbol('x'), Symbol('y'), Add(Integer(1), Symbol('z')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\varepsilon_{x, y, z + 1}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "LeviCivita(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\varepsilon_{x y z}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Limit(Function('f')(Symbol('x')), Symbol('x'), Integer(0), Symbol('+'))"
     },
     {
@@ -5291,6 +5347,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(LeviCivita(Symbol('x'), Symbol('y'), Symbol('z')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\varepsilon_{x y z}\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(Limit(Function('f')(Symbol('x')), Symbol('x'), Integer(0), Symbol('+')), Integer(2))"
     },
     {
@@ -5838,6 +5908,76 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(bell(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(bell(Symbol('n', integer=True), Symbol('m', integer=True), Tuple(Symbol('x'), Symbol('y'))), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n, m}^{2}\\left(x, y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(bell(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(bernoulli(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(bernoulli(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(binomial(Integer(2), Symbol('k', integer=True)), Integer(2))"
     },
     {
@@ -5846,6 +5986,20 @@
    ],
    "out": {
     "str": "{\\binom{2}{k}}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(catalan(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C_{n}^{2}"
    }
   },
   {
@@ -5866,6 +6020,34 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(chebyshevt(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(T_{n}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(chebyshevu(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(U_{n}\\left(x\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(conjugate(Symbol('x')), Integer(2))"
     },
     {
@@ -5874,6 +6056,48 @@
    ],
    "out": {
     "str": "\\overline{x}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(divisor_sigma(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(divisor_sigma(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma^{2}_y\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(euler(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "E_{n}^{2}\\left(x\\right)"
    }
   },
   {
@@ -5894,6 +6118,48 @@
    "op": "latex",
    "args": [
     {
+     "expr": "Pow(factorial2(Symbol('k', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "k!!^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(fibonacci(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "F_{n}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(fibonacci(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "F_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "Pow(floor(Symbol('x')), Integer(2))"
     },
     {
@@ -5902,6 +6168,34 @@
    ],
    "out": {
     "str": "\\left\\lfloor{x}\\right\\rfloor^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(genocchi(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "G_{n}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(genocchi(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "G_{n}^{2}\\left(x\\right)"
    }
   },
   {
@@ -5939,6 +6233,76 @@
    ],
    "out": {
     "str": "\\log{\\left(x \\right)}^{x}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(lucas(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "L_{n}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(mobius(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mu^{2}\\left(n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(primenu(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\nu\\left(n\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(primeomega(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\Omega\\left(n\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(reduced_totient(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\lambda\\left(n\\right)\\right)^{2}"
    }
   },
   {
@@ -5990,6 +6354,104 @@
    ],
    "out": {
     "str": "\\sin^{\\frac{3}{2}}{\\left(x \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(subfactorial(Symbol('k', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(!k\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(totient(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(\\phi\\left(n\\right)\\right)^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(tribonacci(Symbol('n', integer=True)), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "T_{n}^{2}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(tribonacci(Symbol('n', integer=True), Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "T_{n}^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(uppergamma(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Gamma^{2}\\left(x, y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(zeta(Symbol('x')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\zeta^{2}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "Pow(zeta(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\zeta^{2}\\left(x, y\\right)"
    }
   },
   {
@@ -8508,6 +8970,76 @@
    "op": "latex",
    "args": [
     {
+     "expr": "bell(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "bell(Symbol('n', integer=True), Symbol('m', integer=True), Tuple(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n, m}\\left(x, y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "bell(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "bernoulli(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "bernoulli(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "B_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "binomial(Integer(2), Symbol('k', integer=True))"
     },
     {
@@ -8536,6 +9068,20 @@
    "op": "latex",
    "args": [
     {
+     "expr": "catalan(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "C_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "ceiling(Symbol('x'))"
     },
     {
@@ -8544,6 +9090,34 @@
    ],
    "out": {
     "str": "\\left\\lceil{x}\\right\\rceil"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "chebyshevt(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "T_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "chebyshevu(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "U_{n}\\left(x\\right)"
    }
   },
   {
@@ -8606,6 +9180,62 @@
    "op": "latex",
    "args": [
     {
+     "expr": "divisor_sigma(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "divisor_sigma(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\sigma_y\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "euler(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "E_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "euler(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "E_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "exp(Symbol('x'))"
     },
     {
@@ -8648,6 +9278,62 @@
    "op": "latex",
    "args": [
     {
+     "expr": "factorial2(Mul(Integer(-1), Symbol('k', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\left(- k\\right)!!"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "factorial2(Symbol('k', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "k!!"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "fibonacci(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "F_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "fibonacci(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "F_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "floor(Symbol('x'))"
     },
     {
@@ -8684,6 +9370,34 @@
    ],
    "out": {
     "str": "\\Gamma\\left(w\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "G_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "G_{n}\\left(x\\right)"
    }
   },
   {
@@ -8787,6 +9501,62 @@
    "op": "latex",
    "args": [
     {
+     "expr": "lucas(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "L_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "mobius(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\mu\\left(n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "primenu(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\nu\\left(n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "primeomega(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Omega\\left(n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "re(Symbol('x'))"
     },
     {
@@ -8841,6 +9611,20 @@
    ],
    "out": {
     "str": "\\operatorname{re}{\\left(x\\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "reduced_totient(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\lambda\\left(n\\right)"
    }
   },
   {
@@ -8924,6 +9708,118 @@
    ],
    "out": {
     "str": "\\sin{\\left(x \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "subfactorial(Mul(Integer(-1), Symbol('k', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "!\\left(- k\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "subfactorial(Symbol('k', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "!k"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "totient(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\phi\\left(n\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "tribonacci(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "T_{n}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "tribonacci(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "T_{n}\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\Gamma\\left(x, y\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "zeta(Symbol('x'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\zeta\\left(x\\right)"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
+     "expr": "zeta(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "\\zeta\\left(x, y\\right)"
    }
   },
   {
@@ -10852,6 +11748,23 @@
    "op": "latex",
    "args": [
     {
+     "str": "zeta"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "params": {
+    "kind": "class"
+   },
+   "out": {
+    "str": "\\zeta"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "tuple": [
       {
        "expr": "Pow(Symbol('x'), Integer(2))"
@@ -11638,6 +12551,28 @@
    "args": [
     {
      "expr": "Derivative(Pow(Symbol('x'), Symbol('n', integer=True)), Tuple(Symbol('x'), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(bell(Symbol('n', integer=True), Symbol('x')), Tuple(Symbol('n', integer=True), Integer(1)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "requires_partial",
+   "args": [
+    {
+     "expr": "Derivative(bell(Symbol('n', integer=True), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
     }
    ],
    "out": {
@@ -15692,6 +16627,76 @@
    "op": "sstr",
    "args": [
     {
+     "expr": "factorial(factorial2(Symbol('n', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "factorial(factorial2(n))"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "factorial2(factorial(Symbol('n', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "factorial2(factorial(n))"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "factorial2(factorial2(Symbol('n', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "factorial2(factorial2(n))"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "subfactorial(Mul(Integer(2), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "subfactorial(2*n)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "subfactorial(Symbol('n', integer=True))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "subfactorial(n)"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
      "expr": "-oo"
     },
     {
@@ -16941,6 +17946,20 @@
    ],
    "out": {
     "str": "True"
+   }
+  },
+  {
+   "op": "sstr",
+   "args": [
+    {
+     "expr": "zeta(Integer(3))"
+    },
+    {
+     "dict": []
+    }
+   ],
+   "out": {
+    "str": "zeta(3)"
    }
   },
   {

@@ -238,15 +238,25 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
                     let v = euler_number(small(&i, "euler"));
                     let v = rsympy_mpf::from_int(&v, prec, rsympy_mpf::Rnd::Nearest);
                     finish(Ok(mp::Value::Mpf(v)))
-                } else if is(&m, -1) && x.is_none() {
-                    finish(Ok(mp::pos(&mp::CtxConstant::Pi.value())))
+                } else if let (true, Some(x)) = (is(&m, -1), &x) {
+                    let half = mp::Value::Mpf(rsympy_mpf::FHALF);
+                    let one = mp::one();
+                    let psi = |v: &mp::Value| mp::digamma(&mp::mul(v, &half));
+                    finish(psi(&mp::add(x, &one)).and_then(|a| Ok(mp::sub(&a, &psi(x)?))))
+                } else if is(&m, -1) {
+                    // mp.pi * 2**m
+                    finish(mp::ldexp(&mp::CtxConstant::Pi.value(), -1))
                 } else {
                     not_ported("euler._eval_evalf: mpmath.eulerpoly and mpmath.zeta")
                 }
             })
         }
         C::CatalanNumber | C::Genocchi => {
-            let rule = if cls == C::Genocchi { "bernoulli" } else { "gamma" };
+            let rule = if cls == C::Genocchi {
+                "bernoulli"
+            } else {
+                "gamma"
+            };
             eval_evalf_of(&rewrite(e, rule, true, &Hints::default()), prec)
         }
         _ => not_ported("andre._eval_evalf: mpmath.dirichlet"),
@@ -983,11 +993,7 @@ pub(crate) fn harmonic_rewrite_polygamma(_e: &Expr, args: &[Expr], _h: &Hints) -
 
 /// `harmonic._eval_rewrite_as_digamma` and `_eval_rewrite_as_trigamma`:
 /// `self.rewrite(polygamma)`.
-pub(crate) fn harmonic_rewrite_via_polygamma(
-    e: &Expr,
-    _args: &[Expr],
-    _h: &Hints,
-) -> Option<Expr> {
+pub(crate) fn harmonic_rewrite_via_polygamma(e: &Expr, _args: &[Expr], _h: &Hints) -> Option<Expr> {
     Some(rewrite(e, "polygamma", true, &Hints::default()))
 }
 

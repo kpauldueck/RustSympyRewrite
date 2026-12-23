@@ -40,7 +40,10 @@ fn terms(e: &Expr, gens: &mut Vec<Expr>) -> Terms {
                 (factor.clone(), s::one())
             };
             let generator = base.is_Symbol()
-                || matches!(base.cls(), C::Pi | C::EulerGamma | C::GoldenRatio | C::Catalan)
+                || matches!(
+                    base.cls(),
+                    C::Pi | C::EulerGamma | C::GoldenRatio | C::Catalan
+                )
                 || base.is_a(Tag::Function) && !matches!(base.cls(), C::Exp | C::ExpPolar);
             let exp = exp.is_Integer().then(|| exp.p()).and_then(|p| p.as_i64());
             let Some(exp) = exp.filter(|k| generator && *k > 0) else {
