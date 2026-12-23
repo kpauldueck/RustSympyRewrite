@@ -1654,14 +1654,14 @@ impl LatexPrinter {
 }
 
 /// `expr.args[i]`.
-fn arg(e: &Expr, i: usize) -> &Expr {
+pub(super) fn arg(e: &Expr, i: usize) -> &Expr {
     e.args()
         .get(i)
         .unwrap_or_else(|| raise(ErrorKind::IndexError, "tuple index out of range"))
 }
 
 /// `a, b, ... = expr.args`.
-fn unpack<const N: usize>(e: &Expr) -> &[Expr; N] {
+pub(super) fn unpack<const N: usize>(e: &Expr) -> &[Expr; N] {
     <&[Expr; N]>::try_from(e.args()).unwrap_or_else(|_| {
         raise(
             ErrorKind::ValueError,

@@ -98,6 +98,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         return super::routes_calculus::call_function(target, args);
     }
     super::routes_assumptions::call_function(target, args)
+        .or_else(|args| super::routes_printing::call_function(target, args))
 }
 
 /// `getattr(e, name)` for the classes of these modules.

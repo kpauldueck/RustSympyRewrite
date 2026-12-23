@@ -28,6 +28,7 @@ from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.core.singleton import Singleton
 from sympy.external.gmpy import GROUND_TYPES
+from sympy.printing import rust
 
 assert sp.__version__ == "1.14.0", sp.__version__
 assert GROUND_TYPES == "python", "set SYMPY_GROUND_TYPES=python"
@@ -221,6 +222,9 @@ CLASSES = [
         key=lambda cls: cls.__name__)),
     ("TensorProduct", sp.tensor.functions.TensorProduct),
     ("AssumptionsWrapper", AssumptionsWrapper),
+    ("TypeCast", rust.TypeCast),
+    ("FloatFloor", rust.float_floor),
+    ("FloatCeiling", rust.float_ceiling),
 ]
 
 

@@ -65,6 +65,11 @@ pub enum ErrorKind {
     IndexException,
     /// `sympy.tensor.index_methods.IndexConformanceException`.
     IndexConformanceException,
+    /// `sympy.printing.codeprinter.PrintMethodNotImplementedError` (a
+    /// `NotImplementedError` subclass).
+    PrintMethodNotImplementedError,
+    /// `sympy.printing.codeprinter.AssignmentError`.
+    AssignmentError,
     NotPortedYet,
 }
 
@@ -103,6 +108,8 @@ impl ErrorKind {
             ErrorKind::UnhandledInput => "UnhandledInput",
             ErrorKind::IndexException => "IndexException",
             ErrorKind::IndexConformanceException => "IndexConformanceException",
+            ErrorKind::PrintMethodNotImplementedError => "PrintMethodNotImplementedError",
+            ErrorKind::AssignmentError => "AssignmentError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -125,6 +132,10 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (
+                        ErrorKind::PrintMethodNotImplementedError,
+                        ErrorKind::NotImplementedError
+                    )
             )
     }
 }

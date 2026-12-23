@@ -271,6 +271,11 @@ fn is_function(expr: &Expr) -> bool {
     expr.is_a(Tag::Function)
 }
 
+/// Whether two lists without repetitions have the same items.
+pub fn same_set(a: &[Expr], b: &[Expr]) -> bool {
+    a.len() == b.len() && a.iter().all(|x| b.contains(x))
+}
+
 /// `get_indices(expr)`: the outer indices of an expression. (The dict of
 /// symmetries SymPy returns with it is always empty.)
 pub fn get_indices(expr: &Expr) -> Vec<Expr> {

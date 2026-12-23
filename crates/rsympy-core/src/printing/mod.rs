@@ -1,8 +1,10 @@
-//! `sympy.printing`: the str, repr and LaTeX printers.
+//! `sympy.printing`: the str, repr, LaTeX and pretty printers.
 //!
 //! - [`str`]: `StrPrinter` (`sstr`, `str(expr)`), `StrReprPrinter`;
 //! - [`repr`]: `ReprPrinter` (`srepr`);
 //! - [`latex`]: `LatexPrinter` (`latex`), `translate`, `latex_escape`;
+//! - [`pretty`]: `PrettyPrinter` (`pretty`), with [`stringpict`] and
+//!   [`pretty_symbology`];
 //! - [`precedence`], [`conventions`]: their helpers.
 //!
 //! `Printer._print` picks the first `_print_<Class>` method along a class's
@@ -12,11 +14,23 @@
 //! the printers share: the Python objects they accept ([`Obj`]) and
 //! `Printer._as_ordered_terms`.
 
+mod c;
+pub mod codeprinter;
 pub mod conventions;
+mod fortran;
+mod jscode;
+mod julia;
 pub mod latex;
+mod loops;
+mod mathematica;
 pub mod precedence;
+pub mod pretty;
+pub mod pretty_symbology;
+mod python;
 pub mod repr;
+pub(crate) mod rust;
 pub mod str;
+pub mod stringpict;
 
 use std::cmp::Ordering;
 use std::sync::Arc;
@@ -78,6 +92,13 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             None => not_ported(format!("printing {o:?}")),
         },
         _ => not_ported(format!("printing {o:?}")),
+    }
+}
+
+impl std::fmt::Display for Obj {
+    /// `str(obj)`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.py_str())
     }
 }
 

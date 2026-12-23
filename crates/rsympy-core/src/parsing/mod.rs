@@ -22,6 +22,7 @@ mod objects;
 mod routes;
 mod routes_assumptions;
 mod routes_calculus;
+mod routes_printing;
 mod routes_tensor;
 mod routes_util;
 
@@ -46,6 +47,7 @@ use crate::py::PyDict;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
+pub use routes_printing::doprint;
 
 /// The transformations of `sympy_parser`, by their SymPy names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

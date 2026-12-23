@@ -523,6 +523,8 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Asech => &hyperbolic::AsechHead,
         ClassId::Acsch => &hyperbolic::AcschHead,
         ClassId::Floor => &integers::FloorHead,
+        ClassId::FloatFloor => &crate::printing::rust::FloatFloorHead,
+        ClassId::FloatCeiling => &crate::printing::rust::FloatCeilingHead,
         ClassId::Ceiling => &integers::CeilingHead,
         ClassId::Factorial => &factorials::FactorialHead,
         ClassId::Subfactorial => &factorials::SubfactorialHead,

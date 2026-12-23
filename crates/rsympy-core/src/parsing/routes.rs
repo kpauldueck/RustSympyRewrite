@@ -338,7 +338,7 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
 }
 
 /// The one positional argument of a printing function.
-fn printed(args: &Args) -> crate::printing::Obj {
+pub(super) fn printed(args: &Args) -> crate::printing::Obj {
     match args.pos.as_slice() {
         [o] => obj_from_py(o),
         _ => type_error(format!("{}() takes one argument", args.name)),
