@@ -32,6 +32,10 @@ pub type Repl = PyDict<Expr, Expr>;
 // ---------------------------------------------------------------------------
 // _IndexStructure
 
+/// The `free` and `dum` of an `_IndexStructure`: indices with their
+/// positions, and pairs of contracted positions.
+type FreeDum = (Vec<(Expr, usize)>, Vec<(usize, usize)>);
+
 /// `_IndexStructure`: the free indices with their positions, the pairs of
 /// positions (contravariant, covariant) of the dummy ones, and all indices.
 #[derive(Clone, Debug, PartialEq)]
@@ -138,7 +142,7 @@ impl IndexStructure {
     }
 
     /// `_IndexStructure._free_dum_from_indices(*indices)`.
-    fn free_dum_from_indices(indices: &[Expr]) -> (Vec<(Expr, usize)>, Vec<(usize, usize)>) {
+    fn free_dum_from_indices(indices: &[Expr]) -> FreeDum {
         if let [i] = indices {
             return (vec![(i.clone(), 0)], vec![]);
         }
@@ -2623,18 +2627,8 @@ fn index_symbols(t: &Expr) -> Vec<Expr> {
 /// `Tensor._eval_rewrite_as_Indexed(tens, indices)`.
 pub fn tensor_rewrite_indexed(t: &Expr, args: &[Expr], _: &Hints) -> Option<Expr> {
     let symbols = index_symbols(t);
-    // Indexed(name, *symbols): the name becomes an IndexedBase
-    let base = crate::construct::raw(C::IndexedBase, vec![args[0].arg(0).clone()]);
-    let mut v = vec![base];
-    v.extend_from_slice(&symbols);
-    if symbols.is_empty() {
-        raise(ErrorKind::IndexError, "Indexed needs at least one index.");
-    }
-    Some(check_add_sum(
-        t,
-        crate::construct::raw(C::Indexed, v),
-        &symbols,
-    ))
+    let expr = crate::tensor::indexed(args[0].arg(0), symbols.clone());
+    Some(check_add_sum(t, expr, &symbols))
 }
 
 /// `TensMul._eval_rewrite_as_Indexed(*args)`.

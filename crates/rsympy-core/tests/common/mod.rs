@@ -142,7 +142,31 @@ pub fn load(area: &str) -> Vec<Json> {
     let path = dir.join(format!("core_{area}.json"));
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}; run oracle/gen_diff_{area}.py", path.display()));
-    let body: Json = serde_json::from_str(&text).expect("valid JSON");
+    let mut body: Json = serde_json::from_str(&text).expect("valid JSON");
+    // `@name@` stands for a text that is often there (exprenc.write)
+    if let Some(names) = body.get("names").and_then(Json::as_object) {
+        let mut names: Vec<(String, String)> = names
+            .iter()
+            .map(|(k, v)| (format!("@{k}@"), v.as_str().expect("text").to_string()))
+            .collect();
+        for _ in 0..names.len() {
+            let known = names.clone();
+            for (_, v) in &mut names {
+                known.iter().for_each(|(k, t)| *v = v.replace(k, t));
+            }
+        }
+        fn expand(j: &mut Json, names: &[(String, String)]) {
+            match j {
+                Json::String(s) if s.contains('@') => {
+                    names.iter().for_each(|(k, t)| *s = s.replace(k, t));
+                }
+                Json::Array(v) => v.iter_mut().for_each(|x| expand(x, names)),
+                Json::Object(m) => m.values_mut().for_each(|x| expand(x, names)),
+                _ => {}
+            }
+        }
+        expand(&mut body["vectors"], &names);
+    }
     body["vectors"].as_array().expect("vectors").clone()
 }
 

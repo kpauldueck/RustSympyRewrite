@@ -2,12 +2,12 @@
 //! and `_WildTensExpr`.
 //!
 //! `Tensor._get_symmetrized_forms` is a set in SymPy, and the first form in
-//! it that matches wins: when several do, SymPy's answer hangs on the hash
-//! seed. Here they are tried in the order they are found.
+//! it that matches wins: when several do, and not with the same result,
+//! SymPy's answer hangs on the hash seed, and is not given here.
 
 use super::tensor::*;
 use crate::basic::Pattern;
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::generated::ClassId as C;
 use crate::matching;
@@ -169,11 +169,26 @@ fn tensor_matches(this: &Expr, expr: &Expr, repl_dict: Option<&Repl>, _old: bool
         return None;
     }
     // see if any of the index symmetries of expr allow a match
-    let m = symmetrized_forms(expr)
-        .iter()
-        .find_map(|e| tensor_matches_as_is(this, e, &repl_dict))?;
+    let m = the_only(
+        symmetrized_forms(expr)
+            .iter()
+            .filter_map(|e| tensor_matches_as_is(this, e, &repl_dict)),
+    )?;
     update(&mut repl_dict, m);
     Some(repl_dict)
+}
+
+fn same(a: &Repl, b: &Repl) -> bool {
+    a.len() == b.len() && a.iter().all(|(k, v)| b.get(k) == Some(v))
+}
+
+/// The one result that the forms in a Python set give.
+fn the_only(mut results: impl Iterator<Item = Repl>) -> Match {
+    let first = results.next()?;
+    if results.any(|r| !same(&r, &first)) {
+        not_ported("matching a tensor in several ways: the first in the order of a Python set");
+    }
+    Some(first)
 }
 
 /// `Tensor._matches(expr, repl_dict)`: without permuting indices.
@@ -433,38 +448,33 @@ fn tens_mul_matches(this: &Expr, expr: &Expr, repl_dict: Option<&Repl>, old: boo
 
     // match all non-wild tensors of self with tensors that compose expr
     if let Some(q_tensor) = query_tensors.first() {
-        for q_tens in symmetrized_forms(q_tensor) {
-            for e in &expr_tensors {
+        let forms = symmetrized_forms(q_tensor);
+        let results = forms.iter().filter_map(|q_tens| {
+            expr_tensors.iter().find_map(|e| {
                 let sign = Expr::integer(if q_tens.is_cls(C::TensMul) { -1 } else { 1 });
                 // (the sign is put into rem_query)
-                let positive = ops::mul(&sign, &q_tens);
+                let positive = ops::mul(&sign, q_tens);
                 if !is_tensor(&positive) {
                     no_attribute(&positive, "_matches");
                 }
-                let Some(m) = tensor_matches_as_is(&positive, e, &Repl::new()) else {
-                    continue;
-                };
+                let m = tensor_matches_as_is(&positive, e, &Repl::new())?;
                 let mut rest = vec![sign];
                 rest.extend(part(&this, &|a| a != q_tensor));
                 let rem_query = mul_of(rest);
                 let rem_expr = mul_of(part(&expr, &|a| a != e));
                 let mut tmp_repl = repl_dict.clone();
                 update(&mut tmp_repl, m);
-                let Some(rem_m) = matching::matches(&rem_query, &rem_expr, Some(&tmp_repl), false)
-                else {
-                    continue;
-                };
+                let rem_m = matching::matches(&rem_query, &rem_expr, Some(&tmp_repl), false)?;
                 // contracted indices must not be mapped to different ones
                 let consistent = rem_m.iter().all(|(k, v)| {
                     !is_index(k) || rem_m.get(&neg_index(k)).is_none_or(|x| *x == neg_index(v))
                 });
-                if consistent {
-                    update(&mut repl_dict, rem_m);
-                    return Some(repl_dict);
-                }
-            }
-        }
-        return None;
+                consistent.then_some(rem_m)
+            })
+        });
+        let rem_m = the_only(results)?;
+        update(&mut repl_dict, rem_m);
+        return Some(repl_dict);
     }
 
     // match the WildTensor instances which have indices

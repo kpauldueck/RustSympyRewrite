@@ -106,9 +106,7 @@ fn tensorcan() {
                 flag(&a[4]),
             )),
             "minimal" => Value::Bool(is_minimal_bsgs(&nums(&a[0]), &gens(&a[1]))),
-            "get_minimal" => {
-                get_minimal_bsgs(&gens(&a[1])).map_or(Value::None, bsgs)
-            }
+            "get_minimal" => get_minimal_bsgs(&gens(&a[1])).map_or(Value::None, bsgs),
             "transversals" => Value::List(
                 get_transversals(&nums(&a[0]), &gens(&a[1]))
                     .iter()
@@ -132,7 +130,8 @@ fn tensorcan() {
                 num(&a[3]),
             )),
             "incremental" => {
-                let (b, g, _) = Group::new(gens(&a[0])).schreier_sims_incremental(&nums(&a[1]), None);
+                let (b, g, _) =
+                    Group::new(gens(&a[0])).schreier_sims_incremental(&nums(&a[1]), None);
                 bsgs((b, g))
             }
             "generate" => list2(&Group::new(gens(&a[0])).generate()),

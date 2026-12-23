@@ -423,7 +423,23 @@ fn call_object(o: &Obj, args: Args) -> Result<Obj, Args> {
     if !args.kw.is_empty() {
         not_ported("a tensor called with keywords");
     }
-    let indices: Vec<Expr> = args.pos.iter().map(index_arg).collect();
+    let types = if e.is_cls(C::TensorHead) {
+        t::head_index_types(e)
+    } else {
+        vec![]
+    };
+    let named = |(i, o): (usize, &Obj)| match (o, types.get(i)) {
+        // the name of an index
+        (Obj::Str(n), Some(typ)) => {
+            let n = n.trim().replace(' ', "");
+            match n.strip_prefix('-') {
+                Some(n) => t::tensor_index(n, typ, false),
+                None => t::tensor_index(&n, typ, true),
+            }
+        }
+        _ => index_arg(o),
+    };
+    let indices: Vec<Expr> = args.pos.iter().enumerate().map(named).collect();
     Ok(expr(if head {
         t::call_head(e, &indices)
     } else if e.is_cls(C::WildTensExpr) {
@@ -609,9 +625,9 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         };
     }
     if name == "doit" {
-        args.pos.is_empty().then_some(()).unwrap_or_else(|| {
-            type_error("doit() takes 1 positional argument but more were given")
-        });
+        if !args.pos.is_empty() {
+            type_error("doit() takes 1 positional argument but more were given");
+        }
         return Ok(expr(e.doit(&hints(&mut args))));
     }
     if !t::is_tens_expr(e) {
@@ -799,7 +815,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         },
         (C::PartialDerivative, _) => match name {
             "expr" => expr(e.arg(0).clone()),
-            "variables" => expr(tuple(e.args()[1..].to_vec())),
+            "variables" => Obj::tuple(exprs(e.args()[1..].to_vec())),
             "coeff" => expr(s::one()),
             "nocoeff" => expr(e.clone()),
             _ => return iterated(e, name),
