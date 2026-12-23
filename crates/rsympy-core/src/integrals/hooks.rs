@@ -3,7 +3,7 @@
 //! the crate does not have yet (`simplify`) raises `NotPortedYet` here, and
 //! only here.
 
-use crate::error::{ErrorKind, catch_any, not_ported};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::generated::ClassId as C;
@@ -48,13 +48,26 @@ pub fn factor_in(e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `factor(e, gens=e.atoms(Heaviside))`, as `_inverse_mellin_transform`
-/// calls it.
+/// calls it: the generators are a set.
 pub fn factor_heaviside(e: &Expr) -> Expr {
-    let gens = crate::basic::atoms(e, &[crate::basic::Pattern::Class(C::Heaviside)]);
-    if gens.is_empty() {
-        return polytools::factor(e);
+    let mut gens = crate::basic::atoms(e, &[crate::basic::Pattern::Class(C::Heaviside)]);
+    match gens.len() {
+        0 => return polytools::factor(e),
+        // (Gens.preprocess looks for gens[0] where there is just one)
+        1 => raise(ErrorKind::TypeError, "'set' object is not subscriptable"),
+        n if n > 4 => not_ported("factor with a set of this many generators"),
+        _ => {}
     }
-    polytools::factor_with(e, &Options::with_gens(&gens))
+    let first = polytools::factor_with(e, &Options::with_gens(&gens));
+    for i in 0..gens.len() {
+        for j in 0..i {
+            gens.swap(i, j);
+            if polytools::factor_with(e, &Options::with_gens(&gens)) != first {
+                not_ported("factor with a set of generators whose order matters");
+            }
+        }
+    }
+    first
 }
 
 /// `list(roots(e, x).items())`.

@@ -59,7 +59,7 @@ fn eval(v: &Vector) -> Value {
             laplace::inverse_laplace_transform(&a(0), &a(1), &a(2), None, false, false)
         }
         "transform" => doit(&a(0), hints(None, Some(false))),
-        _ => v.unknown_op(),
+        _ => return v.unknown_op(),
     })
 }
 
