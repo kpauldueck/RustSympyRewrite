@@ -278,9 +278,9 @@ pub(crate) fn marginal_distribution(ps: &Expr, indices: &[Expr]) -> Expr {
         .collect();
     let density = rv::call_distribution(dist, &all_syms);
     let f = if joint_types::is_continuous(dist) {
-        deps::integrate(&density, &limits)
+        deps::integrate_limits(&density, &limits)
     } else if joint_types::is_discrete(dist) {
-        deps::summation(&density, &limits)
+        deps::summation_limits(&density, &limits)
     } else {
         raise(ErrorKind::UnboundLocalError, "f")
     };

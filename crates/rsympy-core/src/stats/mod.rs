@@ -9,8 +9,11 @@
 
 pub(crate) mod compound;
 pub(crate) mod crv;
+pub(crate) mod crv_types;
 pub(crate) mod deps;
+pub(crate) mod distribution;
 pub(crate) mod drv;
+pub(crate) mod drv_types;
 pub(crate) mod ensembles;
 pub(crate) mod frv;
 pub(crate) mod frv_types;
@@ -32,3 +35,4 @@ pub(crate) mod rv_interface;
 pub(crate) mod stochastic;
 pub(crate) mod symbolic_multivariate;
 pub(crate) mod symbolic_probability;
+pub(crate) mod value;
