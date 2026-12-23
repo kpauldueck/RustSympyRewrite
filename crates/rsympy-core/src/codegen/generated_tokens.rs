@@ -881,3 +881,895 @@ pub(crate) static TOKENS: &[TokenInfo] = &[
         indented_args: &["body"],
     },
 ];
+
+/// For each code printer, what a table of its class has for a type (encoded).
+pub(crate) type TypeTable = &'static [(&'static str, &'static [(&'static str, &'static str)])];
+
+/// `type_aliases` of the printers.
+pub(crate) static TYPE_ALIASES: TypeTable = &[
+    (
+        "C89CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))",
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+            ),
+        ],
+    ),
+    (
+        "C99CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))",
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+            ),
+        ],
+    ),
+    (
+        "C11CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))",
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+            ),
+        ],
+    ),
+    (
+        "CXX98CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))",
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+            ),
+        ],
+    ),
+    (
+        "CXX11CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))",
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+            ),
+        ],
+    ),
+    (
+        "CXX17CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))",
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+            ),
+        ],
+    ),
+    (
+        "FCodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+            ),
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+            ),
+            (
+                "sympy.codegen.ast.ComplexBaseType(sympy.codegen.ast.String('complex'))",
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+            ),
+        ],
+    ),
+];
+
+/// `type_mappings`, printed (C++ has tuples).
+pub(crate) static TYPE_MAPPINGS: TypeTable = &[
+    (
+        "C89CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))",
+                "float",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "bool",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "int64_t",
+            ),
+        ],
+    ),
+    (
+        "C99CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))",
+                "float",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "bool",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "float complex",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "double complex",
+            ),
+        ],
+    ),
+    (
+        "C11CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))",
+                "float",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "bool",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "float complex",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "double complex",
+            ),
+        ],
+    ),
+    (
+        "CXX98CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))",
+                "float",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "bool",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "int64_t",
+            ),
+        ],
+    ),
+    (
+        "CXX11CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))",
+                "float",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "(bool, None)",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('int8'))",
+                "(int8_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('int16'))",
+                "(int16_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('int32'))",
+                "(int32_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('int64'))",
+                "(int64_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('uint8'))",
+                "(uint8_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('uint16'))",
+                "(uint16_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('uint32'))",
+                "(uint32_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('uint64'))",
+                "(uint64_t, {cstdint})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('complex64'))",
+                "(std::complex<float>, {complex})",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('complex128'))",
+                "(std::complex<double>, {complex})",
+            ),
+        ],
+    ),
+    (
+        "CXX17CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.FloatBaseType(sympy.codegen.ast.String('real'))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))",
+                "float",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+                "double",
+            ),
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('integer'))",
+                "int",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "bool",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "int8_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "int16_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "int32_t",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "int64_t",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "float complex",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "double complex",
+            ),
+        ],
+    ),
+    (
+        "FCodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.IntBaseType(sympy.codegen.ast.String('intc'))",
+                "integer(c_int)",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float32'), Integer(32), Integer(23), Integer(8))",
+                "real*4",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float64'), Integer(64), Integer(52), Integer(11))",
+                "real*8",
+            ),
+            (
+                "sympy.codegen.ast.FloatType(sympy.codegen.ast.String('float80'), Integer(80), Integer(63), Integer(15))",
+                "real*10",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "complex*8",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "complex*16",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "integer*1",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "integer*2",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "integer*4",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "integer*8",
+            ),
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "logical",
+            ),
+        ],
+    ),
+];
+
+/// `type_headers`, of one header each.
+pub(crate) static TYPE_NEEDS: TypeTable = &[
+    (
+        "C89CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "stdbool.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "stdint.h",
+            ),
+        ],
+    ),
+    (
+        "C99CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "stdbool.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "complex.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "complex.h",
+            ),
+        ],
+    ),
+    (
+        "C11CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "stdbool.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "complex.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "complex.h",
+            ),
+        ],
+    ),
+    (
+        "CXX98CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "stdbool.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "stdint.h",
+            ),
+        ],
+    ),
+    (
+        "CXX11CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "stdbool.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "complex.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "complex.h",
+            ),
+        ],
+    ),
+    (
+        "CXX17CodePrinter",
+        &[
+            (
+                "sympy.codegen.ast.Type(sympy.codegen.ast.String('bool'))",
+                "stdbool.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.SignedIntType(sympy.codegen.ast.String('int64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint8'), Integer(8))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint16'), Integer(16))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint32'), Integer(32))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.UnsignedIntType(sympy.codegen.ast.String('uint64'), Integer(64))",
+                "stdint.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex64'), Integer(64), Integer(23), Integer(8))",
+                "complex.h",
+            ),
+            (
+                "sympy.codegen.ast.ComplexType(sympy.codegen.ast.String('complex128'), Integer(128), Integer(52), Integer(11))",
+                "complex.h",
+            ),
+        ],
+    ),
+    ("FCodePrinter", &[]),
+];

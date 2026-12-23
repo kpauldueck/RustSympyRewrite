@@ -9,10 +9,11 @@ pub mod ast;
 pub mod cfunctions;
 pub mod cnodes;
 pub mod fnodes;
-mod generated_tokens;
+pub(crate) mod generated_tokens;
 pub mod numpy_nodes;
 pub(crate) mod printing;
 pub mod rewriting;
+pub mod routine;
 pub(crate) mod routes;
 pub mod scipy_nodes;
 

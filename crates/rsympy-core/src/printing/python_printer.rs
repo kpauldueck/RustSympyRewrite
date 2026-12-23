@@ -1,0 +1,170 @@
+//! `sympy.printing.python`: `python()`, whose `PythonPrinter` has the
+//! methods of `ReprPrinter` and those of `StrPrinter` behind them.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use super::repr::{ReprPrinter, ReprSettings};
+use super::str::{Derived, StrPrinter, StrSettings};
+use super::{Obj, str_of};
+use crate::error::{ErrorKind, raise};
+use crate::expr::Expr;
+use crate::generated::ClassId as C;
+use crate::generated_codeprinters::{PRINT_NAMES, PYTHON_PRINTER_METHODS, SYMPY_ATTRIBUTES};
+use crate::parsing::pyrepr::iskeyword;
+
+/// A `PythonPrinter`: the expression as Python code.
+struct PythonPrinter {
+    str: StrPrinter,
+    repr: ReprPrinter,
+    symbols: RefCell<Vec<String>>,
+    functions: RefCell<Vec<String>>,
+}
+
+fn add(names: &RefCell<Vec<String>>, name: &str) {
+    let mut names = names.borrow_mut();
+    if !names.iter().any(|n| n == name) {
+        names.push(name.to_string());
+    }
+}
+
+impl Derived for PythonPrinter {
+    fn dispatch(&self, e: &Expr) -> String {
+        let methods = PYTHON_PRINTER_METHODS;
+        let found = PRINT_NAMES[e.cls() as usize].iter().find_map(|n| {
+            let i = methods.binary_search_by(|m| m.0.cmp(n)).ok()?;
+            Some(methods[i].1)
+        });
+        match found.map(|f| f.split_once('.').expect("Class.method")) {
+            // ReprPrinter.emptyPrinter
+            None => self.repr.method("emptyPrinter", e),
+            Some(("PythonPrinter", "_print_Symbol")) => {
+                add(&self.symbols, &str_of(e));
+                self.str.method("_print_Symbol", e)
+            }
+            Some(("PythonPrinter", _)) => {
+                let name = e.class_name();
+                if SYMPY_ATTRIBUTES.binary_search(&name).is_err() {
+                    add(&self.functions, name);
+                }
+                self.str.method("_print_Function", e)
+            }
+            Some(("StrPrinter", "_print_Pow")) => {
+                let text = self.str.method("_print_Pow", e);
+                let exp = e.arg(1);
+                if exp.is_Rational() && !exp.is_Integer() {
+                    // the parenthesized exp should be '(Rational(a, b))' so
+                    // strip parens, but just check to be sure.
+                    let exp = self.repr.print(exp);
+                    if let Some(base) = text.strip_suffix(&format!("**({exp})")) {
+                        return format!("{base}**{exp}");
+                    }
+                }
+                text
+            }
+            Some(("StrPrinter", m)) => self.str.method(m, e),
+            Some((_, m)) => self.repr.method(m, e),
+        }
+    }
+
+    fn print_py(&self, o: &Obj) -> String {
+        match o {
+            Obj::Expr(e) => self.dispatch(e),
+            // StrPrinter._print_int, ReprPrinter._print_str, ...
+            o => self.repr.print_builtin(o),
+        }
+    }
+}
+
+/// `python(expr)`: Python interpretation of the expression (can be passed
+/// to the exec() function without any modifications).
+pub fn python(o: &Obj, order: Option<String>, perm_cyclic: bool) -> String {
+    let p = Rc::new_cyclic(|me: &std::rc::Weak<PythonPrinter>| {
+        let settings = StrSettings {
+            order: order.clone(),
+            ..StrSettings::default()
+        };
+        PythonPrinter {
+            str: StrPrinter::of_derived(settings, me.clone()),
+            repr: ReprPrinter::of_derived(ReprSettings { order, perm_cyclic }, me.clone()),
+            symbols: RefCell::default(),
+            functions: RefCell::default(),
+        }
+    });
+    let mut expr = p.print_py(o);
+    let (symbols, functions) = (p.symbols.borrow(), p.functions.borrow());
+    let mut result = String::new();
+    // Returning found symbols and functions
+    let mut renamed: Vec<(Expr, Expr)> = Vec::new();
+    let mut renamed_functions = Vec::new();
+    // Escape names that are reserved Python keywords
+    let escape = |name: &str| {
+        let mut name = format!("{name}_");
+        while symbols.contains(&name) || functions.contains(&name) {
+            name.push('_');
+        }
+        name
+    };
+    for name in symbols.iter() {
+        let mut new = name.clone();
+        let mut value = None;
+        // Remove curly braces from subscripted variables
+        if name.contains('{') {
+            new = name.replace(['{', '}'], "");
+            // (subs sympifies it)
+            value = Some(new.clone());
+        }
+        let value = if iskeyword(&new) {
+            new = escape(&new);
+            Some(crate::symbol::symbol(&new))
+        } else {
+            value.map(|v| crate::parsing::sympify_text(&v))
+        };
+        if let Some(v) = value {
+            renamed.push((crate::symbol::symbol(name), v));
+        }
+        result += &format!("{new} = Symbol('{name}')\n");
+    }
+    for name in functions.iter() {
+        let mut new = name.clone();
+        if iskeyword(name) {
+            new = escape(name);
+            renamed_functions.push((name.clone(), new.clone()));
+        }
+        result += &format!("{new} = Function('{name}')\n");
+    }
+    if !renamed.is_empty() || !renamed_functions.is_empty() {
+        let Obj::Expr(e) = o else {
+            raise(ErrorKind::AttributeError, "no attribute 'subs'")
+        };
+        let mut e = e.clone();
+        if !renamed.is_empty() {
+            e = crate::basic::subs(&e, crate::basic::SubsArgs::Unordered(renamed), false);
+        }
+        for (old, new) in renamed_functions {
+            e = rename_function(&e, &old, &new);
+        }
+        expr = str_of(&e);
+    }
+    result + "e = " + &expr
+}
+
+/// `e.subs(Function(old), Function(new))`.
+fn rename_function(e: &Expr, old: &str, new: &str) -> Expr {
+    if e.args().is_empty() {
+        return e.clone();
+    }
+    let args: Vec<Expr> = e
+        .args()
+        .iter()
+        .map(|a| rename_function(a, old, new))
+        .collect();
+    if e.is_cls(C::AppliedUndef) && e.class_name() == old {
+        let f = crate::functions::undefined_function(new, &[]);
+        return crate::functions::call_undefined(&f, args);
+    }
+    match args.iter().zip(e.args()).all(|(a, b)| a == b) {
+        true => e.clone(),
+        false => e.func(args),
+    }
+}

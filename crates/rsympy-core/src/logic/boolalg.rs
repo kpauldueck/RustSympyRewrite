@@ -1085,11 +1085,11 @@ pub fn invert(a: &Expr) -> Expr {
 // Literals and normal-form tests
 // ===========================================================================
 
-/// `is_literal(expr)` (no `AppliedPredicate` exists here).
+/// `is_literal(expr)`.
 pub fn is_literal(expr: &Expr) -> bool {
     if expr.is_cls(C::Not) {
         is_literal(first_arg(expr))
-    } else if in_true_false(expr) || expr.is_Atom() {
+    } else if in_true_false(expr) || crate::assumptions::is_applied(expr) || expr.is_Atom() {
         true
     } else {
         !expr.is_a(Tag::BooleanFunction) && expr.args().iter().all(Expr::is_Atom)
@@ -1191,7 +1191,7 @@ pub fn to_nnf(expr: &Expr, simplify: bool) -> Expr {
 }
 
 /// `expr.to_nnf(simplify)`, dispatched on its class.
-fn to_nnf_method(e: &Expr, simplify: bool) -> Expr {
+pub(crate) fn to_nnf_method(e: &Expr, simplify: bool) -> Expr {
     match e.method_owner(Method::ToNnf) {
         // Boolean.to_nnf: override where necessary
         "Boolean" => e.clone(),

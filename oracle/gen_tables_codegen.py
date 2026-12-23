@@ -10,6 +10,7 @@ expression), and the class's `indented_args`.
 CI regenerates the file and fails if it differs from what is committed.
 """
 
+import importlib
 import json
 import pathlib
 import subprocess
@@ -88,6 +89,41 @@ def lines():
             out.append(f"        Field {{ name: {q(f)}, construct: {q(constructor(cls, f))}, default: {d} }},")
         out.append(f"    ], indented_args: &[{', '.join(map(q, cls.indented_args))}] }},")
     out.append("];")
+    out.append("")
+    out.append("/// For each code printer, what a table of its class has for a type (encoded).")
+    out.append("pub(crate) type TypeTable = &'static [(&'static str, &'static [(&'static str, &'static str)])];")
+    out.append("")
+    return out + type_tables()
+
+
+def type_tables():
+    """The class attributes `type_aliases`, `type_mappings` and
+    `type_headers` of the printers: types in the test encoding."""
+    q = json.dumps
+    c, cxx, fortran = (importlib.import_module(f"sympy.printing.{m}") for m in ("c", "cxx", "fortran"))
+    printers = [c.C89CodePrinter, c.C99CodePrinter, c.C11CodePrinter, cxx.CXX98CodePrinter,
+                cxx.CXX11CodePrinter, cxx.CXX17CodePrinter, fortran.FCodePrinter]
+    out = []
+    for name, attr, doc in [
+            ("TYPE_ALIASES", "type_aliases", "`type_aliases` of the printers"),
+            ("TYPE_MAPPINGS", "type_mappings", "`type_mappings`, printed (C++ has tuples)"),
+            ("TYPE_NEEDS", "type_headers", "`type_headers`, of one header each")]:
+        def text(p, v):
+            if attr == "type_aliases":
+                return enc(v)
+            if attr == "type_mappings":
+                return p._print(v)
+            (header,) = v
+            return header
+        out.append(f"/// {doc}.")
+        out.append(f"pub(crate) static {name}: TypeTable = &[")
+        for cls in printers:
+            p = cls()
+            items = getattr(cls, attr, {}).items()
+            items = ", ".join(f"({q(enc(k))}, {q(text(p, v))})" for k, v in items)
+            out.append(f"    ({q(cls.__name__)}, &[{items}]),")
+        out.append("];")
+        out.append("")
     return out
 
 
