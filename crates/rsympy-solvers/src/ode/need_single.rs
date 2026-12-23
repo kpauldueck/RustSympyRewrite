@@ -3,18 +3,15 @@
 //! `crate::need`: thin wrappers with SymPy's names, and [`Poly`] in the one
 //! generator that these modules use.
 
-use rsympy_core::Tag;
 use rsympy_core::error::{ErrorKind, raise};
 use rsympy_core::expr::Expr;
-use rsympy_core::linear::lin_eq2dict;
 use rsympy_core::parsing::Obj;
-use rsympy_core::polys::constructor::construct_domain;
 use rsympy_core::polys::options::{Extension, Options};
 use rsympy_core::polys::polyroots::{self, RootsOptions};
-use rsympy_core::polys::solvers::{Row, sdm_irref};
 use rsympy_core::polys::{domains, poly, polytools};
 use rsympy_core::py::PyDict;
 use rsympy_core::symbol::symbol;
+use rsympy_core::{ClassId, Tag};
 use rsympy_core::{add::add, s};
 
 pub(crate) use rsympy_core::functions::special::bessel::{airyai, airybi, besselj, bessely};
@@ -199,68 +196,8 @@ pub(crate) fn linsolve(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
         let flags = eqs.len().to_string();
         return recorded::rows("linsolve", &args, &flags).into_iter().next();
     }
-    if syms.is_empty() {
-        raise(
-            ErrorKind::ValueError,
-            "When passing a system of equations, the explicit symbols for which a solution \
-             is being sought must be given as a sequence, too.",
-        );
-    }
-    // `_linsolve(eqs, syms)` of sympy.polys.matrices.linsolve, for
-    // expressions that are no Equality
-    let nsyms = syms.len();
-    let (consts, dicts): (Vec<Expr>, Vec<PyDict<Expr, Expr>>) = eqs
-        .iter()
-        .map(|e| {
-            lin_eq2dict(e, syms)
-                .unwrap_or_else(|| raise(ErrorKind::NonlinearError, format!("nonlinear term: {e}")))
-        })
-        .unzip();
-    // sympy_dict_to_dm
-    let mut elems: Vec<Expr> = Vec::new();
-    for e in consts.iter().chain(dicts.iter().flat_map(PyDict::values)) {
-        if !elems.contains(e) {
-            elems.push(e.clone());
-        }
-    }
-    let opt = Options {
-        field: Some(true),
-        extension: Some(Extension::True),
-        ..Options::default()
-    };
-    let (k, values) = construct_domain(&elems, &opt);
-    if !k.is_exact() {
-        rsympy_core::error::not_ported("linsolve with Floats");
-    }
-    let el = |e: &Expr| &values[elems.iter().position(|i| i == e).expect("an element")];
-    let rows = dicts.iter().zip(&consts).map(|(d, c)| {
-        let at = |s: &Expr| syms.iter().position(|i| i == s).expect("a symbol");
-        let mut row: Row = d.iter().map(|(s, c)| (at(s), el(c).clone())).collect();
-        if c.truthy() {
-            row.insert(nsyms, k.neg(el(c)));
-        }
-        row
-    });
-    let rref = sdm_irref(rows.collect(), &k);
-    // No solution:
-    if rref.pivots.last() == Some(&nsyms) {
-        return None;
-    }
-    // Collect together terms from particular and nullspace:
-    let mut sol: Vec<Vec<Expr>> = vec![vec![]; nsyms];
-    for (row, pivot) in rref.rows.iter().zip(&rref.pivots) {
-        for (j, v) in row {
-            if *j == nsyms {
-                sol[*pivot].push(domains::to_sympy(&k, v));
-            } else if j != pivot {
-                sol[*pivot].push(&syms[*j] * domains::to_sympy(&k, &k.neg(v)));
-            }
-        }
-    }
-    for j in (0..nsyms).filter(|j| !rref.pivots.contains(j)) {
-        sol[j].push(syms[j].clone());
-    }
-    Some(sol.into_iter().map(add).collect())
+    let sol = crate::solveset::linsolve_eqs(eqs, syms);
+    (!sol.is_cls(ClassId::EmptySet)).then(|| sol.arg(0).args().to_vec())
 }
 
 /// `isinstance(root, RootOf)`.
