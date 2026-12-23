@@ -19,6 +19,16 @@ pub fn cancel(e: &Expr) -> Expr {
     not_ported("cancel (sympy.polys)")
 }
 
+/// `factor(e)`. A Rational multiple of a NumberSymbol is its own
+/// factorization.
+pub fn factor(e: &Expr) -> Expr {
+    let (c, g) = e.as_coeff_Mul(true);
+    if c.is_Rational() && g.is_NumberSymbol() {
+        return e.clone();
+    }
+    not_ported("factor (sympy.polys)")
+}
+
 /// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
 /// nothing in a denominator but integers.
 fn is_cancelled(e: &Expr) -> bool {
@@ -59,11 +69,6 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
     })
 }
 
-/// `factor(e)`.
-pub fn factor(_e: &Expr) -> Expr {
-    not_ported("factor (sympy.polys)")
-}
-
 /// `together(e)` with its defaults (`sympy.polys.rationaltools`).
 pub fn together(e: &Expr) -> Expr {
     if e.is_Atom() || e.is_Function() {
@@ -93,6 +98,26 @@ pub fn apart(_e: &Expr, _x: Option<&Expr>) -> Expr {
     not_ported("apart (sympy.polys)")
 }
 
+/// `degree(f, gen)` for an integer degree.
+pub fn degree(f: &Expr, x: &Expr) -> usize {
+    match crate::univariate::coeffs(f, x) {
+        Some(c) if !c.is_empty() => c.len() - 1,
+        _ => not_ported("degree (sympy.polys)"),
+    }
+}
+
+/// `lcm_list(seq)`: of Rationals, `QQ.lcm` one after the other.
+pub fn lcm_list(seq: &[Expr]) -> Expr {
+    if seq.is_empty() || !seq.iter().all(Expr::is_Rational) {
+        not_ported("lcm_list (sympy.polys)");
+    }
+    // Field.lcm: ZZ.lcm(a.p*b.q, b.p*a.q)/(a.q*b.q)
+    seq[1..].iter().fold(seq[0].clone(), |a, b| {
+        let p = (&a.p() * &b.q()).lcm(&(&b.p() * &a.q()));
+        Expr::rational(p, &a.q() * &b.q())
+    })
+}
+
 /// `nsimplify(e)` with its defaults.
 pub fn nsimplify(_e: &Expr) -> Expr {
     not_ported("nsimplify (sympy.simplify)")
@@ -108,8 +133,52 @@ pub fn simplify(_e: &Expr) -> Expr {
     not_ported("simplify (sympy.simplify)")
 }
 
+/// `a.equals(b)`: equal objects at once, the rest is `Expr.equals`' work
+/// with `simplify` and `minimal_polynomial`.
+pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
+    if a == b {
+        return Some(true);
+    }
+    not_ported("Expr.equals")
+}
+
+/// `solveset(f, symbol, domain)`.
+pub fn solveset(_f: &Expr, _symbol: Option<&Expr>, _domain: &Expr) -> Expr {
+    not_ported("solveset (sympy.solvers)")
+}
+
+/// `solveset_real(f, symbol)`.
+pub fn solveset_real(f: &Expr, symbol: &Expr) -> Expr {
+    solveset(f, Some(symbol), &crate::sets::reals())
+}
+
+/// `solve_univariate_inequality(expr, gen, relational, domain)`.
+pub fn solve_univariate_inequality(
+    _expr: &Expr,
+    _gen: &Expr,
+    _relational: bool,
+    _domain: &Expr,
+) -> Expr {
+    not_ported("solve_univariate_inequality (sympy.solvers)")
+}
+
+/// `decompogen(f, symbol)`.
+pub fn decompogen(_f: &Expr, _symbol: &Expr) -> Vec<Expr> {
+    not_ported("decompogen (sympy.solvers)")
+}
+
+/// `compogen(g_s, symbol)`.
+pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
+    not_ported("compogen (sympy.solvers)")
+}
 /// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
 /// takes (`Order._eval_subs`).
 pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("solveset (sympy.solvers)")
+    not_ported("solveset")
+}
+
+/// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
+/// `PolynomialError`.
+pub fn poly_all_coeffs(_e: &Expr, _gen: &Expr) -> Option<Vec<Expr>> {
+    not_ported("Poly.all_coeffs (sympy.polys)")
 }

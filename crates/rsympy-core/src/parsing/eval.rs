@@ -556,10 +556,7 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// object with operators and methods of its own.
 pub(super) fn is_plain(e: &Expr) -> bool {
     (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
-        && !matches!(
-            e.cls(),
-            C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
-        )
+        && !matches!(e.cls(), C::Indexed | C::IndexedBase | C::Idx)
 }
 
 /// `a op b` where one is the SymPy object `e` and the other the Python
@@ -1064,6 +1061,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
+        Obj::Expr(e) if crate::accumbounds::is_bounds(e) => {
+            crate::accumbounds::contains(e, &sympify_strict(item))
+        }
         Obj::Expr(e) if e.is_Order() => crate::order::is_in(&sympify_expr(item), e),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
         Obj::Entry(e) if basic_class(e).is_some() => {
@@ -1188,6 +1188,12 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
             if e.target == "sympy.sets.sets.Interval" && calls::interval_method(name).is_some() =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e)
+            if name == "make_args"
+                && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
@@ -1383,6 +1389,17 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "make_args" => {
+            // AssocOp.make_args(expr)
+            let mut args = args;
+            let [e] = args.bind(["expr"], 1);
+            let Some(Obj::Expr(e)) = e else {
+                not_ported("make_args of what is no SymPy object")
+            };
+            let is_add = matches!(&m.0, Obj::Entry(c) if c.target == "sympy.core.add.Add");
+            let args = if is_add { e.add_args() } else { e.mul_args() };
+            Obj::tuple(args.into_iter().map(Obj::Expr).collect())
         }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
@@ -1640,6 +1657,7 @@ fn new_node(cls: C, mut args: Args) -> Expr {
         }
         C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
         C::Limit if evaluate.is_none() => return new_limit(args),
+        C::Subs if evaluate.is_none() && !unknown => return new_subs(args),
         C::Interval if evaluate.is_none() => {
             let ends = args.bind(["start", "end", "left_open", "right_open"], 2);
             let [start, end, left, right] = ends.map(|o| o.unwrap_or(Obj::Bool(false)));
@@ -1722,6 +1740,22 @@ fn new_node(cls: C, mut args: Args) -> Expr {
         }
     }
     functions::call_with(cls, a, evaluate.map(|v| cached_truthy(&v)))
+}
+
+/// `Subs(expr, variables, point)`: a sequence of variables, or one.
+fn new_subs(mut args: Args) -> Expr {
+    let [e, variables, point] = args
+        .bind(["expr", "variables", "point"], 3)
+        .map(|a| a.expect("required"));
+    let sequence = |o: &Obj| match o {
+        Obj::List(l) => l.borrow().iter().map(sympify_expr).collect(),
+        Obj::Tuple(t) => t.iter().map(sympify_expr).collect(),
+        Obj::Expr(t) if t.is_cls(C::Tuple) => t.args().to_vec(),
+        Obj::Expr(_) | Obj::Int(_) | Obj::Float(_) => vec![sympify_expr(o)],
+        o => not_ported(format!("Subs with a {}", type_name(o))),
+    };
+    let (variables, point) = (sequence(&variables), sequence(&point));
+    crate::subs_node::subs_seq(&sympify_expr(&e), variables, point)
 }
 
 /// `Limit(e, z, z0, dir="+")`.
