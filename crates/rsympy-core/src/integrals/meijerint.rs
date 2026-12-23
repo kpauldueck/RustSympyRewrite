@@ -33,7 +33,7 @@ pub(crate) mod table;
 use crate::expr::Expr;
 
 pub use antecedents::{check_antecedents, check_antecedents_1, check_antecedents_inversion};
-pub use condsimp::{Cond, condsimp, eval_cond, my_unpolarify};
+pub use condsimp::{Cond, condsimp, condsimp_node, eval_cond, my_unpolarify};
 pub use drive::{
     Definite, meijerint_definite as meijerint_definite_cond, meijerint_definite_2,
     meijerint_definite_3, meijerint_definite_4, meijerint_indefinite, meijerint_indefinite_1,

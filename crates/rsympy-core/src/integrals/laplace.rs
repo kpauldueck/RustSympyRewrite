@@ -21,7 +21,7 @@ use crate::symbol::{wild, wild_with};
 
 use super::transforms::{Answer, TransformHints, inverse_laplace};
 
-pub use forward::{laplace_deep_collect, laplace_transform_};
+pub use forward::{laplace_deep_collect, laplace_transform_, simplifyconds};
 pub use inverse::{complete_the_square_in_denom, fast_inverse_laplace, inverse_laplace_transform_};
 
 /// A transform, its convergence plane and its conditions.

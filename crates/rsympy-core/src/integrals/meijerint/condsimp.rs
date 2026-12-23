@@ -109,7 +109,7 @@ pub fn condsimp(cond: &Expr) -> Expr {
 }
 
 /// `_condsimp(cond, first=False)`.
-fn condsimp_node(cond: &Expr) -> Expr {
+pub fn condsimp_node(cond: &Expr) -> Expr {
     if !cond.is_a(Tag::BooleanFunction) {
         return cond.clone();
     }

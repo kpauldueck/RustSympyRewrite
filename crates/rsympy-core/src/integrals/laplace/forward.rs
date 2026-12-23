@@ -64,7 +64,7 @@ fn got<'a>(m: &'a Repl, w: &Expr) -> &'a Expr {
 
 /// `_simplifyconds(expr, s, a)`: naively simplifies some conditions
 /// occurring in `expr`, given that Re(s) > a.
-fn simplifyconds(expr: &Expr, sv: &Expr, a: &Expr) -> Expr {
+pub fn simplifyconds(expr: &Expr, sv: &Expr, a: &Expr) -> Expr {
     let power = |ex: &Expr| -> Option<Expr> {
         if ex == sv {
             return Some(s::one());

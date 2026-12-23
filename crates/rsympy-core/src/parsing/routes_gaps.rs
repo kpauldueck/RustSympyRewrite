@@ -888,6 +888,9 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
         "sympy.functions.elementary.piecewise.piecewise_fold" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
+            if matches!(e, Some(Obj::None)) {
+                return Ok(Obj::None); // (what is no Basic comes back)
+            }
             let evaluate = match evaluate {
                 None => Some(true),
                 Some(Obj::None) => None,
@@ -1446,8 +1449,10 @@ pub(super) fn contains(e: &Expr, item: &Obj) -> Option<bool> {
 pub(super) fn subscript(e: &Expr, idx: &Obj) -> Option<Obj> {
     let at = |o: &Obj| given(Some(o.clone())).map(|o| small(&o, "an index"));
     Some(expr(match (e.cls(), idx) {
-        (C::Tuple, Obj::Slice(v)) => containers::tuple_slice(e, at(&v.0), at(&v.1), at(&v.2)),
-        (C::Tuple, i) => match index(i) {
+        (C::Tuple | C::ExprCondPair, Obj::Slice(v)) => {
+            containers::tuple_slice(e, at(&v.0), at(&v.1), at(&v.2))
+        }
+        (C::Tuple | C::ExprCondPair, i) => match index(i) {
             Some(i) => containers::tuple_item(e, i.as_i64().unwrap_or(i64::MAX)),
             None => type_error("tuple indices must be integers or slices"),
         },

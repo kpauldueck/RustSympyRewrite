@@ -227,6 +227,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 &fdict,
             ))
         }
+        "_simplifyconds" => {
+            let [e, s, a] = args.bind(["expr", "s", "a"], 3).map(sympified);
+            expr(laplace::simplifyconds(&e, &s, &a))
+        }
         "_laplace_deep_collect" => {
             let [f, t] = args.bind(["f", "t"], 2);
             let (f, t) = (basic(f, name), basic(t, name));
@@ -330,6 +334,11 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         ("function", _) => expr(e.arg(0).clone()),
         ("function_variable", _) => expr(e.arg(1).clone()),
         ("transform_variable", _) => expr(e.arg(2).clone()),
+        ("free_symbols", _) => {
+            let symbols = e.free_symbols().into_iter().map(expr).collect();
+            Obj::Set(std::rc::Rc::new(symbols))
+        }
+        ("func", _) => crate::parsing::dispatch::object(e.info().path, true),
         ("as_integral", _) => expr(transforms::as_integral(e)),
         ("fundamental_plane", C::InverseLaplaceTransform) => {
             or_none(transforms::fundamental_plane(e))

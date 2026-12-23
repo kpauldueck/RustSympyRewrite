@@ -111,7 +111,11 @@ pub fn inverse_mellin_transform(f: &Expr, s: &Expr, x: &Expr, strip: &(Expr, Exp
         needeval: Some(true),
         ..TransformHints::default()
     };
-    doit(&inverse_mellin(f, s, x, (Some(&strip.0), Some(&strip.1))), hints).value()
+    doit(
+        &inverse_mellin(f, s, x, (Some(&strip.0), Some(&strip.1))),
+        hints,
+    )
+    .value()
 }
 
 /// `cls._name`.
@@ -371,10 +375,8 @@ fn compute_transform(e: &Expr, hints: TransformHints<'_>) -> Answer {
         raise(ErrorKind::TypeError, "unexpected keyword 'integrator'");
     }
     match cls {
-        C::MellinTransform => {
-            mellin_transform_(f, x, k, hints.integrator, simplify)
-                .noconds(hints.noconds.unwrap_or(false))
-        }
+        C::MellinTransform => mellin_transform_(f, x, k, hints.integrator, simplify)
+            .noconds(hints.noconds.unwrap_or(false)),
         C::InverseMellinTransform => {
             // IntegralTransform's doit will cause the hint 'simplify' to
             // exist, but InverseMellinTransform should ignore it
