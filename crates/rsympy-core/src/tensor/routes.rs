@@ -159,7 +159,8 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             type_error("PartialDerivative.__new__() missing an argument");
         };
         args.no_more_keywords();
-        let rest: Vec<Expr> = rest.iter().map(basic).collect();
+        // (a variable that is neither a Tensor nor a Symbol is dropped)
+        let rest: Vec<Expr> = (rest.iter()).filter_map(|o| o.as_expr().cloned()).collect();
         return Ok(expr(toperators::partial_derivative(&arg(first), &rest)));
     }
     let Some(name) = target.strip_prefix("sympy.tensor.tensor.") else {
@@ -169,6 +170,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "TensorIndexType" => {
             let fmt = args.take("dummy_fmt");
+            if fmt.is_some() {
+                crate::ctx::warn_deprecated();
+            }
             if args.kw.iter().any(|(k, _)| k == "metric") {
                 not_ported("TensorIndexType(metric=...)");
             }
@@ -238,6 +242,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             } else {
                 args.bind(["name", "index_types", "symmetry", "comm"], 2)
             };
+            if name == "tensorhead" {
+                crate::ctx::warn_deprecated();
+            }
             let n = need(n);
             let types = items(&need(types));
             let comm = comm.map_or_else(s::zero, |o| arg(&o));
@@ -257,6 +264,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "tensorsymmetry" => {
+            crate::ctx::warn_deprecated();
             args.no_more_keywords();
             expr(t::tensorsymmetry(&tableaux(&args.pos)))
         }
@@ -329,7 +337,10 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e] = args.bind(["expr"], 1);
             expr(wild::wild_tens_expr(&arg(&need(e))))
         }
-        "canon_bp" => expr(t::canon_bp(&basic(&need(args.bind(["p"], 1)[0].take())))),
+        "canon_bp" => match need(args.bind(["p"], 1)[0].take()) {
+            Obj::Expr(p) => expr(t::canon_bp(&p)),
+            p => p,
+        },
         "tensor_mul" => {
             args.no_more_keywords();
             expr(t::tensor_mul(&args.sympify()))
@@ -445,6 +456,8 @@ fn call_object(o: &Obj, args: Args) -> Result<Obj, Args> {
     } else if e.is_cls(C::WildTensExpr) {
         wild::call_wild_tens_expr(e, &indices)
     } else {
+        // (`deprecate_call()`)
+        crate::ctx::warn_deprecated();
         t::call(e, &indices)
     }))
 }
@@ -615,10 +628,12 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         return match name {
             "get_kronecker_delta" => {
                 none(&mut args);
+                crate::ctx::warn_deprecated();
                 Ok(expr(t::delta(e)))
             }
             "get_epsilon" => {
                 none(&mut args);
+                crate::ctx::warn_deprecated();
                 Ok(t::epsilon(e).map_or(Obj::None, expr))
             }
             _ => Err(args),
@@ -668,7 +683,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         "substitute_indices" | "fun_eval" => {
             args.no_more_keywords();
             if name == "fun_eval" {
-                return Err(args);
+                crate::ctx::warn_deprecated();
             }
             expr(t::substitute_indices(e, &index_tuples(&args)))
         }
@@ -865,6 +880,8 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     let number = |o: &Obj| match o {
         Obj::Expr(e) => Some(e.clone()),
         Obj::Int(_) | Obj::Float(_) => Some(sympify_strict(o)),
+        // (a matrix is a factor like any other)
+        Obj::Matrix(m) if op == Kind::Mult => Some(m.borrow().as_immutable().to_expr()),
         _ => None,
     };
     t::binary(name, &number(a)?, &number(b)?).map(expr)

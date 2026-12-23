@@ -957,6 +957,20 @@ fn head_lt(a: &Expr, b: &Expr) -> bool {
     list_lt(a.arg(1).args(), b.arg(1).args(), type_lt)
 }
 
+/// `a < b` and `b < a` for two index types, indices or heads.
+pub(crate) fn less(a: &Expr, b: &Expr) -> Option<(bool, bool)> {
+    let lt: fn(&Expr, &Expr) -> bool = if is_index(a) && is_index(b) {
+        index_lt
+    } else if is_head(a) && is_head(b) {
+        head_lt
+    } else if a.is_cls(C::TensorIndexType) && b.is_cls(C::TensorIndexType) {
+        type_lt
+    } else {
+        return None;
+    };
+    Some((lt(a, b), lt(b, a)))
+}
+
 /// `head(*indices)`, for indices that are TensorIndex objects or Symbols
 /// (up) or their negatives (down).
 pub fn call_head(h: &Expr, indices: &[Expr]) -> Expr {
