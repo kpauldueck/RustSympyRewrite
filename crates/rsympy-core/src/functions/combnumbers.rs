@@ -24,13 +24,14 @@ use crate::facts::Fact;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::factorials::{binomial, factorial, int, minus_one_to, no, small, sqrt, yes};
 use crate::functions::gamma::{digamma_of, gamma, mpmath_arg, polygamma};
-use crate::functions::named_polys::{self, poly_expr};
+use crate::functions::named_polys::poly_expr;
 use crate::functions::piecewise::piecewise;
 use crate::functions::zeta::{zeta, zeta1};
 use crate::functions::{Head, Hints, call, cos, default_eval_is, eval_evalf_of, log, rewrite};
 use crate::generated::ClassId as C;
 use crate::numbers::{float_from_f64, number_int, py_eq, s};
 use crate::ops::{self, reflected};
+use crate::polys::specialpolys::{Family, named_poly};
 use crate::relational::{equality, is_gt, is_le, is_lt};
 use crate::symbol::dummy;
 
@@ -501,7 +502,7 @@ fn bernoulli_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
     // Bernoulli polynomials
     n.is_Number().then(|| {
         let n = small(&number_to_int(n), "a Bernoulli polynomial");
-        poly_expr(&named_polys::bernoulli(n), x)
+        named_poly(n, Family::Bernoulli, Some(x), &[]).as_expr()
     })
 }
 
@@ -573,7 +574,7 @@ fn euler_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
             not_ported("euler.eval: mpmath.eulerpoly");
         }
     }
-    Some(poly_expr(&named_polys::euler(n), x))
+    Some(named_poly(n, Family::Euler, Some(x), &[]).as_expr())
 }
 
 /// `euler._eval_rewrite_as_genocchi(n, x)`.
@@ -618,7 +619,7 @@ fn genocchi_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
     // Genocchi polynomials
     n.is_Number().then(|| {
         let n = small(&number_to_int(n), "a Genocchi polynomial");
-        poly_expr(&named_polys::genocchi(n), x)
+        named_poly(n, Family::Genocchi, Some(x), &[]).as_expr()
     })
 }
 

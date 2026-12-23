@@ -6,7 +6,7 @@ use crate::basic::{SubsArgs, subs};
 use crate::expand::expand_mul;
 use crate::functions::chebyshev::{chebyshevt, chebyshevu};
 use crate::functions::re as real_part;
-use crate::specialpolys::symmetric_poly;
+use crate::polys::specialpolys::symmetric_poly;
 
 /// `Add.as_two_terms()`.
 fn add_as_two_terms(arg: &Expr) -> (Expr, Expr) {

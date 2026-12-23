@@ -12,6 +12,7 @@ A stress run takes other polynomials: POLYS_SEED (default 0), POLYS_N (how
 many times as many) and POLYS_OUT (the file).
 """
 
+import importlib
 import itertools
 import json
 import os
@@ -42,6 +43,13 @@ LOCALS["A"] = Symbol("A", commutative=False)
 LOCALS["B"] = Symbol("B", commutative=False)
 LOCALS["p"] = Symbol("p", positive=True)
 LOCALS["f"] = Function("f")
+LOCALS["b"] = Symbol("b")
+for _path in (
+    "orthopolys.gegenbauer_poly", "orthopolys.spherical_bessel_fn", "appellseqs.bernoulli_poly", "appellseqs.bernoulli_c_poly", "appellseqs.genocchi_poly", "appellseqs.euler_poly", "appellseqs.andre_poly",
+    "solvers.solve_lin_sys",
+):
+    _module, _name = _path.split(".")
+    LOCALS[_name] = getattr(importlib.import_module("sympy.polys." + _module), _name)
 
 _plain = codec._structured
 
@@ -172,6 +180,10 @@ ELEMENTS = [
     "ZZ[x](x**2 + 1)", "ZZ[x](x)", "ZZ[x](0)", "ZZ[x](3)", "ZZ[x, y](x*y - 2)", "QQ[x](x/2 + 1)", "QQ[x](x)", "QQ[y](y)", "ZZ.frac_field(x)(1/x)", "ZZ.frac_field(x)(x/(x + 1))", "QQ.frac_field(x, y)(x/y)",
     "ZZ.frac_field(x)(0)", "ZZ[y][x](x*y + 1)", "EX(x + sin(x))", "EX(sqrt(2))", "EXRAW(x)", "GF(3)[x](x + 2)", "ZZ_I[x](I*x)", "2", "-3", "0", "x", "Rational(1, 2)", "1.5", "I",
 ]
+FAMILIES = {
+    "jacobi_poly": ["2", "Rational(1, 3)"], "gegenbauer_poly": ["Rational(3, 2)"], "chebyshevt_poly": [], "chebyshevu_poly": [], "hermite_poly": [], "hermite_prob_poly": [], "legendre_poly": [], "laguerre_poly": ["2"],
+    "bernoulli_poly": [], "bernoulli_c_poly": [], "genocchi_poly": [], "euler_poly": [], "andre_poly": [], "spherical_bessel_fn": [],
+}
 DOMAINS = [
     "ZZ", "QQ", "GF(5)", "GF(3)", "ZZ_I", "QQ_I", "RR", "CC", "EX", "EXRAW", "ZZ[x]", "QQ[x]", "ZZ[x, y]", "QQ[y]", "ZZ.frac_field(x)", "QQ.frac_field(y)", "ZZ[x].frac_field(y)", "GF(5)[x]",
     "QQ.algebraic_field(sqrt(2))", "QQ.algebraic_field(I)", "ZZ_I[x]", "RR[x]", "EX[x]", "QQ.algebraic_field(sqrt(2))[x]",
@@ -294,6 +306,33 @@ def codes():
                           for _ in range(rng.randint(1, 4)))
         o = rng.choice(["", "", "", ", extension=True", ", field=True", ", composite=False", ", composite=True", ", gaussian=True"])
         yield f"Poly([{items}], z{o})"
+    if not OUT:
+        for name, params in FAMILIES.items():
+            for i in range(-1, 9):
+                yield f"{name}({', '.join([str(i)] + params)}, x)" if name != "laguerre_poly" else f"{name}({i}, x, {params[0]})"
+            yield f"{name}({', '.join(['4'] + params)}, x=y, polys=True)"
+            yield f"{name}({', '.join(['5'] + params)}, x=x*y + 1)"
+        yield from ("chebyshevt_poly(64, x)", "chebyshevt_poly(77, x)", "chebyshevt_poly(100, y, polys=True)", "laguerre_poly(3, x, a)", "laguerre_poly(4, x, y + 1, polys=True)", "jacobi_poly(3, a, b, x)", "gegenbauer_poly(3, a, x)")
+        for i in (0, 1, 2, 6, 15, 36, 105, 210):
+            yield f"cyclotomic_poly({i}, x)"
+            yield f"cyclotomic_poly({i}, y, polys=True)"
+        for i in range(-1, 5):
+            yield f"symmetric_poly({i}, x, y, z)"
+            yield f"symmetric_poly({i}, [x, y, a, b], polys=True)"
+            yield f"interpolating_poly({max(i, 0)}, x)"
+        yield from ("interpolating_poly(3, x, 'x')", "interpolating_poly(2, x, [x, y], [1, 2])", "interpolating_poly(2, x, [a, b], [y, z])", "random_poly(x, 5, -10, 10)", "random_poly(x, 3, 1, 4, domain=QQ, polys=True)")
+        for f in FIXED:
+            yield f"apart({f})"
+            yield f"apart({f}, x)"
+            yield f"apart({f}, y, full=False)"
+        yield from (f"apart({f})" for f in ("1/(x**2 - 2)", "A/(x**2 - 1)", "1/(x**2 - 1) + A", "Eq((x + 1)/(x**2 - x), 1/(x**2 + x))", "sin(1/(x**2 - x))", "exp(x)/(exp(2*x) - 1)", "x/(x**2 + 1)**3", "1/(x**4 - 1)"))
+        yield from ("apart(1/(x**2 - 2), extension=sqrt(2))", "apart(1/(x**2 + 1), gaussian=True)", "apart(1/(x*y + x), x)", "apart(1/(x**2 + a*x), x)", "apart((x + a)/(x**2*(x - b)), x)", "apart(1/(x**2 - 1), modulus=5)", "apart(1.5/(x**2 - x))")
+    for _ in range(20*n):
+        den = "*".join(f"({poly('x', rng.choice([1, 1, 2]), 2, 'Z')})**{rng.choice([1, 1, 2, 3])}" for _ in range(rng.randint(1, 3)))
+        yield f"apart(({poly('x', 3, 3, 'Z')})/({den}))"
+        yield f"apart(({poly('x', 3, 3, 'a')})/({den.replace('x)', 'x + a)')}), x)"
+        eqs = ", ".join(poly("xyz", 1, 4, "Q") for _ in range(rng.randint(1, 4)))
+        yield f"solve_lin_sys([QQ[x, y, z](e) for e in [{eqs}]], QQ[x, y, z].ring)".replace("[QQ[x, y, z](e) for e in [" + eqs + "]]", "[" + ", ".join(f"QQ[x, y, z]({e})" for e in eqs.split(", ")) + "]")
     for _ in range(12*n):
         a, b = (rng.choice(["A + x", "A + B", "A - B", "A*x + B", "A**2 + 1", "2*A", "x*A*B + A"]) for _ in range(2))
         yield f"factor_nc((({a})*({b})).expand())"

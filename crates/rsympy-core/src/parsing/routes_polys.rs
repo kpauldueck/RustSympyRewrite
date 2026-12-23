@@ -11,10 +11,13 @@ use crate::generated::{ClassId as C, Tag};
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{self, to_sympy};
 use crate::polys::options::{self, Keywords, Options};
+use crate::polys::partfrac::Apart;
 use crate::polys::poly::{Poly, PolyOr};
 use crate::polys::polytools::{self as pt, Method, Polified};
 use crate::polys::polyutils;
 use crate::polys::rationaltools::together;
+use crate::polys::solvers;
+use crate::polys::specialpolys as sp;
 
 use super::eval::{Args, sympify_expr, type_error, type_name};
 use super::namespace::NsKind;
@@ -765,6 +768,72 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 },
             }
         }
+        t if t.starts_with("specialpolys.")
+            || t.starts_with("orthopolys.")
+            || t.starts_with("appellseqs.") =>
+        {
+            return special(t.split_once('.').expect("a dot").1, args);
+        }
+        "partfrac.apart" => {
+            let full = flag(args.take("full"), false);
+            let by_name = args.take("x");
+            options::allowed_flags(&args.kw, &[]);
+            let mut pos = args.pos.into_iter();
+            let f = sympify_expr(&pos.next().unwrap_or_else(|| {
+                type_error("apart() missing 1 required positional argument: 'f'")
+            }));
+            let x = pos.next().or(by_name).filter(|x| !matches!(x, Obj::None));
+            let full = pos.next().map_or(full, |o| o.truthy());
+            let a = Apart {
+                x,
+                full,
+                options: args.kw,
+            };
+            // @xthreaded
+            if f.is_a(Tag::Relational) {
+                let v = f.args().iter().map(|e| a.apart(e)).collect();
+                return Ok(Obj::Expr(f.func(v)));
+            }
+            if !f.is_a(Tag::Expr) {
+                not_ported("apart of this object");
+            }
+            Obj::Expr(a.apart(&f))
+        }
+        "solvers.solve_lin_sys" => {
+            let [eqs, ring, raw] = args.bind(["eqs", "ring", "_raw"], 2);
+            let ring = match ring.expect("required") {
+                Obj::Ring(r) | Obj::Domain(Dom::Poly(r)) => r,
+                _ => not_ported("solve_lin_sys in this object"),
+            };
+            let eqs = items(&eqs.expect("required"));
+            let eqs: Vec<_> = eqs
+                .unwrap_or_else(|| not_ported("solve_lin_sys of this object"))
+                .iter()
+                .map(|e| match e {
+                    Obj::Elem(e) if e.0.is_poly() => e.1.as_poly().clone(),
+                    _ => not_ported("an equation of this type"),
+                })
+                .collect();
+            let raw = flag(raw, true);
+            let k = Dom::Poly(ring.clone());
+            let Some(found) = solvers::solve_lin_sys(&eqs, &ring) else {
+                return Ok(Obj::None);
+            };
+            let gens = ring.gens();
+            let pairs = found.into_iter().map(|(i, v)| {
+                let g = El::Poly(Box::new(gens[i].clone()));
+                let v = match v {
+                    solvers::Value::Ground(c) => (ring.domain.clone(), c),
+                    solvers::Value::Poly(p) => (k.clone(), El::Poly(Box::new(p))),
+                };
+                if raw {
+                    (elem(&k, g), elem(&v.0, v.1))
+                } else {
+                    (Obj::Expr(to_sympy(&k, &g)), Obj::Expr(to_sympy(&v.0, &v.1)))
+                }
+            });
+            Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(pairs.collect())))
+        }
         "rationaltools.together" => {
             let [e, deep, fraction] = args.bind(["expr", "deep", "fraction"], 1);
             let e = sympify_expr(&e.expect("required"));
@@ -944,6 +1013,128 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         Some(rest) => others(rest, args),
         None => Err(args),
     }
+}
+
+/// The functions of `specialpolys`, `orthopolys` and `appellseqs`.
+fn special(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let polys = |p: Option<Obj>| flag(p, false);
+    let out = |p: Poly, polys: bool| Obj::Expr(if polys { p.expr() } else { p.as_expr() });
+    // (the generator is not sympified)
+    let gen_of = |x: Option<Obj>| match x {
+        None | Some(Obj::None) => None,
+        Some(Obj::Expr(e)) => Some(e),
+        Some(_) => not_ported("a generator of this type"),
+    };
+    if let Some((family, count)) = sp::Family::from_name(name) {
+        let mut v = match family {
+            sp::Family::Jacobi => args.bind(["n", "a", "b", "x", "polys"], 3).to_vec(),
+            sp::Family::Gegenbauer => args.bind(["n", "a", "x", "polys"], 2).to_vec(),
+            sp::Family::Laguerre => args.bind(["n", "x", "alpha", "polys"], 1).to_vec(),
+            _ => args.bind(["n", "x", "polys"], 1).to_vec(),
+        };
+        let p = polys(v.pop().expect("polys"));
+        let n = small(v[0].as_ref().expect("required"));
+        let (x, params) = match family {
+            sp::Family::Laguerre => {
+                let alpha = v[2].as_ref().map_or_else(|| Expr::integer(0), sympify_expr);
+                (v[1].clone(), vec![alpha])
+            }
+            _ => {
+                let params = v[1..=count].iter();
+                let params = params.map(|a| sympify_expr(a.as_ref().expect("required")));
+                (v[1 + count].clone(), params.collect())
+            }
+        };
+        return Ok(out(
+            sp::named_poly(n, family, gen_of(x).as_ref(), &params),
+            p,
+        ));
+    }
+    Ok(match name {
+        "spherical_bessel_fn" => {
+            let [n, x, p] = args.bind(["n", "x", "polys"], 1);
+            let n = small(&n.expect("required"));
+            out(sp::spherical_bessel_fn(n, gen_of(x).as_ref()), polys(p))
+        }
+        "cyclotomic_poly" => {
+            let [n, x, p] = args.bind(["n", "x", "polys"], 1);
+            let n = sympify_expr(&n.expect("required"));
+            let Some(n) = n.as_int() else {
+                not_ported("cyclotomic_poly of what is no integer");
+            };
+            out(sp::cyclotomic_poly(n, gen_of(x).as_ref()), polys(p))
+        }
+        "symmetric_poly" => {
+            let p = polys(args.take("polys"));
+            args.no_more_keywords();
+            let [n, gens @ ..] = args.pos.as_slice() else {
+                type_error("symmetric_poly() missing 1 required positional argument: 'n'");
+            };
+            let gens = match gens {
+                [o] if items(o).is_some() => items(o).expect("a sequence"),
+                v => v.to_vec(),
+            };
+            let gens: Vec<Expr> = gens.iter().map(sympify_expr).collect();
+            let n = small(n);
+            let e = sp::symmetric_poly(usize::try_from(n).unwrap_or(usize::MAX), &gens);
+            if p {
+                node(Poly::with_gens(&e, &gens))
+            } else {
+                Obj::Expr(e)
+            }
+        }
+        "random_poly" => {
+            let [x, n, inf, sup, domain, p] =
+                args.bind(["x", "n", "inf", "sup", "domain", "polys"], 4);
+            let of = |o: Option<Obj>| small(&o.expect("required"));
+            let k = domain.map_or(Dom::ZZ, |d| options::domain(&d));
+            let rep = rsympy_poly::densebasic::dup_random(of(n), of(inf), of(sup), &k);
+            let x = sympify_expr(&x.expect("required"));
+            let opt = Options {
+                domain: Some(k.clone()),
+                ..Options::with_gens(&[x])
+            };
+            out(Poly::from_list(rep, &k, &opt), polys(p))
+        }
+        "interpolating_poly" => {
+            let [n, x, xs, ys] = args.bind(["n", "x", "X", "Y"], 2);
+            let n = small(&n.expect("required")) as usize;
+            let x = sympify_expr(&x.expect("required"));
+            let free = x.free_symbols();
+            let mut ok = !free.is_empty();
+            let mut seq = |o: Option<Obj>, default: &str| -> Vec<Expr> {
+                let name = match o {
+                    None => default.to_string(),
+                    Some(Obj::Str(s)) => s.to_string(),
+                    Some(o) => {
+                        let v: Vec<Expr> = items(&o)
+                            .unwrap_or_else(|| not_ported("interpolating_poly of this object"))
+                            .iter()
+                            .map(sympify_expr)
+                            .collect();
+                        if v.iter()
+                            .any(|e| e.free_symbols().iter().any(|s| free.contains(s)))
+                        {
+                            ok = false;
+                        }
+                        return v;
+                    }
+                };
+                (0..n)
+                    .map(|i| crate::symbol::symbol(&format!("{name}{i}")))
+                    .collect()
+            };
+            let (xs, ys) = (seq(xs, "x"), seq(ys, "y"));
+            if !ok {
+                raise(
+                    ErrorKind::ValueError,
+                    "Expecting symbol for x that does not appear in X or Y.",
+                );
+            }
+            Obj::Expr(sp::interpolating_poly(n, &x, &xs, &ys))
+        }
+        _ => return Err(args),
+    })
 }
 
 /// The methods of `Expr` that call a function of `sympy.polys`.

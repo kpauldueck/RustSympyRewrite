@@ -96,7 +96,6 @@ pub mod sets;
 
 pub mod simplify;
 pub mod simptools;
-pub mod specialpolys;
 pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;

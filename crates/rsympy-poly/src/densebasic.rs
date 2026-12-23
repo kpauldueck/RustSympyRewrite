@@ -1,7 +1,8 @@
 //! `sympy.polys.densebasic`: basic tools for dense recursive polynomials.
 #![allow(non_snake_case)] // SymPy's names for polynomials as dicts
 
-use rsympy_num::PyDict;
+use rsympy_ntheory::with_nt;
+use rsympy_num::{Int, PyDict};
 
 use crate::domain::Dom;
 use crate::el::{Dmp, Dup, El};
@@ -782,4 +783,17 @@ pub fn dmp_slice_in(f: &[El], m: i64, n: i64, j: i64, u: usize, k: &Dom) -> Dmp 
         }
     }
     dmp_from_dict(&g, u, k)
+}
+
+/// `dup_random(n, a, b, K)`, with `sympy.core.random`'s sequence.
+pub fn dup_random(n: i64, a: i64, b: i64, k: &Dom) -> Dup {
+    let next = || {
+        let r = with_nt(|nt| nt.rng.randint(&Int::from(a), &Int::from(b)));
+        k.from_int(&r.unwrap_or_else(|_| raise(Kind::ValueError, "empty range for randrange()")))
+    };
+    let mut f: Dup = (0..=n).map(|_| next()).collect();
+    while f.first().is_some_and(|c| !c.truthy()) {
+        f[0] = next();
+    }
+    f
 }

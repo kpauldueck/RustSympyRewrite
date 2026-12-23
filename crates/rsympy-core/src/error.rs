@@ -85,6 +85,8 @@ pub enum ErrorKind {
     MultivariatePolynomialError,
     OptionError,
     FlagError,
+    /// `sympy.polys.solvers.PolyNonlinearError`.
+    PolyNonlinearError,
     RuntimeError,
     NotPortedYet,
 }
@@ -146,6 +148,7 @@ impl ErrorKind {
             ErrorKind::MultivariatePolynomialError => "MultivariatePolynomialError",
             ErrorKind::OptionError => "OptionError",
             ErrorKind::FlagError => "FlagError",
+            ErrorKind::PolyNonlinearError => "PolyNonlinearError",
             ErrorKind::RuntimeError => "RuntimeError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }

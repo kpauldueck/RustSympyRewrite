@@ -126,7 +126,7 @@
 //! - `gamma`, `zeta`, `delta`, `tensor`, `chebyshev`: the classes of
 //!   `functions.special`'s `gamma_functions`, `zeta_functions` (`zeta`),
 //!   `delta_functions`, `tensor_functions` and `polynomials` (`chebyshevt`,
-//!   `chebyshevu`); `named_polys` has the polynomials they evaluate to.
+//!   `chebyshevu`); `polys::specialpolys` has the polynomials they evaluate to.
 
 pub mod application;
 pub mod chebyshev;

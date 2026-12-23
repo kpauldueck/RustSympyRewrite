@@ -273972,154 +273972,5313 @@
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A + x)*(2*A)).expand())"
+     "str": "jacobi_poly(-1, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Add(Symbol('x'), Symbol('A', commutative=False)), Symbol('A', commutative=False))"
+    "error": "ValueError"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A + x)*(2*A)).expand())"
+     "str": "jacobi_poly(0, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Add(Symbol('x'), Symbol('A', commutative=False)), Symbol('A', commutative=False))"
+    "str": "Integer(1)"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A + B)*(A + B)).expand())"
+     "str": "jacobi_poly(1, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+    "str": "Add(Rational(5, 6), Mul(Rational(13, 6), Symbol('x')))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A + B)*(A + B)).expand())"
+     "str": "jacobi_poly(2, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+    "str": "Add(Rational(-4, 9), Mul(Rational(20, 9), Symbol('x')), Mul(Rational(38, 9), Pow(Symbol('x'), Integer(2))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A + B)*(x*A*B + A)).expand())"
+     "str": "jacobi_poly(3, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+    "str": "Add(Rational(-455, 648), Mul(Rational(-475, 216), Symbol('x')), Mul(Rational(1045, 216), Pow(Symbol('x'), Integer(2))), Mul(Rational(5225, 648), Pow(Symbol('x'), Integer(3))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A + B)*(x*A*B + A)).expand())"
+     "str": "jacobi_poly(4, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+    "str": "Add(Rational(1175, 3888), Mul(Rational(-4675, 648), Pow(Symbol('x'), Integer(2))), Mul(Rational(-3245, 972), Symbol('x')), Mul(Rational(9625, 972), Pow(Symbol('x'), Integer(3))), Mul(Rational(59675, 3888), Pow(Symbol('x'), Integer(4))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A**2 + 1)*(A - B)).expand())"
+     "str": "jacobi_poly(5, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))))"
+    "str": "Add(Rational(14273, 23328), Mul(Rational(-233275, 11664), Pow(Symbol('x'), Integer(3))), Mul(Rational(-126875, 11664), Pow(Symbol('x'), Integer(2))), Mul(Rational(52325, 23328), Symbol('x')), Mul(Rational(461125, 23328), Pow(Symbol('x'), Integer(4))), Mul(Rational(682465, 23328), Pow(Symbol('x'), Integer(5))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A**2 + 1)*(A - B)).expand())"
+     "str": "jacobi_poly(6, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))))"
+    "str": "Add(Rational(-24829, 104976), Mul(Rational(-1774409, 34992), Pow(Symbol('x'), Integer(4))), Mul(Rational(-793135, 26244), Pow(Symbol('x'), Integer(3))), Mul(Rational(72793, 17496), Symbol('x')), Mul(Rational(353059, 34992), Pow(Symbol('x'), Integer(2))), Mul(Rational(682465, 17496), Pow(Symbol('x'), Integer(5))), Mul(Rational(5869199, 104976), Pow(Symbol('x'), Integer(6))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A - B)*(A + x)).expand())"
+     "str": "jacobi_poly(7, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))), Add(Symbol('x'), Symbol('A', commutative=False)))"
+    "str": "Add(Rational(-690607, 1259712), Mul(Rational(-97007525, 1259712), Pow(Symbol('x'), Integer(4))), Mul(Rational(-51145877, 419904), Pow(Symbol('x'), Integer(5))), Mul(Rational(-2901197, 1259712), Symbol('x')), Mul(Rational(7519763, 419904), Pow(Symbol('x'), Integer(2))), Mul(Rational(45413171, 1259712), Pow(Symbol('x'), Integer(3))), Mul(Rational(96422555, 1259712), Pow(Symbol('x'), Integer(6))), Mul(Rational(134991577, 1259712), Pow(Symbol('x'), Integer(7))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A - B)*(A + x)).expand())"
+     "str": "jacobi_poly(8, 2, Rational(1, 3), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))), Add(Symbol('x'), Symbol('A', commutative=False)))"
+    "str": "Add(Rational(2997205, 15116544), Mul(Rational(-1066868915, 3779136), Pow(Symbol('x'), Integer(6))), Mul(Rational(-351475765, 1889568), Pow(Symbol('x'), Integer(5))), Mul(Rational(-49209815, 3779136), Pow(Symbol('x'), Integer(2))), Mul(Rational(-9144895, 1889568), Symbol('x')), Mul(Rational(117915485, 1889568), Pow(Symbol('x'), Integer(3))), Mul(Rational(283046855, 1889568), Pow(Symbol('x'), Integer(7))), Mul(Rational(852656675, 7558272), Pow(Symbol('x'), Integer(4))), Mul(Rational(3113515405, 15116544), Pow(Symbol('x'), Integer(8))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((2*A)*(A**2 + 1)).expand())"
+     "str": "jacobi_poly(4, 2, Rational(1, 3), x=y, polys=True)"
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Symbol('A', commutative=False))"
+    "str": "Poly([MPQ_(59675, 3888), MPQ_(9625, 972), MPQ_(-4675, 648), MPQ_(-3245, 972), MPQ_(1175, 3888)], QQ, (Symbol('y'), ))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((2*A)*(A**2 + 1)).expand())"
+     "str": "jacobi_poly(5, 2, Rational(1, 3), x=x*y + 1)"
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Symbol('A', commutative=False))"
+    "str": "Add(Rational(33299, 11664), Mul(Rational(-233275, 11664), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Rational(-126875, 11664), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(2))), Mul(Rational(461125, 23328), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(4))), Mul(Rational(682465, 23328), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5))), Mul(Rational(52325, 23328), Symbol('x'), Symbol('y')))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A*x + B)*(x*A*B + A)).expand())"
+     "str": "gegenbauer_poly(-1, Rational(3, 2), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('B', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False))), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+    "error": "ValueError"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A*x + B)*(x*A*B + A)).expand())"
+     "str": "gegenbauer_poly(0, Rational(3, 2), x)"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('B', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False))), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(1, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(3), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(2, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-3, 2), Mul(Rational(15, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(3, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-15, 2), Symbol('x')), Mul(Rational(35, 2), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(4, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(15, 8), Mul(Rational(-105, 4), Pow(Symbol('x'), Integer(2))), Mul(Rational(315, 8), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(5, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-315, 4), Pow(Symbol('x'), Integer(3))), Mul(Rational(105, 8), Symbol('x')), Mul(Rational(693, 8), Pow(Symbol('x'), Integer(5))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(6, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-35, 16), Mul(Rational(-3465, 16), Pow(Symbol('x'), Integer(4))), Mul(Rational(945, 16), Pow(Symbol('x'), Integer(2))), Mul(Rational(3003, 16), Pow(Symbol('x'), Integer(6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(7, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-9009, 16), Pow(Symbol('x'), Integer(5))), Mul(Rational(-315, 16), Symbol('x')), Mul(Rational(3465, 16), Pow(Symbol('x'), Integer(3))), Mul(Rational(6435, 16), Pow(Symbol('x'), Integer(7))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(8, Rational(3, 2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(315, 128), Mul(Rational(-45045, 32), Pow(Symbol('x'), Integer(6))), Mul(Rational(-3465, 32), Pow(Symbol('x'), Integer(2))), Mul(Rational(45045, 64), Pow(Symbol('x'), Integer(4))), Mul(Rational(109395, 128), Pow(Symbol('x'), Integer(8))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(4, Rational(3, 2), x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([MPQ_(315, 8), MPQ_(0, 1), MPQ_(-105, 4), MPQ_(0, 1), MPQ_(15, 8)], QQ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(5, Rational(3, 2), x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(105, 8), Mul(Rational(-315, 4), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Rational(693, 8), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5))), Mul(Rational(105, 8), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Mul(Integer(2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-3), Symbol('x')), Mul(Integer(4), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Integer(-8), Pow(Symbol('x'), Integer(2))), Mul(Integer(8), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-20), Pow(Symbol('x'), Integer(3))), Mul(Integer(5), Symbol('x')), Mul(Integer(16), Pow(Symbol('x'), Integer(5))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Mul(Integer(-48), Pow(Symbol('x'), Integer(4))), Mul(Integer(18), Pow(Symbol('x'), Integer(2))), Mul(Integer(32), Pow(Symbol('x'), Integer(6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-112), Pow(Symbol('x'), Integer(5))), Mul(Integer(-7), Symbol('x')), Mul(Integer(56), Pow(Symbol('x'), Integer(3))), Mul(Integer(64), Pow(Symbol('x'), Integer(7))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Integer(-256), Pow(Symbol('x'), Integer(6))), Mul(Integer(-32), Pow(Symbol('x'), Integer(2))), Mul(Integer(128), Pow(Symbol('x'), Integer(8))), Mul(Integer(160), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([8, 0, -8, 0, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(5), Mul(Integer(-20), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Integer(16), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5))), Mul(Integer(5), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Mul(Integer(4), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-4), Symbol('x')), Mul(Integer(8), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Integer(-12), Pow(Symbol('x'), Integer(2))), Mul(Integer(16), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-32), Pow(Symbol('x'), Integer(3))), Mul(Integer(6), Symbol('x')), Mul(Integer(32), Pow(Symbol('x'), Integer(5))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Mul(Integer(-80), Pow(Symbol('x'), Integer(4))), Mul(Integer(24), Pow(Symbol('x'), Integer(2))), Mul(Integer(64), Pow(Symbol('x'), Integer(6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-192), Pow(Symbol('x'), Integer(5))), Mul(Integer(-8), Symbol('x')), Mul(Integer(80), Pow(Symbol('x'), Integer(3))), Mul(Integer(128), Pow(Symbol('x'), Integer(7))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Integer(-448), Pow(Symbol('x'), Integer(6))), Mul(Integer(-40), Pow(Symbol('x'), Integer(2))), Mul(Integer(240), Pow(Symbol('x'), Integer(4))), Mul(Integer(256), Pow(Symbol('x'), Integer(8))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([16, 0, -12, 0, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevu_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(6), Mul(Integer(-32), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Integer(32), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5))), Mul(Integer(6), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-2), Mul(Integer(4), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-12), Symbol('x')), Mul(Integer(8), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(12), Mul(Integer(-48), Pow(Symbol('x'), Integer(2))), Mul(Integer(16), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-160), Pow(Symbol('x'), Integer(3))), Mul(Integer(32), Pow(Symbol('x'), Integer(5))), Mul(Integer(120), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-120), Mul(Integer(-480), Pow(Symbol('x'), Integer(4))), Mul(Integer(64), Pow(Symbol('x'), Integer(6))), Mul(Integer(720), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-1680), Symbol('x')), Mul(Integer(-1344), Pow(Symbol('x'), Integer(5))), Mul(Integer(128), Pow(Symbol('x'), Integer(7))), Mul(Integer(3360), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1680), Mul(Integer(-13440), Pow(Symbol('x'), Integer(2))), Mul(Integer(-3584), Pow(Symbol('x'), Integer(6))), Mul(Integer(256), Pow(Symbol('x'), Integer(8))), Mul(Integer(13440), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([16, 0, -48, 0, 12], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(120), Mul(Integer(-160), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Integer(32), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5))), Mul(Integer(120), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(3), Pow(Symbol('x'), Integer(4)), Mul(Integer(-6), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(5)), Mul(Integer(-10), Pow(Symbol('x'), Integer(3))), Mul(Integer(15), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-15), Pow(Symbol('x'), Integer(6)), Mul(Integer(-15), Pow(Symbol('x'), Integer(4))), Mul(Integer(45), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(7)), Mul(Integer(-105), Symbol('x')), Mul(Integer(-21), Pow(Symbol('x'), Integer(5))), Mul(Integer(105), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(105), Pow(Symbol('x'), Integer(8)), Mul(Integer(-420), Pow(Symbol('x'), Integer(2))), Mul(Integer(-28), Pow(Symbol('x'), Integer(6))), Mul(Integer(210), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, 0, -6, 0, 3], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "hermite_prob_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(15), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5)), Mul(Integer(-10), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Integer(15), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 2), Mul(Rational(3, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-3, 2), Symbol('x')), Mul(Rational(5, 2), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(3, 8), Mul(Rational(-15, 4), Pow(Symbol('x'), Integer(2))), Mul(Rational(35, 8), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-35, 4), Pow(Symbol('x'), Integer(3))), Mul(Rational(15, 8), Symbol('x')), Mul(Rational(63, 8), Pow(Symbol('x'), Integer(5))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-5, 16), Mul(Rational(-315, 16), Pow(Symbol('x'), Integer(4))), Mul(Rational(105, 16), Pow(Symbol('x'), Integer(2))), Mul(Rational(231, 16), Pow(Symbol('x'), Integer(6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-693, 16), Pow(Symbol('x'), Integer(5))), Mul(Rational(-35, 16), Symbol('x')), Mul(Rational(315, 16), Pow(Symbol('x'), Integer(3))), Mul(Rational(429, 16), Pow(Symbol('x'), Integer(7))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(35, 128), Mul(Rational(-3003, 32), Pow(Symbol('x'), Integer(6))), Mul(Rational(-315, 32), Pow(Symbol('x'), Integer(2))), Mul(Rational(3465, 64), Pow(Symbol('x'), Integer(4))), Mul(Rational(6435, 128), Pow(Symbol('x'), Integer(8))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([MPQ_(35, 8), MPQ_(0, 1), MPQ_(-15, 4), MPQ_(0, 1), MPQ_(3, 8)], QQ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "legendre_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(15, 8), Mul(Rational(-35, 4), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Rational(63, 8), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5))), Mul(Rational(15, 8), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(-1, x, 2)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(0, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(1, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(3), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(2, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(6), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-4), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(3, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(10), Mul(Integer(-10), Symbol('x')), Mul(Rational(-1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(4, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(15), Mul(Integer(-1), Pow(Symbol('x'), Integer(3))), Mul(Integer(-20), Symbol('x')), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(15, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(5, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(21), Mul(Integer(-35), Symbol('x')), Mul(Rational(-7, 2), Pow(Symbol('x'), Integer(3))), Mul(Rational(-1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(7, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(35, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(6, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(28), Mul(Integer(-56), Symbol('x')), Mul(Integer(35), Pow(Symbol('x'), Integer(2))), Mul(Rational(-28, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(-1, 15), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(7, 6), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(7, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(36), Mul(Integer(-84), Symbol('x')), Mul(Integer(-21), Pow(Symbol('x'), Integer(3))), Mul(Integer(63), Pow(Symbol('x'), Integer(2))), Mul(Rational(-3, 10), Pow(Symbol('x'), Integer(5))), Mul(Rational(-1, 5040), Pow(Symbol('x'), Integer(7))), Mul(Rational(1, 80), Pow(Symbol('x'), Integer(6))), Mul(Rational(7, 2), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(8, x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(45), Mul(Integer(-1), Pow(Symbol('x'), Integer(5))), Mul(Integer(-120), Symbol('x')), Mul(Integer(-42), Pow(Symbol('x'), Integer(3))), Mul(Integer(105), Pow(Symbol('x'), Integer(2))), Mul(Rational(-1, 504), Pow(Symbol('x'), Integer(7))), Mul(Rational(1, 16), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 40320), Pow(Symbol('x'), Integer(8))), Mul(Rational(35, 4), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(4, 2, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(5, 2, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 2), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(1, 6), Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(3)), Mul(Rational(1, 2), Symbol('x')), Mul(Rational(-3, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 30), Pow(Symbol('x'), Integer(2)), Pow(Symbol('x'), Integer(4)), Mul(Integer(-2), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(5)), Mul(Rational(-5, 2), Pow(Symbol('x'), Integer(4))), Mul(Rational(-1, 6), Symbol('x')), Mul(Rational(5, 3), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(1, 42), Pow(Symbol('x'), Integer(6)), Mul(Integer(-3), Pow(Symbol('x'), Integer(5))), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(5, 2), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(7)), Mul(Rational(-7, 2), Pow(Symbol('x'), Integer(6))), Mul(Rational(-7, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 6), Symbol('x')), Mul(Rational(7, 2), Pow(Symbol('x'), Integer(5))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 30), Pow(Symbol('x'), Integer(8)), Mul(Integer(-4), Pow(Symbol('x'), Integer(7))), Mul(Rational(-7, 3), Pow(Symbol('x'), Integer(4))), Mul(Rational(2, 3), Pow(Symbol('x'), Integer(2))), Mul(Rational(14, 3), Pow(Symbol('x'), Integer(6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([MPQ_(1, 1), MPQ_(-2, 1), MPQ_(1, 1), MPQ_(0, 1), MPQ_(-1, 30)], QQ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 6), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5)), Mul(Rational(-5, 2), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(4))), Mul(Rational(5, 3), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Rational(-1, 6), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 3), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(7, 15), Pow(Symbol('x'), Integer(4)), Mul(Integer(-2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(5)), Mul(Rational(-10, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(7, 3), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-31, 21), Pow(Symbol('x'), Integer(6)), Mul(Integer(-5), Pow(Symbol('x'), Integer(4))), Mul(Integer(7), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(7)), Mul(Integer(-7), Pow(Symbol('x'), Integer(5))), Mul(Rational(-31, 3), Symbol('x')), Mul(Rational(49, 3), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(127, 15), Pow(Symbol('x'), Integer(8)), Mul(Rational(-124, 3), Pow(Symbol('x'), Integer(2))), Mul(Rational(-28, 3), Pow(Symbol('x'), Integer(6))), Mul(Rational(98, 3), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([MPQ_(1, 1), MPQ_(0, 1), MPQ_(-2, 1), MPQ_(0, 1), MPQ_(7, 15)], QQ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "bernoulli_c_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(7, 3), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5)), Mul(Rational(-10, 3), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Rational(7, 3), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(-1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Integer(-2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-3), Pow(Symbol('x'), Integer(2))), Mul(Integer(3), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Mul(Integer(-4), Pow(Symbol('x'), Integer(3))), Mul(Integer(6), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-5), Symbol('x')), Mul(Integer(-5), Pow(Symbol('x'), Integer(4))), Mul(Integer(10), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(3), Mul(Integer(-15), Pow(Symbol('x'), Integer(2))), Mul(Integer(-6), Pow(Symbol('x'), Integer(5))), Mul(Integer(15), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-35), Pow(Symbol('x'), Integer(3))), Mul(Integer(-7), Pow(Symbol('x'), Integer(6))), Mul(Integer(21), Symbol('x')), Mul(Integer(21), Pow(Symbol('x'), Integer(5))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-17), Mul(Integer(-70), Pow(Symbol('x'), Integer(4))), Mul(Integer(-8), Pow(Symbol('x'), Integer(7))), Mul(Integer(28), Pow(Symbol('x'), Integer(6))), Mul(Integer(84), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([-4, 6, 0, -1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "genocchi_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-5), Mul(Integer(-5), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(4))), Mul(Integer(10), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Integer(-5), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 2), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(1, 4), Pow(Symbol('x'), Integer(3)), Mul(Rational(-3, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Pow(Symbol('x'), Integer(4)), Mul(Integer(-2), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 2), Pow(Symbol('x'), Integer(5)), Mul(Rational(-5, 2), Pow(Symbol('x'), Integer(4))), Mul(Rational(5, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(6)), Mul(Integer(-3), Symbol('x')), Mul(Integer(-3), Pow(Symbol('x'), Integer(5))), Mul(Integer(5), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(17, 8), Pow(Symbol('x'), Integer(7)), Mul(Rational(-21, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(-7, 2), Pow(Symbol('x'), Integer(6))), Mul(Rational(35, 4), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(8)), Mul(Integer(-28), Pow(Symbol('x'), Integer(3))), Mul(Integer(-4), Pow(Symbol('x'), Integer(7))), Mul(Integer(14), Pow(Symbol('x'), Integer(5))), Mul(Integer(17), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([MPQ_(1, 1), MPQ_(-2, 1), MPQ_(0, 1), MPQ_(1, 1), MPQ_(0, 1)], QQ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "euler_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 2), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5)), Mul(Rational(-5, 2), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(4))), Mul(Rational(5, 2), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(-1, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(3)), Mul(Integer(-3), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(5), Pow(Symbol('x'), Integer(4)), Mul(Integer(-6), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(5)), Mul(Integer(-10), Pow(Symbol('x'), Integer(3))), Mul(Integer(25), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-61), Pow(Symbol('x'), Integer(6)), Mul(Integer(-15), Pow(Symbol('x'), Integer(4))), Mul(Integer(75), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(7)), Mul(Integer(-427), Symbol('x')), Mul(Integer(-21), Pow(Symbol('x'), Integer(5))), Mul(Integer(175), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1385), Pow(Symbol('x'), Integer(8)), Mul(Integer(-1708), Pow(Symbol('x'), Integer(2))), Mul(Integer(-28), Pow(Symbol('x'), Integer(6))), Mul(Integer(350), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, 0, -6, 0, 5], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "andre_poly(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(25), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(5)), Mul(Integer(-10), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(3))), Mul(Integer(25), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(-1, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(-2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Mul(Integer(3), Pow(Symbol('x'), Integer(-3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-6), Pow(Symbol('x'), Integer(-2))), Mul(Integer(15), Pow(Symbol('x'), Integer(-4))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-45), Pow(Symbol('x'), Integer(-3))), Mul(Integer(105), Pow(Symbol('x'), Integer(-5))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(5, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-420), Pow(Symbol('x'), Integer(-4))), Mul(Integer(15), Pow(Symbol('x'), Integer(-2))), Mul(Integer(945), Pow(Symbol('x'), Integer(-6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Mul(Integer(-4725), Pow(Symbol('x'), Integer(-5))), Mul(Integer(210), Pow(Symbol('x'), Integer(-3))), Mul(Integer(10395), Pow(Symbol('x'), Integer(-7))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(7, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-62370), Pow(Symbol('x'), Integer(-6))), Mul(Integer(-28), Pow(Symbol('x'), Integer(-2))), Mul(Integer(3150), Pow(Symbol('x'), Integer(-4))), Mul(Integer(135135), Pow(Symbol('x'), Integer(-8))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(8, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-945945), Pow(Symbol('x'), Integer(-7))), Mul(Integer(-630), Pow(Symbol('x'), Integer(-3))), Mul(Integer(51975), Pow(Symbol('x'), Integer(-5))), Mul(Integer(2027025), Pow(Symbol('x'), Integer(-9))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(4, x=y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([105, 0, -45, 0, 1, 0], ZZ, (Pow(Symbol('y'), Integer(-1)), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "spherical_bessel_fn(5, x=x*y + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-420), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(-4))), Mul(Integer(15), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(-2))), Mul(Integer(945), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(-6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(64, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Integer(-260324519118652707962880), Pow(Symbol('x'), Integer(46))), Mul(Integer(-202406406767568811458560), Pow(Symbol('x'), Integer(42))), Mul(Integer(-167114098595317483044864), Pow(Symbol('x'), Integer(50))), Mul(Integer(-82141740303015057817600), Pow(Symbol('x'), Integer(38))), Mul(Integer(-48915000675954696650752), Pow(Symbol('x'), Integer(54))), Mul(Integer(-17677237785618240503808), Pow(Symbol('x'), Integer(34))), Mul(Integer(-5441789501744317726720), Pow(Symbol('x'), Integer(58))), Mul(Integer(-2003968778223344418816), Pow(Symbol('x'), Integer(30))), Mul(Integer(-147573952589676412928), Pow(Symbol('x'), Integer(62))), Mul(Integer(-116363175623380697088), Pow(Symbol('x'), Integer(26))), Mul(Integer(-3283806772065730560), Pow(Symbol('x'), Integer(22))), Mul(Integer(-41352285703372800), Pow(Symbol('x'), Integer(18))), Mul(Integer(-202785247199232), Pow(Symbol('x'), Integer(14))), Mul(Integer(-308488699904), Pow(Symbol('x'), Integer(10))), Mul(Integer(-94978048), Pow(Symbol('x'), Integer(6))), Mul(Integer(-2048), Pow(Symbol('x'), Integer(2))), Mul(Integer(698368), Pow(Symbol('x'), Integer(4))), Mul(Integer(6885908480), Pow(Symbol('x'), Integer(8))), Mul(Integer(9338794278912), Pow(Symbol('x'), Integer(12))), Mul(Integer(3295260266987520), Pow(Symbol('x'), Integer(16))), Mul(Integer(410475846508216320), Pow(Symbol('x'), Integer(20))), Mul(Integer(9223372036854775808), Pow(Symbol('x'), Integer(64))), Mul(Integer(21487518225908367360), Pow(Symbol('x'), Integer(24))), Mul(Integer(526404842105769820160), Pow(Symbol('x'), Integer(28))), Mul(Integer(1125251388496282648576), Pow(Symbol('x'), Integer(60))), Mul(Integer(6456334894356662059008), Pow(Symbol('x'), Integer(32))), Mul(Integer(18740162596631994171392), Pow(Symbol('x'), Integer(56))), Mul(Integer(41246888166442561175552), Pow(Symbol('x'), Integer(36))), Mul(Integer(100570928113924096131072), Pow(Symbol('x'), Integer(52))), Mul(Integer(139640958515125598289920), Pow(Symbol('x'), Integer(40))), Mul(Integer(228476306673285621350400), Pow(Symbol('x'), Integer(48))), Mul(Integer(249477664155375511797760), Pow(Symbol('x'), Integer(44))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(77, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-22573781438537211323051147264), Pow(Symbol('x'), Integer(55))), Mul(Integer(-17795166948318021005416071168), Pow(Symbol('x'), Integer(51))), Mul(Integer(-16083954432154715151054929920), Pow(Symbol('x'), Integer(59))), Mul(Integer(-8132199949500170889571860480), Pow(Symbol('x'), Integer(47))), Mul(Integer(-6081209877015027452443885568), Pow(Symbol('x'), Integer(63))), Mul(Integer(-2185540989622405347032432640), Pow(Symbol('x'), Integer(43))), Mul(Integer(-1104087734168420859359789056), Pow(Symbol('x'), Integer(67))), Mul(Integer(-345696080994623340045926400), Pow(Symbol('x'), Integer(39))), Mul(Integer(-79633266000630827238555648), Pow(Symbol('x'), Integer(71))), Mul(Integer(-31813740106839380082032640), Pow(Symbol('x'), Integer(35))), Mul(Integer(-1662641665662664132526080), Pow(Symbol('x'), Integer(31))), Mul(Integer(-1454488876723850725818368), Pow(Symbol('x'), Integer(75))), Mul(Integer(-47455569675322684080128), Pow(Symbol('x'), Integer(27))), Mul(Integer(-697876024637098295296), Pow(Symbol('x'), Integer(23))), Mul(Integer(-4853608655688826880), Pow(Symbol('x'), Integer(19))), Mul(Integer(-14034635753521152), Pow(Symbol('x'), Integer(15))), Mul(Integer(-13743455724544), Pow(Symbol('x'), Integer(11))), Mul(Integer(-3165457152), Pow(Symbol('x'), Integer(7))), Mul(Integer(-76076), Pow(Symbol('x'), Integer(3))), Mul(Integer(77), Symbol('x')), Mul(Integer(22518496), Pow(Symbol('x'), Integer(5))), Mul(Integer(258512334080), Pow(Symbol('x'), Integer(9))), Mul(Integer(511679428513792), Pow(Symbol('x'), Integer(13))), Mul(Integer(294314567419428864), Pow(Symbol('x'), Integer(17))), Mul(Integer(64344983321131876352), Pow(Symbol('x'), Integer(21))), Mul(Integer(6280884221733884657664), Pow(Symbol('x'), Integer(25))), Mul(Integer(75557863725914323419136), Pow(Symbol('x'), Integer(77))), Mul(Integer(303902662945416203468800), Pow(Symbol('x'), Integer(29))), Mul(Integer(7821973290731169896202240), Pow(Symbol('x'), Integer(33))), Mul(Integer(13454022109695619213819904), Pow(Symbol('x'), Integer(73))), Mul(Integer(112351226323252585514926080), Pow(Symbol('x'), Integer(37))), Mul(Integer(338850455499259598780497920), Pow(Symbol('x'), Integer(69))), Mul(Integer(929163612819694928611246080), Pow(Symbol('x'), Integer(41))), Mul(Integer(2865185422824387934324523008), Pow(Symbol('x'), Integer(65))), Mul(Integer(4503539008918895866612285440), Pow(Symbol('x'), Integer(45))), Mul(Integer(10757792472654301281361330176), Pow(Symbol('x'), Integer(61))), Mul(Integer(12862152981352311100853452800), Pow(Symbol('x'), Integer(49))), Mul(Integer(20537049278669192256309690368), Pow(Symbol('x'), Integer(57))), Mul(Integer(21488503484761383855596765184), Pow(Symbol('x'), Integer(53))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "chebyshevt_poly(100, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([633825300114114700748351602688, 0, -15845632502852867518708790067200, 0, 192128294097091018664344079564800, 0, -1505335087771022414277335056384000, 0, 8567473526884295537508113973248000, 0, -37750993877408064336851542202122240, 0, 134036108580690866727917044786790400, 0, -394078512785625681900511864396185600, 0, 978503372439851812055958467641344000, 0, -2082455895192505138478065456775168000, 0, 3842131126630171980492030767750184960, 0, -6200783636440931286187342812099379200, 0, 8816739233064449172547628060953804800, 0, -11108623702136905456127648087408640000, 0, 12460295938318846194767764735918080000, 0, -12489614281703125832873100652943769600, 0, 11221137831217652115471926367879168000, 0, -9058026923994972189597820080095232000, 0, 6581798018959761296303294062264320000, 0, -4310885252184171141438414824407040000, 0, 2547463753712583633893763260298035200, 0, -1358954443662228159129584379363328000, 0, 654531379770880870350000868032512000, 0, -284578860769948204500000377405440000, 0, 111631674825053695350740279623680000, 0, -39472960218138986676021762874933248, 0, 12566106098549963273941439584665600, 0, -3595780740528756614156758967910400, 0, 923024074019658505866132324352000, 0, -212040013118649088525828358144000, 0, 43468202689323063147794813419520, 0, -7925478751208973645460484915200, 0, 1280241627320751027747867852800, 0, -182395347175955031090266112000, 0, 22799418396994378886283264000, 0, -2485387148331694929142087680, 0, 234623135747458180159897600, 0, -19023497493037149742694400, 0, 1312104559685287280640000, 0, -76111992112891822080000, 0, 3662889620432918937600, 0, -143850563845029888000, 0, 4517474603507712000, 0, -110586893598720000, 0, 2042087523840000, 0, -27227833651200, 0, 246628928000, 0, -1386112000, 0, 4165000, 0, -5000, 0, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(3, x, a)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('a'), Integer(2)), Mul(Rational(-1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 6), Pow(Symbol('a'), Integer(3))), Mul(Rational(11, 6), Symbol('a')), Mul(Symbol('x'), Add(Integer(-3), Mul(Rational(-5, 2), Symbol('a')), Mul(Rational(-1, 2), Pow(Symbol('a'), Integer(2))))), Mul(Pow(Symbol('x'), Integer(2)), Add(Rational(3, 2), Mul(Rational(1, 2), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "laguerre_poly(4, x, y + 1, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([FracElement_(FracField_((Symbol('y'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 1), )), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 24), ))), FracElement_(FracField_((Symbol('y'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), -5), ((1,), -1), )), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 6), ))), FracElement_(FracField_((Symbol('y'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 20), ((1,), 9), ((2,), 1), )), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 4), ))), FracElement_(FracField_((Symbol('y'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), -60), ((1,), -47), ((2,), -12), ((3,), -1), )), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 6), ))), FracElement_(FracField_((Symbol('y'), ), ZZ, 'sympy.lex'), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 120), ((1,), 154), ((2,), 71), ((3,), 14), ((4,), 1), )), PolyElement_(PolyRing_((Symbol('y'), ), ZZ, 'sympy.lex'), (((0,), 24), )))], FracDomain_(FracField_((Symbol('y'), ), ZZ, 'sympy.lex')), (Symbol('x'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "jacobi_poly(3, a, b, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 3), Symbol('a')), Mul(Rational(-1, 16), Pow(Symbol('a'), Integer(2))), Mul(Rational(-1, 48), Pow(Symbol('b'), Integer(3))), Mul(Rational(1, 3), Symbol('b')), Mul(Rational(1, 16), Pow(Symbol('b'), Integer(2))), Mul(Rational(1, 48), Pow(Symbol('a'), Integer(3))), Mul(Symbol('x'), Add(Rational(-3, 2), Mul(Rational(-5, 8), Symbol('a')), Mul(Rational(-5, 8), Symbol('b')), Mul(Rational(1, 16), Pow(Symbol('a'), Integer(3))), Mul(Rational(1, 16), Pow(Symbol('b'), Integer(3))), Mul(Rational(3, 16), Pow(Symbol('a'), Integer(2))), Mul(Rational(3, 16), Pow(Symbol('b'), Integer(2))), Mul(Rational(-5, 8), Symbol('a'), Symbol('b')), Mul(Rational(-1, 16), Symbol('a'), Pow(Symbol('b'), Integer(2))), Mul(Rational(-1, 16), Symbol('b'), Pow(Symbol('a'), Integer(2))))), Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Rational(-9, 16), Pow(Symbol('b'), Integer(2))), Mul(Rational(-5, 4), Symbol('b')), Mul(Rational(-1, 16), Pow(Symbol('b'), Integer(3))), Mul(Rational(1, 16), Pow(Symbol('a'), Integer(3))), Mul(Rational(5, 4), Symbol('a')), Mul(Rational(9, 16), Pow(Symbol('a'), Integer(2))), Mul(Rational(-1, 16), Symbol('a'), Pow(Symbol('b'), Integer(2))), Mul(Rational(1, 16), Symbol('b'), Pow(Symbol('a'), Integer(2))))), Mul(Pow(Symbol('x'), Integer(3)), Add(Rational(5, 2), Mul(Rational(1, 48), Pow(Symbol('a'), Integer(3))), Mul(Rational(1, 48), Pow(Symbol('b'), Integer(3))), Mul(Rational(5, 16), Pow(Symbol('a'), Integer(2))), Mul(Rational(5, 16), Pow(Symbol('b'), Integer(2))), Mul(Rational(37, 24), Symbol('a')), Mul(Rational(37, 24), Symbol('b')), Mul(Rational(1, 16), Symbol('a'), Pow(Symbol('b'), Integer(2))), Mul(Rational(1, 16), Symbol('b'), Pow(Symbol('a'), Integer(2))), Mul(Rational(5, 8), Symbol('a'), Symbol('b')))), Mul(Rational(-1, 16), Symbol('b'), Pow(Symbol('a'), Integer(2))), Mul(Rational(1, 16), Symbol('a'), Pow(Symbol('b'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "gegenbauer_poly(3, a, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('x'), Add(Mul(Integer(-2), Symbol('a')), Mul(Integer(-2), Pow(Symbol('a'), Integer(2))))), Mul(Pow(Symbol('x'), Integer(3)), Add(Mul(Integer(4), Pow(Symbol('a'), Integer(2))), Mul(Rational(4, 3), Pow(Symbol('a'), Integer(3))), Mul(Rational(8, 3), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(0, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(0, y, polys=True)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(1, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, -1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(2, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(6, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(6, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, -1, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(15, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(3)), Pow(Symbol('x'), Integer(5)), Pow(Symbol('x'), Integer(8)), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Pow(Symbol('x'), Integer(7))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(15, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, -1, 0, 1, -1, 1, 0, -1, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(36, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(12)), Mul(Integer(-1), Pow(Symbol('x'), Integer(6))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(36, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(105, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)), Pow(Symbol('x'), Integer(12)), Pow(Symbol('x'), Integer(13)), Pow(Symbol('x'), Integer(14)), Pow(Symbol('x'), Integer(15)), Pow(Symbol('x'), Integer(16)), Pow(Symbol('x'), Integer(17)), Pow(Symbol('x'), Integer(31)), Pow(Symbol('x'), Integer(32)), Pow(Symbol('x'), Integer(33)), Pow(Symbol('x'), Integer(34)), Pow(Symbol('x'), Integer(35)), Pow(Symbol('x'), Integer(36)), Pow(Symbol('x'), Integer(46)), Pow(Symbol('x'), Integer(47)), Pow(Symbol('x'), Integer(48)), Mul(Integer(-1), Pow(Symbol('x'), Integer(5))), Mul(Integer(-1), Pow(Symbol('x'), Integer(6))), Mul(Integer(-1), Pow(Symbol('x'), Integer(8))), Mul(Integer(-1), Pow(Symbol('x'), Integer(9))), Mul(Integer(-1), Pow(Symbol('x'), Integer(20))), Mul(Integer(-1), Pow(Symbol('x'), Integer(22))), Mul(Integer(-1), Pow(Symbol('x'), Integer(24))), Mul(Integer(-1), Pow(Symbol('x'), Integer(26))), Mul(Integer(-1), Pow(Symbol('x'), Integer(28))), Mul(Integer(-1), Pow(Symbol('x'), Integer(39))), Mul(Integer(-1), Pow(Symbol('x'), Integer(40))), Mul(Integer(-1), Pow(Symbol('x'), Integer(42))), Mul(Integer(-1), Pow(Symbol('x'), Integer(43))), Mul(Integer(-2), Pow(Symbol('x'), Integer(7))), Mul(Integer(-2), Pow(Symbol('x'), Integer(41))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(105, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, 1, 1, 0, 0, -1, -1, -2, -1, -1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, -1, -1, -2, -1, -1, 0, 0, 1, 1, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(210, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Pow(Symbol('x'), Integer(5)), Pow(Symbol('x'), Integer(9)), Pow(Symbol('x'), Integer(12)), Pow(Symbol('x'), Integer(14)), Pow(Symbol('x'), Integer(16)), Pow(Symbol('x'), Integer(32)), Pow(Symbol('x'), Integer(34)), Pow(Symbol('x'), Integer(36)), Pow(Symbol('x'), Integer(39)), Pow(Symbol('x'), Integer(43)), Pow(Symbol('x'), Integer(46)), Pow(Symbol('x'), Integer(48)), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Pow(Symbol('x'), Integer(6))), Mul(Integer(-1), Pow(Symbol('x'), Integer(8))), Mul(Integer(-1), Pow(Symbol('x'), Integer(13))), Mul(Integer(-1), Pow(Symbol('x'), Integer(15))), Mul(Integer(-1), Pow(Symbol('x'), Integer(17))), Mul(Integer(-1), Pow(Symbol('x'), Integer(20))), Mul(Integer(-1), Pow(Symbol('x'), Integer(22))), Mul(Integer(-1), Pow(Symbol('x'), Integer(24))), Mul(Integer(-1), Pow(Symbol('x'), Integer(26))), Mul(Integer(-1), Pow(Symbol('x'), Integer(28))), Mul(Integer(-1), Pow(Symbol('x'), Integer(31))), Mul(Integer(-1), Pow(Symbol('x'), Integer(33))), Mul(Integer(-1), Pow(Symbol('x'), Integer(35))), Mul(Integer(-1), Pow(Symbol('x'), Integer(40))), Mul(Integer(-1), Pow(Symbol('x'), Integer(42))), Mul(Integer(-1), Pow(Symbol('x'), Integer(47))), Mul(Integer(2), Pow(Symbol('x'), Integer(7))), Mul(Integer(2), Pow(Symbol('x'), Integer(41))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "cyclotomic_poly(210, y, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([1, -1, 1, 0, 0, 1, -1, 2, -1, 1, 0, 0, 1, -1, 1, -1, 1, -1, 0, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, 0, -1, 1, -1, 1, -1, 1, 0, 0, 1, -1, 2, -1, 1, 0, 0, 1, -1, 1], ZZ, (Symbol('y'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(-1, x, y, z)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(-1, [x, y, a, b], polys=True)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(0, x, y, z)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(0, [x, y, a, b], polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([[[[1]]]], ZZ, (Symbol('x'), Symbol('y'), Symbol('a'), Symbol('b'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(1, x, y, z)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Symbol('y'), Symbol('z'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(1, [x, y, a, b], polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([[[[1]]], [[[1]], [[1], [1, 0]]]], ZZ, (Symbol('x'), Symbol('y'), Symbol('a'), Symbol('b'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('y0')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(2, x, y, z)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Symbol('z')), Mul(Symbol('y'), Symbol('z')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(2, [x, y, a, b], polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([[[[1]], [[1], [1, 0]]], [[[1], [1, 0]], [[1, 0], []]]], ZZ, (Symbol('x'), Symbol('y'), Symbol('a'), Symbol('b'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('y0'), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1')))), Mul(Symbol('y1'), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(3, x, y, z)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Symbol('y'), Symbol('z'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(3, [x, y, a, b], polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([[[[1], [1, 0]], [[1, 0], []]], [[[1, 0], []], [[]]]], ZZ, (Symbol('x'), Symbol('y'), Symbol('a'), Symbol('b'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('y0'), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x2'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x2')))), Mul(Symbol('y1'), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x2'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x2')))), Mul(Symbol('y2'), Pow(Add(Symbol('x2'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Pow(Add(Symbol('x2'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(4, x, y, z)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "symmetric_poly(4, [x, y, a, b], polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([[[[1, 0], []], [[]]], [[[]]]], ZZ, (Symbol('x'), Symbol('y'), Symbol('a'), Symbol('b'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('y0'), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x2'))), Integer(-1)), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x3'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x2'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x3')))), Mul(Symbol('y1'), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x2'))), Integer(-1)), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x3'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x2'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x3')))), Mul(Symbol('y2'), Pow(Add(Symbol('x2'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Pow(Add(Symbol('x2'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Pow(Add(Symbol('x2'), Mul(Integer(-1), Symbol('x3'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x3')))), Mul(Symbol('y3'), Pow(Add(Symbol('x3'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Pow(Add(Symbol('x3'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Pow(Add(Symbol('x3'), Mul(Integer(-1), Symbol('x2'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x2')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(3, x, 'x')"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('y0'), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Pow(Add(Symbol('x0'), Mul(Integer(-1), Symbol('x2'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x2')))), Mul(Symbol('y1'), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Pow(Add(Symbol('x1'), Mul(Integer(-1), Symbol('x2'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x2')))), Mul(Symbol('y2'), Pow(Add(Symbol('x2'), Mul(Integer(-1), Symbol('x0'))), Integer(-1)), Pow(Add(Symbol('x2'), Mul(Integer(-1), Symbol('x1'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('x0'))), Add(Symbol('x'), Mul(Integer(-1), Symbol('x1')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(2, x, [x, y], [1, 2])"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "interpolating_poly(2, x, [a, b], [y, z])"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('y'), Pow(Add(Symbol('a'), Mul(Integer(-1), Symbol('b'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('b')))), Mul(Symbol('z'), Pow(Add(Symbol('b'), Mul(Integer(-1), Symbol('a'))), Integer(-1)), Add(Symbol('x'), Mul(Integer(-1), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "random_poly(x, 5, -10, 10)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(5), Mul(Integer(-9), Pow(Symbol('x'), Integer(3))), Mul(Integer(-2), Pow(Symbol('x'), Integer(2))), Mul(Integer(2), Pow(Symbol('x'), Integer(5))), Mul(Integer(3), Pow(Symbol('x'), Integer(4))), Mul(Integer(6), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "random_poly(x, 3, 1, 4, domain=QQ, polys=True)"
+    }
+   ],
+   "out": {
+    "str": "Poly([MPQ_(4, 1), MPQ_(4, 1), MPQ_(1, 1), MPQ_(3, 1)], QQ, (Symbol('x'), ))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(0)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(0, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(0, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Integer(1)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(-3)"
+    }
+   ],
+   "out": {
+    "str": "Integer(-3)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(-3, x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(-3)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(-3, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Integer(-3)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x, x)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2, x)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(-x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(-x, x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(-x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x + 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x + 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-2), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - 2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-2), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - 2, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-2), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**4 - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**4 - 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**4 - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**4 + 4)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(4), Pow(Symbol('x'), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**4 + 4, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(4), Pow(Symbol('x'), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**4 + 4, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(4), Pow(Symbol('x'), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(2*x**2 + 4*x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Integer(4), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(2*x**2 + 4*x, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Integer(4), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(2*x**2 + 4*x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Integer(4), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + 2*x*y + y**2)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + 2*x*y + y**2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2)), Mul(Integer(2), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + 2*x*y + y**2, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2)), Mul(Integer(2), Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2*y - y)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2*y - y, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-1), Symbol('y')), Mul(Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2*y - y, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('y'), Add(Integer(-1), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x/2 + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x/2 + 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x/2 + 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**5 - x - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(5)), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**5 - x - 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(5)), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**5 - x - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(5)), Mul(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**8 - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(8)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**8 - 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(8)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**8 - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(8)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**10 - y**10)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**10 - y**10, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(10)), Mul(Integer(-1), Pow(Symbol('y'), Integer(10))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**10 - y**10, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(10)), Mul(Integer(-1), Pow(Symbol('y'), Integer(10))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + 1)**3)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(3)), Mul(Integer(3), Symbol('x')), Mul(Integer(3), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + 1)**3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(3)), Mul(Integer(3), Symbol('x')), Mul(Integer(3), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + 1)**3, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Pow(Symbol('x'), Integer(3)), Mul(Integer(3), Symbol('x')), Mul(Integer(3), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + y)*(x - y))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + y)*(x - y), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('y'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + y)*(x - y), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('y'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x*(x + 1)/2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x*(x + 1)/2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x*(x + 1)/2, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/x)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/x, x)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x/y)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x/y, x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Pow(Symbol('y'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x/y, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Pow(Symbol('y'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x**2 - 1)/(x - 1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x**2 - 1)/(x - 1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x**2 - 1)/(x - 1), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/x + 1/y)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/x + 1/y, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/x + 1/y, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sin(x)**2 - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(sin(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sin(x)**2 - 1, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sin(x)**2 - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(sin(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sin(x) + x)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sin(x) + x, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sin(x) + x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(exp(x)**2 - exp(2*x))"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(exp(x)**2 - exp(2*x), x)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(exp(x)**2 - exp(2*x), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Integer(0)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(exp(2*x) - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(exp(2*x) - 1, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(exp(2*x) - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sqrt(x) + x)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sqrt(x) + x, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sqrt(x) + x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Pow(Symbol('x'), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**(1/2))"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Float('0.5', precision=53))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**(1/2), x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**(1/2), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Float('0.5', precision=53))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**y - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**y - 1, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**y - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(2**x + 4**x)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(2**x + 4**x, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(2**x + 4**x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Integer(2), Symbol('x')), Pow(Integer(4), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**a)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Symbol('a'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**a, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**a, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Symbol('x'), Symbol('a'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sqrt(2)*x + 2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(2), Mul(Symbol('x'), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sqrt(2)*x + 2, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(2), Mul(Symbol('x'), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sqrt(2)*x + 2, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(2), Mul(Symbol('x'), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + sqrt(2)*x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('x'), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + sqrt(2)*x, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('x'), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + sqrt(2)*x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('x'), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(I*x + 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(I, Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(I*x + 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(I, Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(I*x + 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(I, Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - I)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), I))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - I, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), I))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 - I, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), I))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(pi*x + 1)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(pi*x + 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(pi, Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(pi*x + 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Mul(pi, Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(0.5*x**2 - 0.125)"
+    }
+   ],
+   "out": {
+    "str": "Add(Float('-0.125', precision=53), Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(0.5*x**2 - 0.125, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Float('-0.125', precision=53), Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(0.5*x**2 - 0.125, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Float('-0.125', precision=53), Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1.5*x + y)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1.5*x + y, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Float('1.0', precision=53), Symbol('y')), Mul(Float('1.5', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1.5*x + y, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Float('1.0', precision=53), Symbol('y')), Mul(Float('1.5', precision=53), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(f(x)**2 - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Function('f')(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(f(x)**2 - 1, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(f(x)**2 - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Function('f')(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(f(x) + x)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(f(x) + x, x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(f(x) + x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Function('f')(Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + a*x)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + a*x, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('a'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2 + a*x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('a'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(a*x**2 - a)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(a*x**2 - a, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-1), Symbol('a')), Mul(Symbol('a'), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(a*x**2 - a, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-1), Symbol('a')), Mul(Symbol('a'), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(p*x + p)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(p*x + p, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('p', positive=True), Mul(Symbol('x'), Symbol('p', positive=True)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(p*x + p, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('p', positive=True), Mul(Symbol('x'), Symbol('p', positive=True)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(oo)"
+    }
+   ],
+   "out": {
+    "str": "oo"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(oo, x)"
+    }
+   ],
+   "out": {
+    "str": "oo"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(oo, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "oo"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(zoo)"
+    }
+   ],
+   "out": {
+    "str": "zoo"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(zoo, x)"
+    }
+   ],
+   "out": {
+    "str": "zoo"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(zoo, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "zoo"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(nan)"
+    }
+   ],
+   "out": {
+    "str": "nan"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(nan, x)"
+    }
+   ],
+   "out": {
+    "str": "nan"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(nan, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "nan"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x > 1)"
+    }
+   ],
+   "out": {
+    "str": "StrictGreaterThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x > 1, x)"
+    }
+   ],
+   "out": {
+    "str": "StrictGreaterThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x > 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "StrictGreaterThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Eq(x**2, 1))"
+    }
+   ],
+   "out": {
+    "str": "Equality(Pow(Symbol('x'), Integer(2)), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Eq(x**2, 1), x)"
+    }
+   ],
+   "out": {
+    "str": "Equality(Pow(Symbol('x'), Integer(2)), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Eq(x**2, 1), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Equality(Pow(Symbol('x'), Integer(2)), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(A*x + x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Mul(Symbol('x'), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(A*x + x, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Mul(Symbol('x'), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(A*x + x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Mul(Symbol('x'), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(A*B - B*A)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Integer(-1), Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(A*B - B*A, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Integer(-1), Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(A*B - B*A, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Integer(-1), Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((A + x)**2)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Symbol('x'), Symbol('A', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((A + x)**2, x)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Symbol('x'), Symbol('A', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((A + x)**2, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Symbol('x'), Symbol('A', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**3 + 3*x**2*y + 3*x*y**2 + y**3)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**3 + 3*x**2*y + 3*x*y**2 + y**3, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3)), Mul(Integer(3), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(3), Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**3 + 3*x**2*y + 3*x*y**2 + y**3, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3)), Mul(Integer(3), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(3), Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**-2 + x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Pow(Symbol('x'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**-2 + x, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Pow(Symbol('x'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**-2 + x, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Pow(Symbol('x'), Integer(-2)), Add(Integer(1), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**20 - 1)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(20)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**20 - 1, x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(20)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**20 - 1, y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(20)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2*exp(x) + exp(x))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2*exp(x) + exp(x), x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x**2*exp(x) + exp(x), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Pow(Symbol('x'), Integer(2)), exp(Symbol('x'))), exp(Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x, y))"
+    }
+   ],
+   "out": {
+    "str": "(Symbol('x'), Symbol('y'), )"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x, y), x)"
+    }
+   ],
+   "out": {
+    "str": "(Symbol('x'), Symbol('y'), )"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x, y), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "(Symbol('x'), Symbol('y'), )"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart([x, x + 1])"
+    }
+   ],
+   "out": {
+    "str": "[Symbol('x'), Add(Integer(1), Symbol('x')), ]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart([x, x + 1], x)"
+    }
+   ],
+   "out": {
+    "str": "[Symbol('x'), Add(Integer(1), Symbol('x')), ]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart([x, x + 1], y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "[Symbol('x'), Add(Integer(1), Symbol('x')), ]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart('x**2 - 1')"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart('x**2 - 1', x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart('x**2 - 1', y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Poly(x**2 - 1))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Poly(x**2 - 1), x)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Poly(x**2 - 1), y, full=False)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Poly(x*y, x))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Poly(x*y, x), x)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Poly(x*y, x), y, full=False)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Piecewise((x, x > 0), (x**2, True)))"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Piecewise((x, x > 0), (x**2, True)), x)"
+    }
+   ],
+   "out": {
+    "error": "PolynomialError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Piecewise((x, x > 0), (x**2, True)), y, full=False)"
+    }
+   ],
+   "out": {
+    "str": "Piecewise(ExprCondPair(Symbol('x'), StrictGreaterThan(Symbol('x'), Integer(0))), ExprCondPair(Pow(Symbol('x'), Integer(2)), true))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x**2 - 2))"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Integer(-2), Pow(Symbol('x'), Integer(2))), Integer(-1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(A/(x**2 - 1))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Add(Mul(Rational(1, 2), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))), Mul(Rational(-1, 2), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x**2 - 1) + A)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('A', commutative=False), Mul(Rational(1, 2), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))), Mul(Rational(-1, 2), Pow(Add(Integer(1), Symbol('x')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(Eq((x + 1)/(x**2 - x), 1/(x**2 + x)))"
+    }
+   ],
+   "out": {
+    "str": "Equality(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Mul(Integer(2), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)))), Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(sin(1/(x**2 - x)))"
+    }
+   ],
+   "out": {
+    "str": "sin(Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(exp(x)/(exp(2*x) - 1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 2), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Mul(Rational(1, 2), Pow(Add(Integer(-1), exp(Symbol('x'))), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(x/(x**2 + 1)**3)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x**4 - 1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 2), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1))), Mul(Rational(-1, 4), Pow(Add(Integer(1), Symbol('x')), Integer(-1))), Mul(Rational(1, 4), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x**2 - 2), extension=sqrt(2))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 4), Pow(Integer(2), Rational(1, 2)), Pow(Add(Symbol('x'), Pow(Integer(2), Rational(1, 2))), Integer(-1))), Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2)), Pow(Add(Symbol('x'), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x**2 + 1), gaussian=True)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 2), I, Pow(Add(I, Symbol('x')), Integer(-1))), Mul(Rational(-1, 2), I, Pow(Add(Symbol('x'), Mul(Integer(-1), I)), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x*y + x), x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Symbol('y')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x**2 + a*x), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Pow(Symbol('a'), Integer(-1)), Pow(Symbol('x'), Integer(-1))), Mul(Integer(-1), Pow(Symbol('a'), Integer(-1)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + a)/(x**2*(x - b)), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Pow(Symbol('b'), Integer(-2)), Pow(Add(Symbol('x'), Mul(Integer(-1), Symbol('b'))), Integer(-1)), Add(Symbol('a'), Symbol('b'))), Mul(Integer(-1), Symbol('a'), Pow(Symbol('b'), Integer(-1)), Pow(Symbol('x'), Integer(-2))), Mul(Integer(-1), Pow(Symbol('b'), Integer(-2)), Pow(Symbol('x'), Integer(-1)), Add(Symbol('a'), Symbol('b'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1/(x**2 - 1), modulus=5)"
+    }
+   ],
+   "out": {
+    "error": "CoercionFailed"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(1.5/(x**2 - x))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Float('1.5', precision=53), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))), Mul(Float('-1.5', precision=53), Pow(Symbol('x'), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((6 + -12*x**3)/((-1)**2))"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(6), Mul(Integer(-12), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x**3 + x**3 + -3*a)/((-1)**2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-3), Symbol('a')), Mul(Integer(2), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(3), QQ[x, y, z](6)*x + Rational(3), QQ[x, y, z](3)*x + Rational(1), QQ[x, y, z](3)*y + Rational(1), QQ[x, y, z](3)), QQ[x, y, z](Rational(1), QQ[x, y, z](2)*x + Rational(3), QQ[x, y, z](2)), QQ[x, y, z](Rational(3), QQ[x, y, z](2) + Rational(3), QQ[x, y, z](2)), QQ[x, y, z](Rational(1), QQ[x, y, z](6)*z)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-2)/((4*x)**3*(35*x)**2*(-3*x)**1))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Rational(1, 117600), Pow(Symbol('x'), Integer(-6)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x**2 + -3*a*x**3 + (a + 1)*x**2)/((4*x + a)**3*(35*x + a)**2*(-3*x + a)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-35, 1333564324), Pow(Symbol('a'), Integer(-3)), Pow(Add(Symbol('a'), Mul(Integer(35), Symbol('x'))), Integer(-1)), Add(Integer(190330), Mul(Integer(11691), Pow(Symbol('a'), Integer(2))), Mul(Integer(95165), Symbol('a')))), Mul(Rational(-4, 1459759), Pow(Symbol('a'), Integer(-2)), Pow(Add(Symbol('a'), Mul(Integer(4), Symbol('x'))), Integer(-2)), Add(Integer(-298), Mul(Integer(-149), Symbol('a')), Mul(Integer(51), Pow(Symbol('a'), Integer(2))))), Mul(Rational(-4, 316767703), Pow(Symbol('a'), Integer(-3)), Pow(Add(Symbol('a'), Mul(Integer(4), Symbol('x'))), Integer(-1)), Add(Integer(-56722), Mul(Integer(-28361), Symbol('a')), Mul(Integer(2979), Pow(Symbol('a'), Integer(2))))), Mul(Rational(1, 6727), Pow(Symbol('a'), Integer(-1)), Pow(Add(Symbol('a'), Mul(Integer(4), Symbol('x'))), Integer(-3)), Add(Integer(8), Mul(Integer(3), Pow(Symbol('a'), Integer(2))), Mul(Integer(4), Symbol('a')))), Mul(Rational(35, 1132058), Pow(Symbol('a'), Integer(-2)), Pow(Add(Symbol('a'), Mul(Integer(35), Symbol('x'))), Integer(-2)), Add(Integer(70), Mul(Integer(3), Pow(Symbol('a'), Integer(2))), Mul(Integer(35), Symbol('a')))), Mul(Rational(27, 495292), Pow(Symbol('a'), Integer(-3)), Pow(Add(Mul(Integer(-1), Symbol('a')), Mul(Integer(3), Symbol('x'))), Integer(-1)), Add(Integer(1), Symbol('a')), Add(Integer(-2), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(2), QQ[x, y, z](1) + Rational(3), QQ[x, y, z](4)*z)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x**3 + -12*x**3 + 35*x**2)/((4*x)**2))"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(35, 16), Mul(Rational(-11, 16), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1*x**2 + -3*a*x**2 + 2)/((4*x + a)**2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-1, 16), Mul(Rational(-3, 16), Symbol('a')), Mul(Rational(-1, 16), Pow(Add(Symbol('a'), Mul(Integer(4), Symbol('x'))), Integer(-2)), Add(Integer(-32), Pow(Symbol('a'), Integer(2)), Mul(Integer(3), Pow(Symbol('a'), Integer(3))))), Mul(Rational(1, 8), Symbol('a'), Pow(Add(Symbol('a'), Mul(Integer(4), Symbol('x'))), Integer(-1)), Add(Integer(1), Mul(Integer(3), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-5), QQ[x, y, z](3)*z + Rational(1), QQ[x, y, z](6) + Rational(1), QQ[x, y, z](3)*y + Rational(-5), QQ[x, y, z](4)*x)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2*x**3 + -1*x**2 + 35*x**2)/((1)**2))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(2), Pow(Symbol('x'), Integer(3))), Mul(Integer(34), Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2*x**3)/((1)**2), x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), Pow(Symbol('x'), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(2), QQ[x, y, z](6)*x + Rational(3), QQ[x, y, z](2))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1 + 35)/((2*x)**1))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(17), Pow(Symbol('x'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2 + 2*x**3 + a*x**3)/((2*x + a)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 4), Pow(Symbol('a'), Integer(2))), Mul(Rational(1, 8), Pow(Symbol('a'), Integer(3))), Mul(Symbol('x'), Add(Mul(Rational(-1, 2), Symbol('a')), Mul(Rational(-1, 4), Pow(Symbol('a'), Integer(2))))), Mul(Pow(Symbol('x'), Integer(2)), Add(Integer(1), Mul(Rational(1, 2), Symbol('a')))), Mul(Rational(-1, 8), Pow(Add(Symbol('a'), Mul(Integer(2), Symbol('x'))), Integer(-1)), Add(Integer(-16), Pow(Symbol('a'), Integer(4)), Mul(Integer(2), Pow(Symbol('a'), Integer(3))))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-5), QQ[x, y, z](4) + Rational(1), QQ[x, y, z](6))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1*x**3 + 4*x)/((-12*x)**1*(x)**1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 3), Pow(Symbol('x'), Integer(-1))), Mul(Rational(1, 12), Symbol('x')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((a*x**2)/((-12*x + a)**1*(x + a)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 12), Symbol('a')), Mul(Rational(-1, 156), Pow(Symbol('a'), Integer(2)), Pow(Add(Mul(Integer(-1), Symbol('a')), Mul(Integer(12), Symbol('x'))), Integer(-1))), Mul(Rational(1, 13), Pow(Symbol('a'), Integer(2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(1), QQ[x, y, z](4)*y + Rational(3), QQ[x, y, z](6)), QQ[x, y, z](Rational(1), QQ[x, y, z](2)), QQ[x, y, z](Rational(1), QQ[x, y, z](3) + Rational(-1), QQ[x, y, z](4) + Rational(2), QQ[x, y, z](6))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2*x**2)/((-12*x + 1)**2*(3*x + -1*x)**2))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Rational(1, 2), Pow(Add(Integer(-1), Mul(Integer(12), Symbol('x'))), Integer(-2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1*x**3 + -1*x**3)/((-12*x + 1)**2*(3*x + -1*x + a)**2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 24), Pow(Add(Integer(1), Mul(Integer(6), Symbol('a'))), Integer(-2)), Pow(Add(Integer(-1), Mul(Integer(12), Symbol('x'))), Integer(-2))), Mul(Rational(-1, 24), Pow(Add(Integer(1), Mul(Integer(6), Symbol('a'))), Integer(-3)), Pow(Add(Integer(-1), Mul(Integer(12), Symbol('x'))), Integer(-1)), Add(Integer(1), Mul(Integer(18), Symbol('a')))), Mul(Rational(1, 4), Pow(Symbol('a'), Integer(3)), Pow(Add(Integer(1), Mul(Integer(6), Symbol('a'))), Integer(-2)), Pow(Add(Symbol('a'), Mul(Integer(2), Symbol('x'))), Integer(-2))), Mul(Rational(-3, 4), Pow(Symbol('a'), Integer(2)), Pow(Add(Integer(1), Mul(Integer(6), Symbol('a'))), Integer(-3)), Pow(Add(Symbol('a'), Mul(Integer(2), Symbol('x'))), Integer(-1)), Add(Integer(1), Mul(Integer(2), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(1), QQ[x, y, z](4)*x + Rational(-1), QQ[x, y, z](6)), QQ[x, y, z](Rational(-5), QQ[x, y, z](4)*y + Rational(3), QQ[x, y, z](1)), QQ[x, y, z](Rational(-5), QQ[x, y, z](6)*y), QQ[x, y, z](Rational(3), QQ[x, y, z](3) + Rational(1), QQ[x, y, z](4) + Rational(1), QQ[x, y, z](3))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x**3 + 4*x**3)/((4 + 6)**1))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1*x + -3*a*x**3)/((4 + 6)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 10), Symbol('x')), Mul(Rational(-3, 10), Symbol('a'), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(3), QQ[x, y, z](4) + Rational(3), QQ[x, y, z](6)*z + Rational(-1), QQ[x, y, z](4)*y), QQ[x, y, z](Rational(-5), QQ[x, y, z](6)*x + Rational(-1), QQ[x, y, z](1) + Rational(3), QQ[x, y, z](2)*x)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1)/((1 + 1)**1))"
+    }
+   ],
+   "out": {
+    "str": "Float('-0.5', precision=53)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((a**2*x**3 + a*x)/((1 + 1)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 2), Symbol('a'), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('a'), Integer(2)), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-1), QQ[x, y, z](2)*x + Rational(3), QQ[x, y, z](1)*y), QQ[x, y, z](Rational(3), QQ[x, y, z](6) + Rational(1), QQ[x, y, z](6)*x + Rational(-5), QQ[x, y, z](4)*y), QQ[x, y, z](Rational(2), QQ[x, y, z](6) + Rational(1), QQ[x, y, z](3)*y + Rational(-5), QQ[x, y, z](6)), QQ[x, y, z](Rational(1), QQ[x, y, z](4) + Rational(-5), QQ[x, y, z](6) + Rational(-5), QQ[x, y, z](6)*x)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((4*x**2)/((-1*x)**1))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-4), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2*x + 2)/((-1*x + a)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-2), Mul(Integer(-2), Pow(Add(Symbol('x'), Mul(Integer(-1), Symbol('a'))), Integer(-1)), Add(Integer(1), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-5), QQ[x, y, z](3) + Rational(-5), QQ[x, y, z](6) + Rational(3), QQ[x, y, z](4)*z), QQ[x, y, z](Rational(1), QQ[x, y, z](1)*y), QQ[x, y, z](Rational(1), QQ[x, y, z](1)*x + Rational(3), QQ[x, y, z](4))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2*x**2 + -2*x**3 + 35*x)/((x)**3*(x)**3*(6 + x)**1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-49, 216), Pow(Symbol('x'), Integer(-3))), Mul(Rational(-49, 7776), Pow(Symbol('x'), Integer(-1))), Mul(Rational(-23, 36), Pow(Symbol('x'), Integer(-4))), Mul(Rational(35, 6), Pow(Symbol('x'), Integer(-5))), Mul(Rational(49, 1296), Pow(Symbol('x'), Integer(-2))), Mul(Rational(49, 7776), Pow(Add(Integer(6), Symbol('x')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(((a + 1)*x**2 + -3*a*x**3)/((x + a)**3*(x + a)**3*(6 + x + a)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 216), Pow(Add(Symbol('a'), Symbol('x')), Integer(-4)), Add(Integer(36), Mul(Integer(3), Pow(Symbol('a'), Integer(4))), Mul(Integer(48), Symbol('a')), Mul(Integer(55), Pow(Symbol('a'), Integer(3))), Mul(Integer(337), Pow(Symbol('a'), Integer(2))))), Mul(Rational(-1, 36), Symbol('a'), Pow(Add(Symbol('a'), Symbol('x')), Integer(-5)), Add(Integer(12), Mul(Integer(3), Pow(Symbol('a'), Integer(3))), Mul(Integer(13), Symbol('a')), Mul(Integer(55), Pow(Symbol('a'), Integer(2))))), Mul(Rational(-1, 1296), Pow(Add(Integer(6), Symbol('a')), Integer(2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-3)), Add(Integer(1), Mul(Integer(3), Pow(Symbol('a'), Integer(2))), Mul(Integer(19), Symbol('a')))), Mul(Rational(-1, 46656), Pow(Add(Integer(6), Symbol('a')), Integer(2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-1)), Add(Integer(1), Mul(Integer(3), Pow(Symbol('a'), Integer(2))), Mul(Integer(19), Symbol('a')))), Mul(Rational(1, 6), Pow(Symbol('a'), Integer(2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-6)), Add(Integer(1), Symbol('a'), Mul(Integer(3), Pow(Symbol('a'), Integer(2))))), Mul(Rational(1, 7776), Pow(Add(Integer(6), Symbol('a')), Integer(2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-2)), Add(Integer(1), Mul(Integer(3), Pow(Symbol('a'), Integer(2))), Mul(Integer(19), Symbol('a')))), Mul(Rational(1, 46656), Pow(Add(Integer(6), Symbol('a')), Integer(2)), Pow(Add(Integer(6), Symbol('a'), Symbol('x')), Integer(-1)), Add(Integer(1), Mul(Integer(3), Pow(Symbol('a'), Integer(2))), Mul(Integer(19), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-1), QQ[x, y, z](1)*z), QQ[x, y, z](Rational(1), QQ[x, y, z](6) + Rational(2), QQ[x, y, z](1)*z + Rational(2), QQ[x, y, z](6)*y), QQ[x, y, z](Rational(1), QQ[x, y, z](2) + Rational(2), QQ[x, y, z](4)*z + Rational(3), QQ[x, y, z](1) + Rational(2), QQ[x, y, z](2)), QQ[x, y, z](Rational(3), QQ[x, y, z](2) + Rational(1), QQ[x, y, z](6)*x + Rational(-5), QQ[x, y, z](1)*z + Rational(1), QQ[x, y, z](2)*y)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((3*x**3 + 1)/((-1)**3))"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(-1), Mul(Integer(-3), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((a**2*x**3)/((-1)**3), x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-1), Pow(Symbol('a'), Integer(2)), Pow(Symbol('x'), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-1), QQ[x, y, z](4) + Rational(2), QQ[x, y, z](6)*y + Rational(3), QQ[x, y, z](4)*x)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x)/((-12 + 6*x)**3*(3*x + -2*x**2)**1*(-1)**1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 27), Pow(Add(Integer(-3), Mul(Integer(2), Symbol('x'))), Integer(-1))), Mul(Rational(-1, 108), Pow(Add(Integer(-2), Symbol('x')), Integer(-2))), Mul(Rational(1, 54), Pow(Add(Integer(-2), Symbol('x')), Integer(-1))), Mul(Rational(1, 216), Pow(Add(Integer(-2), Symbol('x')), Integer(-3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2*x**2 + 2*x**2)/((-12 + 6*x + a)**3*(3*x + -2*x**2)**1*(-1)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Integer(-18), Pow(Add(Integer(-3), Symbol('a')), Integer(-3)), Pow(Add(Integer(-12), Symbol('a'), Mul(Integer(6), Symbol('x'))), Integer(-1))), Mul(Integer(-18), Pow(Add(Integer(-3), Symbol('a')), Integer(-2)), Pow(Add(Integer(-12), Symbol('a'), Mul(Integer(6), Symbol('x'))), Integer(-2))), Mul(Integer(6), Pow(Add(Integer(-3), Symbol('a')), Integer(-3)), Pow(Add(Integer(-3), Mul(Integer(2), Symbol('x'))), Integer(-1))), Mul(Integer(2), Pow(Add(Integer(-3), Symbol('a')), Integer(-1)), Pow(Add(Integer(-12), Symbol('a'), Mul(Integer(6), Symbol('x'))), Integer(-3)), Add(Integer(-12), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(1), QQ[x, y, z](6)*x), QQ[x, y, z](Rational(-5), QQ[x, y, z](6) + Rational(3), QQ[x, y, z](4) + Rational(3), QQ[x, y, z](3)), QQ[x, y, z](Rational(-1), QQ[x, y, z](2) + Rational(3), QQ[x, y, z](6))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((6)/((-1)**3*(1 + 6)**1*(35*x + 1)**2))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Rational(-6, 7), Pow(Add(Integer(1), Mul(Integer(35), Symbol('x'))), Integer(-2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1*x)/((-1)**3*(1 + 6)**1*(35*x + 1)**2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 245), Pow(Add(Integer(1), Mul(Integer(35), Symbol('x'))), Integer(-2))), Mul(Rational(1, 245), Pow(Add(Integer(1), Mul(Integer(35), Symbol('x'))), Integer(-1))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-5), QQ[x, y, z](2)*z), QQ[x, y, z](Rational(-5), QQ[x, y, z](2) + Rational(3), QQ[x, y, z](1) + Rational(2), QQ[x, y, z](3) + Rational(3), QQ[x, y, z](3)*y), QQ[x, y, z](Rational(-5), QQ[x, y, z](6) + Rational(-1), QQ[x, y, z](4) + Rational(-1), QQ[x, y, z](4)), QQ[x, y, z](Rational(-5), QQ[x, y, z](4))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((3 + 6*x + 35)/((-2)**3*(-2*x)**3))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(3, 32), Pow(Symbol('x'), Integer(-2))), Mul(Rational(19, 32), Pow(Symbol('x'), Integer(-3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((2)/((-2)**3*(-2*x + a)**3), x)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Rational(1, 4), Pow(Add(Mul(Integer(-1), Symbol('a')), Mul(Integer(2), Symbol('x'))), Integer(-3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-5), QQ[x, y, z](2))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-1*x**3)/((-1 + 2)**2*(x)**1))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((a*x**3 + -3*a)/((-1 + 2)**2*(x + a)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Pow(Symbol('a'), Integer(3)), Mul(Symbol('a'), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Symbol('x'), Pow(Symbol('a'), Integer(2))), Mul(Integer(-1), Symbol('a'), Pow(Add(Symbol('a'), Symbol('x')), Integer(-1)), Add(Integer(3), Pow(Symbol('a'), Integer(3)))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(-1), QQ[x, y, z](1)*x + Rational(-5), QQ[x, y, z](6)*x + Rational(-1), QQ[x, y, z](3)*x), QQ[x, y, z](Rational(1), QQ[x, y, z](4) + Rational(1), QQ[x, y, z](1) + Rational(-1), QQ[x, y, z](2))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((-3*x**3 + x + 1)/((1 + 4)**2*(x)**1*(35*x + -2)**2))"
+    }
+   ],
+   "out": {
+    "str": "Add(Rational(-3, 30625), Mul(Rational(-42923, 122500), Pow(Add(Integer(-2), Mul(Integer(35), Symbol('x'))), Integer(-1))), Mul(Rational(1, 100), Pow(Symbol('x'), Integer(-1))), Mul(Rational(45301, 61250), Pow(Add(Integer(-2), Mul(Integer(35), Symbol('x'))), Integer(-2))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((a**2*x + -3*a*x)/((1 + 4)**2*(x + a)**1*(35*x + -2)**2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 25), Pow(Symbol('a'), Integer(2)), Pow(Add(Integer(2), Mul(Integer(35), Symbol('a'))), Integer(-2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-1)), Add(Integer(-3), Symbol('a'))), Mul(Rational(2, 25), Symbol('a'), Pow(Add(Integer(-2), Mul(Integer(35), Symbol('x'))), Integer(-2)), Pow(Add(Integer(2), Mul(Integer(35), Symbol('a'))), Integer(-1)), Add(Integer(-3), Symbol('a'))), Mul(Rational(7, 5), Pow(Symbol('a'), Integer(2)), Pow(Add(Integer(-2), Mul(Integer(35), Symbol('x'))), Integer(-1)), Pow(Add(Integer(2), Mul(Integer(35), Symbol('a'))), Integer(-2)), Add(Integer(-3), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(3), QQ[x, y, z](6) + Rational(-1), QQ[x, y, z](1)*y + Rational(-5), QQ[x, y, z](4)*x), QQ[x, y, z](Rational(1), QQ[x, y, z](4) + Rational(-5), QQ[x, y, z](6)), QQ[x, y, z](Rational(-5), QQ[x, y, z](4)*z + Rational(-1), QQ[x, y, z](1)*y + Rational(-1), QQ[x, y, z](3) + Rational(-1), QQ[x, y, z](6)*z)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((1)/((1 + 4)**2*(35*x + 35*x)**2))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Rational(1, 122500), Pow(Symbol('x'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart(((a + 1)*x**3 + a**2*x**2)/((1 + 4)**2*(35*x + 35*x + a)**2), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-1, 4287500), Symbol('a')), Mul(Rational(17, 2143750), Pow(Symbol('a'), Integer(2))), Mul(Symbol('x'), Add(Rational(1, 122500), Mul(Rational(1, 122500), Symbol('a')))), Mul(Rational(-1, 8575000), Pow(Symbol('a'), Integer(2)), Pow(Add(Symbol('a'), Mul(Integer(70), Symbol('x'))), Integer(-1)), Add(Integer(-3), Mul(Integer(137), Symbol('a')))), Mul(Rational(1, 8575000), Pow(Symbol('a'), Integer(3)), Pow(Add(Symbol('a'), Mul(Integer(70), Symbol('x'))), Integer(-2)), Add(Integer(-1), Mul(Integer(69), Symbol('a')))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(3), QQ[x, y, z](3)*y + Rational(3), QQ[x, y, z](3)*y + Rational(-5), QQ[x, y, z](1) + Rational(1), QQ[x, y, z](6)*y)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((35*x**2 + 4*x)/((-3*x + x)**3*(x)**1))"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-35, 8), Pow(Symbol('x'), Integer(-2))), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(-3))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((x + 1)/((-3*x + x + a)**3*(x + a)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(-2, 9), Pow(Symbol('a'), Integer(-2)), Pow(Add(Mul(Integer(-1), Symbol('a')), Mul(Integer(2), Symbol('x'))), Integer(-2)), Add(Integer(-1), Symbol('a'))), Mul(Rational(-1, 3), Pow(Symbol('a'), Integer(-1)), Pow(Add(Mul(Integer(-1), Symbol('a')), Mul(Integer(2), Symbol('x'))), Integer(-3)), Add(Integer(2), Symbol('a'))), Mul(Rational(-1, 27), Pow(Symbol('a'), Integer(-3)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-1)), Add(Integer(-1), Symbol('a'))), Mul(Rational(2, 27), Pow(Symbol('a'), Integer(-3)), Pow(Add(Mul(Integer(-1), Symbol('a')), Mul(Integer(2), Symbol('x'))), Integer(-1)), Add(Integer(-1), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(3), QQ[x, y, z](3))], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((6)/((x)**2*(1 + -12)**3*(-3 + -2)**1))"
+    }
+   ],
+   "out": {
+    "str": "Mul(Rational(6, 6655), Pow(Symbol('x'), Integer(-2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "apart((a**2*x + a**2)/((x + a)**2*(1 + -12)**3*(-3 + -2)**1), x)"
+    }
+   ],
+   "out": {
+    "str": "Add(Mul(Rational(1, 6655), Pow(Symbol('a'), Integer(2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-1))), Mul(Rational(-1, 6655), Pow(Symbol('a'), Integer(2)), Pow(Add(Symbol('a'), Symbol('x')), Integer(-2)), Add(Integer(-1), Symbol('a'))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "solve_lin_sys([QQ[x, y, z](Rational(2), QQ[x, y, z](6) + Rational(3), QQ[x, y, z](1) + Rational(-1), QQ[x, y, z](1) + Rational(3), QQ[x, y, z](4)), QQ[x, y, z](Rational(-1), QQ[x, y, z](2)*z + Rational(-5), QQ[x, y, z](4) + Rational(2), QQ[x, y, z](4)*z + Rational(-5), QQ[x, y, z](6)), QQ[x, y, z](Rational(-1), QQ[x, y, z](1)*x + Rational(2), QQ[x, y, z](6) + Rational(-5), QQ[x, y, z](6)*x), QQ[x, y, z](Rational(3), QQ[x, y, z](4) + Rational(1), QQ[x, y, z](6)*x)], QQ[x, y, z].ring)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
    }
   },
   {
@@ -274148,22 +279307,110 @@
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A - B)*(2*A)).expand())"
+     "str": "factor_nc(((A - B)*(x*A*B + A)).expand())"
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))), Symbol('A', commutative=False))"
+    "str": "Mul(Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A - B)*(2*A)).expand())"
+     "str": "factor(((A - B)*(x*A*B + A)).expand())"
     }
    ],
    "out": {
-    "str": "Mul(Integer(2), Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))), Symbol('A', commutative=False))"
+    "str": "Mul(Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor_nc(((A*x + B)*(A + x)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Mul(Add(Symbol('B', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False))), Add(Symbol('x'), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor(((A*x + B)*(A + x)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Mul(Add(Symbol('B', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False))), Add(Symbol('x'), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor_nc(((A + B)*(A + B)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor(((A + B)*(A + B)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor_nc(((A**2 + 1)*(A**2 + 1)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor(((A**2 + 1)*(A**2 + 1)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor_nc(((x*A*B + A)*(x*A*B + A)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor(((x*A*B + A)*(x*A*B + A)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Mul(Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
    }
   },
   {
@@ -274192,22 +279439,66 @@
    "op": "eval",
    "args": [
     {
-     "str": "factor_nc(((A + B)*(A**2 + 1)).expand())"
+     "str": "factor_nc(((A**2 + 1)*(A + x)).expand())"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))))"
+    "str": "Mul(Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Add(Symbol('x'), Symbol('A', commutative=False)))"
    }
   },
   {
    "op": "eval",
    "args": [
     {
-     "str": "factor(((A + B)*(A**2 + 1)).expand())"
+     "str": "factor(((A**2 + 1)*(A + x)).expand())"
     }
    ],
    "out": {
-    "str": "Mul(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))))"
+    "str": "Mul(Add(Integer(1), Pow(Symbol('A', commutative=False), Integer(2))), Add(Symbol('x'), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor_nc(((A*x + B)*(A*x + B)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Symbol('B', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False))), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor(((A*x + B)*(A*x + B)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Pow(Add(Symbol('B', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False))), Integer(2))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor_nc(((A + x)*(A + B)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Mul(Add(Symbol('x'), Symbol('A', commutative=False)), Add(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "factor(((A + x)*(A + B)).expand())"
+    }
+   ],
+   "out": {
+    "str": "Mul(Add(Symbol('x'), Symbol('A', commutative=False)), Add(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
    }
   }
  ]

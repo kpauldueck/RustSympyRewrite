@@ -4,10 +4,11 @@
 use crate::expr::Expr;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::factorials::{int, minus_one_to, small, yes};
-use crate::functions::{Head, call, conjugate, cos, named_polys};
+use crate::functions::{Head, call, conjugate, cos};
 use crate::generated::ClassId as C;
 use crate::numbers::{number_int, py_eq, s};
 use crate::ops;
+use crate::polys::specialpolys::{Family, named_poly};
 
 /// The head of `chebyshevt` or `chebyshevu`.
 pub struct ChebyshevHead(pub C);
@@ -25,12 +26,12 @@ impl ChebyshevHead {
         }
         let n = small(&number_int(n).expect("a Number"), "a Chebyshev polynomial");
         let d = crate::symbol::dummy(Some("x"), &[]);
-        let p = if self.0 == C::Chebyshevt {
-            named_polys::chebyshevt(n)
+        let family = if self.0 == C::Chebyshevt {
+            Family::ChebyshevT
         } else {
-            named_polys::chebyshevu(n)
+            Family::ChebyshevU
         };
-        Some(named_polys::poly_expr(&p, &d).subs(&d, x))
+        Some(named_poly(n, family, Some(&d), &[]).as_expr().subs(&d, x))
     }
 }
 

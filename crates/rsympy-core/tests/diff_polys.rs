@@ -6,6 +6,7 @@ mod common;
 
 use common::{Value, run_partial};
 use rsympy_core::functions::undefined_function;
+use rsympy_core::parsing::dispatch::object;
 use rsympy_core::parsing::pyrepr::float_repr;
 use rsympy_core::parsing::{Obj, parse_expr_with};
 use rsympy_core::py::PyDict;
@@ -14,7 +15,7 @@ use rsympy_core::testing::{encode, encode_obj, parse, with_sorted_terms};
 /// `LOCALS` in the generator.
 fn locals() -> PyDict<String, Obj> {
     let mut d = PyDict::new();
-    for name in ["x", "y", "z", "t", "a"] {
+    for name in ["x", "y", "z", "t", "a", "b"] {
         d.insert(
             name.to_string(),
             Obj::Expr(parse(&format!("Symbol('{name}')"))),
@@ -29,6 +30,19 @@ fn locals() -> PyDict<String, Obj> {
             name.to_string(),
             Obj::Expr(parse(&format!("Symbol('{name}', {facts})"))),
         );
+    }
+    for path in [
+        "orthopolys.gegenbauer_poly",
+        "orthopolys.spherical_bessel_fn",
+        "appellseqs.bernoulli_poly",
+        "appellseqs.bernoulli_c_poly",
+        "appellseqs.genocchi_poly",
+        "appellseqs.euler_poly",
+        "appellseqs.andre_poly",
+        "solvers.solve_lin_sys",
+    ] {
+        let name = path.split_once('.').expect("a dot").1.to_string();
+        d.insert(name, object(&format!("sympy.polys.{path}"), false));
     }
     d.insert(
         "f".to_string(),
@@ -66,7 +80,7 @@ fn show(o: &Obj) -> String {
 
 #[test]
 fn polys_match_sympy() {
-    run_partial("polys", 330, |v| match v.op.as_str() {
+    run_partial("polys", 343, |v| match v.op.as_str() {
         "eval" => {
             let o = parse_expr_with(v.str(0), Some(locals()), &[], None, true);
             Value::Str(with_sorted_terms(|| show(&o)))

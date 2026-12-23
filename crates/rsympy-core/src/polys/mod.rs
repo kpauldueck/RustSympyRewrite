@@ -7,10 +7,13 @@ pub mod constructor;
 pub mod dmp;
 pub mod domains;
 pub mod options;
+pub mod partfrac;
 pub mod poly;
 pub mod polytools;
 pub mod polyutils;
 pub mod rationaltools;
+pub mod solvers;
+pub mod specialpolys;
 
 pub use dmp::DMP;
 pub use poly::{Poly, PolyOr};

@@ -24,6 +24,7 @@ pub mod fields;
 pub mod galoistools;
 pub mod monomials;
 pub mod orderings;
+pub mod orthopolys;
 pub mod rings;
 pub mod sqfreetools;
 
