@@ -70,6 +70,10 @@ pub enum ErrorKind {
     PrintMethodNotImplementedError,
     /// `sympy.printing.codeprinter.AssignmentError`.
     AssignmentError,
+    /// `sympy.utilities.codegen.CodeGenError`.
+    CodeGenError,
+    /// `sympy.utilities.codegen.CodeGenArgumentListError`.
+    CodeGenArgumentListError,
     NotPortedYet,
 }
 
@@ -110,6 +114,8 @@ impl ErrorKind {
             ErrorKind::IndexConformanceException => "IndexConformanceException",
             ErrorKind::PrintMethodNotImplementedError => "PrintMethodNotImplementedError",
             ErrorKind::AssignmentError => "AssignmentError",
+            ErrorKind::CodeGenError => "CodeGenError",
+            ErrorKind::CodeGenArgumentListError => "CodeGenArgumentListError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

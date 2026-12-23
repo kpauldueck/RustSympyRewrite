@@ -5,6 +5,7 @@
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
+mod codegen;
 mod logic;
 mod nt;
 mod unify;
@@ -39,6 +40,11 @@ const STATEFUL: &[&str] = &[
     logic::ENCODED_CNF,
     logic::LITERAL,
     logic::PROP_KB,
+    codegen::INOUT_ARGUMENT,
+    codegen::INPUT_ARGUMENT,
+    codegen::OUTPUT_ARGUMENT,
+    codegen::RESULT,
+    codegen::ROUTINE,
     unify::COMPOUND,
     unify::VARIABLE,
     "sympy.ntheory.ecm.Point",
@@ -161,6 +167,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
+    if let Some(name) = target.strip_prefix("sympy.utilities.codegen.") {
+        return codegen::call(name, args);
+    }
     logic::call(target, args).or_else(|args| unify::call(target, args))
 }
 
@@ -193,7 +202,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Inst(i) = o
-        && let Some(v) = logic::property(i, name)
+        && let Some(v) = logic::property(i, name).or_else(|| codegen::property(i, name))
     {
         return Some(v);
     }

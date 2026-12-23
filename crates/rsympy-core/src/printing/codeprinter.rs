@@ -764,7 +764,7 @@ impl CodePrinter {
     }
 
     /// `self._format_code(lines)`.
-    fn format_code(&self, lines: Vec<String>) -> Vec<String> {
+    pub(super) fn format_code(&self, lines: Vec<String>) -> Vec<String> {
         match self.language() {
             "C" | "C++" | "JavaScript" | "R" | "GLSL" => indent_braces(lines, "   "),
             "Rust" => indent_braces(lines, "    "),
@@ -775,6 +775,30 @@ impl CodePrinter {
             "Octave" => super::julia::indent_matlab(lines, "  "),
             l => not_ported(format!("formatting {l} code")),
         }
+    }
+
+    /// `self.indent_code(code)` for a string.
+    pub fn indent_code(&self, code: &str) -> String {
+        let lines = code.split_inclusive('\n').map(String::from).collect();
+        match self.language() {
+            "Fortran" => self.indent_fortran(lines),
+            _ => self.format_code(lines),
+        }
+        .concat()
+    }
+
+    /// Runs `f` on this printer with other `_settings`
+    /// (`CodeGen._printer_method_with_settings`).
+    pub fn with_settings<T>(
+        &self,
+        settings: Vec<(String, Obj)>,
+        f: impl FnOnce(&CodePrinter) -> T,
+    ) -> T {
+        let p = CodePrinter::new(self.info.name, settings);
+        p.mangled_symbols.swap(&self.mangled_symbols);
+        let result = f(&p);
+        p.mangled_symbols.swap(&self.mangled_symbols);
+        result
     }
 
     // ----- methods -----

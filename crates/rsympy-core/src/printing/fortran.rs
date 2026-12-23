@@ -353,7 +353,7 @@ impl CodePrinter {
     }
 
     /// `indent_code(lines)`.
-    fn indent_fortran(&self, code: Vec<String>) -> Vec<String> {
+    pub(super) fn indent_fortran(&self, code: Vec<String>) -> Vec<String> {
         const INC: &[&str] = &["do ", "if(", "if ", "do\n", "else", "program", "interface"];
         const DEC: &[&str] = &[
             "end do",
