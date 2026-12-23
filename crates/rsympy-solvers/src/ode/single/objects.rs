@@ -205,7 +205,7 @@ impl PyObject for SolverObject {
         match name {
             "hint" if !base => Some(Obj::str(s.hint())),
             "has_integral" if !base => Some(Obj::Bool(s.has_integral())),
-            _ => not_ported(format!("{}.{name}", s.solver().row().1)),
+            _ => None,
         }
     }
 
