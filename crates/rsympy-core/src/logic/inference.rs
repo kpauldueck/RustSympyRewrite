@@ -1,8 +1,10 @@
 //! `sympy.logic.inference`: satisfiability and validity of propositions.
 
+use std::cell::Cell;
+
 use super::algorithms::{dpll, dpll2};
 use super::boolalg::{and, conjuncts, in_true_false, not, to_cnf};
-use crate::assumptions::cnf::EncodedCNF;
+use crate::assumptions::cnf::{EncodedCNF, in_any_order};
 use crate::basic::{SubsArgs, atoms, subs};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -55,13 +57,25 @@ pub fn satisfiable_models(
     match algorithm {
         // (pycosat, pysat and z3 are not installed)
         None | Some("dpll2" | "minisat22" | "z3") => {
-            let cnf = encoded(expr);
-            let known = cnf.symbols.iter().all(|e| expr_hash(e).is_some());
-            let models = dpll2::dpll_satisfiable(&cnf, use_lra_theory);
-            Box::new(models.inspect(move |_| {
-                if !known {
+            let known = Cell::new(true);
+            let mut models = in_any_order(|| {
+                let cnf = encoded(expr);
+                known.set(cnf.symbols.iter().all(|e| expr_hash(e).is_some()));
+                dpll2::dpll_satisfiable(&cnf, use_lra_theory)
+            });
+            Box::new(std::iter::from_fn(move || {
+                let model = models[0].next();
+                if model.is_some() && !known.get() {
                     not_ported("satisfiable: the order of a set of these propositions");
                 }
+                let items = |m: &Option<Model>| -> Option<Vec<(Expr, bool)>> {
+                    Some(m.as_ref()?.iter().map(|(k, v)| (k.clone(), *v)).collect())
+                };
+                let first = items(&model);
+                if models[1..].iter_mut().any(|m| items(&m.next()) != first) {
+                    not_ported("a model that depends on how an And or Or was made");
+                }
+                model
             }))
         }
         Some("dpll") => Box::new(dpll::dpll_satisfiable(expr).into_iter()),

@@ -1,7 +1,8 @@
 //! `sympy.logic.algorithms.dpll`: the plain DPLL algorithm, on ints and on
 //! expressions.
 
-use crate::error::{ErrorKind, raise};
+use crate::assumptions::cnf::{argset, in_any_order};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::logic::boolalg::{conjuncts, disjuncts, find_predicates, not, or, to_cnf};
@@ -13,14 +14,21 @@ use crate::pyhash::PySet;
 /// A partial assignment.
 pub type Assignment<K> = PyDict<K, bool>;
 
-/// `frozenset(args)` as `And.make_args` and `Or.make_args` give it.
-fn argset(args: Vec<Expr>) -> PySet<Expr> {
-    args.into_iter().collect()
-}
-
 /// `dpll_satisfiable(expr)`: a model, or `None` (SymPy: `False`).
 pub fn dpll_satisfiable(expr: &Expr) -> Option<Assignment<Expr>> {
-    let clauses = argset(conjuncts(&to_cnf(expr, false, false)));
+    let mut models = in_any_order(|| find_model(expr));
+    let items = |m: &Option<Assignment<Expr>>| -> Option<Vec<(Expr, bool)>> {
+        Some(m.as_ref()?.iter().map(|(k, v)| (k.clone(), *v)).collect())
+    };
+    let first = items(&models[0]);
+    if models[1..].iter().any(|m| items(m) != first) {
+        not_ported("a model that depends on how an And or Or was made");
+    }
+    models.swap_remove(0)
+}
+
+fn find_model(expr: &Expr) -> Option<Assignment<Expr>> {
+    let clauses = argset(&conjuncts(&to_cnf(expr, false, false)));
     if clauses.contains(&s::false_()) {
         return None;
     }
@@ -48,7 +56,7 @@ fn clause_int_repr(clause: &Expr, symbols: &[Expr]) -> PySet<i64> {
             None => raise(ErrorKind::KeyError, format!("{e}")),
         }
     };
-    argset(disjuncts(clause))
+    argset(&disjuncts(clause))
         .iter()
         .map(|arg| {
             if arg.is_cls(C::Not) {

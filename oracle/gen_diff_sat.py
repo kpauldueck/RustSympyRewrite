@@ -153,8 +153,9 @@ def models(text):
 
 
 def cnf(text):
-    return [sorted((str(l.lit), l.is_Not) for l in c)
-            for c in CNF.from_prop(ev(text)).clauses]
+    # (their order depends on how each And and Or was made: `_argset`)
+    return sorted(sorted([str(l.lit), l.is_Not] for l in c)
+                  for c in CNF.from_prop(ev(text)).clauses)
 
 
 def lra_models(text):

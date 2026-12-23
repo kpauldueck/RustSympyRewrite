@@ -465,6 +465,16 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
         }
     }
 
+    /// Whether each item is in the first slot of its hash, so that the same
+    /// items added in any other order would iterate in this one too.
+    pub fn is_settled(&self) -> bool {
+        let home = |(i, s): (usize, &Slot<K>)| match s {
+            Slot::Used(_, h) => *h as usize & self.mask() == i,
+            _ => true,
+        };
+        self.table.iter().enumerate().all(home)
+    }
+
     /// `s.copy()` or `set(s)`: the table is not always the same.
     pub fn copy(&self) -> PySet<K> {
         let mut out = PySet::new();
