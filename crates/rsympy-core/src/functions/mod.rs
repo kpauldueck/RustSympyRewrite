@@ -565,6 +565,9 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
         ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
         ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
+        _ if CLASSES[cls as usize].area => {
+            crate::parsing::areas::head(cls).unwrap_or(&GENERIC[cls as usize])
+        }
         _ => crate::logic::boolmap::head(cls).unwrap_or(&GENERIC[cls as usize]),
     }
 }
@@ -995,6 +998,19 @@ pub enum HintValue {
     Int(Int),
     Expr(Expr),
     None,
+}
+
+impl HintValue {
+    /// The Python object.
+    pub fn to_obj(&self) -> crate::parsing::Obj {
+        use crate::parsing::Obj;
+        match self {
+            HintValue::None => Obj::None,
+            HintValue::Bool(b) => Obj::Bool(*b),
+            HintValue::Int(i) => Obj::Int(i.clone()),
+            HintValue::Expr(e) => Obj::Expr(e.clone()),
+        }
+    }
 }
 
 impl Hints {

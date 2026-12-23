@@ -13,6 +13,8 @@ use super::eval::Args;
 use super::pyobj::Obj;
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::functions::{Head, Hints};
+use crate::generated::ClassId;
 use crate::printing::latex::LatexPrinter;
 use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
@@ -22,6 +24,8 @@ pub(crate) struct Area {
     /// `target(*args, **kwargs)`, `target` a class or function by its
     /// `module.qualname`.
     pub call: fn(&str, Args) -> Result<Obj, Args>,
+    /// The head of a class that is a `Function`.
+    pub head: fn(ClassId) -> Option<&'static dyn Head>,
     /// `obj.name(*args, **kwargs)`.
     pub method: fn(&Obj, &str, Args) -> Result<Obj, Args>,
     /// `obj.name`, for what is no method.
@@ -56,6 +60,7 @@ pub(crate) struct Area {
 impl Area {
     pub const NONE: Area = Area {
         call: |_, args| Err(args),
+        head: |_| None,
         method: |_, _, args| Err(args),
         attribute: |_, _| None,
         binop: |_, _, _| None,
@@ -102,6 +107,11 @@ pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
         .map_or_else(Ok, Err)
 }
 
+/// The ported head of a `Function` class.
+pub(crate) fn head(cls: ClassId) -> Option<&'static dyn Head> {
+    AREAS.iter().find_map(|a| (a.head)(cls))
+}
+
 pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     let args = AREAS
         .iter()
@@ -120,6 +130,49 @@ pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 fn check(obj: &Obj, name: &str) {
     if let Obj::Expr(e) = obj {
         check_expr(e, name);
+    }
+}
+
+/// `e.name(*args, **hints)` for core code that asks an object of any class:
+/// `None` if the class has no such method, or none but the core's own.
+pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) -> Option<Obj> {
+    if !e.info().area || e.info().own.binary_search(&name).is_err() {
+        return None;
+    }
+    let args = Args {
+        name: name.to_string(),
+        pos: args,
+        kw: hints
+            .0
+            .iter()
+            .map(|(k, v)| (k.clone(), v.to_obj()))
+            .collect(),
+    };
+    match method(&Obj::Expr(e.clone()), name, args) {
+        Ok(v) => Some(v),
+        Err(_) => unreachable!("checked by method"),
+    }
+}
+
+/// [`overridden`] for a method that takes expressions and gives one or
+/// `None`.
+pub(crate) fn overridden_expr(e: &Expr, name: &str, args: &[&Expr]) -> Option<Option<Expr>> {
+    if !e.info().area {
+        return None;
+    }
+    let args = args.iter().map(|&a| Obj::Expr(a.clone())).collect();
+    overridden(e, name, args, &Hints::default()).map(|v| optional(v, name))
+}
+
+/// An expression or `None`.
+pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
+    match v {
+        Obj::Expr(e) => Some(e),
+        Obj::None => None,
+        o => not_ported(format!(
+            "{name} that gives a {}",
+            super::eval::type_name(&o)
+        )),
     }
 }
 
