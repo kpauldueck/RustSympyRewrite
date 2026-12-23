@@ -13,6 +13,7 @@ use crate::parsing::eval::{Args, py_eq, sympify_strict};
 use crate::parsing::instance::{Inst, int, same_class};
 use crate::parsing::objects::{getattr, setattr};
 use crate::parsing::pyobj::Obj;
+use crate::physics::py::{repr, str as str_};
 use crate::physics::vector::functions::dynamicsymbols;
 
 pub(crate) const BASE: &str = "sympy.physics.biomechanics.activation.ActivationBase";
@@ -30,27 +31,6 @@ pub(crate) fn matrix(items: Vec<Obj>) -> Obj {
 pub(crate) fn zeros(rows: i64, cols: i64) -> Obj {
     let zeros = dispatch::object("sympy.matrices.dense.zeros", false);
     dispatch::call(&zeros, vec![int(rows), int(cols)], vec![])
-}
-
-/// `repr(o)`.
-pub(crate) fn repr(o: &Obj) -> String {
-    text("builtins.repr", false, o)
-}
-
-/// `str(o)`.
-pub(crate) fn str_(o: &Obj) -> String {
-    text("builtins.str", true, o)
-}
-
-fn text(function: &str, is_class: bool, o: &Obj) -> String {
-    match dispatch::call(
-        &dispatch::object(function, is_class),
-        vec![o.clone()],
-        vec![],
-    ) {
-        Obj::Str(s) => s.to_string(),
-        _ => unreachable!("{function} gives a string"),
-    }
 }
 
 /// `Matrix([c for c in constants if not c.is_number])`, or `zeros(0, 1)`
