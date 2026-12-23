@@ -21,14 +21,17 @@ from sympy import (Abs, Add, And, Basic, Derivative, E, Eq, FiniteSet, Float,
                    binomial, conjugate, cos, cosh, exp, factorial, gamma, im,
                    log, oo, pi, re, rf, ff, root, sign, sin, sinh, sqrt,
                    symbols, tan, tanh, KroneckerDelta)
+from sympy.core.exprtools import factor_nc
 from sympy.core.function import nfloat
 from sympy.simplify.combsimp import combsimp
 from sympy.simplify.ratsimp import ratsimp
-from sympy.simplify.simplify import (hypersimilar, hypersimp, inversecombine,
+from sympy.simplify.simplify import (dotprodsimp, hypersimilar, hypersimp, inversecombine,
                                      kroneckersimp, nthroot, posify,
                                      product_mul, product_simplify,
                                      separatevars, simplify, sum_add,
                                      sum_combine, sum_simplify)
+
+from sympy.solvers.inequalities import _solve_inequality
 
 from exprenc import vector, write
 from polyrec import recording, to_json
@@ -219,6 +222,37 @@ NTHROOT = [
     (x**2, 2), (1 + sqrt(x), 2), (Rational(9, 4), 2), (S(-4), 2), (S(2)**5, 5),
 ]
 
+FACTOR_NC = [
+    A * B + A * C, B * A + C * A, A**2 + 2 * A * B + B**2, A + x * A,
+    (A + B)**2, ((A + B)**2).expand(), ((A + B) * (A - B)).expand(),
+    x * A + A * B, x * A + B * A, A**2 * B + A**3, B * A**2 + C * A**3,
+    A**-1 * B + A**-2, 2 * A + 4 * A * B, x * y * A + x * A**2, x + x * A * B,
+    ((x + A) * (y + B)).expand(), 1 + A, x + x * y, (x**2 + 2 * A * x
+    + A**2).expand(), A * B * A + A * C * A, exp(A) + A * exp(A), A * B,
+    A * B + B * A, ((x + A) * (x + B)).expand(), S(3), A - x * A, -A - A * B,
+    6 * A * B + 4 * A * C * B, x**2 * A + x**3 * A * B, (A * B)**2 + A * B,
+    2**x * A + 2**(x + 1) * B, f(A) + x * f(A), x**(y + 1) * A + x * B,
+]
+
+DOT_PRODUCTS = [
+    x * (y + 1), x / (x - 1) - 1 / (x - 1), x, S(3), sin(x), x + y,
+    (x + 1) * (x - 1) - x**2, a * x + b * y + c * z, x / y + y / x + z / x,
+    sin(x) * (y + 1) / (y * sin(x) + sin(x)) + x * y, -x - y, -2 * x * y,
+    (x + y) / (x * y) - 1 / x - 1 / y + z * a * b, x**2 * y / 3 - z / 4,
+    sin(x)**2 / cos(x) + cos(x) * a / b - x / (x + 1) + 3,
+    x * f(y) + z / f(y) + a / f(y)**2, 1 / (x + 1) + 1 / (x - 1),
+    (1 + sqrt(2)) * (1 - sqrt(2)), sqrt(x) * (sqrt(x) + 1) / x,
+    a / (b + 1) - c / (b + 1), I * (1 + I) * x, A * B * (A + B),
+]
+
+INEQUALITIES = [
+    x < 1, S(1) < x, x + 2 < 3, -2 * x + 3 >= 1, x + y < 2, x * y < 1,
+    x * p <= 1, Eq(x * y, 1), Ne(2 * x, 3), x - 2 * y > x / 2, y < 1,
+    Eq(x + y, x), 2 * x + 3 * y <= 4 * z, x * r > 2, -p * x < q, Eq(x, x + 1),
+    x * (y + 1) < 2, x / 3 + S(1) / 2 >= x, x < x * (2 / x - 1), x < oo,
+    Lt(x * (x + 1) - x**2, 5), Ge(3, 2 * x), Gt(x * a * b, 0),
+]
+
 COMBINATORIAL = [
     factorial(n) / factorial(n - 3), binomial(n + 1, k + 1) / binomial(n, k),
     factorial(n + 1) - n * factorial(n), rf(n, 2), binomial(n, k), x + y,
@@ -363,6 +397,14 @@ def main():
                 add("sum_add", sum_add, u, v, method=method)
                 add("product_mul", product_mul, Product(*u.args),
                     Product(*v.args), method=method)
+        for e in FACTOR_NC:
+            add("factor_nc", factor_nc, e)
+        for e in DOT_PRODUCTS:
+            add("dotprodsimp", lambda e: dotprodsimp(e, withsimp=True), e)
+        for e in INEQUALITIES:
+            if e not in (S.true, S.false):
+                add("solve_inequality", _solve_inequality, e, x)
+                add("solve_inequality", _solve_inequality, e, x, linear=True)
         for e in COMBINATORIAL:
             add("combsimp", combsimp, e)
         for e in RATIONAL_FUNCTIONS:
