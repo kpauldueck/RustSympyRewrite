@@ -80,8 +80,14 @@ pub enum Kind {
     /// `MeijerUnShiftD(an, ap, bm, bq, i, z)`: increment a lower a index.
     MeijerUnShiftD(MeijerParams),
     /// `ReduceOrder`: cancel an upper and a lower index (`_a`, `_b`); `p` is
-    /// the operator's polynomial as an expression in `_x`.
-    ReduceOrder { a: Expr, b: Expr, p: Expr },
+    /// the operator's polynomial as an expression in `_x`. `plus` is for the
+    /// ones of `meijer_plus`, which sets `_b` before `_a`.
+    ReduceOrder {
+        a: Expr,
+        b: Expr,
+        p: Expr,
+        plus: bool,
+    },
     /// An operator of `_meijergexpand` rewritten for `t = 1/z`.
     Inverted(Expr),
 }
@@ -226,6 +232,7 @@ impl Operator {
             a: ai.clone(),
             b: bj.clone(),
             p,
+            plus: false,
         }))
     }
 
@@ -244,7 +251,12 @@ impl Operator {
         } else {
             (shown(b), shown(a))
         };
-        Some(Operator::of(Kind::ReduceOrder { a, b, p }))
+        Some(Operator::of(Kind::ReduceOrder {
+            a,
+            b,
+            p,
+            plus: sign == 1,
+        }))
     }
 
     /// `ReduceOrder.meijer_minus(b, a)`.

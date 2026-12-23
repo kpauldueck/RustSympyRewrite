@@ -79,8 +79,17 @@ pub(super) fn simplify(e: &Expr) -> Expr {
     not_ported("simplify")
 }
 
-/// `e.simplify()`.
-pub(super) fn simplify_method(e: &Expr) -> Expr {
+/// Stands for `simplify(e)` where only a number in the answer matters: a
+/// linear combination of symbols comes back as it is, since `simplify`
+/// changes its form at most.
+pub(super) fn simplify_to_number(e: &Expr) -> Expr {
+    let linear = |t: &Expr| {
+        let (c, r) = t.as_coeff_mul();
+        c.is_Rational() && matches!(&r[..], [] | [_]) && r.iter().all(Expr::is_Symbol)
+    };
+    if e.add_args().iter().all(linear) {
+        return e.clone();
+    }
     simplify(e)
 }
 
