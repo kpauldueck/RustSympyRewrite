@@ -18,10 +18,13 @@ use rsympy_core::polys::poly::Poly;
 use rsympy_core::polys::polyroots::{self, RootsOptions};
 use rsympy_core::polys::polytools;
 
+pub(crate) mod combsimp;
 pub(crate) mod matrix;
 pub(crate) mod simplify;
 
 use crate::recorded;
+
+pub(crate) use combsimp::{hypersimilar, hypersimp};
 
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
@@ -234,20 +237,6 @@ pub(crate) fn posify(e: &Expr) -> (Expr, PyDict<Expr, Expr>) {
     let rows = recorded::rows("posify", &[e], "");
     let reps = recorded::pairs(&rows[1]).into_iter().collect();
     (rows[0][0].clone(), reps)
-}
-
-/// `hypersimp(f, k)`
-pub(crate) fn hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
-    let r = call_by_name("sympy.simplify.simplify.hypersimp", &[f, k], vec![]);
-    match r {
-        Obj::None => None,
-        o => Some(sympify_expr(&o)),
-    }
-}
-
-/// `hypersimilar(f, g, k)`
-pub(crate) fn hypersimilar(f: &Expr, g: &Expr, k: &Expr) -> bool {
-    call_by_name("sympy.simplify.simplify.hypersimilar", &[f, g, k], vec![]).truthy()
 }
 
 /// `roots(f, *gens, **opts)`
