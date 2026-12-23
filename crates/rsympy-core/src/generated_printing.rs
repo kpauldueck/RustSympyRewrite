@@ -1418,6 +1418,142 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // Expm1
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Log1p
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Exp2
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Log2
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Fma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Log10
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // SqrtFunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // CbrtFunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Hypot
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // IsNan
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // IsInf
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Logaddexp
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Logaddexp2
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Maximum
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Minimum
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Cosm1
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Powm1
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

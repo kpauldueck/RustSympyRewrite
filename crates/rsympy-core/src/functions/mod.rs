@@ -155,6 +155,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, torf};
+use crate::codegen::cfunctions;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
@@ -565,7 +566,9 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
         ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
         ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
-        _ => crate::logic::boolmap::head(cls).unwrap_or(&GENERIC[cls as usize]),
+        _ => crate::logic::boolmap::head(cls)
+            .or_else(|| crate::codegen::head(cls))
+            .unwrap_or(&GENERIC[cls as usize]),
     }
 }
 
@@ -1275,6 +1278,15 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("loggamma", "func", gamma::loggamma_expand_func),
     ("zeta", "func", zeta::zeta_expand_func),
     ("harmonic", "func", combnumbers::harmonic_expand_func),
+    ("expm1", "func", cfunctions::expand_func),
+    ("log1p", "func", cfunctions::expand_func),
+    ("exp2", "func", cfunctions::expand_func),
+    ("log2", "func", cfunctions::expand_func),
+    ("fma", "func", cfunctions::expand_func),
+    ("log10", "func", cfunctions::expand_func),
+    ("Sqrt", "func", cfunctions::expand_func),
+    ("Cbrt", "func", cfunctions::expand_func),
+    ("hypot", "func", cfunctions::expand_func),
 ];
 
 type Registry<F> = RwLock<Vec<(&'static str, &'static str, F)>>;
@@ -1329,6 +1341,7 @@ pub fn default_eval_rewrite_as(
     let builtin = &[
         BUILTIN_REWRITES,
         trigonometric::REWRITES,
+        crate::codegen::REWRITES,
         hyperbolic::REWRITES,
     ];
     match lookup(builtin, &EXTRA_REWRITES, owner, target) {

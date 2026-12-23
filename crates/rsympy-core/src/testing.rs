@@ -405,8 +405,17 @@ impl Parser<'_> {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
             let mut class = name;
+            let mut path = class.clone();
             while self.eat(b'.') {
                 class = self.ident();
+                path = format!("{path}.{class}");
+            }
+            if let Some(cls) = class_by_name(&class)
+                && crate::codegen::path(cls).as_deref() == Some(&path)
+                && self.peek() == Some(b'(')
+            {
+                let args = self.args();
+                return crate::construct::raw(cls, self.exprs(args));
             }
             not_ported(format!("class {class} in an encoded expression"));
         }
@@ -725,7 +734,10 @@ fn write_expr(out: &mut String, e: &Expr) {
         }
         _ => e.class_name(),
     };
-    out.push_str(name);
+    match crate::codegen::path(e.cls()) {
+        Some(path) => out.push_str(&path),
+        None => out.push_str(name),
+    }
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)

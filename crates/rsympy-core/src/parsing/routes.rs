@@ -47,6 +47,7 @@ use super::eval::{
 };
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::routes_codegen;
 
 fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -995,6 +996,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
+        t if t.starts_with("sympy.codegen.") => {
+            return routes_codegen::call_function(&t["sympy.codegen.".len()..], args);
+        }
         _ => return Err(args),
     })
 }
@@ -1500,6 +1504,7 @@ pub(super) const METHODS: &[&str] = &[
     "count",
     "count_ops",
     "dummy_eq",
+    "diff",
     "extract_additively",
     "extract_branch_factor",
     "extract_multiplicatively",
@@ -1512,13 +1517,14 @@ pub(super) const METHODS: &[&str] = &[
     "matches",
     "primitive",
     "replace",
+    "rewrite",
     "round",
     "transpose",
     "xreplace",
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 11] = [
+const OF_BASIC: [&str; 12] = [
     "atoms",
     "compare",
     "count",
@@ -1529,6 +1535,7 @@ const OF_BASIC: [&str; 11] = [
     "has_xfree",
     "match",
     "replace",
+    "rewrite",
     "xreplace",
 ];
 
@@ -1572,6 +1579,39 @@ fn query(o: &Obj) -> ReplaceQuery<'static> {
             class => ReplaceQuery::Type(class),
         },
     }
+}
+
+/// A variable of `diff`: a symbol, a count, or a tuple of both.
+fn derivative_variable(o: &Obj) -> Expr {
+    match o {
+        Obj::Expr(e) => e.clone(),
+        Obj::Int(_) | Obj::Str(_) | Obj::Tuple(_) => sympify_expr(o),
+        o => not_ported(format!("diff with a {}", type_name(o))),
+    }
+}
+
+/// `e.rewrite(*args, deep=deep)`.
+fn rewrite(e: &Expr, args: &[Obj], deep: bool) -> Obj {
+    let Some((rule, pattern)) = args.split_last() else {
+        return expr(e.clone());
+    };
+    let rule = match rule {
+        Obj::Str(t) => t.to_string(),
+        // rule.__name__
+        Obj::Entry(f) if f.kind == NsKind::Type || f.kind == NsKind::Callable => {
+            f.target.rsplit('.').next().expect("a name").to_string()
+        }
+        _ => not_ported("rewrite with this rule"),
+    };
+    // (rewrite([sin, cos], exp))
+    let pattern: Vec<Obj> = match pattern {
+        [Obj::List(l)] => l.borrow().clone(),
+        [Obj::Tuple(t)] => t.to_vec(),
+        p => p.to_vec(),
+    };
+    let pattern: Vec<Pattern> = pattern.iter().map(self::pattern).collect();
+    let hints = functions::Hints::default();
+    expr(crate::rewrite::rewrite(e, &pattern, &rule, deep, &hints))
 }
 
 /// `e.name(*args, **kwargs)` for [`METHODS`].
@@ -1715,6 +1755,11 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 int(simptools::count_ops(e))
             }
         }
+        "diff" => {
+            args.no_more_keywords();
+            let variables: Vec<Expr> = args.pos.iter().map(derivative_variable).collect();
+            expr(crate::derivative::diff(e, &variables))
+        }
         "extract_additively" | "extract_multiplicatively" => {
             let [c] = args.bind(["c"], 1);
             let c = sympified(c);
@@ -1815,6 +1860,11 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
             expr(e.replace(&query(&q.expect("required")), &value))
+        }
+        "rewrite" => {
+            let deep = flag(args.take("deep"), true);
+            args.no_more_keywords();
+            rewrite(e, &args.pos, deep)
         }
         "round" => {
             let [n] = args.bind(["n"], 0);

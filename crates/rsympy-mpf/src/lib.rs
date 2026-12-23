@@ -21,6 +21,7 @@
 mod constants;
 pub mod ctx;
 pub mod ctx_gamma;
+pub mod ctx_m1;
 mod elefun;
 mod gammazeta;
 pub mod hyper;

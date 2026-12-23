@@ -26,6 +26,8 @@ from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.external.gmpy import GROUND_TYPES
 
+from core_classes import codegen
+
 assert sp.__version__ == "1.14.0", sp.__version__
 assert GROUND_TYPES == "python", "set SYMPY_GROUND_TYPES=python"
 
@@ -209,6 +211,7 @@ CLASSES = [
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
 ]
+CLASSES += codegen.CLASSES
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
 # for every one of these in its MRO.

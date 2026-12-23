@@ -802,7 +802,7 @@ pub fn new_boolfunc(cls: C, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
         C::Not | C::Nand | C::Nor | C::Xnor | C::Implies | C::Exclusive => {
             application_new(cls, args, evaluate.unwrap_or_else(ctx::evaluate))
         }
-        _ => unreachable!("{cls:?} is not a BooleanFunction"),
+        _ => crate::functions::call_with(cls, args, evaluate),
     }
 }
 
