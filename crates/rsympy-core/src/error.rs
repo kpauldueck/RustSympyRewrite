@@ -143,6 +143,7 @@ pub fn raise_ctx(e: rsympy_mpf::ctx::CtxError) -> ! {
         X::Type(_) => ErrorKind::TypeError,
         X::Attribute(_) => ErrorKind::AttributeError,
         X::NotImplemented(_) => ErrorKind::NotImplementedError,
+        X::Assertion(_) => ErrorKind::AssertionError,
         X::Recursion => ErrorKind::RecursionError,
         X::NoConvergence(_) | X::NotPorted(_) => ErrorKind::NotPortedYet,
     };

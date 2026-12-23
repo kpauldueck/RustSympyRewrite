@@ -7,11 +7,15 @@ use crate::epathtools::{EPath, PathValue, ordered_args};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::nc_simplify::nc_simplify;
+use crate::nsimplify::{
+    NsimplifyOptions, RationalConversion, Tolerance, nsimplify, real_to_rational,
+};
 
 use super::dispatch;
 use super::eval::{self, Args, sympify, sympify_expr, type_error, type_name};
 use super::pyobj::Obj;
-use super::routes::{basic, expr, exprs, given, pair, small, string, sympified};
+use super::routes::{basic, expr, exprs, flag, given, pair, small, string, sympified};
 
 /// The functions of this area by module path.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -52,6 +56,23 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             })
         }
         "sympy.utilities.iterables.numbered_symbols" => numbered_symbols(args),
+        "sympy.simplify.simplify.nsimplify" => call_nsimplify(args),
+        "sympy.simplify.simplify._real_to_rational" => {
+            let [e, tolerance, conversion] =
+                args.bind(["expr", "tolerance", "rational_conversion"], 1);
+            let e = basic(e, "_real_to_rational");
+            let tolerance = given(tolerance).map(|t| read_tolerance(&t));
+            let (conversion, known) = read_conversion(conversion);
+            if !known && tolerance.is_none() && e.has_cls(C::Float) {
+                bad_conversion();
+            }
+            expr(real_to_rational(&e, tolerance.as_ref(), conversion))
+        }
+        "sympy.simplify.simplify.nc_simplify" => {
+            let [e, deep] = args.bind(["expr", "deep"], 1);
+            let e = basic(e, "nc_simplify");
+            expr(nc_simplify(&e, flag(deep, true)))
+        }
         "sympy.simplify.cse_opts.sub_pre" => {
             let [e] = args.bind(["e"], 1);
             expr(cse::sub_pre(&basic(e, "sub_pre")))
@@ -99,6 +120,58 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+fn bad_conversion() -> ! {
+    raise(
+        ErrorKind::ValueError,
+        "rational_conversion must be 'base10' or 'exact'",
+    )
+}
+
+/// `rational_conversion`, and if it is one of the two known ones.
+fn read_conversion(o: Option<Obj>) -> (RationalConversion, bool) {
+    match o {
+        None => (RationalConversion::Base10, true),
+        Some(Obj::Str(t)) if &*t == "base10" => (RationalConversion::Base10, true),
+        Some(Obj::Str(t)) if &*t == "exact" => (RationalConversion::Exact, true),
+        Some(_) => (RationalConversion::Base10, false),
+    }
+}
+
+fn read_tolerance(o: &Obj) -> Tolerance {
+    match o {
+        Obj::Float(x) => Tolerance::Float(*x),
+        o => Tolerance::Number(sympify_expr(o)),
+    }
+}
+
+/// `nsimplify(expr, constants, tolerance, full, rational,
+/// rational_conversion)`.
+fn call_nsimplify(mut args: Args) -> Obj {
+    let [e, constants, tolerance, full, rational, conversion] = args.bind(
+        [
+            "expr",
+            "constants",
+            "tolerance",
+            "full",
+            "rational",
+            "rational_conversion",
+        ],
+        1,
+    );
+    let (rational_conversion, known) = read_conversion(conversion);
+    if !known {
+        not_ported("nsimplify with an unknown rational_conversion");
+    }
+    let options = NsimplifyOptions {
+        constants: constants.map_or_else(Vec::new, |c| expressions(&c)),
+        tolerance: given(tolerance).map(|t| read_tolerance(&t)),
+        full: flag(full, false),
+        rational: given(rational).map(|r| r.truthy()),
+        rational_conversion,
+    };
+    expr(nsimplify(&sympified(e), &options))
 }
 
 /// How many symbols of the endless generator `numbered_symbols()` a list
