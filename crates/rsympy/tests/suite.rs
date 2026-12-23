@@ -226,6 +226,38 @@ fn float(text: &str) -> f64 {
     text.parse().expect("a float")
 }
 
+/// `{key: value}`, without the copy that `json!` makes of the value.
+fn entry(key: &str, value: Json) -> Json {
+    Json::Object([(key.to_string(), value)].into_iter().collect())
+}
+
+/// How many objects written with their state (`New_`) a recorded form holds.
+fn objects_in(j: &Json) -> usize {
+    match j {
+        Json::Array(v) => v.iter().map(objects_in).sum(),
+        Json::Object(o) => o.values().map(objects_in).sum(),
+        Json::String(s) => s.matches("New_(").count(),
+        _ => 0,
+    }
+}
+
+/// `j` with its objects numbered from `first + 1`: the recorder numbers the
+/// objects of `m` on from those of `r` (`number_dummies` in codec.py).
+fn renumbered(mut j: Json, first: usize) -> Json {
+    let Some(Json::String(text)) = j.get_mut("obj").and_then(|o| o.get_mut(1)) else {
+        return j;
+    };
+    let mut parts = text.split("New_(");
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let (n, rest) = part.split_once(',').expect("New_(number, ...)");
+        let n: usize = n.parse().expect("a number");
+        out += &format!("New_({},{rest}", n + first);
+    }
+    *text = out;
+    j
+}
+
 /// The recorded form of an object (`encode` in oracle/suite/codec.py).
 fn encode(o: &Obj) -> Json {
     let items = |v: &[Obj]| v.iter().map(encode).collect::<Vec<_>>();
@@ -239,12 +271,12 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Str(s) => json!({"str": &**s}),
         Obj::Ellipsis => json!({"global": "builtins.Ellipsis"}),
-        Obj::Tuple(t) => json!({"tuple": items(t)}),
-        Obj::List(l) => json!({"list": items(&l.borrow())}),
+        Obj::Tuple(t) => entry("tuple", Json::Array(items(t))),
+        Obj::List(l) => entry("list", Json::Array(items(&l.borrow()))),
         Obj::Set(v) => {
             let mut v = items(v);
-            v.sort_by_key(Json::to_string);
-            json!({ "set": v })
+            v.sort_by_cached_key(Json::to_string);
+            entry("set", Json::Array(v))
         }
         Obj::Dict(d) => {
             let pairs: Vec<Json> = d
@@ -254,7 +286,7 @@ fn encode(o: &Obj) -> Json {
                 .collect();
             json!({ "dict": pairs })
         }
-        Obj::Expr(e) => json!({"expr": testing::encode(e)}),
+        Obj::Expr(e) => entry("expr", Json::String(testing::encode(e))),
         Obj::Py(o) => json!({"obj": [o.class(), o.text()]}),
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {
@@ -453,7 +485,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let answer = encode(&answer);
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = encode(&args[0]);
+        let after = renumbered(encode(&args[0]), objects_in(&answer));
         if !same(&after, m) {
             return json!({"answer": answer, "object afterwards": after});
         }

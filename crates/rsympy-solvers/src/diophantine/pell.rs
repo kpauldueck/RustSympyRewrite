@@ -4,7 +4,6 @@
 use rsympy_core::ctx::with_nt;
 use rsympy_core::error::{ErrorKind, catch_kind, not_ported, raise};
 use rsympy_core::mul;
-use rsympy_core::parsing::Obj;
 use rsympy_core::power;
 use rsympy_core::symbol::symbol_with;
 use rsympy_num::Int;
@@ -795,11 +794,6 @@ pub fn holzer(x: &V, y: &V, z: &V, a: &V, b: &V, c: &V) -> (V, V, V) {
     }
     let int = |v: V| V::from(v.to_int());
     (int(x_0), int(y_0), int(z_0))
-}
-
-/// A list of pairs as Python's list of tuples.
-pub(super) fn pairs(v: Vec<(V, V)>) -> Obj {
-    Obj::list(v.into_iter().map(|(a, b)| tuple(&[a, b])).collect())
 }
 
 /// `sqrt(x)`
