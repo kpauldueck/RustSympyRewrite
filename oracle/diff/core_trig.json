@@ -9446,6 +9446,57 @@
    "op": "subs",
    "args": [
     {
+     "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "zoo"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Mul(Pow(besselj(Rational(-1, 2), Symbol('x')), Integer(-1)), besselj(Rational(1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Mul(Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)), besselj(Rational(-1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "zoo"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
      "expr": "Mul(Rational(-1, 2), I, Add(Mul(Integer(-1), exp(Add(Mul(Rational(1, 2), exp(Mul(Integer(-1), I, Symbol('x')))), Mul(Rational(-1, 2), exp(Mul(I, Symbol('x'))))))), exp(Add(Mul(Rational(1, 2), exp(Mul(I, Symbol('x')))), Mul(Rational(-1, 2), exp(Mul(Integer(-1), I, Symbol('x'))))))))"
     },
     {
@@ -9678,6 +9729,57 @@
    ],
    "out": {
     "expr": "Mul(Rational(-1, 2), I, Add(Mul(Integer(-1), exp(Mul(Integer(-1), I, tanh(Integer(3))))), exp(Mul(I, tanh(Integer(3))))))"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)), besselj(Rational(1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Symbol('x')), Integer(-1))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)), besselj(Rational(-1, 2), Symbol('x'))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
    }
   },
   {
@@ -234308,6 +234410,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)), besselj(Rational(1, 2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Symbol('x'))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -234452,6 +234568,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('p', positive=True), Rational(1, 2)), besselj(Rational(1, 2), Symbol('p', positive=True)))"
    }
   },
   {
@@ -234616,6 +234746,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('r', real=True), Rational(1, 2)), besselj(Rational(1, 2), Symbol('r', real=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -234760,6 +234904,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Mul(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Mul(Integer(-1), Symbol('x')), besselj(Rational(1, 2), Symbol('x')))"
    }
   },
   {
@@ -234924,6 +235082,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Add(Symbol('x'), Symbol('y')), Rational(1, 2)), besselj(Rational(1, 2), Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -235068,6 +235240,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Mul(Integer(2), I))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), Pow(I, Rational(1, 2)), besselj(Rational(1, 2), Mul(Integer(2), I)))"
    }
   },
   {
@@ -235232,6 +235418,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), besselj(Rational(1, 2), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -235376,6 +235576,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), besselj(Rational(1, 2), Integer(2)))"
    }
   },
   {
@@ -235540,6 +235754,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(log(Symbol('x')), Rational(1, 2)), besselj(Rational(1, 2), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(log(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -235684,6 +235912,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Mul(Rational(1, 7), pi))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 14), pi, Pow(Integer(14), Rational(1, 2)), besselj(Rational(1, 2), Mul(Rational(1, 7), pi)))"
    }
   },
   {
@@ -235848,6 +236090,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(sin(Symbol('x')), Rational(1, 2)), besselj(Rational(1, 2), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(sin(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -235992,6 +236248,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(sinh(Symbol('x')), Rational(1, 2)), besselj(Rational(1, 2), sinh(Symbol('x'))))"
    }
   },
   {
@@ -236156,6 +236426,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(acos(Symbol('x')), Rational(1, 2)), besselj(Rational(1, 2), acos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(acos(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -236300,6 +236584,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Add(Symbol('x'), Mul(Rational(1, 2), pi)), Rational(1, 2)), besselj(Rational(1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi))))"
    }
   },
   {
@@ -236464,6 +236762,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Mul(I, Symbol('x')), Rational(1, 2)), besselj(Rational(1, 2), Mul(I, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Mul(I, Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -236608,6 +236920,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))), Rational(1, 2)), besselj(Rational(1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))))"
    }
   },
   {
@@ -236772,6 +237098,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Rational(1, 2), Pow(Symbol('x'), Integer(-1))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Pow(Symbol('x'), Integer(-1)))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -236916,6 +237256,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sin(Pow(Symbol('x'), Rational(1, 2)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 4)), besselj(Rational(1, 2), Pow(Symbol('x'), Rational(1, 2))))"
    }
   },
   {
@@ -237080,6 +237434,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)), besselj(Rational(-1, 2), Symbol('x'))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Symbol('x'))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -237210,6 +237578,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('p', positive=True), Rational(1, 2)), besselj(Rational(-1, 2), Symbol('p', positive=True)))"
    }
   },
   {
@@ -237360,6 +237742,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('r', real=True), Rational(1, 2)), besselj(Rational(-1, 2), Symbol('r', real=True))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -237490,6 +237886,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Mul(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)), besselj(Rational(-1, 2), Symbol('x'))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -237640,6 +238050,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Add(Symbol('x'), Symbol('y')), Rational(1, 2)), besselj(Rational(-1, 2), Add(Symbol('x'), Symbol('y')))), Unequality(Add(Symbol('x'), Symbol('y')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -237770,6 +238194,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Mul(Integer(2), I))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), Pow(I, Rational(1, 2)), besselj(Rational(-1, 2), Mul(Integer(2), I)))"
    }
   },
   {
@@ -237920,6 +238358,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), besselj(Rational(-1, 2), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -238050,6 +238502,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), besselj(Rational(-1, 2), Integer(2)))"
    }
   },
   {
@@ -238200,6 +238666,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(log(Symbol('x')), Rational(1, 2)), besselj(Rational(-1, 2), log(Symbol('x')))), Unequality(log(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(log(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -238330,6 +238810,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Mul(Rational(1, 7), pi))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 14), pi, Pow(Integer(14), Rational(1, 2)), besselj(Rational(-1, 2), Mul(Rational(1, 7), pi)))"
    }
   },
   {
@@ -238480,6 +238974,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(sin(Symbol('x')), Rational(1, 2)), besselj(Rational(-1, 2), sin(Symbol('x')))), Unequality(sin(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(sin(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -238610,6 +239118,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(sinh(Symbol('x')), Rational(1, 2)), besselj(Rational(-1, 2), sinh(Symbol('x')))), Unequality(sinh(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -238760,6 +239282,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(acos(Symbol('x')), Rational(1, 2)), besselj(Rational(-1, 2), acos(Symbol('x')))), Unequality(acos(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(acos(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -238890,6 +239426,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Add(Symbol('x'), Mul(Rational(1, 2), pi)), Rational(1, 2)), besselj(Rational(-1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi)))), Unequality(Add(Symbol('x'), Mul(Rational(1, 2), pi)), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -239040,6 +239590,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Mul(I, Symbol('x')), Rational(1, 2)), besselj(Rational(-1, 2), Mul(I, Symbol('x')))), Unequality(Mul(I, Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Mul(I, Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -239170,6 +239734,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))), Rational(1, 2)), besselj(Rational(-1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))))"
    }
   },
   {
@@ -239320,6 +239898,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Rational(-1, 2), Pow(Symbol('x'), Integer(-1)))), Unequality(Pow(Symbol('x'), Integer(-1)), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Pow(Symbol('x'), Integer(-1)))"
+    }
+   ],
+   "params": {
     "target": "cot"
    },
    "out": {
@@ -239450,6 +240042,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cos(Pow(Symbol('x'), Rational(1, 2)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(1, 4)), besselj(Rational(-1, 2), Pow(Symbol('x'), Rational(1, 2)))), Unequality(Pow(Symbol('x'), Rational(1, 2)), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -239600,6 +240206,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Symbol('x')), Integer(-1)), besselj(Rational(1, 2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Symbol('x'))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -239730,6 +240350,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Symbol('p', positive=True)), Integer(-1)), besselj(Rational(1, 2), Symbol('p', positive=True)))"
    }
   },
   {
@@ -239880,6 +240514,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Symbol('r', real=True)), Integer(-1)), besselj(Rational(1, 2), Symbol('r', real=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -240010,6 +240658,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Mul(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(besselj(Rational(-1, 2), Symbol('x')), Integer(-1)), Mul(Integer(-1), Symbol('x')), besselj(Rational(1, 2), Symbol('x')))"
    }
   },
   {
@@ -240160,6 +240822,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Add(Symbol('x'), Symbol('y'))), Integer(-1)), besselj(Rational(1, 2), Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -240290,6 +240966,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Mul(Integer(2), I))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Mul(Integer(2), I)), Integer(-1)), besselj(Rational(1, 2), Mul(Integer(2), I)))"
    }
   },
   {
@@ -240440,6 +241130,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Rational(1, 2)), Integer(-1)), besselj(Rational(1, 2), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -240570,6 +241274,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Integer(2)), Integer(-1)), besselj(Rational(1, 2), Integer(2)))"
    }
   },
   {
@@ -240720,6 +241438,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), log(Symbol('x'))), Integer(-1)), besselj(Rational(1, 2), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(log(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -240850,6 +241582,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Mul(Rational(1, 7), pi))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Mul(Rational(1, 7), pi)), Integer(-1)), besselj(Rational(1, 2), Mul(Rational(1, 7), pi)))"
    }
   },
   {
@@ -241000,6 +241746,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), sin(Symbol('x'))), Integer(-1)), besselj(Rational(1, 2), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(sin(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -241130,6 +241890,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), sinh(Symbol('x'))), Integer(-1)), besselj(Rational(1, 2), sinh(Symbol('x'))))"
    }
   },
   {
@@ -241280,6 +242054,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), acos(Symbol('x'))), Integer(-1)), besselj(Rational(1, 2), acos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(acos(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -241410,6 +242198,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi))), Integer(-1)), besselj(Rational(1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi))))"
    }
   },
   {
@@ -241560,6 +242362,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Mul(I, Symbol('x'))), Integer(-1)), besselj(Rational(1, 2), Mul(I, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Mul(I, Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -241690,6 +242506,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))), Integer(-1)), besselj(Rational(1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))))"
    }
   },
   {
@@ -241840,6 +242670,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Pow(Symbol('x'), Integer(-1))), Integer(-1)), besselj(Rational(1, 2), Pow(Symbol('x'), Integer(-1))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Pow(Symbol('x'), Integer(-1)))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -241970,6 +242814,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "tan(Pow(Symbol('x'), Rational(1, 2)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(-1, 2), Pow(Symbol('x'), Rational(1, 2))), Integer(-1)), besselj(Rational(1, 2), Pow(Symbol('x'), Rational(1, 2))))"
    }
   },
   {
@@ -242120,6 +242978,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)), besselj(Rational(-1, 2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Symbol('x'))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -242250,6 +243122,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Symbol('p', positive=True)), Integer(-1)), besselj(Rational(-1, 2), Symbol('p', positive=True)))"
    }
   },
   {
@@ -242400,6 +243286,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Symbol('r', real=True)), Integer(-1)), besselj(Rational(-1, 2), Symbol('r', real=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -242530,6 +243430,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Mul(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)), Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), besselj(Rational(-1, 2), Symbol('x')))"
    }
   },
   {
@@ -242680,6 +243594,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Add(Symbol('x'), Symbol('y'))), Integer(-1)), besselj(Rational(-1, 2), Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -242810,6 +243738,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Mul(Integer(2), I))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Mul(Integer(2), I)), Integer(-1)), besselj(Rational(-1, 2), Mul(Integer(2), I)))"
    }
   },
   {
@@ -242960,6 +243902,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Rational(1, 2)), Integer(-1)), besselj(Rational(-1, 2), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -243090,6 +244046,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Integer(2)), Integer(-1)), besselj(Rational(-1, 2), Integer(2)))"
    }
   },
   {
@@ -243240,6 +244210,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), log(Symbol('x'))), Integer(-1)), besselj(Rational(-1, 2), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(log(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -243370,6 +244354,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Mul(Rational(1, 7), pi))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Mul(Rational(1, 7), pi)), Integer(-1)), besselj(Rational(-1, 2), Mul(Rational(1, 7), pi)))"
    }
   },
   {
@@ -243520,6 +244518,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), sin(Symbol('x'))), Integer(-1)), besselj(Rational(-1, 2), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(sin(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -243650,6 +244662,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), sinh(Symbol('x'))), Integer(-1)), besselj(Rational(-1, 2), sinh(Symbol('x'))))"
    }
   },
   {
@@ -243800,6 +244826,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), acos(Symbol('x'))), Integer(-1)), besselj(Rational(-1, 2), acos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(acos(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -243930,6 +244970,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi))), Integer(-1)), besselj(Rational(-1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi))))"
    }
   },
   {
@@ -244080,6 +245134,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Mul(I, Symbol('x'))), Integer(-1)), besselj(Rational(-1, 2), Mul(I, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Mul(I, Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -244210,6 +245278,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))), Integer(-1)), besselj(Rational(-1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))))"
    }
   },
   {
@@ -244360,6 +245442,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Pow(Symbol('x'), Integer(-1))), Integer(-1)), besselj(Rational(-1, 2), Pow(Symbol('x'), Integer(-1))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Pow(Symbol('x'), Integer(-1)))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -244490,6 +245586,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "cot(Pow(Symbol('x'), Rational(1, 2)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(besselj(Rational(1, 2), Pow(Symbol('x'), Rational(1, 2))), Integer(-1)), besselj(Rational(-1, 2), Pow(Symbol('x'), Rational(1, 2))))"
    }
   },
   {
@@ -244640,6 +245750,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Symbol('x')), Integer(-1))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Symbol('x'))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -244770,6 +245894,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('p', positive=True), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Symbol('p', positive=True)), Integer(-1)))"
    }
   },
   {
@@ -244920,6 +246058,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('r', real=True), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Symbol('r', real=True)), Integer(-1))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -245050,6 +246202,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Mul(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Symbol('x')), Integer(-1))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -245200,6 +246366,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Add(Symbol('x'), Symbol('y')), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Add(Symbol('x'), Symbol('y'))), Integer(-1))), Unequality(Add(Symbol('x'), Symbol('y')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -245330,6 +246510,20 @@
    },
    "out": {
     "error": "AttributeError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Mul(Integer(2), I))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(pi, Rational(-1, 2)), Pow(I, Rational(3, 2)), Pow(besselj(Rational(-1, 2), Mul(Integer(2), I)), Integer(-1)))"
    }
   },
   {
@@ -245480,6 +246674,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Integer(2), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Rational(1, 2)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -245610,6 +246818,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Integer(2)), Integer(-1)))"
    }
   },
   {
@@ -245760,6 +246982,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(-1, 2), log(Symbol('x'))), Integer(-1)), Pow(log(Symbol('x')), Rational(-1, 2))), Unequality(log(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(log(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -245890,6 +247126,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Mul(Rational(1, 7), pi))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(14), Rational(1, 2)), Pow(pi, Integer(-1)), Pow(besselj(Rational(-1, 2), Mul(Rational(1, 7), pi)), Integer(-1)))"
    }
   },
   {
@@ -246040,6 +247290,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(-1, 2), sin(Symbol('x'))), Integer(-1)), Pow(sin(Symbol('x')), Rational(-1, 2))), Unequality(sin(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(sin(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -246170,6 +247434,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(-1, 2), sinh(Symbol('x'))), Integer(-1)), Pow(sinh(Symbol('x')), Rational(-1, 2))), Unequality(sinh(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -246320,6 +247598,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(acos(Symbol('x')), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), acos(Symbol('x'))), Integer(-1))), Unequality(acos(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(acos(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -246450,6 +247742,20 @@
    },
    "out": {
     "error": "AttributeError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Add(Symbol('x'), Mul(Rational(1, 2), pi)), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi))), Integer(-1))), Unequality(Add(Symbol('x'), Mul(Rational(1, 2), pi)), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -246600,6 +247906,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(I, Symbol('x')), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Mul(I, Symbol('x'))), Integer(-1))), Unequality(Mul(I, Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Mul(I, Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -246730,6 +248050,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))), Integer(-1)))"
    }
   },
   {
@@ -246880,6 +248214,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(-1, 2)), Pow(besselj(Rational(-1, 2), Pow(Symbol('x'), Integer(-1))), Integer(-1))), Unequality(Pow(Symbol('x'), Integer(-1)), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Pow(Symbol('x'), Integer(-1)))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -247010,6 +248358,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sec(Pow(Symbol('x'), Rational(1, 2)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 4)), Pow(besselj(Rational(-1, 2), Pow(Symbol('x'), Rational(1, 2))), Integer(-1))), Unequality(Pow(Symbol('x'), Rational(1, 2)), Integer(0))), ExprCondPair(Integer(1), true))"
    }
   },
   {
@@ -247160,6 +248522,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Symbol('x'))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -247290,6 +248666,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('p', positive=True), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Symbol('p', positive=True)), Integer(-1)))"
    }
   },
   {
@@ -247440,6 +248830,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('r', real=True), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Symbol('r', real=True)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -247570,6 +248974,20 @@
    },
    "out": {
     "error": "AttributeError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Mul(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Symbol('x')), Integer(-1)))"
    }
   },
   {
@@ -247720,6 +249138,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Add(Symbol('x'), Symbol('y')), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Add(Symbol('x'), Symbol('y'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -247850,6 +249282,20 @@
    },
    "out": {
     "error": "AttributeError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Mul(Integer(2), I))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(1, 2), Mul(Integer(2), I)), Integer(-1)), Add(Integer(1), Mul(Integer(-1), I)))"
    }
   },
   {
@@ -248000,6 +249446,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Integer(2), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(1, 2), Rational(1, 2)), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -248130,6 +249590,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(1, 2), Integer(2)), Integer(-1)))"
    }
   },
   {
@@ -248280,6 +249754,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(1, 2), log(Symbol('x'))), Integer(-1)), Pow(log(Symbol('x')), Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(log(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -248410,6 +249898,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Mul(Rational(1, 7), pi))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(14), Rational(1, 2)), Pow(pi, Integer(-1)), Pow(besselj(Rational(1, 2), Mul(Rational(1, 7), pi)), Integer(-1)))"
    }
   },
   {
@@ -248560,6 +250062,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(1, 2), sin(Symbol('x'))), Integer(-1)), Pow(sin(Symbol('x')), Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(sin(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -248690,6 +250206,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(besselj(Rational(1, 2), sinh(Symbol('x'))), Integer(-1)), Pow(sinh(Symbol('x')), Rational(-1, 2)))"
    }
   },
   {
@@ -248840,6 +250370,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(acos(Symbol('x')), Rational(-1, 2)), Pow(besselj(Rational(1, 2), acos(Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(acos(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -248970,6 +250514,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Add(Symbol('x'), Mul(Rational(1, 2), pi)), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Add(Symbol('x'), Mul(Rational(1, 2), pi))), Integer(-1)))"
    }
   },
   {
@@ -249120,6 +250678,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(I, Symbol('x')), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Mul(I, Symbol('x'))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Mul(I, Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -249250,6 +250822,20 @@
    },
    "out": {
     "none": null
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
+    }
+   ],
+   "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True)))), Integer(-1)))"
    }
   },
   {
@@ -249400,6 +250986,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(-1, 2)), Pow(besselj(Rational(1, 2), Pow(Symbol('x'), Integer(-1))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Pow(Symbol('x'), Integer(-1)))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -249540,6 +251140,20 @@
     }
    ],
    "params": {
+    "target": "besselj"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(-1, 4)), Pow(besselj(Rational(1, 2), Pow(Symbol('x'), Rational(1, 2))), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "csc(Pow(Symbol('x'), Rational(1, 2)))"
+    }
+   ],
+   "params": {
     "target": "cos"
    },
    "out": {
@@ -249666,10 +251280,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Symbol('x'))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Symbol('x'))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('x'), Integer(-1)), sin(Symbol('x'))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Symbol('p', positive=True))"
    }
   },
   {
@@ -249694,10 +251336,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Symbol('r', real=True))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('r', real=True), Integer(-1)), sin(Symbol('r', real=True))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Mul(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Mul(Integer(-1), Symbol('x')))"
    }
   },
   {
@@ -249722,10 +251392,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), sin(Add(Symbol('x'), Symbol('y')))), Unequality(Add(Symbol('x'), Symbol('y')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Mul(Integer(2), I))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Mul(Integer(2), I))"
    }
   },
   {
@@ -249750,10 +251448,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Mul(Integer(2), sin(Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Integer(2))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Integer(2))"
    }
   },
   {
@@ -249778,10 +251504,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), log(Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(log(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Pow(log(Symbol('x')), Integer(-1)), sin(log(Symbol('x')))), Unequality(log(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Mul(Rational(1, 7), pi))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Mul(Rational(1, 7), pi))"
    }
   },
   {
@@ -249806,10 +251560,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(sin(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Pow(sin(Symbol('x')), Integer(-1)), sin(sin(Symbol('x')))), Unequality(sin(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), sinh(Symbol('x')))"
    }
   },
   {
@@ -249834,10 +251616,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), acos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(acos(Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Rational(1, 2)), Pow(acos(Symbol('x')), Integer(-1))), Unequality(acos(Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Add(Symbol('x'), Mul(Rational(1, 2), pi)))"
    }
   },
   {
@@ -249862,10 +251672,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Mul(I, Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Mul(I, Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('x'), Integer(-1)), sinh(Symbol('x'))), Unequality(Mul(I, Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Add(Symbol('r', real=True), Mul(I, Symbol('p', positive=True))))"
    }
   },
   {
@@ -249890,10 +251728,38 @@
     }
    ],
    "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Pow(Symbol('x'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Pow(Symbol('x'), Integer(-1)))"
+    }
+   ],
+   "params": {
     "target": "sin"
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Mul(Symbol('x'), sin(Pow(Symbol('x'), Integer(-1)))), Unequality(Pow(Symbol('x'), Integer(-1)), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "sinc(Pow(Symbol('x'), Rational(1, 2)))"
+    }
+   ],
+   "params": {
+    "target": "jn"
+   },
+   "out": {
+    "expr": "jn(Integer(0), Pow(Symbol('x'), Rational(1, 2)))"
    }
   },
   {

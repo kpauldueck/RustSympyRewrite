@@ -310,6 +310,118 @@
    "op": "pretty",
    "args": [
     {
+     "dict": [
+      [
+       {
+        "expr": "Basic(Basic())"
+       },
+       {
+        "expr": "Basic()"
+       }
+      ],
+      [
+       {
+        "expr": "Basic()"
+       },
+       {
+        "expr": "Basic(Basic())"
+       }
+      ]
+     ]
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "{Basic(): Basic(Basic()), Basic(Basic()): Basic()}"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "dict": [
+      [
+       {
+        "expr": "Basic(Basic())"
+       },
+       {
+        "expr": "Basic()"
+       }
+      ],
+      [
+       {
+        "expr": "Basic()"
+       },
+       {
+        "expr": "Basic(Basic())"
+       }
+      ]
+     ]
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "{Basic(): Basic(Basic()), Basic(Basic()): Basic()}"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "dict": []
     },
     {
@@ -1240,6 +1352,45 @@
    ],
    "out": {
     "str": "         2\n1 + x + x "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Add(Integer(1), UnevaluatedExpr(Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    1\n1 + ─\n    x"
    }
   },
   {
@@ -2843,6 +2994,474 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "Adjoint(Inverse(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     +\n/ -1\\ \n\\X  / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(Inverse(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     †\n⎛ -1⎞ \n⎝X  ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       +\n(X + Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       †\n(X + Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatMul(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     +\n(X*Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatMul(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     †\n(X⋅Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    +\n/ 2\\ \n\\X / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    †\n⎛ 2⎞ \n⎝X ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " +\nX "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " †\nX "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    +\n/ T\\ \n\\X / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Adjoint(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    †\n⎛ T⎞ \n⎝X ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "And(Symbol('a'), Symbol('b'), Symbol('c'), Symbol('d'), Symbol('e'), Symbol('f'))"
     },
     {
@@ -3071,6 +3690,162 @@
    ],
    "out": {
     "str": "⎧        │        ⎡   1 ⎤         ⎫\n⎪x + y⋅ⅈ │ x, y ∊ ⎢3, ──⎥ × [4, 6]⎪\n⎨        │        ⎢    2⎥         ⎬\n⎪        │        ⎣   a ⎦         ⎪\n⎩        │                        ⎭"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Chi(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Chi(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Chi(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Chi(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Ci(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ci(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Ci(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ci(x)"
    }
   },
   {
@@ -4130,6 +4905,45 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "Determinant(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "│X│"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "Dict(Tuple(Pow(Symbol('x'), Integer(2)), Integer(1)))"
     },
     {
@@ -4404,6 +5218,162 @@
    ],
    "out": {
     "str": " (1)    \nδ    (x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "DotProduct(MatrixSymbol(Str('A'), Symbol('n', integer=True), Integer(1)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "A*B"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "DotProduct(MatrixSymbol(Str('A'), Symbol('n', integer=True), Integer(1)), MatrixSymbol(Str('B'), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "A⋅B"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Ei(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ei(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Ei(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ei(x)"
    }
   },
   {
@@ -5151,6 +6121,240 @@
    ],
    "out": {
     "str": "x ≥ y"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "HadamardPower(MatMul(MatrixSymbol(Str('A'), Symbol('m', integer=True), Symbol('n', integer=True)), Transpose(MatrixSymbol(Str('B'), Symbol('m', integer=True), Symbol('n', integer=True)))), Add(Integer(1), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "      .(n + 1)\n/   T\\        \n\\A*B /        "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "HadamardPower(MatMul(MatrixSymbol(Str('A'), Symbol('m', integer=True), Symbol('n', integer=True)), Transpose(MatrixSymbol(Str('B'), Symbol('m', integer=True), Symbol('n', integer=True)))), Add(Integer(1), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "      ∘(n + 1)\n⎛   T⎞        \n⎝A⋅B ⎠        "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "HadamardPower(MatrixSymbol(Str('A'), Symbol('m', integer=True), Symbol('n', integer=True)), Add(Integer(1), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " .(n + 1)\nA        "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "HadamardPower(MatrixSymbol(Str('A'), Symbol('m', integer=True), Symbol('n', integer=True)), Add(Integer(1), Symbol('n', integer=True)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ∘(n + 1)\nA        "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "HadamardPower(MatrixSymbol(Str('A'), Symbol('m', integer=True), Symbol('n', integer=True)), Symbol('n', integer=True))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " .n\nA  "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "HadamardPower(MatrixSymbol(Str('A'), Symbol('m', integer=True), Symbol('n', integer=True)), Symbol('n', integer=True))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ∘n\nA  "
    }
   },
   {
@@ -6678,6 +7882,162 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "Inverse(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(-1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    -1\n/ +\\  \n\\X /  "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Inverse(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(-1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    -1\n⎛ †⎞  \n⎝X ⎠  "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Inverse(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(-1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    -1\n/ T\\  \n\\X /  "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Inverse(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(-1))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    -1\n⎛ T⎞  \n⎝X ⎠  "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "KroneckerDelta(Symbol('x'), Symbol('y'))"
     },
     {
@@ -7998,6 +9358,2697 @@
    ],
    "out": {
     "str": "lim sin(x)\nx─→0      "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Adjoint(MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " +    +\nX  + Y "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Adjoint(MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " †    †\nX  + Y "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3)), MatrixSymbol(Str('C'), Integer(3), Integer(3))), MatMul(MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3)), MatrixSymbol(Str('C'), Integer(3), Integer(3))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "-A*B -B*C + A*B*C"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3)), MatrixSymbol(Str('C'), Integer(3), Integer(3))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "-𝐁 -𝐀⋅𝐁 -𝐀⋅𝐁⋅𝐂"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "-𝐁 -𝐀⋅𝐁 + 𝐀"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('B'), Integer(3), Integer(3))), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "-B + A"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Integer(-2), MatPow(MatrixSymbol(Str('y*'), Symbol('n'), Symbol('n')), Integer(2))), MatMul(Mul(Integer(-1), Symbol('a')), MatrixSymbol(Str('x'), Symbol('n'), Symbol('n'))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     2     \n-2*y*  -a*x"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Symbol('b'), MatrixSymbol(Str('d'), Integer(3), Integer(1))), MatMul(Symbol('alpha'), MatrixSymbol(Str('B'), Integer(3), Integer(3)), MatrixSymbol(Str('c'), Integer(3), Integer(1))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "b⋅𝐝 + α⋅𝐁⋅𝐜"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatMul(Symbol('b'), MatrixSymbol(Str('delta'), Integer(3), Integer(1))), MatMul(Symbol('alpha'), MatrixSymbol(Str('Beta'), Integer(3), Integer(3)), MatrixSymbol(Str('c'), Integer(3), Integer(1))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "b⋅δ + α⋅Β⋅𝐜"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(MatrixSymbol(Str('x'), Symbol('n'), Symbol('n')), MatrixSymbol(Str('y*'), Symbol('n'), Symbol('n')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "x + y*"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Transpose(MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " T    T\nX  + Y "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatAdd(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Transpose(MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " T    T\nX  + Y "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatMul(Adjoint(MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " +  +\nY *X "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatMul(Adjoint(MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " †  †\nY ⋅X "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "-𝐀"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatMul(Integer(-1), MatrixSymbol(Str('A'), Integer(3), Integer(3)), MatrixSymbol(Str('B'), Integer(3), Integer(3)), MatrixSymbol(Str('C'), Integer(3), Integer(3)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "-A*B*C"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatMul(MatrixSymbol(Str('a'), Integer(1), Integer(1)), KroneckerProduct(MatrixSymbol(Str('a'), Integer(1), Integer(1)), MatrixSymbol(Str('a'), Integer(1), Integer(1))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "a*(a x a)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatMul(Transpose(MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " T  T\nY *X "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatMul(Transpose(MatrixSymbol(Str('Y'), Integer(2), Integer(2))), Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " T  T\nY ⋅X "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatPow(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    2\n/ +\\ \n\\X / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatPow(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    2\n⎛ †⎞ \n⎝X ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatPow(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    2\n/ T\\ \n\\X / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatPow(Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2))), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    2\n⎛ T⎞ \n⎝X ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatAdd(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), MatrixSymbol(Str('Z'), Integer(10), Integer(10))), Tuple(Integer(2), Integer(10), Integer(1)), Tuple(Integer(2), Integer(10), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "(Y + Z)[2:, 2:]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatAdd(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), MatrixSymbol(Str('Z'), Integer(10), Integer(10))), Tuple(Integer(2), Integer(10), Integer(1)), Tuple(Integer(2), Integer(10), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "(Y + Z)[2:, 2:]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(1)), Tuple(Integer(0), Integer(1), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:1, :1]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(1)), Tuple(Integer(0), Integer(1), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:1, :1]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(2)), Tuple(Integer(0), Integer(1), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:1:2, :1:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Integer(1), Integer(2)), Tuple(Integer(0), Integer(1), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:1:2, :1:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:, :]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:, :]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[::2, ::2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[::2, ::2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Symbol('x')), Tuple(Integer(0), Symbol('n', integer=True), Symbol('y')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[::x, ::y]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('n', integer=True), Symbol('x')), Tuple(Integer(0), Symbol('n', integer=True), Symbol('y')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[::x, ::y]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Integer(1)), Tuple(Symbol('y'), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:x, y:]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Integer(1)), Tuple(Symbol('y'), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:x, y:]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Symbol('y')), Tuple(Integer(0), Symbol('t'), Symbol('w')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:x:y, :t:w]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(0), Symbol('x'), Symbol('y')), Tuple(Integer(0), Symbol('t'), Symbol('w')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[:x:y, :t:w]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(10), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[1:10:2, :]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(10), Integer(2)), Tuple(Integer(0), Symbol('n', integer=True), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[1:10:2, :]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(4), Integer(5), Integer(6)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[1:2:3, 4:5:6]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(2), Integer(3)), Tuple(Integer(4), Integer(5), Integer(6)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[1:2:3, 4:5:6]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(3), Integer(5)), Tuple(Integer(4), Integer(6), Integer(8)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[1:3:5, 4:6:8]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Integer(1), Integer(3), Integer(5)), Tuple(Integer(4), Integer(6), Integer(8)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[1:3:5, 4:6:8]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(1)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:x + 1, y:y + 1]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(1)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:x + 1, y:y + 1]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(2)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:x + 1:2, y:y + 1:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Add(Integer(1), Symbol('x')), Integer(2)), Tuple(Symbol('y'), Add(Integer(1), Symbol('y')), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:x + 1:2, y:y + 1:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('y'), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:, :y]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Integer(1)), Tuple(Integer(0), Symbol('y'), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:, :y]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Symbol('y')), Tuple(Symbol('t'), Symbol('n', integer=True), Symbol('w')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x::y, t::w]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('n', integer=True), Symbol('y')), Tuple(Symbol('t'), Symbol('n', integer=True), Symbol('w')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x::y, t::w]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Integer(1)), Tuple(Symbol('z'), Symbol('w'), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:y, z:w]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Integer(1)), Tuple(Symbol('z'), Symbol('w'), Integer(1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:y, z:w]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Symbol('t')), Tuple(Symbol('w'), Symbol('t'), Symbol('x')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:y:t, w:t:x]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True)), Tuple(Symbol('x'), Symbol('y'), Symbol('t')), Tuple(Symbol('w'), Symbol('t'), Symbol('x')))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X[x:y:t, w:t:x]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(10), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Y[:5, 1::2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(10), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Y[:5, 1::2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(9), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Y[:5, 1:9:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(0), Integer(5), Integer(1)), Tuple(Integer(1), Integer(9), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Y[:5, 1:9:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(5), Integer(6), Integer(1)), Tuple(Integer(0), Integer(5), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Y[5:6, :5:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSlice(MatrixSymbol(Str('Y'), Integer(10), Integer(10)), Tuple(Integer(5), Integer(6), Integer(1)), Tuple(Integer(0), Integer(5), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Y[5:6, :5:2]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('A_2'), Integer(3), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "𝐀₂"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('Addot'), Integer(3), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "𝐀̈"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('X'), Symbol('n', integer=True), Symbol('n', integer=True))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "X"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('omega'), Integer(3), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "ω"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "MatrixSymbol(Str('omeganorm'), Integer(3), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "‖ω‖"
    }
   },
   {
@@ -11420,6 +15471,45 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "Mul(Symbol('x'), UnevaluatedExpr(Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "  1\nx⋅─\n  x"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "Mul(Symbol('y'), Add(Integer(1), Symbol('x')))"
     },
     {
@@ -12506,6 +16596,84 @@
    ],
    "out": {
     "str": "⎧x   for x < 1\n⎪             \n⎨ 2           \n⎪x   otherwise\n⎩             "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "PolarComplexRegion(ProductSet(Interval(Integer(0), Pow(Symbol('a'), Integer(-2)), false, false), Interval(Integer(0), Mul(Integer(2), pi), false, true)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "                                                 1               \n{r*(I*sin(theta) + cos(theta)) | r, theta in [0, --] x [0, 2*pi)}\n                                                  2              \n                                                 a               "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "PolarComplexRegion(ProductSet(Interval(Integer(0), Pow(Symbol('a'), Integer(-2)), false, false), Interval(Integer(0), Mul(Integer(2), pi), false, true)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "⎧                      │        ⎡   1 ⎤           ⎫\n⎪r⋅(ⅈ⋅sin(θ) + cos(θ)) │ r, θ ∊ ⎢0, ──⎥ × [0, 2⋅π)⎪\n⎨                      │        ⎢    2⎥           ⎬\n⎪                      │        ⎣   a ⎦           ⎪\n⎩                      │                          ⎭"
    }
   },
   {
@@ -14228,6 +18396,45 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "Pow(UnevaluatedExpr(Pow(Symbol('x'), Integer(-1))), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "   2\n⎛1⎞ \n⎜─⎟ \n⎝x⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "Pow(sin(Mul(Rational(1, 2), Symbol('x'))), cos(Mul(Rational(1, 2), Symbol('x'))))"
     },
     {
@@ -14456,6 +18663,392 @@
    ],
    "out": {
     "str": "    m          l           \n─┬──────┬─ ─┬──────┬─      \n │      │   │      │   ⎛ 2⎞\n │      │   │      │   ⎜n ⎟\n │      │   │      │  f⎜──⎟\n │      │   │      │   ⎝9 ⎠\n │      │   │      │       \n  l = 1           2        \n             n = k         "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Shi(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Shi(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Shi(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Shi(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Si(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Si(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Si(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Si(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(-1), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       n\n<x + 1> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(-1), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       n\n<x + 1> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "   n\n<x> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "   n\n<x> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       n\n<x - 1> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       n\n<x - 1> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "        n\n<-a + x> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "        n\n<-a + x> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('y'), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       n\n<x - y> "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('y'), Symbol('n'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       n\n<x - y> "
    }
   },
   {
@@ -18791,6 +23384,513 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "Trace(MatrixSymbol(Str('A'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "mat_symbol_style"
+       },
+       {
+        "str": "bold"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "tr(𝐀)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    T\n/ +\\ \n\\X / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(Adjoint(MatrixSymbol(Str('X'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    T\n⎛ †⎞ \n⎝X ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(Inverse(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     T\n/ -1\\ \n\\X  / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(Inverse(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     T\n⎛ -1⎞ \n⎝X  ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       T\n(X + Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatAdd(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       T\n(X + Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatMul(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     T\n(X*Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatMul(MatrixSymbol(Str('X'), Integer(2), Integer(2)), MatrixSymbol(Str('Y'), Integer(2), Integer(2))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "     T\n(X⋅Y) "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    T\n/ 2\\ \n\\X / "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatPow(MatrixSymbol(Str('X'), Integer(2), Integer(2)), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "    T\n⎛ 2⎞ \n⎝X ⎠ "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " T\nX "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Transpose(MatrixSymbol(Str('X'), Integer(2), Integer(2)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " T\nX "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "Tuple(Pow(Symbol('x'), Integer(2)))"
     },
     {
@@ -19025,6 +24125,45 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "UnevaluatedExpr(Pow(Symbol('x'), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "1\n─\nx"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "Union(Interval(Integer(2), Integer(3), true, true), Complement(Interval(Integer(1), Integer(2), false, false), FiniteSet(Symbol('x'))))"
     },
     {
@@ -19136,6 +24275,318 @@
    ],
    "out": {
     "str": "x ⊻ y"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airyai(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ai(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airyai(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ai(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airyaiprime(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ai'(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airyaiprime(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Ai'(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airybi(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Bi(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airybi(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Bi(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airybiprime(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Bi'(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "airybiprime(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Bi'(x)"
    }
   },
   {
@@ -19448,6 +24899,52 @@
    ],
    "out": {
     "str": "B (x)\n n   "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "beta(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "B(x, y)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "beta(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Β(x, y)"
    }
   },
   {
@@ -19844,6 +25341,552 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "dirichlet_eta(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "dirichlet_eta(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "dirichlet_eta(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "η(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_e(Integer(1), Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " / |  1  \\\nE|1|-----|\n \\ |z + 1/"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_e(Integer(1), Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ⎛ │  1  ⎞\nE⎜1│─────⎟\n ⎝ │z + 1⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_e(Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " /  1  \\\nE|-----|\n \\z + 1/"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_e(Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ⎛  1  ⎞\nE⎜─────⎟\n ⎝z + 1⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_f(Integer(1), Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " / |  1  \\\nF|1|-----|\n \\ |z + 1/"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_f(Integer(1), Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ⎛ │  1  ⎞\nF⎜1│─────⎟\n ⎝ │z + 1⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_k(Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " /  1  \\\nK|-----|\n \\z + 1/"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_k(Pow(Add(Integer(1), Symbol('z')), Integer(-1)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ⎛  1  ⎞\nK⎜─────⎟\n ⎝z + 1⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_pi(Integer(3), Mul(Integer(4), Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "  / |4\\\nPi|3|-|\n  \\ |x/"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_pi(Integer(3), Mul(Integer(4), Pow(Symbol('x'), Integer(-1))))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ⎛ │4⎞\nΠ⎜3│─⎟\n ⎝ │x⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_pi(Integer(3), Mul(Integer(4), Pow(Symbol('x'), Integer(-1))), Integer(6))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "  /   4| \\\nPi|3; -|6|\n  \\   x| /"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "elliptic_pi(Integer(3), Mul(Integer(4), Pow(Symbol('x'), Integer(-1))), Integer(6))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": " ⎛   4│ ⎞\nΠ⎜3; ─│6⎟\n ⎝   x│ ⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "euler(Pow(Add(Integer(1), Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(-1))), Integer(-1))), Integer(-1)))"
     },
     {
@@ -20228,6 +26271,162 @@
    ],
    "out": {
     "str": " _     _\n a - ⅈ⋅b\nℯ       "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "expint(Integer(1), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "expint(1, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "expint(Integer(1), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "E₁(z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "expint(Symbol('s'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "expint(s, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "expint(Symbol('s'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Eₛ(z)"
    }
   },
   {
@@ -21014,6 +27213,162 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "fresnelc(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "C(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "fresnelc(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "C(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "fresnels(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "S(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "fresnels(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "S(x)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "gamma(Symbol('x'))"
     },
     {
@@ -21037,6 +27392,84 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "lerchphi(Symbol('a'), Integer(1), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "lerchphi(a, 1, 2)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "lerchphi(Symbol('a'), Integer(1), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Φ(a, 1, 2)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "lucas(Symbol('n', integer=True))"
     },
     {
@@ -21109,6 +27542,435 @@
    ],
    "out": {
     "str": "L \n n"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieuc(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "C(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieuc(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "C(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieucprime(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "C'(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieucprime(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "C'(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieus(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "S(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieus(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "S(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieusprime(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "S'(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "mathieusprime(Symbol('x'), Symbol('y'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "S'(x, y, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "polylog(Pow(Symbol('s'), Integer(2)), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "       ⎛ 2   ⎞\npolylog⎝s , z⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "polylog(Symbol('s'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "polylog(s, z)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "polylog(Symbol('s'), Symbol('z'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Liₛ(z)"
    }
   },
   {
@@ -21265,6 +28127,162 @@
    ],
    "out": {
     "str": "Ω(n)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "stieltjes(Symbol('n', integer=True))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "stieltjes \n         n"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "stieltjes(Symbol('n', integer=True))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "γ \n n"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "stieltjes(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "stieltjes (x)\n         n   "
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "stieltjes(Symbol('n', integer=True), Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "γ (x)\n n   "
    }
   },
   {
@@ -22012,6 +29030,84 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "Dict(Tuple(Basic(), Basic(Basic())), Tuple(Basic(Basic()), Basic()))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "{Basic(): Basic(Basic()), Basic(Basic()): Basic()}"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Dict(Tuple(Basic(), Basic(Basic())), Tuple(Basic(Basic()), Basic()))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "{Basic(): Basic(Basic()), Basic(Basic()): Basic()}"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "EmptySet"
     },
     {
@@ -22474,6 +29570,84 @@
    ],
    "out": {
     "str": "φ"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Identity(Integer(4))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "I"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "Identity(Integer(4))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "𝕀"
    }
   },
   {
@@ -23299,6 +30473,84 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "OneMatrix(Integer(2), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "OneMatrix(Integer(2), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "𝟙"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "Order(Integer(1))"
     },
     {
@@ -23371,6 +30623,84 @@
    ],
    "out": {
     "str": "O(1)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "PolarComplexRegion(ProductSet(Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Mul(Integer(2), pi), false, true)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "{r*(I*sin(theta) + cos(theta)) | r, theta in [0, 1] x [0, 2*pi)}"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "PolarComplexRegion(ProductSet(Interval(Integer(0), Integer(1), false, false), Interval(Integer(0), Mul(Integer(2), pi), false, true)))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "{r⋅(ⅈ⋅sin(θ) + cos(θ)) │ r, θ ∊ [0, 1] × [0, 2⋅π)}"
    }
   },
   {
@@ -24999,6 +32329,84 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "SetExpr(Interval(Integer(1), Integer(3), false, false))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "SetExpr([1, 3])"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "SetExpr(Interval(Integer(1), Integer(3), false, false))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "SetExpr([1, 3])"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "SymmetricDifference(Interval(Integer(2), Integer(3), false, false), Interval(Integer(3), Integer(5), false, false))"
     },
     {
@@ -25272,6 +32680,84 @@
    "op": "pretty",
    "args": [
     {
+     "expr": "ZeroMatrix(Integer(2), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "ZeroMatrix(Integer(2), Integer(2))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "𝟘"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "expr": "oo"
     },
     {
@@ -25344,6 +32830,84 @@
    ],
    "out": {
     "str": "∞"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "polylog(Integer(2), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "polylog(2, 3)"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "expr": "polylog(Integer(2), Integer(3))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "Li₂(3)"
    }
   },
   {
@@ -25667,6 +33231,98 @@
    "op": "pretty",
    "args": [
     {
+     "list": [
+      {
+       "expr": "Basic(Basic())"
+      },
+      {
+       "expr": "Basic()"
+      }
+     ]
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "[Basic(Basic()), Basic()]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "list": [
+      {
+       "expr": "Basic(Basic())"
+      },
+      {
+       "expr": "Basic()"
+      }
+     ]
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "[Basic(Basic()), Basic()]"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
      "str": "xxx'xxx"
     },
     {
@@ -25752,6 +33408,58 @@
    },
    "out": {
     "str": "γ"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "str": "sympy.functions.special.beta_functions.beta"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "params": {
+    "kind": "class"
+   },
+   "out": {
+    "str": "B"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "str": "sympy.functions.special.beta_functions.beta"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ]
+     ]
+    }
+   ],
+   "params": {
+    "kind": "class"
+   },
+   "out": {
+    "str": "Β"
    }
   },
   {
@@ -26525,6 +34233,104 @@
    ],
    "out": {
     "str": "⎛ 2 ⎞\n⎝x ,⎠"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Basic()"
+      },
+      {
+       "expr": "Basic(Basic())"
+      }
+     ]
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": false
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "params": {
+    "kind": "set"
+   },
+   "out": {
+    "str": "{Basic(), Basic(Basic())}"
+   }
+  },
+  {
+   "op": "pretty",
+   "args": [
+    {
+     "tuple": [
+      {
+       "expr": "Basic()"
+      },
+      {
+       "expr": "Basic(Basic())"
+      }
+     ]
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "order"
+       },
+       {
+        "none": null
+       }
+      ],
+      [
+       {
+        "str": "use_unicode"
+       },
+       {
+        "bool": true
+       }
+      ],
+      [
+       {
+        "str": "wrap_line"
+       },
+       {
+        "bool": false
+       }
+      ]
+     ]
+    }
+   ],
+   "params": {
+    "kind": "set"
+   },
+   "out": {
+    "str": "{Basic(), Basic(Basic())}"
    }
   },
   {

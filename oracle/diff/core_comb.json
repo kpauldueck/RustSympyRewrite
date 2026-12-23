@@ -22305,6 +22305,57 @@
    "op": "call",
    "args": [
     {
+     "expr": "Rational(-5, 2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Add(Mul(Rational(-8, 15), Pow(Symbol('x'), Rational(-1, 2))), Mul(Rational(-2, 5), Pow(Symbol('x'), Rational(-5, 2))), Mul(Rational(4, 15), Pow(Symbol('x'), Rational(-3, 2)))), exp(Mul(Integer(-1), Symbol('x')))), Mul(Rational(-8, 15), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('x'), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-77, 2)"
+    },
+    {
+     "expr": "Integer(6)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(-1946508966971467382984451246161808869935835561, 193575621270527817551907388767872963051660780630911042667411624951808000000000), Pow(Integer(6), Rational(1, 2)), exp(Integer(-6))), Mul(Rational(-549755813888, 1009847364737869270905302433221592504062302663202724609375), Pow(pi, Rational(1, 2)), erf(Pow(Integer(6), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Symbol('x'), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
      "expr": "Rational(1, 3)"
     },
     {
@@ -22401,6 +22452,40 @@
    },
    "out": {
     "expr": "lowergamma(Rational(3, 8), Integer(2))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(7, 2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(15, 8), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), Add(Mul(Integer(2), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(1, 2))), Mul(Rational(4, 3), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(3, 2))), Mul(Rational(8, 15), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(5, 2)))), exp(Mul(Integer(-1), Symbol('x')))), erf(Pow(Symbol('x'), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(77, 2)"
+    },
+    {
+     "expr": "Integer(6)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(13114900840751548972796135496384318234575359262373046875, 274877906944), Pow(pi, Rational(1, 2)), Add(Mul(Rational(-210145290914676396983525657185358968814857995298, 720252158424810936691192115583830938955078125), Pow(Integer(6), Rational(1, 2)), Pow(pi, Rational(-1, 2)), exp(Integer(-6))), erf(Pow(Integer(6), Rational(1, 2)))))"
    }
   },
   {
@@ -31107,6 +31192,142 @@
    "op": "call",
    "args": [
     {
+     "expr": "Integer(-2)"
+    },
+    {
+     "expr": "Mul(Symbol('x'), exp_polar(Mul(Integer(5), pi, I)))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(Symbol('x'), Integer(-2)), expint(Integer(3), Mul(Symbol('x'), exp_polar(Mul(pi, I))))), Mul(Integer(-2), pi, I))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-2)"
+    },
+    {
+     "expr": "Mul(Symbol('x'), exp_polar(Mul(pi, I)))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-2)), expint(Integer(3), Mul(Symbol('x'), exp_polar(Mul(pi, I)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-2)), expint(Integer(3), Symbol('x')))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-3)"
+    },
+    {
+     "expr": "Mul(Float('3.8859376303330735', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Float('-0.0170416845658658', precision=53), expint(Integer(4), Mul(Float('3.8859376303330735', precision=53), exp_polar(Mul(pi, I))))), Mul(Rational(-1, 3), pi, I))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-3)"
+    },
+    {
+     "expr": "Mul(Float('3.8859376303330735', precision=53), exp_polar(Mul(pi, I)))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Float('-0.0170416845658658', precision=53), expint(Integer(4), Mul(Float('3.8859376303330735', precision=53), exp_polar(Mul(pi, I)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Mul(Float('3.8447670787811186', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Float('0.0045763566269513591', precision=53), expint(Integer(5), Mul(Float('3.8447670787811186', precision=53), exp_polar(Mul(pi, I))))), Mul(Rational(1, 12), pi, I))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Mul(Float('3.8447670787811186', precision=53), exp_polar(Mul(pi, I)))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Float('0.0045763566269513591', precision=53), expint(Integer(5), Mul(Float('3.8447670787811186', precision=53), exp_polar(Mul(pi, I)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Symbol('p', positive=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Ei(Mul(Integer(-1), Symbol('p', positive=True))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
      "expr": "Integer(3)"
     },
     {
@@ -31175,6 +31396,57 @@
    "op": "call",
    "args": [
     {
+     "expr": "Rational(-5, 2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(-8, 15), Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('x'), Rational(1, 2)))), Mul(Integer(-1), Pow(Symbol('x'), Rational(-5, 2)), Add(Rational(-2, 5), Mul(Rational(-8, 15), Pow(Symbol('x'), Integer(2))), Mul(Rational(4, 15), Symbol('x'))), exp(Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-77, 2)"
+    },
+    {
+     "expr": "Integer(6)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(-549755813888, 1009847364737869270905302433221592504062302663202724609375), Pow(pi, Rational(1, 2)), erfc(Pow(Integer(6), Rational(1, 2)))), Mul(Rational(1946508966971467382984451246161808869935835561, 193575621270527817551907388767872963051660780630911042667411624951808000000000), Pow(Integer(6), Rational(1, 2)), exp(Integer(-6))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('x'), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
      "expr": "Rational(1, 3)"
     },
     {
@@ -31237,6 +31509,40 @@
    },
    "out": {
     "expr": "uppergamma(Rational(3, 8), Integer(2))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(7, 2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(15, 8), Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('x'), Rational(1, 2)))), Mul(Pow(Symbol('x'), Rational(1, 2)), Add(Rational(15, 4), Pow(Symbol('x'), Integer(2)), Mul(Rational(5, 2), Symbol('x'))), exp(Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(77, 2)"
+    },
+    {
+     "expr": "Integer(6)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(13114900840751548972796135496384318234575359262373046875, 274877906944), Pow(pi, Rational(1, 2)), erfc(Pow(Integer(6), Rational(1, 2)))), Mul(Rational(1913242897129462894408717423693756180461518822591905226967, 137438953472), Pow(Integer(6), Rational(1, 2)), exp(Integer(-6))))"
    }
   },
   {
@@ -33824,6 +34130,23 @@
    ],
    "out": {
     "expr": "Integer(-1)"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "legendre(Add(Integer(-6), Symbol('k')), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('k')"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-3, 2), Symbol('x')), Mul(Rational(5, 2), Pow(Symbol('x'), Integer(3))))"
    }
   },
   {
@@ -92810,6 +93133,91 @@
      "expr": "Rational(1, 2)"
     },
     {
+     "expr": "Integer(1)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Integer(1)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Integer(-4)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Mul(Integer(2), I)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Integer(15), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Rational(5, 2)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Mul(Rational(1, 2), Pow(Integer(10), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
      "expr": "Float('0.29999999999999999', precision=53)"
     }
    ],
@@ -92818,6 +93226,108 @@
    },
    "out": {
     "expr": "Mul(Float('0.56142197391900006', precision=53), Pow(pi, Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "zoo"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(zoo))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Integer(2), Rational(1, 4))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Mul(Integer(-1), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Mul(Integer(-1), Symbol('y')), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Symbol('k', integer=True, nonnegative=True)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Add(Integer(1), Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Add(Integer(1), Symbol('n', integer=True)), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Add(Integer(2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Add(Integer(2), Symbol('k', integer=True, nonnegative=True)), Rational(1, 2))))"
    }
   },
   {
@@ -92861,6 +93371,74 @@
      "expr": "Rational(-3, 2)"
     },
     {
+     "expr": "Integer(-1)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-2), E, I), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(I)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Integer(3), Rational(1, 2)))), Mul(Rational(10, 27), Pow(Integer(3), Rational(1, 2)), exp(Integer(-3))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Integer(7)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Integer(7), Rational(1, 2)))), Mul(Rational(26, 147), Pow(Integer(7), Rational(1, 2)), exp(Integer(-7))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Rational(1, 2)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
      "expr": "Float('3.0', precision=53)"
     }
    ],
@@ -92886,6 +93464,108 @@
    },
    "out": {
     "expr": "Mul(Rational(4, 3), Pow(pi, Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Add(Integer(1), I)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Add(Mul(Rational(-2, 3), Pow(Add(Integer(1), I), Rational(-3, 2))), Mul(Rational(4, 3), Pow(Add(Integer(1), I), Rational(-1, 2)))), exp(Add(Integer(-1), Mul(Integer(-1), I)))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Add(Integer(1), I), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Add(Mul(Rational(-2, 3), Pow(Symbol('x'), Rational(-3, 2))), Mul(Rational(4, 3), Pow(Symbol('x'), Rational(-1, 2)))), exp(Mul(Integer(-1), Symbol('x')))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('x'), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Symbol('n', integer=True)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Add(Mul(Rational(-2, 3), Pow(Symbol('n', integer=True), Rational(-3, 2))), Mul(Rational(4, 3), Pow(Symbol('n', integer=True), Rational(-1, 2)))), exp(Mul(Integer(-1), Symbol('n', integer=True)))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('n', integer=True), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Symbol('m', integer=True, positive=True)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Add(Mul(Rational(-2, 3), Pow(Symbol('m', integer=True, positive=True), Rational(-3, 2))), Mul(Rational(4, 3), Pow(Symbol('m', integer=True, positive=True), Rational(-1, 2)))), exp(Mul(Integer(-1), Symbol('m', integer=True, positive=True)))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('m', integer=True, positive=True), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Symbol('pr', prime=True, odd=True)"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Add(Mul(Rational(-2, 3), Pow(Symbol('pr', prime=True, odd=True), Rational(-3, 2))), Mul(Rational(4, 3), Pow(Symbol('pr', prime=True, odd=True), Rational(-1, 2)))), exp(Mul(Integer(-1), Symbol('pr', prime=True, odd=True)))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('pr', prime=True, odd=True), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Add(Integer(-1), Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Add(Mul(Rational(-2, 3), Pow(Add(Integer(-1), Symbol('x')), Rational(-3, 2))), Mul(Rational(4, 3), Pow(Add(Integer(-1), Symbol('x')), Rational(-1, 2)))), exp(Add(Integer(1), Mul(Integer(-1), Symbol('x'))))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erf(Pow(Add(Integer(-1), Symbol('x')), Rational(1, 2)))))"
    }
   },
   {
@@ -96635,6 +97315,91 @@
      "expr": "Integer(0)"
     },
     {
+     "expr": "Integer(0)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "expint(Integer(1), Integer(0))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(-1)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "expint(Integer(1), Integer(-1))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Ei(Integer(-3)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(7)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Ei(Integer(-7)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Rational(1, 2)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Ei(Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
      "expr": "Float('3.0', precision=53)"
     }
    ],
@@ -96660,6 +97425,108 @@
    },
    "out": {
     "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Integer(1), I)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "expint(Integer(1), Add(Integer(1), I))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "expint(Integer(1), Symbol('x'))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Symbol('n', integer=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "expint(Integer(1), Symbol('n', integer=True))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Symbol('m', integer=True, positive=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Ei(Mul(Integer(-1), Symbol('m', integer=True, positive=True))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Symbol('pr', prime=True, odd=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Ei(Mul(Integer(-1), Symbol('pr', prime=True, odd=True))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Integer(-1), Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "expint(Integer(1), Add(Integer(-1), Symbol('x')))"
    }
   },
   {
@@ -96907,6 +97774,91 @@
      "expr": "Integer(-1)"
     },
     {
+     "expr": "Integer(-1)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), expint(Integer(2), Integer(-1)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 3), expint(Integer(2), Integer(3)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Integer(7)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 7), expint(Integer(2), Integer(7)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Rational(1, 2)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Integer(2), expint(Integer(2), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Float('3.0', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Float('0.33333333333333331', precision=53), expint(Integer(2), Float('3.0', precision=53)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
      "expr": "oo"
     }
    ],
@@ -96915,6 +97867,108 @@
    },
    "out": {
     "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Add(Integer(1), I)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 2), Add(Integer(1), Mul(Integer(-1), I)), expint(Integer(2), Add(Integer(1), I)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(-1)), expint(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Symbol('n', integer=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), expint(Integer(2), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Symbol('m', integer=True, positive=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('m', integer=True, positive=True), Integer(-1)), expint(Integer(2), Symbol('m', integer=True, positive=True)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Symbol('pr', prime=True, odd=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('pr', prime=True, odd=True), Integer(-1)), expint(Integer(2), Symbol('pr', prime=True, odd=True)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-1)"
+    },
+    {
+     "expr": "Add(Integer(-1), Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), expint(Integer(2), Add(Integer(-1), Symbol('x'))))"
    }
   },
   {
@@ -97349,6 +98403,108 @@
      "expr": "Integer(-4)"
     },
     {
+     "expr": "Integer(1)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "expint(Integer(5), Integer(1))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 16), expint(Integer(5), Integer(2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Integer(-4)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 256), expint(Integer(5), Integer(-4)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 50625), expint(Integer(5), Integer(15)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Rational(5, 2)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(16, 625), expint(Integer(5), Rational(5, 2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Float('0.29999999999999999', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Float('123.45679012345681', precision=53), expint(Integer(5), Float('0.29999999999999999', precision=53)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
      "expr": "zoo"
     }
    ],
@@ -97357,6 +98513,91 @@
    },
    "out": {
     "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Rational(1, 4), expint(Integer(5), Pow(Integer(2), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Mul(Integer(-1), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-4)), expint(Integer(5), Mul(Integer(-1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Symbol('k', integer=True, nonnegative=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('k', integer=True, nonnegative=True), Integer(-4)), expint(Integer(5), Symbol('k', integer=True, nonnegative=True)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Add(Integer(1), Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Symbol('n', integer=True)), Integer(-4)), expint(Integer(5), Add(Integer(1), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Integer(-4)"
+    },
+    {
+     "expr": "Add(Integer(2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(2), Symbol('k', integer=True, nonnegative=True)), Integer(-4)), expint(Integer(5), Add(Integer(2), Symbol('k', integer=True, nonnegative=True))))"
    }
   },
   {
@@ -97842,6 +99083,74 @@
      "expr": "Rational(1, 2)"
     },
     {
+     "expr": "Integer(-1)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(I))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Integer(3), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Integer(7)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Integer(7), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Rational(1, 2)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
      "expr": "Float('3.0', precision=53)"
     }
    ],
@@ -97867,6 +99176,176 @@
    },
    "out": {
     "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Add(Integer(1), I)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Add(Integer(1), I), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Symbol('n', integer=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('n', integer=True), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Symbol('m', integer=True, positive=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('m', integer=True, positive=True), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Symbol('pr', prime=True, odd=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('pr', prime=True, odd=True), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(1, 2)"
+    },
+    {
+     "expr": "Add(Integer(-1), Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Add(Integer(-1), Symbol('x')), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(-2, 3), exp(Integer(-1))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Integer(1))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 2), Pow(Integer(2), Rational(1, 2)), exp(Integer(-2))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Pow(Integer(2), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Integer(-4)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(3, 4), I, exp(Integer(4))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Mul(Integer(2), I))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Integer(15)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(-58, 675), Pow(Integer(15), Rational(1, 2)), exp(Integer(-15))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Pow(Integer(15), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Rational(5, 2)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(-16, 75), Pow(Integer(10), Rational(1, 2)), exp(Rational(-5, 2))), Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Mul(Rational(1, 2), Pow(Integer(10), Rational(1, 2))))))"
    }
   },
   {
@@ -97901,6 +99380,91 @@
    },
    "out": {
     "expr": "nan"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Pow(Integer(2), Rational(1, 4)))), Mul(Rational(-1, 2), Pow(Integer(2), Rational(1, 4)), Add(Rational(-2, 3), Mul(Rational(4, 3), Pow(Integer(2), Rational(1, 2)))), exp(Mul(Integer(-1), Pow(Integer(2), Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Mul(Integer(-1), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Pow(Mul(Integer(-1), Symbol('y')), Rational(1, 2)))), Mul(Integer(-1), Pow(Mul(Integer(-1), Symbol('y')), Rational(-3, 2)), Add(Rational(-2, 3), Mul(Rational(-4, 3), Symbol('y'))), exp(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Symbol('k', integer=True, nonnegative=True)"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2)))), Mul(Integer(-1), Pow(Symbol('k', integer=True, nonnegative=True), Rational(-3, 2)), Add(Rational(-2, 3), Mul(Rational(4, 3), Symbol('k', integer=True, nonnegative=True))), exp(Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True)))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Add(Integer(1), Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Pow(Add(Integer(1), Symbol('n', integer=True)), Rational(1, 2)))), Mul(Integer(-1), Pow(Add(Integer(1), Symbol('n', integer=True)), Rational(-3, 2)), Add(Rational(2, 3), Mul(Rational(4, 3), Symbol('n', integer=True))), exp(Add(Integer(-1), Mul(Integer(-1), Symbol('n', integer=True))))))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "Rational(-3, 2)"
+    },
+    {
+     "expr": "Add(Integer(2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "cls": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(4, 3), Pow(pi, Rational(1, 2)), erfc(Pow(Add(Integer(2), Symbol('k', integer=True, nonnegative=True)), Rational(1, 2)))), Mul(Integer(-1), Pow(Add(Integer(2), Symbol('k', integer=True, nonnegative=True)), Rational(-3, 2)), Add(Integer(2), Mul(Rational(4, 3), Symbol('k', integer=True, nonnegative=True))), exp(Add(Integer(-2), Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True))))))"
    }
   },
   {
@@ -237598,6 +239162,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))), Integer(-1)), dirichlet_eta(Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('x'), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -237659,6 +239251,34 @@
    },
    "out": {
     "expr": "Mul(Pow(Add(Integer(-1), Symbol('p', positive=True)), Integer(-1)), bernoulli(Add(Integer(1), Mul(Integer(-1), Symbol('p', positive=True)))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-1), Symbol('p', positive=True)))))), Integer(-1)), dirichlet_eta(Symbol('p', positive=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('p', positive=True), Integer(1))"
    }
   },
   {
@@ -237726,6 +239346,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-1), Symbol('r', real=True)))))), Integer(-1)), dirichlet_eta(Symbol('r', real=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('r', real=True), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -237787,6 +239435,34 @@
    },
    "out": {
     "expr": "Mul(Pow(Add(Integer(-1), Symbol('k', integer=True, nonnegative=True)), Integer(-1)), bernoulli(Add(Integer(1), Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True)))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True)))))), Integer(-1)), dirichlet_eta(Symbol('k', integer=True, nonnegative=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('k', integer=True, nonnegative=True), Integer(1))"
    }
   },
   {
@@ -237854,6 +239530,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))), Integer(-1)), dirichlet_eta(Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('n', integer=True), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -237915,6 +239619,34 @@
    },
    "out": {
     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), bernoulli(Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Mul(Integer(-1), Symbol('x'))))), Integer(-1)), dirichlet_eta(Add(Integer(1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Add(Integer(1), Symbol('x')), Integer(1))"
    }
   },
   {
@@ -237982,6 +239714,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(-1), Mul(Integer(-1), Symbol('x')))))), Integer(-1)), dirichlet_eta(Add(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Add(Integer(2), Symbol('x')), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -238043,6 +239803,34 @@
    },
    "out": {
     "expr": "Mul(Pow(Add(Integer(-2), Symbol('x')), Integer(-1)), bernoulli(Add(Integer(2), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(2), Mul(Integer(-1), Symbol('x')))))), Integer(-1)), dirichlet_eta(Add(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Add(Integer(-1), Symbol('x')), Integer(1))"
    }
   },
   {
@@ -238110,6 +239898,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Mul(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-2), Symbol('x')))))), Integer(-1)), dirichlet_eta(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Mul(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Mul(Integer(2), Symbol('x')), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -238171,6 +239987,34 @@
    },
    "out": {
     "expr": "Mul(Pow(Add(Integer(-3), Symbol('n', integer=True)), Integer(-1)), bernoulli(Add(Integer(3), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(-2), Symbol('n', integer=True)))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(3), Mul(Integer(-1), Symbol('n', integer=True)))))), Integer(-1)), dirichlet_eta(Add(Integer(-2), Symbol('n', integer=True))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(-2), Symbol('n', integer=True)))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Add(Integer(-2), Symbol('n', integer=True)), Integer(1))"
    }
   },
   {
@@ -238238,6 +240082,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Rational(7, 3))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Rational(-1, 4), Pow(Integer(2), Rational(2, 3)))), Integer(-1)), dirichlet_eta(Rational(7, 3)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Rational(7, 3))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Rational(7, 3), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -238299,6 +240171,34 @@
    },
    "out": {
     "expr": "Mul(Rational(-2, 7), bernoulli(Rational(7, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Rational(-5, 2))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-8), Pow(Integer(2), Rational(1, 2)))), Integer(-1)), dirichlet_eta(Rational(-5, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Rational(-5, 2))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Rational(-5, 2), Integer(1))"
    }
   },
   {
@@ -238366,6 +240266,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Integer(5))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Rational(16, 15), dirichlet_eta(Integer(5)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Integer(5))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Integer(5), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -238427,6 +240355,34 @@
    },
    "out": {
     "expr": "Mul(Integer(-2), bernoulli(Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))), Integer(-1)), dirichlet_eta(Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Rational(1, 2), Integer(1))"
    }
   },
   {
@@ -238494,6 +240450,34 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(I, Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-1), I), Mul(Integer(-1), Symbol('x')))))), Integer(-1)), dirichlet_eta(Add(I, Symbol('x'))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(I, Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Add(I, Symbol('x')), Integer(1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -238555,6 +240539,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(DiracDelta(Integer(0)), Equality(Symbol('x'), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-1))"
    }
   },
   {
@@ -238700,6 +240698,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('r', real=True), Integer(0), Integer(-1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -238761,6 +240773,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(DiracDelta(Integer(0)), Equality(Symbol('k', integer=True, nonnegative=True), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('k', integer=True, nonnegative=True), Integer(0), Integer(-1))"
    }
   },
   {
@@ -238828,6 +240854,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('n', integer=True), Integer(0), Integer(-1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -238889,6 +240929,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(DiracDelta(Integer(0)), Equality(Symbol('x'), Integer(-1))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(Integer(1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(-1), Integer(-1))"
    }
   },
   {
@@ -238956,6 +241010,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(-2), Integer(-1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -239017,6 +241085,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(DiracDelta(Integer(0)), Equality(Symbol('x'), Integer(1))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-1))"
    }
   },
   {
@@ -239084,6 +241166,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Mul(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -239145,6 +241241,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(DiracDelta(Integer(0)), Equality(Symbol('n', integer=True), Integer(2))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(Integer(-2), Symbol('n', integer=True)))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('n', integer=True), Integer(2), Integer(-1))"
    }
   },
   {
@@ -239524,6 +241634,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(I, Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Mul(Integer(-1), I), Integer(-1))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -239599,6 +241723,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Integer(0), StrictLessThan(Symbol('x'), Integer(0))), ExprCondPair(Rational(1, 2), Equality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Symbol('x'), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(0))"
    }
   },
   {
@@ -239807,6 +241945,20 @@
     }
    ],
    "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('r', real=True), Integer(0), Integer(0))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Symbol('r', real=True), Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "sign"
    },
    "out": {
@@ -240005,6 +242157,20 @@
     }
    ],
    "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('n', integer=True), Integer(0), Integer(0))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Symbol('n', integer=True), Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "sign"
    },
    "out": {
@@ -240087,6 +242253,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Integer(0), StrictLessThan(Symbol('x'), Integer(-1))), ExprCondPair(Rational(1, 2), Equality(Symbol('x'), Integer(-1))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Add(Integer(1), Symbol('x')), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(-1), Integer(0))"
    }
   },
   {
@@ -240189,6 +242369,20 @@
     }
    ],
    "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(-2), Integer(0))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Add(Integer(2), Symbol('x')), Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "sign"
    },
    "out": {
@@ -240271,6 +242465,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Integer(0), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Rational(1, 2), Equality(Symbol('x'), Integer(1))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Add(Integer(-1), Symbol('x')), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(0))"
    }
   },
   {
@@ -240373,6 +242581,20 @@
     }
    ],
    "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(0))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Mul(Integer(2), Symbol('x')), Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "sign"
    },
    "out": {
@@ -240455,6 +242677,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Integer(0), StrictLessThan(Symbol('n', integer=True), Integer(2))), ExprCondPair(Rational(1, 2), Equality(Symbol('n', integer=True), Integer(2))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Add(Integer(-2), Symbol('n', integer=True)), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('n', integer=True), Integer(2), Integer(0))"
    }
   },
   {
@@ -240971,6 +243207,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Integer(0), StrictLessThan(Add(I, Symbol('x')), Integer(0))), ExprCondPair(Rational(1, 2), Equality(Add(I, Symbol('x')), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Add(I, Symbol('x')), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Mul(Integer(-1), I), Integer(0))"
    }
   },
   {
@@ -249648,6 +251898,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('x'), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -249695,6 +251959,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Symbol('p', positive=True))), Mul(Integer(-2), Pow(Integer(2), Symbol('p', positive=True)), bernoulli(Symbol('p', positive=True), Float('1.0', precision=53))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('p', positive=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('p', positive=True)))))"
    }
   },
   {
@@ -249748,6 +252026,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('r', real=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('r', real=True)))))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -249795,6 +252087,20 @@
    },
    "out": {
     "expr": "Mul(Add(Integer(2), Mul(Integer(-2), Pow(Integer(2), Symbol('k', integer=True, nonnegative=True)))), bernoulli(Symbol('k', integer=True, nonnegative=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('k', integer=True, nonnegative=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True)))))"
    }
   },
   {
@@ -249848,6 +252154,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('n', integer=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True)))))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -249895,6 +252215,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Add(Integer(1), Symbol('x')))), Mul(Integer(-2), Pow(Integer(2), Add(Integer(1), Symbol('x'))), bernoulli(Add(Integer(1), Symbol('x')), Float('1.0', precision=53))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Add(Integer(1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(-2), Mul(Integer(-2), Symbol('x'))), dirichlet_eta(Mul(Integer(-1), Symbol('x'))))"
    }
   },
   {
@@ -249948,6 +252282,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Add(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(-4), Mul(Integer(-2), Symbol('x'))), dirichlet_eta(Add(Integer(-1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -249995,6 +252343,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Add(Integer(-1), Symbol('x')))), Mul(Integer(-2), Pow(Integer(2), Add(Integer(-1), Symbol('x'))), bernoulli(Add(Integer(-1), Symbol('x')), Float('1.0', precision=53))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Add(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(2), Mul(Integer(-2), Symbol('x'))), dirichlet_eta(Add(Integer(2), Mul(Integer(-1), Symbol('x')))))"
    }
   },
   {
@@ -250048,6 +252410,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Mul(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-4), Symbol('x'), dirichlet_eta(Add(Integer(1), Mul(Integer(-2), Symbol('x')))))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -250095,6 +252471,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Add(Integer(-2), Symbol('n', integer=True)))), Mul(Integer(-2), Pow(Integer(2), Add(Integer(-2), Symbol('n', integer=True))), bernoulli(Add(Integer(-2), Symbol('n', integer=True)), Float('1.0', precision=53))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Add(Integer(-2), Symbol('n', integer=True)))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(4), Mul(Integer(-2), Symbol('n', integer=True))), dirichlet_eta(Add(Integer(3), Mul(Integer(-1), Symbol('n', integer=True)))))"
    }
   },
   {
@@ -250148,6 +252538,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Rational(7, 3))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Rational(-14, 3), dirichlet_eta(Rational(-4, 3)))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -250195,6 +252599,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Rational(-5, 2))), Mul(Rational(-1, 4), Pow(Integer(2), Rational(1, 2)), bernoulli(Rational(-5, 2), Float('1.0', precision=53))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Rational(-5, 2))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(5), dirichlet_eta(Rational(7, 2)))"
    }
   },
   {
@@ -250312,6 +252730,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), dirichlet_eta(Rational(1, 2)))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -250362,6 +252794,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Add(I, Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Add(Mul(Integer(-2), I), Mul(Integer(-2), Symbol('x'))), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), I), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -250395,6 +252841,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(1), Symbol('x'))), polylog(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(1), Symbol('x'))), polylog(Mul(Integer(-1), Symbol('x')), I)))"
    }
   },
   {
@@ -250455,6 +252915,20 @@
     }
    ],
    "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(1), Symbol('p', positive=True))), polylog(Mul(Integer(-1), Symbol('p', positive=True)), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(1), Symbol('p', positive=True))), polylog(Mul(Integer(-1), Symbol('p', positive=True)), I)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Symbol('p', positive=True))"
+    }
+   ],
+   "params": {
     "target": "zeta"
    },
    "out": {
@@ -250495,6 +252969,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(1), Symbol('r', real=True))), polylog(Mul(Integer(-1), Symbol('r', real=True)), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(1), Symbol('r', real=True))), polylog(Mul(Integer(-1), Symbol('r', real=True)), I)))"
    }
   },
   {
@@ -250555,6 +253043,20 @@
     }
    ],
    "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(1), Symbol('k', integer=True, nonnegative=True))), polylog(Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True)), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(1), Symbol('k', integer=True, nonnegative=True))), polylog(Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True)), I)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
     "target": "zeta"
    },
    "out": {
@@ -250595,6 +253097,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Symbol('n', integer=True))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(1), Symbol('n', integer=True))), polylog(Mul(Integer(-1), Symbol('n', integer=True)), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(1), Symbol('n', integer=True))), polylog(Mul(Integer(-1), Symbol('n', integer=True)), I)))"
    }
   },
   {
@@ -250655,6 +253171,20 @@
     }
    ],
    "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(2), Symbol('x'))), polylog(Add(Integer(-1), Mul(Integer(-1), Symbol('x'))), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(2), Symbol('x'))), polylog(Add(Integer(-1), Mul(Integer(-1), Symbol('x'))), I)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Add(Integer(1), Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "zeta"
    },
    "out": {
@@ -250695,6 +253225,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Add(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(3), Symbol('x'))), polylog(Add(Integer(-2), Mul(Integer(-1), Symbol('x'))), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(3), Symbol('x'))), polylog(Add(Integer(-2), Mul(Integer(-1), Symbol('x'))), I)))"
    }
   },
   {
@@ -250755,6 +253299,20 @@
     }
    ],
    "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Symbol('x')), polylog(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Symbol('x')), polylog(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), I)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Add(Integer(-1), Symbol('x')))"
+    }
+   ],
+   "params": {
     "target": "zeta"
    },
    "out": {
@@ -250795,6 +253353,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Mul(Integer(2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(1), Mul(Integer(2), Symbol('x')))), polylog(Mul(Integer(-2), Symbol('x')), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(1), Mul(Integer(2), Symbol('x')))), polylog(Mul(Integer(-2), Symbol('x')), I)))"
    }
   },
   {
@@ -250855,6 +253427,20 @@
     }
    ],
    "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(-1), Symbol('n', integer=True))), polylog(Add(Integer(2), Mul(Integer(-1), Symbol('n', integer=True))), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(-1), Symbol('n', integer=True))), polylog(Add(Integer(2), Mul(Integer(-1), Symbol('n', integer=True))), I)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Add(Integer(-2), Symbol('n', integer=True)))"
+    }
+   ],
+   "params": {
     "target": "zeta"
    },
    "out": {
@@ -250895,6 +253481,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Rational(7, 3))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(Mul(Integer(-1), I), Rational(10, 3)), polylog(Rational(-7, 3), I)), Mul(Integer(-1), Pow(I, Rational(4, 3)), polylog(Rational(-7, 3), Mul(Integer(-1), I))))"
    }
   },
   {
@@ -250955,6 +253555,20 @@
     }
    ],
    "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(Mul(Integer(-1), I), Rational(-3, 2)), polylog(Rational(5, 2), I)), Mul(Integer(-1), Pow(I, Rational(1, 2)), polylog(Rational(5, 2), Mul(Integer(-1), I))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Rational(-5, 2))"
+    }
+   ],
+   "params": {
     "target": "zeta"
    },
    "out": {
@@ -250995,6 +253609,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Integer(5))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), polylog(Integer(-5), I)), Mul(Integer(-1), polylog(Integer(-5), Mul(Integer(-1), I))))"
    }
   },
   {
@@ -251055,6 +253683,20 @@
     }
    ],
    "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Rational(3, 2)), polylog(Rational(-1, 2), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Rational(3, 2)), polylog(Rational(-1, 2), I)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Rational(1, 2))"
+    }
+   ],
+   "params": {
     "target": "zeta"
    },
    "out": {
@@ -251095,6 +253737,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "andre(Add(I, Symbol('x')))"
+    }
+   ],
+   "params": {
+    "target": "polylog"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(I, Add(Integer(1), I, Symbol('x'))), polylog(Add(Mul(Integer(-1), I), Mul(Integer(-1), Symbol('x'))), Mul(Integer(-1), I))), Mul(Pow(Mul(Integer(-1), I), Add(Integer(1), I, Symbol('x'))), polylog(Add(Mul(Integer(-1), I), Mul(Integer(-1), Symbol('x'))), I)))"
    }
   },
   {
@@ -259294,6 +261950,20 @@
     }
    ],
    "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Symbol('y'), Symbol('x')), expint(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Symbol('y'))), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
     "target": "uppergamma"
    },
    "out": {
@@ -259358,6 +262028,20 @@
     }
    ],
    "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Symbol('k', integer=True, nonnegative=True), Symbol('n', integer=True)), expint(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))), Symbol('k', integer=True, nonnegative=True))), gamma(Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Symbol('n', integer=True), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
     "target": "uppergamma"
    },
    "out": {
@@ -259412,6 +262096,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Symbol('k', integer=True, nonnegative=True), Symbol('m', integer=True, positive=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Symbol('m', integer=True, positive=True), Symbol('k', integer=True, nonnegative=True)), expint(Add(Integer(1), Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True))), Symbol('m', integer=True, positive=True))), gamma(Symbol('k', integer=True, nonnegative=True)))"
    }
   },
   {
@@ -259564,6 +262262,20 @@
     }
    ],
    "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Integer(3), Symbol('x')), expint(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Integer(3))), gamma(Symbol('x')))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
     "target": "uppergamma"
    },
    "out": {
@@ -259618,6 +262330,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Add(Integer(1), Symbol('x')), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Symbol('k', integer=True, nonnegative=True), Add(Integer(1), Symbol('x'))), expint(Mul(Integer(-1), Symbol('x')), Symbol('k', integer=True, nonnegative=True))), gamma(Add(Integer(1), Symbol('x'))))"
    }
   },
   {
@@ -259692,10 +262418,35 @@
     }
    ],
    "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), expint(Add(Integer(1), Mul(Integer(-1), Symbol('m', integer=True, positive=True))), Integer(1))), gamma(Symbol('m', integer=True, positive=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Symbol('m', integer=True, positive=True), Integer(1))"
+    }
+   ],
+   "params": {
     "target": "uppergamma"
    },
    "out": {
     "expr": "Add(Mul(Integer(-1), uppergamma(Symbol('m', integer=True, positive=True), Integer(1))), gamma(Symbol('m', integer=True, positive=True)))"
+   }
+  },
+  {
+   "op": "conjugate",
+   "args": [
+    {
+     "expr": "lowergamma(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2))))"
    }
   },
   {
@@ -259735,6 +262486,34 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Pow(pi, Rational(1, 2)), Mul(Integer(-1), Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "uppergamma"
+   },
+   "out": {
+    "expr": "Add(Pow(pi, Rational(1, 2)), Mul(Integer(-1), Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2)))))"
    }
   },
   {
@@ -259785,6 +262564,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "lowergamma(Symbol('n', integer=True), Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Symbol('r', real=True), Symbol('n', integer=True)), expint(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))), Symbol('r', real=True))), gamma(Symbol('n', integer=True)))"
    }
   },
   {
@@ -259849,6 +262642,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Symbol('x')), expint(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Symbol('y')))"
    }
   },
   {
@@ -259937,6 +262744,20 @@
     }
    ],
    "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('k', integer=True, nonnegative=True), Symbol('n', integer=True)), expint(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))), Symbol('k', integer=True, nonnegative=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('n', integer=True), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
     "target": "lowergamma"
    },
    "out": {
@@ -260005,6 +262826,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('k', integer=True, nonnegative=True), Symbol('m', integer=True, positive=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('m', integer=True, positive=True), Symbol('k', integer=True, nonnegative=True)), expint(Add(Integer(1), Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True))), Symbol('m', integer=True, positive=True)))"
    }
   },
   {
@@ -260185,6 +263020,20 @@
     }
    ],
    "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(3), Symbol('x')), expint(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Integer(3)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
     "target": "lowergamma"
    },
    "out": {
@@ -260253,6 +263102,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Add(Integer(1), Symbol('x')), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('k', integer=True, nonnegative=True), Add(Integer(1), Symbol('x'))), expint(Mul(Integer(-1), Symbol('x')), Symbol('k', integer=True, nonnegative=True)))"
    }
   },
   {
@@ -260341,6 +263204,20 @@
     }
    ],
    "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "expint(Add(Integer(1), Mul(Integer(-1), Symbol('m', integer=True, positive=True))), Integer(1))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('m', integer=True, positive=True), Integer(1))"
+    }
+   ],
+   "params": {
     "target": "lowergamma"
    },
    "out": {
@@ -260359,6 +263236,17 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(-1), lowergamma(Symbol('m', integer=True, positive=True), Integer(1))), gamma(Symbol('m', integer=True, positive=True)))"
+   }
+  },
+  {
+   "op": "conjugate",
+   "args": [
+    {
+     "expr": "uppergamma(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2))))"
    }
   },
   {
@@ -260398,6 +263286,48 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "lowergamma"
+   },
+   "out": {
+    "expr": "Add(Pow(pi, Rational(1, 2)), Mul(Integer(-1), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "tractable"
+   },
+   "out": {
+    "expr": "Add(Pow(pi, Rational(1, 2)), Mul(Integer(-1), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('k', integer=True, nonnegative=True), Rational(1, 2)))))"
    }
   },
   {
@@ -260448,6 +263378,20 @@
    ],
    "out": {
     "error": "ArgumentIndexError"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('n', integer=True), Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "expint"
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('r', real=True), Symbol('n', integer=True)), expint(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))), Symbol('r', real=True)))"
    }
   },
   {
@@ -264237,6 +267181,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('x'), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Symbol('y')))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -264287,6 +267245,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('n', integer=True), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('n', integer=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))), Symbol('k', integer=True, nonnegative=True)))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -264334,6 +267306,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Symbol('k', integer=True, nonnegative=True), Symbol('m', integer=True, positive=True))), Mul(Integer(-2), Pow(Integer(2), Symbol('k', integer=True, nonnegative=True)), bernoulli(Symbol('k', integer=True, nonnegative=True), Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('m', integer=True, positive=True))))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('k', integer=True, nonnegative=True), Symbol('m', integer=True, positive=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('k', integer=True, nonnegative=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('k', integer=True, nonnegative=True))), Symbol('m', integer=True, positive=True)))"
    }
   },
   {
@@ -264451,6 +267437,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('x'), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('x'))), Integer(3)))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -264498,6 +267498,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Add(Integer(1), Symbol('x')), Symbol('k', integer=True, nonnegative=True))), Mul(Integer(-2), Pow(Integer(2), Add(Integer(1), Symbol('x'))), bernoulli(Add(Integer(1), Symbol('x')), Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Add(Integer(1), Symbol('x')), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(-2), Mul(Integer(-2), Symbol('x'))), dirichlet_eta(Mul(Integer(-1), Symbol('x')), Symbol('k', integer=True, nonnegative=True)))"
    }
   },
   {
@@ -264551,6 +267565,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('m', integer=True, positive=True), Integer(1))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('m', integer=True, positive=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('m', integer=True, positive=True)))))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -264601,6 +267629,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), dirichlet_eta(Rational(1, 2), Symbol('k', integer=True, nonnegative=True)))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -264648,6 +267690,20 @@
    },
    "out": {
     "expr": "Add(Mul(Integer(2), bernoulli(Symbol('n', integer=True), Symbol('r', real=True))), Mul(Integer(-2), Pow(Integer(2), Symbol('n', integer=True)), bernoulli(Symbol('n', integer=True), Add(Rational(1, 2), Mul(Rational(1, 2), Symbol('r', real=True))))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "genocchi(Symbol('n', integer=True), Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Integer(-2), Symbol('n', integer=True), dirichlet_eta(Add(Integer(1), Mul(Integer(-1), Symbol('n', integer=True))), Symbol('r', real=True)))"
    }
   },
   {
@@ -266795,6 +269851,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -266884,6 +269954,20 @@
    },
    "out": {
     "expr": "zeta(Symbol('n', integer=True), Symbol('k', integer=True, nonnegative=True))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('n', integer=True), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('n', integer=True), Symbol('k', integer=True, nonnegative=True))"
    }
   },
   {
@@ -266979,6 +270063,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('k', integer=True, nonnegative=True), Symbol('m', integer=True, positive=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('k', integer=True, nonnegative=True), Symbol('m', integer=True, positive=True))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -267068,6 +270166,20 @@
    },
    "out": {
     "expr": "zeta(Integer(3), Symbol('x'))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Integer(3), Symbol('x'))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Integer(3), Symbol('x'))"
    }
   },
   {
@@ -267163,6 +270275,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('x'), Integer(3))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -267255,6 +270381,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Add(Integer(1), Symbol('x')), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Add(Integer(1), Symbol('x')), Symbol('k', integer=True, nonnegative=True))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -267330,6 +270470,34 @@
    },
    "out": {
     "expr": "Mul(Pow(Add(Integer(-1), Symbol('m', integer=True, positive=True)), Integer(-1)), bernoulli(Add(Integer(1), Mul(Integer(-1), Symbol('m', integer=True, positive=True)))))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('m', integer=True, positive=True), Integer(1))"
+    }
+   ],
+   "params": {
+    "target": "dirichlet_eta"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Add(Integer(1), Mul(Integer(-1), Symbol('m', integer=True, positive=True)))))), Integer(-1)), dirichlet_eta(Symbol('m', integer=True, positive=True)))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('m', integer=True, positive=True), Integer(1))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('m', integer=True, positive=True), Integer(1))"
    }
   },
   {
@@ -267425,6 +270593,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Rational(1, 2), Symbol('k', integer=True, nonnegative=True))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -267514,6 +270696,20 @@
    },
    "out": {
     "expr": "zeta(Symbol('n', integer=True), Symbol('r', real=True))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "zeta(Symbol('n', integer=True), Symbol('r', real=True))"
+    }
+   ],
+   "params": {
+    "target": "lerchphi"
+   },
+   "out": {
+    "expr": "lerchphi(Integer(1), Symbol('n', integer=True), Symbol('r', real=True))"
    }
   },
   {
@@ -268935,6 +272131,20 @@
    }
   },
   {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "DiracDelta(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-4))"
+   }
+  },
+  {
    "op": "conjugate",
    "args": [
     {
@@ -269802,6 +273012,20 @@
    },
    "out": {
     "expr": "Piecewise(ExprCondPair(Integer(0), StrictLessThan(Symbol('x'), Integer(0))), ExprCondPair(Integer(3), Equality(Symbol('x'), Integer(0))), ExprCondPair(Integer(1), true))"
+   }
+  },
+  {
+   "op": "rewrite",
+   "args": [
+    {
+     "expr": "Heaviside(Symbol('x'), Integer(3))"
+    }
+   ],
+   "params": {
+    "target": "SingularityFunction"
+   },
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(0))"
    }
   },
   {
@@ -302884,11 +306108,62 @@
      "expr": "Symbol('x')"
     },
     {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "expint(Integer(1), Symbol('y'))"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
      "expr": "Integer(3)"
     }
    ],
    "out": {
     "expr": "Mul(Integer(2), Add(Integer(1), Symbol('y'), Mul(Rational(1, 2), Pow(Symbol('y'), Integer(2)))), exp(Mul(Integer(-1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(-2)"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-2)), expint(Integer(3), Symbol('y')))"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "uppergamma(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 2)"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erfc(Pow(Symbol('y'), Rational(1, 2))))"
    }
   },
   {
@@ -303943,6 +307218,23 @@
    ],
    "out": {
     "expr": "lowergamma(Integer(-2), Symbol('y'))"
+   }
+  },
+  {
+   "op": "subs",
+   "args": [
+    {
+     "expr": "lowergamma(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 2)"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(1, 2)), erf(Pow(Symbol('y'), Rational(1, 2))))"
    }
   },
   {

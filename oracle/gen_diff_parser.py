@@ -39,7 +39,7 @@ import gen_core_tables
 from exprenc import enc, fresh_state, value, write
 
 FACTS = set(importlib.import_module("sympy.core.assumptions")._assume_defined)
-MODELLED = {cls for _, cls in gen_core_tables.CLASSES}
+MODELLED = {cls for _, cls in gen_core_tables.CORE_CLASSES}
 
 NAMES = {
     "lambda_notation": P.lambda_notation,
