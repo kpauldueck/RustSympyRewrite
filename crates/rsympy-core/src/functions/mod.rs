@@ -563,6 +563,10 @@ one_argument! {
     sin => Sin,
     /// `cos(x)`.
     cos => Cos,
+    /// `floor(x)`.
+    floor => Floor,
+    /// `ceiling(x)`.
+    ceiling => Ceiling,
 }
 
 /// `exp.as_base_exp()`.

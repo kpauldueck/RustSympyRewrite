@@ -150,6 +150,21 @@ CLASSES = [
     ("PolarLift", sp.polar_lift),
     ("PeriodicArgument", sp.periodic_argument),
     ("PrincipalBranch", sp.principal_branch),
+    ("UniversalSet", sp.sets.sets.UniversalSet),
+    ("SymmetricDifference", sp.SymmetricDifference),
+    ("ProductSet", sp.ProductSet),
+    ("Naturals", sp.sets.fancysets.Naturals),
+    ("Naturals0", sp.sets.fancysets.Naturals0),
+    ("Integers", sp.sets.fancysets.Integers),
+    ("Rationals", sp.sets.fancysets.Rationals),
+    ("Reals", sp.sets.fancysets.Reals),
+    ("Complexes", sp.sets.fancysets.Complexes),
+    ("CartesianComplexRegion", sp.sets.fancysets.CartesianComplexRegion),
+    ("ImageSet", sp.ImageSet),
+    ("ConditionSet", sp.ConditionSet),
+    ("PowerSet", sp.PowerSet),
+    ("Contains", sp.Contains),
+    ("Dict", sp.Dict),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

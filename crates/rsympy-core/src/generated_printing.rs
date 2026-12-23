@@ -954,6 +954,126 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // UniversalSet
+    PrintInfo {
+        repr_print: "_print_UniversalSet",
+        latex_print: "_print_UniversalSet",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SymmetricDifference
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SymmetricDifference",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(10),
+    },
+    // ProductSet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ProductSet",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(10),
+    },
+    // Naturals
+    PrintInfo {
+        repr_print: "_print_Naturals",
+        latex_print: "_print_Naturals",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Naturals0
+    PrintInfo {
+        repr_print: "_print_Naturals0",
+        latex_print: "_print_Naturals0",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Integers
+    PrintInfo {
+        repr_print: "_print_Integers",
+        latex_print: "_print_Integers",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Rationals
+    PrintInfo {
+        repr_print: "_print_Rationals",
+        latex_print: "_print_Rationals",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Reals
+    PrintInfo {
+        repr_print: "_print_Reals",
+        latex_print: "_print_Reals",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Complexes
+    PrintInfo {
+        repr_print: "_print_Complexes",
+        latex_print: "_print_Complexes",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CartesianComplexRegion
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ComplexRegion",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ImageSet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ImageSet",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ConditionSet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ConditionSet",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PowerSet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_PowerSet",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Contains
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Contains",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Dict
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Dict",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

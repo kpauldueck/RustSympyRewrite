@@ -25,6 +25,9 @@
 //! | [`parsing`], [`sympify`] | `parsing.sympy_parser`, `core.sympify` |
 //! | [`relational`] | `core.relational`: `Eq`, `Lt`, ..., the fuzzy comparisons (`is_ge`, `is_eq`, ...) and Python's `<`, `<=`, ... |
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
+//! | [`sets`] | `sympy.sets` |
+//! | [`accumbounds`] | `calculus.accumulationbounds` |
+//! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
@@ -38,6 +41,7 @@
 // side by side, even where two branches return the same value.
 #![allow(clippy::if_same_then_else)]
 
+pub mod accumbounds;
 pub mod add;
 pub mod assume;
 pub mod basic;
@@ -45,6 +49,7 @@ pub mod binding;
 pub mod compare;
 pub mod complexparts;
 pub mod construct;
+pub mod containers;
 pub mod ctx;
 pub mod error;
 pub mod evalf;
@@ -59,6 +64,7 @@ mod generated_compare;
 mod generated_function;
 mod generated_printing;
 mod generated_relational;
+mod generated_sets;
 pub mod logic;
 pub mod matching;
 pub mod methods;
@@ -72,7 +78,8 @@ pub mod printing;
 pub mod py;
 pub mod relational;
 pub mod rounding;
-mod sets_range;
+pub mod sets;
+
 pub mod simplify;
 pub mod simptools;
 pub mod subs_class;

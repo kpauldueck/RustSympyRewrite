@@ -1633,6 +1633,20 @@ pub fn ordered_with(
     out
 }
 
+/// `list(ordered(seq, key))` for one key function whose values are
+/// compared with `eq` and `lt`: ties are broken by the default keys.
+pub(crate) fn ordered_by<K>(
+    seq: Vec<Expr>,
+    key: impl Fn(&Expr) -> K,
+    eq: impl Fn(&K, &K) -> bool,
+    lt: impl Fn(&K, &K) -> bool,
+) -> Vec<Expr> {
+    group_and_sort(seq, key, eq, lt)
+        .into_iter()
+        .flat_map(ordered)
+        .collect()
+}
+
 /// `list(ordered(seq))` with the default keys: by `_nodes`, then
 /// `default_sort_key`, then input order.
 pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {

@@ -177,6 +177,10 @@ impl Hash for WildFunctionData {
 
 impl Node {
     fn compute_hash(cls: ClassId, data: &Data, args: &[Expr]) -> u64 {
+        if cls == ClassId::Reals {
+            // Reals.__hash__: hash(Interval(-oo, oo))
+            return crate::sets::whole_interval().0.hash;
+        }
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
         data.hash(&mut h);
@@ -498,7 +502,16 @@ impl PartialEq for Expr {
             return true;
         }
         let (a, b) = (&*self.0, &*other.0);
-        a.hash == b.hash && a.cls == b.cls && a.data == b.data && a.args == b.args
+        if a.hash != b.hash {
+            return false;
+        }
+        if a.cls != b.cls && (a.cls == ClassId::Reals || b.cls == ClassId::Reals) {
+            // Reals.__eq__: other == Interval(-oo, oo), whichever side
+            // Reals is on (it is a subclass of Interval)
+            let other = if a.cls == ClassId::Reals { other } else { self };
+            return *other == crate::sets::whole_interval();
+        }
+        a.cls == b.cls && a.data == b.data && a.args == b.args
     }
 }
 

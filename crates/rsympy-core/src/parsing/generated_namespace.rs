@@ -154,7 +154,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         T,
         "sympy.polys.rootoftools.ComplexRootOf",
     ),
-    e("Complexes", Basic, "d", T, "unmodelled:Complexes"),
+    e("Complexes", Basic, "d", T, "basic:Complexes"),
     e(
         "ComputationFailed",
         Type,
@@ -584,7 +584,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         T,
         "sympy.polys.domains.integerring.IntegerRing",
     ),
-    e("Integers", Basic, "d", T, "unmodelled:Integers"),
+    e("Integers", Basic, "d", T, "basic:Integers"),
     e(
         "Integral",
         Type,
@@ -847,8 +847,8 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         "sympy.tensor.array.ndim_array.NDimArray",
     ),
     e("Nand", Type, "dc", T, "sympy.logic.boolalg.Nand"),
-    e("Naturals", Basic, "d", T, "unmodelled:Naturals"),
-    e("Naturals0", Basic, "d", T, "unmodelled:Naturals0"),
+    e("Naturals", Basic, "d", T, "basic:Naturals"),
+    e("Naturals0", Basic, "d", T, "basic:Naturals0"),
     e("Ne", Type, "dc", T, "sympy.core.relational.Unequality"),
     e(
         "NonSquareMatrixError",
@@ -1059,7 +1059,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         T,
         "sympy.polys.domains.rationalfield.RationalField",
     ),
-    e("Rationals", Basic, "d", T, "unmodelled:Rationals"),
+    e("Rationals", Basic, "d", T, "basic:Rationals"),
     e("Ray", Type, "dc", T, "sympy.geometry.line.Ray"),
     e("Ray2D", Type, "dc", T, "sympy.geometry.line.Ray2D"),
     e("Ray3D", Type, "dc", T, "sympy.geometry.line.Ray3D"),
@@ -1071,7 +1071,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         "sympy.polys.domains.realfield.RealField",
     ),
     e("RealNumber", Type, "dc", T, "sympy.core.numbers.Float"),
-    e("Reals", Basic, "d", T, "unmodelled:Reals"),
+    e("Reals", Basic, "d", T, "basic:Reals"),
     e(
         "RefinementFailed",
         Type,
@@ -1260,7 +1260,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         T,
         "sympy.polys.polyerrors.UnivariatePolynomialError",
     ),
-    e("UniversalSet", Basic, "d", T, "unmodelled:UniversalSet"),
+    e("UniversalSet", Basic, "d", T, "basic:UniversalSet"),
     e("Wild", Type, "dc", T, "sympy.core.symbol.Wild"),
     e(
         "WildFunction",

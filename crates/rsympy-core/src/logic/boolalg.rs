@@ -44,7 +44,7 @@ pub fn eq_py_bool(e: &Expr, b: bool) -> bool {
         // `other is self`; Basic.__eq__ -> NotImplemented; NumberSymbol,
         // Tuple, Subs and FiniteSet answer False.
         "Rational" | "Float" | "Infinity" | "NegativeInfinity" | "NaN" | "Basic"
-        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" => false,
+        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "Reals" | "Dict" => false,
         o => not_ported(format!("{o}.__eq__ with a Python bool")),
     }
 }
@@ -62,7 +62,7 @@ fn eq_py_int(e: &Expr, n: i64) -> bool {
         // `BooleanTrue.__eq__(1)` -> Basic.__eq__ -> NotImplemented, and
         // `int.__eq__` -> NotImplemented, so identity decides.
         "Rational" | "Float" | "Infinity" | "NegativeInfinity" | "NaN" | "Basic"
-        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "BooleanTrue" | "BooleanFalse" => false,
+        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "Reals" | "Dict" | "BooleanTrue" | "BooleanFalse" => false,
         o => not_ported(format!("{o}.__eq__ with a Python int")),
     }
 }
@@ -113,7 +113,7 @@ fn set_toggle(set: &mut Vec<Expr>, e: &Expr) {
 }
 
 /// `itertools.combinations(range(n), k)`, in its order.
-fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
+pub(crate) fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
     let mut out = Vec::new();
     if k > n {
         return out;
@@ -607,18 +607,7 @@ fn items_add(set: &mut Vec<Item>, x: Item) {
 fn check_finite_set_order(argset: &[Expr]) {
     let mut keys: Vec<Expr> = Vec::new();
     for a in argset {
-        let key = if a.is_cls(C::Interval) {
-            let start = a.arg(0);
-            if start.is_comparable() {
-                start.clone()
-            } else {
-                s::infinity()
-            }
-        } else if a.is_a(Tag::Set) {
-            not_ported("Set._infimum_key of a Set that is not an Interval");
-        } else {
-            s::infinity()
-        };
+        let key = crate::sets::infimum_key(a);
         set_add(&mut keys, key);
     }
     let infinite = |k: &Expr| k.is_cls(C::Infinity) || k.is_cls(C::NegativeInfinity);
@@ -963,6 +952,12 @@ fn call_bit_method(slf: &Expr, other: &Expr, method: Method) -> Option<Expr> {
         }
         // sympify_return([('other', 'Set')], NotImplemented)
         "Set" if !other.is_a(Tag::Set) => None,
+        "Set" => match method {
+            Method::And => Some(crate::sets::intersection(vec![slf.clone(), other.clone()])),
+            Method::Or => Some(crate::sets::union(vec![slf.clone(), other.clone()])),
+            Method::Xor => Some(crate::sets::symmetric_difference(slf, other)),
+            _ => unreachable!("Set has no {method:?}"),
+        },
         o => not_ported(format!("{o}.{method:?}")),
     }
 }
