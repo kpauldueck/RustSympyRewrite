@@ -27,6 +27,7 @@ use crate::hyper::{
     HypArg, HypParam, HypValue, hyp_summator, mpc_agm, mpc_agm1, mpf_agm, mpf_agm1,
 };
 use crate::intmath::bitcount;
+use crate::gammazeta::*;
 use crate::mpc::*;
 use crate::mpf::*;
 
@@ -125,7 +126,7 @@ fn update(f: impl FnOnce(&mut State)) {
 }
 
 /// `ctx._prec_rounding`.
-fn prec_rounding() -> (i64, Rnd) {
+pub(crate) fn prec_rounding() -> (i64, Rnd) {
     let s = state();
     (s.prec, s.rounding)
 }
@@ -656,6 +657,12 @@ pub enum Builtin {
     Frac,
     Fib,
     Agm1,
+    Gamma,
+    Rgamma,
+    Loggamma,
+    Factorial,
+    Digamma,
+    Harmonic,
 }
 
 impl Builtin {
@@ -689,6 +696,12 @@ impl Builtin {
             "frac" => Frac,
             "fib" | "fibonacci" => Fib,
             "agm1" => Agm1,
+            "gamma" => Gamma,
+            "rgamma" => Rgamma,
+            "loggamma" => Loggamma,
+            "factorial" | "fac" => Factorial,
+            "digamma" => Digamma,
+            "harmonic" => Harmonic,
             _ => return None,
         })
     }
@@ -722,6 +735,12 @@ impl Builtin {
             Frac => Ok(mpf_frac(x, prec, rnd)),
             Fib => Ok(mpf_fibonacci(x, prec, rnd)),
             Agm1 => mpf_agm1(x, prec, rnd),
+            Gamma => mpf_gamma(x, prec, rnd, GammaType::Gamma),
+            Rgamma => mpf_gamma(x, prec, rnd, GammaType::Reciprocal),
+            Loggamma => mpf_loggamma(x, prec, rnd),
+            Factorial => mpf_gamma(x, prec, rnd, GammaType::Factorial),
+            Digamma => mpf_psi0(x, prec, rnd),
+            Harmonic => mpf_harmonic(x, prec, rnd),
         }
     }
 
@@ -754,6 +773,12 @@ impl Builtin {
             Frac => Ok(mpc_frac(z, prec, rnd)),
             Fib => mpc_fibonacci(z, prec, rnd),
             Agm1 => mpc_agm1(z, prec, rnd),
+            Gamma => mpc_gamma(z, prec, rnd, GammaType::Gamma),
+            Rgamma => mpc_gamma(z, prec, rnd, GammaType::Reciprocal),
+            Loggamma => mpc_loggamma(z, prec, rnd),
+            Factorial => mpc_gamma(z, prec, rnd, GammaType::Factorial),
+            Digamma => mpc_psi0(z, prec, rnd),
+            Harmonic => mpc_harmonic(z, prec, rnd),
         }
     }
 }
@@ -800,7 +825,9 @@ wrapped_builtins! {
     sinh => Sinh, cosh => Cosh, tanh => Tanh, asin => Asin, acos => Acos,
     asinh => Asinh, acosh => Acosh, atanh => Atanh, sinpi => Sinpi,
     cospi => Cospi, floor => Floor, ceil => Ceil, nint => Nint, frac => Frac,
-    fib => Fib, agm1 => Agm1,
+    fib => Fib, agm1 => Agm1, gamma => Gamma, rgamma => Rgamma,
+    loggamma => Loggamma, factorial => Factorial, digamma => Digamma,
+    harmonic => Harmonic,
 }
 
 // ---------------------------------------------------------------------
@@ -809,7 +836,7 @@ wrapped_builtins! {
 
 /// The `f_wrapped` that `defun_wrapped` makes: run `f` with 10 more bits,
 /// then round the result (`+retval`) at the caller's precision.
-fn defun_wrapped(f: impl FnOnce() -> CtxResult<Value>) -> CtxResult<Value> {
+pub(crate) fn defun_wrapped(f: impl FnOnce() -> CtxResult<Value>) -> CtxResult<Value> {
     let r = extraprec(10, f);
     Ok(pos(&r?))
 }
@@ -1244,7 +1271,7 @@ pub enum Mag {
 
 impl Mag {
     /// Python's `self > other` between ints and mpf infinities or nan.
-    fn gt(self, other: Mag) -> bool {
+    pub(crate) fn gt(self, other: Mag) -> bool {
         use Mag::*;
         match (self, other) {
             (Nan, _) | (_, Nan) => false,

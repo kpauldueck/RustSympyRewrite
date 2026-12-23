@@ -119,17 +119,31 @@
 //! - `trigonometric`: `sin`, `cos`, `atan`, `atan2`;
 //! - `hyperbolic`: `sinh`, `cosh`, `tanh`, `atanh`;
 //! - `integers`: `floor`, `ceiling`;
+//! - `factorials`: `functions.combinatorial.factorials`;
+//! - `combnumbers`: `functions.combinatorial.numbers`;
+//! - `gamma`, `zeta`, `delta`, `tensor`, `chebyshev`: the classes of
+//!   `functions.special`'s `gamma_functions`, `zeta_functions` (`zeta`),
+//!   `delta_functions`, `tensor_functions` and `polynomials` (`chebyshevt`,
+//!   `chebyshevu`); `named_polys` has the polynomials they evaluate to;
 //! - later: the rest of `trigonometric` and `hyperbolic`, `combinatorial`.
 
 pub mod application;
+pub mod chebyshev;
+pub mod combnumbers;
 pub mod complexes;
 pub mod core_mod;
+pub mod delta;
 pub mod exponential;
+pub mod factorials;
+pub mod gamma;
 pub mod hyperbolic;
 pub mod integers;
 pub mod lambda;
 pub mod misc;
+pub mod named_polys;
+pub mod tensor;
 pub mod trigonometric;
+pub mod zeta;
 
 use std::sync::{Arc, LazyLock, RwLock};
 
@@ -480,6 +494,48 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Atanh => &hyperbolic::AtanhHead,
         ClassId::Floor => &integers::FloorHead,
         ClassId::Ceiling => &integers::CeilingHead,
+        ClassId::Factorial => &factorials::FactorialHead,
+        ClassId::Subfactorial => &factorials::SubfactorialHead,
+        ClassId::Factorial2 => &factorials::Factorial2Head,
+        ClassId::RisingFactorial => &factorials::RisingFactorialHead,
+        ClassId::FallingFactorial => &factorials::FallingFactorialHead,
+        ClassId::Binomial => &factorials::BinomialHead,
+        ClassId::Gamma => &gamma::GammaHead,
+        ClassId::Loggamma => &gamma::LoggammaHead,
+        ClassId::Polygamma => &gamma::PolygammaHead,
+        ClassId::Digamma => &gamma::GammaOrderHead(ClassId::Digamma),
+        ClassId::Trigamma => &gamma::GammaOrderHead(ClassId::Trigamma),
+        ClassId::Lowergamma => &gamma::LowergammaHead,
+        ClassId::Uppergamma => &gamma::UppergammaHead,
+        ClassId::Zeta => &zeta::ZetaHead,
+        ClassId::DiracDelta => &delta::DiracDeltaHead,
+        ClassId::Heaviside => &delta::HeavisideHead,
+        ClassId::KroneckerDelta => &tensor::KroneckerDeltaHead,
+        ClassId::LeviCivita => &tensor::LeviCivitaHead,
+        ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
+        ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
+        ClassId::Fibonacci => &combnumbers::NumberHead(ClassId::Fibonacci),
+        ClassId::Lucas => &combnumbers::NumberHead(ClassId::Lucas),
+        ClassId::Tribonacci => &combnumbers::NumberHead(ClassId::Tribonacci),
+        ClassId::Bernoulli => &combnumbers::NumberHead(ClassId::Bernoulli),
+        ClassId::Bell => &combnumbers::NumberHead(ClassId::Bell),
+        ClassId::Harmonic => &combnumbers::NumberHead(ClassId::Harmonic),
+        ClassId::Euler => &combnumbers::NumberHead(ClassId::Euler),
+        ClassId::CatalanNumber => &combnumbers::NumberHead(ClassId::CatalanNumber),
+        ClassId::Genocchi => &combnumbers::NumberHead(ClassId::Genocchi),
+        ClassId::Andre => &combnumbers::NumberHead(ClassId::Andre),
+        ClassId::Partition => &combnumbers::NumberHead(ClassId::Partition),
+        ClassId::Motzkin => &combnumbers::NumberHead(ClassId::Motzkin),
+        ClassId::DivisorSigma => &combnumbers::NumberHead(ClassId::DivisorSigma),
+        ClassId::LegendreSymbol => &combnumbers::NumberHead(ClassId::LegendreSymbol),
+        ClassId::JacobiSymbol => &combnumbers::NumberHead(ClassId::JacobiSymbol),
+        ClassId::KroneckerSymbol => &combnumbers::NumberHead(ClassId::KroneckerSymbol),
+        ClassId::Mobius => &combnumbers::NumberHead(ClassId::Mobius),
+        ClassId::Primenu => &combnumbers::NumberHead(ClassId::Primenu),
+        ClassId::Primeomega => &combnumbers::NumberHead(ClassId::Primeomega),
+        ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
+        ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
+        ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
         _ => &GENERIC[cls as usize],
     }
 }
@@ -975,6 +1031,53 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("atanh", "log", hyperbolic::atanh_rewrite_log),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
+    ("factorial", "gamma", factorials::factorial_rewrite_gamma),
+    ("subfactorial", "gamma", factorials::subfactorial_rewrite_gamma),
+    ("subfactorial", "uppergamma", factorials::subfactorial_rewrite_uppergamma),
+    ("factorial2", "gamma", factorials::factorial2_rewrite_gamma),
+    ("RisingFactorial", "gamma", factorials::rf_rewrite_gamma),
+    ("RisingFactorial", "FallingFactorial", factorials::rf_rewrite_ff),
+    ("RisingFactorial", "factorial", factorials::rf_rewrite_factorial),
+    ("RisingFactorial", "binomial", factorials::rf_rewrite_binomial),
+    ("FallingFactorial", "gamma", factorials::ff_rewrite_gamma),
+    ("FallingFactorial", "RisingFactorial", factorials::ff_rewrite_rf),
+    ("FallingFactorial", "binomial", factorials::ff_rewrite_binomial),
+    ("FallingFactorial", "factorial", factorials::ff_rewrite_factorial),
+    ("binomial", "factorial", factorials::binomial_rewrite_factorial),
+    ("binomial", "gamma", factorials::binomial_rewrite_gamma),
+    ("binomial", "FallingFactorial", factorials::binomial_rewrite_ff),
+    ("gamma", "tractable", gamma::gamma_rewrite_tractable),
+    ("gamma", "factorial", gamma::gamma_rewrite_factorial),
+    ("lowergamma", "uppergamma", gamma::lowergamma_rewrite_uppergamma),
+    ("uppergamma", "lowergamma", gamma::uppergamma_rewrite_lowergamma),
+    ("uppergamma", "tractable", gamma::uppergamma_rewrite_tractable),
+    ("polygamma", "zeta", gamma::polygamma_rewrite_zeta),
+    ("polygamma", "harmonic", gamma::polygamma_rewrite_harmonic),
+    ("digamma", "polygamma", gamma::digamma_rewrite_polygamma),
+    ("digamma", "harmonic", gamma::digamma_rewrite_harmonic),
+    ("trigamma", "zeta", gamma::trigamma_rewrite_zeta),
+    ("trigamma", "harmonic", gamma::trigamma_rewrite_harmonic),
+    ("loggamma", "intractable", gamma::loggamma_rewrite_intractable),
+    ("zeta", "bernoulli", zeta::zeta_rewrite_bernoulli),
+    ("DiracDelta", "Piecewise", delta::dirac_rewrite_piecewise),
+    ("Heaviside", "Piecewise", delta::heaviside_rewrite_piecewise),
+    ("Heaviside", "sign", delta::heaviside_rewrite_sign),
+    ("KroneckerDelta", "Piecewise", tensor::kronecker_rewrite_piecewise),
+    ("fibonacci", "sqrt", combnumbers::fibonacci_rewrite_sqrt),
+    ("fibonacci", "GoldenRatio", combnumbers::fibonacci_rewrite_golden_ratio),
+    ("fibonacci", "tractable", combnumbers::fibonacci_rewrite_tractable),
+    ("lucas", "sqrt", combnumbers::lucas_rewrite_sqrt),
+    ("tribonacci", "sqrt", combnumbers::tribonacci_rewrite_sqrt),
+    ("tribonacci", "TribonacciConstant", combnumbers::tribonacci_rewrite_constant),
+    ("bernoulli", "zeta", combnumbers::bernoulli_rewrite_zeta),
+    ("euler", "genocchi", combnumbers::euler_rewrite_genocchi),
+    ("genocchi", "bernoulli", combnumbers::genocchi_rewrite_bernoulli),
+    ("andre", "zeta", combnumbers::andre_rewrite_zeta),
+    ("catalan", "binomial", combnumbers::catalan_rewrite_binomial),
+    ("catalan", "factorial", combnumbers::catalan_rewrite_factorial),
+    ("catalan", "gamma", combnumbers::catalan_rewrite_gamma),
+    ("harmonic", "polygamma", combnumbers::harmonic_rewrite_polygamma),
+    ("harmonic", "zeta", combnumbers::harmonic_rewrite_zeta),
 ];
 
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,
@@ -1004,6 +1107,14 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("cosh", "complex", crate::expand::expr_eval_expand_complex),
     ("sinh", "trig", hyperbolic::sinh_expand_trig),
     ("cosh", "trig", hyperbolic::cosh_expand_trig),
+    ("binomial", "func", factorials::binomial_expand_func),
+    ("gamma", "func", gamma::gamma_expand_func),
+    ("polygamma", "func", gamma::polygamma_expand_func),
+    ("digamma", "func", gamma::digamma_expand_func),
+    ("trigamma", "func", gamma::digamma_expand_func),
+    ("loggamma", "func", gamma::loggamma_expand_func),
+    ("zeta", "func", zeta::zeta_expand_func),
+    ("harmonic", "func", combnumbers::harmonic_expand_func),
 ];
 
 type Registry<F> = RwLock<Vec<(&'static str, &'static str, F)>>;

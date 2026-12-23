@@ -57,10 +57,11 @@ fn memoized(c: Constant, prec: i64, f: fn(i64) -> Int) -> Int {
 /// Forgets every memoized constant, as a fresh Python process would have,
 /// together with the libelefun caches that can change later results
 /// (`atan_taylor_cache`, whose filling moves the pi memo, and
-/// `log_int_cache`).
+/// `log_int_cache`) and those of `gammazeta`.
 pub fn clear_constant_cache() {
     MEMO.with(|m| *m.borrow_mut() = [const { None }; NCONST]);
     crate::elefun::clear_history_caches();
+    crate::gammazeta::clear_history_caches();
 }
 
 fn bsp_acot(q: &Int, a: i64, b: i64, hyperbolic: bool) -> (Int, Int, Int) {

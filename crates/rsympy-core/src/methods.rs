@@ -758,15 +758,54 @@ impl Expr {
     }
 
     /// `self.extract_branch_factor()`: `self` as `exp_polar(2*pi*I*n)*z`,
-    /// returned as `(z, n)`. rsympy has no `exp_polar` node yet, so no
-    /// factor ever contributes to `n`: `z` is the product of the factors and
-    /// `n` is 0 (with `allow_half` too).
+    /// returned as `(z, n)`. (The keyword `allow_half` is not ported.)
     pub fn extract_branch_factor(&self) -> (Expr, Expr) {
-        let res = self
-            .mul_args()
-            .iter()
-            .fold(s::one(), |res, arg| crate::ops::mul(&res, arg));
-        (res, s::zero())
+        let mut res = s::one();
+        let mut exps = Vec::new();
+        for arg in self.mul_args() {
+            if arg.is_cls(C::ExpPolar) {
+                exps.push(arg.arg(0).clone());
+            } else {
+                res = crate::ops::mul(&res, &arg);
+            }
+        }
+        let mut piimult = s::zero();
+        let mut extras = Vec::new();
+        let ipi = crate::ops::mul(&s::pi(), &s::imaginary_unit());
+        while let Some(exp) = exps.pop() {
+            if exp.is_Add() {
+                exps.extend(exp.args().iter().cloned());
+                continue;
+            }
+            if exp.is_Mul()
+                && let Some(coeff) = exp.as_coefficient(&ipi)
+            {
+                piimult = crate::ops::add(&piimult, &coeff);
+                continue;
+            }
+            extras.push(exp);
+        }
+        let (coeff, tail) = if piimult.is_number() {
+            (piimult, Vec::new())
+        } else {
+            let deps: Vec<Pattern> = piimult
+                .free_symbols()
+                .into_iter()
+                .map(Pattern::Expr)
+                .collect();
+            piimult.as_coeff_add_deps(&deps)
+        };
+        // round down to nearest multiple of 2
+        let half = crate::ops::sub(&crate::ops::div(&coeff, &Expr::integer(2)), &s::half());
+        let branchfact = crate::functions::call(C::Ceiling, vec![half]) * 2;
+        let n = &branchfact / 2;
+        let mut c = vec![coeff - branchfact];
+        c.extend(tail);
+        let newexp = ipi * crate::add::add(c) + crate::add::add(extras);
+        if !newexp.is_cls(C::Zero) {
+            res = res * crate::functions::call(C::ExpPolar, vec![newexp]);
+        }
+        (res, n)
     }
 
     /// `self.as_coeff_exponent(x)`: `c, e` with `self == c*x**e` (after

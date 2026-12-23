@@ -12,12 +12,17 @@
 //! (`hyper`), and the number context SymPy's `evalf` calls through
 //! (`ctx`: mpf/mpc values, `workprec`, the wrapped elementary functions).
 //!
+//! Later: the gamma-function part of `gammazeta`, and the context functions
+//! built on it with `lambertw` (`ctx_gamma`).
+//!
 //! The port follows mpmath's pure-Python backend operation for operation,
 //! at the same working precisions, so it produces the same digits.
 
 mod constants;
 pub mod ctx;
+pub mod ctx_gamma;
 mod elefun;
+mod gammazeta;
 pub mod hyper;
 mod intmath;
 mod mpc;
@@ -26,6 +31,7 @@ mod pyfloat;
 
 pub use constants::*;
 pub use elefun::*;
+pub use gammazeta::*;
 pub use intmath::*;
 pub use mpc::*;
 pub use mpf::*;
