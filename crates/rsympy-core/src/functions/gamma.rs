@@ -160,13 +160,13 @@ impl Head for GammaHead {
 }
 
 /// `gamma._eval_expand_func()`.
-pub(crate) fn gamma_expand_func(e: &Expr, h: &Hints) -> Expr {
+pub(crate) fn gamma_expand_func(e: &Expr, _h: &Hints) -> Expr {
     let arg = e.arg(0);
     if arg.is_Rational() && arg.p().abs() > arg.q() {
         let x = crate::symbol::dummy(Some("x"), &[]);
         let (n, p) = arg.p().div_mod(&arg.q()).expect("q > 0");
         let shifted = gamma(&(&x + &int(n)));
-        return gamma_expand_func(&shifted, h).subs(&x, &Expr::rational(p, arg.q()));
+        return gamma_expand_func(&shifted, _h).subs(&x, &Expr::rational(p, arg.q()));
     }
     if arg.is_Add() {
         let (mut coeff, mut tail) = arg.as_coeff_add();

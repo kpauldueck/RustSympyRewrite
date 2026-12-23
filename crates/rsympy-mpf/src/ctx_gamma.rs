@@ -243,6 +243,8 @@ fn log_terms(l1: Py, l2: Py) -> Py {
 }
 
 /// `_lambertw_approx_hybrid(z, k)` for `k` 0 or -1.
+// (mpmath's coefficients: the -0.318 is not meant to be -1/pi)
+#[allow(clippy::approx_constant)]
 fn lambertw_approx_hybrid(z: &Value, k: i64) -> Py {
     let f = |v: &Mpf| to_float(v, false, ROUND_FAST).expect("not strict");
     let x = f(&z.real());

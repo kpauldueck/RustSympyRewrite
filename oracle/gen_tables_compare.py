@@ -113,7 +113,7 @@ def lines():
     out.append("}")
     out.append("")
     out.append("/// Indexed by `ClassId`.")
-    out.append("pub(crate) const COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [")
+    out.append("pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [")
     for name, cls in CLASSES:
         ck = cls.class_key()
         out.append(f"    // {name}")
