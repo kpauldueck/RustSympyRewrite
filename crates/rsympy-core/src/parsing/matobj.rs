@@ -1233,6 +1233,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
 
 fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
     Some(match name {
+        "_rep" => not_ported("the DomainMatrix of a matrix"),
         "T" => wrap(m.transpose()),
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
@@ -2026,15 +2027,21 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "equals" => {
             let [b, failing] = args.bind(["other", "failing_expression"], 1);
             plain(failing);
-            let Some(b) = matrix(&required(b)) else {
-                return Obj::Bool(false);
+            let b = required(b);
+            let (rows, cols) = m.shape();
+            let int = |i: usize| Expr::integer(i as i64);
+            let get: Box<dyn Fn(usize, usize) -> Expr> = match (matrix(&b), &b) {
+                (Some(b), _) if b.shape() == m.shape() => Box::new(move |i, j| b.get(i, j)),
+                (None, Obj::Expr(b))
+                    if operators::is_symbolic(b) && mex::shape(b) == (int(rows), int(cols)) =>
+                {
+                    Box::new(move |i, j| mex::getitem(b, &int(i), &int(j)))
+                }
+                _ => return Obj::Bool(false),
             };
-            if m.shape() != b.shape() {
-                return Obj::Bool(false);
-            }
             let mut rv = Some(true);
-            for (x, y) in m.flat().iter().zip(b.flat()) {
-                let ans = simp::equals(x, &y);
+            for (n, x) in m.flat().iter().enumerate() {
+                let ans = simp::equals(x, &get(n / cols, n % cols));
                 if ans == Some(false) {
                     return Obj::Bool(false);
                 }

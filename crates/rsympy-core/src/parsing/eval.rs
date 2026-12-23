@@ -324,6 +324,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Slice(_) => "slice".into(),
         Obj::Expr(e) => e.class_name().to_string(),
         Obj::Matrix(m) => m.borrow().cls.name().into(),
+        Obj::Kind(_) => "Kind".into(),
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
@@ -955,6 +956,7 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
         return matobj::eq(a, b);
     }
     match (a, b) {
+        (Obj::Kind(a), Obj::Kind(b)) => a == b,
         (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
             Obj::Bool(v) => boolalg::eq_py_bool(e, *v),
@@ -1201,6 +1203,9 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 // attributes and subscripts
 
 pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(k) = routes_matrices::kind_attribute(obj, name) {
+        return k;
+    }
     if matobj::is_matrix(obj) {
         return matobj::attribute(obj, name);
     }

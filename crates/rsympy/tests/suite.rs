@@ -38,6 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use rsympy::core::kind::Kind;
 use rsympy::core::parsing::{Obj, dispatch, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
@@ -209,6 +210,16 @@ fn decode(j: &Json) -> Obj {
                 .collect(),
         ))),
         "slice" => Obj::Slice(Rc::new((decode(&v[0]), decode(&v[1]), decode(&v[2])))),
+        "global" if text().ends_with("Kind") && kind_from(text()).is_some() => {
+            Obj::Kind(Rc::new(kind_from(text()).expect("one")))
+        }
+        "obj" if v[0].as_str().expect("a type").starts_with("sympy.")
+            && kind_from(v[1].as_str().expect("text")).is_some() =>
+        {
+            Obj::Kind(Rc::new(
+                kind_from(v[1].as_str().expect("text")).expect("one"),
+            ))
+        }
         "class" => dispatch::object(text(), true),
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
@@ -220,6 +231,60 @@ fn decode(j: &Json) -> Obj {
         }
         "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
         _ => panic!("unknown value tag {tag}"),
+    }
+}
+
+/// A `Kind` as codec.py writes it, if `text` is one.
+fn kind_from(text: &str) -> Option<Kind> {
+    match text {
+        "sympy.core.NumberKind" => return Some(Kind::Number),
+        "sympy.core.UndefinedKind" => return Some(Kind::Undefined),
+        "sympy.core.BooleanKind" => return Some(Kind::Boolean),
+        _ => {}
+    }
+    let (name, args) = text.strip_suffix(')')?.split_once("Kind_(")?;
+    let one = || Some(Box::new(kind_from(args)?));
+    match name {
+        "Matrix" => Some(Kind::Matrix(one()?)),
+        "Set" if args == "None" => Some(Kind::Set(None)),
+        "Set" => Some(Kind::Set(Some(one()?))),
+        "Tuple" => {
+            let mut parts = Vec::new();
+            let (mut depth, mut start) = (0, 0);
+            for (i, c) in args.char_indices() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    ',' if depth == 0 => {
+                        parts.push(&args[start..i]);
+                        start = i + 1;
+                    }
+                    _ => {}
+                }
+            }
+            parts.push(&args[start..]);
+            parts
+                .into_iter()
+                .filter(|p| !p.is_empty())
+                .map(|p| kind_from(p.trim()))
+                .collect::<Option<Vec<Kind>>>()
+                .map(Kind::Tuple)
+        }
+        _ => None,
+    }
+}
+
+/// The inverse of [`kind_from`].
+fn kind_text(k: &Kind) -> String {
+    match k {
+        Kind::Number | Kind::Undefined | Kind::Boolean => format!("sympy.core.{k}"),
+        Kind::Matrix(k) => format!("MatrixKind_({})", kind_text(k)),
+        Kind::Set(None) => "SetKind_(None)".to_string(),
+        Kind::Set(Some(k)) => format!("SetKind_({})", kind_text(k)),
+        Kind::Tuple(v) => {
+            let v: Vec<String> = v.iter().map(kind_text).collect();
+            format!("TupleKind_({})", v.join(", "))
+        }
     }
 }
 
@@ -261,6 +326,15 @@ fn encode(o: &Obj) -> Json {
             let module = if m.cls.is_sparse() { "sparse" } else { "dense" };
             let class = format!("sympy.matrices.{module}.{}", m.cls.name());
             json!({"obj": [class, testing::encode_matrix(&m)]})
+        }
+        Obj::Kind(k) => {
+            let class = match &**k {
+                Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+                Kind::Tuple(_) => "sympy.core.containers.TupleKind",
+                Kind::Set(_) => "sympy.sets.sets.SetKind",
+                k => return json!({"global": kind_text(k)}),
+            };
+            json!({"obj": [class, kind_text(k)]})
         }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {

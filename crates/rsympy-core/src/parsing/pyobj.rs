@@ -41,6 +41,8 @@ pub enum Obj {
     Expr(Expr),
     /// A mutable matrix.
     Matrix(Rc<RefCell<crate::matrices::Mat>>),
+    /// `expr.kind`.
+    Kind(Rc<crate::kind::Kind>),
     /// `Function('f')`: an `UndefinedFunction` class.
     UndefFunction(Arc<UndefData>),
     /// An object of the default namespace or of `builtins` without a
@@ -73,6 +75,7 @@ impl fmt::Debug for Obj {
             Obj::Slice(s) => write!(f, "slice({:?}, {:?}, {:?})", s.0, s.1, s.2),
             Obj::Expr(e) => write!(f, "{e:?}"),
             Obj::Matrix(m) => write!(f, "{}({:?})", m.borrow().cls.name(), m.borrow().tolist()),
+            Obj::Kind(k) => write!(f, "{k}"),
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
@@ -127,7 +130,7 @@ impl Obj {
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
             Obj::Matrix(m) => !m.borrow().is_empty(),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Kind(_) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

@@ -329,6 +329,9 @@ impl Mat {
         if n == 0 {
             return s::one();
         }
+        if n > 1 && !self.is_square() {
+            raise(ErrorKind::DMShapeError, "incompatible matrix shapes");
+        }
         let m = self.tolist();
         let mut f = m.clone();
         for _ in 0..n - 1 {

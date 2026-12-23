@@ -194,6 +194,11 @@ impl Mat {
         self.rep.rows * self.rep.cols
     }
 
+    /// Whether the domain is ZZ or QQ.
+    pub fn is_number_domain(&self) -> bool {
+        self.rep.dom != sdm::Dom::EXRAW
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }

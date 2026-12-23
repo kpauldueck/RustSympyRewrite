@@ -19,7 +19,7 @@ pub fn matrix_element(name: &Expr, n: &Expr, m: &Expr) -> Expr {
             return getitem(name, n, m);
         }
         let _ = mat;
-    } else if !is_matrix(name) && !name.is_Symbol() {
+    } else if !matches!(crate::kind::kind(name), crate::kind::Kind::Matrix(_)) {
         raise(
             ErrorKind::TypeError,
             "First argument of MatrixElement should be a matrix",

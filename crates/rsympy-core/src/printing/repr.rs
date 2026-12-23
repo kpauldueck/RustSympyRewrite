@@ -72,7 +72,7 @@ impl ReprPrinter {
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Add" => {
                 let args = super::as_ordered_terms(self.settings.order.as_deref(), e, None);
-                self.call("Add", &args)
+                self.call(e.class_name(), &args)
             }
             "_print_Mul" => {
                 let args = if !matches!(self.settings.order.as_deref(), Some("old" | "none")) {
@@ -80,7 +80,7 @@ impl ReprPrinter {
                 } else {
                     e.mul_args()
                 };
-                self.call("Mul", &args)
+                self.call(e.class_name(), &args)
             }
             "_print_Function" => {
                 let name = match e.undef_data() {

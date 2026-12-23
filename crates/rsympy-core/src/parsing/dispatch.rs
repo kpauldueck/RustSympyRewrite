@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::generated::ClassId as C;
 
 use super::ast::Kind;
@@ -180,6 +180,19 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
+        // (the sequence protocol: __getitem__ until it raises IndexError)
+        Obj::Expr(e) if crate::matrices::operators::is_symbolic(e) => {
+            let mut v = Vec::new();
+            loop {
+                let next = catch_kind(ErrorKind::IndexError, || {
+                    super::routes_matrices::subscript(e, &Obj::Int((v.len() as i64).into()))
+                });
+                match next {
+                    Some(o) => v.push(o),
+                    None => return v,
+                }
+            }
+        }
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),

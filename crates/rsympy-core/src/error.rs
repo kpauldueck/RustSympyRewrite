@@ -62,6 +62,8 @@ pub enum ErrorKind {
     NonCommutativeExpression,
     /// `sympy.matrices.exceptions.MatrixError`.
     MatrixError,
+    /// `DMShapeError` of `sympy.polys.matrices`.
+    DMShapeError,
     /// `ShapeError` (a `ValueError` and `MatrixError`).
     ShapeError,
     /// `NonSquareMatrixError` (a `ShapeError`).
@@ -107,6 +109,7 @@ impl ErrorKind {
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::MatrixError => "MatrixError",
+            ErrorKind::DMShapeError => "DMShapeError",
             ErrorKind::ShapeError => "ShapeError",
             ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",

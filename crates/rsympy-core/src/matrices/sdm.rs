@@ -44,9 +44,9 @@ pub fn nonzero(e: &Expr) -> bool {
     e.truthy()
 }
 
-/// `e == 0`.
+/// `e == 0`: `Float(0.0)` is not equal to 0.
 pub fn is_zero_value(e: &Expr) -> bool {
-    matches!(e.cls(), C::Zero | C::Float) && !nonzero(e)
+    e.is_cls(C::Zero)
 }
 
 impl Dom {

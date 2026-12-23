@@ -235,7 +235,9 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Entry(_) => not_ported("isinstance with a class of this kind"),
         _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
     };
-    if let Some(v) = super::matobj::isinstance(o, e) {
+    if let Some(v) = super::matobj::isinstance(o, e)
+        .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
+    {
         return v;
     }
     if let Some(name) = e.target.strip_prefix("builtins.") {
@@ -363,6 +365,9 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return call_builtin(name, args);
+    }
+    if let Some(k) = super::routes_matrices::kind_call(target, &args) {
+        return Ok(k);
     }
     if target.starts_with("sympy.matrices.") {
         return super::matobj::call_function(target, args)

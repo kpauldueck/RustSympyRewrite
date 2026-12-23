@@ -208,7 +208,13 @@ impl Mat {
             x.push(tmp.scalar_div(&r.get(j, j)));
         }
         x.reverse();
-        Mat::vstack(self.cls, &x)
+        // (dps gives immutable matrices)
+        let cls = if b.cls.is_sparse() {
+            MatClass::ImmutableSparse
+        } else {
+            MatClass::ImmutableDense
+        };
+        Mat::vstack(self.cls, &x).convert(cls)
     }
 
     /// `self.gauss_jordan_solve(B, freevar=True)`.

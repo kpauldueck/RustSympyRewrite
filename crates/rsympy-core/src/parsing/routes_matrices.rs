@@ -8,6 +8,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::functions::Hints;
 use crate::generated::ClassId as C;
+use crate::kind::{self, Kind};
 use crate::matrices::expressions::{
     self as mex, blockmatrix, hadamard, kronecker, others, special,
 };
@@ -15,7 +16,7 @@ use crate::matrices::{Mat, MatClass, operators};
 use crate::numbers::s;
 
 use super::calls;
-use super::eval::{Args, index, sympify_expr, type_error};
+use super::eval::{Args, index, sympify_expr, sympify_strict, type_error};
 use super::matobj;
 use super::pyobj::Obj;
 
@@ -25,6 +26,11 @@ fn expr(e: Expr) -> Obj {
 
 fn required(o: Option<Obj>) -> Expr {
     sympify_expr(&o.expect("a required argument"))
+}
+
+/// `_sympify(arg)`.
+fn strict(o: Option<Obj>) -> Expr {
+    sympify_strict(&o.expect("a required argument"))
 }
 
 fn exprs(args: &Args) -> Vec<Expr> {
@@ -104,19 +110,19 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(expr(match name {
         "MatrixSymbol" => {
             let [n, r, c] = args.bind(["name", "n", "m"], 3);
-            let (r, c) = (required(r), required(c));
+            let (r, c) = (strict(r), strict(c));
             let n = match n.expect("a name") {
                 Obj::Str(t) => Expr::make(C::Str, Data::Str((&*t).into()), vec![]),
-                o => sympify_expr(&o),
+                o => sympify_strict(&o),
             };
             others::matrix_symbol(&n, &r, &c)
         }
         "MatrixElement" => {
             let [n, r, c] = args.bind(["name", "n", "m"], 3);
-            let (r, c) = (required(r), required(c));
+            let (r, c) = (strict(r), strict(c));
             let n = match n.expect("a name") {
                 Obj::Str(t) => crate::symbol::symbol(&t),
-                o => sympify_expr(&o),
+                o => sympify_strict(&o),
             };
             mex::matrix_element(&n, &r, &c)
         }
@@ -428,8 +434,35 @@ fn fuzzy(b: Option<bool>) -> Obj {
 }
 
 fn size(e: Expr) -> Obj {
-    // (an Integer, not an int: the args)
     Obj::Expr(e)
+}
+
+/// Whether `e.rows` and `e.cols` are Python's ints: an explicit matrix's
+/// are, and some classes give the ones of their arg.
+fn int_shape(e: &Expr) -> bool {
+    match e.cls() {
+        C::MatTranspose | C::MatAdjoint | C::MatPow | C::MatInverse | C::HadamardPower
+        | C::MatAdd | C::HadamardProduct => int_shape(e.arg(0)),
+        C::ElementwiseApplyFunction => int_shape(e.arg(1)),
+        C::KroneckerProduct => e.args().iter().all(int_shape),
+        _ => e.as_mat().is_some(),
+    }
+}
+
+/// `(e.rows, e.cols)`.
+fn dims(e: &Expr) -> (Obj, Obj) {
+    let (r, c) = mex::shape(e);
+    let (mut a, mut b) = (int_shape(e), int_shape(e));
+    if e.is_cls(C::MatMul) {
+        let mut m = e.args().iter().filter(|a| mex::is_matrix(a));
+        let first = m.next().expect("a matrix");
+        (a, b) = (int_shape(first), int_shape(m.last().unwrap_or(first)));
+    }
+    let dim = |e: Expr, int: bool| match e.as_int() {
+        Some(i) if int => Obj::Int(i.clone()),
+        _ => Obj::Expr(e),
+    };
+    (dim(r, a), dim(c, b))
 }
 
 /// `e.name`, or `None` where the ordinary rules apply.
@@ -451,11 +484,11 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "I") if matrix => Some(expr(mex::inverse(e))),
         (C::MatrixSet, "shape") => tuple(vec![size(e.arg(0).clone()), size(e.arg(1).clone())]),
         (_, "shape") if matrix => {
-            let (r, c) = mex::shape(e);
-            tuple(vec![size(r), size(c)])
+            let (r, c) = dims(e);
+            tuple(vec![r, c])
         }
-        (_, "rows") if matrix => Some(size(mex::rows(e))),
-        (_, "cols") if matrix => Some(size(mex::cols(e))),
+        (_, "rows") if matrix => Some(dims(e).0),
+        (_, "cols") if matrix => Some(dims(e).1),
         (_, "is_square") if matrix => Some(fuzzy(mex::is_square(e))),
         (_, "is_Identity") if matrix => Some(fuzzy(mex::is_identity(e))),
         (_, "is_ZeroMatrix") if matrix => Some(Obj::Bool(mex::is_zero_matrix(e))),
@@ -610,14 +643,12 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 not_ported("equals with these arguments");
             };
             if let Obj::Expr(o) = o
+                && mex::is_block(e)
                 && (o == e
-                    || mex::is_block(e)
-                        && mex::is_block(o)
+                    || mex::is_block(o)
                         && blockmatrix::blocks(e) == blockmatrix::blocks(o))
             {
-                if mex::is_block(e) {
-                    return Ok(Obj::Bool(true));
-                }
+                return Ok(Obj::Bool(true));
             }
             return Ok(matobj::method(
                 &matobj::wrap(mex::as_explicit(e)),
@@ -664,5 +695,75 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             }
         }
         _ => not_ported(format!("the method {name} of a matrix expression")),
+    })
+}
+
+// ---------------------------------------------------------------------------
+// kinds
+
+fn kind_obj(k: Kind) -> Obj {
+    Obj::Kind(Rc::new(k))
+}
+
+/// `obj.kind`, and `kind.element_kind`.
+pub(super) fn kind_attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    match (obj, name) {
+        (Obj::Expr(e), "kind") => Some(kind_obj(kind::kind(e))),
+        (Obj::Matrix(m), "kind") => Some(kind_obj(kind::matrix_kind(&m.borrow()))),
+        (Obj::Kind(k), "element_kind") => Some(match &**k {
+            Kind::Matrix(k) | Kind::Set(Some(k)) => kind_obj((**k).clone()),
+            Kind::Set(None) => Obj::None,
+            Kind::Tuple(v) => Obj::tuple(v.iter().cloned().map(kind_obj).collect()),
+            _ => raise(ErrorKind::AttributeError, "element_kind"),
+        }),
+        _ => None,
+    }
+}
+
+/// `MatrixKind(...)`, `TupleKind(...)` and `SetKind(...)`.
+pub(super) fn kind_call(target: &str, args: &Args) -> Option<Obj> {
+    let name = match target {
+        "sympy.matrices.kind.MatrixKind" => "MatrixKind",
+        "sympy.core.containers.TupleKind" => "TupleKind",
+        "sympy.sets.sets.SetKind" => "SetKind",
+        _ => return None,
+    };
+    let kinds: Option<Vec<Kind>> = args
+        .pos
+        .iter()
+        .map(|o| match o {
+            Obj::Kind(k) => Some((**k).clone()),
+            _ => None,
+        })
+        .collect();
+    let kinds = match kinds {
+        Some(k) if args.kw.is_empty() => k,
+        _ => not_ported(format!("{name} of what is no kind")),
+    };
+    Some(kind_obj(match (name, kinds.as_slice()) {
+        ("TupleKind", _) => Kind::Tuple(kinds),
+        ("MatrixKind", []) => Kind::Matrix(Box::new(Kind::Number)),
+        ("MatrixKind", [k]) => Kind::Matrix(Box::new(k.clone())),
+        ("SetKind", []) => Kind::Set(None),
+        ("SetKind", [k]) => Kind::Set(Some(Box::new(k.clone()))),
+        _ => type_error("takes from 1 to 2 positional arguments"),
+    }))
+}
+
+/// `isinstance(o, SomeKind)`.
+pub(super) fn kind_isinstance(o: &Obj, target: &str) -> Option<bool> {
+    let name = target.rsplit('.').next().expect("a name");
+    if !name.ends_with("Kind") {
+        return None;
+    }
+    let Obj::Kind(k) = o else {
+        return Some(false);
+    };
+    Some(match name {
+        "Kind" => true,
+        "MatrixKind" => matches!(**k, Kind::Matrix(_)),
+        "TupleKind" => matches!(**k, Kind::Tuple(_)),
+        "SetKind" => matches!(**k, Kind::Set(_)),
+        _ => not_ported(format!("isinstance with {name}")),
     })
 }

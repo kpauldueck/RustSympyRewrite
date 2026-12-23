@@ -364,6 +364,7 @@ impl Parser<'_> {
                     }
                 }
             }
+            Some(b'[') => not_ported("a list in an expression"),
             Some(b'\'' | b'"') => Val::Str(self.string()),
             Some(c) if c.is_ascii_digit() => Val::Int(self.int()),
             Some(b'-') if self.src.get(self.pos + 1).is_some_and(u8::is_ascii_digit) => {
