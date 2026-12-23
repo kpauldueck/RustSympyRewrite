@@ -20,6 +20,7 @@ use rsympy_core::polys::polytools;
 
 pub(crate) mod combsimp;
 pub(crate) mod matrix;
+pub(crate) mod piecewise;
 pub(crate) mod simplify;
 pub(crate) mod trigsimp;
 

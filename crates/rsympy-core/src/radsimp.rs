@@ -64,7 +64,7 @@ pub(crate) fn equals_zero(e: &Expr) -> bool {
         if surely_different(e, &s::zero()) {
             return false;
         }
-        not_ported("Expr.equals: a number close to 0 (needs simplify)");
+        return crate::rounding::expr_equals(e, &s::zero()) == Some(true);
     }
     // An expression that is not 0 at a point is not identically 0, so
     // `equals` can answer False or None there, never True.
@@ -75,7 +75,7 @@ pub(crate) fn equals_zero(e: &Expr) -> bool {
     if at.is_number() && surely_different(&at, &s::zero()) {
         return false;
     }
-    not_ported("Expr.equals (needs simplify)")
+    crate::rounding::expr_equals(e, &s::zero()) == Some(true)
 }
 
 /// `rcollect(expr, *vars)`: recursively collect sums in an expression.
