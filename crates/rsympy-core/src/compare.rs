@@ -1108,6 +1108,7 @@ pub fn sort_key(e: &Expr, order: Option<&str>) -> SortKey {
                 SortKey::Num(s::one()),
             ])
         }
+        "TypeCast.sort_key" => sort_key(e.arg(0), order),
         "Expr.sort_key" => expr_sort_key(e, order),
         "Basic.sort_key" => basic_sort_key(e, order),
         other => not_ported(other),

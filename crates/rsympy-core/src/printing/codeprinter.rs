@@ -26,6 +26,8 @@ use crate::numbers::s;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Cond {
     Always,
+    /// `lambda x: True`
+    One,
     Integer,
     NotInteger,
     ExpIsMinusOne,
@@ -115,15 +117,15 @@ pub struct CodePrinter {
     pub(super) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
 }
 
-/// `except NotImplementedError` base: a method a subclass must have.
-fn subclass_responsibility() -> ! {
+/// The error of the methods that a subclass must have.
+pub(super) fn subclass_responsibility() -> ! {
     raise(
         ErrorKind::NotImplementedError,
         "This function must be implemented by subclass of CodePrinter.",
     )
 }
 
-/// `"%s" % (a if a.args else ...)`: `str(e)` of a SymPy object.
+/// `set.add(e)`.
 fn insert(set: &RefCell<Vec<Expr>>, e: &Expr) {
     let mut set = set.borrow_mut();
     if !set.contains(e) {
@@ -152,13 +154,20 @@ impl Cond {
             [x] => x,
             _ => raise(
                 ErrorKind::TypeError,
-                format!("<lambda>() takes 1 positional argument but {} were given", args.len()),
+                format!(
+                    "<lambda>() takes 1 positional argument but {} were given",
+                    args.len()
+                ),
             ),
         };
         let base = || &args[0];
         let exp = || &args[1];
         match self {
             Cond::Always => true,
+            Cond::One => {
+                one();
+                true
+            }
             Cond::Integer => holds(one().is_integer()),
             Cond::NotInteger => !holds(one().is_integer()),
             Cond::ExpIsMinusOne => is_valued(exp(), -1, 1),
@@ -220,7 +229,10 @@ impl CodePrinter {
             .iter()
             .find(|p| p.name == class)
             .unwrap_or_else(|| not_ported(format!("the printer {class}")));
-        let is_c = info.methods.iter().any(|m| m.1 == "C89CodePrinter._print_Float");
+        let is_c = info
+            .methods
+            .iter()
+            .any(|m| m.1 == "C89CodePrinter._print_Float");
         let mut settings: Vec<(String, Obj)> = info
             .settings
             .iter()
@@ -286,7 +298,10 @@ impl CodePrinter {
         match self.language() {
             "Fortran" => {
                 let known = [66, 77, 90, 95, 2003, 2008];
-                if !self.int_setting("standard").is_some_and(|i| known.contains(&i)) {
+                if !self
+                    .int_setting("standard")
+                    .is_some_and(|i| known.contains(&i))
+                {
                     raise(ErrorKind::ValueError, "Unknown Fortran standard");
                 }
             }
@@ -320,7 +335,10 @@ impl CodePrinter {
 
     /// `self._settings.get(name)`.
     pub(super) fn setting(&self, name: &str) -> Option<&Obj> {
-        self.settings.iter().find(|(n, _)| n == name).map(|(_, v)| v)
+        self.settings
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v)
     }
 
     /// `self._settings.get(name, False)`, as a condition.
@@ -448,7 +466,10 @@ impl CodePrinter {
     /// The method `Printer._print` finds for a SymPy object.
     pub(super) fn dispatch(&self, e: &Expr) -> String {
         if self.base.print_level() > 900 {
-            raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
         }
         let names = PRINT_NAMES[e.cls() as usize];
         // An undefined function's own class comes first; it is named by the
@@ -465,7 +486,10 @@ impl CodePrinter {
             Some(f) => self.call(f, e),
             None => raise(
                 ErrorKind::AttributeError,
-                format!("'{}' object has no attribute '_print_{name}'", self.info.name),
+                format!(
+                    "'{}' object has no attribute '_print_{name}'",
+                    self.info.name
+                ),
             ),
         }
     }
@@ -480,12 +504,34 @@ impl CodePrinter {
                 name => self.base.method(name, e),
             },
             "CodePrinter" => self.code_method(name, e),
-            "C89CodePrinter" | "C99CodePrinter" | "C11CodePrinter" | "_CXXCodePrinterBase"
-            | "CXX11CodePrinter" | "CXX17CodePrinter" => self.c_method(class, name, e),
-            "" | "AbstractPythonCodePrinter" | "PythonCodePrinter" | "CmathPrinter"
-            | "MpmathPrinter" | "SymPyPrinter" | "NumPyPrinter" | "SciPyPrinter"
-            | "JaxPrinter" | "LambdaPrinter" | "NumExprPrinter" | "IntervalPrinter"
-            | "TensorflowPrinter" | "TorchPrinter" => self.python_method(class, name, e),
+            "C89CodePrinter"
+            | "C99CodePrinter"
+            | "C11CodePrinter"
+            | "_CXXCodePrinterBase"
+            | "CXX11CodePrinter"
+            | "CXX17CodePrinter" => self.c_method(class, name, e),
+            ""
+            | "AbstractPythonCodePrinter"
+            | "PythonCodePrinter"
+            | "CmathPrinter"
+            | "MpmathPrinter"
+            | "SymPyPrinter"
+            | "NumPyPrinter"
+            | "SciPyPrinter"
+            | "JaxPrinter"
+            | "LambdaPrinter"
+            | "NumExprPrinter"
+            | "IntervalPrinter"
+            | "TensorflowPrinter"
+            | "TorchPrinter" => self.python_method(class, name, e),
+            "FCodePrinter" => self.fortran_method(name, e),
+            "JuliaCodePrinter" | "OctaveCodePrinter" => self.matlab_method(class, name, e),
+            "MCodePrinter" => self.mathematica_method(name, e),
+            "MapleCodePrinter" => self.maple_method(name, e),
+            "JavascriptCodePrinter" => self.javascript_method(name, e),
+            "RCodePrinter" => self.r_method(name, e),
+            "GLSLPrinter" => self.glsl_method(name, e),
+            "RustCodePrinter" => self.rust_method(name, e),
             _ => not_ported(format!("printing with {function}")),
         }
     }
@@ -513,7 +559,30 @@ impl CodePrinter {
         if f.starts_with("StrPrinter.") {
             return self.base.print_builtin(o);
         }
-        match f {
+        match (f, o) {
+            ("FCodePrinter._print_int", _) => o.py_str(),
+            // str(float(expr))
+            ("GLSLPrinter._print_int", Obj::Bool(b)) => format!("{}.0", i32::from(*b)),
+            ("GLSLPrinter._print_int", Obj::Int(i)) => {
+                self.base
+                    .print_builtin(&Obj::Float(i.to_f64().unwrap_or_else(|| {
+                        crate::error::raise(
+                            crate::error::ErrorKind::OverflowError,
+                            "int too large to convert to float",
+                        )
+                    })))
+            }
+            ("RustCodePrinter._print_bool", Obj::Bool(b)) => b.to_string(),
+            ("MapleCodePrinter._print_tuple", Obj::Tuple(v)) => {
+                self.base.print_obj(&Obj::List(v.clone()))
+            }
+            (_, Obj::Tuple(v) | Obj::List(v)) => {
+                let items = v.iter().map(|x| match x {
+                    Obj::Expr(e) => e.clone(),
+                    x => not_ported(format!("printing {x} in a list with {f}")),
+                });
+                self.call(f, &crate::containers::tuple(items.collect()))
+            }
             _ => not_ported(format!("printing with {f}")),
         }
     }
@@ -533,7 +602,10 @@ impl CodePrinter {
             // expr = NumExprEvaluate(expr)
             return self.finish(|| {
                 let f = self.module_format("numexpr.evaluate");
-                format!("{f}('{}', truediv=True)", self.base.nested(|| self.print(&e)))
+                format!(
+                    "{f}('{}', truediv=True)",
+                    self.base.nested(|| self.print(&e))
+                )
             });
         }
         self.finish(|| self.print(&e))
@@ -608,12 +680,14 @@ impl CodePrinter {
             let lines = self.format_code(lines).join("\n");
             let symbols = symbols
                 .iter()
-                .map(|(k, v)| {
-                    Obj::Tuple(vec![Obj::Expr(k.clone()), Obj::Str(self.print(v))])
-                })
+                .map(|(k, v)| Obj::Tuple(vec![Obj::Expr(k.clone()), Obj::Str(self.print(v))]))
                 .collect();
             let unsupported = unsupported.into_iter().map(Obj::Expr).collect();
-            Obj::Tuple(vec![Obj::Set(symbols), Obj::Set(unsupported), Obj::Str(lines)])
+            Obj::Tuple(vec![
+                Obj::Set(symbols),
+                Obj::Set(unsupported),
+                Obj::Str(lines),
+            ])
         };
         self.not_supported.take();
         self.number_symbols.take();
@@ -683,6 +757,9 @@ impl CodePrinter {
             "Rust" => indent_braces(lines, "    "),
             "Wolfram Language" | "maple" => lines,
             l if l.starts_with("Python") => lines,
+            "Fortran" => self.format_fortran(lines),
+            "Julia" => super::julia::indent_matlab(lines, "    "),
+            "Octave" => super::julia::indent_matlab(lines, "  "),
             l => not_ported(format!("formatting {l} code")),
         }
     }
@@ -764,7 +841,10 @@ impl CodePrinter {
         let new = e.rewrite(target);
         if new == *e {
             // self._print(expr) from inside of self._print(expr)
-            raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
         }
         Some(new)
     }
@@ -801,7 +881,10 @@ impl CodePrinter {
         match self.find_method(&name) {
             Some("MpmathPrinter._print_Derivative_zeta") => {
                 let [arg] = obj.args() else {
-                    raise(ErrorKind::ValueError, "too many values to unpack (expected 1)")
+                    raise(
+                        ErrorKind::ValueError,
+                        "too many values to unpack (expected 1)",
+                    )
                 };
                 let order = e.args()[1..]
                     .iter()
@@ -954,6 +1037,23 @@ impl CodePrinter {
                         return self.doprint_loops(rhs, lhs);
                     }
                 }
+                "JuliaCodePrinter._print_Assignment" | "OctaveCodePrinter._print_Assignment" => {
+                    if !self.flag("inline") && rhs.is_cls(C::Piecewise) {
+                        return self.print_piecewise_assignment(lhs, rhs);
+                    }
+                    if looped() {
+                        return self.doprint_loops(rhs, lhs);
+                    }
+                }
+                "RCodePrinter._print_Assignment" | "RustCodePrinter._print_Assignment" => {
+                    if looped() {
+                        return self.doprint_loops(rhs, lhs);
+                    }
+                }
+                "MapleCodePrinter._print_Assignment" => {
+                    let (lhs, rhs) = (self.print(lhs), self.print(rhs));
+                    return format!("{lhs} := {rhs}");
+                }
                 f => not_ported(format!("an assignment with {f}")),
             }
             let (lhs, rhs) = (self.print(lhs), self.print(rhs));
@@ -965,7 +1065,10 @@ impl CodePrinter {
     fn print_piecewise_assignment(&self, lhs: &Expr, rhs: &Expr) -> String {
         // Assignments of the same thing are equal just when their values
         // are, so that evaluation does the same with the values alone.
-        let pairs = rhs.args().iter().map(|a| (a.arg(0).clone(), a.arg(1).clone()));
+        let pairs = rhs
+            .args()
+            .iter()
+            .map(|a| (a.arg(0).clone(), a.arg(1).clone()));
         let new = crate::functions::piecewise::piecewise(pairs.collect());
         if !new.is_cls(C::Piecewise) {
             return self.print_assignment(lhs, &new);
@@ -979,7 +1082,12 @@ impl CodePrinter {
     /// `_print_Piecewise`, for values or for assignments of them.
     pub(super) fn print_piecewise_with(&self, f: &str, e: &Expr, target: Target<'_>) -> String {
         match f {
-            "C89CodePrinter._print_Piecewise" => self.print_c_piecewise(e, target),
+            "C89CodePrinter._print_Piecewise"
+            | "JavascriptCodePrinter._print_Piecewise"
+            | "GLSLPrinter._print_Piecewise" => self.print_c_piecewise(e, target),
+            "FCodePrinter._print_Piecewise" => self.print_fortran_piecewise(e, target),
+            "JuliaCodePrinter._print_Piecewise" => self.print_matlab_piecewise(e, target, true),
+            "OctaveCodePrinter._print_Piecewise" => self.print_matlab_piecewise(e, target, false),
             f => not_ported(format!("a Piecewise of assignments with {f}")),
         }
     }
@@ -990,11 +1098,6 @@ impl CodePrinter {
             Target::Expression => self.print(value),
             Target::AssignTo(lhs) => self.print_assignment(lhs, value),
         }
-    }
-
-    /// `self._doprint_loops(expr, assign_to)`.
-    fn doprint_loops(&self, _e: &Expr, _assign_to: &Expr) -> String {
-        not_ported("CodePrinter._doprint_loops")
     }
 
     /// `self._module_format(fqn)` of the Python printers.
@@ -1090,9 +1193,7 @@ fn handle_unevaluated_expr(e: &Expr) -> Expr {
     }
     e.replace(
         &ReplaceQuery::Type(Pattern::Class(C::Re)),
-        &ReplaceValue::Args(&|args| {
-            Some(crate::functions::re(&args[0]))
-        }),
+        &ReplaceValue::Args(&|args| Some(crate::functions::re(&args[0]))),
     )
 }
 

@@ -196,6 +196,9 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "emptyPrinter",
     "_print_Contains",
     "_print_Dict",
+    "emptyPrinter",
+    "_print_Function",
+    "_print_Function",
 ];
 
 /// `_xobj_unicode`.

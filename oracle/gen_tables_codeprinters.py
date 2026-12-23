@@ -62,7 +62,8 @@ PRINTERS = [
 
 # The conditions of `known_functions`, with what Rust calls them.
 CONDITIONS = {
-    "Always": [lambda x: True, lambda *x: True, lambda exp: True],
+    "Always": [lambda *x: True],
+    "One": [lambda x: True, lambda exp: True],
     "Integer": [lambda x: x.is_integer],
     "NotInteger": [lambda x: not x.is_integer],
     "ExpIsMinusOne": [lambda base, exp: equal_valued(exp, -1)],

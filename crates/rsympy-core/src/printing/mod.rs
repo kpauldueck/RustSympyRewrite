@@ -14,15 +14,21 @@
 //! the printers share: the Python objects they accept ([`Obj`]) and
 //! `Printer._as_ordered_terms`.
 
-pub mod c;
+mod c;
 pub mod codeprinter;
 pub mod conventions;
+mod fortran;
+mod jscode;
+mod julia;
 pub mod latex;
+mod loops;
+mod mathematica;
 pub mod precedence;
 pub mod pretty;
 pub mod pretty_symbology;
-pub mod python;
+mod python;
 pub mod repr;
+pub(crate) mod rust;
 pub mod str;
 pub mod stringpict;
 

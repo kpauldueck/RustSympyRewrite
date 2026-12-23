@@ -25,6 +25,7 @@ import sympy as sp
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.external.gmpy import GROUND_TYPES
+from sympy.printing import rust
 
 assert sp.__version__ == "1.14.0", sp.__version__
 assert GROUND_TYPES == "python", "set SYMPY_GROUND_TYPES=python"
@@ -208,6 +209,9 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("TypeCast", rust.TypeCast),
+    ("FloatFloor", rust.float_floor),
+    ("FloatCeiling", rust.float_ceiling),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

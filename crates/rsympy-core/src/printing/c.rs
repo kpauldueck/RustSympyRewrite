@@ -58,17 +58,23 @@ pub(super) fn indexed_shape(e: &Expr) -> Vec<Expr> {
     }
     e.args()[1..]
         .iter()
-        .map(|i| match i.args().get(1).filter(|_| i.is_cls(crate::generated::ClassId::Idx)) {
-            Some(range) => {
-                let [lower, upper] = range.args() else {
-                    not_ported("an Idx with this range")
-                };
-                ops::add(&ops::sub(upper, lower), &s::one())
+        .map(|i| {
+            match i
+                .args()
+                .get(1)
+                .filter(|_| i.is_cls(crate::generated::ClassId::Idx))
+            {
+                Some(range) => {
+                    let [lower, upper] = range.args() else {
+                        not_ported("an Idx with this range")
+                    };
+                    ops::add(&ops::sub(upper, lower), &s::one())
+                }
+                None => raise(
+                    ErrorKind::IndexException,
+                    format!("Range is not defined for all indices in: {e}"),
+                ),
             }
-            None => raise(
-                ErrorKind::IndexException,
-                format!("Range is not defined for all indices in: {e}"),
-            ),
         })
         .collect()
 }
@@ -196,7 +202,10 @@ impl CodePrinter {
         if self.find_method("math_func").is_none() {
             raise(
                 ErrorKind::AttributeError,
-                format!("'{}' object has no attribute '_print_math_func'", self.info.name),
+                format!(
+                    "'{}' object has no attribute '_print_math_func'",
+                    self.info.name
+                ),
             );
         }
         match self.math_macro(e) {

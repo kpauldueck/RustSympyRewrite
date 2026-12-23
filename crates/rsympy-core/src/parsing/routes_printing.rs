@@ -148,7 +148,9 @@ fn items(o: &Obj) -> Option<Vec<Obj>> {
         // _convert_python_lists: List(*items), which sympifies them
         Obj::List(v) => Some(v.borrow().iter().map(sympify).collect()),
         Obj::Tuple(v) => Some(v.to_vec()),
-        Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => Some(e.args().iter().cloned().map(Obj::Expr).collect()),
+        Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => {
+            Some(e.args().iter().cloned().map(Obj::Expr).collect())
+        }
         _ => None,
     }
 }
@@ -226,6 +228,13 @@ fn call_code_function(target: &str, args: Args) -> Result<Obj, Args> {
         (Some(standard), None) => c_printer(standard),
         (Some(_), Some(Obj::Str(s))) => c_printer(&s),
         (Some(_), Some(_)) => raise(ErrorKind::AttributeError, "no attribute 'lower'"),
+    };
+    let expr = match expr {
+        Obj::Expr(e) if target == "sympy.printing.codeprinter.rust_code" => {
+            let given = settings.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
+            Obj::Expr(CodePrinter::new(class, given.collect()).prepare_rust(&e))
+        }
+        expr => expr,
     };
     Ok(doprint(class, &expr, &assign_to, settings))
 }

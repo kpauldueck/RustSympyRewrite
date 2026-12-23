@@ -86,7 +86,9 @@ impl CodePrinter {
             return self.python_call(&known, e.args());
         }
         let known = find(self.info.known_constants, e.class_name());
-        self.module_format(known.expect("a known constant"))
+        self.module_format(
+            known.unwrap_or_else(|| raise(ErrorKind::KeyError, format!("'{}'", e.class_name()))),
+        )
     }
 
     /// `"{}({})".format(self._module_format(f), ...)`.
@@ -155,7 +157,10 @@ impl CodePrinter {
             "_print_ImaginaryUnit" => "1j".to_string(),
             "_print_KroneckerDelta" => {
                 let [a, b] = e.args() else {
-                    raise(ErrorKind::ValueError, "too many values to unpack (expected 2)")
+                    raise(
+                        ErrorKind::ValueError,
+                        "too many values to unpack (expected 2)",
+                    )
                 };
                 format!("(1 if {} == {} else 0)", self.print(a), self.print(b))
             }
@@ -200,10 +205,7 @@ impl CodePrinter {
                 super::py_int_str(&e.q())
             ),
             "_print_Half" => self.method("Rational", e),
-            "_print_frac" => self.method(
-                "Mod",
-                &crate::functions::mod_(e.arg(0), &s::one()),
-            ),
+            "_print_frac" => self.method("Mod", &crate::functions::mod_(e.arg(0), &s::one())),
             "_print_Symbol" => {
                 let name = self.print_Symbol(e);
                 if self.info.reserved_words.contains(&&*name) {
@@ -223,7 +225,10 @@ impl CodePrinter {
         match name {
             "_print_Pow" => self.print_python_Pow(e, false, "cmath.sqrt"),
             // self._print(e) of a Float is this method again
-            "_print_Float" => raise(ErrorKind::RecursionError, "maximum recursion depth exceeded"),
+            "_print_Float" => raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            ),
             "_print_known_func" => {
                 let name = e.class_name();
                 match self.info.known_functions.iter().find(|f| f.0 == name) {
@@ -234,7 +239,7 @@ impl CodePrinter {
                 }
             }
             "_print_known_const" => find(self.info.known_constants, e.class_name())
-                .expect("a known constant")
+                .unwrap_or_else(|| raise(ErrorKind::KeyError, format!("'{}'", e.class_name())))
                 .to_string(),
             "_print_re" => format!("({}).real", self.print(e.arg(0))),
             "_print_im" => format!("({}).imag", self.print(e.arg(0))),
@@ -317,9 +322,9 @@ impl CodePrinter {
             "_print_Piecewise" => {
                 let cond = |c: &Expr| match c.has_cls(C::ITE) {
                     // Problem having an ITE in the cond.
-                    true => self.print(&crate::logic::boolalg::simplify_logic(
-                        c, None, true, false,
-                    )),
+                    true => {
+                        self.print(&crate::logic::boolalg::simplify_logic(c, None, true, false))
+                    }
                     false => self.print(c),
                 };
                 let exprs: Vec<String> = e.args().iter().map(|p| self.print(p.arg(0))).collect();
@@ -396,7 +401,8 @@ impl CodePrinter {
             "_print_Ci" => part("sici", 1),
             // scipy's bernoulli is inconsistent with SymPy's so rewrite
             "_print_bernoulli" | "_print_harmonic" => {
-                let new = crate::functions::eval_rewrite_as_of(e, "zeta", e.args(), &Hints::default());
+                let new =
+                    crate::functions::eval_rewrite_as_of(e, "zeta", e.args(), &Hints::default());
                 match new.flatten() {
                     Some(new) => self.print(&new),
                     None => not_ported(format!("rewriting {} as zeta", e.class_name())),
@@ -408,7 +414,10 @@ impl CodePrinter {
                 // case
                 let (f, text) = match &*limits {
                     [l] => ("scipy.integrate.quad", self.comma(l)),
-                    l => ("scipy.integrate.nquad", format!("({})", self.print_limits(l))),
+                    l => (
+                        "scipy.integrate.nquad",
+                        format!("({})", self.print_limits(l)),
+                    ),
                 };
                 format!(
                     "{}(lambda {}: {}, {text})[0]",
@@ -442,7 +451,10 @@ impl CodePrinter {
         let junction = |op: &str| {
             let mut args = e.args().to_vec();
             crate::compare::sorted_default(&mut args);
-            let args: Vec<String> = args.iter().map(|a| format!("({})", self.print(a))).collect();
+            let args: Vec<String> = args
+                .iter()
+                .map(|a| format!("({})", self.print(a)))
+                .collect();
             format!("({})", args.join(op))
         };
         match name {
