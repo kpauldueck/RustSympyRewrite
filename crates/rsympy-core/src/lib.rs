@@ -33,6 +33,7 @@
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
+//! | [`discrete`] | `sympy.discrete` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`random`] | `core.random`, and `core.numbers.comp` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
@@ -62,6 +63,7 @@ pub mod containers;
 pub mod cse;
 pub mod ctx;
 pub mod derivative;
+pub mod discrete;
 mod doit;
 pub mod epathtools;
 pub mod error;

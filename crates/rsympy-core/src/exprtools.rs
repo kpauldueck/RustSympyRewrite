@@ -194,6 +194,14 @@ impl Exponent {
         }
     }
 
+    /// `self * other`.
+    pub fn mul(&self, other: &Exponent) -> Exponent {
+        match (self, other) {
+            (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a * b),
+            _ => Exponent::Expr(ops::mul(&self.to_expr(), &other.to_expr())),
+        }
+    }
+
     /// `self*n` for a Python int `n`.
     pub fn mul_int(&self, n: &Int) -> Exponent {
         match self {

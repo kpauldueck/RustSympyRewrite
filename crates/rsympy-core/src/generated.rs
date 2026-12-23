@@ -374,6 +374,8 @@ pub enum Tag {
     CombinatorialFunction = 25,
     ReciprocalTrigonometricFunction = 26,
     BooleanFunction = 27,
+    SeqBase = 28,
+    SeriesBase = 29,
 }
 
 /// The SymPy classes rsympy models.
@@ -554,9 +556,25 @@ pub enum ClassId {
     PowerSet = 171,
     Contains = 172,
     Dict = 173,
+    EmptySequence = 174,
+    SeqExpr = 175,
+    SeqPer = 176,
+    SeqFormula = 177,
+    RecursiveSeq = 178,
+    SeqExprOp = 179,
+    SeqAdd = 180,
+    SeqMul = 181,
+    FourierSeries = 182,
+    FiniteFourierSeries = 183,
+    FormalPowerSeries = 184,
+    FiniteFormalPowerSeries = 185,
+    FormalPowerSeriesProduct = 186,
+    FormalPowerSeriesCompose = 187,
+    FormalPowerSeriesInverse = 188,
+    Coeff = 189,
 }
 
-pub(crate) const NUM_CLASSES: usize = 174;
+pub(crate) const NUM_CLASSES: usize = 190;
 
 /// Every `ClassId`, indexed by its value.
 pub(crate) const ALL_CLASSES: [ClassId; NUM_CLASSES] = [
@@ -734,6 +752,22 @@ pub(crate) const ALL_CLASSES: [ClassId; NUM_CLASSES] = [
     ClassId::PowerSet,
     ClassId::Contains,
     ClassId::Dict,
+    ClassId::EmptySequence,
+    ClassId::SeqExpr,
+    ClassId::SeqPer,
+    ClassId::SeqFormula,
+    ClassId::RecursiveSeq,
+    ClassId::SeqExprOp,
+    ClassId::SeqAdd,
+    ClassId::SeqMul,
+    ClassId::FourierSeries,
+    ClassId::FiniteFourierSeries,
+    ClassId::FormalPowerSeries,
+    ClassId::FiniteFormalPowerSeries,
+    ClassId::FormalPowerSeriesProduct,
+    ClassId::FormalPowerSeriesCompose,
+    ClassId::FormalPowerSeriesInverse,
+    ClassId::Coeff,
 ];
 
 pub(crate) const ORDERING_OF_CLASSES: &[&str] = &[
@@ -933,6 +967,9 @@ pub enum Flag {
 pub(crate) struct ClassInfo {
     /// `cls.__name__`.
     pub name: &'static str,
+    /// How `testing::encode` writes the class: with its module when
+    /// `oracle/exprenc.py` does not know the bare name.
+    pub encoded: &'static str,
     /// `cls.class_key()[:2]` (the third entry is the name).
     pub class_key: (i32, i32),
     /// Bit `Tag as u8` is set when the class is a subclass of that tag.
@@ -962,6 +999,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Integer
     ClassInfo {
         name: "Integer",
+        encoded: "Integer",
         class_key: (1, 0),
         tags: 0x7f,
         flags: 0x810404,
@@ -1064,6 +1102,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Zero
     ClassInfo {
         name: "Zero",
+        encoded: "Zero",
         class_key: (1, 0),
         tags: 0x7f,
         flags: 0x810404,
@@ -1166,6 +1205,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.One
     ClassInfo {
         name: "One",
+        encoded: "One",
         class_key: (1, 0),
         tags: 0x7f,
         flags: 0x810404,
@@ -1268,6 +1308,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.NegativeOne
     ClassInfo {
         name: "NegativeOne",
+        encoded: "NegativeOne",
         class_key: (1, 0),
         tags: 0x7f,
         flags: 0x810404,
@@ -1370,6 +1411,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Rational
     ClassInfo {
         name: "Rational",
+        encoded: "Rational",
         class_key: (1, 0),
         tags: 0x3f,
         flags: 0x810004,
@@ -1469,6 +1511,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Half
     ClassInfo {
         name: "Half",
+        encoded: "Half",
         class_key: (1, 0),
         tags: 0x3f,
         flags: 0x810004,
@@ -1568,6 +1611,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Float
     ClassInfo {
         name: "Float",
+        encoded: "Float",
         class_key: (1, 0),
         tags: 0x1f,
         flags: 0x10084,
@@ -1671,6 +1715,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Infinity
     ClassInfo {
         name: "Infinity",
+        encoded: "Infinity",
         class_key: (1, 0),
         tags: 0x1f,
         flags: 0x10004,
@@ -1768,6 +1813,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.NegativeInfinity
     ClassInfo {
         name: "NegativeInfinity",
+        encoded: "NegativeInfinity",
         class_key: (1, 0),
         tags: 0x1f,
         flags: 0x10004,
@@ -1865,6 +1911,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.NaN
     ClassInfo {
         name: "NaN",
+        encoded: "NaN",
         class_key: (1, 0),
         tags: 0x1f,
         flags: 0x10004,
@@ -1962,6 +2009,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.ComplexInfinity
     ClassInfo {
         name: "ComplexInfinity",
+        encoded: "ComplexInfinity",
         class_key: (2, 0),
         tags: 0xf,
         flags: 0x4,
@@ -2059,6 +2107,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.ImaginaryUnit
     ClassInfo {
         name: "ImaginaryUnit",
+        encoded: "ImaginaryUnit",
         class_key: (2, 0),
         tags: 0xf,
         flags: 0x4,
@@ -2156,6 +2205,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Exp1
     ClassInfo {
         name: "Exp1",
+        encoded: "Exp1",
         class_key: (2, 0),
         tags: 0x8f,
         flags: 0x20004,
@@ -2253,6 +2303,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Pi
     ClassInfo {
         name: "Pi",
+        encoded: "Pi",
         class_key: (2, 0),
         tags: 0x8f,
         flags: 0x20004,
@@ -2350,6 +2401,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.EulerGamma
     ClassInfo {
         name: "EulerGamma",
+        encoded: "EulerGamma",
         class_key: (2, 0),
         tags: 0x8f,
         flags: 0x20004,
@@ -2447,6 +2499,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.Catalan
     ClassInfo {
         name: "Catalan",
+        encoded: "Catalan",
         class_key: (2, 0),
         tags: 0x8f,
         flags: 0x20004,
@@ -2544,6 +2597,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.GoldenRatio
     ClassInfo {
         name: "GoldenRatio",
+        encoded: "GoldenRatio",
         class_key: (2, 0),
         tags: 0x8f,
         flags: 0x20004,
@@ -2641,6 +2695,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.numbers.TribonacciConstant
     ClassInfo {
         name: "TribonacciConstant",
+        encoded: "TribonacciConstant",
         class_key: (2, 0),
         tags: 0x8f,
         flags: 0x20004,
@@ -2738,6 +2793,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.symbol.Symbol
     ClassInfo {
         name: "Symbol",
+        encoded: "Symbol",
         class_key: (2, 0),
         tags: 0x8010f,
         flags: 0x2000004,
@@ -2835,6 +2891,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.symbol.Dummy
     ClassInfo {
         name: "Dummy",
+        encoded: "Dummy",
         class_key: (2, 0),
         tags: 0x8010f,
         flags: 0x2000024,
@@ -2932,6 +2989,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.symbol.Wild
     ClassInfo {
         name: "Wild",
+        encoded: "Wild",
         class_key: (2, 0),
         tags: 0x8010f,
         flags: 0xa000004,
@@ -3029,6 +3087,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.add.Add
     ClassInfo {
         name: "Add",
+        encoded: "Add",
         class_key: (3, 1),
         tags: 0x205,
         flags: 0x1,
@@ -3149,6 +3208,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.mul.Mul
     ClassInfo {
         name: "Mul",
+        encoded: "Mul",
         class_key: (3, 0),
         tags: 0x205,
         flags: 0x4000,
@@ -3262,6 +3322,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.power.Pow
     ClassInfo {
         name: "Pow",
+        encoded: "Pow",
         class_key: (3, 2),
         tags: 0x5,
         flags: 0x400000,
@@ -3373,6 +3434,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.function.AppliedUndef
     ClassInfo {
         name: "AppliedUndef",
+        encoded: "AppliedUndef",
         class_key: (4, 0),
         tags: 0x1c05,
         flags: 0x100,
@@ -3471,6 +3533,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.exponential.exp
     ClassInfo {
         name: "exp",
+        encoded: "exp",
         class_key: (4, 10),
         tags: 0x2c05,
         flags: 0x100,
@@ -3575,6 +3638,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.exponential.log
     ClassInfo {
         name: "log",
+        encoded: "log",
         class_key: (4, 11),
         tags: 0xc05,
         flags: 0x100,
@@ -3683,6 +3747,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.sin
     ClassInfo {
         name: "sin",
+        encoded: "sin",
         class_key: (4, 20),
         tags: 0x4c05,
         flags: 0x100,
@@ -3787,6 +3852,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.cos
     ClassInfo {
         name: "cos",
+        encoded: "cos",
         class_key: (4, 21),
         tags: 0x4c05,
         flags: 0x100,
@@ -3891,6 +3957,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.tan
     ClassInfo {
         name: "tan",
+        encoded: "tan",
         class_key: (4, 22),
         tags: 0x4c05,
         flags: 0x100,
@@ -3996,6 +4063,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.cot
     ClassInfo {
         name: "cot",
+        encoded: "cot",
         class_key: (4, 23),
         tags: 0x4c05,
         flags: 0x100,
@@ -4101,6 +4169,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.sec
     ClassInfo {
         name: "sec",
+        encoded: "sec",
         class_key: (4, 10000),
         tags: 0x4004c05,
         flags: 0x100,
@@ -4210,6 +4279,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.csc
     ClassInfo {
         name: "csc",
+        encoded: "csc",
         class_key: (4, 10000),
         tags: 0x4004c05,
         flags: 0x100,
@@ -4319,6 +4389,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.asin
     ClassInfo {
         name: "asin",
+        encoded: "asin",
         class_key: (4, 10000),
         tags: 0x8c05,
         flags: 0x100,
@@ -4421,6 +4492,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.acos
     ClassInfo {
         name: "acos",
+        encoded: "acos",
         class_key: (4, 10000),
         tags: 0x8c05,
         flags: 0x100,
@@ -4522,6 +4594,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.atan
     ClassInfo {
         name: "atan",
+        encoded: "atan",
         class_key: (4, 10000),
         tags: 0x8c05,
         flags: 0x100,
@@ -4625,6 +4698,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.acot
     ClassInfo {
         name: "acot",
+        encoded: "acot",
         class_key: (4, 10000),
         tags: 0x8c05,
         flags: 0x100,
@@ -4727,6 +4801,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.asec
     ClassInfo {
         name: "asec",
+        encoded: "asec",
         class_key: (4, 10000),
         tags: 0x8c05,
         flags: 0x100,
@@ -4826,6 +4901,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.acsc
     ClassInfo {
         name: "acsc",
+        encoded: "acsc",
         class_key: (4, 10000),
         tags: 0x8c05,
         flags: 0x100,
@@ -4924,6 +5000,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.sinc
     ClassInfo {
         name: "sinc",
+        encoded: "sinc",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -5025,6 +5102,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.sinh
     ClassInfo {
         name: "sinh",
+        encoded: "sinh",
         class_key: (4, 30),
         tags: 0x10c05,
         flags: 0x100,
@@ -5129,6 +5207,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.cosh
     ClassInfo {
         name: "cosh",
+        encoded: "cosh",
         class_key: (4, 31),
         tags: 0x10c05,
         flags: 0x100,
@@ -5232,6 +5311,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.tanh
     ClassInfo {
         name: "tanh",
+        encoded: "tanh",
         class_key: (4, 32),
         tags: 0x10c05,
         flags: 0x100,
@@ -5336,6 +5416,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.Abs
     ClassInfo {
         name: "Abs",
+        encoded: "Abs",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -5442,6 +5523,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.sign
     ClassInfo {
         name: "sign",
+        encoded: "sign",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -5545,6 +5627,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.re
     ClassInfo {
         name: "re",
+        encoded: "re",
         class_key: (4, 41),
         tags: 0xc05,
         flags: 0x100,
@@ -5647,6 +5730,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.im
     ClassInfo {
         name: "im",
+        encoded: "im",
         class_key: (4, 42),
         tags: 0xc05,
         flags: 0x100,
@@ -5749,6 +5833,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.arg
     ClassInfo {
         name: "arg",
+        encoded: "arg",
         class_key: (4, 43),
         tags: 0xc05,
         flags: 0x100,
@@ -5847,6 +5932,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.conjugate
     ClassInfo {
         name: "conjugate",
+        encoded: "conjugate",
         class_key: (4, 40),
         tags: 0xc05,
         flags: 0x100,
@@ -5946,6 +6032,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.integers.floor
     ClassInfo {
         name: "floor",
+        encoded: "floor",
         class_key: (4, 10000),
         tags: 0x1000c05,
         flags: 0x100,
@@ -6049,6 +6136,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.integers.ceiling
     ClassInfo {
         name: "ceiling",
+        encoded: "ceiling",
         class_key: (4, 10000),
         tags: 0x1000c05,
         flags: 0x100,
@@ -6152,6 +6240,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.integers.frac
     ClassInfo {
         name: "frac",
+        encoded: "frac",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -6256,6 +6345,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.factorials.factorial
     ClassInfo {
         name: "factorial",
+        encoded: "factorial",
         class_key: (4, 10000),
         tags: 0x2000c05,
         flags: 0x100,
@@ -6359,6 +6449,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.factorials.binomial
     ClassInfo {
         name: "binomial",
+        encoded: "binomial",
         class_key: (4, 10000),
         tags: 0x2000c05,
         flags: 0x100,
@@ -6459,6 +6550,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.mod.Mod
     ClassInfo {
         name: "Mod",
+        encoded: "Mod",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -6560,6 +6652,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.miscellaneous.Min
     ClassInfo {
         name: "Min",
+        encoded: "Min",
         class_key: (5, 0),
         tags: 0x60605,
         flags: 0x100,
@@ -6683,6 +6776,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.miscellaneous.Max
     ClassInfo {
         name: "Max",
+        encoded: "Max",
         class_key: (5, 0),
         tags: 0x60605,
         flags: 0x100,
@@ -6806,6 +6900,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.miscellaneous.Rem
     ClassInfo {
         name: "Rem",
+        encoded: "Rem",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -6904,6 +6999,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.asinh
     ClassInfo {
         name: "asinh",
+        encoded: "asinh",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -7005,6 +7101,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.acosh
     ClassInfo {
         name: "acosh",
+        encoded: "acosh",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -7106,6 +7203,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.atanh
     ClassInfo {
         name: "atanh",
+        encoded: "atanh",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -7208,6 +7306,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.coth
     ClassInfo {
         name: "coth",
+        encoded: "coth",
         class_key: (4, 33),
         tags: 0x10c05,
         flags: 0x100,
@@ -7308,6 +7407,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.trigonometric.atan2
     ClassInfo {
         name: "atan2",
+        encoded: "atan2",
         class_key: (4, 10000),
         tags: 0x8c05,
         flags: 0x100,
@@ -7407,6 +7507,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.gamma_functions.gamma
     ClassInfo {
         name: "gamma",
+        encoded: "gamma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -7507,6 +7608,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.factorials.RisingFactorial
     ClassInfo {
         name: "RisingFactorial",
+        encoded: "RisingFactorial",
         class_key: (4, 10000),
         tags: 0x2000c05,
         flags: 0x100,
@@ -7606,6 +7708,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.factorials.FallingFactorial
     ClassInfo {
         name: "FallingFactorial",
+        encoded: "FallingFactorial",
         class_key: (4, 10000),
         tags: 0x2000c05,
         flags: 0x100,
@@ -7705,6 +7808,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.tensor_functions.KroneckerDelta
     ClassInfo {
         name: "KroneckerDelta",
+        encoded: "KroneckerDelta",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -7803,6 +7907,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.delta_functions.Heaviside
     ClassInfo {
         name: "Heaviside",
+        encoded: "Heaviside",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -7901,6 +8006,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.delta_functions.DiracDelta
     ClassInfo {
         name: "DiracDelta",
+        encoded: "DiracDelta",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -7999,6 +8105,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.piecewise.Piecewise
     ClassInfo {
         name: "Piecewise",
+        encoded: "Piecewise",
         class_key: (4, 0),
         tags: 0xc05,
         flags: 0x80100,
@@ -8116,6 +8223,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.piecewise.ExprCondPair
     ClassInfo {
         name: "ExprCondPair",
+        encoded: "ExprCondPair",
         class_key: (5, 0),
         tags: 0x1,
         flags: 0x0,
@@ -8210,6 +8318,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.function.Lambda
     ClassInfo {
         name: "Lambda",
+        encoded: "Lambda",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x100,
@@ -8307,6 +8416,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.function.Derivative
     ClassInfo {
         name: "Derivative",
+        encoded: "Derivative",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x10,
@@ -8405,6 +8515,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.function.Subs
     ClassInfo {
         name: "Subs",
+        encoded: "Subs",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x0,
@@ -8503,6 +8614,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.integrals.integrals.Integral
     ClassInfo {
         name: "Integral",
+        encoded: "Integral",
         class_key: (5, 0),
         tags: 0x800005,
         flags: 0x0,
@@ -8601,6 +8713,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.concrete.summations.Sum
     ClassInfo {
         name: "Sum",
+        encoded: "Sum",
         class_key: (5, 0),
         tags: 0x800005,
         flags: 0x0,
@@ -8703,6 +8816,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.concrete.products.Product
     ClassInfo {
         name: "Product",
+        encoded: "Product",
         class_key: (5, 0),
         tags: 0x800005,
         flags: 0x0,
@@ -8813,6 +8927,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.series.limits.Limit
     ClassInfo {
         name: "Limit",
+        encoded: "Limit",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x0,
@@ -8910,6 +9025,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.series.order.Order
     ClassInfo {
         name: "Order",
+        encoded: "Order",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x40000,
@@ -9007,6 +9123,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.relational.Equality
     ClassInfo {
         name: "Equality",
+        encoded: "Equality",
         class_key: (5, 0),
         tags: 0x280001,
         flags: 0x1000040,
@@ -9101,6 +9218,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.relational.Unequality
     ClassInfo {
         name: "Unequality",
+        encoded: "Unequality",
         class_key: (5, 0),
         tags: 0x280001,
         flags: 0x1000000,
@@ -9195,6 +9313,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.relational.StrictLessThan
     ClassInfo {
         name: "StrictLessThan",
+        encoded: "StrictLessThan",
         class_key: (5, 0),
         tags: 0x280001,
         flags: 0x1000000,
@@ -9289,6 +9408,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.relational.LessThan
     ClassInfo {
         name: "LessThan",
+        encoded: "LessThan",
         class_key: (5, 0),
         tags: 0x280001,
         flags: 0x1000000,
@@ -9383,6 +9503,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.relational.StrictGreaterThan
     ClassInfo {
         name: "StrictGreaterThan",
+        encoded: "StrictGreaterThan",
         class_key: (5, 0),
         tags: 0x280001,
         flags: 0x1000000,
@@ -9477,6 +9598,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.relational.GreaterThan
     ClassInfo {
         name: "GreaterThan",
+        encoded: "GreaterThan",
         class_key: (5, 0),
         tags: 0x280001,
         flags: 0x1000000,
@@ -9571,6 +9693,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.BooleanTrue
     ClassInfo {
         name: "BooleanTrue",
+        encoded: "BooleanTrue",
         class_key: (5, 0),
         tags: 0x180001,
         flags: 0xc,
@@ -9665,6 +9788,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.BooleanFalse
     ClassInfo {
         name: "BooleanFalse",
+        encoded: "BooleanFalse",
         class_key: (5, 0),
         tags: 0x180001,
         flags: 0xc,
@@ -9759,6 +9883,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.And
     ClassInfo {
         name: "And",
+        encoded: "And",
         class_key: (5, 0),
         tags: 0x80c0601,
         flags: 0x108,
@@ -9853,6 +9978,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Or
     ClassInfo {
         name: "Or",
+        encoded: "Or",
         class_key: (5, 0),
         tags: 0x80c0601,
         flags: 0x108,
@@ -9947,6 +10073,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Not
     ClassInfo {
         name: "Not",
+        encoded: "Not",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x8108,
@@ -10041,6 +10168,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.containers.Tuple
     ClassInfo {
         name: "Tuple",
+        encoded: "Tuple",
         class_key: (5, 0),
         tags: 0x1,
         flags: 0x0,
@@ -10062,6 +10190,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.symbol.Str
     ClassInfo {
         name: "Str",
+        encoded: "Str",
         class_key: (2, 0),
         tags: 0x3,
         flags: 0x4,
@@ -10083,6 +10212,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.Interval
     ClassInfo {
         name: "Interval",
+        encoded: "Interval",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -10177,6 +10307,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.FiniteSet
     ClassInfo {
         name: "FiniteSet",
+        encoded: "FiniteSet",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -10271,6 +10402,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.Union
     ClassInfo {
         name: "Union",
+        encoded: "Union",
         class_key: (5, 0),
         tags: 0x440201,
         flags: 0x0,
@@ -10365,6 +10497,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.Intersection
     ClassInfo {
         name: "Intersection",
+        encoded: "Intersection",
         class_key: (5, 0),
         tags: 0x440201,
         flags: 0x0,
@@ -10459,6 +10592,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.Complement
     ClassInfo {
         name: "Complement",
+        encoded: "Complement",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -10553,6 +10687,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.EmptySet
     ClassInfo {
         name: "EmptySet",
+        encoded: "EmptySet",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -10647,6 +10782,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.Range
     ClassInfo {
         name: "Range",
+        encoded: "Range",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -10741,6 +10877,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.tensor.indexed.Indexed
     ClassInfo {
         name: "Indexed",
+        encoded: "Indexed",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x204,
@@ -10838,6 +10975,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.tensor.indexed.IndexedBase
     ClassInfo {
         name: "IndexedBase",
+        encoded: "IndexedBase",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x4,
@@ -10935,6 +11073,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.tensor.indexed.Idx
     ClassInfo {
         name: "Idx",
+        encoded: "Idx",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x4,
@@ -11032,6 +11171,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.calculus.accumulationbounds.AccumulationBounds
     ClassInfo {
         name: "AccumulationBounds",
+        encoded: "AccumulationBounds",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x0,
@@ -11130,6 +11270,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.miscellaneous.IdentityFunction
     ClassInfo {
         name: "IdentityFunction",
+        encoded: "IdentityFunction",
         class_key: (5, 0),
         tags: 0x5,
         flags: 0x100,
@@ -11227,6 +11368,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.function.WildFunction
     ClassInfo {
         name: "WildFunction",
+        encoded: "WildFunction",
         class_key: (4, 0),
         tags: 0xc0f,
         flags: 0x104,
@@ -11325,6 +11467,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Xor
     ClassInfo {
         name: "Xor",
+        encoded: "Xor",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -11419,6 +11562,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Nand
     ClassInfo {
         name: "Nand",
+        encoded: "Nand",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -11513,6 +11657,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Nor
     ClassInfo {
         name: "Nor",
+        encoded: "Nor",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -11607,6 +11752,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Xnor
     ClassInfo {
         name: "Xnor",
+        encoded: "Xnor",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -11701,6 +11847,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Implies
     ClassInfo {
         name: "Implies",
+        encoded: "Implies",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -11795,6 +11942,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Equivalent
     ClassInfo {
         name: "Equivalent",
+        encoded: "Equivalent",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -11889,6 +12037,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.ITE
     ClassInfo {
         name: "ITE",
+        encoded: "ITE",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -11983,6 +12132,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.logic.boolalg.Exclusive
     ClassInfo {
         name: "Exclusive",
+        encoded: "Exclusive",
         class_key: (5, 0),
         tags: 0x8080401,
         flags: 0x108,
@@ -12077,6 +12227,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.exponential.exp_polar
     ClassInfo {
         name: "exp_polar",
+        encoded: "exp_polar",
         class_key: (4, 0),
         tags: 0x2c05,
         flags: 0x100,
@@ -12179,6 +12330,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.exponential.LambertW
     ClassInfo {
         name: "LambertW",
+        encoded: "LambertW",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -12281,6 +12433,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.transpose
     ClassInfo {
         name: "transpose",
+        encoded: "transpose",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -12379,6 +12532,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.adjoint
     ClassInfo {
         name: "adjoint",
+        encoded: "adjoint",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -12477,6 +12631,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.polar_lift
     ClassInfo {
         name: "polar_lift",
+        encoded: "polar_lift",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -12575,6 +12730,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.periodic_argument
     ClassInfo {
         name: "periodic_argument",
+        encoded: "periodic_argument",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -12673,6 +12829,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.complexes.principal_branch
     ClassInfo {
         name: "principal_branch",
+        encoded: "principal_branch",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -12771,6 +12928,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.acoth
     ClassInfo {
         name: "acoth",
+        encoded: "acoth",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -12871,6 +13029,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.sech
     ClassInfo {
         name: "sech",
+        encoded: "sech",
         class_key: (4, 10000),
         tags: 0x10c05,
         flags: 0x100,
@@ -12975,6 +13134,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.csch
     ClassInfo {
         name: "csch",
+        encoded: "csch",
         class_key: (4, 10000),
         tags: 0x10c05,
         flags: 0x100,
@@ -13080,6 +13240,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.asech
     ClassInfo {
         name: "asech",
+        encoded: "asech",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -13180,6 +13341,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.elementary.hyperbolic.acsch
     ClassInfo {
         name: "acsch",
+        encoded: "acsch",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -13281,6 +13443,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.factorials.subfactorial
     ClassInfo {
         name: "subfactorial",
+        encoded: "subfactorial",
         class_key: (4, 10000),
         tags: 0x2000c05,
         flags: 0x100,
@@ -13383,6 +13546,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.factorials.factorial2
     ClassInfo {
         name: "factorial2",
+        encoded: "factorial2",
         class_key: (4, 10000),
         tags: 0x2000c05,
         flags: 0x100,
@@ -13485,6 +13649,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.fibonacci
     ClassInfo {
         name: "fibonacci",
+        encoded: "fibonacci",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -13583,6 +13748,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.lucas
     ClassInfo {
         name: "lucas",
+        encoded: "lucas",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -13681,6 +13847,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.tribonacci
     ClassInfo {
         name: "tribonacci",
+        encoded: "tribonacci",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -13779,6 +13946,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.bernoulli
     ClassInfo {
         name: "bernoulli",
+        encoded: "bernoulli",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -13877,6 +14045,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.bell
     ClassInfo {
         name: "bell",
+        encoded: "bell",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -13975,6 +14144,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.harmonic
     ClassInfo {
         name: "harmonic",
+        encoded: "harmonic",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14073,6 +14243,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.euler
     ClassInfo {
         name: "euler",
+        encoded: "euler",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14171,6 +14342,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.catalan
     ClassInfo {
         name: "catalan",
+        encoded: "catalan",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14272,6 +14444,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.genocchi
     ClassInfo {
         name: "genocchi",
+        encoded: "genocchi",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14376,6 +14549,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.andre
     ClassInfo {
         name: "andre",
+        encoded: "andre",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14476,6 +14650,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.partition
     ClassInfo {
         name: "partition",
+        encoded: "partition",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14575,6 +14750,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.motzkin
     ClassInfo {
         name: "motzkin",
+        encoded: "motzkin",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14673,6 +14849,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.divisor_sigma
     ClassInfo {
         name: "divisor_sigma",
+        encoded: "divisor_sigma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14771,6 +14948,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.legendre_symbol
     ClassInfo {
         name: "legendre_symbol",
+        encoded: "legendre_symbol",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14869,6 +15047,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.jacobi_symbol
     ClassInfo {
         name: "jacobi_symbol",
+        encoded: "jacobi_symbol",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -14967,6 +15146,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.kronecker_symbol
     ClassInfo {
         name: "kronecker_symbol",
+        encoded: "kronecker_symbol",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15065,6 +15245,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.mobius
     ClassInfo {
         name: "mobius",
+        encoded: "mobius",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15163,6 +15344,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.primenu
     ClassInfo {
         name: "primenu",
+        encoded: "primenu",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15261,6 +15443,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.primeomega
     ClassInfo {
         name: "primeomega",
+        encoded: "primeomega",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15359,6 +15542,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.totient
     ClassInfo {
         name: "totient",
+        encoded: "totient",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15457,6 +15641,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.reduced_totient
     ClassInfo {
         name: "reduced_totient",
+        encoded: "reduced_totient",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15555,6 +15740,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.combinatorial.numbers.primepi
     ClassInfo {
         name: "primepi",
+        encoded: "primepi",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15653,6 +15839,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.gamma_functions.loggamma
     ClassInfo {
         name: "loggamma",
+        encoded: "loggamma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15752,6 +15939,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.gamma_functions.polygamma
     ClassInfo {
         name: "polygamma",
+        encoded: "polygamma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15854,6 +16042,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.gamma_functions.digamma
     ClassInfo {
         name: "digamma",
+        encoded: "digamma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -15955,6 +16144,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.gamma_functions.trigamma
     ClassInfo {
         name: "trigamma",
+        encoded: "trigamma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -16056,6 +16246,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.gamma_functions.lowergamma
     ClassInfo {
         name: "lowergamma",
+        encoded: "lowergamma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -16155,6 +16346,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.gamma_functions.uppergamma
     ClassInfo {
         name: "uppergamma",
+        encoded: "uppergamma",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -16253,6 +16445,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.zeta_functions.zeta
     ClassInfo {
         name: "zeta",
+        encoded: "zeta",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -16352,6 +16545,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.tensor_functions.LeviCivita
     ClassInfo {
         name: "LeviCivita",
+        encoded: "LeviCivita",
         class_key: (4, 0),
         tags: 0xc05,
         flags: 0x100,
@@ -16450,6 +16644,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.polynomials.chebyshevt
     ClassInfo {
         name: "chebyshevt",
+        encoded: "chebyshevt",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -16548,6 +16743,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.functions.special.polynomials.chebyshevu
     ClassInfo {
         name: "chebyshevu",
+        encoded: "chebyshevu",
         class_key: (4, 10000),
         tags: 0xc05,
         flags: 0x100,
@@ -16646,6 +16842,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.UniversalSet
     ClassInfo {
         name: "UniversalSet",
+        encoded: "UniversalSet",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -16740,6 +16937,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.SymmetricDifference
     ClassInfo {
         name: "SymmetricDifference",
+        encoded: "SymmetricDifference",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -16834,6 +17032,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.sets.ProductSet
     ClassInfo {
         name: "ProductSet",
+        encoded: "ProductSet",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -16928,6 +17127,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.Naturals
     ClassInfo {
         name: "Naturals",
+        encoded: "Naturals",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17022,6 +17222,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.Naturals0
     ClassInfo {
         name: "Naturals0",
+        encoded: "Naturals0",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17116,6 +17317,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.Integers
     ClassInfo {
         name: "Integers",
+        encoded: "Integers",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17210,6 +17412,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.Rationals
     ClassInfo {
         name: "Rationals",
+        encoded: "Rationals",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17304,6 +17507,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.Reals
     ClassInfo {
         name: "Reals",
+        encoded: "Reals",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17398,6 +17602,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.Complexes
     ClassInfo {
         name: "Complexes",
+        encoded: "Complexes",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17492,6 +17697,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.CartesianComplexRegion
     ClassInfo {
         name: "CartesianComplexRegion",
+        encoded: "CartesianComplexRegion",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17586,6 +17792,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.fancysets.ImageSet
     ClassInfo {
         name: "ImageSet",
+        encoded: "ImageSet",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17680,6 +17887,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.conditionset.ConditionSet
     ClassInfo {
         name: "ConditionSet",
+        encoded: "ConditionSet",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17774,6 +17982,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.powerset.PowerSet
     ClassInfo {
         name: "PowerSet",
+        encoded: "PowerSet",
         class_key: (5, 0),
         tags: 0x400001,
         flags: 0x0,
@@ -17868,6 +18077,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.sets.contains.Contains
     ClassInfo {
         name: "Contains",
+        encoded: "Contains",
         class_key: (5, 0),
         tags: 0x80001,
         flags: 0x0,
@@ -17890,6 +18100,7 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
     // sympy.core.containers.Dict
     ClassInfo {
         name: "Dict",
+        encoded: "Dict",
         class_key: (5, 0),
         tags: 0x1,
         flags: 0x0,
@@ -17906,6 +18117,1191 @@ pub(crate) static CLASSES: [ClassInfo; NUM_CLASSES] = [
             "", "", "", "", "", "", "", "", "", "Dict", "Dict", "Dict", "object", "object",
             "object", "", "", "Basic", "Basic", "Basic", "Basic", "Basic", "Dict", "", "", "",
             "Dict", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+        ],
+    },
+    // sympy.series.sequences.EmptySequence
+    ClassInfo {
+        name: "EmptySequence",
+        encoded: "EmptySequence",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "SeqBase",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Basic",
+            "Basic",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "SeqBase",
+            "SeqBase",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "object",
+            "object",
+            "object",
+            "object",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "SeqBase",
+            "Basic",
+            "Basic",
+            "EmptySequence",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.sequences.SeqExpr
+    ClassInfo {
+        name: "SeqExpr",
+        encoded: "sympy.series.sequences.SeqExpr",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "", "", "", "", "", "", "", "Basic", "SeqBase", "", "", "", "", "", "", "Basic",
+            "Basic", "Basic", "Basic", "Basic", "", "", "", "", "", "", "", "", "", "", "Basic",
+            "", "", "", "", "", "", "SeqBase", "SeqBase", "", "", "", "", "Basic", "Basic",
+            "object", "object", "object", "object", "", "", "Basic", "Basic", "SeqBase", "Basic",
+            "Basic", "Basic", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "",
+        ],
+    },
+    // sympy.series.sequences.SeqPer
+    ClassInfo {
+        name: "SeqPer",
+        encoded: "SeqPer",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "", "", "", "", "", "", "", "Basic", "SeqBase", "", "", "", "", "", "", "Basic",
+            "Basic", "Basic", "Basic", "Basic", "", "", "", "", "", "", "", "", "", "", "Basic",
+            "", "", "", "", "", "", "SeqBase", "SeqBase", "", "", "", "", "Basic", "Basic",
+            "object", "object", "object", "object", "", "", "Basic", "Basic", "SeqBase", "Basic",
+            "Basic", "SeqPer", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "",
+        ],
+    },
+    // sympy.series.sequences.SeqFormula
+    ClassInfo {
+        name: "SeqFormula",
+        encoded: "SeqFormula",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "SeqBase",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Basic",
+            "Basic",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "SeqBase",
+            "SeqBase",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "object",
+            "object",
+            "object",
+            "object",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "SeqBase",
+            "Basic",
+            "Basic",
+            "SeqFormula",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.sequences.RecursiveSeq
+    ClassInfo {
+        name: "RecursiveSeq",
+        encoded: "sympy.series.sequences.RecursiveSeq",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "SeqBase",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Basic",
+            "Basic",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "SeqBase",
+            "SeqBase",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "object",
+            "object",
+            "object",
+            "object",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "SeqBase",
+            "Basic",
+            "Basic",
+            "RecursiveSeq",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.sequences.SeqExprOp
+    ClassInfo {
+        name: "SeqExprOp",
+        encoded: "sympy.series.sequences.SeqExprOp",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "", "", "", "", "", "", "", "Basic", "SeqBase", "", "", "", "", "", "", "Basic",
+            "Basic", "Basic", "Basic", "Basic", "", "", "", "", "", "", "", "", "", "", "Basic",
+            "", "", "", "", "", "", "SeqBase", "SeqBase", "", "", "", "", "Basic", "Basic",
+            "object", "object", "object", "object", "", "", "Basic", "Basic", "SeqBase", "Basic",
+            "Basic", "Basic", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "",
+        ],
+    },
+    // sympy.series.sequences.SeqAdd
+    ClassInfo {
+        name: "SeqAdd",
+        encoded: "SeqAdd",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "", "", "", "", "", "", "", "Basic", "SeqBase", "", "", "", "", "", "", "Basic",
+            "Basic", "Basic", "Basic", "Basic", "", "", "", "", "", "", "", "", "", "", "Basic",
+            "", "", "", "", "", "", "SeqBase", "SeqBase", "", "", "", "", "Basic", "Basic",
+            "object", "object", "object", "object", "", "", "Basic", "Basic", "SeqBase", "Basic",
+            "Basic", "SeqAdd", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "",
+        ],
+    },
+    // sympy.series.sequences.SeqMul
+    ClassInfo {
+        name: "SeqMul",
+        encoded: "SeqMul",
+        class_key: (5, 0),
+        tags: 0x10000001,
+        flags: 0x0,
+        is_number: Some(false),
+        is_symbol: false,
+        default_known: 0x4,
+        default_true: 0x4,
+        default_none: 0x0,
+        handlers: 0x0,
+        handler_owners: &[],
+        method_owners: [
+            "", "", "", "", "", "", "", "Basic", "SeqBase", "", "", "", "", "", "", "Basic",
+            "Basic", "Basic", "Basic", "Basic", "", "", "", "", "", "", "", "", "", "", "Basic",
+            "", "", "", "", "", "", "SeqBase", "SeqBase", "", "", "", "", "Basic", "Basic",
+            "object", "object", "object", "object", "", "", "Basic", "Basic", "SeqBase", "Basic",
+            "Basic", "SeqMul", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "",
+        ],
+    },
+    // sympy.series.fourier.FourierSeries
+    ClassInfo {
+        name: "FourierSeries",
+        encoded: "sympy.series.fourier.FourierSeries",
+        class_key: (5, 0),
+        tags: 0x20000005,
+        flags: 0x0,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x440,
+        handler_owners: &[
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FourierSeries",
+            "EvalfMixin",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "FourierSeries",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "Expr",
+            "",
+            "",
+            "Expr",
+            "FourierSeries",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "Expr",
+            "FourierSeries",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "SeriesBase",
+            "Basic",
+            "Basic",
+            "FourierSeries",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.fourier.FiniteFourierSeries
+    ClassInfo {
+        name: "FiniteFourierSeries",
+        encoded: "sympy.series.fourier.FiniteFourierSeries",
+        class_key: (5, 0),
+        tags: 0x20000005,
+        flags: 0x0,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x440,
+        handler_owners: &[
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FourierSeries",
+            "EvalfMixin",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "FourierSeries",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "Expr",
+            "",
+            "",
+            "Expr",
+            "FourierSeries",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "Expr",
+            "FiniteFourierSeries",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "SeriesBase",
+            "Basic",
+            "Basic",
+            "FiniteFourierSeries",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.formal.FormalPowerSeries
+    ClassInfo {
+        name: "FormalPowerSeries",
+        encoded: "sympy.series.formal.FormalPowerSeries",
+        class_key: (5, 0),
+        tags: 0x20000005,
+        flags: 0x0,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x440,
+        handler_owners: &[
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FormalPowerSeries",
+            "EvalfMixin",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FormalPowerSeries",
+            "Expr",
+            "",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "SeriesBase",
+            "Basic",
+            "Basic",
+            "FormalPowerSeries",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.formal.FiniteFormalPowerSeries
+    ClassInfo {
+        name: "FiniteFormalPowerSeries",
+        encoded: "sympy.series.formal.FiniteFormalPowerSeries",
+        class_key: (5, 0),
+        tags: 0x20000005,
+        flags: 0x0,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x440,
+        handler_owners: &[
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FormalPowerSeries",
+            "EvalfMixin",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FiniteFormalPowerSeries",
+            "Expr",
+            "",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "SeriesBase",
+            "Basic",
+            "Basic",
+            "FormalPowerSeries",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.formal.FormalPowerSeriesProduct
+    ClassInfo {
+        name: "FormalPowerSeriesProduct",
+        encoded: "sympy.series.formal.FormalPowerSeriesProduct",
+        class_key: (5, 0),
+        tags: 0x20000005,
+        flags: 0x0,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x440,
+        handler_owners: &[
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FormalPowerSeries",
+            "EvalfMixin",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FiniteFormalPowerSeries",
+            "Expr",
+            "",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "SeriesBase",
+            "Basic",
+            "Basic",
+            "FormalPowerSeries",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.formal.FormalPowerSeriesCompose
+    ClassInfo {
+        name: "FormalPowerSeriesCompose",
+        encoded: "sympy.series.formal.FormalPowerSeriesCompose",
+        class_key: (5, 0),
+        tags: 0x20000005,
+        flags: 0x0,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x440,
+        handler_owners: &[
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FormalPowerSeries",
+            "EvalfMixin",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FiniteFormalPowerSeries",
+            "Expr",
+            "",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "SeriesBase",
+            "Basic",
+            "Basic",
+            "FormalPowerSeries",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.formal.FormalPowerSeriesInverse
+    ClassInfo {
+        name: "FormalPowerSeriesInverse",
+        encoded: "sympy.series.formal.FormalPowerSeriesInverse",
+        class_key: (5, 0),
+        tags: 0x20000005,
+        flags: 0x0,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x440,
+        handler_owners: &[
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FormalPowerSeries",
+            "EvalfMixin",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "FiniteFormalPowerSeries",
+            "Expr",
+            "",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "FormalPowerSeries",
+            "FormalPowerSeries",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "SeriesBase",
+            "Basic",
+            "Basic",
+            "FormalPowerSeries",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ],
+    },
+    // sympy.series.formal.Coeff
+    ClassInfo {
+        name: "Coeff",
+        encoded: "sympy.series.formal.Coeff",
+        class_key: (4, 10000),
+        tags: 0xc05,
+        flags: 0x100,
+        is_number: None,
+        is_symbol: false,
+        default_known: 0x0,
+        default_true: 0x0,
+        default_none: 0x0,
+        handlers: 0x444,
+        handler_owners: &[
+            (Fact::Commutative, "Function._eval_is_commutative"),
+            (Fact::ExtendedNegative, "Expr._eval_is_extended_negative"),
+            (Fact::ExtendedPositive, "Expr._eval_is_extended_positive"),
+        ],
+        method_owners: [
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Expr",
+            "",
+            "",
+            "",
+            "",
+            "Application",
+            "Expr",
+            "Expr",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Expr",
+            "",
+            "",
+            "Function",
+            "Function",
+            "Basic",
+            "",
+            "Expr",
+            "Expr",
+            "EvalfMixin",
+            "",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "",
+            "",
+            "Basic",
+            "Expr",
+            "Basic",
+            "Basic",
+            "Application",
+            "Function",
+            "Coeff",
+            "Function",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
         ],
     },
 ];

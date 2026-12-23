@@ -254,6 +254,20 @@ def main():
         for arg in (x*q, x*q + z, q + 1, x):
             add("_osbornei", fu._osbornei, 3*f(arg) + x, q)
 
+    # there and back, through rules that need no factor
+    def there_and_back(rule):
+        def call(e):
+            trig, back = fu.hyper_as_trig(e)
+            return back(getattr(fu, rule)(trig) if rule else trig)
+        return call
+
+    for rule in ("", "TR8", "TR10", "TR10i", "TR11", "TR12", "TR2", "TR5"):
+        for e in [sinh(x)**2 + cosh(x)**2, tanh(x + y), sinh(x)*cosh(y),
+                  cosh(x + y)*sinh(2*x), sinh(x)*sinh(y) + cosh(x)*cosh(y),
+                  coth(x) + sech(y)*csch(x), sin(x)*sinh(x) + x,
+                  I*sinh(x) + tanh(2*x)**2, cos(x)*cosh(2*x + 1)]:
+            add("hyper", there_and_back(rule), e, rule=rule)
+
     exprs = [x + sin(x + 1) + cos(x + y + 2), x*y**2*sin(x)/3, x**(y + 1), x,
              sin(x*y), S(3), Tuple(x, Tuple(y, 1), x + y), (x + y)*(x - 2)*A]
     for path in PATHS + BAD_PATHS:
