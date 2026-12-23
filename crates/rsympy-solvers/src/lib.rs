@@ -46,6 +46,7 @@ pub fn install() {
     ext::register(route);
     ode::single::install();
     ext::register_reader(diophantine::read);
+    ext::register_reader(polysys::read);
 }
 
 fn route(target: &str, args: Args) -> Result<Obj, Args> {
@@ -56,6 +57,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     match module {
+        "simplify.simplify" if name.starts_with("hypersim") => need::combsimp::route(name, args),
         "simplify.simplify" | "simplify.trigsimp" => need::simplify::route(name, args),
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
@@ -77,7 +79,6 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         "solvers.ode.subscheck" => ode::subscheck::route(name, args),
         "solvers.ode.systems" => ode::systems::route(name, args),
         "simplify.combsimp" => need::combsimp::route(name, args),
-        "simplify.simplify" if name.starts_with("hypersim") => need::combsimp::route(name, args),
         "utilities.iterables" => diophantine::iterables_route(name, args),
         _ => Err(args),
     }

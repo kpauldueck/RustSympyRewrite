@@ -13,7 +13,7 @@ use rsympy_core::error::not_ported;
 use rsympy_core::expand::{expand_log, expand_mul, expand_power_exp, mexpand};
 use rsympy_core::exprtools::{Exponent, factor_terms, fraction};
 use rsympy_core::functions::piecewise::piecewise_fold;
-use rsympy_core::functions::{Hints, call, exp};
+use rsympy_core::functions::{HintValue, Hints, call, exp};
 use rsympy_core::matching::replace_filter;
 use rsympy_core::mul::mul;
 use rsympy_core::nsimplify::{NsimplifyOptions, nsimplify};

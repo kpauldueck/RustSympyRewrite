@@ -199,6 +199,7 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "taylor_term" => e.is_a(Tag::Application),
         "as_finite_difference" => e.is_cls(C::Derivative),
         "to_nnf" | "to_anf" | "simplify" if e.is_a(Tag::Boolean) && !e.is_a(Tag::Expr) => true,
+        "simplify" => e.is_a(Tag::Expr),
         "to_nnf" => e.is_a(Tag::Boolean),
         "as_expr_set_pairs" | "_intervals" | "piecewise_integrate" => e.is_cls(C::Piecewise),
         _ => false,
@@ -330,6 +331,11 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "to_anf" => {
             let [deep] = args.bind(["deep"], 0);
             expr(crate::logic::boolalg::to_anf_method(e, flag(deep, true)))
+        }
+        "simplify" if e.is_a(Tag::Expr) => {
+            let f = super::dispatch::object("sympy.simplify.simplify.simplify", false);
+            args.pos.insert(0, expr(e.clone()));
+            super::dispatch::call(&f, args.pos, args.kw)
         }
         "simplify" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {

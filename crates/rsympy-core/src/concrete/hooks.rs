@@ -11,12 +11,13 @@ use rsympy_num::{Int, Rational};
 
 use crate::assume::fuzzy_and;
 use crate::basic::{Pattern, has_free};
-use crate::error::not_ported;
+use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{Hints, piecewise::piecewise_fold};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{py_eq, s};
+use crate::polys::poly::Poly;
 use crate::py::PyDict;
 
 /// An expression as a polynomial in one symbol.
@@ -86,7 +87,16 @@ pub(crate) fn as_poly(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
     match poly(e, x) {
         InPoly::Error => None,
         InPoly::Coeffs(c) => Some(c),
-        InPoly::Unknown => not_ported("Expr.as_poly (sympy.polys)"),
+        InPoly::Unknown => {
+            let errors = [ErrorKind::PolynomialError, ErrorKind::GeneratorsNeeded];
+            let p = catch_any(&errors, || Poly::with_gens(e, std::slice::from_ref(x))).ok()?;
+            let mut c = p.all_coeffs();
+            c.reverse();
+            while c.last().is_some_and(|c| c.is_cls(C::Zero)) {
+                c.pop();
+            }
+            Some(c)
+        }
     }
 }
 
