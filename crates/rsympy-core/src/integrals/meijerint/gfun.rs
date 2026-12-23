@@ -1,44 +1,14 @@
 //! Meijer G-functions as `meijerint` uses them: the constructor and the
 //! attributes of `sympy.functions.special.hyper.meijerg`, read off the args
 //! `((an, aother), (bm, bother), argument)`.
-//!
-//! Functions whose class may not be in the class table yet are built by
-//! name ([`call_named`]), which raises `NotPortedYet` while the class is
-//! missing.
 
 use rsympy_num::Int;
 
 use crate::add::add;
 use crate::containers::tuple;
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
-use crate::testing::class_by_name;
-
-/// `cls(*args)` for the class of this name.
-pub(crate) fn call_named(name: &str, args: Vec<Expr>) -> Expr {
-    match class_by_name(name) {
-        Some(c) => crate::functions::call(c, args),
-        None => not_ported(format!("class {name}")),
-    }
-}
-
-/// `isinstance(e, cls)` for a class without subclasses.
-pub(crate) fn is_named(e: &Expr, name: &str) -> bool {
-    e.class_name() == name && !e.is_cls(C::AppliedUndef)
-}
-
-/// `e.has(cls)` for the classes of these names. (An expression has no
-/// object of a class that is not in the class table.)
-pub(crate) fn has_named(e: &Expr, names: &[&str]) -> bool {
-    let classes: Vec<_> = names
-        .iter()
-        .filter_map(|n| class_by_name(n))
-        .map(crate::basic::Pattern::Class)
-        .collect();
-    !classes.is_empty() && crate::basic::has(e, &classes)
-}
 
 /// The parameters and the argument of a G-function.
 #[derive(Clone, Debug)]
@@ -158,7 +128,7 @@ impl G {
 /// `meijerg(an, ap, bm, bq, z)`.
 pub(crate) fn meijerg(an: Vec<Expr>, ap: Vec<Expr>, bm: Vec<Expr>, bq: Vec<Expr>, z: Expr) -> Expr {
     let pair = |a, b| tuple(vec![tuple(a), tuple(b)]);
-    call_named("meijerg", vec![pair(an, ap), pair(bm, bq), z])
+    crate::functions::call(C::Meijerg, vec![pair(an, ap), pair(bm, bq), z])
 }
 
 /// `Add(*l)`.

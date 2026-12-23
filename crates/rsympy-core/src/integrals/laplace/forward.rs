@@ -64,7 +64,7 @@ fn got<'a>(m: &'a Repl, w: &Expr) -> &'a Expr {
 
 /// `_simplifyconds(expr, s, a)`: naively simplifies some conditions
 /// occurring in `expr`, given that Re(s) > a.
-fn simplifyconds(expr: &Expr, sv: &Expr, a: &Expr) -> Expr {
+pub fn simplifyconds(expr: &Expr, sv: &Expr, a: &Expr) -> Expr {
     let power = |ex: &Expr| -> Option<Expr> {
         if ex == sv {
             return Some(s::one());
@@ -91,7 +91,7 @@ fn simplifyconds(expr: &Expr, sv: &Expr, a: &Expr) -> Expr {
             &ReplaceValue::Args(&|a| Some(f(a))),
         )
     };
-    let ex = hooks::collect_abs(expr);
+    let ex = crate::radsimp::collect_abs(expr);
     let ex = replace(ex, C::StrictLessThan, &|v| replie(&v[0], &v[1]));
     let ex = replace(ex, C::StrictGreaterThan, &|v| replie(&v[1], &v[0]));
     replace(
@@ -351,9 +351,8 @@ struct Built {
     t: Expr,
     s: Expr,
     wilds: Vec<(&'static str, Expr)>,
-    /// `t_dom`, unless it has a class that this crate does not have yet:
-    /// then no expression can match it.
-    patterns: Vec<Option<Expr>>,
+    /// `t_dom`
+    patterns: Vec<Expr>,
 }
 
 impl Built {
@@ -361,9 +360,6 @@ impl Built {
         self.wilds.iter().map(|(n, w)| (*n, w)).collect()
     }
 }
-
-/// The classes of the special functions in the patterns.
-const SPECIAL: [&str; 5] = ["erf", "besselj", "besseli", "bessely", "besselk"];
 
 /// `_laplace_build_rules()`, made once, as SymPy does.
 fn build_rules() -> Rc<Built> {
@@ -379,12 +375,7 @@ fn build_rules() -> Rc<Built> {
             let mut built = Built { t, s, wilds, patterns: vec![] };
             built.patterns = LAPLACE_RULES
                 .iter()
-                .map(|r| {
-                    let missing = SPECIAL
-                        .iter()
-                        .any(|c| r.t_dom.contains(c) && !hooks::has_class(c));
-                    (!missing).then(|| pyexpr::expr(r.t_dom, &built.vars()))
-                })
+                .map(|r| pyexpr::expr(r.t_dom, &built.vars()))
                 .collect();
             Rc::new(built)
         };
@@ -399,7 +390,7 @@ fn apply_simple_rules(f: &Expr, t: &Expr, sv: &Expr) -> Option<Transform> {
     let vars = built.vars();
     let prep_f = laplace_deep_collect(&f.subs(t, &built.t), &built.t);
     for (rule, pattern) in LAPLACE_RULES.iter().zip(&built.patterns) {
-        let Some(ma) = pattern.as_ref().and_then(|p| prep_f.match_(p)) else {
+        let Some(ma) = prep_f.match_(pattern) else {
             continue;
         };
         // (`if ma:`; the pattern `t` has no wilds, so its match is empty
@@ -968,7 +959,7 @@ pub fn laplace_transform_(f: &Expr, t_: &Expr, s_: &Expr, simplify: bool) -> Tra
     for ff in f.add_args() {
         let split = |e: &Expr| e.as_independent(&only(t_), Some(false));
         let (k, ft) = split(&ff);
-        let rewritten = if hooks::has_named(&ft, "SingularityFunction") {
+        let rewritten = if ft.has_cls(C::SingularityFunction) {
             ft.rewrite("Heaviside")
         } else if ft.is_cls(C::Piecewise) && !ft.has(&delta_t()) {
             piecewise_to_heaviside(&ft, t_)
@@ -985,7 +976,7 @@ pub fn laplace_transform_(f: &Expr, t_: &Expr, s_: &Expr, simplify: bool) -> Tra
     let unevaluated = |f: &Expr| (laplace(f, t_, s_), s::negative_infinity(), s::true_());
     let (mut terms_s, mut planes, mut conditions) = (Vec::new(), Vec::new(), Vec::new());
     for (k, mut ft) in terms {
-        let (ri, pi, ci) = if hooks::has_named(&ft, "SingularityFunction") {
+        let (ri, pi, ci) = if ft.has_cls(C::SingularityFunction) {
             unevaluated(&ft)
         } else {
             let step = heaviside(t_.clone());

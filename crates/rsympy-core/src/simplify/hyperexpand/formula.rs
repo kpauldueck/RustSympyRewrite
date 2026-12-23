@@ -15,7 +15,7 @@ use crate::py::PyDict;
 use crate::symbol::dummy;
 use crate::testing::parse;
 
-use super::deps::{Poly, simplify_method, subs_dict};
+use super::deps::{poly_of, simplify_to_number, subs_dict};
 use super::functions::{
     GFunction, HyperFunction, bucket, is_positive_number, is_zero, mod1, sift, sift_mod1,
 };
@@ -57,9 +57,9 @@ impl Formula {
         let x = &x();
         let afactors = mul(func.ap.iter().map(|a| x + a).collect());
         let bfactors = mul(func.bq.iter().map(|b| x + b - 1).collect());
-        let poly = Poly::new(&(x * bfactors - z * afactors), x);
+        let poly = poly_of(&(x * bfactors - z * afactors), x);
 
-        let n = poly.degree() - 1;
+        let n = poly.degree(0).map_or(0, |d| d as usize) - 1;
         let mut b = vec![res.clone()];
         for _ in 0..n {
             b.push(z * b[b.len() - 1].diff(z));
@@ -514,7 +514,7 @@ pub type Match = (Vec<(&'static str, Expr)>, GFunction);
 
 /// `_mod1(x.simplify())`.
 fn mod1_simplified(x: &Expr) -> Expr {
-    mod1(&simplify_method(x))
+    mod1(&simplify_to_number(x))
 }
 
 /// `detect_uppergamma(func)`.

@@ -6,7 +6,7 @@
 use super::Cond;
 use super::condsimp::my_unpolarify;
 use super::drive::meijerint_definite_4;
-use super::gfun::{G, is_named, meijerg};
+use super::gfun::{G, meijerg};
 use super::helpers::{
     DUMMIES, exponents, find_splitting_points, flip_g, fresh_dummy, functions, get_coeff_exp,
     has_free, inflate_fox_h, inflate_g, is_analytic, mul_args, mul_as_two_parts, mytype, split_mul,
@@ -21,7 +21,8 @@ use crate::functions::gamma::gamma;
 use crate::functions::piecewise::piecewise;
 use crate::functions::{Hints, abs};
 use crate::generated::ClassId as C;
-use crate::integrals::pending;
+use crate::integrals::hooks;
+use crate::integrals::transforms::{inverse_mellin_transform, mellin_transform};
 use crate::matching::Repl;
 use crate::numbers::s;
 use crate::ops;
@@ -148,7 +149,7 @@ pub fn rewrite_saxena(
         ..G::of(&g2)
     }
     .build();
-    Some((pending::powdenest_polar(&fac), g1, g2))
+    Some((hooks::powdenest_polar(&fac), g1, g2))
 }
 
 /// `_int0oo(g1, g2, x)`: expresses integral from zero to infinity g1*g2
@@ -173,7 +174,7 @@ pub fn rewrite_inversion(fac: &Expr, po: &Expr, g: &Expr, x: &Expr) -> (Expr, Ex
     let (a, b) = get_coeff_exp(&g.argument, x);
     let shift = s / b;
     (
-        pending::powdenest_polar(&(fac / a.pow(&shift))),
+        hooks::powdenest_polar(&(fac / a.pow(&shift))),
         g.map(|t| t + &shift, g.argument.clone()),
     )
 }
@@ -209,9 +210,9 @@ pub type Single = (Vec<Term>, Cond);
 /// failure.
 pub fn rewrite_single(f: &Expr, x: &Expr, recursive: bool) -> Option<Single> {
     let deps = [Pattern::Expr(x.clone())];
-    if is_named(f, "meijerg") {
+    if f.is_cls(C::Meijerg) {
         let g = G::of(f);
-        let (coeff, m) = pending::factor_in(&g.argument, x).as_coeff_mul_deps(&deps);
+        let (coeff, m) = hooks::factor_in(&g.argument, x).as_coeff_mul_deps(&deps);
         if m.len() > 1 {
             return None;
         }
@@ -314,12 +315,12 @@ fn look_up(f: &Expr, x: &Expr) -> Option<Single> {
 fn my_imt(f: &Expr, s: &Expr, x: &Expr, strip: &(Expr, Expr)) -> Expr {
     // XXX should this be in inverse_mellin_transform?
     catch_kind(ErrorKind::MellinTransformStripError, || {
-        pending::inverse_mellin_transform(f, s, x, strip)
+        inverse_mellin_transform(f, s, x, strip)
     })
     .unwrap_or_else(|| {
         let f = f.expand(true, &Hints::default());
-        let f = pending::simplify(&pending::cancel(&f));
-        pending::inverse_mellin_transform(&f, s, x, strip)
+        let f = hooks::simplify(&hooks::cancel(&f), true);
+        inverse_mellin_transform(&f, s, x, strip)
     })
 }
 
@@ -346,7 +347,7 @@ fn recursive_mellin(f: &Expr, x: &Expr) -> Option<Single> {
     let s = fresh_dummy(&DUMMIES.rewrite_s, f, &[]);
     let transform = |f: &Expr| -> Option<Expr> {
         catch_kind(ErrorKind::IntegralTransformError, || {
-            let (big_f, strip) = pending::mellin_transform(f, x, &s, &my_integrator);
+            let (big_f, strip) = mellin_transform(f, x, &s, &my_integrator);
             my_imt(&big_f, &s, x, &strip)
         })
     };
@@ -376,7 +377,7 @@ fn recursive_mellin(f: &Expr, x: &Expr) -> Option<Single> {
         let Some(g) = m.first() else {
             raise(ErrorKind::IndexError, "tuple index out of range");
         };
-        if !is_named(g, "meijerg") {
+        if !g.is_cls(C::Meijerg) {
             raise(ErrorKind::AttributeError, "no attribute 'argument'");
         }
         let g = G::of(g);

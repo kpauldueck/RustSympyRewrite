@@ -876,7 +876,12 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.simplify.powsimp.powdenest" => {
             let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
             if flag(polar, false) {
-                not_ported("powdenest with polar");
+                if flag(force, false) {
+                    not_ported("powdenest with force and polar");
+                }
+                return Ok(expr(crate::integrals::hooks::powdenest_polar(&sympified(
+                    e,
+                ))));
             }
             if flag(force, false) {
                 return Ok(expr(powsimp::powdenest_force(&sympified(e))));

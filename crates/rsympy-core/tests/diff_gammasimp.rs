@@ -16,5 +16,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn gammasimp_matches_sympy() {
-    run_partial("gammasimp", 334, dispatch);
+    run_partial("gammasimp", 4, dispatch);
 }

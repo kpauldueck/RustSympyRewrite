@@ -139,7 +139,13 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         Obj::Expr(e) => e,
         Obj::Entry(c) => return hyper::class_method(c.target, name),
         _ => {
-            return risch::object_attribute(obj, name).or_else(|| rde::object_attribute(obj, name));
+            let hyper = match obj {
+                Obj::Inst(i) => hyper::objects::attribute(i, name),
+                _ => None,
+            };
+            return hyper
+                .or_else(|| risch::object_attribute(obj, name))
+                .or_else(|| rde::object_attribute(obj, name));
         }
     };
     if area_of(e, name).is_some() {
@@ -159,6 +165,13 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     manual::object_eq(a, b)
         .or_else(|| risch::object_eq(a, b))
         .or_else(|| rde::object_eq(a, b))
+}
+
+/// Whether objects of the class `path` can be read from a recording.
+pub(super) fn known_object(path: &str) -> bool {
+    let rule = path.strip_prefix("sympy.integrals.manualintegrate.");
+    hyper::objects::known(path)
+        || rule.is_some_and(|name| crate::integrals::manual::RuleClass::by_name(name).is_some())
 }
 
 /// The hooks of these packages, for [`super::areas`].

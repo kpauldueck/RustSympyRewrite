@@ -13,7 +13,6 @@ pub mod manual;
 pub mod meijerint;
 pub mod methods;
 pub(crate) mod needs;
-pub(crate) mod pending;
 pub mod prde;
 pub mod pyexpr;
 pub mod quadrature;

@@ -1,25 +1,30 @@
 //! `sympy.simplify.hyperexpand` by name. Its functions and classes are not
 //! in the namespace of `from sympy import *` (except `hyperexpand`), so
 //! only the replay of SymPy's tests reaches most of them.
-//!
-//! There is no Python object for an `Operator` or a `Formula`: a call that
-//! returns one is made, so that it raises what SymPy raises, and then
-//! reported as not ported.
+//! The objects that are no `Basic` are made in [`objects`].
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::functions::complexes::{polarify, unpolarify};
 use crate::generated::ClassId as C;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr};
 use crate::parsing::pyobj::Obj;
-use crate::parsing::routes::{basic, expr, expr_items, flag, given, small, string, sympified};
+use crate::parsing::routes::{
+    basic, dict, expr, expr_items, flag, given, small, string, sympified,
+};
 use crate::simplify::hyperexpand::functions::{Buckets, Counts, GFunction, HyperFunction, mod1};
 use crate::simplify::hyperexpand::operators::{self, MeijerParams, Operator};
 use crate::simplify::hyperexpand::{self, plan, recognize};
 
 use super::Method;
+use objects::{operator, operator_list};
+
+#[path = "hyper_objects.rs"]
+pub(super) mod objects;
 
 const MODULE: &str = "sympy.simplify.hyperexpand.";
+const PARAMETERS: &str = "hypergeometric parameters";
 
 fn is_hyper(e: &Expr) -> bool {
     e.is_cls(C::HyperFunction)
@@ -78,18 +83,6 @@ fn g_function(o: &Obj) -> GFunction {
         .unwrap_or_else(|| not_ported("an argument that is no G_Function"))
 }
 
-/// An operator, which has no Python object here; `None` is Python's.
-fn operator(o: Option<Operator>) -> Obj {
-    match o {
-        None => Obj::None,
-        Some(_) => not_ported("Operator objects of hyperexpand"),
-    }
-}
-
-fn operator_list(ops: Vec<Operator>) -> Obj {
-    Obj::list(ops.into_iter().map(|o| operator(Some(o))).collect())
-}
-
 fn counts(c: Counts) -> Obj {
     let pair = |(k, n)| Obj::tuple(vec![expr(k), count(n)]);
     Obj::tuple(c.into_iter().map(pair).collect())
@@ -101,24 +94,51 @@ fn count(n: usize) -> Obj {
 
 fn buckets(b: Buckets) -> Obj {
     let items = |v: Vec<Expr>| Obj::list(v.into_iter().map(expr).collect());
-    crate::parsing::routes::dict(b.into_iter().map(|(k, v)| (k, items(v))), expr)
+    dict(b.into_iter().map(|(k, v)| (k, items(v))), expr)
 }
 
 /// `l.pop(i)` with the parameter `i` of an un-shift operator.
 fn position(o: &Obj, len: usize) -> usize {
-    match usize::try_from(small(o, "an index")) {
+    let i = small(o, "an index");
+    let i = if i < 0 { i + len as i64 } else { i };
+    match usize::try_from(i) {
         Ok(i) if i < len => i,
-        Ok(_) => raise(ErrorKind::IndexError, "pop index out of range"),
-        Err(_) => not_ported("a negative parameter index in hyperexpand"),
+        _ => raise(ErrorKind::IndexError, "pop index out of range"),
     }
 }
 
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    match target {
+        "sympy.functions.elementary.complexes.unpolarify" => {
+            let [eq, subs, exponents_only] = args.bind(["eq", "subs", "exponents_only"], 1);
+            if matches!(eq, Some(Obj::Bool(_))) {
+                return Ok(eq.expect("just seen"));
+            }
+            if given(subs).is_some() {
+                not_ported("unpolarify with subs");
+            }
+            return Ok(expr(unpolarify(
+                &sympified(eq),
+                flag(exponents_only, false),
+            )));
+        }
+        "sympy.functions.elementary.complexes.polarify" => {
+            let [eq, subs, lift] = args.bind(["eq", "subs", "lift"], 1);
+            let (eq, reps) = polarify(&sympified(eq), flag(subs, true), flag(lift, false));
+            return Ok(match reps {
+                None => expr(eq),
+                Some(r) => {
+                    let r = r.into_iter().map(|(d, s)| (d, expr(s)));
+                    Obj::tuple(vec![expr(eq), dict(r, expr)])
+                }
+            });
+        }
+        _ => {}
+    }
     let Some(name) = target.strip_prefix(MODULE) else {
         return Err(args);
     };
-    let params =
-        |o: &Option<Obj>| expr_items(o.as_ref().expect("required"), "hypergeometric parameters");
+    let params = |o: &Option<Obj>| expr_items(o.as_ref().expect("required"), PARAMETERS);
     Ok(match name {
         "hyperexpand" => {
             let [f, allow_hyper, rewrite, place] =
@@ -191,8 +211,18 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [func] = args.bind(["func"], 1);
             match recognize::try_lerchphi(&hyper_function(&func.expect("required"))) {
                 None => Obj::None,
-                Some(_) => not_ported("Formula objects of hyperexpand"),
+                Some(f) => objects::formula(&f),
             }
+        }
+        "build_hypergeometric_formula" => {
+            let [func] = args.bind(["func"], 1);
+            let func = hyper_function(&func.expect("required"));
+            objects::formula(&recognize::build_hypergeometric_formula(&func))
+        }
+        "Formula" => objects::new_formula(args),
+        "FormulaCollection" => {
+            let [] = args.bind([], 0);
+            objects::collection()
         }
         "hyperexpand_special" => {
             let [ap, bq, z] = args.bind(["ap", "bq", "z"], 3);
@@ -214,6 +244,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [a, b] = args.bind(["a", "b"], 2);
             operator(Operator::meijer_plus(&sympified(a), &sympified(b)))
         }
+        "MultOperator" => {
+            let [p] = args.bind(["p"], 1);
+            operator(Some(Operator::mult(&sympified(p))))
+        }
         "ShiftA" | "ShiftB" | "MeijerShiftA" | "MeijerShiftB" | "MeijerShiftC" | "MeijerShiftD" => {
             let [p] = args.bind([if name == "ShiftA" { "ai" } else { "bi" }], 1);
             let p = sympified(p);
@@ -228,33 +262,38 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "UnShiftA" | "UnShiftB" => {
             let [ap, bq, i, z] = args.bind(["ap", "bq", "i", "z"], 4);
-            let (ap, bq, z) = (params(&ap), params(&bq), sympified(z));
-            let i = i.expect("required");
-            operator(Some(if name == "UnShiftA" {
+            let given = [ap, bq].map(|o| o.expect("required"));
+            let [ap, bq] = given.each_ref().map(|o| expr_items(o, PARAMETERS));
+            let (i, z) = (i.expect("required"), sympified(z));
+            let op = if name == "UnShiftA" {
                 Operator::unshift_a(&ap, &bq, position(&i, ap.len()), &z)
             } else {
                 Operator::unshift_b(&ap, &bq, position(&i, bq.len()), &z)
-            }))
+            };
+            objects::made_operator(&op, &given, &i)
         }
         "MeijerUnShiftA" | "MeijerUnShiftB" | "MeijerUnShiftC" | "MeijerUnShiftD" => {
             let [an, ap, bm, bq, i, z] = args.bind(["an", "ap", "bm", "bq", "i", "z"], 6);
-            let (an, ap, bm, bq) = (params(&an), params(&ap), params(&bm), params(&bq));
+            let given = [an, ap, bm, bq].map(|o| o.expect("required"));
+            let [an, ap, bm, bq] = given.each_ref().map(|o| expr_items(o, PARAMETERS));
             let (len, new): (usize, fn(MeijerParams) -> Operator) = match name {
                 "MeijerUnShiftA" => (bm.len(), Operator::meijer_unshift_a),
                 "MeijerUnShiftB" => (an.len(), Operator::meijer_unshift_b),
                 "MeijerUnShiftC" => (bq.len(), Operator::meijer_unshift_c),
                 _ => (ap.len(), Operator::meijer_unshift_d),
             };
-            let i = position(&i.expect("required"), len);
+            let i_ = i.expect("required");
+            let i = position(&i_, len);
             let z = sympified(z);
-            operator(Some(new(MeijerParams {
+            let op = new(MeijerParams {
                 an,
                 ap,
                 bm,
                 bq,
                 i,
                 z,
-            })))
+            });
+            objects::made_operator(&op, &given, &i_)
         }
         _ => return Err(args),
     })

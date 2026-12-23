@@ -1,8 +1,9 @@
-//! The few operations on dense matrices that the expansion uses, entry by
-//! entry as `sympy.matrices` does them (`DomainMatrix` over `EXRAW`).
+//! The few operations on dense matrices that the expansion uses, by
+//! the arithmetic of [`crate::matrices`].
 
 use crate::add::add;
 use crate::expr::Expr;
+use crate::matrices::{self, MatClass};
 use crate::numbers::s;
 use crate::ops;
 
@@ -80,34 +81,30 @@ impl Mat {
         self.applyfunc(|e| e.diff(x))
     }
 
+    /// The `MutableDenseMatrix`.
+    pub fn to_matrix(&self) -> matrices::Mat {
+        let entries = self.entries.clone();
+        matrices::Mat::new(MatClass::Dense, self.rows, self.cols, entries)
+    }
+
+    /// A matrix object's entries.
+    pub fn from_matrix(m: &matrices::Mat) -> Mat {
+        Mat::new(m.rows(), m.cols(), m.flat())
+    }
+
     /// `c*self` for a scalar `c`.
     pub fn scale(&self, c: &Expr) -> Mat {
-        self.applyfunc(|e| ops::mul(c, e))
+        Mat::from_matrix(&self.to_matrix().scalar_rmul(c))
     }
 
     /// `self + other`.
     pub fn plus(&self, other: &Mat) -> Mat {
-        assert_eq!((self.rows, self.cols), (other.rows, other.cols));
-        let sums = self.entries.iter().zip(&other.entries);
-        Mat::new(
-            self.rows,
-            self.cols,
-            sums.map(|(a, b)| ops::add(a, b)).collect(),
-        )
+        Mat::from_matrix(&self.to_matrix().add(&other.to_matrix()))
     }
 
-    /// `self*other`: each entry is `sum(map(mul, row, column))`.
+    /// `self*other`.
     pub fn times(&self, other: &Mat) -> Mat {
-        assert_eq!(self.cols, other.rows);
-        let mut out = Vec::with_capacity(self.rows * other.cols);
-        for i in 0..self.rows {
-            for j in 0..other.cols {
-                out.push((0..self.cols).fold(s::zero(), |acc, k| {
-                    ops::add(&acc, &ops::mul(self.at(i, k), other.at(k, j)))
-                }));
-            }
-        }
-        Mat::new(self.rows, other.cols, out)
+        Mat::from_matrix(&self.to_matrix().matmul(&other.to_matrix()))
     }
 
     /// `reduce(lambda s, m: s + m[0]*m[1], zip(self, other), S.Zero)`.

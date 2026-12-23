@@ -478,6 +478,9 @@ impl Reader<'_> {
                     Err(_) => not_ported("a Python number in an object"),
                 }
             }
+            _ if text.starts_with("Mutable") && text.ends_with(')') => {
+                super::matobj::wrap(crate::testing::parse_matrix(text))
+            }
             // a class or a function by its name
             _ if text.starts_with("sympy.") && !text.contains('(') => {
                 let last = text.rsplit('.').next().unwrap_or_default();
@@ -633,6 +636,7 @@ impl Writer {
             }
             Obj::Inst(i) => self.instance(i),
             Obj::UndefFunction(f) => crate::testing::encode_function(f),
+            Obj::Matrix(m) => crate::testing::encode_matrix(&m.borrow()),
             _ => match crate::testing::encode_obj(v) {
                 Some((_, text)) => text,
                 None => not_ported(format!("writing {v:?}")),
