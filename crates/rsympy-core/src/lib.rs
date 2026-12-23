@@ -48,6 +48,7 @@ pub mod add;
 pub mod assume;
 pub mod basic;
 pub mod binding;
+pub mod calculus;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;

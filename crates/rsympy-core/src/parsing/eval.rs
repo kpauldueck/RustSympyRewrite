@@ -556,10 +556,7 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 /// object with operators and methods of its own.
 pub(super) fn is_plain(e: &Expr) -> bool {
     (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
-        && !matches!(
-            e.cls(),
-            C::Order | C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
-        )
+        && !matches!(e.cls(), C::Order | C::Indexed | C::IndexedBase | C::Idx)
 }
 
 /// `a op b` where one is the SymPy object `e` and the other the Python
@@ -1064,6 +1061,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
+        Obj::Expr(e) if crate::accumbounds::is_bounds(e) => {
+            crate::accumbounds::contains(e, &sympify_strict(item))
+        }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
