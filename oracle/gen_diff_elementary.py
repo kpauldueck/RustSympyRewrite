@@ -44,7 +44,7 @@ from sympy.simplify.simplify import logcombine, signsimp
 
 import gen_diff_arith_facts as facts_gen
 from exprenc import dec, enc, vector, write
-from gen_core_tables import CLASSES
+from gen_core_tables import CORE_CLASSES as CLASSES
 
 HEADS = {c.__name__: c for c in (
     exp, exp_polar, log, LambertW, re, im, sign, Abs, arg, conjugate,
