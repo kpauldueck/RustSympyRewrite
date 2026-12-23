@@ -1,7 +1,7 @@
 //! `matrices/determinant.py`: pivots, determinants and minors.
 
 use super::{Mat, non_square, py_sum, sdm, simp};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::exprtools::py_lt;
 use crate::generated::ClassId as C;
@@ -199,14 +199,6 @@ impl Mat {
             })
             .collect();
         crate::mul::mul(dets)
-    }
-
-    /// `_det_DOM(M)`.
-    fn det_dom(&self) -> Expr {
-        match self.rationals() {
-            Some(_) => self.det_bareiss(),
-            None => not_ported("det: DomainMatrix over other domains"),
-        }
     }
 
     fn check_square(&self) {

@@ -3,6 +3,7 @@
 
 use rsympy_num::Int;
 
+use super::operators::Operand;
 use super::{Mat, non_square, shape_error, simp};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -101,9 +102,17 @@ impl Mat {
         Mat::from_rep(self.cls.of(other.cls), self.rep.mul_elementwise(&other.rep))
     }
 
-    /// `self.pow(exp, method)`. A `NotImplementedError`-free part of
-    /// SymPy's: powers by Jordan blocks are not ported.
+    /// `self.pow(exp, method)` where the result is an explicit matrix.
     pub fn pow(&self, exp: &Expr, method: Option<&str>) -> Mat {
+        match self.pow_or_expr(exp, method) {
+            Operand::Mat(m) => m,
+            Operand::Expr(_) => not_ported("a symbolic power of an explicit matrix here"),
+        }
+    }
+
+    /// `self.pow(exp, method)`: a matrix, or a `MatPow` for a symbolic
+    /// power of a singular one.
+    pub fn pow_or_expr(&self, exp: &Expr, method: Option<&str>) -> Operand {
         if let Some(m) = method
             && !["multiply", "mulsimp", "jordan", "cayley"].contains(&m)
         {
@@ -114,59 +123,78 @@ impl Mat {
         }
         let n = self.rows();
         if exp.is_zero() == Some(true) {
-            return self.like(n, n, |i, j| Expr::integer(i64::from(i == j)));
+            return Operand::Mat(self.like(n, n, |i, j| Expr::integer(i64::from(i == j))));
         }
         if *exp == s::one() {
-            return self.clone();
+            return Operand::Mat(self.clone());
         }
         if self.is_diagonal() == Some(true) {
-            return self.like(n, n, |i, j| {
+            return Operand::Mat(self.like(n, n, |i, j| {
                 if i == j {
                     ops::pow(&self.get(i, j), exp)
                 } else {
                     s::zero()
                 }
-            });
+            }));
         }
         let mut a = self.clone();
         let mut exp = exp.clone();
         let integral = exp.is_Number() && is_integral(&exp);
         if integral {
             if n == 1 {
-                return self.like(1, 1, |_, _| ops::pow(&self.get(0, 0), &exp));
+                let one = self.like(1, 1, |_, _| ops::pow(&self.get(0, 0), &exp));
+                return Operand::Mat(one);
             }
             if crate::exprtools::py_lt(&exp, &s::zero()) {
                 exp = ops::neg(&exp);
                 a = a.inv(None, false);
             }
         }
-        if matches!(method, Some("cayley" | "mulsimp" | "multiply")) && !integral {
+        if let Some(m @ ("cayley" | "mulsimp" | "multiply")) = method
+            && !integral
+        {
             raise(
                 ErrorKind::ValueError,
-                "this method is only valid for integer powers",
+                format!("{m} method is only valid for integer powers"),
             );
         }
-        if method == Some("jordan") || !integral {
-            not_ported("Matrix.pow by Jordan blocks");
+        if method == Some("jordan") {
+            return Operand::Mat(a.pow_by_jordan_blocks(&exp));
         }
-        if method == Some("cayley") {
-            not_ported("Matrix.pow by the characteristic polynomial");
+        if !integral {
+            let found = crate::error::catch_any(&[ErrorKind::NonInvertibleMatrixError], || {
+                a.pow_by_jordan_blocks(&exp)
+            });
+            return match found {
+                Ok(m) => Operand::Mat(m),
+                Err(e) => {
+                    if exp.is_integer() == Some(false) || exp.is_nonnegative() == Some(false) {
+                        crate::error::reraise(e);
+                    }
+                    Operand::Expr(super::expressions::mat_pow(&a.to_expr(), &exp))
+                }
+            };
         }
         let e = crate::numbers::number_int(&exp).expect("an integral Number");
         if method.is_none() && n == 2 && e > Int::from(100_000) {
-            not_ported("Matrix.pow by Jordan blocks");
+            return Operand::Mat(a.pow_by_jordan_blocks(&Expr::integer(e)));
+        }
+        if method == Some("cayley") {
+            return Operand::Mat(a.pow_by_cayley(&e));
         }
         let e = e
             .as_u64()
             .unwrap_or_else(|| not_ported("Matrix.pow with a huge exponent"));
-        if method == Some("multiply") || method.is_none() && !simp::intermediate(true) {
-            if method.is_none() && e > 10_000 {
-                not_ported("Matrix.pow by the characteristic polynomial");
-            }
-            a.pow_by_recursion(e)
-        } else {
-            a.pow_by_recursion_dotprodsimp(e, &mut vec![true; self.len()])
-        }
+        Operand::Mat(
+            if method == Some("multiply") || method.is_none() && !simp::intermediate(true) {
+                if method.is_none() && e > 10_000 {
+                    return Operand::Mat(a.pow_by_cayley(&Int::from(e)));
+                }
+                a.pow_by_recursion(e)
+            } else {
+                a.pow_by_recursion_dotprodsimp(e, &mut vec![true; self.len()])
+            },
+        )
     }
 
     /// `_eval_pow_by_recursion`.

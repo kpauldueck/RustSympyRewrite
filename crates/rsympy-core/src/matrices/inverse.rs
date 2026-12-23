@@ -1,11 +1,11 @@
 //! `matrices/inverse.py`.
 
 use super::reductions::{ISZERO, SIMPLIFY};
+use super::domains::inv_dm;
 use super::{Mat, MatClass, non_invertible, simp, special};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
-use rsympy_num::Rational;
 
 fn not_square() -> ! {
     raise(
@@ -28,38 +28,37 @@ impl Mat {
                 .collect();
             return special::block_diag(MatClass::Dense, &blocks);
         }
-        let rv = match method {
-            None => match self.rationals() {
-                Some(_) => self.inv_dm(),
-                // SymPy finds a polynomial domain for the entries
-                None => not_ported("Matrix.inv: DomainMatrix over other domains"),
-            },
-            Some("DM" | "DMNC") => {
-                if self.rationals().is_none() {
-                    not_ported("Matrix.inv: DomainMatrix over other domains");
-                }
-                self.inv_dm()
-            }
-            Some("GE") => self.inv_ge(),
-            Some("LU") => self.inv_lu(),
-            Some("ADJ") => {
+        // (an `iszerofunc` other than SymPy's own is not ported)
+        let dm = match method {
+            None => self.try_dm(false),
+            Some("DM" | "DMNC") => self.try_dm(true),
+            Some(_) => None,
+        };
+        if let Some(dm) = dm {
+            return inv_dm(&dm, method != Some("DMNC")).convert(self.cls);
+        }
+        let default = if self.cls.is_sparse() { "LDL" } else { "GE" };
+        let rv = match method.unwrap_or(default) {
+            "GE" => self.inv_ge(),
+            "LU" => self.inv_lu(),
+            "ADJ" => {
                 let d = self.verify_invertible();
                 self.adjugate("berkowitz").scalar_div(&d)
             }
-            Some("CH") => {
+            "CH" => {
                 self.verify_invertible();
                 self.cholesky_solve(&self.eye_like())
             }
-            Some("LDL") => {
+            "LDL" => {
                 self.verify_invertible();
                 self.ldl_solve(&self.eye_like())
             }
-            Some("QR") => {
+            "QR" => {
                 self.verify_invertible();
                 self.qr_solve(&self.eye_like())
             }
-            Some("BLOCK") => self.inv_block(),
-            Some(_) => raise(ErrorKind::ValueError, "Inversion method unrecognized"),
+            "BLOCK" => self.inv_block(),
+            _ => raise(ErrorKind::ValueError, "Inversion method unrecognized"),
         };
         rv.convert(self.cls)
     }
@@ -82,18 +81,6 @@ impl Mat {
             non_invertible();
         }
         d
-    }
-
-    /// `_inv_DM(dM)` over ZZ or QQ.
-    fn inv_dm(&self) -> Mat {
-        let n = self.rows();
-        let big = Mat::hstack(MatClass::Dense, &[self.clone(), self.eye_like()]);
-        let (red, pivots) = big.rref(ISZERO, SIMPLIFY, true);
-        if pivots.iter().take(n).enumerate().any(|(i, p)| i != *p) || pivots.len() < n {
-            non_invertible();
-        }
-        let v: Vec<Vec<Rational>> = red.block(0..n, n..2 * n).rationals().expect("Rationals");
-        Mat::from_rationals(MatClass::Dense, n, n, &v)
     }
 
     /// `_inv_GE(M)`.
@@ -165,6 +152,39 @@ impl Mat {
         }
     }
 
+    /// `_pinv_diagonalization(M)`.
+    fn pinv_diagonalization(&self) -> Mat {
+        let h = self.adjoint();
+        let tall = self.rows() >= self.cols();
+        let found = catch_any(&[ErrorKind::MatrixError], || {
+            let square = if tall {
+                h.matmul(self)
+            } else {
+                self.matmul(&h)
+            };
+            let (p, d) = square.diagonalize(false, false, true);
+            let d = d.applyfunc(&mut |x| {
+                if x.is_zero() == Some(true) {
+                    s::zero()
+                } else {
+                    simp::invert(x)
+                }
+            });
+            if tall {
+                p.matmul(&d).matmul(&p.adjoint()).matmul(&h)
+            } else {
+                h.matmul(&p).matmul(&d).matmul(&p.adjoint())
+            }
+        });
+        found.unwrap_or_else(|_| {
+            raise(
+                ErrorKind::NotImplementedError,
+                "pinv for rank-deficient matrices where diagonalization of A.H*A fails is not \
+                 supported yet.",
+            )
+        })
+    }
+
     /// `self.pinv(method)`.
     pub fn pinv(&self, method: &str) -> Mat {
         if self.is_zero_matrix() == Some(true) {
@@ -176,7 +196,7 @@ impl Mat {
                 let bp = b.pinv_full_rank();
                 c.pinv_full_rank().matmul(&bp)
             }
-            "ED" => not_ported("Matrix.diagonalize"),
+            "ED" => self.pinv_diagonalization(),
             _ => raise(
                 ErrorKind::ValueError,
                 format!("invalid pinv method '{method}'"),

@@ -8,6 +8,7 @@
 mod codegen;
 mod crypto;
 mod discrete;
+pub(crate) use discrete::linrec_coeffs;
 mod fp;
 mod free;
 mod groups;

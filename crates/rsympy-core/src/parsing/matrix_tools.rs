@@ -176,35 +176,6 @@ fn build_banded(mut rows: Option<i64>, mut cols: Option<i64>, bands: Vec<(i64, O
     sparse([Obj::Int(rows.into()), Obj::Int(cols.into())], smat)
 }
 
-/// `_eval_matrix_exp_jblock()`, or `_eval_matrix_log_jblock()`.
-pub(super) fn jordan_block_function(m: &Mat, log: bool) -> Mat {
-    use crate::functions as f;
-    use crate::ops;
-    let size = m.rows();
-    let l = m.get(0, 0);
-    let bands = (0..size).map(|i| {
-        let n = Expr::integer(i as i64);
-        let e = if !log {
-            ops::div(&f::exp(&l), &f::call(C::Factorial, vec![n]))
-        } else if i == 0 {
-            f::log(&l)
-        } else {
-            // -(-l)**(-i) / i
-            let p = ops::pow(&ops::neg(&l), &ops::neg(&n));
-            ops::div(&ops::neg(&p), &n)
-        };
-        (i as i64, Obj::Expr(e))
-    });
-    if log && l.is_zero() == Some(true) {
-        raise(
-            ErrorKind::MatrixError,
-            "Could not take logarithm or reciprocal for the given eigenvalue",
-        );
-    }
-    let n = Some(size as i64);
-    build_banded(n, n, bands.collect()).convert(m.cls)
-}
-
 /// The functions of `sympy.matrices` that [`matobj`] and
 /// [`super::routes_matrices`] do not know.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {

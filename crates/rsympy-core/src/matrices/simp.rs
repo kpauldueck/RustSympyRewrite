@@ -11,6 +11,7 @@ use crate::functions::{HintValue, Hints};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
+use crate::py::PyDict;
 
 /// `sympy.simplify.simplify.simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
@@ -23,10 +24,7 @@ pub fn simplify(e: &Expr) -> Expr {
 
 /// `sympy.polys.polytools.cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
-    if e.is_Rational() || e.is_Symbol() {
-        return e.clone();
-    }
-    not_ported("cancel")
+    crate::polys::polytools::cancel(e)
 }
 
 /// `expand_mul(e)`.
@@ -102,6 +100,31 @@ fn count_ops_alg(expr: &Expr) -> (i64, bool) {
     (ops, ratfunc)
 }
 
+/// `nonalg_subs_dummies(expr, dummies)`; `None` for the object itself.
+fn nonalg_subs_dummies(expr: &Expr, dummies: &mut PyDict<Expr, Expr>) -> Option<Expr> {
+    if expr.args().is_empty() {
+        return None;
+    }
+    if expr.is_Add() || expr.is_Mul() || expr.is_Pow() {
+        let new: Vec<Option<Expr>> = expr
+            .args()
+            .iter()
+            .map(|a| nonalg_subs_dummies(a, dummies))
+            .collect();
+        if new.iter().all(Option::is_none) {
+            return None;
+        }
+        let args = new
+            .into_iter()
+            .zip(expr.args())
+            .map(|(c, a)| c.unwrap_or_else(|| a.clone()))
+            .collect();
+        return Some(crate::construct::rebuild(expr, args));
+    }
+    let new = || crate::symbol::dummy(None, &[]);
+    Some(dummies.setdefault_with(expr.clone(), new).clone())
+}
+
 /// `dotprodsimp(expr, withsimp=True)`.
 pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
     if !(expr.is_Add() || expr.is_Mul() || expr.is_Pow()) {
@@ -120,11 +143,30 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
     }
     let expr2 = expr.expand(true, &hints);
     let mut simplified = expr2 != *expr;
-    let expr = expr2;
+    let mut expr = expr2;
     let (n, ratfunc) = count_ops_alg(&expr);
     if n >= 6 {
         if ratfunc {
-            not_ported("dotprodsimp: cancel");
+            // cancel, without a look into what is no algebraic operation
+            let mut dummies = PyDict::new();
+            let expr2 = nonalg_subs_dummies(&expr, &mut dummies);
+            let again = expr2.as_ref().is_none_or(|e| count_ops_alg(e).0 >= 6);
+            if again {
+                let expr2 = expr2.unwrap_or_else(|| expr.clone());
+                let expr3 = cancel(&expr2);
+                if expr3 != expr2 {
+                    let back: Vec<(Expr, Expr)> = dummies
+                        .iter()
+                        .map(|(e, d)| (d.clone(), e.clone()))
+                        .collect();
+                    expr = crate::basic::subs(
+                        &expr3,
+                        crate::basic::SubsArgs::Sequence(back),
+                        false,
+                    );
+                    simplified = true;
+                }
+            }
         }
     } else if n == 5
         && expr.is_Add()
@@ -135,7 +177,11 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
                     .is_some_and(|p| p.is_Pow() && p.arg(1).is_cls(C::NegativeOne))
         })
     {
-        not_ported("dotprodsimp: together");
+        let expr2 = crate::polys::rationaltools::together(&expr, false, false);
+        if count_ops_alg(&expr2).0 < n {
+            expr = expr2;
+            simplified = true;
+        }
     } else {
         simplified = true;
     }
@@ -198,13 +244,7 @@ pub fn dps_expand(expr: &Expr) -> Expr {
 
 /// `a.equals(b)`.
 pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    if a.is_Rational() && b.is_Rational() {
-        return Some(false);
-    }
-    not_ported("Expr.equals")
+    crate::rounding::expr_equals(a, b)
 }
 
 /// `1 / x`.

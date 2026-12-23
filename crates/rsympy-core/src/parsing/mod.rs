@@ -19,6 +19,7 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+mod mateig;
 pub mod matobj;
 mod matrix_tools;
 pub(crate) mod objects;
@@ -56,6 +57,8 @@ pub mod pyrepr;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;
+
+pub(crate) use objects::linrec_coeffs;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

@@ -450,21 +450,8 @@ fn to_matrix(m: &DomainMatrix) -> Obj {
 }
 
 /// `DomainMatrix.from_Matrix(M, fmt, **kwargs)`.
-pub(super) fn from_matrix(m: &Mat, dense: bool, opts: &Keywords) -> DomainMatrix {
-    let shape = m.shape();
-    if dense {
-        let (k, items) = choose(&m.flat(), opts);
-        let mut items = items.into_iter();
-        let rows = (0..shape.0).map(|_| items.by_ref().take(shape.1).collect());
-        return DomainMatrix::new(rows.collect(), shape, &k);
-    }
-    let (at, items): (Vec<_>, Vec<_>) = m.todok().into_iter().unzip();
-    let (k, items) = choose(&items, opts);
-    let mut map = Rows::new();
-    for ((i, j), e) in at.into_iter().zip(items) {
-        map.setdefault_with(i, PyDict::new).insert(j, e);
-    }
-    DomainMatrix::sparse(SDM::new(map, shape, &k))
+fn from_matrix(m: &Mat, dense: bool, opts: &Keywords) -> DomainMatrix {
+    m.domain_matrix(dense, &Options::build(&[], opts))
 }
 
 // ---------------------------------------------------------------------------
@@ -480,6 +467,10 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             return Err(args);
         }
         return builtin(name, args);
+    }
+    if let Some(name) = target.strip_prefix("sympy.matrices.normalforms.") {
+        args.name = name.to_string();
+        return Ok(super::mateig::normal_forms(name, args));
     }
     let Some(path) = target.strip_prefix("sympy.polys.matrices.") else {
         return Err(args);

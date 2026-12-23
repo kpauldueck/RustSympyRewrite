@@ -424,7 +424,7 @@ fn linrec(coeffs: &Obj, init: &Obj, n: &Obj) -> Obj {
 }
 
 /// `linrec_coeffs(c, n)`.
-fn linrec_coeffs(c: &[Expr], n: &Int) -> Exprs {
+pub(crate) fn linrec_coeffs(c: &[Expr], n: &Int) -> Exprs {
     let k = c.len();
     if k == 0 || n.is_negative() {
         not_ported("linrec_coeffs that recurs for ever");

@@ -1274,7 +1274,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         (_, "D") if m.rows() == 4 => wrap(m.adjoint().matmul(&super::matrix_tools::gamma0())),
         (_, "D") if m.rows() != 4 => raise(ErrorKind::AttributeError, "D"),
         _ if MORE.contains(&name)
-            || TOOLS.contains(&name)
+            || name == "dual"
+            || super::mateig::is_method(name)
             || is_class_method(name)
             || METHODS.contains(&name)
             || ELEMENTWISE.contains(&name) =>
@@ -1298,14 +1299,6 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
         }
     }
 }
-
-/// What [`method`] answers itself.
-const TOOLS: [&str; 4] = [
-    "_eval_matrix_exp_jblock",
-    "_eval_matrix_log_jblock",
-    "dual",
-    "is_nilpotent",
-];
 
 /// What only the mutable classes have.
 const IN_PLACE: [&str; 10] = [
@@ -1640,21 +1633,12 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
         return elementwise(o, &m, name, args);
     }
     if !METHODS.contains(&name) && !MORE.contains(&name) {
-        match name {
-            "_eval_matrix_exp_jblock" | "_eval_matrix_log_jblock" => {
-                let _: [Option<Obj>; 0] = args.bind([], 0);
-                let log = name == "_eval_matrix_log_jblock";
-                return wrap(super::matrix_tools::jordan_block_function(&m, log));
-            }
-            "is_nilpotent" => {
-                let _: [Option<Obj>; 0] = args.bind([], 0);
-                return Obj::Bool(m.is_nilpotent());
-            }
-            "dual" => {
-                let _: [Option<Obj>; 0] = args.bind([], 0);
-                return wrap(super::matrix_tools::dual(&m));
-            }
-            _ => {}
+        if name == "dual" {
+            let _: [Option<Obj>; 0] = args.bind([], 0);
+            return wrap(super::matrix_tools::dual(&m));
+        }
+        if super::mateig::is_method(name) {
+            return super::mateig::method(&m, name, args);
         }
         check_attribute(o, name);
         not_ported(format!("the method {name} of a matrix"));
@@ -2318,7 +2302,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         "pow" => {
             let [e, method] = args.bind(["exp", "method"], 1);
             let method = given(method).map(|x| method_name(Some(x), ""));
-            wrap(m.pow(&sympify_expr(&required(e)), method.as_deref()))
+            result(m.pow_or_expr(&sympify_expr(&required(e)), method.as_deref()))
         }
         "dot" => {
             let [b, hermitian, convention] =
@@ -2576,7 +2560,11 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             if m.cls.is_mutable() {
                 raise(ErrorKind::AttributeError, "inverse");
             }
-            not_ported("the inverse() of a matrix")
+            // MatrixExpr.inverse
+            if !m.is_square() {
+                raise(ErrorKind::NonSquareMatrixError, "Inverse of non-square matrix");
+            }
+            wrap(m.inv(None, false))
         }
         "inverse_ADJ" | "inverse_BLOCK" | "inverse_CH" | "inverse_GE" | "inverse_LDL"
         | "inverse_LU" | "inverse_QR" => {
