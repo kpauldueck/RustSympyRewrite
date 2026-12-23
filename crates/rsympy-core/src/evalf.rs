@@ -1641,7 +1641,10 @@ fn pow_eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
         let conj = base.conjugate();
         let norm = evalf_prec(&ops::mul(&base, &conj), prec);
         let base = ops::div(&conj, &norm);
-        return Some(x.func(vec![base, ops::neg(&exp)]).expand(true, &Hints::default()));
+        return Some(
+            x.func(vec![base, ops::neg(&exp)])
+                .expand(true, &Hints::default()),
+        );
     }
     Some(x.func(vec![base, exp]))
 }

@@ -22,7 +22,7 @@ fn coeff_and_args((c, args): (Expr, Vec<Expr>)) -> Value {
 // Expr.is_polynomial in _monotonic_sign (exprtools' stand-in).
 #[test]
 fn arith_matches_sympy() {
-    run_partial("arith", 94, |v| {
+    run_partial("arith", 4, |v| {
         let args = || (0..v.args.len()).map(|i| v.expr(i)).collect::<Vec<_>>();
         let e = || v.expr(0);
         match v.op.as_str() {

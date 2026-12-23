@@ -846,7 +846,8 @@ fn atan_table_angle(q: &Expr) -> Option<(Expr, bool)> {
     let table = log_atan_table();
     let value = |x: &Expr| {
         let v = crate::evalf::evalf(x, 15);
-        v.is_Number().then(|| crate::numbers::number_float(&v).abs())
+        v.is_Number()
+            .then(|| crate::numbers::number_float(&v).abs())
     };
     let near = value(q).is_none_or(|v| {
         table
