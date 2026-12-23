@@ -80,14 +80,21 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "Category" => {
             let [n, objects, diagrams] = args.bind(["name", "objects", "commutative_diagrams"], 1);
             let set = |o: Option<Obj>| o.map_or_else(s::empty_set, |o| basic(Some(o), name));
-            let diagrams = set(diagrams);
-            if !matches!(diagrams.cls(), C::EmptySet | C::FiniteSet) {
-                not_ported("a Category with these commutative_diagrams");
-            }
+            // FiniteSet(*commutative_diagrams)
+            let diagrams = match diagrams {
+                Some(Obj::List(l)) => l.borrow().iter().map(eval::sympify_expr).collect(),
+                d => {
+                    let d = set(d);
+                    if !matches!(d.cls(), C::EmptySet | C::FiniteSet) {
+                        not_ported("a Category with these commutative_diagrams");
+                    }
+                    d.args().to_vec()
+                }
+            };
             Obj::Expr(base::category(
                 &text(&n.expect("required")),
                 &set(objects),
-                diagrams.args().to_vec(),
+                diagrams,
             ))
         }
         "Diagram" => {

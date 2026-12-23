@@ -2,13 +2,14 @@
 //!
 //! The trees are [`Term`]s over leaves of any type that has Python's `==`.
 
+use crate::strategies::Rule;
 use std::fmt;
 use std::iter;
 use std::rc::Rc;
 
 /// What a [`Term::CondVariable`] requires of its match. Two are equal when
 /// they are the same function.
-pub struct Valid<L>(Rc<dyn Fn(&Term<L>) -> bool>);
+pub struct Valid<L>(Rule<Term<L>, bool>);
 
 impl<L> Valid<L> {
     pub fn new(f: impl Fn(&Term<L>) -> bool + 'static) -> Valid<L> {

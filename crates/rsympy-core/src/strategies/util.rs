@@ -8,6 +8,8 @@ use crate::error::not_ported;
 use crate::expr::{Data, Expr};
 use crate::generated::{CLASSES, ClassId as C, Tag};
 
+use super::Rule;
+
 /// `new(type(expr), *args)`: the first argument is an object of the class.
 pub type New<T> = Rc<dyn Fn(&T, Vec<T>) -> T>;
 
@@ -18,6 +20,8 @@ pub fn basic_new(e: &Expr, args: Vec<Expr>) -> Expr {
         (c @ C::AppliedUndef, d @ Data::Undef(u)) => {
             Expr::make_with_kb(c, d.clone(), args, u.assumptions)
         }
+        // (what makes these numbers is in the class)
+        (C::Zero | C::One | C::NegativeOne | C::Half, _) if args.is_empty() => e.clone(),
         (c, Data::None | Data::Subs(_) | Data::SubsUnknown) => basic_new_class(c, args),
         _ => not_ported(format!("Basic.__new__({}, *args)", e.class_name())),
     }
@@ -50,14 +54,14 @@ pub fn basic_new_class(cls: C, args: Vec<Expr>) -> Expr {
 pub struct Fns<T> {
     /// `new(op(x), *args)`
     pub new: New<T>,
-    pub leaf: Rc<dyn Fn(&T) -> bool>,
-    pub children: Rc<dyn Fn(&T) -> Vec<T>>,
+    pub leaf: Rule<T, bool>,
+    pub children: Rule<T, Vec<T>>,
 }
 
 /// `basic_fns`: rebuilds nodes with `Basic.__new__`.
 pub fn basic_fns() -> Fns<Expr> {
     Fns {
-        new: Rc::new(|e, args| basic_new(e, args)),
+        new: Rc::new(basic_new),
         leaf: Rc::new(|e| e.is_Atom()),
         children: Rc::new(|e| e.args().to_vec()),
     }

@@ -94,6 +94,8 @@ def vectors():
     for n in range(1, 9):
         for _ in range(16):
             morphisms, conclusions = case(rng, n, rng.randint(1, 2 * n))
+            if len(build(morphisms, conclusions)[0].premises) > 40:
+                continue  # all compositions of the morphisms: slow
             hints = rng.choice([{}, {}, {"transpose": True}, {"layout": "sequential"},
                                 {"layout": "sequential", "transpose": True}])
             masked = [m[2] for m in morphisms if m[2] and rng.random() < 0.1]

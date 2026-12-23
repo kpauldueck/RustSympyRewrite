@@ -14,7 +14,7 @@ use super::{PyLt, Rule, rule};
 
 /// The default `new=Basic.__new__` of the rules here.
 pub fn basic_new() -> New<Expr> {
-    Rc::new(|e, args| util::basic_new(e, args))
+    Rc::new(util::basic_new)
 }
 
 /// `rm_id(isid, new)`: removes the args that are identities, but keeps one

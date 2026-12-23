@@ -286,13 +286,13 @@ fn expr_brule(op: &str) -> Option<BRule<Expr>> {
         "rewrite_square" => rewrite(
             &ops::pow(&p, &two),
             &ops::pow(&p, &Expr::integer(3)),
-            &[p.clone()],
+            std::slice::from_ref(&p),
             None,
         ),
         "rewrite_free" => {
             let square = |c| ops::pow(&functions::call(c, vec![p.clone()]), &two);
-            let sum = sum(&square(ClassId::sin), &square(ClassId::cos));
-            rewrite(&sum, &Expr::integer(1), &[p.clone()], None)
+            let sum = sum(&square(ClassId::Sin), &square(ClassId::Cos));
+            rewrite(&sum, &Expr::integer(1), std::slice::from_ref(&p), None)
         }
         _ => return None,
     })

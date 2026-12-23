@@ -125,13 +125,10 @@ pub fn switch<S: Clone + 'static, K: Hash + Eq + Clone + 'static>(
 
 /// `minimize(*rules, objective=objective)`: the result of the rules for
 /// which `objective` is smallest.
-pub fn minimize<S: 'static, T: 'static, K: PyLt>(
+pub fn minimize<S: 'static, T: 'static, K: PyLt + 'static>(
     rules: Vec<Rule<S, T>>,
     objective: Rc<dyn Fn(&T) -> K>,
-) -> Rule<S, T>
-where
-    K: 'static,
-{
+) -> Rule<S, T> {
     rule(move |expr| {
         // (all rules run before min() looks at the results)
         let results: Vec<T> = rules.iter().map(|rl| rl(expr)).collect();

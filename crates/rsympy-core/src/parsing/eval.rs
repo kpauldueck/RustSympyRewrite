@@ -952,7 +952,7 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
             Obj::Bool(v) => boolalg::eq_py_bool(e, *v),
             Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
-                if !is_plain(e) {
+                if !is_plain(e) && !e.is_cls(C::Basic) {
                     not_ported(format!("{} == a Python number", e.class_name()));
                 }
                 numbers::py_eq(e, &sympify_strict(o))
