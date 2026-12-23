@@ -1126,6 +1126,15 @@ fn contains(container: &Obj, item: &Obj) -> bool {
 }
 
 /// `a < b` and the other orderings.
+/// The answer `r` of `e op other`: `frac.__gt__` and `__ge__` answer False
+/// with a Python bool.
+fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
+    if e.is_cls(C::Frac) && matches!(op, CmpOp::Gt | CmpOp::Ge) && r.is_cls(C::BooleanFalse) {
+        return Obj::Bool(false);
+    }
+    Obj::Expr(r)
+}
+
 fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     let fail = || -> ! {
         type_error(format!(
@@ -1143,7 +1152,7 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         && let (Some(x), Some(y)) = (own(a), own(b))
         && let Some(v) = routes_classes::order(op, &x, &y)
     {
-        return Obj::Bool(v);
+        return v;
     }
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) if x.is_a(Tag::Set) && y.is_a(Tag::Set) => {
@@ -1163,7 +1172,9 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             };
             return r.map_or(Obj::None, Obj::Bool);
         }
-        (Obj::Expr(x), Obj::Expr(y)) => return Obj::Expr(relational::richcmp(x, y, op)),
+        (Obj::Expr(x), Obj::Expr(y)) => {
+            return symbolic_order(x, op, relational::richcmp(x, y, op));
+        }
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => {
             // The SymPy object's method, reflected when it is on the right:
             // Python's own types answer NotImplemented.
@@ -1174,7 +1185,7 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             };
             if num(o).is_some() && is_plain(e) {
                 return match relational::rich_method(e, &sympify_strict(o), op) {
-                    Some(r) => Obj::Expr(r),
+                    Some(r) => symbolic_order(e, op, r),
                     None => fail(),
                 };
             }

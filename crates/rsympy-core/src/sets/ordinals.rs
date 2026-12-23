@@ -100,6 +100,19 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
         .unwrap_or_else(|| x.len().cmp(&y.len()))
 }
 
+/// Whether the order of `a` and `b` is that of two multiplicities, so that
+/// `a < b` is SymPy's `true` or `false` rather than a Python bool.
+pub fn decided_by_multiplicity(a: &Expr, b: &Expr) -> bool {
+    let (x, y) = (terms(a), terms(b));
+    let mut pairs = x.iter().zip(&y);
+    pairs
+        .find(|(p, q)| compare_terms(p, q) != Ordering::Equal)
+        .is_some_and(|(p, q)| {
+            compare(p.arg(0), q.arg(0)) == Ordering::Equal
+                || decided_by_multiplicity(p.arg(0), q.arg(0))
+        })
+}
+
 /// `self == other` for an Ordinal, or an OmegaPower.
 pub fn eq(a: &Expr, b: &Expr) -> bool {
     if a.is_cls(C::OmegaPower) {

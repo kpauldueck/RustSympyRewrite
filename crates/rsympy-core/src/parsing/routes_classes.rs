@@ -9,7 +9,7 @@ use crate::construct::raw;
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::relational::CmpOp;
 use crate::sets::{self, arith, ordinals};
@@ -78,9 +78,9 @@ pub(super) fn equals(a: &Expr, b: &Expr) -> Option<bool> {
 }
 
 /// `a < b` and the others for Ordinals and OmegaPowers.
-pub(super) fn order(op: CmpOp, a: &Expr, b: &Expr) -> Option<bool> {
+pub(super) fn order(op: CmpOp, a: &Expr, b: &Expr) -> Option<Obj> {
     let fail = || type_error("'<' not supported between these instances");
-    let o = if a.is_cls(C::OmegaPower) || b.is_cls(C::OmegaPower) {
+    let (x, y) = if a.is_cls(C::OmegaPower) || b.is_cls(C::OmegaPower) {
         let of = |e: &Expr| {
             if e.is_cls(C::OmegaPower) {
                 Some(e.clone())
@@ -97,20 +97,28 @@ pub(super) fn order(op: CmpOp, a: &Expr, b: &Expr) -> Option<bool> {
         if !matches!(op, CmpOp::Lt | CmpOp::Gt) {
             fail();
         }
-        ordinals::compare(&raw(C::Ordinal, vec![x]), &raw(C::Ordinal, vec![y]))
+        (raw(C::Ordinal, vec![x]), raw(C::Ordinal, vec![y]))
     } else if ordinals::is_ordinal(a) || ordinals::is_ordinal(b) {
         let (Some(x), Some(y)) = (ordinals::convert(a), ordinals::convert(b)) else {
             fail()
         };
-        ordinals::compare(&x, &y)
+        (x, y)
     } else {
         return None;
     };
-    Some(match op {
+    let o = ordinals::compare(&x, &y);
+    let v = match op {
         CmpOp::Lt => o == Ordering::Less,
         CmpOp::Le => o != Ordering::Greater,
         CmpOp::Gt => o == Ordering::Greater,
         CmpOp::Ge => o != Ordering::Less,
+    };
+    // `a > b` is `not a <= b`, always a Python bool
+    let symbolic = matches!(op, CmpOp::Lt | CmpOp::Le) && ordinals::decided_by_multiplicity(&x, &y);
+    Some(if symbolic {
+        expr(if v { s::true_() } else { s::false_() })
+    } else {
+        Obj::Bool(v)
     })
 }
 
@@ -250,10 +258,4 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         };
     }
     None
-}
-
-/// Whether `e` is an instance of a base class itself, or of a class of this
-/// file that is no Expr.
-pub(super) fn is_bare(e: &Expr) -> bool {
-    !e.is_a(Tag::Expr) && !e.is_a(Tag::Boolean) && !e.is_a(Tag::Set)
 }

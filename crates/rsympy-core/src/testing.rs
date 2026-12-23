@@ -733,7 +733,7 @@ fn write_expr(out: &mut String, e: &Expr) {
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)
-    if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
+    if !(e.is_Atom() && e.args().is_empty() && !e.is_cls(C::AtomBase) || number_set(e.cls())) {
         write_args(out, e.args());
     }
 }
