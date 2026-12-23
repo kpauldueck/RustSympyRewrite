@@ -63,6 +63,8 @@ pub enum ErrorKind {
     /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
     /// subclass.
     QuantumError,
+    /// `sympy.matrices.exceptions.ShapeError` (a `ValueError` subclass).
+    ShapeError,
     NotPortedYet,
 }
 
@@ -100,6 +102,7 @@ impl ErrorKind {
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::ImportError => "ImportError",
             ErrorKind::QuantumError => "QuantumError",
+            ErrorKind::ShapeError => "ShapeError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -111,6 +114,7 @@ impl ErrorKind {
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
+                    | (ErrorKind::ShapeError, ErrorKind::ValueError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
