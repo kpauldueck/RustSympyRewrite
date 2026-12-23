@@ -28,6 +28,7 @@
 //! | [`relational`] | `core.relational`: `Eq`, `Lt`, ..., the fuzzy comparisons (`is_ge`, `is_eq`, ...) and Python's `<`, `<=`, ... |
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
+//! | [`algebras`] | `sympy.algebras`: `Quaternion` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
@@ -45,6 +46,7 @@
 
 pub mod accumbounds;
 pub mod add;
+pub mod algebras;
 pub mod assume;
 pub mod basic;
 pub mod binding;

@@ -768,6 +768,10 @@ impl LatexPrinter {
                 let [x, set] = unpack(e);
                 format!(r"{} \in {}", self.print(x), self.print(set))
             }
+            "_print_Quaternion" => {
+                let p = |i: usize| self.parenthesize(arg(e, i), PREC_MUL, true);
+                format!("{} + {} i + {} j + {} k", p(0), p(1), p(2), p(3))
+            }
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Range" => self.print_Range(e),
             "_print_Indexed" => format!(

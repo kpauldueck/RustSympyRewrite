@@ -112,6 +112,9 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             _ => {}
         }
     }
+    if let Some(v) = super::routes_algebras::attribute(e, name) {
+        return v;
+    }
     if routes::is_method_of(e, name) {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
@@ -170,6 +173,9 @@ pub(super) fn missing_singleton(name: &str) -> ! {
 /// `obj.name(*args, **kwargs)`.
 pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     let e = obj.as_expr().expect("a method of a SymPy object");
+    if super::routes_algebras::has_method(e, name) {
+        return super::routes_algebras::method(e, name, args);
+    }
     args.name = name.to_string();
     let no_arguments = |mut args: Args| {
         args.bind::<0>([], 0);

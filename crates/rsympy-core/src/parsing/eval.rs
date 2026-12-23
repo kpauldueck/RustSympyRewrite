@@ -1190,6 +1190,9 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::Entry(e) if super::routes_algebras::class_attribute(e, name).is_some() => {
+            super::routes_algebras::class_attribute(e, name).expect("checked")
+        }
         Obj::Expr(e) => calls::expr_attribute(e, name),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
@@ -1384,8 +1387,14 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             ))
         }
         Obj::Method(m) if m.0.as_expr().is_none() => {
+            let Obj::Entry(e) = &m.0 else {
+                not_ported("a method of this object")
+            };
+            let mut args = match super::routes_algebras::call_class_method(e, &m.1, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            };
             // cls(a, b, left_open, right_open)
-            let mut args = args;
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             let (left, right) = calls::interval_method(&m.1).expect("getattr");
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])

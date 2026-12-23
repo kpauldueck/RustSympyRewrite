@@ -261,6 +261,10 @@ impl StrPrinter {
                 let args: Vec<String> = args.iter().map(|a| self.print(a)).collect();
                 format!("ConditionSet({})", args.join(", "))
             }
+            "_print_Quaternion" => {
+                let p = |i: usize| self.parenthesize(e.arg(i), PREC_MUL, true);
+                format!("{} + {}*i + {}*j + {}*k", p(0), p(1), p(2), p(3))
+            }
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             // An object printing itself.
             "Indexed._sympystr" => {

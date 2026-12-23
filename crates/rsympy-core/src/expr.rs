@@ -50,6 +50,9 @@ pub(crate) enum Data {
     /// A `WildFunction`'s `name` and `nargs` attributes, which its
     /// `__eq__` and `__hash__` ignore (they compare `args` only).
     WildFunction(Arc<WildFunctionData>),
+    /// A `Quaternion`'s `real_field` and `norm`, which its `__eq__` and
+    /// `__hash__` ignore.
+    Quaternion(Arc<crate::algebras::quaternion::QuaternionData>),
     /// `Str.name`.
     Str(Arc<str>),
     /// `Subs._hashable_content()`, by which `Subs` compare equal instead of

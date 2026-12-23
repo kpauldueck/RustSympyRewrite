@@ -371,6 +371,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         Obj::Bool(f(&sympified(e)))
     };
     Ok(match target {
+        "sympy.algebras.quaternion.Quaternion" => super::routes_algebras::call(args),
         // ---------------------------------------------- sympy.core.symbol
         "sympy.core.symbol.symbols" => symbols(args),
         "sympy.core.symbol.Dummy" => {

@@ -87,6 +87,7 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
+        && !super::routes_algebras::has_method(e, name)
     {
         // An attribute that raises does it first; any other is a method
         // without a route.
