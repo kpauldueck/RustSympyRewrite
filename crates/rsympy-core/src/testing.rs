@@ -208,6 +208,36 @@ impl Parser<'_> {
         String::from_utf8_lossy(&self.src[start..self.pos]).into_owned()
     }
 
+    /// `([1, 0, 2], 3)` after `Permutation`.
+    fn permutation(&mut self) -> Expr {
+        self.expect(b'(');
+        self.expect(b'[');
+        let mut af = Vec::new();
+        while !self.eat(b']') {
+            let i = self.int().as_usize();
+            af.push(i.unwrap_or_else(|| self.fail("a point of a permutation")));
+            self.eat(b',');
+        }
+        self.expect(b',');
+        self.int();
+        self.expect(b')');
+        crate::combinatorics::perm::permutation(af)
+    }
+
+    /// `(permutation, x)`.
+    fn applied_permutation(&mut self) -> Expr {
+        let mut args = Vec::new();
+        self.expect(b'(');
+        while !self.eat(b')') {
+            match self.value() {
+                Val::Expr(e) => args.push(e),
+                _ => self.fail("an expression"),
+            }
+            self.eat(b',');
+        }
+        crate::construct::raw(C::AppliedPermutation, args)
+    }
+
     fn int(&mut self) -> Int {
         self.skip_ws();
         let start = self.pos;
@@ -408,6 +438,9 @@ impl Parser<'_> {
             while self.eat(b'.') {
                 class = self.ident();
             }
+            if class == "AppliedPermutation" {
+                return self.applied_permutation();
+            }
             not_ported(format!("class {class} in an encoded expression"));
         }
         if self.peek() != Some(b'(') {
@@ -415,6 +448,9 @@ impl Parser<'_> {
                 return e;
             }
             not_ported(format!("the object {name} in an encoded expression"));
+        }
+        if name == "Permutation" {
+            return self.permutation();
         }
         if name == "New_" {
             // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
@@ -700,6 +736,16 @@ fn write_expr(out: &mut String, e: &Expr) {
         C::Str => {
             let name = e.name().expect("Str has a name");
             out.push_str(&format!("Str({})", crate::py::repr_str(name)));
+            return;
+        }
+        C::Permutation => {
+            let a = e.permutation().expect("a Permutation has its array form");
+            out.push_str(&format!("Permutation({a:?}, {})", a.len()));
+            return;
+        }
+        C::AppliedPermutation => {
+            out.push_str("sympy.combinatorics.permutations.AppliedPermutation");
+            write_args(out, e.args());
             return;
         }
         C::AppliedUndef => {

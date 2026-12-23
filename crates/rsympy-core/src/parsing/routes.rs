@@ -1136,7 +1136,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // containers show their items' repr
             let o = one(&args);
             if super::objects::involved(&o) {
-                return Ok(Obj::str(&super::objects::py_str(&o)));
+                return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
             if matches!(&o, Obj::Expr(_)) {
                 return Ok(Obj::str(&sstr_obj(

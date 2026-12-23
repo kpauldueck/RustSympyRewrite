@@ -49,6 +49,7 @@ pub mod assume;
 pub mod basic;
 pub mod binding;
 pub mod compare;
+pub mod combinatorics;
 pub mod complexparts;
 pub mod concrete;
 pub mod construct;

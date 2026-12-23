@@ -886,6 +886,9 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
+        "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
+            .map(|&i| Hc::Int(Int::from(i as i64)))
+            .collect(),
         other => not_ported(other),
     }
 }

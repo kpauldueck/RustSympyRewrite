@@ -1099,7 +1099,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
 }
 
 /// `a < b` and the other orderings.
-fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     if objects::involved(a) || objects::involved(b) {
         return objects::order(op, a, b);
     }

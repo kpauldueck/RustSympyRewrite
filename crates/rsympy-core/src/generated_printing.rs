@@ -1418,6 +1418,22 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // Permutation
+    PrintInfo {
+        repr_print: "_print_Permutation",
+        latex_print: "_print_Permutation",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // AppliedPermutation
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_AppliedPermutation",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

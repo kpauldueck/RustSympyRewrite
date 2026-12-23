@@ -8,6 +8,7 @@
 mod crypto;
 mod discrete;
 mod nt;
+mod perm;
 mod random;
 
 pub(super) use nt::{factor_product, visual_factors};
@@ -21,7 +22,7 @@ use crate::numbers::s;
 use crate::relational::CmpOp;
 
 use super::ast::Kind;
-use super::eval::{Args, index, type_name};
+use super::eval::{Args, index, type_error, type_name};
 use super::instance::Instance;
 use super::namespace::NsKind;
 use super::pyobj::Obj;
@@ -67,6 +68,7 @@ pub(super) fn involved(o: &Obj) -> bool {
     match o {
         Obj::Inst(_) | Obj::MadeClass(_) => true,
         Obj::Entry(_) => global(o).is_some(),
+        Obj::Expr(e) => e.permutation().is_some(),
         _ => false,
     }
 }
@@ -157,18 +159,37 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.crypto.crypto.") {
         return crypto::call(target, args);
     }
+    if let Some(name) = target.strip_prefix("sympy.combinatorics.permutations.") {
+        return perm::call(name, args);
+    }
     Err(args)
 }
 
 /// `f(*args)` for an object that is called.
-pub(super) fn call(f: &Obj, _args: Args) -> Obj {
+pub(super) fn call(f: &Obj, args: Args) -> Obj {
+    match f {
+        Obj::Expr(e) => return perm::call_perm(e, &args),
+        Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_call(i, &args),
+        _ => {}
+    }
     not_ported(format!("calling a {}", type_name(f)))
 }
 
 pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
+    if let Obj::Expr(e) = o {
+        return perm::perm_method(e, name, args);
+    }
+    if let Obj::Entry(e) = o
+        && let Some(class) = e.target.strip_prefix("sympy.combinatorics.")
+    {
+        let target = format!("sympy.combinatorics.{class}.{name}");
+        return call_function(&target, args)
+            .unwrap_or_else(|_| not_ported(format!("the function {target}")));
+    }
     let r = match o {
         _ if global(o).is_some() => nt::global_method(global(o).unwrap_or(""), name, args),
         Obj::Inst(i) if i.path().starts_with("sympy.ntheory.") => nt::method(i, name, args),
+        Obj::Inst(i) if i.is(CYCLE) => perm::method(i, name, args),
         _ => None,
     };
     r.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))))
@@ -179,6 +200,15 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     if !involved(o) && !has_static(o, name) {
         return None;
     }
+    if let Obj::Expr(e) = o {
+        return perm::attribute(e, name);
+    }
+    if let Obj::Inst(i) = o
+        && i.is(CYCLE)
+        && name == "size"
+    {
+        return Some(int(perm::Cycle::read(i).size() as i64));
+    }
     if let Obj::Inst(i) = o
         && let Some(v) = i.find(name)
     {
@@ -188,6 +218,14 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
 }
 
 pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
+    if let Obj::Inst(c) = o
+        && c.is(CYCLE)
+    {
+        return perm::cycle_item(c, i);
+    }
+    if let Obj::Expr(_) = o {
+        type_error("'Permutation' object is not subscriptable");
+    }
     match global(o) {
         Some("Sieve") => nt::sieve_item(i),
         Some(_) => nt::cache_item(i),
@@ -205,6 +243,11 @@ pub(super) fn set_subscript(o: &Obj, i: &Obj, v: &Obj) -> bool {
 }
 
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if (perm::array_form(a).is_some() || perm::array_form(b).is_some())
+        && !matches!((a, b), (_, Obj::Inst(_)) | (Obj::Inst(_), _))
+    {
+        return perm::binop(op, a, b);
+    }
     not_ported(format!(
         "{op:?} of a {} and a {}",
         type_name(a),
@@ -213,6 +256,9 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
+    if let Obj::Expr(e) = a {
+        return perm::unary(op, e);
+    }
     not_ported(format!("{op:?} of a {}", type_name(a)))
 }
 
@@ -221,12 +267,18 @@ pub(super) fn same_object(a: &Rc<Instance>, b: &Rc<Instance>) -> bool {
 }
 
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
+    if !matches!((a, b), (_, Obj::Inst(_)) | (Obj::Inst(_), _)) {
+        return perm::eq(a, b);
+    }
     if let (Obj::Inst(x), Obj::Inst(y)) = (a, b) {
         if Rc::ptr_eq(x, y) {
             return true;
         }
         if x.is("sympy.ntheory.ecm.Point") && y.is("sympy.ntheory.ecm.Point") {
             return nt::point_eq(x, y);
+        }
+        if x.is(CYCLE) && y.is(CYCLE) {
+            return super::eval::py_eq(&x.base(), &y.base());
         }
     }
     not_ported(format!(
@@ -245,6 +297,9 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 }
 
 pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
+    if perm::array_form(o).is_some() {
+        return iterate(o).iter().any(|i| super::eval::py_eq(i, x));
+    }
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
         Some(_) => nt::cache_contains(x),
@@ -253,6 +308,14 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
 }
 
 pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
+    if let Some(a) = perm::array_form(o) {
+        return ints(a.iter().map(|&i| i as i64));
+    }
+    if let Obj::Inst(i) = o
+        && i.is(CYCLE)
+    {
+        return ints(perm::Cycle::read(i).list(None).iter().map(|&i| i as i64));
+    }
     if global(o) == Some("Sieve") {
         // (it never ends)
         return ints(rsympy_ntheory::primerange(
@@ -266,14 +329,33 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
 pub(super) fn len(o: &Obj) -> Obj {
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
+        _ if matches!(o, Obj::Expr(_)) => {
+            type_error("object of type 'Permutation' has no len()")
+        }
+        _ if matches!(o, Obj::Inst(i) if i.is(CYCLE)) => match o {
+            Obj::Inst(i) => int(items(&i.base()).len() as i64),
+            _ => unreachable!(),
+        },
         _ => not_ported(format!("len() of a {}", type_name(o))),
     }
 }
 
 pub(super) fn truthy(o: &Obj) -> bool {
+    if let Obj::Inst(i) = o
+        && i.is(CYCLE)
+    {
+        return i.base().truthy();
+    }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 
-pub(super) fn py_str(o: &Obj) -> String {
+pub(super) fn py_str(o: &Obj, repr: bool) -> String {
+    match o {
+        Obj::Expr(e) if repr => return crate::printing::repr::srepr(e),
+        Obj::Expr(e) => return e.to_string(),
+        Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
+        Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
+        _ => {}
+    }
     not_ported(format!("str() of a {}", type_name(o)))
 }

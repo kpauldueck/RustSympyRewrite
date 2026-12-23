@@ -12,6 +12,7 @@ use rsympy_mpf as mlib;
 
 use super::precedence::{PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_NOT, prec};
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
+use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -212,6 +213,14 @@ impl StrPrinter {
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
             "_print_BooleanFalse" => self.print_BooleanFalse(e),
             "_print_Str" => self.print_Str(e),
+            "_print_Permutation" => {
+                let a = e.permutation().expect("a Permutation");
+                match self.settings.perm_cyclic {
+                    true if a.is_empty() => "()".to_string(),
+                    true => perm::cyclic_text(a).replace(',', ""),
+                    false => perm::array_text(a),
+                }
+            }
             "_print_Add" => self.print_Add(e, None),
             "_print_Mul" => self.print_Mul(e),
             "_print_Pow" => self.print_Pow(e, false),

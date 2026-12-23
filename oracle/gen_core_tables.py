@@ -22,6 +22,7 @@ import pathlib
 import subprocess
 
 import sympy as sp
+import sympy.combinatorics
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.external.gmpy import GROUND_TYPES
@@ -208,6 +209,8 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("Permutation", sp.combinatorics.Permutation),
+    ("AppliedPermutation", sp.combinatorics.permutations.AppliedPermutation),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
