@@ -67,6 +67,12 @@ impl Head for TanHead {
         let denom = cos(&re2) + cosh(&im2);
         Some((sin(&re2) / &denom, sinh(&im2) / &denom))
     }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        nseries = series::nseries;
+        leading_term = series::leading_term;
+    }
 }
 
 /// `tan(n*pi/10)` for `n` in 1..=4: the `table10` of `tan.eval`.
@@ -289,6 +295,12 @@ impl Head for CotHead {
             return Some(s::complex_infinity());
         }
         Some(cot(&argnew))
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        nseries = series::nseries;
+        leading_term = series::leading_term;
     }
 }
 

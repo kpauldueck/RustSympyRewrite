@@ -16,13 +16,21 @@
 //! | [`aseries`] | `Expr.aseries` |
 //! | `outside` | calls into code that is not in this crate yet |
 
+pub mod acceleration;
 pub(crate) mod add;
+pub mod approximants;
 pub mod aseries;
 pub(crate) mod expr;
 pub(crate) mod function;
+pub mod gruntz;
+pub mod hooks;
+pub mod kauers;
+pub mod limitseq;
 pub mod lseries;
+pub mod meromorphic;
 pub(crate) mod mul;
 pub(crate) mod nodes;
 pub(crate) mod outside;
 pub(crate) mod power;
 pub mod protocol;
+pub mod residues;
