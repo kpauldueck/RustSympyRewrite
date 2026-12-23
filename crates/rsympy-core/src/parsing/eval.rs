@@ -1415,10 +1415,36 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        Obj::Expr(l) if l.is_cls(C::Lambda) => call_lambda(l, args),
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
+}
+
+/// `Lambda.__call__(self, *args)`: `xreplace` puts the arguments in as they
+/// are, and every class but the ones that keep Python objects sympifies
+/// them when it is rebuilt.
+fn call_lambda(l: &Expr, args: Args) -> Obj {
+    args.no_more_keywords();
+    let plain =
+        |o: &Obj| matches!(o, Obj::Expr(_)) || num(o).is_some() && !matches!(o, Obj::Bool(_));
+    if !args.pos.iter().all(plain) {
+        not_ported("calling a Lambda with these Python objects");
+    }
+    let exprs: Vec<Expr> = args.pos.iter().map(sympify_strict).collect();
+    let r = functions::lambda::call(l, &exprs);
+    // Lambda(x, x)(1) is the int
+    let body = functions::lambda::expr(l);
+    if body.is_symbol()
+        && let Some(i) = functions::lambda::signature(l)
+            .args()
+            .iter()
+            .rposition(|p| *p == body)
+    {
+        return args.pos[i].clone();
+    }
+    Obj::Expr(r)
 }
 
 /// `<name>(*args, **kwargs)` for a class or function of SymPy's namespace.
