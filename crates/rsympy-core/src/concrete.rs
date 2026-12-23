@@ -282,6 +282,13 @@ fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limit
 /// `Integral(function, *symbols)`, `Sum(function, *symbols)` or
 /// `Product(function, *symbols)`.
 pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
+    if crate::vector::basisdependent::Family::of(function).is_some() {
+        // Integral.__new__: function._eval_Integral(*symbols)
+        if cls != C::Integral {
+            not_ported(format!("{cls:?} of a vector"));
+        }
+        return crate::vector::basisdependent::eval_integral(function, symbols);
+    }
     if cls == C::Integral && function.is_cls(C::Poly) {
         // Integral(Poly) is deprecated
         crate::ctx::warn_deprecated();

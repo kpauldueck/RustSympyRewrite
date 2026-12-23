@@ -133,6 +133,7 @@ pub mod sympify;
 pub mod tensor;
 pub mod testing;
 pub mod traversal;
+pub mod trigsimp;
 pub mod univariate;
 pub mod vector;
 

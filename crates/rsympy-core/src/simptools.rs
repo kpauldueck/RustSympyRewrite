@@ -86,6 +86,11 @@ fn count(expr: &Expr) -> Ops {
             out.extend(count(&k));
             out.extend(count(&v));
         }
+    } else if expr.is_cls(C::CoordSys3D) {
+        // iterable too: its base vectors
+        for i in &crate::vector::coordsys::base_vectors(expr) {
+            out.extend(count(i));
+        }
     } else if matches!(expr.cls(), C::Union | C::Intersection | C::Complement) {
         not_ported(format!("count_ops of a {}", expr.class_name()));
     } else if expr.is_Relational() || expr.is_a(Tag::BooleanFunction) {
@@ -249,16 +254,38 @@ struct Term {
 /// `expr` collected by the powers of `syms`, tried in order. `evaluate`
 /// defaults to `global_parameters.evaluate`.
 ///
-/// Ported for `syms` that are Symbols, negated Symbols or expressions with
-/// Wilds; anything else goes through `assumptions(expr)` in SymPy.
+/// What is no Symbol, no negated Symbol and has no Wild gets a Dummy of the
+/// same assumptions for the while.
 pub fn collect(expr: &Expr, syms: &[Expr], evaluate: Option<bool>, exact: bool) -> Expr {
     if !evaluate.unwrap_or_else(crate::ctx::evaluate) {
         // the dict collect returns; only `_matches_commutative` and the
         // like call it under evaluate(False), and they need an Expr
         not_ported("collect(evaluate=False) used as an expression");
     }
-    collect_check_syms(syms);
-    collect_evaluated(expr, syms, exact)
+    if syms.iter().all(collects_itself) {
+        return collect_evaluated(expr, syms, exact);
+    }
+    let mut masks = PyDict::new();
+    let mut back = PyDict::new();
+    for x in syms.iter().filter(|x| !collects_itself(x)) {
+        let d = crate::symbol::dummy(None, &assumptions(x));
+        back.insert(d.clone(), x.clone());
+        masks.insert(x.clone(), d);
+    }
+    let syms: Vec<Expr> = syms
+        .iter()
+        .map(|x| masks.get(x).unwrap_or(x).clone())
+        .collect();
+    let pairs: Vec<(Expr, Expr)> = masks.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    let expr = crate::basic::subs(expr, crate::basic::SubsArgs::Unordered(pairs), false);
+    collect_evaluated(&expr, &syms, exact).xreplace(&back)
+}
+
+/// `assumptions(expr)`: the facts that are known of it.
+fn assumptions(e: &Expr) -> Vec<(crate::facts::Fact, bool)> {
+    crate::facts::Fact::all()
+        .filter_map(|f| Some((f, e.is(f)?)))
+        .collect()
 }
 
 /// `collect(expr, syms, evaluate=False, exact=exact)`: the dict of
@@ -268,12 +295,14 @@ pub fn collect_dict(expr: &Expr, syms: &[Expr], exact: bool) -> PyDict<Expr, Exp
     collect_terms(expr, syms, exact)
 }
 
+/// Whether `x` is a Symbol, a negated one or has Wild symbols.
+fn collects_itself(x: &Expr) -> bool {
+    x.is_Symbol() || ops::neg(x).is_Symbol() || x.has_cls(C::Wild)
+}
+
 fn collect_check_syms(syms: &[Expr]) {
-    // replace syms[i] if it is not x, -x or has Wild symbols
-    for x in syms {
-        if !(x.is_Symbol() || ops::neg(x).is_Symbol() || x.has_cls(C::Wild)) {
-            not_ported("collect on something that is not a Symbol (needs assumptions(expr))");
-        }
+    if !syms.iter().all(collects_itself) {
+        not_ported("collect on something that is not a Symbol (evaluate=False)");
     }
 }
 

@@ -208,6 +208,10 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
             .into_iter()
             .map(Obj::Expr)
             .collect(),
+        // (a Point: `__getitem__` and `__iter__`)
+        Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__getitem__").is_ok() => {
+            return super::areas::iterate(o);
+        }
         o if is_matrix(o) => {
             let m = matrix(o).expect("a matrix");
             m.flat().into_iter().map(Obj::Expr).collect()

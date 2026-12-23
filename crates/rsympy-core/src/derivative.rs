@@ -73,7 +73,12 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
-        C::AppliedUndef | C::Indexed | C::Idx | C::MatrixSymbol | C::MatrixElement => true,
+        C::AppliedUndef
+        | C::Indexed
+        | C::Idx
+        | C::MatrixSymbol
+        | C::MatrixElement
+        | C::BaseScalar => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative => diff_wrt(e.arg(0)) && doit(e, &Hints::default()).is_cls(C::Derivative),
@@ -102,6 +107,9 @@ pub fn diff(e: &Expr, variables: &[Expr]) -> Expr {
 
 /// `e.diff(*variables, **options)`.
 pub fn diff_with(e: &Expr, variables: &[Expr], options: Options) -> Expr {
+    if crate::vector::basisdependent::Family::of(e).is_some() {
+        return crate::vector::basisdependent::diff(e, variables, options);
+    }
     if e.is_a(Tag::Expr) {
         return dispatch(e, variables, options);
     }
@@ -693,7 +701,12 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     }
     let one_zero = |b: bool| Some(if b { s::one() } else { s::zero() });
     match e.method_owner(Method::EvalDerivative) {
-        "AtomicExpr" => one_zero(e == v),
+        "AtomicExpr" | "BaseScalar" => one_zero(e == v),
+        "BasisDependent" => Some(crate::vector::basisdependent::diff(
+            e,
+            std::slice::from_ref(v),
+            EVALUATED,
+        )),
         // self.func(*[a.diff(s) for a in self.args])
         "Add" => Some(e.func(e.args().iter().map(|a| a.diff(v)).collect())),
         "Mul" => {

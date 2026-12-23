@@ -300,7 +300,7 @@ impl Expr {
         Expr::make_full(cls, Data::None, args, kb, Some(commutative))
     }
 
-    fn make_full(
+    pub(crate) fn make_full(
         cls: ClassId,
         data: Data,
         args: Vec<Expr>,

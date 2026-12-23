@@ -1,6 +1,4 @@
 //! The names, methods and operators of `sympy.vector` (see
-//! `parsing::areas`).
+//! `parsing::areas`): those of the classes are in `routes_core`.
 
-use crate::parsing::areas::Area;
-
-pub(crate) static AREA: Area = Area::NONE;
+pub(crate) use super::routes_core::AREA;

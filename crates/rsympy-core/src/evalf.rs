@@ -1440,6 +1440,9 @@ pub fn N(x: &Expr, n: i64) -> Expr {
 
 /// `x.evalf(n, subs=..., maxn=..., chop=..., strict=...)`.
 pub fn evalf_with(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
+    if crate::vector::basisdependent::Family::of(x).is_some() {
+        return crate::vector::basisdependent::evalf(x, n, opts);
+    }
     match x.cls() {
         // Infinity.evalf: self._eval_evalf(prec), Float('inf')
         C::Infinity | C::NegativeInfinity => return x.clone(),

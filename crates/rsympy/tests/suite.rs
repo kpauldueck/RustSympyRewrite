@@ -304,9 +304,14 @@ fn range(text: &str) -> Obj {
     Obj::PyRange(v[0], v[1], v.get(2).copied().unwrap_or(1))
 }
 
+/// How codec.py writes `VectorKind()`: it has no form of its own there.
+const VECTOR_KIND: &str =
+    "New_(1, 'sympy.vector.kind.VectorKind', None, {'element_kind': sympy.core.NumberKind})";
+
 /// A `Kind` as codec.py writes it, if `text` is one.
 fn kind_from(text: &str) -> Option<Kind> {
     match text {
+        VECTOR_KIND => return Some(Kind::Vector(Box::new(Kind::Number))),
         "sympy.core.NumberKind" => return Some(Kind::Number),
         "sympy.core.UndefinedKind" => return Some(Kind::Undefined),
         "sympy.core.BooleanKind" => return Some(Kind::Boolean),
@@ -349,6 +354,7 @@ fn kind_text(k: &Kind) -> String {
     match k {
         Kind::Number | Kind::Undefined | Kind::Boolean => format!("sympy.core.{k}"),
         Kind::Matrix(k) => format!("MatrixKind_({})", kind_text(k)),
+        Kind::Vector(_) => VECTOR_KIND.to_string(),
         Kind::Set(None) => "SetKind_(None)".to_string(),
         Kind::Set(Some(k)) => format!("SetKind_({})", kind_text(k)),
         Kind::Tuple(v) => {
@@ -408,6 +414,7 @@ fn encode(o: &Obj) -> Json {
         Obj::Kind(k) => {
             let class = match &**k {
                 Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+                Kind::Vector(_) => "sympy.vector.kind.VectorKind",
                 Kind::Tuple(_) => "sympy.core.containers.TupleKind",
                 Kind::Set(_) => "sympy.sets.sets.SetKind",
                 k => return json!({"global": kind_text(k)}),

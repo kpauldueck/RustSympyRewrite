@@ -77,6 +77,7 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             }
             Expr::make_with_kb(cls, Data::None, args, Kb::deduced(&facts))
         }
+        _ if crate::vector::owns(cls) => crate::vector::raw(cls, args),
         _ => Expr::make(cls, Data::None, args),
     }
 }
@@ -98,6 +99,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         | C::LessThan
         | C::StrictGreaterThan
         | C::GreaterThan => crate::relational::new_rel_args(e.cls(), &args, None),
+        cls if crate::vector::owns(cls) => crate::vector::rebuild(e, args),
         _ if e.is_a(Tag::BooleanFunction) => {
             crate::logic::boolalg::new_boolfunc(e.cls(), args, None)
         }
