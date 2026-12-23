@@ -333,7 +333,7 @@ fn exp_eval(arg: &Expr) -> Option<Expr> {
     } else if arg.is_cls(C::Log) {
         return Some(arg.arg(0).clone());
     } else if arg.is_cls(C::AccumulationBounds) {
-        not_ported("exp.eval of AccumBounds");
+        return Some(crate::accumbounds::new(&exp(arg.arg(0)), &exp(arg.arg(1))));
     } else if arg.is_Mul() {
         let coeff = as_coefficient(arg, &ops::mul(&s::pi(), &i)).filter(Expr::truthy);
         if let Some(coeff) = coeff {
@@ -760,7 +760,14 @@ fn log_eval(arg: &Expr) -> Option<Expr> {
     } else if arg.is_cls(C::ExpPolar) {
         return Some(unpolarify(arg.arg(0), false));
     } else if arg.is_cls(C::AccumulationBounds) {
-        not_ported("log.eval of AccumBounds");
+        let (min, max) = (arg.arg(0), arg.arg(1));
+        return Some(if min.is_positive() == Some(true) {
+            crate::accumbounds::new(&log(min), &log(max))
+        } else if min.is_zero() == Some(true) {
+            crate::accumbounds::new(&s::negative_infinity(), &log(max))
+        } else {
+            s::nan()
+        });
     }
 
     if arg.is_number() {

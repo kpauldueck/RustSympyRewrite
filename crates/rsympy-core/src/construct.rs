@@ -114,6 +114,17 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             });
             crate::functions::lambda::lambda(&sig, &body)
         }
-        _ => not_ported(format!("{}.func(*args)", e.class_name())),
+        C::AccumulationBounds => {
+            let [a, b] = args.as_slice() else {
+                crate::error::raise(
+                    crate::error::ErrorKind::TypeError,
+                    "AccumulationBounds takes 2 arguments",
+                )
+            };
+            crate::accumbounds::new(a, b)
+        }
+        C::Dict => crate::containers::dict(args),
+        cls => crate::sets::new(cls, &args)
+            .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }
 }

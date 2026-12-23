@@ -191,7 +191,11 @@ pub fn rich_method(a: &Expr, b: &Expr, op: CmpOp) -> Option<Expr> {
                     format!("Invalid comparison of set with {}", b.class_name()),
                 );
             }
-            not_ported("FiniteSet comparison (Set.is_subset)")
+            // a Python bool, which sympify makes a SymPy one, or None
+            match crate::sets::finite_set_compare(a, b, op) {
+                Some(v) => Some(boolean(v)),
+                None => not_ported("an undecided FiniteSet comparison (None)"),
+            }
         }
         o => not_ported(format!("{o}.__{op:?}__").to_lowercase()),
     }
@@ -1036,6 +1040,11 @@ fn dispatch(table: &[&str], impls: &'static [&'static str], a: &Expr, b: &Expr) 
 fn eval_is_ge(lhs: &Expr, rhs: &Expr) -> Fuzzy {
     match dispatch(&EVAL_IS_GE, EVAL_IS_GE_IMPLS, lhs, rhs) {
         "relational(Expr, Expr)" => Fuzzy::Py(None),
+        "accumulationbounds(AccumulationBounds, AccumulationBounds)"
+        | "accumulationbounds(AccumulationBounds, Expr)"
+        | "accumulationbounds(Expr, AccumulationBounds)" => {
+            crate::accumbounds::eval_is_ge(lhs, rhs)
+        }
         other => not_ported(format!("_eval_is_ge {other}")),
     }
 }
@@ -1055,12 +1064,45 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
         // And(Eq(lhs.left, rhs.left), Eq(lhs.right, rhs.right),
         //     lhs.left_open == rhs.left_open,
         //     lhs.right_open == rhs.right_open)
-        "sets(Interval, Interval)" => Fuzzy::Sym(crate::logic::boolalg::and(vec![
-            equality(lhs.arg(0), rhs.arg(0)),
-            equality(lhs.arg(1), rhs.arg(1)),
-            boolean(lhs.arg(2) == rhs.arg(2)),
-            boolean(lhs.arg(3) == rhs.arg(3)),
-        ])),
+        "sets(Interval, Interval)" => {
+            use crate::sets::{end, left_open, right_open, start};
+            Fuzzy::Sym(crate::logic::boolalg::and(vec![
+                equality(&start(lhs), &start(rhs)),
+                equality(&end(lhs), &end(rhs)),
+                boolean(left_open(lhs) == left_open(rhs)),
+                boolean(right_open(lhs) == right_open(rhs)),
+            ]))
+        }
+        "sets(FiniteSet, FiniteSet)" => {
+            // the elements only one of the two has, each looked for in the
+            // other
+            let all_in = |a: &Expr, b: &Expr| {
+                fuzzy_and(a.args().iter().filter(|e| !b.args().contains(e)).map(|e| {
+                    crate::sets::contains_(b, e)
+                        .as_ref()
+                        .and_then(crate::sets::fuzzy_bool)
+                }))
+            };
+            tfn(fuzzy_and(
+                [(rhs, lhs), (lhs, rhs)].map(|(a, b)| all_in(a, b)),
+            ))
+        }
+        "sets(ProductSet, ProductSet)" => {
+            if lhs.args().len() != rhs.args().len() {
+                return Fuzzy::Py(Some(false));
+            }
+            tfn(fuzzy_and(
+                lhs.args()
+                    .iter()
+                    .zip(rhs.args())
+                    .map(|(x, y)| is_eq_exact(x, y).fuzzy_bool()),
+            ))
+        }
+        "sets(Set, Set)" => tfn(fuzzy_and(
+            [(lhs, rhs), (rhs, lhs)]
+                .iter()
+                .map(|(a, b)| crate::sets::is_subset(a, b)),
+        )),
         "relational(Tuple, Tuple)" => {
             if lhs.args().len() != rhs.args().len() {
                 return Fuzzy::Py(Some(false));
@@ -1078,13 +1120,18 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
     }
 }
 
+/// `tfn[v]`: `S.true`, `S.false` or `None`.
+fn tfn(v: Option<bool>) -> Fuzzy {
+    v.map_or(Fuzzy::Py(None), |b| Fuzzy::Sym(boolean(b)))
+}
+
 /// `side._eval_Eq(other)` for the classes that have one.
 fn eval_eq_method(side: &Expr, other: &Expr) -> Fuzzy {
     match side.method_owner(Method::Eval_Eq) {
         "" => Fuzzy::Py(None),
         // Interval._eval_Eq
         "Interval" => {
-            if !other.is_cls(C::Interval) {
+            if !crate::sets::is_interval(other) {
                 if other.is_cls(C::FiniteSet) {
                     return Fuzzy::Sym(s::false_());
                 } else if other.is_a(Tag::Set) {

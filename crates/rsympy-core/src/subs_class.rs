@@ -226,7 +226,11 @@ fn class_eval_subs(e: &Expr, old: &FunctionClass, new: &SubsItem) -> Option<Expr
         "Pow" => {
             let (base, exp) = (e.arg(0), e.arg(1));
             if exp.is_cls(C::AccumulationBounds) {
-                not_ported("Pow._eval_subs with an AccumulationBounds exponent");
+                let (b, x) = (sub(base), sub(exp));
+                if x.is_cls(C::AccumulationBounds) {
+                    return Some(crate::accumbounds::rpow(&x, &b));
+                }
+                return Some(crate::power::pow(&b, &x));
             }
             // old == exp and self.base == S.Exp1
             if old_is_exp && base.is_cls(C::Exp1) {

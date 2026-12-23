@@ -270,7 +270,7 @@ fn sin_eval(arg: &Expr) -> Option<Expr> {
         } else if yes(arg.is_zero()) {
             return Some(s::zero());
         } else if arg.is_cls(C::Infinity) || arg.is_cls(C::NegativeInfinity) {
-            not_ported("sin.eval: AccumBounds(-1, 1)");
+            return Some(crate::accumbounds::unit());
         }
     }
 
@@ -439,7 +439,7 @@ fn cos_eval(arg: &Expr) -> Option<Expr> {
         } else if yes(arg.is_zero()) {
             return Some(one);
         } else if arg.is_cls(C::Infinity) || arg.is_cls(C::NegativeInfinity) {
-            not_ported("cos.eval: AccumBounds(-1, 1)");
+            return Some(crate::accumbounds::unit());
         }
     }
 
@@ -452,7 +452,7 @@ fn cos_eval(arg: &Expr) -> Option<Expr> {
     }
 
     if yes(arg.is_extended_real()) && arg.is_finite() == Some(false) {
-        not_ported("cos.eval: AccumBounds(-1, 1)");
+        return Some(crate::accumbounds::unit());
     }
 
     if arg.could_extract_minus_sign() {
@@ -739,7 +739,7 @@ fn atan_eval(arg: &Expr) -> Option<Expr> {
     }
 
     if arg.is_cls(C::ComplexInfinity) {
-        not_ported("atan.eval: AccumBounds(-pi/2, pi/2)");
+        return Some(crate::accumbounds::half_turn());
     }
 
     if arg.could_extract_minus_sign() {

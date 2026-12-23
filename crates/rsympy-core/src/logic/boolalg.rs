@@ -62,7 +62,8 @@ fn eq_py_int(e: &Expr, n: i64) -> bool {
         // `BooleanTrue.__eq__(1)` -> Basic.__eq__ -> NotImplemented, and
         // `int.__eq__` -> NotImplemented, so identity decides.
         "Rational" | "Float" | "Infinity" | "NegativeInfinity" | "NaN" | "Basic"
-        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "Reals" | "Dict" | "BooleanTrue" | "BooleanFalse" => false,
+        | "NumberSymbol" | "Tuple" | "Subs" | "FiniteSet" | "Reals" | "Dict" | "BooleanTrue"
+        | "BooleanFalse" => false,
         o => not_ported(format!("{o}.__eq__ with a Python int")),
     }
 }

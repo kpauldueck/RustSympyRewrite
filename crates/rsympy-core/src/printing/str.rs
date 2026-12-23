@@ -241,7 +241,23 @@ impl StrPrinter {
                 )
             }
             "_print_FiniteSet" => self.print_FiniteSet(e),
-            "_print_EmptySet" => "EmptySet".to_string(),
+            "_print_EmptySet"
+            | "_print_UniversalSet"
+            | "_print_Naturals"
+            | "_print_Naturals0"
+            | "_print_Integers"
+            | "_print_Rationals"
+            | "_print_Reals"
+            | "_print_Complexes" => e.class_name().to_string(),
+            "_print_ConditionSet" => {
+                let args = match e.arg(2).is_cls(C::UniversalSet) {
+                    true => &e.args()[..2],
+                    false => e.args(),
+                };
+                let args: Vec<String> = args.iter().map(|a| self.print(a)).collect();
+                format!("ConditionSet({})", args.join(", "))
+            }
+            "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             // An object printing itself.
             "Indexed._sympystr" => {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();

@@ -10,7 +10,6 @@
 
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::complexparts::RealImag;
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::exponential::{argument_index_error, equal_zero, match_real_imag};
@@ -648,7 +647,7 @@ fn atanh_eval(arg: &Expr) -> Option<Expr> {
         }
     } else {
         if arg.is_cls(C::ComplexInfinity) {
-            not_ported("atanh.eval: AccumBounds(-pi/2, pi/2)");
+            return Some(ops::mul(&i, &crate::accumbounds::half_turn()));
         }
         if let Some(i_coeff) = imaginary_unit_as_coefficient(arg) {
             return Some(ops::mul(&i, &atan(&i_coeff)));

@@ -569,6 +569,7 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // every SymPy object `old`, so here it is always None.
         "Application" => None,
         "And" | "Or" | "Xor" => crate::logic::subs::eval_subs(e, old, new),
+        "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
     }

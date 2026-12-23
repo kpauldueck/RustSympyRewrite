@@ -644,6 +644,7 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
             torf(e.args().iter().map(|ec| ec.arg(0).is(fact)))
         }
         Some("Piecewise.<lambda>") => None,
+        Some("AccumulationBounds._eval_is_real") => crate::accumbounds::eval_is_real(e),
         Some(owner) => not_ported(owner),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
     }

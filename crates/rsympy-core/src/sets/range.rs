@@ -118,10 +118,7 @@ fn from_parts(start: Expr, stop: Expr, mut step: Expr) -> Expr {
         let span = ops::mul(&step, &ops::sub(&stop, &start));
         if span.is_cls(C::NaN) || !positive(&span) {
             return null();
-        } else if step.is_Integer()
-            && yes(stop.is_infinite())
-            && !ops::abs(&step).is_cls(C::One)
-        {
+        } else if step.is_Integer() && yes(stop.is_infinite()) && !ops::abs(&step).is_cls(C::One) {
             value_error("Step size must be 1 or -1 in this case.");
         } else {
             end = stop;
@@ -157,11 +154,7 @@ pub fn reversed(r: &Expr) -> Expr {
     if py_eq(start, stop) {
         return r.clone();
     }
-    new(&[
-        ops::sub(stop, step),
-        ops::sub(start, step),
-        ops::neg(step),
-    ])
+    new(&[ops::sub(stop, step), ops::sub(start, step), ops::neg(step)])
 }
 
 /// `self.size`, or `None` where SymPy raises `ValueError` ("Invalid method
@@ -312,7 +305,7 @@ pub fn item(r: &Expr, i: &Int) -> Expr {
 }
 
 /// `slice(start, stop, step).indices(length)`.
-fn slice_indices(
+pub(crate) fn slice_indices(
     start: Option<i64>,
     stop: Option<i64>,
     step: Option<i64>,

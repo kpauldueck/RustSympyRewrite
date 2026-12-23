@@ -53,7 +53,9 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
         } else if exp.is_cls(C::NegativeOne) && !base.truthy() {
             return s::complex_infinity();
         } else if exp.is_cls(C::AccumulationBounds) {
-            not_ported("Pow with an AccumulationBounds exponent");
+            if base.is_cls(C::Exp1) {
+                return crate::accumbounds::new(&pow(&base, exp.arg(0)), &pow(&base, exp.arg(1)));
+            }
         } else if ((exp.is_Symbol() && exp.is_integer() == Some(true)) || exp.is_Integer())
             && ((base.is_number() && base.is_Mul()) || base.is_Number())
             && base.could_extract_minus_sign()
@@ -136,6 +138,7 @@ pub(crate) fn eval_power_of(base: &Expr, exp: &Expr) -> Option<Expr> {
         "Pow" => eval_power(base, exp),
         "Mul" => crate::mul::eval_power(base, exp),
         "Add" => crate::add::eval_power(base, exp),
+        "AccumulationBounds" => Some(crate::accumbounds::pow(base, exp)),
         "BooleanAtom" => raise(
             ErrorKind::TypeError,
             "BooleanAtom not allowed in this context.",
@@ -382,7 +385,12 @@ pub fn as_numer_denom(p: &Expr) -> (Expr, Expr) {
 pub(crate) fn eval_subs(p: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     let (base, exp) = (p.arg(0), p.arg(1));
     if exp.is_cls(C::AccumulationBounds) {
-        not_ported("Pow._eval_subs with an AccumulationBounds exponent");
+        let b = crate::basic::_subs(base, old, new);
+        let e = crate::basic::_subs(exp, old, new);
+        if e.is_cls(C::AccumulationBounds) {
+            return Some(crate::accumbounds::rpow(&e, &b));
+        }
+        return Some(pow(&b, &e));
     }
 
     // (`old == exp and self.base == S.Exp1` compares `old` with the class

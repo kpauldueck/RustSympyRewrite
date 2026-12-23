@@ -54,9 +54,11 @@ pub fn iter(e: &Expr) -> Items {
         }
         C::SymmetricDifference => {
             let items = roundrobin(args.iter().map(iter).collect());
-            Box::new(items.filter(move |item| {
-                args.iter().filter(|x| super::is_in(item, x)).count() % 2 == 1
-            }))
+            Box::new(
+                items.filter(move |item| {
+                    args.iter().filter(|x| super::is_in(item, x)).count() % 2 == 1
+                }),
+            )
         }
         C::ImageSet => {
             let lamda = args[0].clone();
@@ -97,10 +99,7 @@ fn iproduct(sets: Vec<Expr>) -> Box<dyn Iterator<Item = Vec<Expr>>> {
 type Tuples = Box<dyn Iterator<Item = Vec<Expr>>>;
 
 /// `_iproduct2(iterable1, iterable2)`: Cantor's diagonals.
-fn iproduct2(
-    mut it1: Tuples,
-    mut it2: Tuples,
-) -> impl Iterator<Item = (Vec<Expr>, Vec<Expr>)> {
+fn iproduct2(mut it1: Tuples, mut it2: Tuples) -> impl Iterator<Item = (Vec<Expr>, Vec<Expr>)> {
     let mut elems1: Vec<Vec<Expr>> = it1.next().into_iter().collect();
     let mut elems2: Vec<Vec<Expr>> = it2.next().into_iter().collect();
     let mut n = 0i64;
@@ -160,6 +159,16 @@ fn known_len(e: &Expr) -> Option<Int> {
         }
         _ => None,
     }
+}
+
+/// `len(self)`; a Python `TypeError` where there is none.
+pub fn len(e: &Expr) -> Int {
+    known_len(e).unwrap_or_else(|| {
+        raise(
+            ErrorKind::TypeError,
+            format!("object of type '{}' has no len()", e.class_name()),
+        )
+    })
 }
 
 /// `Intersection.__iter__`.

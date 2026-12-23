@@ -159,6 +159,16 @@ fn sorted_objs(v: &[Obj]) -> Vec<&Obj> {
     sort_by_key(v, obj_sort_key)
 }
 
+/// A `Dict` as the Python dict the printers treat it as.
+fn dict_obj(e: &Expr) -> Obj {
+    Obj::Dict(
+        crate::containers::dict_items(e)
+            .into_iter()
+            .map(|(k, v)| (Obj::Expr(k), Obj::Expr(v)))
+            .collect(),
+    )
+}
+
 /// `sorted(d.keys(), key=default_sort_key)`, with each key's value.
 fn sorted_keys(d: &[(Obj, Obj)]) -> Vec<&(Obj, Obj)> {
     sort_by_key(d, |(k, _)| obj_sort_key(k))

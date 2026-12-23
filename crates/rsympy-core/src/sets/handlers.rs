@@ -4,10 +4,10 @@
 //! dispatchers (`generated_sets.rs`).
 
 use super::{
-    complement, contains, end, finite_set, fuzzy_bool, inf, intersection,
-    intersection_with, interval_with, is_complex_region, is_finite_flag, is_in, is_interval,
-    is_set, is_subset, is_true, left_open, measure, min_max, product_set, py_max, range, reals,
-    region_psets, region_sets, right_open, start, sup, union, union_with, unique, without,
+    complement, contains, end, finite_set, fuzzy_bool, inf, intersection, intersection_with,
+    interval_with, is_complex_region, is_finite_flag, is_in, is_interval, is_set, is_subset,
+    is_true, left_open, measure, min_max, product_set, py_max, range, reals, region_psets,
+    region_sets, right_open, start, sup, union, union_with, unique, without,
 };
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::basic::is_same;
@@ -53,8 +53,7 @@ pub(crate) fn simplify_union(mut args: Vec<Expr>) -> Expr {
     }
     check_sets(&args);
     // Merge all finite sets
-    let (finite, others): (Vec<Expr>, Vec<Expr>) =
-        args.iter().cloned().partition(is_finite_flag);
+    let (finite, others): (Vec<Expr>, Vec<Expr>) = args.iter().cloned().partition(is_finite_flag);
     if finite.len() > 1 {
         let a = finite.iter().flat_map(|f| f.args().to_vec()).collect();
         args = vec![finite_set(a)];
@@ -107,7 +106,9 @@ pub(crate) fn simplify_intersection(args: Vec<Expr>) -> Expr {
     // At this stage we are guaranteed not to have any
     // EmptySets, FiniteSets, or Unions in the intersection
     // ===== Pair-wise Rules =====
-    let mut args = pairwise(unique(args), |a, b| intersection_sets(a, b).map(|x| vec![x]));
+    let mut args = pairwise(unique(args), |a, b| {
+        intersection_sets(a, b).map(|x| vec![x])
+    });
     if args.len() == 1 {
         return args.remove(0);
     }
@@ -126,9 +127,8 @@ fn handle_finite_sets(args: &[Expr]) -> Option<Expr> {
     // Convert to Python sets and build the set of all elements
     let mut fs_sets: Vec<Vec<Expr>> = fs_args.iter().map(|f| f.args().to_vec()).collect();
     let all = |sets: &[Vec<Expr>]| unique(sets.iter().flatten().cloned());
-    let in_all = |sets: &[Expr], e: &Expr| {
-        fuzzy_and(sets.iter().map(|x| fuzzy_bool(&contains(x, e))))
-    };
+    let in_all =
+        |sets: &[Expr], e: &Expr| fuzzy_and(sets.iter().map(|x| fuzzy_bool(&contains(x, e))));
     // Extract elements that are definitely in or definitely not in the
     // intersection. Here we check contains for all of args.
     let mut definite: Vec<Expr> = Vec::new();
@@ -379,9 +379,7 @@ pub(crate) fn intersection_sets(a: &Expr, b: &Expr) -> Option<Expr> {
         }
         "Range, Interval" => {
             // Check that there are no symbolic arguments
-            if !a.args().iter().all(Expr::is_number)
-                || !start(b).is_number()
-                || !end(b).is_number()
+            if !a.args().iter().all(Expr::is_number) || !start(b).is_number() || !end(b).is_number()
             {
                 return None;
             }
@@ -558,12 +556,12 @@ fn intersect_image_set(slf: &Expr, other: &Expr) -> Option<Expr> {
         if range_set.is_cls(C::EmptySet) {
             return Some(range_set);
         }
-        let range_set = if range_set.is_cls(C::Range) && !range::size(&range_set).is_cls(C::Infinity)
-        {
-            finite_set(super::iter::list(&range_set))
-        } else {
-            range_set
-        };
+        let range_set =
+            if range_set.is_cls(C::Range) && !range::size(&range_set).is_cls(C::Infinity) {
+                finite_set(super::iter::list(&range_set))
+            } else {
+                range_set
+            };
         return Some(super::arith::imageset(
             &lambda::lambda(n, &f),
             vec![range_set],
@@ -596,7 +594,10 @@ pub(crate) fn is_subset_sets(a: &Expr, b: &Expr) -> Option<bool> {
             (fuzzy_not(measure(a).is_zero()) == yes).then_some(false)
         }
         "Interval, Union" => {
-            if b.args().iter().all(|x| is_interval(x) || x.is_cls(C::FiniteSet)) {
+            if b.args()
+                .iter()
+                .all(|x| is_interval(x) || x.is_cls(C::FiniteSet))
+            {
                 let intervals: Vec<&Expr> = b.args().iter().filter(|x| is_interval(x)).collect();
                 if intervals.iter().all(|x| t(ops::lt(&start(a), &start(x))))
                     || intervals.iter().all(|x| t(ops::gt(&end(a), &end(x))))
@@ -680,7 +681,9 @@ pub(crate) fn is_subset_sets(a: &Expr, b: &Expr) -> Option<bool> {
             (measure(a).is_extended_nonzero() == yes).then_some(false)
         }
         "Range, Complexes" | "Rationals, Reals" => yes,
-        "Complexes, Interval" | "Complexes, Range" | "Complexes, Rationals"
+        "Complexes, Interval"
+        | "Complexes, Range"
+        | "Complexes, Rationals"
         | "Rationals, Range" => no,
         "ProductSet, FiniteSet" => {
             fuzzy_and(super::iter::iter(a).map(|x| fuzzy_bool(&contains(b, &x))))

@@ -30,6 +30,7 @@ use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::binding::as_dummy;
 use crate::compare::{ordered, ordered_by, py_sort_by};
 use crate::construct::raw;
+use crate::containers::tuple;
 use crate::ctx;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::{Data, Expr};
@@ -87,10 +88,7 @@ pub(crate) fn unique(items: impl IntoIterator<Item = Expr>) -> Vec<Expr> {
 
 /// `args - {s, ...}`.
 fn without(args: &[Expr], drop: &[&Expr]) -> Vec<Expr> {
-    args.iter()
-        .filter(|a| !drop.contains(a))
-        .cloned()
-        .collect()
+    args.iter().filter(|a| !drop.contains(a)).cloned().collect()
 }
 
 /// Python's `max(a, b)`: `b` only if `b > a`.
@@ -243,7 +241,10 @@ pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
         if args.len() < min || args.len() > max {
             raise(
                 ErrorKind::TypeError,
-                format!("{cls:?}.__new__() takes {max} arguments, {} given", args.len()),
+                format!(
+                    "{cls:?}.__new__() takes {max} arguments, {} given",
+                    args.len()
+                ),
             );
         }
     };
@@ -313,7 +314,10 @@ pub fn interval(start: &Expr, end: &Expr, left_open: &Expr, right_open: &Expr) -
     let len = ops::sub(end, start);
     let real = fuzzy_and([start, end, &len].map(Expr::is_extended_real));
     if real == Some(false) {
-        raise(ErrorKind::ValueError, "Non-real intervals are not supported");
+        raise(
+            ErrorKind::ValueError,
+            "Non-real intervals are not supported",
+        );
     }
     // evaluate if possible
     if relational::is_lt(end, start) == Some(true) || len.is_negative() == Some(true) {
@@ -545,10 +549,7 @@ fn set_complement(slf: &Expr, other: &Expr) -> Option<Expr> {
     }
     if is_interval(other) {
         if is_interval(slf) || slf.is_cls(C::FiniteSet) {
-            return Some(intersection(vec![
-                other.clone(),
-                complement(&reals(), slf),
-            ]));
+            return Some(intersection(vec![other.clone(), complement(&reals(), slf)]));
         }
         return None;
     }
@@ -688,10 +689,6 @@ pub fn product_set(sets: Vec<Expr>) -> Expr {
         return s::empty_set();
     }
     raw(C::ProductSet, sets)
-}
-
-pub(crate) fn tuple(args: Vec<Expr>) -> Expr {
-    raw(C::Tuple, args)
 }
 
 /// `ProductSet.flatten()`: nested product sets opened.
@@ -957,11 +954,7 @@ pub fn is_iterable(e: &Expr) -> Option<bool> {
         C::Intersection => Some(e.args().iter().any(|a| is_iterable(a) == Some(true))),
         C::Complement => (is_iterable(e.arg(0)) == Some(true)).then_some(true),
         C::SymmetricDifference => all().then_some(true),
-        C::ImageSet => Some(
-            e.args()[1..]
-                .iter()
-                .all(|a| is_iterable(a) == Some(true)),
-        ),
+        C::ImageSet => Some(e.args()[1..].iter().all(|a| is_iterable(a) == Some(true))),
         _ => {
             expect_set(e, "is_iterable");
             Some(false)

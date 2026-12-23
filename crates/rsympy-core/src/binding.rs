@@ -14,9 +14,12 @@ use crate::py::PyDict;
 use crate::symbol::{dummy, symbol};
 
 /// `hasattr(e, 'bound_symbols')`: `Lambda` (and `IdentityFunction`),
-/// `Subs` and the `ExprWithLimits` (`Integral`, `Sum`, `Product`).
+/// `Subs`, `ConditionSet` and the `ExprWithLimits` (`Integral`, `Sum`, `Product`).
 pub(crate) fn has_bound_symbols(e: &Expr) -> bool {
-    matches!(e.cls(), C::Lambda | C::IdentityFunction | C::Subs) || e.is_a(Tag::ExprWithLimits)
+    matches!(
+        e.cls(),
+        C::Lambda | C::IdentityFunction | C::Subs | C::ConditionSet
+    ) || e.is_a(Tag::ExprWithLimits)
 }
 
 /// `e.bound_symbols` (`None` where the class has no such property).
@@ -24,6 +27,7 @@ pub fn bound_symbols(e: &Expr) -> Option<Vec<Expr>> {
     match e.cls() {
         C::Lambda | C::IdentityFunction => Some(crate::functions::lambda::variables(e)),
         C::Subs => Some(e.arg(1).args().to_vec()),
+        C::ConditionSet => Some(crate::sets::conditionset::bound_symbols(e)),
         _ if e.is_a(Tag::ExprWithLimits) => Some(
             e.args()[1..]
                 .iter()
