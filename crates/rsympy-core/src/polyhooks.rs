@@ -118,6 +118,8 @@ pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
 /// `PolynomialError`.
 pub fn poly_all_coeffs(_e: &Expr, _gen: &Expr) -> Option<Vec<Expr>> {
     not_ported("Poly.all_coeffs (sympy.polys)")
+}
+
 /// `e.gammasimp()`.
 pub fn gammasimp(_e: &Expr) -> Expr {
     not_ported("gammasimp (sympy.simplify)")
