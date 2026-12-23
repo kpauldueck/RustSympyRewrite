@@ -2,8 +2,7 @@
 //! function or method here with SymPy's name, so connecting the real one
 //! changes one place.
 //!
-//! A class is looked up in the class table by its SymPy name. While `hyper`
-//! is not in the table no expression can contain one.
+//! A class is looked up in the class table by its SymPy name.
 
 use crate::basic::{Pattern, SubsArgs, subs};
 use crate::containers::tuple;
@@ -12,6 +11,11 @@ use crate::expr::Expr;
 use crate::functions;
 use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::matching::{ReplaceQuery, ReplaceValue};
+use crate::parsing::pyobj::Obj;
+use crate::polys::options::Options;
+use crate::polys::partfrac::Apart;
+use crate::polys::poly::{Poly, coefficients};
+use crate::polys::polytools::poly;
 use crate::testing::class_by_name;
 
 use super::functions::GFunction;
@@ -81,8 +85,13 @@ pub(super) fn simplify_method(e: &Expr) -> Expr {
 }
 
 /// `apart(e, x)`.
-pub(super) fn apart(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("apart (sympy.polys)")
+pub(super) fn apart(e: &Expr, x: &Expr) -> Expr {
+    Apart {
+        x: Some(Obj::Expr(x.clone())),
+        full: false,
+        options: vec![],
+    }
+    .apart(e)
 }
 
 /// `residue(e, x, x0)`.
@@ -108,7 +117,8 @@ pub(super) fn simp_rational(expr: &Expr, z: &Expr) -> Expr {
     let (numer, denom) = expr.as_numer_denom();
     let numer = numer.expand(true, &functions::Hints::default());
     // denom = denom.expand()  # is this needed?
-    let (c, numer, denom) = Poly::new(&numer, z).cancel(&Poly::new(&denom, z));
+    let opt = Options::with_gens(std::slice::from_ref(z));
+    let (c, numer, denom) = poly(&numer, &opt).cancel(&poly(&denom, &opt));
     c * numer.as_expr() / denom.as_expr()
 }
 
@@ -117,67 +127,20 @@ pub(super) fn subs_dict(e: &Expr, pairs: &[(Expr, Expr)]) -> Expr {
     subs(e, SubsArgs::Unordered(pairs.to_vec()), false)
 }
 
-/// A `Poly` in one generator, as far as `hyperexpand` uses it.
-#[derive(Clone, Debug)]
-pub struct Poly(());
-
-fn no_poly() -> ! {
-    not_ported("Poly (sympy.polys)")
+/// `Poly(e, x)`.
+pub(super) fn poly_of(e: &Expr, x: &Expr) -> Poly {
+    Poly::with_gens(e, std::slice::from_ref(x))
 }
 
-impl Poly {
-    /// `Poly(e, x)`.
-    pub(super) fn new(_e: &Expr, _x: &Expr) -> Poly {
-        no_poly()
-    }
+/// `Poly(coeffs, x)`.
+pub(super) fn poly_from_list(coeffs: &[Expr], x: &Expr) -> Poly {
+    let opt = Options::with_gens(std::slice::from_ref(x));
+    let (dom, coeffs) = coefficients(coeffs.iter(), &opt);
+    Poly::from_list(coeffs, &dom, &opt)
+}
 
-    /// `Poly(coeffs, x)`.
-    pub(super) fn from_list(_coeffs: &[Expr], _x: &Expr) -> Poly {
-        no_poly()
-    }
-
-    /// `self*other`.
-    pub(super) fn times(&self, _other: &Poly) -> Poly {
-        no_poly()
-    }
-
-    /// `(self - other)/c`, an expression.
-    pub(super) fn minus_over(&self, _other: &Poly, _c: &Expr) -> Expr {
-        no_poly()
-    }
-
-    /// `self.nth(0)`.
-    pub(super) fn constant(&self) -> Expr {
-        no_poly()
-    }
-
-    /// `self.degree()`.
-    pub(super) fn degree(&self) -> usize {
-        no_poly()
-    }
-
-    /// `self.all_coeffs()`.
-    pub(super) fn all_coeffs(&self) -> Vec<Expr> {
-        no_poly()
-    }
-
-    /// `self.as_expr()`.
-    pub(super) fn as_expr(&self) -> Expr {
-        no_poly()
-    }
-
-    /// `self.cancel(other)`.
-    pub(super) fn cancel(&self, _other: &Poly) -> (Expr, Poly, Poly) {
-        no_poly()
-    }
-
-    /// `self.is_monomial`.
-    pub(super) fn is_monomial(&self) -> bool {
-        no_poly()
-    }
-
-    /// `self.LT()`: the exponent and the coefficient.
-    pub(super) fn leading_term(&self) -> (i64, Expr) {
-        no_poly()
-    }
+/// `f + e` and `f - e` for a `Poly` in one generator and an expression
+/// without it.
+pub(super) fn poly_plus(f: &Poly, e: &Expr) -> Poly {
+    f.add(&poly_of(e, f.generator()))
 }
