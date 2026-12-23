@@ -10,6 +10,8 @@ use rsympy_core::expr::Expr;
 use rsympy_core::py::PyDict;
 use rsympy_core::symbol::symbol;
 
+use crate::recorded;
+
 pub(crate) use super::ode::{Sols, ode_sol_simplicity, odesimp};
 pub(crate) use super::subscheck::sub_func_doit;
 pub(crate) use crate::need::{
@@ -88,8 +90,14 @@ pub(crate) fn powdenest(e: &Expr, force: bool) -> Expr {
 /// `diffx` of `NthAlgebraic`: a function of one argument whose
 /// `inverse()(expr)` is `Integral(expr, var) + Dummy('C')`.
 pub(crate) fn solve_diffx(eq: &Expr, func: &Expr, var: &Expr) -> Vec<Expr> {
-    let _ = (eq, func, var);
-    not_ported("solve with an invertible derivative (NthAlgebraic)")
+    recorded::rows(
+        "solve with an invertible derivative (NthAlgebraic)",
+        &[eq, func, var],
+        "",
+    )
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// `solve(fs, symbols)` for a linear system: the solution as a dict (empty
@@ -121,14 +129,14 @@ pub(crate) fn pdsolve(eq: &Expr, func: &Expr) -> Expr {
 
 /// `wronskian(functions, var)`.
 pub(crate) fn wronskian(functions: &[Expr], var: &Expr) -> Expr {
-    let _ = (functions, var);
-    not_ported("wronskian")
+    let args: Vec<&Expr> = functions.iter().chain([var]).collect();
+    recorded::expr("wronskian", &args)
 }
 
 /// `trigsimp(e, deep=True, recursive=recursive)`.
 pub(crate) fn trigsimp_deep(e: &Expr, recursive: bool) -> Expr {
-    let _ = (e, recursive);
-    not_ported("trigsimp")
+    let flags = if recursive { "deep,recursive" } else { "deep" };
+    recorded::rows("trigsimp", &[e], flags)[0][0].clone()
 }
 
 /// `integrate(f, x)`.
@@ -173,14 +181,14 @@ pub(crate) fn airybi(z: &Expr) -> Expr {
 
 /// `Expr.cancel(extension=True)`.
 pub(crate) fn cancel_extension(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("cancel(extension=True)")
+    recorded::expr("cancel(extension=True)", &[e])
 }
 
 /// `linsolve(eqs, syms)`: the one solution, or `None` for the empty set.
 pub(crate) fn linsolve(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
-    let _ = (eqs, syms);
-    not_ported("linsolve")
+    let args: Vec<&Expr> = eqs.iter().chain(syms).collect();
+    let flags = eqs.len().to_string();
+    recorded::rows("linsolve", &args, &flags).into_iter().next()
 }
 
 /// `isinstance(root, RootOf)`. (There is no such class yet.)

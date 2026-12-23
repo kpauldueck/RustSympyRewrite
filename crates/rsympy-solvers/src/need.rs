@@ -24,8 +24,7 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
 
 /// `together(e)`
 pub(crate) fn together(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("together")
+    recorded::expr("together", &[e])
 }
 
 /// `cancel(e)`
@@ -35,26 +34,22 @@ pub(crate) fn cancel(e: &Expr) -> Expr {
 
 /// `factor(e)`
 pub(crate) fn factor(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("factor")
+    recorded::expr("factor", &[e])
 }
 
 /// `radsimp(e)`
 pub(crate) fn radsimp(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("radsimp")
+    recorded::expr("radsimp", &[e])
 }
 
 /// `ratsimp(e)`
 pub(crate) fn ratsimp(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("ratsimp")
+    recorded::expr("ratsimp", &[e])
 }
 
 /// `nsimplify(e)`
 pub(crate) fn nsimplify(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("nsimplify")
+    recorded::expr("nsimplify", &[e])
 }
 
 /// `sqrtdenest(e)`
@@ -69,8 +64,7 @@ pub(crate) fn besselsimp(e: &Expr) -> Expr {
 
 /// `hyperexpand(e)`
 pub(crate) fn hyperexpand(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("hyperexpand")
+    recorded::expr("hyperexpand", &[e])
 }
 
 /// `trigsimp(e)`
@@ -104,14 +98,15 @@ pub(crate) fn tr11(e: &Expr) -> Expr {
 
 /// `factor(e, *gens, **opts)`
 pub(crate) fn factor_gens(e: &Expr, gens: &[Expr], opts: Opts) -> Expr {
-    let _ = (e, gens, opts);
-    not_ported("factor")
+    let args: Vec<&Expr> = std::iter::once(e).chain(gens).collect();
+    let flags: Vec<&str> = opts.iter().filter(|o| o.1).map(|o| o.0).collect();
+    recorded::rows("factor", &args, &flags.join(","))[0][0].clone()
 }
 
 /// `powdenest(e, force=force)`
 pub(crate) fn powdenest(e: &Expr, force: bool) -> Expr {
-    let _ = (e, force);
-    not_ported("powdenest")
+    let flags = if force { "force" } else { "" };
+    recorded::rows("powdenest", &[e], flags)[0][0].clone()
 }
 
 /// `separatevars(e, symbols, dict, force)`
@@ -131,8 +126,8 @@ pub(crate) fn separatevars(
 
 /// `separatevars(e, force=force)`
 pub(crate) fn separatevars_expr(e: &Expr, force: bool) -> Expr {
-    let _ = (e, force);
-    not_ported("separatevars")
+    let flags = if force { "force" } else { "" };
+    recorded::rows("separatevars of an expression", &[e], flags)[0][0].clone()
 }
 
 /// `posify(e)`
@@ -162,14 +157,14 @@ pub(crate) fn roots(f: &Expr, gens: &[Expr], opts: Opts) -> PyDict<Expr, usize> 
 
 /// `gcd(a, b)`
 pub(crate) fn gcd(a: &Expr, b: &Expr) -> Expr {
-    let _ = (a, b);
-    not_ported("gcd")
+    recorded::expr("gcd", &[a, b])
 }
 
 /// `div(f, g, *gens)`
 pub(crate) fn div(f: &Expr, g: &Expr, gens: &[Expr]) -> (Expr, Expr) {
-    let _ = (f, g, gens);
-    not_ported("div")
+    let args: Vec<&Expr> = [f, g].into_iter().chain(gens).collect();
+    let rows = recorded::rows("div", &args, "");
+    (rows[0][0].clone(), rows[0][1].clone())
 }
 
 /// `solveset(f, symbol)` over the complex numbers
@@ -194,8 +189,7 @@ pub(crate) fn poly_terms(f: &Expr, gens: &[Expr], expand: bool) -> PolyTerms {
 
 /// `integrate(f, x)`
 pub(crate) fn integrate(f: &Expr, x: &Expr) -> Expr {
-    let _ = (f, x);
-    not_ported("integrate")
+    recorded::expr("integrate", &[f, x])
 }
 
 /// `limit(e, z, z0, dir)`
