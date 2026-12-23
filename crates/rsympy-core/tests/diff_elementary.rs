@@ -84,9 +84,7 @@ fn dispatch(v: &Vector) -> Value {
         "inverse" => {
             let e = e();
             match head_of(&e).inverse(&e, 1) {
-                FunctionClass::Defined(c) => {
-                    Value::Str(functions::head(c).name().to_string())
-                }
+                FunctionClass::Defined(c) => Value::Str(functions::head(c).name().to_string()),
                 other => panic!("inverse returned {other:?}"),
             }
         }

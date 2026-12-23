@@ -14,6 +14,8 @@
 //! | [`add`], [`mul`], [`power`] | `core.add`, `core.mul`, `core.power` |
 //! | [`ops`] | Python's binary operators on `Expr` (`__add__`, ...) |
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
+//! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
+//! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
 //! | [`evalf`] | `core.evalf` |

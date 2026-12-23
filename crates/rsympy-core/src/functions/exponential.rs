@@ -891,10 +891,12 @@ fn is_integral_sum(e: &Expr) -> bool {
         })
 }
 
+type Table = std::rc::Rc<Vec<(Expr, Expr)>>;
+
 /// `_log_atan_table()`: first quadrant only.
-fn log_atan_table() -> std::rc::Rc<Vec<(Expr, Expr)>> {
+fn log_atan_table() -> Table {
     thread_local! {
-        static TABLE: std::cell::RefCell<Option<std::rc::Rc<Vec<(Expr, Expr)>>>> =
+        static TABLE: std::cell::RefCell<Option<Table>> =
             const { std::cell::RefCell::new(None) };
     }
     if let Some(t) = TABLE.with(|t| t.borrow().clone()) {

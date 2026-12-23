@@ -1,5 +1,5 @@
 {
- "doc": "Differential vectors for `sympy.functions.elementary.exponential` and\n`sympy.functions.elementary.complexes` (and the parts of `trigonometric`,\n`integers`, `core.function`'s `expand` and `as_real_imag` they run on).",
+ "doc": "Differential vectors for `sympy.functions.elementary.exponential` and\n`sympy.functions.elementary.complexes` (and the parts of `trigonometric`,\n`hyperbolic`, `integers`, `core.function`'s `expand` and `as_real_imag` they run on).",
  "sympy": "1.14.0",
  "vectors": [
   {

@@ -1,6 +1,6 @@
 """Differential vectors for `sympy.functions.elementary.exponential` and
 `sympy.functions.elementary.complexes` (and the parts of `trigonometric`,
-`integers`, `core.function`'s `expand` and `as_real_imag` they run on).
+`hyperbolic`, `integers`, `core.function`'s `expand` and `as_real_imag` they run on).
 
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_elementary.py
 
