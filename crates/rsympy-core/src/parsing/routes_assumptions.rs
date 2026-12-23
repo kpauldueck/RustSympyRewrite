@@ -1,0 +1,517 @@
+//! Routes to `sympy.assumptions` and to `sympy.logic` beyond `boolalg`
+//! (see [`super::routes`]).
+
+use crate::assumptions::{self as asm, lra_satask, refine, satask};
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::generated::{ClassId as C, Tag};
+use crate::logic::{boolalg, dpll, inference};
+use crate::numbers::s;
+
+use super::eval::{Args, sympify, sympify_expr};
+use super::pyobj::{Obj, PyIter};
+
+fn fuzzy(v: Option<bool>) -> Obj {
+    v.map_or(Obj::None, Obj::Bool)
+}
+
+fn given(o: Option<Obj>) -> Option<Obj> {
+    o.filter(|o| !matches!(o, Obj::None))
+}
+
+/// The assumptions argument, `True` by default.
+fn assumed(o: Option<Obj>) -> Expr {
+    o.map_or_else(s::true_, |o| sympify_expr(&o))
+}
+
+/// The context argument: the `global_assumptions` by default.
+fn context(o: Option<Obj>) -> Vec<Expr> {
+    match o {
+        None => asm::global_assumptions(),
+        Some(o) => super::utilities::items(&o)
+            .iter()
+            .map(sympify_expr)
+            .collect(),
+    }
+}
+
+/// A model as a dict, `False` for none.
+fn model(m: Option<inference::Model>) -> Obj {
+    match m {
+        None => Obj::Bool(false),
+        Some(m) => Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(
+            m.into_iter()
+                .map(|(k, v)| (Obj::Expr(k), Obj::Bool(v)))
+                .collect(),
+        ))),
+    }
+}
+
+/// The models of a proposition, one after the other: `False` when there
+/// is none.
+fn models(mut it: impl Iterator<Item = inference::Model> + 'static) -> Obj {
+    let mut any = false;
+    let mut done = false;
+    Obj::Iter(std::rc::Rc::new(PyIter::new(std::iter::from_fn(
+        move || {
+            if done {
+                return None;
+            }
+            let m = it.next();
+            done = m.is_none();
+            if done && any {
+                return None;
+            }
+            any = true;
+            Some(model(m))
+        },
+    ))))
+}
+
+fn pairs(d: &Obj) -> Vec<(Obj, Obj)> {
+    match d {
+        Obj::Dict(d) => d.borrow().clone(),
+        _ => not_ported("a model that is not a dict"),
+    }
+}
+
+/// `{k: v for k, v in model.items() if v in (True, False)}`.
+fn bool_model(d: Option<Obj>) -> Vec<(Expr, bool)> {
+    let Some(d) = given(d) else { return Vec::new() };
+    pairs(&d)
+        .into_iter()
+        .filter_map(|(k, v)| {
+            let v = match v {
+                Obj::Bool(b) => b,
+                Obj::Int(i) if i.is_zero() => false,
+                Obj::Int(i) if i.is_one() => true,
+                Obj::Expr(e) if boolalg::in_true_false(&e) => e.truthy(),
+                _ => return None,
+            };
+            Some((sympify_expr(&k), v))
+        })
+        .collect()
+}
+
+/// See [`super::routes::call_function`].
+pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("sympy.assumptions.") {
+        return assumptions(name, args);
+    }
+    let Some(name) = target.strip_prefix("sympy.logic.") else {
+        return Err(args);
+    };
+    Ok(match name {
+        "inference.satisfiable" => {
+            let [e, algorithm, all_models, _minimal, lra] = args.bind(
+                [
+                    "expr",
+                    "algorithm",
+                    "all_models",
+                    "minimal",
+                    "use_lra_theory",
+                ],
+                1,
+            );
+            let lra = lra.is_some_and(|o| o.truthy());
+            let all = all_models.is_some_and(|o| o.truthy());
+            let algorithm = match given(algorithm) {
+                None => None,
+                Some(Obj::Str(a)) => Some(a),
+                Some(_) => not_ported("an algorithm that is not a string"),
+            };
+            if lra && algorithm.as_deref().is_some_and(|a| a != "dpll2") {
+                crate::error::raise(
+                    crate::error::ErrorKind::ValueError,
+                    "Currently only dpll2 can handle using lra theory.",
+                );
+            }
+            let e = e.expect("required");
+            if let Some(cnf) = super::objects::to_encoded(&e) {
+                if algorithm.as_deref() == Some("dpll") {
+                    not_ported("dpll of an EncodedCNF");
+                }
+                let mut found = inference::models_of(cnf, lra);
+                return Ok(match all {
+                    true => models(found),
+                    false => model(found.next()),
+                });
+            }
+            // (`True` itself is then the key of its model)
+            let is_true = matches!(e, Obj::Bool(true));
+            let e = sympify_expr(&e);
+            if is_true {
+                let model = Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(vec![(
+                    Obj::Bool(true),
+                    Obj::Bool(true),
+                )])));
+                return Ok(match all {
+                    true => Obj::Iter(std::rc::Rc::new(PyIter::new(std::iter::once(model)))),
+                    false => model,
+                });
+            }
+            match algorithm.as_deref() {
+                Some("dpll") => model(inference::satisfiable_dpll(&e)),
+                // (none of the other solvers is installed)
+                None | Some("dpll2" | "minisat22" | "z3") if all => {
+                    models(inference::models(&e, lra))
+                }
+                None | Some("dpll2" | "minisat22" | "z3") => {
+                    model(inference::models(&e, lra).next())
+                }
+                Some("pycosat") => not_ported("ImportError: pycosat module is not present"),
+                Some(_) => crate::error::raise(crate::error::ErrorKind::NotImplementedError, ""),
+            }
+        }
+        "algorithms.dpll.dpll_satisfiable" => {
+            let [e] = args.bind(["expr"], 1);
+            model(inference::satisfiable_dpll(&sympify_expr(
+                &e.expect("required"),
+            )))
+        }
+        "algorithms.dpll2.dpll_satisfiable" => {
+            let [e, all, lra] = args.bind(["expr", "all_models", "use_lra_theory"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            let lra = lra.is_some_and(|o| o.truthy());
+            if all.is_some_and(|o| o.truthy()) {
+                models(inference::models(&e, lra))
+            } else {
+                model(inference::models(&e, lra).next())
+            }
+        }
+        "inference.valid" => {
+            let [e] = args.bind(["expr"], 1);
+            Obj::Bool(inference::valid(&sympify_expr(&e.expect("required"))))
+        }
+        "inference.literal_symbol" => {
+            let [e] = args.bind(["literal"], 1);
+            match e.expect("required") {
+                b @ Obj::Bool(_) => b,
+                o => Obj::Expr(inference::literal_symbol(&sympify_expr(&o))),
+            }
+        }
+        "inference.entails" => {
+            let [e, set] = args.bind(["expr", "formula_set"], 1);
+            let set = given(set).map_or_else(Vec::new, |s| context(Some(s)));
+            Obj::Bool(inference::entails(
+                &sympify_expr(&e.expect("required")),
+                &set,
+            ))
+        }
+        "inference.pl_true" => {
+            let [e, m, deep] = args.bind(["expr", "model", "deep"], 1);
+            let e = e.expect("required");
+            // `if expr in (True, False): return expr`
+            if let Obj::Expr(x) = &e
+                && boolalg::in_true_false(x)
+            {
+                return Ok(e);
+            }
+            fuzzy(inference::pl_true(
+                &sympify_expr(&e),
+                &bool_model(m),
+                deep.is_some_and(|o| o.truthy()),
+            ))
+        }
+        "utilities.dimacs.load" => {
+            let [text] = args.bind(["s"], 1);
+            let Some(Obj::Str(text)) = text else {
+                not_ported("dimacs.load of something else than a string");
+            };
+            Obj::Expr(load(&text))
+        }
+        _ => return dpll_parts(name, args),
+    })
+}
+
+/// The helpers of `sympy.logic.algorithms.dpll`.
+fn dpll_parts(name: &str, mut args: Args) -> Result<Obj, Args> {
+    use crate::py::PyIntSet;
+    let int = |o: &Obj| match o {
+        Obj::Int(i) => i.as_i64().unwrap_or_else(|| not_ported("a large literal")),
+        _ => not_ported("a literal that is no int"),
+    };
+    let ints = |o: &Obj| -> PyIntSet {
+        super::utilities::items(o)
+            .iter()
+            .map(|i| int(i).into())
+            .collect()
+    };
+    let clauses =
+        |o: &Obj| -> Vec<PyIntSet> { super::utilities::items(o).iter().map(ints).collect() };
+    let int_set =
+        |s: PyIntSet| Obj::Set(std::rc::Rc::new(s.iter().cloned().map(Obj::Int).collect()));
+    let int_model = |o: &Obj| -> Vec<(i64, bool)> {
+        pairs(o).iter().map(|(k, v)| (int(k), v.truthy())).collect()
+    };
+    let exprs = |o: &Obj| -> Vec<Expr> {
+        super::utilities::items(o)
+            .iter()
+            .map(sympify_expr)
+            .collect()
+    };
+    let int_pair = |p: Option<(i64, bool)>| match p {
+        None => Obj::tuple(vec![Obj::None, Obj::None]),
+        Some((k, v)) => Obj::tuple(vec![Obj::Int(k.into()), Obj::Bool(v)]),
+    };
+    let pair = |p: Option<(Expr, bool)>| match p {
+        None => Obj::tuple(vec![Obj::None, Obj::None]),
+        Some((k, v)) => Obj::tuple(vec![Obj::Expr(k), Obj::Bool(v)]),
+    };
+    let Some(name) = name.strip_prefix("algorithms.dpll.") else {
+        return Err(args);
+    };
+    let two = |args: &mut Args, names: [&'static str; 2]| {
+        args.bind(names, 2).map(|o| o.expect("required"))
+    };
+    Ok(match name {
+        "find_unit_clause" => {
+            let [c, m] = two(&mut args, ["clauses", "model"]);
+            pair(dpll::find_unit_clause(&exprs(&c), &bool_model(Some(m))))
+        }
+        "find_unit_clause_int_repr" => {
+            let [c, m] = two(&mut args, ["clauses", "model"]);
+            int_pair(dpll::find_unit_clause_int_repr(
+                &clauses(&c),
+                &int_model(&m),
+            ))
+        }
+        "find_pure_symbol" => {
+            let [s, c] = two(&mut args, ["symbols", "unknown_clauses"]);
+            pair(dpll::find_pure_symbol(&exprs(&s), &exprs(&c)))
+        }
+        "find_pure_symbol_int_repr" => {
+            let [s, c] = two(&mut args, ["symbols", "unknown_clauses"]);
+            int_pair(dpll::find_pure_symbol_int_repr(&ints(&s), &clauses(&c)))
+        }
+        "unit_propagate" => {
+            let [c, s] = two(&mut args, ["clauses", "symbol"]);
+            Obj::list(
+                dpll::unit_propagate(&exprs(&c), &sympify_expr(&s))
+                    .into_iter()
+                    .map(Obj::Expr)
+                    .collect(),
+            )
+        }
+        "unit_propagate_int_repr" => {
+            let [c, s] = two(&mut args, ["clauses", "s"]);
+            Obj::list(
+                dpll::unit_propagate_int_repr(&clauses(&c), int(&s))
+                    .into_iter()
+                    .map(int_set)
+                    .collect(),
+            )
+        }
+        "pl_true_int_repr" => {
+            let [c, m] = args.bind(["clause", "model"], 1);
+            let m = m.map_or_else(Vec::new, |m| int_model(&m));
+            fuzzy(dpll::pl_true_int_repr(&ints(&c.expect("required")), &m))
+        }
+        "dpll" => {
+            let [c, s, m] = args
+                .bind(["clauses", "symbols", "model"], 3)
+                .map(|o| o.expect("required"));
+            model(dpll::dpll(exprs(&c), exprs(&s), bool_model(Some(m))))
+        }
+        "dpll_int_repr" => {
+            let [c, s, m] = args
+                .bind(["clauses", "symbols", "model"], 3)
+                .map(|o| o.expect("required"));
+            match dpll::dpll_int_repr(clauses(&c), ints(&s), int_model(&m)) {
+                None => Obj::Bool(false),
+                Some(m) => Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(
+                    m.into_iter()
+                        .map(|(k, v)| (Obj::Int(k.into()), Obj::Bool(v)))
+                        .collect(),
+                ))),
+            }
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `dimacs.load(s)`.
+fn load(text: &str) -> Expr {
+    let mut clauses = Vec::new();
+    for line in text.split('\n') {
+        // re.compile('c.*').match, re.compile(r'p\s*cnf\s*(\d*)\s*(\d*)').match
+        if line.starts_with('c')
+            || line
+                .strip_prefix('p')
+                .is_some_and(|r| r.trim_start().starts_with("cnf"))
+        {
+            continue;
+        }
+        let mut lits = Vec::new();
+        for lit in line.split(' ').filter(|l| !l.is_empty()) {
+            let n = super::calls::int_of_str(lit);
+            if n.is_zero() {
+                continue;
+            }
+            let x = crate::symbol::symbol(&format!("cnf_{}", n.abs()));
+            lits.push(if n.is_negative() { boolalg::not(&x) } else { x });
+        }
+        if !lits.is_empty() {
+            clauses.push(boolalg::or(lits));
+        }
+    }
+    boolalg::and(clauses)
+}
+
+fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match name {
+        "ask.ask" => {
+            let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);
+            fuzzy(asm::ask_in(
+                &sympify_expr(&p.expect("required")),
+                &assumed(a),
+                &context(c),
+            ))
+        }
+        "satask.satask" => {
+            let [p, a, c, known, iterations] = args.bind(
+                [
+                    "proposition",
+                    "assumptions",
+                    "context",
+                    "use_known_facts",
+                    "iterations",
+                ],
+                1,
+            );
+            let iterations = match iterations {
+                None => None,
+                Some(Obj::Int(i)) => Some(i.as_i64().expect("a small number")),
+                Some(Obj::Expr(e)) if e.is_cls(C::Infinity) => None,
+                Some(_) => not_ported("satask with other iterations"),
+            };
+            fuzzy(satask::satask_in(
+                &sympify_expr(&p.expect("required")),
+                &assumed(a),
+                &context(c),
+                known.is_none_or(|k| k.truthy()),
+                iterations,
+            ))
+        }
+        "lra_satask.lra_satask" => {
+            let [p, a, c] = args.bind(["proposition", "assumptions", "context"], 1);
+            fuzzy(lra_satask::lra_satask_in(
+                &sympify_expr(&p.expect("required")),
+                &assumed(a),
+                &context(c),
+            ))
+        }
+        "refine.refine" => {
+            let [e, a] = args.bind(["expr", "assumptions"], 1);
+            match sympify(&e.expect("required")) {
+                Obj::Expr(e) => Obj::Expr(refine::refine(&e, &assumed(a))),
+                o => o,
+            }
+        }
+        "assume.AppliedPredicate" | "relation.binrel.AppliedBinaryRelation" => {
+            args.no_more_keywords();
+            let cls = if name.starts_with("assume") {
+                C::AppliedPredicate
+            } else {
+                C::AppliedBinaryRelation
+            };
+            Obj::Expr(asm::new_applied(cls, args.sympify_strict()))
+        }
+        "assume.Predicate" | "assume.UndefinedPredicate" => {
+            let [n, handlers] = args.bind(["name", "handlers"], 1);
+            if given(handlers).is_some_and(|h| h.truthy()) {
+                not_ported("a Predicate with handlers");
+            }
+            let n = match n.expect("required") {
+                Obj::Str(n) => crate::symbol::str_(&n),
+                Obj::Expr(e) if e.is_cls(C::Str) => e,
+                _ => not_ported("a Predicate whose name is no string"),
+            };
+            Obj::Expr(crate::construct::raw(C::UndefinedPredicate, vec![n]))
+        }
+        "wrapper.AssumptionsWrapper" => {
+            let [e, a] = args.bind(["expr", "assumptions"], 1);
+            let a = given(a).map(|a| sympify_expr(&a));
+            Obj::Expr(asm::wrap(&sympify_expr(&e.expect("required")), a.as_ref()))
+        }
+        "wrapper.is_infinite" | "wrapper.is_extended_real" | "wrapper.is_extended_nonnegative" => {
+            let [e, a] = args.bind(["obj", "assumptions"], 1);
+            let a = given(a).map(|a| sympify_expr(&a));
+            let fact = name.strip_prefix("wrapper.is_").expect("matched");
+            let fact = crate::facts::Fact::from_name(fact).expect("a fact");
+            fuzzy(asm::is_given(
+                &sympify_expr(&e.expect("required")),
+                fact,
+                a.as_ref(),
+            ))
+        }
+        "sathandlers.allargs" | "sathandlers.anyarg" | "sathandlers.exactlyonearg" => {
+            let [x, fact, e] = args
+                .bind(["symbol", "fact", "expr"], 3)
+                .map(|o| sympify_expr(&o.expect("required")));
+            let fact = |a: &Expr| fact.subs(&x, a);
+            Obj::Expr(match name {
+                "sathandlers.allargs" => satask::allargs(&fact, &e),
+                "sathandlers.anyarg" => satask::anyarg(&fact, &e),
+                _ => satask::exactlyonearg(&fact, &e),
+            })
+        }
+        _ => {
+            // a predicate class of its own
+            let cls = name
+                .strip_prefix("predicates.")
+                .or_else(|| name.strip_prefix("relation.equality."))
+                .and_then(|n| crate::testing::class_by_name(n.rsplit('.').next()?));
+            match cls {
+                Some(c) if args.pos.is_empty() && args.kw.is_empty() => {
+                    Obj::Expr(asm::predicate(c))
+                }
+                _ => return Err(args),
+            }
+        }
+    })
+}
+
+/// `predicate(*args)`.
+pub(super) fn call_predicate(p: &Expr, args: &Args) -> Obj {
+    args.no_more_keywords();
+    Obj::Expr(asm::apply(p, args.sympify_strict()))
+}
+
+/// The attributes of predicates and applied predicates.
+pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    let expr = |e: Expr| Some(Obj::Expr(e));
+    if e.is_a(Tag::Predicate) {
+        let relation = asm::is_binary_relation(e.cls());
+        return match name {
+            "name" if e.is_cls(C::UndefinedPredicate) => expr(e.arg(0).clone()),
+            "name" => Some(Obj::str(&asm::name(e))),
+            "reversed" if relation => expr(asm::predicate(asm::reversed_predicate(e.cls()))),
+            "negated" if relation => expr(asm::predicate(asm::negated_predicate(e.cls()))),
+            _ => None,
+        };
+    }
+    if !asm::is_applied(e) {
+        return None;
+    }
+    match name {
+        "function" => expr(asm::function(e).clone()),
+        "arguments" => Some(Obj::tuple(
+            asm::arguments(e).iter().cloned().map(Obj::Expr).collect(),
+        )),
+        "arg" => match asm::arguments(e) {
+            [a] => expr(a.clone()),
+            _ => super::eval::type_error("'arg' property is allowed only for unary predicates."),
+        },
+        "binary_symbols" => Some(Obj::Set(std::rc::Rc::new(
+            asm::binary_symbols(e).into_iter().map(Obj::Expr).collect(),
+        ))),
+        _ if !e.is_cls(C::AppliedBinaryRelation) => None,
+        "lhs" => expr(e.arg(1).clone()),
+        "rhs" => expr(e.arg(2).clone()),
+        "reversed" => expr(asm::reversed(e)),
+        "reversedsign" => expr(asm::reversedsign(e)),
+        "negated" => expr(asm::negated(e)),
+        _ => None,
+    }
+}

@@ -1381,7 +1381,7 @@ pub fn nint_distance(x: &Value) -> CtxResult<(Int, Option<i64>)> {
 }
 
 /// `ctx.nint_distance(x)` for an `mpq`.
-fn nint_distance_mpq(p: &Int, q: &Int) -> CtxResult<(Int, Option<i64>)> {
+pub(crate) fn nint_distance_mpq(p: &Int, q: &Int) -> CtxResult<(Int, Option<i64>)> {
     let (mut n, r) = p
         .div_mod(q)
         .map_err(|_| CtxError::Mpf(MpfError::ZeroDivision))?;

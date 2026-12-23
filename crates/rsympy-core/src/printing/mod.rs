@@ -1,8 +1,10 @@
-//! `sympy.printing`: the str, repr and LaTeX printers.
+//! `sympy.printing`: the str, repr, LaTeX and pretty printers.
 //!
 //! - [`str`]: `StrPrinter` (`sstr`, `str(expr)`), `StrReprPrinter`;
 //! - [`repr`]: `ReprPrinter` (`srepr`);
 //! - [`latex`]: `LatexPrinter` (`latex`), `translate`, `latex_escape`;
+//! - [`pretty`]: `PrettyPrinter` (`pretty`), with [`stringpict`] and
+//!   [`pretty_symbology`];
 //! - [`precedence`], [`conventions`]: their helpers.
 //!
 //! `Printer._print` picks the first `_print_<Class>` method along a class's
@@ -12,22 +14,46 @@
 //! the printers share: the Python objects they accept ([`Obj`]) and
 //! `Printer._as_ordered_terms`.
 
+mod c;
+mod code_matrices;
+pub mod codeprinter;
 pub mod conventions;
+pub mod dot;
+mod fortran;
+mod jscode;
+mod julia;
 pub mod latex;
+mod loops;
+mod mathematica;
+pub mod mathml;
+mod matrices;
 pub mod precedence;
+pub mod pretty;
+mod pretty_matrices;
+pub mod pretty_symbology;
+mod python;
+pub mod python_printer;
 pub mod repr;
+pub(crate) mod rust;
+pub mod smtlib;
 pub mod str;
+mod str_polys;
+pub mod stringpict;
+
+pub use matrices::matrix_str;
 
 use std::cmp::Ordering;
 use std::sync::Arc;
 
 use rsympy_num::Int;
+use rsympy_poly::Dom;
 
 use crate::compare::{self, SortKey};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Expr, UndefData, WildFunctionName};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s as S;
+use crate::parsing::objects::perm::cycle_text;
 
 /// A Python object handed to a printer: `sstr`, `srepr` and `latex` also
 /// print Python's containers and numbers, and classes.
@@ -45,10 +71,14 @@ pub enum Obj {
     Dict(Vec<(Obj, Obj)>),
     /// A `set` (or `frozenset`), without repeated items.
     Set(Vec<Obj>),
+    /// A mutable matrix.
+    Matrix(Arc<crate::matrices::Mat>),
     /// `Function('f')` itself.
     UndefFunction(Arc<UndefData>),
     /// A function class such as `sin` (an `Application` subclass).
     Class(C),
+    /// A domain of `sympy.polys`, a ring, an element of one, or a `Cycle`.
+    Other(crate::parsing::Obj),
 }
 
 /// The object the evaluator made, for a printer. Python objects the
@@ -58,6 +88,7 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
     let all = |v: &[Py]| v.iter().map(obj_from_py).collect();
     match o {
         Py::Expr(e) => Obj::Expr(e.clone()),
+        Py::Matrix(m) => Obj::Matrix(Arc::new(m.borrow().clone())),
         Py::None => Obj::None,
         Py::Bool(b) => Obj::Bool(*b),
         Py::Int(i) => Obj::Int(i.clone()),
@@ -77,7 +108,18 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             Some(c) => Obj::Class(c),
             None => not_ported(format!("printing {o:?}")),
         },
+        Py::Domain(_) | Py::Ring(_) | Py::Field(_) | Py::Order(_) | Py::Elem(_) | Py::Dmp(_) => {
+            Obj::Other(o.clone())
+        }
+        _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
+    }
+}
+
+impl std::fmt::Display for Obj {
+    /// `str(obj)`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.py_str())
     }
 }
 
@@ -86,6 +128,7 @@ impl Obj {
     pub(crate) fn py_str(&self) -> String {
         match self {
             Obj::Expr(e) => str_of(e),
+            Obj::Matrix(m) => matrices::matrix_repr(m),
             Obj::None => "None".to_string(),
             Obj::Bool(true) => "True".to_string(),
             Obj::Bool(false) => "False".to_string(),
@@ -111,6 +154,14 @@ impl Obj {
                     .collect();
                 format!("{{{}}}", items.join(", "))
             }
+            Obj::Other(crate::parsing::Obj::Elem(e)) if e.0.is_ff() => {
+                not_ported("repr() of an element of GF(p)")
+            }
+            // GaussianElement.__str__
+            Obj::Other(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {
+                str_of(&crate::polys::domains::to_sympy(&e.0, &e.1))
+            }
+            Obj::Other(o) => str::StrPrinter::new(str::StrSettings::default()).print_polys(o),
             Obj::Set(_) => not_ported("str() of a set: Python's set order"),
         }
     }
@@ -119,6 +170,7 @@ impl Obj {
     pub(crate) fn py_repr(&self) -> String {
         match self {
             Obj::Str(s) => crate::py::repr_str(s),
+            Obj::Other(o) if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             o => o.py_str(),
         }
     }
@@ -162,10 +214,18 @@ fn obj_sort_key(o: &Obj) -> SortKey {
         Obj::Bool(true) => compare::default_sort_key(&S::true_(), None),
         Obj::Bool(false) => compare::default_sort_key(&S::false_(), None),
         Obj::Float(x) => compare::default_sort_key(&crate::numbers::float_from_f64(*x), None),
+        Obj::Matrix(m) => container(
+            m.cls.name(),
+            m.flat()
+                .iter()
+                .map(|e| compare::default_sort_key(e, None))
+                .collect(),
+        ),
         Obj::Str(_) => plain("str", o),
         Obj::None => plain("NoneType", o),
         Obj::UndefFunction(_) => plain("UndefinedFunction", o),
         Obj::Class(_) => plain("FunctionClass", o),
+        Obj::Other(_) => not_ported("default_sort_key of an object of sympy.polys"),
         Obj::List(v) => container("list", v.iter().map(obj_sort_key).collect()),
         Obj::Tuple(v) => container("tuple", v.iter().map(obj_sort_key).collect()),
         // the items' keys, sorted
@@ -207,7 +267,7 @@ fn sorted_keys(d: &[(Obj, Obj)]) -> Vec<&(Obj, Obj)> {
 /// The items of a `Tuple` the printers index or unpack, of which they
 /// need `at_least` this many.
 fn items(e: &Expr, at_least: usize) -> &[Expr] {
-    if !matches!(e.cls(), C::Tuple | C::ExprCondPair) {
+    if !matches!(e.cls(), C::Tuple | C::TupleArg | C::ExprCondPair) {
         raise(
             ErrorKind::TypeError,
             format!("'{}' object is not subscriptable", e.class_name()),
