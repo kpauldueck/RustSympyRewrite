@@ -491,6 +491,11 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
     if neg1e.truthy() {
         // treat I as (-1)**(1/2) and compute -1's total exponent
         let (p, q) = neg1e.as_numer_denom();
+        if !(p.is_Integer() && q.is_Integer()) {
+            // under evaluate(False) these are products, `divmod(p, q)`
+            // leaves a Mod and Rational(p, q) rejects it
+            raise(ErrorKind::TypeError, "invalid input: a Mod");
+        }
         let (p, q) = (p.p(), q.p());
         // if the integer part is odd, extract -1
         let (n, p) = divmod(&p, &q);

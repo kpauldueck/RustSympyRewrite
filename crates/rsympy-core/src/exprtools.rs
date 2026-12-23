@@ -337,10 +337,8 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
             {
                 x0 = Some(s::zero());
             }
-            if x0.is_some() {
-                not_ported(
-                    "_monotonic_sign of a univariate polynomial (needs diff and real_roots)",
-                );
+            if let Some(x0) = x0 {
+                return monotonic_sign_univariate(e, x, &x0);
             }
         } else {
             let (n, d) = e.as_numer_denom();
@@ -433,6 +431,61 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
         }
         if v.is_nonpositive() == Some(true) && rv.is_negative() == Some(true) {
             return Some(via::subs(&rv, &eps(), &s::zero()));
+        }
+    }
+    None
+}
+
+/// The branch of `_monotonic_sign` for a polynomial in the one Symbol `x`,
+/// whose own value closest to 0 is `x0`.
+fn monotonic_sign_univariate(e: &Expr, x: &Expr, x0: &Expr) -> Option<Expr> {
+    use crate::univariate::{RootSides, diff_polynomial, root_sides};
+    let yes = |v: Option<bool>| v == Some(true);
+    let dummy = |name: &str, fact: Fact| Some(crate::symbol::dummy(Some(name), &[(fact, true)]));
+    let d = diff_polynomial(e, x);
+    let sides = if d.is_number() {
+        // no roots
+        RootSides {
+            none_above: true,
+            none_below: true,
+        }
+    } else {
+        root_sides(&d, x, x0)
+    };
+    let y = via::subs(e, x, x0);
+    if yes(x.is_nonnegative()) && sides.none_above {
+        if yes(y.is_nonnegative()) && yes(d.is_positive()) {
+            if !y.truthy() {
+                return dummy("nneg", Fact::Nonnegative);
+            } else if yes(y.is_positive()) {
+                return Some(y);
+            } else {
+                return dummy("pos", Fact::Positive);
+            }
+        }
+        if yes(y.is_nonpositive()) && yes(d.is_negative()) {
+            if !y.truthy() {
+                return dummy("npos", Fact::Nonpositive);
+            } else if yes(y.is_negative()) {
+                return Some(y);
+            } else {
+                return dummy("neg", Fact::Negative);
+            }
+        }
+    } else if yes(x.is_nonpositive()) && sides.none_below {
+        if yes(y.is_nonnegative()) && yes(d.is_negative()) {
+            return if y.truthy() {
+                dummy("pos", Fact::Positive)
+            } else {
+                dummy("nneg", Fact::Nonnegative)
+            };
+        }
+        if yes(y.is_nonpositive()) && yes(d.is_positive()) {
+            return if y.truthy() {
+                dummy("neg", Fact::Negative)
+            } else {
+                dummy("npos", Fact::Nonpositive)
+            };
         }
     }
     None

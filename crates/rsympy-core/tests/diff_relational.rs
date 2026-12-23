@@ -9,7 +9,7 @@ use common::{Value, Vector, run_partial};
 use rsympy_core::ClassId as C;
 use rsympy_core::logic::boolalg::{self as b, BitOp};
 use rsympy_core::relational::{self as r, Fuzzy};
-use rsympy_core::{Expr, compare, ctx, ops};
+use rsympy_core::{Expr, compare, ctx, ops, simplify};
 
 fn ex(e: Expr) -> Value {
     Value::Expr(e)
@@ -251,23 +251,19 @@ fn qm(op: &str, v: &Vector) -> Option<Value> {
     })
 }
 
-// The 2914 vectors that reach unported code:
-//   1366 `Expr.is_polynomial` in `_monotonic_sign` (exprtools still calls
-//        its stand-in, not the subs unit's port), from comparisons of
-//        sums and products of symbols
+// The 1605 vectors that reach unported code (1378 of them among the first
+// 24756, before the section `review` of the generator):
 //    774 the evalf of a non-Number difference in `_n2` (pi - 1, ...)
-//    508 `Abs.eval`, `arg.eval`, `RoundFunction.eval` (floor, ceiling)
-//    167 RoundFunction's `_eval_is_integer` and `_eval_is_finite`
-//     36 `And`, `Or`, `Xor` of Sets (sets)
-//     27 `simplify_logic` past its quick exits (`_get_truthtable` and the
-//        relational substitutions need Basic.xreplace)
-//     24 `_eval_evalf`
-//     10 `Relational._eval_simplify` (simplify)
-//      1 `Relational.equals` of sides that need `Expr.equals`
-//      1 `Expr.as_real_imag` under evaluate(False)
+//    696 `Abs.eval`, mostly from the parity of integer sums and products
+//     82 `arg.eval`, `RoundFunction.eval` (floor, ceiling)
+//     26 `_eval_evalf`, `evalf`
+//     12 `simplify` of a Relational or of what it contains
+//      8 `Expr.equals` past atoms and rational multiples of a symbol
+//      4 `powsimp` of a Pow with an Add base (`as_content_primitive`)
+//      3 `as_real_imag`
 #[test]
 fn relational_matches_sympy() {
-    run_partial("relational", 1161, |v| {
+    run_partial("relational", 25, |v| {
         let p = || v.expr(0);
         let q = || v.expr(1);
         match v.op.as_str() {
@@ -326,6 +322,12 @@ fn relational_matches_sympy() {
             "arith" => ex(arith_op(v.param_str("sym"), &p(), &q())),
             "neg" => ex(ops::neg(&p())),
             "abs" => ex(ops::abs(&p())),
+            "subs" => ex(p().subs(&q(), &v.expr(2))),
+            "signsimp" => ex(simplify::signsimp(&p(), v.params["evaluate"].as_bool())),
+            "clear_coefficients" => {
+                let (a, b) = simplify::clear_coefficients(&p(), &q());
+                Value::Tuple(vec![ex(a), ex(b)])
+            }
             op => form(op, v).unwrap_or_else(|| v.unknown_op()),
         }
     });

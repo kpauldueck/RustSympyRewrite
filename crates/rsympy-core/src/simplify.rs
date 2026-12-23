@@ -143,6 +143,35 @@ fn sub_post(e: &Expr) -> Expr {
     e
 }
 
+/// `clear_coefficients(expr, rhs)`: `expr` without its Rational additive
+/// and multiplicative coefficients, and `rhs` after the same operations.
+pub fn clear_coefficients(expr: &Expr, rhs: &Expr) -> (Expr, Expr) {
+    let mut was: Option<Expr> = None;
+    let free = !expr.free_symbols().is_empty();
+    if expr.is_Rational() {
+        return (s::zero(), ops::sub(rhs, expr));
+    }
+    let (mut expr, mut rhs) = (expr.clone(), rhs.clone());
+    while expr.truthy() && was.as_ref() != Some(&expr) {
+        was = Some(expr.clone());
+        let (m, e) = if free {
+            expr.as_content_primitive(false, true)
+        } else {
+            crate::exprtools::factor_terms(&expr, false, false, false, true).as_coeff_Mul(true)
+        };
+        rhs = ops::div(&rhs, &m);
+        let (c, e) = e.as_coeff_Add(true);
+        rhs = ops::sub(&rhs, &c);
+        expr = e;
+    }
+    expr = signsimp(&expr, Some(false));
+    if expr.could_extract_minus_sign() {
+        expr = ops::neg(&expr);
+        rhs = ops::neg(&rhs);
+    }
+    (expr, rhs)
+}
+
 /// `logcombine(expr, force)`: `log(x) + log(y) -> log(x*y)` for positive
 /// arguments and `a*log(x) -> log(x**a)` for real `a`.
 pub fn logcombine(expr: &Expr, force: bool) -> Expr {

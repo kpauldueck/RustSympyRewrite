@@ -325,5 +325,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn subs_matches_sympy() {
-    run_partial("subs", 113, dispatch);
+    run_partial("subs", 100, dispatch);
 }
