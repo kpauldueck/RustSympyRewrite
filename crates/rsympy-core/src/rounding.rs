@@ -243,7 +243,7 @@ fn is_illegal(x: &Expr) -> bool {
 }
 
 /// `Expr.__int__(self)`.
-pub(crate) fn expr_int(x: &Expr) -> Int {
+pub fn expr_int(x: &Expr) -> Int {
     if !x.is_number() {
         raise(ErrorKind::TypeError, "Cannot convert symbols to int");
     }

@@ -255,6 +255,12 @@ fn encode(o: &Obj) -> Json {
             json!({ "dict": pairs })
         }
         Obj::Expr(e) => json!({"expr": testing::encode(e)}),
+        // (sorted, as the recorder and the case of a set above do it)
+        Obj::Py(o) if o.class() == rsympy::solvers::polysys::FROZENSET => {
+            let mut v = items(&o.iterate());
+            v.sort_by_key(Json::to_string);
+            json!({ "fset": v })
+        }
         Obj::Py(o) => json!({"obj": [o.class(), o.text()]}),
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {

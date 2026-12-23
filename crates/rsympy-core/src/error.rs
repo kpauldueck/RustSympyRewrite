@@ -59,6 +59,27 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.matrices.exceptions.ShapeError` (a `ValueError` subclass).
+    ShapeError,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
+    /// `sympy.polys.polyerrors.GeneratorsNeeded`; like the four below it
+    /// derives from `BasePolynomialError`, not from `PolynomialError`.
+    GeneratorsNeeded,
+    /// `sympy.polys.polyerrors.ComputationFailed`.
+    ComputationFailed,
+    /// `sympy.polys.polyerrors.CoercionFailed`.
+    CoercionFailed,
+    /// `sympy.polys.polyerrors.DomainError`.
+    DomainError,
+    /// `sympy.polys.polyerrors.UnsolvableFactorError`.
+    UnsolvableFactorError,
+    /// `sympy.solvers.polysys.SolveFailed`.
+    SolveFailed,
+    /// `sympy.solvers.simplex.UnboundedLPError`.
+    UnboundedLPError,
+    /// `sympy.solvers.simplex.InfeasibleLPError`.
+    InfeasibleLPError,
     NotPortedYet,
 }
 
@@ -94,6 +115,16 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::ShapeError => "ShapeError",
+            ErrorKind::NonlinearError => "NonlinearError",
+            ErrorKind::GeneratorsNeeded => "GeneratorsNeeded",
+            ErrorKind::ComputationFailed => "ComputationFailed",
+            ErrorKind::CoercionFailed => "CoercionFailed",
+            ErrorKind::DomainError => "DomainError",
+            ErrorKind::UnsolvableFactorError => "UnsolvableFactorError",
+            ErrorKind::SolveFailed => "SolveFailed",
+            ErrorKind::UnboundedLPError => "UnboundedLPError",
+            ErrorKind::InfeasibleLPError => "InfeasibleLPError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -116,6 +147,8 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (ErrorKind::ShapeError, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
             )
     }
 }

@@ -1549,7 +1549,7 @@ pub(crate) fn number_int(n: &Expr) -> Option<Int> {
 
 /// Python's `x == y` for two SymPy objects: the Numbers' `__eq__`
 /// between two Numbers, `Basic.__eq__` (structural equality) otherwise.
-pub(crate) fn py_eq(x: &Expr, y: &Expr) -> bool {
+pub fn py_eq(x: &Expr, y: &Expr) -> bool {
     if x.is_Number() && y.is_Number() {
         number_eq(x, y)
     } else {
