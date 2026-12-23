@@ -318,7 +318,7 @@ impl Head for Factorial2Head {
         if !arg.is_Number() {
             return None;
         }
-        let bad = || {
+        let bad = || -> ! {
             raise(
                 ErrorKind::ValueError,
                 "argument must be nonnegative integer or negative odd integer",
@@ -825,7 +825,14 @@ fn binomial_eval_mod(n: &Expr, k: &Expr, q: &Expr) -> Option<Expr> {
         }
     } else if int_lt_f64(&k, sqrt_q()) && !q.is_one() {
         res = crate::ctx::with_nt(|nt| rsympy_ntheory::binomial_mod(nt, &n, &k, &q))
-            .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string()));
+            .unwrap_or_else(|e| {
+                let kind = match e {
+                    rsympy_ntheory::NtError::Value(_) => ErrorKind::ValueError,
+                    rsympy_ntheory::NtError::ZeroDivision(_) => ErrorKind::ZeroDivisionError,
+                };
+                raise(kind, e.to_string())
+            })
+            .unwrap_or_else(|| not_ported("binomial_mod: a prime factor over 64 bits"));
     } else {
         // Binomial Factorization is performed by calculating the
         // exponents of primes <= n in `n! /(k! (n - k)!)`,

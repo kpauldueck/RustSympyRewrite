@@ -7,6 +7,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use rsympy_mpf::ctx as mp;
+use rsympy_mpf::ctx_gamma as mpg;
 
 use crate::ctx;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
@@ -329,6 +330,12 @@ fn mpmath_call(func: &str, args: &[mp::Value]) -> mp::Value {
         ("im", 1) => Ok(mp::im(x)),
         ("conj", 1) => Ok(mp::conj(x)),
         ("atan2", 2) => mp::atan2(x, &args[1]),
+        ("lambertw", 1) => mpg::lambertw(x, &mp::convert_int(&rsympy_num::Int::ZERO)),
+        ("lambertw", 2) => mpg::lambertw(x, &args[1]),
+        ("binomial", 2) => mpg::binomial(x, &args[1]),
+        ("rf", 2) => mpg::rf(x, &args[1]),
+        ("ff", 2) => mpg::ff(x, &args[1]),
+        ("fac2", 1) => mpg::fac2(x),
         (f, 1) if let Some(b) = mp::Builtin::from_name(f) => mp::builtin(b, x),
         _ => not_ported(format!("Function._eval_evalf: mpmath.{func}")),
     };

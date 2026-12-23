@@ -222,7 +222,7 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
             }
             mp::workprec(prec, || {
                 if is(&m, 1) {
-                    finish(rsympy_mpf::ctx_gamma::harmonic(&n))
+                    finish(mp::harmonic(&n))
                 } else {
                     not_ported("harmonic._eval_evalf: mpmath.zeta")
                 }

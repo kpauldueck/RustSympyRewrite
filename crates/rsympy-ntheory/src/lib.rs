@@ -1,17 +1,19 @@
 //! The base of `sympy.ntheory` (Tier 1 in `docs/PLAN.md`): primality,
-//! `nextprime`, `perfect_power`, `multiplicity` and `factorint`, ported
+//! `nextprime`, `perfect_power`, `multiplicity`, `factorint` and `binomial_mod`, ported
 //! from SymPy 1.14 with its Python ground types.
 //!
 //! SymPy's number theory reads and writes global state: the random stream
 //! `sympy.core.random.rng` (Pollard rho, p-1 and ECM re-seed it) and
 //! `factor_cache`. Here that state is an explicit [`NtCtx`].
 
+mod binomial;
 mod ecm;
 mod external;
 mod factor;
 mod generate;
 mod primetest;
 
+pub use binomial::binomial_mod;
 pub use external::{
     NtError, NtResult, bit_scan1, gcdext, invert, iroot, is_square, is_strong_bpsw_prp,
     is_strong_prp, jacobi, lucas_sequence, remove, sqrtrem,
