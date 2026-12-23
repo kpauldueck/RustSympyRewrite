@@ -506,13 +506,21 @@ impl Reader<'_> {
             let module = self.string();
             self.expect(", ");
             let name = self.string();
-            self.expect(", 0, ");
+            self.expect(", ");
+            // (which of the function objects made there it is)
+            let _ = self.number();
+            self.expect(", ");
             let captured = self.attributes();
+            while self.eat(", ") {
+                let _ = self.value();
+            }
             self.expect(")");
-            let known = pyrun::Native::named(&module, &name).filter(|_| captured.is_empty());
-            let Some(v) = known else {
+            if !captured.is_empty() || name.contains('<') {
                 not_ported(format!("the function {name} that {module} made"));
-            };
+            }
+            // a function of a module
+            let v = pyrun::Native::named(&module, &name)
+                .unwrap_or_else(|| dispatch::object(&format!("{module}.{name}"), false));
             self.objects.insert(n, v.clone());
             return v;
         }

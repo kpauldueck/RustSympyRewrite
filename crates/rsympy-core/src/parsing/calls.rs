@@ -46,6 +46,7 @@ const METHODS: [&str; 11] = [
 pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
         || routes::METHODS.contains(&name)
+        || routes::AREAS.iter().any(|a| a.0.contains(&name))
         || super::routes_special::METHODS.contains(&name)
 }
 
@@ -54,6 +55,11 @@ pub(crate) fn class_has(c: C, name: &str) -> bool {
     ATTRIBUTES
         .binary_search(&name)
         .is_ok_and(|i| CLASS_ATTRIBUTES[c as usize][i / 64] >> (i % 64) & 1 == 1)
+}
+
+/// Whether the class of `e` has the attribute `name`.
+pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
+    class_has(e.cls(), name)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.

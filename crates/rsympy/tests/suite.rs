@@ -562,6 +562,9 @@ fn same(got: &Json, want: &Json) -> bool {
                     testing::with_sorted_terms(|| testing::encode_obj(&o))
                 })
             };
+            if let (Ok(Some(p)), Ok(Some(q))) = (read(x), read(y)) {
+                return x[0] == y[0] && p == q;
+            }
             if instance::is_instance(x[1].as_str().expect("a text")) {
                 let read = |v: &Json| {
                     instance::forget();
@@ -569,7 +572,7 @@ fn same(got: &Json, want: &Json) -> bool {
                 };
                 return x[0] == y[0] && catch(|| alike(&read(x), &read(y))).unwrap_or(false);
             }
-            x[0] == y[0] && matches!((read(x), read(y)), (Ok(Some(x)), Ok(Some(y))) if x == y)
+            false
         }
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
             // (sorted by their text, and a class has more than one spelling)

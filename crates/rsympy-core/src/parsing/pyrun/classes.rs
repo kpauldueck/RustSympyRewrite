@@ -833,7 +833,7 @@ pub(in crate::parsing) fn converted(o: &Obj) -> Option<Obj> {
 fn binop_operand(op: Kind, o: &Obj, other: &Obj) -> Option<Obj> {
     if let Obj::Expr(e) = o
         && eval::is_plain(e)
-        && let Ok(v) = derived::operand(op, other)
+        && let Ok(v) = derived::operand(op, other, o)
     {
         return v;
     }

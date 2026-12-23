@@ -560,16 +560,29 @@ fn priority(c: &Rc<PyClass>) -> f64 {
     }
 }
 
+/// Whether `Add` keeps the number as it is: next to a `Mul` it does not
+/// combine anything.
+fn kept_in_sum(op: Kind, number_is_left: bool, other: &Obj) -> bool {
+    match (op, other) {
+        (Kind::Add, Obj::Expr(e)) => e.is_cls(C::Mul),
+        (Kind::Sub, Obj::Expr(e)) => number_is_left || e.is_cls(C::Mul),
+        _ => false,
+    }
+}
+
 /// What the operator `op` of a plain expression makes of an object of a
 /// class derived from `Integer`: `None` if its reflected operator is asked.
 /// (`Err`: not known.)
-pub(super) fn operand(op: Kind, o: &Obj) -> Result<Option<Obj>, ()> {
+pub(super) fn operand(op: Kind, o: &Obj, other: &Obj) -> Result<Option<Obj>, ()> {
     let c = classes::class_of(o).ok_or(())?;
     if base(&c) != Some(INTEGER) {
         return Err(());
     }
     if priority(&c) > 10.0 {
         return Ok(None);
+    }
+    if kept_in_sum(op, false, other) {
+        return Err(());
     }
     integer(op, o).map(Some).ok_or(())
 }
@@ -623,6 +636,9 @@ fn by_priority(name: &str, f: &Obj, me: &Obj, other: &Obj) -> Obj {
                         .iter()
                         .find(|(n, _)| *n == name)
                         .unwrap_or_else(|| not_ported(format!("{name} by priority")));
+                    if kept_in_sum(*op, name.starts_with("__r"), other) {
+                        not_ported("a sum that holds a number of Python code's class");
+                    }
                     let me = integer(*op, me)
                         .unwrap_or_else(|| not_ported("an operator of an expression on this"));
                     return if name.starts_with("__r") {
