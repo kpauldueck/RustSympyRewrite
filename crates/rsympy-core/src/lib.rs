@@ -67,6 +67,7 @@ pub mod symbol;
 pub mod sympify;
 pub mod testing;
 pub mod traversal;
+mod univariate;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};
 pub use expr::Expr;

@@ -326,6 +326,8 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
     }
 
     // univariate polynomial
+    let dummy =
+        |name: &str, fact: Fact| Some(crate::symbol::dummy(Some(name), &[(fact, true)]));
     let free = e.free_symbols();
     if free.len() == 1 {
         if via::is_polynomial(e) {
@@ -337,10 +339,49 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
             {
                 x0 = Some(s::zero());
             }
-            if x0.is_some() {
-                not_ported(
-                    "_monotonic_sign of a univariate polynomial (needs diff and real_roots)",
-                );
+            if let Some(x0) = x0 {
+                let d = crate::univariate::diff(e, x);
+                // whether a real root of the derivative is beyond x0
+                let root_beyond = |above: bool| {
+                    !d.is_number() && crate::univariate::has_root_beyond(&d, x, &x0, above)
+                };
+                let y = via::subs(e, x, &x0);
+                let yes = |b: Option<bool>| b == Some(true);
+                if yes(x.is_nonnegative()) && !root_beyond(true) {
+                    if yes(y.is_nonnegative()) && yes(d.is_positive()) {
+                        return if !y.truthy() {
+                            dummy("nneg", Fact::Nonnegative)
+                        } else if yes(y.is_positive()) {
+                            Some(y)
+                        } else {
+                            dummy("pos", Fact::Positive)
+                        };
+                    }
+                    if yes(y.is_nonpositive()) && yes(d.is_negative()) {
+                        return if !y.truthy() {
+                            dummy("npos", Fact::Nonpositive)
+                        } else if yes(y.is_negative()) {
+                            Some(y)
+                        } else {
+                            dummy("neg", Fact::Negative)
+                        };
+                    }
+                } else if yes(x.is_nonpositive()) && !root_beyond(false) {
+                    if yes(y.is_nonnegative()) && yes(d.is_negative()) {
+                        return if y.truthy() {
+                            dummy("pos", Fact::Positive)
+                        } else {
+                            dummy("nneg", Fact::Nonnegative)
+                        };
+                    }
+                    if yes(y.is_nonpositive()) && yes(d.is_positive()) {
+                        return if y.truthy() {
+                            dummy("neg", Fact::Negative)
+                        } else {
+                            dummy("npos", Fact::Nonpositive)
+                        };
+                    }
+                }
             }
         } else {
             let (n, d) = e.as_numer_denom();
@@ -354,9 +395,6 @@ pub fn monotonic_sign(e: &Expr) -> Option<Expr> {
                 && (den.is_positive() == Some(true) || den.is_negative() == Some(true))
             {
                 let v = ops::mul(&n, &den);
-                let dummy = |name: &str, fact: Fact| {
-                    Some(crate::symbol::dummy(Some(name), &[(fact, true)]))
-                };
                 if v.is_positive() == Some(true) {
                     return dummy("pos", Fact::Positive);
                 } else if v.is_nonnegative() == Some(true) {
