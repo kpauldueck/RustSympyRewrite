@@ -66,6 +66,7 @@ pub mod expr;
 pub mod exprtools;
 pub mod facts;
 mod free_symbols;
+pub mod fu;
 pub mod functions;
 mod generated;
 mod generated_boolalg;

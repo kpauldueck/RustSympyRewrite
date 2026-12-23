@@ -288,6 +288,10 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     None | Some(Obj::Bool(false)) => Chop::No,
                     Some(Obj::Bool(true)) => Chop::Yes,
                     Some(Obj::Float(x)) if x != 0.0 => Chop::Tol(x),
+                    Some(Obj::Int(i)) if !i.is_zero() && !i.is_negative() => Chop::Tol(
+                        i.to_f64()
+                            .unwrap_or_else(|| not_ported("evalf with this chop")),
+                    ),
                     _ => not_ported("evalf with this chop in evaluated code"),
                 },
                 strict: strict.is_some_and(|v| v.truthy()),

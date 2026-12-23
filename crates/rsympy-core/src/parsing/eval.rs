@@ -522,6 +522,24 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         .iter()
         .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_)))
     {
+        if let (Obj::Set(x), Obj::Set(y)) = (a, b) {
+            let only = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
+                let missing = |o: &&Obj| !w.iter().any(|q| py_eq(o, q));
+                v.iter().filter(missing).cloned().collect()
+            };
+            let both = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
+                let found = |o: &&Obj| w.iter().any(|q| py_eq(o, q));
+                v.iter().filter(found).cloned().collect()
+            };
+            let v = match op {
+                Kind::Sub => only(x, y),
+                Kind::BitAnd => both(x, y),
+                Kind::BitOr => x.iter().cloned().chain(only(y, x)).collect(),
+                Kind::BitXor => only(x, y).into_iter().chain(only(y, x)).collect(),
+                _ => unsupported(op, a, b),
+            };
+            return Obj::Set(std::rc::Rc::new(v));
+        }
         not_ported("operators on two dicts or sets");
     }
     for o in [a, b] {
@@ -1003,6 +1021,9 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
                 seq_eq(&args, t)
             }
+            // no converter for the class of a class
+            Obj::None => false,
+            Obj::Entry(en) if en.kind == NsKind::Type => false,
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
         _ => match (num(a), num(b)) {
@@ -1020,10 +1041,8 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 (Obj::Tuple(x), Obj::Tuple(y)) => seq_eq(x, y),
                 (Obj::List(x), Obj::List(y)) => seq_eq(&x.borrow(), &y.borrow()),
                 (Obj::UndefFunction(x), Obj::UndefFunction(y)) => {
-                    if !std::sync::Arc::ptr_eq(x, y) && x.name == y.name {
-                        not_ported("comparing two undefined functions");
-                    }
-                    x.name == y.name
+                    // UndefinedFunction.__eq__: class_key() and _kwargs
+                    **x == **y
                 }
                 (Obj::Set(x), Obj::Set(y)) => {
                     x.len() == y.len() && x.iter().all(|a| y.iter().any(|b| py_eq(a, b)))
@@ -1188,6 +1207,9 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
                     Some(r) => symbolic_order(e, op, r),
                     None => fail(),
                 };
+            }
+            if num(o).is_some() && e.is_cls(C::AccumulationBounds) {
+                return symbolic_order(e, op, relational::richcmp(e, &sympify_strict(o), op));
             }
             if !is_plain(e)
                 || matches!(o, Obj::Dict(_) | Obj::Set(_))
@@ -1571,6 +1593,9 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
             let a = positional_only::<1>(args);
             return match &a[0] {
                 Obj::Expr(e) if is_plain(e) => Obj::Expr(ops::abs(e)),
+                Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
+                    Obj::Expr(crate::accumbounds::abs(e))
+                }
                 Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
                 o => match num(o) {
                     Some(Num::I(i)) => Obj::Int(i.abs()),
@@ -1885,11 +1910,23 @@ fn new_function(args: Args) -> Obj {
     if !matches!(name, Obj::Str(_)) && !name.is_symbol_instance() {
         type_error("expecting string or Symbol for name");
     }
-    let assumptions = assumptions(&args.kw);
+    use functions::application::{NargsArg, undefined_function, undefined_function_from_symbol};
+    let (nargs, kw): (Vec<_>, Vec<_>) = args.kw.iter().cloned().partition(|(k, _)| k == "nargs");
+    let small = |o: &Obj| match index(o).and_then(|i| i.as_i64()) {
+        Some(i) => i,
+        None => not_ported("Function with these nargs"),
+    };
+    let nargs = nargs.first().map(|(_, n)| match n {
+        Obj::None => NargsArg::None,
+        Obj::Tuple(t) => NargsArg::Tuple(t.iter().map(small).collect()),
+        Obj::Int(_) => NargsArg::Int(small(n)),
+        _ => not_ported("Function with these nargs"),
+    });
+    let assumptions = assumptions(&kw);
     Obj::UndefFunction(match name {
-        Obj::Str(n) => functions::undefined_function(n, &assumptions),
+        Obj::Str(n) => undefined_function(n, &assumptions, nargs),
         Obj::Expr(e) if e.symbol_data().is_some() => {
-            functions::application::undefined_function_from_symbol(e, &assumptions, None)
+            undefined_function_from_symbol(e, &assumptions, nargs)
         }
         _ => type_error("expecting string or Symbol for name"),
     })

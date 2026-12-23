@@ -6,11 +6,11 @@
 
 use rsympy_num::Int;
 
-use crate::basic::SubsArgs;
-use crate::compare::{default_sort_key, sorted_default};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::exprtools;
 use crate::facts::Fact;
+use crate::fu;
 use crate::functions::Nargs;
 use crate::generated::{ClassId as C, Tag};
 use crate::ops;
@@ -128,6 +128,11 @@ pub(super) fn class_method(cls: C, name: &str, mut args: Args) -> Result<Obj, Ar
                 sets,
             ))))
         }
+        // Basic.compare(e, other), the method taken from the class
+        (C::Basic, "compare") if args.kw.is_empty() && args.pos.len() == 2 => {
+            let e = sympify_expr(&args.pos.remove(0));
+            return Ok(routes::call_method(&e, name, args));
+        }
         (C::Add | C::Mul, "flatten") => {
             let [seq] = args.bind(["seq"], 1);
             let seq: Vec<Expr> = items(&required(seq), name)
@@ -171,8 +176,116 @@ pub(super) fn class_attribute(cls: C, name: &str) -> Option<Obj> {
     }))
 }
 
+/// Calls the function of `sympy.simplify.fu` called `name`.
+fn trigonometric(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let one = |args: &mut Args| {
+        let [rv] = args.bind(["rv"], 1);
+        sympify_expr(&required(rv))
+    };
+    let powers = |args: &mut Args| {
+        let [rv, max, pow] = args.bind(["rv", "max", "pow"], 1);
+        let max = max.map_or(Expr::integer(4), |m| sympify_expr(&m));
+        (sympify_expr(&required(rv)), max, flag(pow, false))
+    };
+    let first = |args: &mut Args| {
+        let [rv, first] = args.bind(["rv", "first"], 1);
+        (sympify_expr(&required(rv)), flag(first, true))
+    };
+    Ok(expr(match name {
+        "TR0" => not_ported("TR0 (factor)"),
+        "TR1" => fu::tr1(&one(&mut args)),
+        "TR2" => fu::tr2(&one(&mut args)),
+        "TR2i" => {
+            let [rv, half] = args.bind(["rv", "half"], 1);
+            fu::tr2i(&sympify_expr(&required(rv)), flag(half, false))
+        }
+        "TR3" => fu::tr3(&one(&mut args)),
+        "TR4" => fu::tr4(&one(&mut args)),
+        "TR5" | "TR6" | "TR15" | "TR16" | "TR22" => {
+            let (rv, max, pow) = powers(&mut args);
+            let f = match name {
+                "TR5" => fu::tr5,
+                "TR6" => fu::tr6,
+                "TR15" => fu::tr15,
+                "TR16" => fu::tr16,
+                _ => fu::tr22,
+            };
+            f(&rv, &max, pow)
+        }
+        "TR7" => fu::tr7(&one(&mut args)),
+        "TR8" | "TR10" | "TR12" | "TR14" => {
+            let (rv, first) = first(&mut args);
+            let f = match name {
+                "TR8" => fu::tr8,
+                "TR10" => fu::tr10,
+                "TR12" => fu::tr12,
+                _ => fu::tr14,
+            };
+            f(&rv, first)
+        }
+        "TR9" => fu::tr9(&one(&mut args)),
+        "TR10i" => fu::tr10i(&one(&mut args)),
+        "TR11" => {
+            let [rv, base] = args.bind(["rv", "base"], 1);
+            let base = given(base).map(|b| sympify_expr(&b));
+            fu::tr11(&sympify_expr(&required(rv)), base.as_ref())
+        }
+        "_TR11" => fu::tr11_ratio(&one(&mut args)),
+        "TR12i" => fu::tr12i(&one(&mut args)),
+        "TR13" => fu::tr13(&one(&mut args)),
+        "TR111" => fu::tr111(&one(&mut args)),
+        "TRmorrie" => fu::tr_morrie(&one(&mut args)),
+        "TRpower" => fu::tr_power(&one(&mut args)),
+        "L" => Expr::integer(fu::length(&one(&mut args)) as i64),
+        "fu" if args.kw.is_empty() && args.pos.len() == 1 => fu::fu(&one(&mut args)),
+        "sincos_to_sum" => fu::sincos_to_sum(&one(&mut args)),
+        "_osborne" | "_osbornei" => {
+            let [e, d] = args.bind(["e", "d"], 2);
+            let (e, d) = (sympify_expr(&required(e)), sympify_expr(&required(d)));
+            if name == "_osborne" {
+                fu::osborne(&e, &d)
+            } else {
+                fu::osbornei(&e, &d)
+            }
+        }
+        "trig_split" => {
+            let [a, b, two] = args.bind(["a", "b", "two"], 2);
+            let (a, b) = (sympify_expr(&required(a)), sympify_expr(&required(b)));
+            let Some(t) = fu::trig_split(&a, &b, flag(two, false)) else {
+                return Ok(Obj::None);
+            };
+            return Ok(Obj::tuple(vec![
+                expr(t.gcd),
+                int(t.n1),
+                int(t.n2),
+                expr(t.a),
+                expr(t.b),
+                Obj::Bool(t.flag),
+            ]));
+        }
+        "as_f_sign_1" => {
+            let [e] = args.bind(["e"], 1);
+            return Ok(match fu::as_f_sign_1(&sympify_expr(&required(e))) {
+                None => Obj::None,
+                Some((g, f, sign)) => Obj::tuple(vec![
+                    expr(g),
+                    expr(f),
+                    match sign {
+                        fu::Sign::Integer(i) => expr(Expr::integer(i)),
+                        fu::Sign::Int(i) => int(i),
+                    },
+                ]),
+            });
+        }
+        _ => return Err(args),
+    }))
+}
+
 /// Calls the SymPy function called `target`.
 pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("sympy.simplify.fu.") {
+        return trigonometric(name, args);
+    }
     Ok(match target {
         // -------------------------------------------------- sympy.printing
         "sympy.printing.latex.latex_escape" => {
@@ -246,11 +359,11 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.exprtools._mask_nc" => {
             let [e, name] = args.bind(["eq", "name"], 1);
-            let name = given(name).map_or("mask".to_string(), |n| text(Some(n), target));
-            let (e, rep, syms) = mask_nc(&sympify_expr(&required(e)), &name);
+            let name = given(name).map(|n| text(Some(n), target));
+            let (e, rep, syms) = exprtools::mask_nc(&sympify_expr(&required(e)), name.as_deref());
             Obj::tuple(vec![
                 expr(e),
-                dict(rep.into_iter().map(|(a, b)| (expr(b), expr(a))).collect()),
+                dict(rep.into_iter().map(|(a, b)| (expr(a), expr(b))).collect()),
                 Obj::list(exprs(syms)),
             ])
         }
@@ -424,57 +537,6 @@ fn partitions_into(n: i64, k: i64) -> Int {
     // sum(p[1 - k:])
     let from = p.len().saturating_sub(k - 1);
     p[from..].iter().fold(Int::ONE, |a, b| &a + b)
-}
-
-/// `_mask_nc(eq, name)`, with the pairs that were replaced.
-fn mask_nc(eq: &Expr, name: &str) -> (Expr, Vec<(Expr, Expr)>, Vec<Expr>) {
-    if eq.is_commutative() == Some(true) {
-        return (eq.clone(), vec![], vec![]);
-    }
-    let mut count = 0;
-    let mut dummy = |commutative: bool| {
-        let facts: &[(Fact, bool)] = match commutative {
-            true => &[],
-            false => &[(Fact::Commutative, false)],
-        };
-        count += 1;
-        crate::symbol::dummy(Some(&format!("{name}{}", count - 1)), facts)
-    };
-    let (mut nc_obj, mut nc_syms): (Vec<Expr>, Vec<Expr>) = (vec![], vec![]);
-    let key = |e: &Expr| default_sort_key(e, None);
-    let keys: [&dyn Fn(&Expr) -> crate::compare::SortKey; 1] = [&key];
-    let mut pot = preorder_traversal(eq, Keys::With(&keys));
-    while let Some(a) = pot.next() {
-        if a.is_commutative() == Some(true) {
-            continue;
-        }
-        let into = if a.is_symbol() {
-            &mut nc_syms
-        } else if !(a.is_Add() || a.is_Mul() || a.is_Pow()) {
-            &mut nc_obj
-        } else {
-            continue;
-        };
-        if !into.contains(&a) {
-            into.push(a);
-        }
-        PreorderTraversal::skip(&mut pot);
-    }
-    let mut rep = Vec::new();
-    if nc_obj.len() == 1 && nc_syms.is_empty() {
-        rep.push((nc_obj.remove(0), dummy(true)));
-    } else if nc_syms.len() == 1 && nc_obj.is_empty() {
-        rep.push((nc_syms.remove(0), dummy(true)));
-    }
-    sorted_default(&mut nc_obj);
-    for n in nc_obj {
-        let nc = dummy(false);
-        rep.push((n, nc.clone()));
-        nc_syms.push(nc);
-    }
-    let e = crate::basic::subs_with_hints(eq, SubsArgs::Sequence(rep.clone()), false, false);
-    sorted_default(&mut nc_syms);
-    (e, rep, nc_syms)
 }
 
 /// `_dummy_with_inherited_properties_concrete((x, a, b))`.

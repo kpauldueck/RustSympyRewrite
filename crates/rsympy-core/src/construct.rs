@@ -155,6 +155,9 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        // Basic.__new__(cls, *args)
+        C::Basic => raw(C::Basic, args),
+        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

@@ -542,7 +542,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e, visual] = args.bind(["expr", "visual"], 1);
             // (a list counts as the Tuple of its items)
             let e = match e.expect("required") {
-                Obj::List(l) => sympify_expr(&Obj::tuple(l.borrow().clone())),
+                Obj::List(l) => {
+                    // (what is no Basic counts nothing)
+                    let items = l.borrow();
+                    let some = items.iter().filter(|o| !matches!(o, Obj::None));
+                    sympify_expr(&Obj::tuple(some.cloned().collect()))
+                }
                 e => sympified(Some(e)),
             };
             if flag(visual, false) {
@@ -581,13 +586,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.exprtools.factor_terms" => {
             let [e, radical, clear, fraction, sign] =
                 args.bind(["expr", "radical", "clear", "fraction", "sign"], 1);
-            expr(exprtools::factor_terms(
-                &sympified(e),
-                flag(radical, false),
-                flag(clear, false),
-                flag(fraction, false),
-                flag(sign, true),
-            ))
+            let (radical, clear) = (flag(radical, false), flag(clear, false));
+            let (fraction, sign) = (flag(fraction, false), flag(sign, true));
+            let one = |e: &Expr| expr(exprtools::factor_terms(e, radical, clear, fraction, sign));
+            match e {
+                Some(Obj::List(l)) if l.borrow().iter().all(|o| o.as_expr().is_some()) => {
+                    Obj::list(l.borrow().iter().map(|o| one(&sympify_expr(o))).collect())
+                }
+                e => one(&sympified(e)),
+            }
         }
         "sympy.core.exprtools.factor_nc" => {
             let [e] = args.bind(["expr"], 1);
@@ -1895,7 +1902,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if flag(map, false) || !flag(simultaneous, true) || given(exact).is_some() {
                 not_ported("replace with map, simultaneous or exact");
             }
-            let v = v.expect("required");
+            let (q, v) = (q.expect("required"), v.expect("required"));
+            if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
+                type_error("an argument to replace() must be a type, an expression or a callable");
+            }
             let value = match &v {
                 Obj::UndefFunction(f) => {
                     ReplaceValue::Type(functions::application::FunctionClass::Undefined(f.clone()))
@@ -1909,7 +1919,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            expr(e.replace(&query(&q.expect("required")), &value))
+            expr(e.replace(&query(&q), &value))
         }
         "round" => {
             let [n] = args.bind(["n"], 0);
