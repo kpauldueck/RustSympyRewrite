@@ -275,6 +275,30 @@ fn find_root(p: &Coeffs) -> Option<Rational> {
     None
 }
 
+/// Whether the nonzero `p` has no real root `r` with `a < r < b`; `None`
+/// is the infinity on that side.
+pub(crate) fn no_root_between(p: &Coeffs, a: Option<&Rational>, b: Option<&Rational>) -> bool {
+    if p.is_empty() {
+        return false;
+    }
+    let seq = sturm(p);
+    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
+    let from = match a {
+        Some(a) => sign_changes(seq.iter().map(|p| sign_at(p, a))),
+        None => sign_changes(
+            seq.iter()
+                .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
+        ),
+    };
+    // the roots in (a, b]
+    let count = from
+        - match b {
+            Some(b) => sign_changes(seq.iter().map(|p| sign_at(p, b))),
+            None => sign_changes(seq.iter().map(lead)),
+        };
+    count == usize::from(b.is_some_and(|b| sign_at(&seq[0], b) == 0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,6 +315,12 @@ mod tests {
         assert_eq!(at(-3) - at(3), 2);
         assert_eq!(at(0) - at(3), 1);
         assert_eq!(at(1) - at(3), 0);
+        let none = |a: Option<i64>, b: Option<i64>| {
+            let (a, b) = (a.map(Rational::from), b.map(Rational::from));
+            no_root_between(&poly(&[2, -3, 0, 1]), a.as_ref(), b.as_ref())
+        };
+        assert!(none(Some(-2), Some(1)) && none(Some(1), None) && none(None, Some(-2)));
+        assert!(!none(Some(-3), Some(1)) && !none(None, None) && !none(Some(0), Some(2)));
         // x**2 + 1
         let seq = sturm(&poly(&[1, 0, 1]));
         let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));

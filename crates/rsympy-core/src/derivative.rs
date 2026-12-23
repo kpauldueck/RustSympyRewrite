@@ -871,6 +871,7 @@ pub(crate) fn is_deep(hints: &Hints) -> bool {
         Some(HintValue::None) => false,
         Some(HintValue::Int(i)) => !i.is_zero(),
         Some(HintValue::Expr(e)) => e.truthy(),
+        Some(HintValue::Str(t)) => !t.is_empty(),
     }
 }
 
