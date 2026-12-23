@@ -33,6 +33,7 @@ pub mod solveset;
 /// replay of SymPy's tests can call.
 pub fn install() {
     ext::register(route);
+    ode::single::install();
 }
 
 fn route(target: &str, args: Args) -> Result<Obj, Args> {

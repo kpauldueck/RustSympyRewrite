@@ -59,6 +59,9 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.solvers.ode.single.ODEMatchError` (a `NotImplementedError`
+    /// subclass).
+    ODEMatchError,
     /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
     NonlinearError,
     /// `sympy.solvers.ode.systems.ODENonlinearError` (a `NonlinearError`
@@ -104,6 +107,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::ODEMatchError => "ODEMatchError",
             ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::ODENonlinearError => "ODENonlinearError",
             ErrorKind::ODEOrderError => "ODEOrderError",
@@ -130,6 +134,7 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
                     | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::ODENonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
