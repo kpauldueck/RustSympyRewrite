@@ -343,9 +343,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             expr(crate::construct::raw(C::SetExpr, vec![set]))
         }
         "simplify" if e.is_a(Tag::Expr) || is_set => {
-            let f = super::dispatch::object("sympy.simplify.simplify.simplify", false);
-            args.pos.insert(0, expr(e.clone()));
-            super::dispatch::call(&f, args.pos, args.kw)
+            if !args.pos.is_empty() {
+                type_error("simplify() takes 1 positional argument");
+            }
+            expr(crate::logic::simplify::by_name(e, args.kw))
         }
         "simplify" => {
             if !args.pos.is_empty() || !args.kw.is_empty() {

@@ -3,11 +3,11 @@
 //! `rsympy-core` has its own.
 //!
 //! Not here, and raised as `NotPortedYet` where the function gets to them:
-//! `trigsimp`, `besselsimp`,
-//! `kroneckersimp`, `nc_simplify`, `piecewise_simplify`, `sum_simplify`,
+//! `kroneckersimp`, `nc_simplify`, `sum_simplify`,
 //! `product_simplify`.
 
 use super::combsimp::combsimp;
+use super::piecewise::piecewise_simplify;
 use super::trigsimp::{through_hyper_as_trig, trigsimp};
 use rsympy_core::basic::{Pattern, Transform, atoms, has, xreplace_with};
 use rsympy_core::error::not_ported;
@@ -34,7 +34,7 @@ use rsympy_core::traversal::{Keys, bottom_up, preorder_traversal};
 use rsympy_core::{ClassId as C, Expr, Tag, fu, ops, relational};
 
 /// The default of `ratio`.
-const RATIO: f64 = 1.7;
+pub(crate) const RATIO: f64 = 1.7;
 
 /// `shorter(*choices)`: the choice that has the fewest ops, the first of
 /// equals.
@@ -45,8 +45,12 @@ fn shorter(choices: Vec<Expr>) -> Expr {
     choices.into_iter().min_by_key(count_ops).expect("a choice")
 }
 
-fn done(e: &Expr) -> Expr {
-    let rv = e.doit(&Hints::default());
+fn done_with(e: &Expr, doit: bool) -> Expr {
+    let rv = if doit {
+        e.doit(&Hints::default())
+    } else {
+        e.clone()
+    };
     let abs = collect_abs(&rv);
     shorter(vec![rv, abs])
 }
@@ -70,8 +74,13 @@ fn is_handled(x: &Expr) -> bool {
     x.is_Add() || x.is_Mul() || x.is_Pow() || x.is_a(Tag::ExpBase)
 }
 
+/// A `Tuple` or `TupleArg`: neither has `_eval_simplify`.
+fn is_tuple(x: &Expr) -> bool {
+    x.is_instance("sympy.core.containers.Tuple")
+}
+
 /// `expr._eval_simplify()`, if its class has the method.
-fn eval_simplify(expr: &Expr, ratio: f64) -> Option<Expr> {
+fn eval_simplify(expr: &Expr, ratio: f64, doit: bool) -> Option<Expr> {
     let e = expr;
     if e.is_Relational()
         || e.is_a(Tag::BooleanFunction)
@@ -84,9 +93,9 @@ fn eval_simplify(expr: &Expr, ratio: f64) -> Option<Expr> {
         C::Log => {
             if e.args().len() == 2 {
                 // it's unevaluated
-                return Some(simplify_with(&e.func(e.args().to_vec()), ratio));
+                return Some(simplify_opts(&e.func(e.args().to_vec()), ratio, doit));
             }
-            let expr = e.func(vec![simplify_with(e.arg(0), ratio)]);
+            let expr = e.func(vec![simplify_opts(e.arg(0), ratio, doit)]);
             let expr = expand_log(&expr, true, false, false);
             [expr, e.clone()].into_iter().min_by_key(count_ops)?
         }
@@ -101,13 +110,13 @@ fn eval_simplify(expr: &Expr, ratio: f64) -> Option<Expr> {
                 e.clone()
             }
         }
-        C::Piecewise | C::Sum | C::Product | C::Hyper | C::Meijerg | C::Sign => {
+        C::Piecewise => piecewise_simplify(e),
+        C::Sum | C::Product | C::Hyper | C::Meijerg | C::Sign => {
             not_ported(format!("{}._eval_simplify", e.class_name()))
         }
         C::FiniteSet => finite_set(e.args().iter().map(|a| simplify_with(a, ratio)).collect()),
-        C::Tuple => return None,
         _ if e.is_a(Tag::Set) => return None,
-        _ if is_bessel(e) || e.is_Matrix() || !e.is_a(Tag::Expr) => {
+        _ if is_bessel(e) || e.is_Matrix() || !(e.is_a(Tag::Expr) || is_tuple(e)) => {
             not_ported(format!("simplify of a {}", e.class_name()))
         }
         _ if e.has_own("_eval_simplify") => not_ported(format!("simplify of a {}", e.class_name())),
@@ -122,6 +131,11 @@ pub(crate) fn simplify(expr: &Expr) -> Expr {
 
 /// `simplify(expr, ratio=ratio)`
 pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
+    simplify_opts(expr, ratio, true)
+}
+
+/// `simplify(expr, ratio=ratio, doit=doit)`
+pub(crate) fn simplify_opts(expr: &Expr, ratio: f64, doit: bool) -> Expr {
     // no routine for Expr needs to check for is_zero
     if expr.is_a(Tag::Expr) && expr.is_zero() == Some(true) {
         return if expr.is_Number() {
@@ -133,7 +147,7 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
     if expr.is_Atom() && expr.is_a(Tag::Expr) {
         return expr.clone();
     }
-    if let Some(e) = eval_simplify(expr, ratio) {
+    if let Some(e) = eval_simplify(expr, ratio, doit) {
         return e;
     }
 
@@ -147,26 +161,36 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
     expr = replace_filter(
         &expr,
         &|x| x.is_a(Tag::Expr) && !x.args().is_empty() && !is_handled(x),
-        &|x| x.func(x.args().iter().map(|a| simplify_with(a, ratio)).collect()),
+        &|x| {
+            x.func(
+                x.args()
+                    .iter()
+                    .map(|a| simplify_opts(a, ratio, doit))
+                    .collect(),
+            )
+        },
         false,
     );
     if !is_handled(&expr) {
-        return done(&expr);
+        return done_with(&expr, doit);
     }
 
     if expr.is_commutative() != Some(true) {
         not_ported("nc_simplify");
     }
 
-    // (a condition has no method `normal`)
-    let normal = |w: &Expr| {
-        if w.is_a(Tag::Expr) {
-            normal(w)
-        } else {
-            w.clone()
-        }
-    };
-    expr = bottom_up(&expr, &normal, false);
+    // lambda w: getattr(w, 'normal', lambda: w)()
+    expr = bottom_up(
+        &expr,
+        &|w| {
+            if w.is_a(Tag::Expr) {
+                normal(w)
+            } else {
+                w.clone()
+            }
+        },
+        false,
+    );
     let (c, p) = powsimp(&expr, Combine::All).as_content_primitive(false, true);
     expr = mul(vec![c, p]);
     let e = cancel(&expr);
@@ -188,9 +212,29 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
     // expressions
     if has_cls(&expr, &[C::Piecewise]) {
         // Fold into a single Piecewise
-        expr = done(&piecewise_fold(&expr, Some(true)));
+        expr = done_with(&piecewise_fold(&expr, Some(true)), doit);
+        // Still a Piecewise?
         if has_cls(&expr, &[C::Piecewise]) {
-            not_ported("piecewise_simplify");
+            // Fold into a single Piecewise, in case doit lead to some
+            // expressions being Piecewise
+            expr = piecewise_fold(&expr, Some(true));
+            if has_cls(&expr, &[C::KroneckerDelta]) {
+                not_ported("kroneckersimp");
+            }
+            if has_cls(&expr, &[C::Piecewise]) {
+                if !expr.is_Piecewise() {
+                    // (piecewise_simplify reads its `args[0].cond`)
+                    not_ported("piecewise_simplify of an expression with a Piecewise");
+                }
+                expr = piecewise_simplify(&expr);
+                if has_cls(&expr, &[C::Piecewise]) {
+                    // Try factor common terms
+                    let factored = factor_terms(&expr, false, false, false, true);
+                    // As all expressions have been simplified above with the
+                    // complete simplify, nothing more needs to be done here
+                    return shorter(vec![expr, factored]);
+                }
+            }
         }
     }
 
@@ -293,7 +337,7 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
     if count_ops(&expr) as f64 > ratio * count_ops(&original_expr) as f64 {
         expr = original_expr;
     }
-    done(&expr)
+    done_with(&expr, doit)
 }
 
 const TRIGS: [Tag; 2] = [Tag::TrigonometricFunction, Tag::HyperbolicFunction];
@@ -531,6 +575,7 @@ pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
     let flag = |k: &str| args.kw.iter().any(|(n, v)| n == k && v.truthy());
     let e = match args.pos.first() {
         Some(Obj::Expr(e)) if e.is_a(Tag::Expr) => e.clone(),
+        Some(Obj::Expr(e)) if name == "simplify" => e.clone(),
         _ => return Err(args),
     };
     Ok(Obj::Expr(match name {
@@ -544,6 +589,7 @@ pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
             };
             nsimplify(&e, &options)
         }
+        "besselsimp" if one => super::besselsimp(&e),
         "trigsimp" if one => trigsimp(&e),
         "separatevars" if one => separatevars(&e, false),
         "separatevars" if args.pos.len() == 1 && args.kw.len() == 1 && flag("force") => {

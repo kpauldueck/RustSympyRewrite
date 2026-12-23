@@ -12,6 +12,8 @@ use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{self, s};
 use crate::ops;
+use crate::parsing::Obj;
+use crate::parsing::eval::Args;
 use crate::power::pow;
 use crate::relational;
 
@@ -37,7 +39,22 @@ pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
         // no Add or Mod in it: nonzero means different
         return Some(!diff.truthy());
     }
-    not_ported("Expr.equals (needs simplify)")
+    by_name("equals", vec![e.clone(), other.clone()], vec![])
+}
+
+/// `Expr.equals` and `Expr.is_constant` need `simplify` and `solve`, so the
+/// crate that has those answers them.
+pub(crate) fn by_name(name: &str, args: Vec<Expr>, kw: Vec<(String, Obj)>) -> Option<bool> {
+    let args = Args {
+        name: name.to_string(),
+        pos: args.into_iter().map(Obj::Expr).collect(),
+        kw,
+    };
+    match crate::parsing::ext::call(&format!("sympy.core.expr.Expr.{name}"), args) {
+        Ok(Obj::Bool(b)) => Some(b),
+        Ok(_) => None,
+        Err(_) => not_ported(format!("Expr.{name} (needs simplify)")),
+    }
 }
 
 /// `_mag(x)`: the integer `i` such that `0.1 <= x/10**i < 1`.

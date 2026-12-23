@@ -58,6 +58,9 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     match module {
+        "simplify.simplify" if name.starts_with("hypersim") => need::combsimp::route(name, args),
+        "simplify.simplify" | "simplify.trigsimp" => need::simplify::route(name, args),
+        "core.expr.Expr" => exprs::route(name, args),
         "polys.polyutils" if name == "_nsort" && args.kw.is_empty() => {
             let roots: Vec<Expr> = dispatch::iterate(&args.pos[0])
                 .iter()
@@ -66,8 +69,6 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
             let roots = need_systems::nsort(&roots);
             Ok(Obj::list(roots.into_iter().map(Obj::Expr).collect()))
         }
-        "simplify.simplify" if name.starts_with("hypersim") => need::combsimp::route(name, args),
-        "simplify.simplify" | "simplify.trigsimp" => need::simplify::route(name, args),
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
         "solvers.deutils" => deutils::route(name, args),

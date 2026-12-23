@@ -343,16 +343,14 @@ fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
     if e.is_a(Tag::Symbol) {
         return Some(!wrt.is_empty() && !wrt.contains(e));
     }
-    if e.is_Pow() {
-        not_ported("Pow.is_constant (needs simplify)");
-    }
     let free = e.free_symbols();
     if e.is_number() || free.is_empty() || !wrt.is_empty() && !wrt.iter().any(|x| free.contains(x))
     {
         return Some(true);
     }
-    let _ = simplify;
-    not_ported("Expr.is_constant (needs simplify)")
+    let args = std::iter::once(e).chain(wrt).cloned().collect();
+    let kw = vec![("simplify".to_string(), Obj::Bool(simplify))];
+    crate::rounding::by_name("is_constant", args, kw)
 }
 
 /// A Python argument as `fuzzy_bool` reads it.
