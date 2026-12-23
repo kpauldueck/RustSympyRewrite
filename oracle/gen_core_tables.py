@@ -68,6 +68,7 @@ CLASSES = [
     ("Symbol", sp.Symbol),
     ("Dummy", sp.Dummy),
     ("Wild", sp.Wild),
+    ("DeferredVector", sp.DeferredVector),
     ("Add", sp.Add),
     ("Mul", sp.Mul),
     ("Pow", sp.Pow),

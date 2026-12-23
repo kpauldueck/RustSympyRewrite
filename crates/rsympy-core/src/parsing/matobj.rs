@@ -2161,7 +2161,20 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             }
             let keys = sequence(&key).unwrap_or_default();
             if !keys.iter().any(|k| matches!(k, Obj::Slice(_))) {
-                not_ported("copyin_matrix with other than slices");
+                let [i, j] = keys.as_slice() else {
+                    not_ported("copyin_matrix with such a key");
+                };
+                let one = |k: &Obj, n: usize| {
+                    let i = a2idx(k, n) as i64;
+                    (i, i + 1)
+                };
+                let (r, c) = (one(i, m.rows()), one(j, m.cols()));
+                let m = match name {
+                    "copyin_list" => new(MatClass::Dense, Args::new(vec![value], vec![])),
+                    _ => value,
+                };
+                copyin(mutable(), r, c, &m);
+                return Obj::None;
             }
             set_item(o, &key, &value);
             Obj::None

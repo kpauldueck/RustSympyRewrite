@@ -255,6 +255,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Wild",
     },
+    // DeferredVector
+    CompareInfo {
+        class_key: (2, 0, "DeferredVector"),
+        sort_key: "Symbol.sort_key",
+        hashable_content: "Symbol._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Atom._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_DeferredVector",
+    },
     // Add
     CompareInfo {
         class_key: (3, 1, "Add"),
@@ -4236,6 +4247,138 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_factors: "Expr.as_ordered_factors",
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Basic",
+    },
+    // ArraySymbol
+    CompareInfo {
+        class_key: (5, 0, "ArraySymbol"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_ArraySymbol",
+    },
+    // ArrayElement
+    CompareInfo {
+        class_key: (5, 0, "ArrayElement"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_ArrayElement",
+    },
+    // ZeroArray
+    CompareInfo {
+        class_key: (5, 0, "ZeroArray"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // OneArray
+    CompareInfo {
+        class_key: (5, 0, "OneArray"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // ArrayTensorProduct
+    CompareInfo {
+        class_key: (5, 0, "ArrayTensorProduct"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayAdd
+    CompareInfo {
+        class_key: (5, 0, "ArrayAdd"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // PermuteDims
+    CompareInfo {
+        class_key: (5, 0, "PermuteDims"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayDiagonal
+    CompareInfo {
+        class_key: (5, 0, "ArrayDiagonal"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayElementwiseApplyFunc
+    CompareInfo {
+        class_key: (5, 0, "ArrayElementwiseApplyFunc"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayContraction
+    CompareInfo {
+        class_key: (5, 0, "ArrayContraction"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // Reshape
+    CompareInfo {
+        class_key: (5, 0, "Reshape"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayDerivative
+    CompareInfo {
+        class_key: (5, 0, "ArrayDerivative"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Derivative",
     },
     // Curve
     CompareInfo {

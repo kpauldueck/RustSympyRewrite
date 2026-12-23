@@ -6,12 +6,15 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use rsympy_num::{Int, PyRandom};
+
 use crate::combinatorics::perm;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::expressions::{self as mex, blockmatrix};
 use crate::matrices::{Mat, MatClass, determinant, reductions, simp};
+use crate::numbers::s;
 use crate::ops;
 
 use super::eval::{self, Args, index, sympify_expr, type_error};
@@ -283,7 +286,28 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         let o = args.pos.remove(0);
         return Ok(method(&o, &m, name, args));
     }
+    let det = match target.strip_prefix("sympy.matrices.determinant._det") {
+        Some("_berkowitz") => Some("berkowitz"),
+        Some("_bird") => Some("bird"),
+        Some("_laplace") => Some("laplace"),
+        _ => None,
+    };
+    if let Some(method) = det {
+        let [m] = args.bind(["M"], 1);
+        let Some(m) = matrix(&m.expect("required")) else {
+            type_error("not a matrix");
+        };
+        return Ok(Obj::Expr(m.det(method)));
+    }
     let known = match target {
+        "sympy.matrices.dense.randMatrix" => return Ok(rand_matrix(args)),
+        "sympy.matrices.matrixbase.DeferredVector" => {
+            let Some(Obj::Str(name)) = args.pos.first() else {
+                return Err(args);
+            };
+            let facts = super::eval::assumptions(&args.kw);
+            return Ok(Obj::Expr(crate::symbol::deferred_vector(name, &facts)));
+        }
         "sympy.matrices.eigen._is_positive_semidefinite_cholesky" => {
             Mat::is_positive_semidefinite_cholesky
         }
@@ -299,6 +323,65 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         type_error("not a matrix");
     };
     Ok(fuzzy(known(&m)))
+}
+
+/// `randMatrix(r, c, min, max, seed, symmetric, percent, prng)`.
+fn rand_matrix(mut args: Args) -> Obj {
+    let [r, c, min, max, seed, symmetric, percent, prng] = args.bind(
+        ["r", "c", "min", "max", "seed", "symmetric", "percent", "prng"],
+        1,
+    );
+    let given = |o: Option<Obj>| o.filter(|o| !matches!(o, Obj::None));
+    let int = |o: Obj| {
+        index(&o).unwrap_or_else(|| not_ported("randMatrix with such an argument"))
+    };
+    let size = |o: Obj| match int(o).as_usize() {
+        Some(n) => n,
+        None => not_ported("randMatrix of this size"),
+    };
+    if given(prng).is_some_and(|p| p.truthy()) {
+        not_ported("randMatrix with prng");
+    }
+    let Some(seed) = given(seed) else {
+        not_ported("randMatrix without a seed");
+    };
+    let mut rng = PyRandom::new(&int(seed));
+    let rows = size(r.expect("required"));
+    let cols = given(c).map_or(rows, size);
+    let symmetric = symmetric.is_some_and(|s| s.truthy());
+    if symmetric && rows != cols {
+        raise(
+            ErrorKind::ValueError,
+            format!("For symmetric matrices, r must equal c, but {rows} != {cols}"),
+        );
+    }
+    let (min, max) = (min.map_or(0.into(), int), max.map_or(99.into(), int));
+    let mut places: Vec<usize> = (0..rows * cols).collect();
+    let percent = percent.map_or(100.into(), int);
+    if percent != Int::from(100) {
+        let k = (&Int::from(places.len() as i64) * &percent).floor_div(&100.into()).expect("not zero");
+        let picked = k.as_usize().and_then(|k| rng.sample(places.len(), k));
+        places = picked.unwrap_or_else(|| {
+            let message = "Sample larger than population or is negative";
+            raise(ErrorKind::ValueError, message)
+        });
+    }
+    let mut m = Mat::from_fn(MatClass::Dense, rows, cols, |_, _| s::zero());
+    for at in places {
+        let (i, j) = (at / cols, at % cols);
+        if symmetric && i > j {
+            continue;
+        }
+        let Ok(n) = rng.randint(&min, &max) else {
+            raise(ErrorKind::ValueError, "empty range for randrange()");
+        };
+        let n = Expr::integer(n);
+        if symmetric {
+            m.set(j, i, n.clone());
+        }
+        m.set(i, j, n);
+    }
+    wrap(m)
 }
 
 /// `_find_reasonable_pivot(col, iszerofunc, simpfunc)`, or the naive one.

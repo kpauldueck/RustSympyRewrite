@@ -58,6 +58,11 @@ pub fn symbol_with(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Symbol, name, assumptions, None)
 }
 
+/// `DeferredVector(name, **assumptions)`.
+pub fn deferred_vector(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
+    make(C::DeferredVector, name, assumptions, None)
+}
+
 /// `Str(name)`.
 pub fn str(name: &str) -> Expr {
     Expr::make(C::Str, Data::Str(Arc::from(name)), vec![])

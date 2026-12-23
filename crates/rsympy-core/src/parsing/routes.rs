@@ -1299,6 +1299,13 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
+            if let Obj::Expr(e) = &o
+                && e.is_cls(C::DeferredVector)
+                && name == "repr"
+            {
+                let name = e.name().expect("a Symbol has a name");
+                return Ok(Obj::str(&format!("DeferredVector('{name}')")));
+            }
             if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),

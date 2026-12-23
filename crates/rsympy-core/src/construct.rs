@@ -125,6 +125,17 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             });
             crate::functions::lambda::lambda(&sig, &body)
         }
+        C::ArraySymbol
+        | C::ArrayElement
+        | C::ZeroArray
+        | C::OneArray
+        | C::ArrayTensorProduct
+        | C::ArrayAdd
+        | C::PermuteDims
+        | C::ArrayDiagonal
+        | C::ArrayElementwiseApplyFunc
+        | C::ArrayContraction
+        | C::Reshape => crate::arrayexpr::construct(e.cls(), &args),
         C::Derivative => match args.split_first() {
             Some((expr, vars)) => crate::derivative::derivative(expr, vars),
             None => missing_arguments(e),

@@ -1628,6 +1628,16 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
         }
+        Obj::Expr(e) if e.is_cls(C::DeferredVector) => {
+            let Some(i) = index(idx) else {
+                not_ported("a DeferredVector's component by other than an int");
+            };
+            if i.is_negative() {
+                raise(ErrorKind::IndexError, "DeferredVector index out of range");
+            }
+            let name = e.name().expect("a Symbol has a name");
+            Obj::Expr(crate::symbol::symbol(&format!("{name}[{i}]")))
+        }
         Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
             Obj::Expr(super::routes_tensor::getitem(e, idx))
         }
