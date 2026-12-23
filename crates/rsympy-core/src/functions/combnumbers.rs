@@ -117,6 +117,7 @@ impl Head for NumberHead {
             C::Partition => partition_eval(n),
             C::Motzkin => motzkin_eval(n),
             C::DivisorSigma => divisor_sigma_eval(n, &x.cloned().unwrap_or_else(s::one)),
+            C::UdivisorSigma => udivisor_sigma_eval(n, &x.cloned().unwrap_or_else(s::one)),
             C::LegendreSymbol | C::JacobiSymbol | C::KroneckerSymbol => {
                 symbol_eval(self.0, n, &args[1])
             }
@@ -1133,8 +1134,8 @@ fn check_positive_integer(n: &Expr) {
     }
 }
 
-/// `divisor_sigma.eval(n, k)`.
-fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
+/// The checks `divisor_sigma.eval` and `udivisor_sigma.eval` begin with.
+fn check_sigma(n: &Expr, k: &Expr) {
     check_positive_integer(n);
     if no(k.is_integer()) {
         raise(ErrorKind::TypeError, "k should be an integer");
@@ -1142,6 +1143,27 @@ fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
     if no(k.is_nonnegative()) {
         raise(ErrorKind::ValueError, "k should be a nonnegative integer");
     }
+}
+
+/// `udivisor_sigma.eval(n, k)`.
+fn udivisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
+    check_sigma(n, k);
+    if yes(n.is_prime()) {
+        return Some(reflected::add(&s::one(), &ops::pow(n, k)));
+    }
+    n.is_Integer().then(|| {
+        // Mul(*[1+p**(k*e) for p, e in factorint(n).items()])
+        let factor = |(p, e): &(Int, u64)| {
+            let e = ops::mul(k, &int(*e as i64));
+            ops::add(&s::one(), &ops::pow(&int(p.clone()), &e))
+        };
+        crate::mul::mul(factors(&n.p()).iter().map(factor).collect())
+    })
+}
+
+/// `divisor_sigma.eval(n, k)`.
+fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
+    check_sigma(n, k);
     if yes(n.is_prime()) {
         return Some(reflected::add(&s::one(), &ops::pow(n, k)));
     }

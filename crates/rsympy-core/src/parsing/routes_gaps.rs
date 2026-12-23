@@ -33,6 +33,7 @@ use super::eval::{
 };
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_classes;
 
 pub(super) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -260,8 +261,9 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "subs" => {
             // the keywords, and a class as the thing to replace
             let simultaneous = flag(args.take("simultaneous"), false);
+            let hack2 = flag(args.take("hack2"), false);
             args.no_more_keywords();
-            return subs(e, args, simultaneous);
+            return subs(e, args, simultaneous, hack2);
         }
         "rcall" => {
             args.no_more_keywords();
@@ -467,8 +469,8 @@ fn set_arg(args: &mut Args) -> Expr {
 }
 
 /// `e.subs(*args, simultaneous=simultaneous)`.
-fn subs(e: &Expr, args: Args, simultaneous: bool) -> Result<Obj, Args> {
-    if !simultaneous {
+fn subs(e: &Expr, args: Args, simultaneous: bool, hack2: bool) -> Result<Obj, Args> {
+    if !simultaneous && !hack2 {
         return Ok(calls::call_method(&expr(e.clone()), "subs", args));
     }
     let side = |o: &Obj| match o {
@@ -491,7 +493,7 @@ fn subs(e: &Expr, args: Args, simultaneous: bool) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     };
-    Ok(expr(basic::subs(e, pairs, true)))
+    Ok(expr(basic::subs_with_hints(e, pairs, simultaneous, hack2)))
 }
 
 /// `Basic.rcall(*args)`.
@@ -554,6 +556,9 @@ fn get_o(e: &Expr) -> Option<Expr> {
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let arg = |i: usize| Some(expr(e.arg(i).clone()));
     let cls = e.cls();
+    if let Some(v) = routes_classes::attribute(e, name) {
+        return Some(v);
+    }
     if !is_plain(e) {
         match name {
             "args" => return Some(Obj::tuple(exprs(e.args().to_vec()))),
@@ -796,7 +801,7 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
         return Some(match name {
             "name" | "__name__" => Obj::str(&f.name),
             "nargs" => nargs(&functions::application::undefined_nargs(f)),
-            "_diff_wrt" => Obj::Bool(true),
+            "_diff_wrt" => Obj::Bool(false),
             _ => return None,
         });
     }
@@ -828,7 +833,11 @@ fn nargs(n: &functions::Nargs) -> Obj {
 // functions
 
 /// Calls the SymPy function (or class) called `target`.
-pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match routes_classes::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     Ok(match target {
         "sympy.core.function.diff" => {
             let options = diff_options(&mut args);
@@ -880,17 +889,18 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.function._mexpand" => {
             let [e, recursive] = args.bind(["expr", "recursive"], 1);
-            let e = strict(e);
-            if flag(recursive, false) {
-                not_ported("_mexpand with recursive");
+            let recursive = flag(recursive, false);
+            let Some(e) = given(e) else {
+                return Ok(Obj::None);
+            };
+            let mut e = strict(Some(e));
+            loop {
+                let was = e.clone();
+                e = crate::expand::expand_mul(&crate::expand::expand_multinomial(&e, true), true);
+                if !recursive || e == was {
+                    return Ok(expr(e));
+                }
             }
-            let hints = Hints::default();
-            // expand_mul(expand_multinomial(expr))
-            let _ = hints;
-            expr(crate::expand::expand_mul(
-                &crate::expand::expand_multinomial(&e, true),
-                true,
-            ))
         }
         "sympy.logic.boolalg.as_Boolean" => {
             let [e] = args.bind(["e"], 1);
@@ -1159,6 +1169,9 @@ fn builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
 /// `divmod(a, b)` of two SymPy objects.
 fn divmod(a: &Expr, b: &Expr) -> Result<Obj, Args> {
     if a.is_Number() && b.is_Number() {
+        if a.is_infinite() == Some(true) || a.is_cls(C::NaN) || b.is_cls(C::NaN) {
+            return Ok(pair(s::nan(), s::nan()));
+        }
         return Ok(expr(crate::number_methods::number_divmod(a, b)));
     }
     // Expr.__divmod__: floor(self / other), Mod(self, other)
@@ -1170,7 +1183,7 @@ fn divmod(a: &Expr, b: &Expr) -> Result<Obj, Args> {
 // constructors
 
 /// `cls(*args, **kwargs)` for the classes [`eval`] has no constructor for.
-pub(super) fn construct(cls: C, mut args: Args) -> Result<Expr, Args> {
+pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
     use sets::singleton;
     // S.Zero's class and the other singletons, called without arguments
     if args.pos.is_empty()
@@ -1179,6 +1192,10 @@ pub(super) fn construct(cls: C, mut args: Args) -> Result<Expr, Args> {
     {
         return Ok(e);
     }
+    let mut args = match routes_classes::construct(cls, args) {
+        Ok(e) => return Ok(e),
+        Err(args) => args,
+    };
     Ok(match cls {
         C::AccumulationBounds => {
             let [a, b] = args.bind(["min", "max"], 2);
@@ -1398,7 +1415,14 @@ pub(super) fn subscript(e: &Expr, idx: &Obj) -> Option<Obj> {
 
 /// The first `limit` items of `iter(e)`, and whether that is all of them.
 pub(super) fn iterate(e: &Expr, limit: usize) -> Option<(Vec<Obj>, bool)> {
+    let of_products = e.is_cls(C::ProductSet);
     let v = match e.cls() {
+        // (its items are Python tuples)
+        C::Union | C::Intersection | C::Complement
+            if basic::has(e, &[crate::basic::Pattern::Class(C::ProductSet)]) =>
+        {
+            return None;
+        }
         C::Tuple => return Some((exprs(e.args().to_vec()), true)),
         C::Dict => return Some((exprs(containers::dict_keys(e)), true)),
         _ if e.is_a(Tag::Set) => sets::iter::iter(e),
@@ -1409,7 +1433,11 @@ pub(super) fn iterate(e: &Expr, limit: usize) -> Option<(Vec<Obj>, bool)> {
         if out.len() == limit {
             return Some((out, false));
         }
-        out.push(expr(x));
+        out.push(if of_products {
+            Obj::tuple(exprs(x.args().to_vec()))
+        } else {
+            expr(x)
+        });
     }
     Some((out, true))
 }

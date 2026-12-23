@@ -137,8 +137,17 @@ def _namespace():
     from sympy.functions.elementary.miscellaneous import IdentityFunction
     from sympy.functions.elementary.piecewise import ExprCondPair
     from sympy.logic.boolalg import Exclusive, Xnor
-    from sympy.sets.fancysets import CartesianComplexRegion
+    from sympy.functions.combinatorial.numbers import udivisor_sigma
+    from sympy.logic.boolalg import Boolean
+    from sympy.sets.fancysets import CartesianComplexRegion, PolarComplexRegion
+    from sympy.sets.ordinals import (OmegaPower, Ordinal, OrdinalOmega,
+                                     OrdinalZero)
+    from sympy.sets.setexpr import SetExpr
 
+    ns.update(udivisor_sigma=udivisor_sigma, Boolean=Boolean,
+              PolarComplexRegion=PolarComplexRegion, OmegaPower=OmegaPower,
+              Ordinal=Ordinal, OrdinalOmega=OrdinalOmega,
+              OrdinalZero=OrdinalZero, SetExpr=SetExpr)
     ns.update(Str=Str, Equality=Equality, Unequality=Unequality,
               IdentityFunction=IdentityFunction,
               Xnor=Xnor, Exclusive=Exclusive,

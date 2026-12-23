@@ -220,7 +220,8 @@ fn class_of(e: &Expr) -> Obj {
     let name = CLASSES[e.cls() as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
-        _ => not_ported(format!("the class {name} as an object")),
+        _ => dispatch::hidden_class(name)
+            .unwrap_or_else(|| not_ported(format!("the class {name} as an object"))),
     }
 }
 
@@ -505,7 +506,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
-            let e = sympified(e);
+            // (a list counts as the Tuple of its items)
+            let e = match e.expect("required") {
+                Obj::List(l) => sympify_expr(&Obj::tuple(l.borrow().clone())),
+                e => sympified(Some(e)),
+            };
             if flag(visual, false) {
                 expr(simptools::count_ops_visual(&e))
             } else {

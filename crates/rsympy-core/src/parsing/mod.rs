@@ -19,6 +19,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod routes;
+mod routes_classes;
 mod routes_gaps;
 
 pub mod ast;

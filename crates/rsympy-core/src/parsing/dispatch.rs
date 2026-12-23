@@ -69,6 +69,35 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     Obj::Entry(entry)
 }
 
+/// The class `name` (a [`ClassId`](crate::generated::ClassId)'s) that
+/// `from sympy import *` does not bring in.
+pub(super) fn hidden_class(name: &str) -> Option<Obj> {
+    let module = match name {
+        "Zero" | "One" | "NegativeOne" | "Half" | "Infinity" | "NegativeInfinity" | "NaN"
+        | "ComplexInfinity" | "ImaginaryUnit" | "Exp1" | "Pi" | "EulerGamma" | "Catalan"
+        | "GoldenRatio" | "TribonacciConstant" => "sympy.core.numbers",
+        "Str" => "sympy.core.symbol",
+        "ExprCondPair" => "sympy.functions.elementary.piecewise",
+        "IdentityFunction" => "sympy.functions.elementary.miscellaneous",
+        "udivisor_sigma" => "sympy.functions.combinatorial.numbers",
+        "BooleanTrue" | "BooleanFalse" | "Xnor" | "Exclusive" | "Boolean" => "sympy.logic.boolalg",
+        "EmptySet" | "UniversalSet" => "sympy.sets.sets",
+        "AccumulationBounds" => "sympy.calculus.accumulationbounds",
+        "Naturals"
+        | "Naturals0"
+        | "Integers"
+        | "Rationals"
+        | "Reals"
+        | "Complexes"
+        | "CartesianComplexRegion"
+        | "PolarComplexRegion" => "sympy.sets.fancysets",
+        "OrdinalZero" | "OrdinalOmega" => "sympy.sets.ordinals",
+        "SetExpr" => "sympy.sets.setexpr",
+        _ => return None,
+    };
+    Some(object(&format!("{module}.{name}"), true))
+}
+
 /// `module.Class.MEMBER`: an IntEnum's members are numbers, unlike the
 /// functions of a module.
 fn enum_member(target: &str) -> bool {

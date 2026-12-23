@@ -3653,7 +3653,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
     e("oo", Basic, "d", T, "basic:oo"),
     e("open", Callable, "dc", T, "_io.open"),
     e("ord", Callable, "dc", T, "builtins.ord"),
-    e("ord0", Basic, "d", T, "unmodelled:OrdinalZero"),
+    e("ord0", Basic, "d", T, "basic:OrdinalZero()"),
     e("ordered", Callable, "dc", T, "sympy.core.sorting.ordered"),
     e(
         "pager_print",

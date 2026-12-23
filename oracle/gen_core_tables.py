@@ -22,6 +22,8 @@ import pathlib
 import subprocess
 
 import sympy as sp
+import sympy.sets.ordinals
+import sympy.sets.setexpr
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.external.gmpy import GROUND_TYPES
@@ -208,6 +210,22 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("UnevaluatedExpr", sp.UnevaluatedExpr),
+    ("Frac", sp.frac),
+    ("UdivisorSigma", sp.functions.combinatorial.numbers.udivisor_sigma),
+    ("DisjointUnion", sp.sets.sets.DisjointUnion),
+    ("Ordinal", sp.sets.ordinals.Ordinal),
+    ("OmegaPower", sp.sets.ordinals.OmegaPower),
+    ("OrdinalZero", sp.sets.ordinals.OrdinalZero),
+    ("OrdinalOmega", sp.sets.ordinals.OrdinalOmega),
+    ("SetExpr", sp.sets.setexpr.SetExpr),
+    ("PolarComplexRegion", sp.sets.fancysets.PolarComplexRegion),
+    # `Basic()`, `Expr(x)`, ...: instances of the base classes themselves
+    ("Basic", sp.Basic),
+    ("AtomBase", sp.Atom),
+    ("ExprBase", sp.Expr),
+    ("BooleanBase", sp.logic.boolalg.Boolean),
+    ("SetBase", sp.Set),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

@@ -28,6 +28,7 @@ use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::parser::parse_eval;
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_classes;
 use super::routes_gaps;
 
 /// A Python `lambda` object. The evaluator makes none yet: SymPy's
@@ -534,6 +535,9 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
 
 /// `a op b` for two SymPy objects.
 fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
+    if routes_classes::has_operators(a) || routes_classes::has_operators(b) {
+        return routes_classes::operator(op, a, b);
+    }
     let f = match op {
         Kind::Add => ops::add,
         Kind::Sub => ops::sub,
@@ -583,6 +587,14 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
     let left = matches!(a, Obj::Expr(_));
+    if routes_classes::has_operators(e) && num(o).is_some() {
+        let o = sympify_strict(o);
+        return Obj::Expr(if left {
+            expr_binop(op, e, &o)
+        } else {
+            expr_binop(op, &o, e)
+        });
+    }
     if e.is_Integer() {
         // Integer.__rfloordiv__ is Integer(Integer(other).p // self.p).
         if op == Kind::FloorDiv && !left {
@@ -959,7 +971,9 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 /// `a == b`, as a `bool`.
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
-        (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
+        (Obj::Expr(x), Obj::Expr(y)) => {
+            routes_classes::equals(x, y).unwrap_or_else(|| numbers::py_eq(x, y))
+        }
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
             Obj::Bool(v) => boolalg::eq_py_bool(e, *v),
             _ if !matches!(o, Obj::Tuple(_))
@@ -1120,6 +1134,17 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             type_name(b)
         ))
     };
+    let own = |o: &Obj| match o {
+        Obj::Expr(e) => Some(e.clone()),
+        Obj::Int(_) => Some(sympify_strict(o)),
+        _ => None,
+    };
+    if (a.as_expr().is_some() || b.as_expr().is_some())
+        && let (Some(x), Some(y)) = (own(a), own(b))
+        && let Some(v) = routes_classes::order(op, &x, &y)
+    {
+        return Obj::Bool(v);
+    }
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) if x.is_a(Tag::Set) && y.is_a(Tag::Set) => {
             // FiniteSet.__lt__ and the others; no other set orders
