@@ -1,6 +1,6 @@
 //! `ReciprocalHyperbolicFunction`, `csch` and `sech`.
 
-use super::{CoshHead, SinhHead, cosh, coth, one_arg, real_or_signed, sinh, tanh, yes};
+use super::{CoshHead, SinhHead, cosh, coth, one_arg, real_or_signed, series, sinh, tanh, yes};
 use crate::complexparts::RealImag;
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
@@ -136,6 +136,11 @@ impl Head for CschHead {
     fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> RealImag {
         as_real_imag(e, deep, hints)
     }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        leading_term = series::leading_term;
+    }
 }
 
 /// The head of `sech`.
@@ -172,5 +177,10 @@ impl Head for SechHead {
 
     fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> RealImag {
         as_real_imag(e, deep, hints)
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        leading_term = series::leading_term;
     }
 }

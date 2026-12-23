@@ -26,7 +26,6 @@ use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
 use crate::logic::boolalg;
 use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
 use crate::numbers::{self, s};
-use crate::powsimp;
 use crate::printing::latex::{LatexSettings, latex_obj};
 use crate::printing::repr::{ReprSettings, srepr_obj};
 use crate::printing::str::{FullPrec, StrSettings, sstr_obj, sstrrepr};
@@ -503,12 +502,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
-            let e = sympified(e);
-            if flag(visual, false) {
-                expr(simptools::count_ops_visual(&e))
-            } else {
-                Obj::Int(Int::from(simptools::count_ops(&e)))
-            }
+            count_ops(&e.expect("required"), flag(visual, false))
         }
         // ------------------------------------ core.add, mul, exprtools, ...
         "sympy.core.mul._unevaluated_Mul" => expr(crate::mul::unevaluated_mul(plain(&args))),
@@ -769,27 +763,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::list(exprs(compare::ordered(items)))
         }
         // --------------------------------------------- sympy.simplify
-        "sympy.simplify.powsimp.powsimp" => {
-            let [e, deep, combine, force, measure] =
-                args.bind(["expr", "deep", "combine", "force", "measure"], 1);
-            if flag(deep, false) || flag(force, false) || measure.is_some() {
-                not_ported("powsimp with deep, force or a measure");
-            }
-            let combine = match given(combine).as_ref() {
-                None => powsimp::Combine::All,
-                Some(Obj::Str(t)) if &**t == "all" => powsimp::Combine::All,
-                Some(Obj::Str(t)) if &**t == "base" => powsimp::Combine::Base,
-                Some(_) => not_ported("powsimp with this combine"),
-            };
-            expr(powsimp::powsimp(&sympified(e), combine))
-        }
-        "sympy.simplify.powsimp.powdenest" => {
-            let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
-            if flag(force, false) || flag(polar, false) {
-                not_ported("powdenest with force or polar");
-            }
-            expr(powsimp::powdenest(&sympified(e)))
-        }
         "sympy.simplify.simplify.signsimp" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = given(evaluate).map(|v| v.truthy());
@@ -804,55 +777,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let rhs = rhs.map_or_else(s::zero, |r| basic(Some(r), "clear_coefficients"));
             let (a, b) = simplify::clear_coefficients(&basic(e, "clear_coefficients"), &rhs);
             pair(a, b)
-        }
-        "sympy.simplify.radsimp.fraction" => {
-            let [e, exact] = args.bind(["expr", "exact"], 1);
-            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
-            pair(n, d)
-        }
-        "sympy.simplify.radsimp.numer" | "sympy.simplify.radsimp.denom" => {
-            let [e, exact] = args.bind(["expr", "exact"], 1);
-            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
-            expr(if target.ends_with("numer") { n } else { d })
-        }
-        "sympy.simplify.radsimp.collect" => {
-            let [e, syms, func, evaluate, exact, order] = args.bind(
-                [
-                    "expr",
-                    "syms",
-                    "func",
-                    "evaluate",
-                    "exact",
-                    "distribute_order_term",
-                ],
-                2,
-            );
-            if given(func).is_some() || !flag(order, true) {
-                not_ported("collect with func or distribute_order_term");
-            }
-            if matches!(exact, Some(Obj::None)) {
-                not_ported("collect with exact=None");
-            }
-            // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
-            let syms = match syms.expect("required") {
-                o @ (Obj::List(_) | Obj::Tuple(_)) => expr_items(&o, "collect"),
-                o @ (Obj::Set(_) | Obj::Dict(_)) => {
-                    not_ported(format!("collect with a {}", type_name(&o)))
-                }
-                o => vec![sympify_expr(&o)],
-            };
-            let e = sympified(e);
-            let exact = flag(exact, false);
-            let evaluate = given(evaluate).map(|v| v.truthy());
-            if !evaluate.unwrap_or_else(ctx::evaluate) {
-                let d = simptools::collect_dict(&e, &syms, exact);
-                dict(
-                    d.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
-                    Obj::Expr,
-                )
-            } else {
-                expr(simptools::collect(&e, &syms, evaluate, exact))
-            }
         }
         // ---------------------------------------------- sympy.core.evalf
         "sympy.core.evalf.N" => {
@@ -1033,6 +957,35 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             return Err(args);
         }
     })
+}
+
+/// `count_ops(expr, visual)`: for a container, the sum over its items.
+fn count_ops(o: &Obj, visual: bool) -> Obj {
+    let items = match o {
+        Obj::Dict(d) => {
+            let pairs = d.borrow();
+            pairs
+                .iter()
+                .flat_map(|(k, v)| [k.clone(), v.clone()])
+                .collect()
+        }
+        Obj::Set(v) => v.to_vec(),
+        Obj::List(_) | Obj::Tuple(_) => dispatch::iterate(o),
+        o => {
+            let e = sympify_expr(o);
+            return if visual {
+                expr(simptools::count_ops_visual(&e))
+            } else {
+                Obj::Int(Int::from(simptools::count_ops(&e)))
+            };
+        }
+    };
+    let counts = items.iter().map(|i| count_ops(i, visual));
+    if visual {
+        expr(crate::add::add(counts.map(|c| sympify_expr(&c)).collect()))
+    } else {
+        counts.fold(Obj::Int(Int::from(0)), |a, b| dispatch::binary("+", &a, &b))
+    }
 }
 
 /// `int(n)` for what is an integer already.
@@ -1568,11 +1521,12 @@ pub(super) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 11] = [
+const OF_BASIC: [&str; 12] = [
     "atoms",
     "compare",
     "count",
     "count_ops",
+    "doit",
     "dummy_eq",
     "find",
     "has_free",

@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::exprtools::Exponent;
 use crate::generated::{ClassId as C, Method, Tag};
 use crate::numbers::s;
+use crate::ops;
 use crate::py::PyDict;
 
 impl Expr {
@@ -863,6 +864,18 @@ impl Expr {
                 self.expr_default(Method::AsNumerDenom, "as_numer_denom");
                 (self.clone(), s::one())
             }
+        }
+    }
+
+    /// `self.normal()`: the expression as a fraction.
+    pub fn normal(&self) -> Expr {
+        let (n, d) = self.as_numer_denom();
+        if d.is_cls(C::One) {
+            n
+        } else if d.is_Number() {
+            crate::mul::unevaluated_mul(vec![n, ops::div(&s::one(), &d)])
+        } else {
+            ops::div(&n, &d)
         }
     }
 

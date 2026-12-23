@@ -41,6 +41,21 @@ const METHODS: [&str; 9] = [
     "subs",
 ];
 
+/// The keyword arguments of `expand`: `deep`, and the other hints.
+pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
+    let mut deep = true;
+    let mut hints = Hints::default();
+    for (k, v) in &kw {
+        match (k.as_str(), v) {
+            ("deep", v) => deep = v.truthy(),
+            ("modulus", _) => not_ported("expand with a modulus"),
+            (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+            _ => not_ported("expand with this hint"),
+        }
+    }
+    (deep, hints)
+}
+
 /// Whether [`call_method`] knows the method `name`.
 pub(super) fn has_method(name: &str) -> bool {
     METHODS.contains(&name) || routes::is_method(name)
@@ -289,16 +304,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             if !args.pos.is_empty() {
                 not_ported("expand with positional arguments");
             }
-            let mut deep = true;
-            let mut hints = Hints::default();
-            for (k, v) in &args.kw {
-                match (k.as_str(), v) {
-                    ("deep", v) => deep = v.truthy(),
-                    ("modulus", _) => not_ported("expand with a modulus"),
-                    (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
-                    _ => not_ported("expand with this hint"),
-                }
-            }
+            let (deep, hints) = expand_hints(args.kw);
             Obj::Expr(e.expand(deep, &hints))
         }
         "conjugate" => {
