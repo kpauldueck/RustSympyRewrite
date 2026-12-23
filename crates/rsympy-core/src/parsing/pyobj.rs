@@ -8,10 +8,13 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use rsympy_num::Int;
+use rsympy_poly::{Dom, El, Order, PolyRing};
 
 use crate::error::not_ported;
 use crate::expr::{Expr, UndefData};
 use crate::generated::Tag;
+use crate::polys::DMP;
+use crate::polys::options::Options;
 
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::namespace::{NsEntry, NsKind, Truth};
@@ -48,6 +51,21 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// A `Domain` of `sympy.polys`.
+    Domain(Dom),
+    /// A `PolyRing` of `sympy.polys.rings`.
+    Ring(Arc<PolyRing>),
+    /// A `FracField` of `sympy.polys.fields`.
+    Field(Arc<PolyRing>),
+    /// A `MonomialOrder`.
+    Order(Order),
+    /// An `Options` of `polyoptions`.
+    Options(Rc<Options>),
+    /// An element of a domain that is no `int` and no SymPy object:
+    /// `PythonMPQ`, `PolyElement`, `ModularInteger`, ...
+    Elem(Rc<(Dom, El)>),
+    /// A `DMP`.
+    Dmp(Rc<DMP>),
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +92,13 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::Domain(d) => write!(f, "{d:?}"),
+            Obj::Ring(r) => write!(f, "{r:?}"),
+            Obj::Field(r) => write!(f, "field {r:?}"),
+            Obj::Order(o) => write!(f, "{o:?}"),
+            Obj::Options(_) => f.write_str("Options"),
+            Obj::Elem(e) => write!(f, "{:?} in {:?}", e.1, e.0),
+            Obj::Dmp(p) => write!(f, "{p:?}"),
         }
     }
 }
@@ -124,6 +149,9 @@ impl Obj {
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Options(_) => true,
+            Obj::Elem(e) => !e.0.is_zero(&e.1),
+            Obj::Dmp(p) => !p.is_zero(),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

@@ -8826,4 +8826,38 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: true,
         unbranched: false,
     },
+    // Poly
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Poly],
+        hooks: [
+            "Poly", "Poly", "", "Basic", "", "", "Poly", "", "", "", "", "", "", "", "", "Poly",
+            "", "", "", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "Poly", "Basic",
+            "Poly", "", "", "Basic", "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // PurePoly
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Poly, ClassId::PurePoly],
+        hooks: [
+            "Poly", "Poly", "", "Basic", "", "", "Poly", "", "", "", "", "", "", "", "", "Poly",
+            "", "", "", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "Poly", "Basic",
+            "PurePoly", "", "", "Basic", "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
 ];

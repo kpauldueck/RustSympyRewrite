@@ -1418,6 +1418,22 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // Poly
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Poly",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PurePoly
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Poly",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

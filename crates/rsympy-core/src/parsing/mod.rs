@@ -18,6 +18,7 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+mod polyobj;
 mod routes;
 
 pub mod ast;
@@ -38,6 +39,11 @@ use crate::py::PyDict;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
+
+/// `sympify(obj)`.
+pub fn sympify_obj(o: &Obj) -> Obj {
+    eval::sympify(o)
+}
 
 /// The transformations of `sympy_parser`, by their SymPy names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

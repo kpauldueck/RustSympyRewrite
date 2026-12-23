@@ -208,6 +208,8 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("Poly", sp.Poly),
+    ("PurePoly", sp.PurePoly),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

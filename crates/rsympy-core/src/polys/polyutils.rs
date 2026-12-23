@@ -1,0 +1,316 @@
+//! `sympy.polys.polyutils`: from expressions to dicts of coefficients, and
+//! the order of generators.
+
+use rsympy_num::Int;
+use rsympy_poly::Monom;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expand::{expand_mul, expand_multinomial};
+use crate::expr::Expr;
+use crate::exprtools::decompose_power;
+use crate::functions::Hints;
+use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
+use crate::ops;
+use crate::py::PyDict;
+
+use super::domains::{add_args, contains_expr, mul_args};
+use super::options::{Extension, Options};
+
+/// `{monomial: coefficient}` with SymPy coefficients.
+pub type Rep = PyDict<Monom, Expr>;
+
+pub fn polynomial_error(what: impl Into<String>) -> ! {
+    raise(ErrorKind::PolynomialError, what)
+}
+
+/// `_gens_order[name]`, or `_max_order`.
+fn gens_order(name: &str) -> i64 {
+    let mut c = name.bytes();
+    match (c.next(), c.next()) {
+        (Some(b @ b'a'..=b'o'), None) => 301 + i64::from(b - b'a'),
+        (Some(b @ b'p'..=b'w'), None) => 216 + i64::from(b - b'p'),
+        (Some(b @ b'x'..=b'z'), None) => 124 + i64::from(b - b'x'),
+        _ => 1000,
+    }
+}
+
+/// `_sort_gens(gens, opt=opt)`.
+pub fn sort_gens(gens: &[Expr], opt: &Options) -> Vec<Expr> {
+    let key = |g: &Expr| -> (i64, String, Int) {
+        let g = g.to_string();
+        if let Some(wrt) = &opt.wrt
+            && let Some(i) = wrt.iter().position(|w| *w == g)
+        {
+            return (i as i64 - wrt.len() as i64, g, Int::ZERO);
+        }
+        let digits = g.bytes().rev().take_while(u8::is_ascii_digit).count();
+        let (name, index) = g.split_at(g.len() - digits);
+        let index = if index.is_empty() {
+            Int::ZERO
+        } else {
+            index.parse().expect("digits")
+        };
+        // (the last of equal names in sort counts)
+        let given = opt
+            .sort
+            .as_ref()
+            .and_then(|v| v.iter().rposition(|n| n == name));
+        let order = given.map_or_else(|| gens_order(name), |i| i as i64 + 1);
+        (order, name.to_string(), index)
+    };
+    let mut v: Vec<_> = gens.iter().map(|g| (key(g), g.clone())).collect();
+    v.sort_by(|a, b| a.0.cmp(&b.0));
+    v.into_iter().map(|(_, g)| g).collect()
+}
+
+/// `_not_a_coeff(expr)`: one of `_illegal` (nan, oo, -oo, zoo).
+pub fn not_a_coeff(e: &Expr) -> bool {
+    matches!(
+        e.cls(),
+        C::NaN | C::Infinity | C::NegativeInfinity | C::ComplexInfinity
+    ) || e
+        .as_float()
+        .is_some_and(|(m, _)| *m == rsympy_mpf::FINF || *m == rsympy_mpf::FNINF)
+}
+
+/// `expr.lhs - expr.rhs` of an equation, else `expr`.
+fn sides(e: &Expr) -> Expr {
+    if e.is_cls(C::Equality) {
+        ops::sub(e.arg(0), e.arg(1))
+    } else {
+        e.clone()
+    }
+}
+
+/// `decompose_power(factor)` with a negative exponent moved to the base.
+fn base_exp(factor: &Expr) -> (Expr, i64) {
+    let (base, exp) = decompose_power(factor);
+    if exp < 0 {
+        (crate::power::pow(&base, &s::negative_one()), -exp)
+    } else {
+        (base, exp)
+    }
+}
+
+/// `poly[monom] = Mul(*coeff)`, added to what is there.
+fn add_term(poly: &mut Rep, monom: Monom, coeff: Vec<Expr>) {
+    let c = crate::mul::mul(coeff);
+    let c = match poly.get(&monom) {
+        Some(old) => ops::add(old, &c),
+        None => c,
+    };
+    poly.insert(monom, c);
+}
+
+fn no_series(opt: &Options) {
+    if opt.series == Some(true) {
+        not_ported("the option series=True");
+    }
+}
+
+/// `_parallel_dict_from_expr_if_gens(exprs, opt)`.
+fn dicts_if_gens(exprs: &[Expr], opt: &Options) -> Vec<Rep> {
+    no_series(opt);
+    exprs
+        .iter()
+        .map(|e| {
+            let mut poly = Rep::new();
+            for term in add_args(&sides(e)) {
+                let mut coeff = Vec::new();
+                let mut monom = vec![0; opt.gens.len()];
+                for factor in mul_args(&term) {
+                    if !not_a_coeff(&factor) && factor.is_Number() {
+                        coeff.push(factor);
+                        continue;
+                    }
+                    let (base, exp) = base_exp(&factor);
+                    if let Some(i) = opt.gens.iter().position(|g| *g == base) {
+                        monom[i] = exp;
+                    } else {
+                        let gens: Vec<_> = opt
+                            .gens
+                            .iter()
+                            .map(|g| crate::basic::Pattern::Expr(g.clone()))
+                            .collect();
+                        if crate::basic::has_free(&factor, &gens) {
+                            polynomial_error(format!(
+                                "{factor} contains an element of the set of generators."
+                            ));
+                        }
+                        coeff.push(factor);
+                    }
+                }
+                add_term(&mut poly, monom, coeff);
+            }
+            poly
+        })
+        .collect()
+}
+
+/// `_parallel_dict_from_expr_no_gens(exprs, opt)`.
+fn dicts_no_gens(exprs: &[Expr], opt: &Options) -> (Vec<Rep>, Vec<Expr>) {
+    no_series(opt);
+    let is_coeff = |f: &Expr| {
+        if let Some(d) = &opt.domain {
+            contains_expr(d, f)
+        } else if opt.extension == Some(Extension::True) {
+            f.is_algebraic() == Some(true)
+        } else if opt.greedy != Some(false) {
+            f.is_cls(C::ImaginaryUnit)
+        } else {
+            f.is_number()
+        }
+    };
+    type Term = (Vec<Expr>, PyDict<Expr, i64>);
+    let mut gens: PyDict<Expr, ()> = PyDict::new();
+    let mut reprs: Vec<Vec<Term>> = Vec::new();
+    for e in exprs {
+        let mut terms = Vec::new();
+        for term in add_args(&sides(e)) {
+            let mut coeff = Vec::new();
+            let mut elements: PyDict<Expr, i64> = PyDict::new();
+            for factor in mul_args(&term) {
+                if !not_a_coeff(&factor) && (factor.is_Number() || is_coeff(&factor)) {
+                    coeff.push(factor);
+                } else {
+                    let (base, exp) = base_exp(&factor);
+                    let old = elements.get(&base).copied().unwrap_or(0);
+                    elements.insert(base.clone(), old + exp);
+                    gens.insert(base, ());
+                }
+            }
+            terms.push((coeff, elements));
+        }
+        reprs.push(terms);
+    }
+    let gens: Vec<Expr> = gens.keys().cloned().collect();
+    let gens = sort_gens(&gens, opt);
+    let mut index = PyDict::new();
+    for (i, g) in gens.iter().enumerate() {
+        index.insert(g.clone(), i);
+    }
+    let polys = reprs
+        .into_iter()
+        .map(|terms| {
+            let mut poly = Rep::new();
+            for (coeff, term) in terms {
+                let mut monom = vec![0; gens.len()];
+                for (base, exp) in term.iter() {
+                    monom[*index.get(base).expect("a generator")] = *exp;
+                }
+                add_term(&mut poly, monom, coeff);
+            }
+            poly
+        })
+        .collect();
+    (polys, gens)
+}
+
+fn noncommutative() -> ! {
+    polynomial_error("non-commutative expressions are not supported")
+}
+
+/// `expr.expand()`.
+pub fn expand(e: &Expr) -> Expr {
+    if e.is_a(Tag::Expr) {
+        e.expand(true, &Hints::default())
+    } else if e.is_a(Tag::Relational) {
+        e.func(e.args().iter().map(expand).collect())
+    } else {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'expand'", e.class_name()),
+        )
+    }
+}
+
+/// `_parallel_dict_from_expr(exprs, opt)`.
+pub fn parallel_dict_from_expr(exprs: &[Expr], opt: &Options) -> (Vec<Rep>, Options) {
+    let exprs: Vec<Expr> = if opt.expand() {
+        exprs.iter().map(expand).collect()
+    } else {
+        exprs.to_vec()
+    };
+    if exprs.iter().any(|e| e.is_commutative() == Some(false)) {
+        noncommutative();
+    }
+    if opt.gens.is_empty() {
+        let (reps, gens) = dicts_no_gens(&exprs, opt);
+        (reps, opt.clone_with_gens(gens))
+    } else {
+        (dicts_if_gens(&exprs, opt), opt.clone())
+    }
+}
+
+/// `_dict_from_expr(expr, opt)`.
+pub fn dict_from_expr(e: &Expr, opt: &Options) -> (Rep, Options) {
+    if e.is_commutative() == Some(false) {
+        noncommutative();
+    }
+    let mut e = e.clone();
+    if opt.expand() {
+        if !e.is_a(Tag::Expr) && !e.is_cls(C::Equality) {
+            polynomial_error("expression must be of type Expr");
+        }
+        let expandable = |p: &Expr| {
+            p.is_Pow()
+                && p.arg(1).is_positive() == Some(true)
+                && p.arg(1).is_Integer()
+                && p.arg(0).is_Add()
+        };
+        e = expand(&e);
+        while add_args(&e)
+            .iter()
+            .any(|i| expandable(i) || i.is_Mul() && i.args().iter().any(expandable))
+        {
+            e = expand_multinomial(&e, true);
+        }
+        while add_args(&e)
+            .iter()
+            .any(|i| i.is_Mul() && i.args().iter().any(Expr::is_Add))
+        {
+            e = expand_mul(&e, true);
+        }
+    }
+    let one = [e];
+    let (mut reps, opt) = if opt.gens.is_empty() {
+        let (reps, gens) = dicts_no_gens(&one, opt);
+        (reps, opt.clone_with_gens(gens))
+    } else {
+        (dicts_if_gens(&one, opt), opt.clone())
+    };
+    (reps.pop().expect("one"), opt)
+}
+
+/// `expr_from_dict(rep, *gens)`.
+pub fn expr_from_dict(rep: impl Iterator<Item = (Monom, Expr)>, gens: &[Expr]) -> Expr {
+    let terms = rep
+        .map(|(m, c)| {
+            let mut term = vec![c];
+            for (g, e) in gens.iter().zip(&m) {
+                if *e != 0 {
+                    term.push(crate::power::pow(g, &Expr::integer(*e)));
+                }
+            }
+            crate::mul::mul(term)
+        })
+        .collect();
+    crate::add::add(terms)
+}
+
+/// `_dict_reorder(rep, gens, new_gens)`: the new monomials.
+pub fn dict_reorder(monoms: &[&Monom], gens: &[Expr], new_gens: &[Expr]) -> Vec<Monom> {
+    rsympy_poly::rings::reorder(monoms, gens, new_gens)
+}
+
+/// `_unify_gens(f_gens, g_gens)`.
+pub fn unify_gens(f: &[Expr], g: &[Expr]) -> Vec<Expr> {
+    if f == g {
+        return f.to_vec();
+    }
+    super::domains::unwrap_all(&rsympy_poly::domain::unify_gens(
+        &super::domains::wrap_all(f),
+        &super::domains::wrap_all(g),
+    ))
+}

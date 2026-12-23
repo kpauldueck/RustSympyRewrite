@@ -58,6 +58,8 @@ pub(crate) enum Data {
     /// A `Subs` whose `_hashable_content()` needs unported code: comparing
     /// it with a `Subs` of other args raises `NotPortedYet`.
     SubsUnknown,
+    /// A `Poly` or `PurePoly`.
+    Poly(Arc<crate::polys::Poly>),
 }
 
 /// A `Symbol`, `Dummy` or `Wild`. Two are equal when their

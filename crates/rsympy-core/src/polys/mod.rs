@@ -1,0 +1,16 @@
+//! `sympy.polys`, the part that works with expressions: the domains of
+//! coefficients ([`constructor`], [`domains`]), the options, [`Poly`] and
+//! the functions of `polytools`. The algorithms are in the crate
+//! `rsympy-poly`.
+
+pub mod constructor;
+pub mod dmp;
+pub mod domains;
+pub mod options;
+pub mod poly;
+pub mod polytools;
+pub mod polyutils;
+pub mod rationaltools;
+
+pub use dmp::DMP;
+pub use poly::{Poly, PolyOr};
