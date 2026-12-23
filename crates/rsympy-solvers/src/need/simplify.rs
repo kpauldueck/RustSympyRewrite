@@ -114,13 +114,13 @@ fn eval_simplify(expr: &Expr, ratio: f64, doit: bool) -> Option<Expr> {
         C::Hyper => {
             rsympy_core::simplify::hyperexpand::hyperexpand(e, false, Some("default"), None)
         }
+        C::FiniteSet => finite_set(e.args().iter().map(|a| simplify_with(a, ratio)).collect()),
+        _ if e.is_a(Tag::Set) => return None,
         // XXX include doit?
         C::Sign => e.func(vec![factor_terms(e.arg(0), false, false, false, false)]),
         C::Sum | C::Product => not_ported(format!("{}._eval_simplify", e.class_name())),
         // BesselBase._eval_simplify
         _ if is_bessel(e) => super::besselsimp::besselsimp(e),
-        C::FiniteSet => finite_set(e.args().iter().map(|a| simplify_with(a, ratio)).collect()),
-        _ if e.is_a(Tag::Set) => return None,
         _ if e.is_Matrix() || !(e.is_a(Tag::Expr) || is_tuple(e)) => {
             not_ported(format!("simplify of a {}", e.class_name()))
         }
