@@ -14,6 +14,9 @@ use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{self, s};
+use crate::parsing::areas;
+use crate::parsing::ast::Kind;
+use crate::parsing::pyobj::Obj;
 
 /// Python's operator protocol when an operand is not an `Expr`.
 /// `Expr.__add__` and friends (and Number's, which end there) return
@@ -117,6 +120,16 @@ fn check_unary(a: &Expr, op: &str) {
     )
 }
 
+/// The operators that a class outside the core has for itself (`Dimension`,
+/// a quantum operator, ...).
+fn area_op(op: Kind, a: &Expr, b: &Expr) -> Option<Expr> {
+    if !a.info().area && !b.info().area {
+        return None;
+    }
+    let v = areas::binop(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()))?;
+    Some(crate::parsing::eval::sympify_strict(&v))
+}
+
 /// The classes whose `__add__` etc. are defined in `core.numbers` (Number
 /// subclasses). `ComplexInfinity` and the NumberSymbols are not Numbers.
 fn numeric(a: &Expr) -> bool {
@@ -128,6 +141,9 @@ pub fn add(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__add__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if let Some(r) = area_op(Kind::Add, a, b) {
+        return r;
     }
     if let Some(r) = check_operands(a, b, "add") {
         return r;
@@ -144,6 +160,9 @@ pub fn sub(a: &Expr, b: &Expr) -> Expr {
         // NaN.__sub__ returns self for anything sympify takes.
         return a.clone();
     }
+    if let Some(r) = area_op(Kind::Sub, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "sub") {
         return r;
     }
@@ -158,6 +177,9 @@ pub fn mul(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__mul__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if let Some(r) = area_op(Kind::Mult, a, b) {
+        return r;
     }
     if let Some(r) = check_operands(a, b, "mul") {
         return r;
@@ -174,6 +196,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
         // NaN.__truediv__ returns self for anything sympify takes.
         return a.clone();
     }
+    if let Some(r) = area_op(Kind::Div, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "truediv") {
         return r;
     }
@@ -189,6 +214,9 @@ pub fn div(a: &Expr, b: &Expr) -> Expr {
 
 /// `a ** b`.
 pub fn pow(a: &Expr, b: &Expr) -> Expr {
+    if let Some(r) = area_op(Kind::Pow, a, b) {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "pow") {
         return r;
     }
@@ -198,6 +226,11 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 /// `-a`.
 pub fn neg(a: &Expr) -> Expr {
     check_unary(a, "neg");
+    if a.info().area
+        && let Some(Obj::Expr(r)) = areas::unary(Kind::USub, &Obj::Expr(a.clone()))
+    {
+        return r;
+    }
     match a.cls() {
         C::Integer
         | C::Zero

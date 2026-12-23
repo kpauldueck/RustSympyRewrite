@@ -575,6 +575,7 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "Order" => crate::order::eval_subs(e, old, new),
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
+        "Quantity" => crate::physics::units::quantities::eval_subs(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
     }
 }

@@ -273,6 +273,9 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
+        Obj::Inst(_) if let Some(path) = rsympy_core::physics::units::module_path(o) => {
+            json!({"global": path})
+        }
         Obj::Inst(i) => json!({"obj": [i.path(), instance::encode(o)]}),
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
@@ -583,6 +586,8 @@ fn worker() {
                 let line = line.expect("stdin");
                 let (start, path) = line.split_once(' ').expect("start path");
                 let shard = load(Path::new(path));
+                // (like verify.py, one process for all events of a file)
+                ctx::reset_modules();
                 for ev in &shard.events[start.parse().expect("a number")..] {
                     STARTED.store(clock.elapsed().as_millis() as u64 + 1, Ordering::Relaxed);
                     let r = replay(ev);

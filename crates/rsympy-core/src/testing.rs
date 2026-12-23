@@ -1217,7 +1217,16 @@ fn write_expr(out: &mut String, e: &Expr) {
         c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
             match e.attrs() {
                 Some(attrs)
-                    if !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D) =>
+                    if !matches!(
+                        e.cls(),
+                        // (what their text leaves out, the recordings do too)
+                        C::BaseVector
+                            | C::BaseScalar
+                            | C::CoordSys3D
+                            | C::Dimension
+                            | C::PhysicalConstant
+                            | C::Prefix
+                    ) =>
                 {
                     // its args alone do not rebuild it
                     let attrs: Vec<(&str, Obj)> =

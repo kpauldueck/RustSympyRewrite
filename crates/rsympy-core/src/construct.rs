@@ -7,6 +7,7 @@ use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::Obj;
 use crate::parsing::objects::referred;
+use crate::physics::units;
 use crate::symbol::symbol_subclass;
 
 /// A node with its class's default assumptions and `is_commutative` set
@@ -158,6 +159,10 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        C::Quantity | C::PhysicalConstant => units::quantities::rebuild(e.cls(), args),
+        C::Dimension => units::dimensions::rebuild(args),
+        C::DimensionSystem => units::dimensions::rebuild_system(args),
+        C::Prefix => units::prefixes::rebuild(args),
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

@@ -15,6 +15,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
         "Basic" => return None,
+        "Quantity" => {}
         "Symbol" | "Idx" => out.push(e.clone()),
         // self.expr.free_symbols - set(self.variables)
         "Lambda" => out = crate::functions::lambda::free_symbols(e),
