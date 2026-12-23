@@ -5,7 +5,7 @@
 
 use crate::assume::fuzzy_and;
 use crate::basic::{_subs, Pattern, atoms, has, xreplace};
-use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt, is_deep};
+use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -681,17 +681,4 @@ pub(crate) fn product_eval_derivative(e: &Expr, x: &Expr) -> Option<Expr> {
         &ops::mul(&ops::mul(&below, &above), &df),
         &[tuple(vec![h, a.clone(), b.clone()])],
     ))
-}
-
-/// `Sum.doit(**hints)`: only as far as it does not sum.
-pub(crate) fn sum_doit(e: &Expr, hints: &Hints) -> Expr {
-    if is_deep(hints) {
-        e.arg(0).doit(hints);
-    }
-    not_ported("Sum.doit")
-}
-
-/// `Product.doit(**hints)`.
-pub(crate) fn product_doit(_e: &Expr, _hints: &Hints) -> Expr {
-    not_ported("Product.doit")
 }

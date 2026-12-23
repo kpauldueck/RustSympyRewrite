@@ -203,3 +203,97 @@ mod tests {
         assert_eq!(at(-9), at(9));
     }
 }
+
+/// `Poly(e, x)`'s coefficients in ascending order, for an expression whose
+/// other factors are symbols, functions and numbers: `None` when it is no
+/// polynomial in `x` (`PolynomialError`), empty for 0.
+pub(crate) fn symbolic_coeffs(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
+    let mut coeffs: Vec<Vec<Expr>> = Vec::new();
+    let e = e.expand(true, &crate::functions::Hints::default());
+    if e.is_commutative() != Some(true) {
+        return None;
+    }
+    for term in e.add_args() {
+        let (mut n, mut rest) = (0, Vec::new());
+        for f in term.mul_args() {
+            if f == *x {
+                n += 1;
+            } else if f.is_Pow() && f.arg(0) == x && f.arg(1).is_Integer() {
+                n += f.arg(1).p().as_i64().filter(|n| *n > 0)? as usize;
+            } else if f.free_symbols().contains(x) || f.args().contains(x) {
+                return None;
+            } else {
+                rest.push(f);
+            }
+        }
+        if n > 10_000 {
+            not_ported("a Poly of a huge degree");
+        }
+        while coeffs.len() <= n {
+            coeffs.push(Vec::new());
+        }
+        coeffs[n].push(crate::mul::mul(rest));
+    }
+    let mut coeffs: Vec<Expr> = coeffs.into_iter().map(crate::add::add).collect();
+    while coeffs.last().is_some_and(|c| c.is_zero() == Some(true)) {
+        coeffs.pop();
+    }
+    Some(coeffs)
+}
+
+/// The roots of a polynomial with rational coefficients and their
+/// multiplicities, if they are all rational and small enough to search.
+pub(crate) fn rational_roots(p: &Coeffs) -> Option<Vec<(Rational, usize)>> {
+    let mut p = p.clone();
+    let mut roots: Vec<(Rational, usize)> = Vec::new();
+    let mut add = |r: Rational| match roots.iter_mut().find(|x| x.0 == r) {
+        Some(x) => x.1 += 1,
+        None => roots.push((r, 1)),
+    };
+    while p.len() > 1 {
+        if p[0].is_zero() {
+            p.remove(0);
+            add(Rational::from(0));
+            continue;
+        }
+        if p.len() == 2 {
+            add(-(p[0].div(&p[1]).ok()?));
+            break;
+        }
+        let r = find_root(&p)?;
+        // p / (x - r), from the top
+        let mut q = vec![Rational::from(0); p.len() - 1];
+        let mut carry = Rational::from(0);
+        for i in (1..p.len()).rev() {
+            carry = &p[i] + &(&carry * &r);
+            q[i - 1] = carry.clone();
+        }
+        add(r);
+        p = q;
+    }
+    Some(roots)
+}
+
+/// A rational root of a polynomial with a nonzero constant term.
+fn find_root(p: &Coeffs) -> Option<Rational> {
+    let den = p.iter().fold(Int::ONE, |a, c| Int::lcm(&a, c.denom()));
+    let int = |c: &Rational| (c * &Rational::from_int(den.clone())).numer().clone();
+    let small = |c: &Rational| int(c).abs().as_i64().filter(|n| *n <= 1_000_000);
+    let (first, last) = (small(&p[0])?, small(p.last()?)?);
+    let divisors = |n: i64| (1..=n).filter(move |d| n % d == 0);
+    for q in divisors(last) {
+        for a in divisors(first) {
+            for a in [a, -a] {
+                let r = Rational::new(Int::from(a), Int::from(q)).ok()?;
+                let value = p
+                    .iter()
+                    .rev()
+                    .fold(Rational::from(0), |v, c| &(&v * &r) + c);
+                if value.is_zero() {
+                    return Some(r);
+                }
+            }
+        }
+    }
+    None
+}

@@ -20,6 +20,7 @@ mod generated_namespace;
 mod lexer;
 mod routes;
 mod routes_classes;
+mod routes_concrete;
 mod routes_gaps;
 mod routes_numbers;
 mod routes_simplify;

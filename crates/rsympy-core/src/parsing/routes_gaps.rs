@@ -34,6 +34,7 @@ use super::eval::{
 use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
+use super::routes_concrete;
 use super::routes_numbers;
 use super::routes_simplify;
 
@@ -153,7 +154,7 @@ fn rule_name(o: &Obj) -> String {
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     let set = e.is_a(Tag::Set);
-    if routes_numbers::has_method(e, name) {
+    if routes_numbers::has_method(e, name) || routes_concrete::has_method(e, name) {
         return true;
     }
     match name {
@@ -210,6 +211,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         return Err(args);
     }
     args.name = name.to_string();
+    let args = match routes_concrete::method(e, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let mut args = match routes_numbers::method(e, name, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
@@ -847,6 +852,10 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
+    let args = match routes_concrete::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let args = match routes_simplify::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
@@ -1306,26 +1315,25 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             let Some((f, rest)) = args.pos.split_first() else {
                 return Err(args);
             };
-            let limit = |o: &Obj| match o {
-                Obj::Tuple(_) | Obj::List(_) => concrete::Limit::Seq(
-                    items(o, "a limit")
-                        .iter()
-                        .map(|x| match x {
-                            Obj::None => None,
-                            x => Some(sympify_expr(x)),
-                        })
-                        .collect(),
-                ),
-                o => concrete::Limit::Expr(sympify_expr(o)),
-            };
-            concrete::new(
-                cls,
-                &sympify_expr(f),
-                &rest.iter().map(limit).collect::<Vec<_>>(),
-            )
+            concrete::new(cls, &sympify_expr(f), &limits_of(rest))
         }
         _ => return Err(args),
     })
+}
+
+/// The `*symbols` of a Sum, with a None or a list among them.
+pub(super) fn limits_of(v: &[Obj]) -> Vec<concrete::Limit> {
+    let item = |x: &Obj| match x {
+        Obj::None => None,
+        x => Some(sympify_expr(x)),
+    };
+    let limit = |o: &Obj| match o {
+        Obj::Tuple(_) | Obj::List(_) => {
+            concrete::Limit::Seq(items(o, "a limit").iter().map(item).collect())
+        }
+        o => concrete::Limit::Expr(sympify_expr(o)),
+    };
+    v.iter().map(limit).collect()
 }
 
 fn number_singleton(cls: C) -> Option<Expr> {

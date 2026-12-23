@@ -71,8 +71,8 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             crate::functions::call(C::Piecewise, pairs)
         }
         "Integral" => crate::integrals::doit(e, hints),
-        "Sum" => crate::concrete::sum_doit(e, hints),
-        "Product" => crate::concrete::product_doit(e, hints),
+        "Sum" => crate::concrete_doit::sum_doit(e, hints),
+        "Product" => crate::concrete_doit::product_doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
         "UnevaluatedExpr" => {
             if deep {
