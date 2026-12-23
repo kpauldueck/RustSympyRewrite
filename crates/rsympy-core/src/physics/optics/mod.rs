@@ -3,6 +3,7 @@
 mod gaussopt;
 mod medium;
 mod polarization;
+mod ray_matrix;
 mod utils;
 mod waves;
 
@@ -12,6 +13,7 @@ use crate::parsing::ast::Kind;
 use crate::parsing::eval::Args;
 use crate::parsing::objects::ObjectArea;
 use crate::parsing::pyobj::Obj;
+use crate::physics::pyval::v;
 
 /// The `Basic` classes and the functions.
 pub(crate) static AREA: Area = Area {
@@ -41,6 +43,12 @@ pub(crate) static AREA: Area = Area {
 /// The classes that are not `Basic`.
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
     prefix: "sympy.physics.optics.",
+    class_method: ray_matrix::class_method,
+    property: |_, name, obj| ray_matrix::property(name, &v(Obj::Inst(obj.clone()))),
+    method: |_, name, obj, args| match (name, args.pos.as_slice()) {
+        ("__mul__", [other]) => Some(ray_matrix::mul(&v(Obj::Inst(obj.clone())), &v(other)).0),
+        _ => None,
+    },
     ..ObjectArea::NONE
 };
 
