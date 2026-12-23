@@ -114,13 +114,19 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Expr(e) if let Some(group) = area_of(e, name) => {
             Ok((group.call_method)(e, name, args))
         }
-        _ => manual::object_method(obj, name, args),
+        _ => holonomic::object_method(obj, name, args)
+            .or_else(|args| manual::object_method(obj, name, args)),
     }
+}
+
+fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    holonomic::object_eq(a, b).or_else(|| manual::object_eq(a, b))
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let e = match obj {
         Obj::Expr(e) => e,
+        Obj::Inst(_) => return holonomic::object_attribute(obj, name),
         Obj::Entry(c) => return hyper::class_method(c.target, name),
         _ => return None,
     };
@@ -133,6 +139,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
 fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
     match obj {
         Obj::Expr(e) => hyper::call_object(e, &args).ok_or(args),
+        Obj::Inst(_) => holonomic::call_object(obj, args),
         _ => Err(args),
     }
 }
@@ -142,7 +149,9 @@ pub(crate) const AREA: Area = Area {
     call: call_function,
     method: call_method,
     attribute,
-    eq: manual::object_eq,
+    eq,
+    binop: holonomic::binop,
+    unary: holonomic::unary,
     call_object,
     ..Area::NONE
 };

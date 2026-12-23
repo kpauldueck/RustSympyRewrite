@@ -129,6 +129,11 @@ pub enum ErrorKind {
     /// `sympy.integrals.transforms.MellinTransformStripError` (a
     /// `ValueError` subclass).
     MellinTransformStripError,
+    // sympy.holonomic.holonomicerrors
+    NotPowerSeriesError,
+    NotHolonomicError,
+    SingularityError,
+    NotHyperSeriesError,
     NotPortedYet,
 }
 
@@ -209,6 +214,10 @@ impl ErrorKind {
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::IntegralTransformError => "IntegralTransformError",
             ErrorKind::MellinTransformStripError => "MellinTransformStripError",
+            ErrorKind::NotPowerSeriesError => "NotPowerSeriesError",
+            ErrorKind::NotHolonomicError => "NotHolonomicError",
+            ErrorKind::SingularityError => "SingularityError",
+            ErrorKind::NotHyperSeriesError => "NotHyperSeriesError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
