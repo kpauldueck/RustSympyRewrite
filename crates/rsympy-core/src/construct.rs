@@ -54,7 +54,9 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
-        C::ExprCondPair | C::Integral | C::Sum | C::Product if !args.is_empty() => {
+        C::ExprCondPair | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+            if !args.is_empty() =>
+        {
             let c = args[0].is_commutative();
             node_with_commutative(cls, args, c)
         }
@@ -133,7 +135,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             [expr, variables, point] => crate::subs_node::subs_node(expr, variables, point),
             _ => missing_arguments(e),
         },
-        C::Integral | C::Sum | C::Product => match args.split_first() {
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => match args.split_first() {
             Some((f, limits)) => crate::concrete::with_limits(e.cls(), f, limits),
             None => missing_arguments(e),
         },

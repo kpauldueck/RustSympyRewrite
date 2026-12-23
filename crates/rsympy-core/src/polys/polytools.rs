@@ -473,7 +473,7 @@ fn factors_product(factors: &Symbolic) -> Expr {
 }
 
 fn has_eval_factor(e: &Expr) -> bool {
-    e.is_cls(C::Integral) || e.is_cls(C::Sum)
+    e.is_integral() || e.is_cls(C::Sum)
 }
 
 /// `_symbolic_factor_list(expr, opt, method)`.

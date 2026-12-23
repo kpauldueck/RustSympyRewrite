@@ -160,7 +160,7 @@ fn laplace_transform_integration(
         &[Limit::Expr(limits)],
         &IntegrateHints::default(),
     );
-    if !big_f.has_cls(C::Integral) {
+    if !big_f.has_integral() {
         return Some((
             simplify_(&big_f.subs(&sd, s_), simplify),
             s::negative_infinity(),
@@ -171,7 +171,7 @@ fn laplace_transform_integration(
         return None;
     }
     let (big_f, cond) = (big_f.arg(0).arg(0).clone(), big_f.arg(0).arg(1));
-    if big_f.has_cls(C::Integral) {
+    if big_f.has_integral() {
         return None;
     }
 

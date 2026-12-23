@@ -26,7 +26,7 @@ use crate::relational::unequality;
 use crate::symbol::{dummy, wild_with};
 
 use super::interval::{eval_interval, piecewise_eval_integral, piecewise_integrate};
-use super::needs;
+use super::{needs, risch};
 
 /// The keywords of `integrate` and `Integral.doit` that choose a method.
 #[derive(Clone, Debug, Default)]
@@ -114,7 +114,7 @@ pub fn integrate_separate(f: &Expr, limits: &[Limit], hints: &IntegrateHints) ->
     doit_flags.set("deep", HintValue::Bool(false));
 
     let integral = concrete::integral(f, limits);
-    if integral.is_cls(C::Integral) {
+    if integral.is_integral() {
         return doit_separate(&integral, &doit_flags);
     }
     // (an Eq of two integrals, or nan)
@@ -132,7 +132,7 @@ pub fn integrate_separate(f: &Expr, limits: &[Limit], hints: &IntegrateHints) ->
         .args()
         .iter()
         .map(|a| {
-            if a.is_cls(C::Integral) {
+            if a.is_integral() {
                 doit_separate(a, &doit_flags).expr()
             } else {
                 a.clone()
@@ -157,7 +157,7 @@ fn wrap(e: &Expr, function: &Expr, xab: &Expr) -> Expr {
 fn undone(e: &Expr, function: &Expr, xab: &Expr) -> Expr {
     let function = wrap(e, function, xab);
     let factored = needs::factor(&function);
-    if factored.is_cls(C::Integral) {
+    if factored.is_integral() {
         function
     } else {
         factored
@@ -273,7 +273,7 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
     if !reps.is_empty() {
         let undo: PyDict<Expr, Expr> = reps.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
         let new = e.xreplace(&reps);
-        let did = if new.is_cls(C::Integral) {
+        let did = if new.is_integral() {
             doit_separate(&new, hints)
         } else {
             done(new.doit(hints))
@@ -441,14 +441,14 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
             undone_limits.push(xab.clone());
             function = needs::factor(&wrap(e, &function, xab));
             let factored = needs::factor(&function);
-            if !factored.is_cls(C::Integral) {
+            if !factored.is_integral() {
                 function = factored;
             }
             continue;
         };
         // dotit may be iterated but floor terms making atan and acot
         // continuous should only be added in the final round
-        if is_final && !antideriv.is_cls(C::Integral) {
+        if is_final && !antideriv.is_integral() {
             antideriv = continuous_atan(antideriv);
         }
 
@@ -483,7 +483,7 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
 /// `NotImplementedError`.
 fn at_limits(antideriv: &Expr, x: &Expr, a: Option<&Expr>, b: &Expr) -> Option<Expr> {
     let is_indef_int = |g: &Expr| {
-        g.is_cls(C::Integral)
+        g.is_integral()
             && concrete::limits(g)
                 .iter()
                 .any(|i| i.args().len() == 1 && i.arg(0) == x)
@@ -597,6 +597,14 @@ fn catch_value_error<T>(f: impl FnOnce() -> T) -> Option<T> {
     }
 }
 
+/// The options of `risch_integrate` with these `conds`.
+fn options(conds: &str) -> risch::RischOptions<'_> {
+    risch::RischOptions {
+        conds,
+        ..Default::default()
+    }
+}
+
 /// `result + i.doit(risch=False)` with the parts `risch_integrate` gives.
 fn finish_risch(result: &Expr, i: &Expr) -> Expr {
     ops::add(result, &i.doit(&Hints::flags(&[("risch", false)])))
@@ -618,13 +626,13 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
 
     if on(risch) {
         return catch_kind(ErrorKind::NotImplementedError, || {
-            needs::risch_integrate(f, x, conds)
+            risch::risch_integrate_with(f, x, options(conds))
         });
     }
 
     if on(manual)
         && let Some(result) = catch_value_error(|| super::manual::manualintegrate(f, x))
-        && result.cls() != C::Integral
+        && !result.is_integral()
     {
         return Some(result);
     }
@@ -652,7 +660,8 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
 
     let try_risch = |f: &Expr| {
         catch_kind(ErrorKind::NotImplementedError, || {
-            needs::risch_integrate_separate(f, x, conds)
+            let (result, i) = risch::risch_integrate_parts(f, x, options(conds));
+            (result, i.unwrap_or_else(s::zero))
         })
     };
     if risch != Some(false)
@@ -668,7 +677,7 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
         // integrate, instead of re-written one
         if crate::numbers::py_eq(&result, &s::zero()) {
             return Some(
-                needs::non_elementary_integral(f, x).doit(&Hints::flags(&[("risch", false)])),
+                risch::non_elementary_integral(f, x).doit(&Hints::flags(&[("risch", false)])),
             );
         }
         return Some(finish_risch(&result, &i));
@@ -798,10 +807,10 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
             let eval_kwargs = &mut eval_kwargs;
             let result = catch_value_error(|| {
                 let mut result = super::manual::manualintegrate(&g, x);
-                if result.is_cls(C::Integral) {
+                if result.is_integral() {
                     return None;
                 }
-                if result.has_cls(C::Integral) && !on(manual) {
+                if result.has_integral() && !on(manual) {
                     // Try to have other algorithms do the integrals
                     // manualintegrate can't handle,
                     // unless we were asked to use manual only.
@@ -815,7 +824,7 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
                         .args()
                         .iter()
                         .map(|arg| {
-                            if arg.has_cls(C::Integral) {
+                            if arg.has_integral() {
                                 arg.doit(&kwargs)
                             } else {
                                 arg.clone()
@@ -832,7 +841,7 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
                         ]),
                     );
                 }
-                (!result.has_cls(C::Integral)).then_some(result)
+                (!result.has_integral()).then_some(result)
             });
             if let Some(Some(result)) = result {
                 parts.push(ops::mul(&coeff, &result));

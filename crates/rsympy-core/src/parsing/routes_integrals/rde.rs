@@ -19,6 +19,7 @@ use crate::polys::poly::Poly;
 use rsympy_poly::{Dom, El, PolyElem};
 
 use super::Method;
+use super::risch::extension_of;
 
 pub(super) const METHODS: &[Method] = &[];
 
@@ -96,7 +97,7 @@ impl Given {
     }
 
     fn de(&self, i: usize) -> DifferentialExtension {
-        extension(self.get(i))
+        extension_of(self.get(i))
     }
 
     fn matrix(&self, i: usize) -> Rc<PolyMatrix> {
@@ -186,46 +187,6 @@ fn exprs(v: impl IntoIterator<Item = Expr>) -> Obj {
 
 fn option<T>(v: Option<T>, f: impl FnOnce(T) -> Obj) -> Obj {
     v.map_or(Obj::None, f)
-}
-
-/// The `DifferentialExtension` that an object is.
-fn extension(o: &Obj) -> DifferentialExtension {
-    let Obj::Inst(i) = o else {
-        not_ported("an argument that is no DifferentialExtension");
-    };
-    if !i.is("sympy.integrals.risch.DifferentialExtension") {
-        not_ported("an argument that is no DifferentialExtension");
-    }
-    let all = |name: &str| match i.get(name) {
-        Obj::None => None,
-        o => Some(iterate(&o)),
-    };
-    let opt = |o: &Obj| (!matches!(o, Obj::None)).then(|| sympify_expr(o));
-    let mut de =
-        DifferentialExtension::blank(all("D").unwrap_or_default().iter().map(poly).collect());
-    de.T = all("T")
-        .unwrap_or_default()
-        .iter()
-        .map(sympify_expr)
-        .collect();
-    de.x = sympify_expr(&i.get("x"));
-    de.exts = all("exts").map(|v| {
-        v.iter()
-            .map(|o| match o {
-                Obj::Str(s) => Some(s.to_string()),
-                _ => None,
-            })
-            .collect()
-    });
-    de.extargs = all("extargs").map(|v| v.iter().map(opt).collect());
-    let de = DifferentialExtension::from_extension(de);
-    let Obj::Int(level) = i.get("level") else {
-        not_ported("a level that is no int");
-    };
-    while Some(de.level()) != level.as_i64() {
-        de.decrement_level();
-    }
-    de
 }
 
 // ---------------------------------------------------------------------------

@@ -214,10 +214,15 @@ pub(crate) fn process_limits(symbols: &[Limit], discrete: bool) -> (Limits, i64)
     (limits, orientation)
 }
 
+/// Whether the class is a Sum or a Product, not an Integral.
+fn discrete(cls: C) -> bool {
+    !matches!(cls, C::Integral | C::NonElementaryIntegral)
+}
+
 /// `_common_new(cls, function, *symbols, discrete=...)`: the special value
 /// (`Err`), or function, limits and orientation.
 fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limits, i64), Expr> {
-    let discrete = cls != C::Integral;
+    let discrete = discrete(cls);
     let mut function = function.clone();
     if function.is_cls(C::Equality) {
         // This transforms e.g. Integral(Eq(x, y)) to Eq(Integral(x), Integral(y))
@@ -291,7 +296,7 @@ fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limit
 /// `Integral(function, *symbols)`, `Sum(function, *symbols)` or
 /// `Product(function, *symbols)`.
 pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
-    if cls == C::Integral && function.is_cls(C::Poly) {
+    if !discrete(cls) && function.is_cls(C::Poly) {
         // Integral(Poly) is deprecated
         crate::ctx::warn_deprecated();
     }
@@ -299,7 +304,7 @@ pub fn new(cls: C, function: &Expr, symbols: &[Limit]) -> Expr {
         Ok(v) => v,
         Err(e) => return e,
     };
-    if cls != C::Integral && limits.iter().any(|l| l.len() != 3) {
+    if discrete(cls) && limits.iter().any(|l| l.len() != 3) {
         raise(
             ErrorKind::ValueError,
             format!("{cls:?} requires values for lower and upper bounds."),

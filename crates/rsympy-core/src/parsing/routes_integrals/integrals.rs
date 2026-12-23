@@ -17,7 +17,7 @@ use crate::parsing::routes::{expr, expr_items, flag, given, pair, string, sympif
 use super::Method;
 
 fn integral(e: &Expr) -> bool {
-    e.is_cls(C::Integral)
+    e.is_integral()
 }
 
 fn is_expr(e: &Expr) -> bool {

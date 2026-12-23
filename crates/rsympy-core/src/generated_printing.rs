@@ -3250,6 +3250,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // NonElementaryIntegral
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Integral",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CompoundPSpace
     PrintInfo {
         repr_print: "emptyPrinter",

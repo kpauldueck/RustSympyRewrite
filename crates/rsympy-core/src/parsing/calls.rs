@@ -303,7 +303,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 0,
             );
             // (`quad` is for evalf_table[Integral])
-            if quad.is_some_and(|q| q.truthy()) && e.has_cls(C::Integral) {
+            if quad.is_some_and(|q| q.truthy()) && e.has_integral() {
                 not_ported("evalf of an Integral with quad");
             }
             let subs = match subs {

@@ -662,18 +662,15 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 _ => None,
             };
         }
-        (C::Integral | C::Sum | C::Product, _) => {
+        (C::Integral | C::NonElementaryIntegral | C::Sum | C::Product, _) => {
+            let discrete = !e.is_integral();
             return Some(match name {
                 "function" => return arg(0),
                 "limits" => Obj::tuple(exprs(concrete::limits(e).to_vec())),
                 "variables" => Obj::list(exprs(concrete::variables(e))),
-                "has_finite_limits" if cls != C::Integral => fuzzy(concrete::has_finite_limits(e)),
-                "has_reversed_limits" if cls != C::Integral => {
-                    fuzzy(concrete::has_reversed_limits(e))
-                }
-                "has_empty_sequence" if cls != C::Integral => {
-                    fuzzy(concrete::has_empty_sequence(e))
-                }
+                "has_finite_limits" if discrete => fuzzy(concrete::has_finite_limits(e)),
+                "has_reversed_limits" if discrete => fuzzy(concrete::has_reversed_limits(e)),
+                "has_empty_sequence" if discrete => fuzzy(concrete::has_empty_sequence(e)),
                 "term" => return arg(0),
                 _ => return None,
             });
@@ -1335,7 +1332,7 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             functions::piecewise::expr_cond_pair_args(&args.sympify())
         }
-        C::Integral | C::Sum | C::Product => {
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product => {
             // a None or a list among the limits
             args.no_more_keywords();
             let Some((f, rest)) = args.pos.split_first() else {

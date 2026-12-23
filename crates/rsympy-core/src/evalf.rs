@@ -1405,7 +1405,7 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Floor => Some(get_integer_part(x.arg(0), -1, options)),
         C::Ceiling => Some(get_integer_part(x.arg(0), 1, options)),
         C::Piecewise => Some(evalf_piecewise(x, prec, options)),
-        C::Integral => Some(evalf_integral(x, prec, options)),
+        C::Integral | C::NonElementaryIntegral => Some(evalf_integral(x, prec, options)),
         C::Sum => Some(sums::evalf_sum(x, prec, options)),
         C::Product => Some(sums::evalf_prod(x, prec, options)),
         c if FUNCTION_INFO[c as usize].in_evalf_table => {
