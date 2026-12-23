@@ -63,6 +63,8 @@ pub enum ErrorKind {
     GeometryError,
     /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
     Undecidable,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
     NotPortedYet,
 }
 
@@ -100,6 +102,7 @@ impl ErrorKind {
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::GeometryError => "GeometryError",
             ErrorKind::Undecidable => "Undecidable",
+            ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -123,6 +126,7 @@ impl ErrorKind {
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::GeometryError, ErrorKind::ValueError)
                     | (ErrorKind::Undecidable, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
             )
     }

@@ -80,8 +80,9 @@ fn pslq(v: &[Mpf], tol: &Mpf) -> Option<Vec<Int>> {
     let reduce = |h: &mut Matrix, b: &mut Matrix, y: &mut [Int], i: usize, j: usize| {
         let t = round_fixed(&div(&shl(&h[i][j], prec), &h[j][j]), prec);
         y[j] = &y[j] + &shr(&(&t * &y[i]), prec);
-        for k in 1..=j {
-            h[i][k] = &h[i][k] - &shr(&(&t * &h[j][k]), prec);
+        let (above, below) = h.split_at_mut(i);
+        for (a, b) in below[0][1..=j].iter_mut().zip(&above[j][1..=j]) {
+            *a = &*a - &shr(&(&t * b), prec);
         }
         for row in &mut b[1..=n] {
             row[j] = &row[j] + &shr(&(&t * &row[i]), prec);
@@ -138,7 +139,7 @@ fn pslq(v: &[Mpf], tol: &Mpf) -> Option<Vec<Int>> {
                 let vec: Vec<Int> = (1..=n)
                     .map(|j| shr(&round_fixed(&b[j][i], prec), prec))
                     .collect();
-                if vec.iter().all(|c| c.abs() < Int::from(M)) {
+                if vec.iter().all(|c| c.abs() < M) {
                     return Some(vec);
                 }
             }
@@ -148,7 +149,7 @@ fn pslq(v: &[Mpf], tol: &Mpf) -> Option<Vec<Int>> {
             || div(
                 &shr(&div(&shl(&Int::ONE, 2 * prec), &largest), prec),
                 &Int::from(100),
-            ) >= Int::from(M)
+            ) >= M
         {
             break;
         }
@@ -205,10 +206,7 @@ pub(crate) fn identify(x: &Mpf, tol: &Mpf) -> Option<String> {
         } else {
             let powers = [one.clone(), t.clone(), square(t).expect("finite")];
             match pslq(&powers, tol) {
-                Some(q) if !q[2].is_zero() => match quadratic(t, &q) {
-                    Some(y) => y,
-                    None => return None,
-                },
+                Some(q) if !q[2].is_zero() => quadratic(t, &q)?,
                 _ => continue,
             }
         };

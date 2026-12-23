@@ -10,7 +10,7 @@ use rsympy_num::{Int, Rational};
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 
@@ -56,12 +56,37 @@ fn monomial_symbols(e: &Expr, least: i64) -> Option<Vec<Expr>> {
     (surds <= 1 && (surds == 0 || vars.is_empty() || least < 1)).then_some(vars)
 }
 
+/// Whether `e` is a Rational times `tan(c)` for a Rational `c`, or one
+/// times pi below `pi/4` (from there on `simplify` turns it around).
+fn is_tangent(e: &Expr) -> bool {
+    let (_, t) = e.as_coeff_Mul(true);
+    if !t.is_cls(C::Tan) {
+        return false;
+    }
+    let (c, x) = t.arg(0).as_coeff_Mul(true);
+    match c.as_rational() {
+        Some(_) if x.is_cls(C::One) => true,
+        Some(c) if x.is_cls(C::Pi) => {
+            !c.is_negative() && &c * &Rational::from(4) < Rational::from(1)
+        }
+        _ => false,
+    }
+}
+
 /// Whether `simplify(e)` is `e`: a monomial, or a sum of monomials with no
 /// variable in common and of surds, with rational coefficients. (Checked on
 /// thousands of random ones against SymPy: `oracle/gen_diff_geometry.py`.)
 fn is_simple(e: &Expr) -> bool {
     if !e.is_Add() {
-        return monomial_symbols(e, -1000).is_some();
+        return monomial_symbols(e, -1000).is_some() || is_tangent(e);
+    }
+    if let Some(i) = e.args().iter().position(is_tangent) {
+        // one of these, and numbers
+        return e
+            .args()
+            .iter()
+            .enumerate()
+            .all(|(j, t)| i == j || monomial_symbols(t, 1).is_some_and(|v| v.is_empty()));
     }
     let mut seen: Vec<Expr> = Vec::new();
     e.args().iter().all(|t| {
@@ -81,7 +106,10 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
     if e.args().is_empty() || is_simple(e) {
         return e.clone();
     }
-    if e.is_a(crate::generated::Tag::Relational) {
+    if e.is_a(Tag::Expr) && is_zero_polynomial(e) == Some(true) {
+        return s::zero();
+    }
+    if e.is_a(Tag::Relational) {
         return crate::relational::simplify(e);
     }
     if e.is_number() && !e.has_cls(C::Float) {
