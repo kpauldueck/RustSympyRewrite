@@ -50,6 +50,37 @@ use super::polyobj;
 use super::pyobj::Obj;
 use super::routes_gaps;
 
+/// One area's routes: the methods it has, its functions by module path, and
+/// how it answers a method or an attribute.
+type Area = (
+    &'static [&'static str],
+    fn(&str, Args) -> Result<Obj, Args>,
+    fn(&Expr, &str, Args) -> Obj,
+    fn(&Expr, &str) -> Option<Obj>,
+);
+
+macro_rules! areas {
+    ($($name:ident)*) => {
+        &[$((
+            super::$name::METHODS,
+            super::$name::call_function,
+            super::$name::call_method,
+            super::$name::attribute,
+        )),*]
+    };
+}
+
+/// The areas with a route file of that shape, asked in this order.
+pub(super) const AREAS: &[Area] = areas! {
+    routes_trig
+    routes_powrad
+    routes_cse
+    routes_simp
+    routes_series
+    routes_limits
+    routes_sequences
+};
+
 pub(crate) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
 }
@@ -195,7 +226,7 @@ const TAGS: [(&str, Tag); 29] = [
 ];
 
 /// The class as `has`, `atoms`, `isinstance` and the like take it.
-fn class_pattern(e: &NsEntry) -> Pattern {
+pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
     if let Some((_, t)) = TAGS.iter().find(|(n, _)| *n == e.target) {
         return Pattern::Tag(*t);
     }
@@ -308,7 +339,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
 // functions
 
 /// The settings of `sstr` and `sstrrepr`.
-fn str_settings(args: &mut Args) -> StrSettings {
+pub(super) fn str_settings(args: &mut Args) -> StrSettings {
     let mut st = StrSettings::default();
     for (k, v) in std::mem::take(&mut args.kw) {
         match (k.as_str(), &v) {
@@ -412,7 +443,7 @@ pub(super) fn printed(args: &Args) -> crate::printing::Obj {
 
 /// `powsimp`, `expand_mul` and the like for one expression, or for the
 /// containers SymPy maps them over.
-fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
+pub(super) fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
     let [a, b, assumptions] = args.bind(["lhs", "rhs", "assumptions"], 2);
     if given(assumptions).is_some() {
         not_ported("a relation with assumptions");
@@ -1115,6 +1146,13 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
         _ => {
+            let mut args = args;
+            for area in AREAS {
+                args = match (area.1)(target, args) {
+                    Ok(v) => return Ok(v),
+                    Err(args) => args,
+                };
+            }
             let args = match super::objects::call_function(target, args) {
                 Ok(v) => return Ok(v),
                 Err(args) => args,
@@ -1233,7 +1271,7 @@ fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
 }
 
 /// Positional arguments that are used as they are.
-fn plain(args: &Args) -> Vec<Expr> {
+pub(super) fn plain(args: &Args) -> Vec<Expr> {
     args.no_more_keywords();
     args.pos
         .iter()
@@ -1281,6 +1319,19 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
     };
     Ok(match name {
+        "list" | "tuple" if args.kw.is_empty() && args.pos.len() == 1 => {
+            let items = match &args.pos[0] {
+                Obj::List(l) => l.borrow().clone(),
+                Obj::Tuple(t) => t.to_vec(),
+                Obj::Expr(e) if e.is_cls(C::Tuple) => exprs(e.args().to_vec()),
+                o => not_ported(format!("{name}() of a {}", type_name(o))),
+            };
+            if name == "list" {
+                Obj::list(items)
+            } else {
+                Obj::tuple(items)
+            }
+        }
         "isinstance" => match args.pos.as_slice() {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
@@ -1731,7 +1782,8 @@ const OF_BASIC: [&str; 11] = [
 
 /// Whether `e.name` can be handed out as a bound method.
 pub(crate) fn is_method_of(e: &Expr, name: &str) -> bool {
-    METHODS.contains(&name) && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+    (METHODS.contains(&name) || AREAS.iter().any(|a| a.0.contains(&name)))
+        && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
         || super::routes_special::is_method_of(e, name)
 }
 
@@ -1753,7 +1805,7 @@ pub(crate) fn rule(o: &Obj, what: &str) -> Repl {
     out
 }
 
-fn repl(r: Option<Repl>) -> Obj {
+pub(super) fn repl(r: Option<Repl>) -> Obj {
     match r {
         None => Obj::None,
         Some(d) => dict(
@@ -1764,7 +1816,7 @@ fn repl(r: Option<Repl>) -> Obj {
 }
 
 /// `query` of `replace`, `find` and `count`.
-fn query(o: &Obj) -> ReplaceQuery<'static> {
+pub(super) fn query(o: &Obj) -> ReplaceQuery<'static> {
     match o {
         Obj::Lambda(_) => not_ported("a query that is a Python function"),
         Obj::Entry(e) if e.kind != NsKind::Type => not_ported("a query that is a Python function"),
@@ -2083,7 +2135,12 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         _ if super::routes_special::METHODS.contains(&name) => {
             super::routes_special::call_method(e, name, &mut args)
         }
-        _ => not_ported(format!("the method {name}")),
+        _ => {
+            if let Some(area) = AREAS.iter().find(|a| a.0.contains(&name)) {
+                return (area.2)(e, name, args);
+            }
+            not_ported(format!("the method {name}"))
+        }
     }
 }
 
@@ -2125,7 +2182,10 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         };
         return Some(expr(f(e)));
     }
-    super::routes_special::attribute(e, name)
+    AREAS
+        .iter()
+        .find_map(|area| (area.3)(e, name))
+        .or_else(|| super::routes_special::attribute(e, name))
 }
 
 /// The class attributes `is_Add`, `is_Symbol`, ...

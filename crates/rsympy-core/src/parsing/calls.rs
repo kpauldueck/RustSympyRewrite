@@ -46,14 +46,20 @@ const METHODS: [&str; 11] = [
 pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
         || routes::METHODS.contains(&name)
+        || routes::AREAS.iter().any(|a| a.0.contains(&name))
         || super::routes_special::METHODS.contains(&name)
+}
+
+/// Whether the class of `e` has the attribute `name`.
+pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
+    ATTRIBUTES
+        .binary_search(&name)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
-    let has = ATTRIBUTES
-        .binary_search(&name)
-        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
+    let has = class_has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
     if !has && e.info().area {
         // (what its __init__ sets is not in the table)
