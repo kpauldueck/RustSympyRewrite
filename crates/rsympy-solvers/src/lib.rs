@@ -21,6 +21,8 @@ pub mod inequalities;
 #[allow(dead_code)]
 mod need;
 #[allow(dead_code)]
+mod need_solveset;
+#[allow(dead_code)]
 mod need_dioph;
 #[allow(dead_code)]
 mod need_solve;

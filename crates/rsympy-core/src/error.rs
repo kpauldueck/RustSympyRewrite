@@ -60,6 +60,7 @@ pub enum ErrorKind {
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
 <<<<<<< HEAD
+<<<<<<< HEAD
     /// `sympy.solvers.ode.single.ODEMatchError` (a `NotImplementedError`
     /// subclass).
     ODEMatchError,
@@ -78,6 +79,10 @@ pub enum ErrorKind {
     /// subclass).
     NonInvertibleMatrixError,
 >>>>>>> s1/solve
+=======
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
+>>>>>>> s1/solveset
     NotPortedYet,
 }
 
@@ -114,6 +119,7 @@ impl ErrorKind {
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
 <<<<<<< HEAD
+<<<<<<< HEAD
             ErrorKind::ODEMatchError => "ODEMatchError",
             ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::ODENonlinearError => "ODENonlinearError",
@@ -122,6 +128,9 @@ impl ErrorKind {
 =======
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
 >>>>>>> s1/solve
+=======
+            ErrorKind::NonlinearError => "NonlinearError",
+>>>>>>> s1/solveset
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -143,7 +152,11 @@ impl ErrorKind {
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
+<<<<<<< HEAD
                     | (ErrorKind::NonInvertibleMatrixError, ErrorKind::ValueError)
+=======
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
+>>>>>>> s1/solveset
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
                     | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
                     | (ErrorKind::NonlinearError, ErrorKind::ValueError)
