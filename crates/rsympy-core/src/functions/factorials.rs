@@ -5,6 +5,8 @@
 //! rewrites to `Product` and `Sum` (a Dummy index), and `Poly` arguments.
 //! The rewrites that build a `Piecewise` call its constructor.
 
+mod series;
+
 use rsympy_num::Int;
 
 use crate::assume::fuzzy_and;
@@ -144,6 +146,10 @@ impl Head for FactorialHead {
 
     fn eval_mod(&self, e: &Expr, q: &Expr) -> Option<Expr> {
         factorial_eval_mod(e.arg(0), q)
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = |e, x, _, _| series::factorial_leading_term(e, x);
     }
 }
 
@@ -751,6 +757,10 @@ impl Head for BinomialHead {
 
     fn eval_mod(&self, e: &Expr, q: &Expr) -> Option<Expr> {
         binomial_eval_mod(e.arg(0), e.arg(1), q)
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = series::binomial_leading_term;
     }
 }
 

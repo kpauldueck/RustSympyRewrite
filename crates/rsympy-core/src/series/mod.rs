@@ -5,4 +5,6 @@
 //! `Head` hooks `eval_nseries`, `eval_as_leading_term`, `eval_aseries` and
 //! `taylor_term` (see `functions`).
 
+pub mod hooks;
+pub mod meromorphic;
 pub mod protocol;

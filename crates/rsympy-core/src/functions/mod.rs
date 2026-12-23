@@ -384,20 +384,24 @@ pub trait Head: Send + Sync {
 
     /// `e._eval_nseries(x, n, logx, cdir)`.
     fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, n, logx, cdir);
-        not_ported(format!(
-            "{}._eval_nseries",
-            hook_owner(self, Hook::EvalNseries)
-        ))
+        match hook_owner(self, Hook::EvalNseries) {
+            "Function" => crate::series::protocol::function_eval_nseries(e, x, n, logx, cdir),
+            "Expr" => raise(
+                ErrorKind::NotImplementedError,
+                format!("The _eval_nseries method should be added to {}", self.name()),
+            ),
+            o => not_ported(format!("{o}._eval_nseries")),
+        }
     }
 
     /// `e._eval_as_leading_term(x, logx, cdir)`.
     fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, logx, cdir);
-        not_ported(format!(
-            "{}._eval_as_leading_term",
-            hook_owner(self, Hook::EvalAsLeadingTerm)
-        ))
+        let _ = cdir;
+        match hook_owner(self, Hook::EvalAsLeadingTerm) {
+            "Function" => crate::series::hooks::function_eval_as_leading_term(e, x, logx),
+            "AppliedUndef" | "Expr" => e.clone(),
+            o => not_ported(format!("{o}._eval_as_leading_term")),
+        }
     }
 
     /// `e._eval_aseries(n, args0, x, logx)`; the default is `Function`'s.
@@ -409,11 +413,11 @@ pub trait Head: Send + Sync {
         x: &Expr,
         logx: Option<&Expr>,
     ) -> Expr {
-        let _ = (e, n, args0, x, logx);
-        not_ported(format!(
-            "{}._eval_aseries",
-            hook_owner(self, Hook::EvalAseries)
-        ))
+        let _ = (n, x, logx);
+        match hook_owner(self, Hook::EvalAseries) {
+            "Function" => crate::series::hooks::function_eval_aseries(e, args0),
+            o => not_ported(format!("{o}._eval_aseries")),
+        }
     }
 
     /// `cls.taylor_term(n, x, *previous_terms)`.
