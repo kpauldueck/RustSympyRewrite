@@ -19,6 +19,7 @@
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`epathtools`] | `simplify.epathtools` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
 //! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
@@ -57,6 +58,7 @@ pub mod containers;
 pub mod ctx;
 pub mod derivative;
 mod doit;
+pub mod epathtools;
 pub mod error;
 pub mod evalf;
 pub mod expand;
@@ -70,6 +72,7 @@ mod generated;
 mod generated_boolalg;
 mod generated_compare;
 mod generated_function;
+mod generated_mro;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
