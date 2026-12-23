@@ -122,6 +122,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let e = match obj {
         Obj::Expr(e) => e,
         Obj::Entry(c) => return hyper::class_method(c.target, name),
+        Obj::Inst(i) => return hyper::objects::attribute(i, name),
         _ => return None,
     };
     if area_of(e, name).is_some() {
@@ -135,6 +136,11 @@ fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
         Obj::Expr(e) => hyper::call_object(e, &args).ok_or(args),
         _ => Err(args),
     }
+}
+
+/// Whether objects of the class `path` can be read from a recording.
+pub(super) fn known_object(path: &str) -> bool {
+    hyper::objects::known(path)
 }
 
 /// The hooks of these packages, for [`super::areas`].

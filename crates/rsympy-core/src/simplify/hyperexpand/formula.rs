@@ -15,7 +15,7 @@ use crate::py::PyDict;
 use crate::symbol::dummy;
 use crate::testing::parse;
 
-use super::deps::{poly_of, simplify_method, subs_dict};
+use super::deps::{poly_of, simplify_to_number, subs_dict};
 use super::functions::{
     GFunction, HyperFunction, bucket, is_positive_number, is_zero, mod1, sift, sift_mod1,
 };
@@ -514,7 +514,7 @@ pub type Match = (Vec<(&'static str, Expr)>, GFunction);
 
 /// `_mod1(x.simplify())`.
 fn mod1_simplified(x: &Expr) -> Expr {
-    mod1(&simplify_method(x))
+    mod1(&simplify_to_number(x))
 }
 
 /// `detect_uppergamma(func)`.

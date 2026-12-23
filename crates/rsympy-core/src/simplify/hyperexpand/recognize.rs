@@ -16,7 +16,7 @@ use crate::ops;
 use crate::py::PyDict;
 use crate::symbol::dummy;
 
-use super::deps::{self, apart, lerchphi, poly_of, simplify};
+use super::deps::{self, apart, lerchphi, poly_of, simplify_to_number};
 use super::formula::Formula;
 use super::functions::{
     HyperFunction, bucket, is_at_most_zero, is_lt, is_zero, range_len, sift_mod1, sort_by_value,
@@ -409,10 +409,10 @@ pub fn hyperexpand_special(ap: &[Expr], bq: &[Expr], z: &Expr) -> Expr {
         }
         let minus = *z == s::negative_one();
         let (mut a, mut b) = (a, b);
-        if minus && simplify(&(b - a + c)) == one {
+        if minus && simplify_to_number(&(b - a + c)) == one {
             (b, a) = (a, b);
         }
-        if minus && simplify(&(a - b + c)) == one {
+        if minus && simplify_to_number(&(a - b + c)) == one {
             // Kummer
             let half = &(b / 2);
             if b.is_integer() == Some(true) && b.is_negative() == Some(true) {
