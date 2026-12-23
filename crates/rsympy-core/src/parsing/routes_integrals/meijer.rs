@@ -82,7 +82,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
         "meijerint_definite" => {
             let [f, x, a, b] = args.bind(["f", "x", "a", "b"], 4);
             let (f, x) = (sympified(f), basic(x, name));
-            let (a, b) = (basic(a, name), basic(b, name));
+            let (a, b) = (sympified(a), sympified(b));
             definite(meijerint::meijerint_definite_cond(&f, &x, &a, &b))
         }
         "_meijerint_definite_2" | "_meijerint_definite_3" => {
@@ -94,7 +94,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
             })
         }
         "_meijerint_definite_4" => {
-            let [f, x, only_double] = args.bind(["f", "x", "only_double"], 3);
+            let [f, x, only_double] = args.bind(["f", "x", "only_double"], 2);
             let (f, x) = (basic(f, name), basic(x, name));
             definite(meijerint::meijerint_definite_4(
                 &f,
@@ -108,7 +108,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
             optional(meijerint::meijerint_inversion(&f, &x, &t))
         }
         "_rewrite_single" => {
-            let [f, x, recursive] = args.bind(["f", "x", "recursive"], 3);
+            let [f, x, recursive] = args.bind(["f", "x", "recursive"], 2);
             let (f, x) = (basic(f, name), basic(x, name));
             match meijerint::rewrite_single(&f, &x, flag(recursive, true)) {
                 Some((l, c)) => Obj::tuple(vec![terms(l), cond(c)]),
@@ -116,7 +116,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "_rewrite1" => {
-            let [f, x, recursive] = args.bind(["f", "x", "recursive"], 3);
+            let [f, x, recursive] = args.bind(["f", "x", "recursive"], 2);
             let (f, x) = (basic(f, name), basic(x, name));
             match meijerint::rewrite1(&f, &x, flag(recursive, true)) {
                 Some((fac, po, l, c)) => Obj::tuple(vec![expr(fac), expr(po), terms(l), cond(c)]),
@@ -166,7 +166,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::list(l.into_iter().map(expr).collect())
         }
         "_condsimp" => {
-            let [c, first] = args.bind(["cond", "first"], 2);
+            let [c, first] = args.bind(["cond", "first"], 1);
             if !flag(first, true) {
                 not_ported("_condsimp(first=False)");
             }
@@ -185,7 +185,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Bool(meijerint::is_analytic(&basic(f, name), &basic(x, name)))
         }
         "_my_principal_branch" => {
-            let [e, period, full_pb] = args.bind(["expr", "period", "full_pb"], 3);
+            let [e, period, full_pb] = args.bind(["expr", "period", "full_pb"], 2);
             let (e, period) = (basic(e, name), basic(period, name));
             expr(meijerint::my_principal_branch(
                 &e,
@@ -219,7 +219,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_rewrite_saxena" => {
             let [fac, po, g1, g2, x, full_pb] =
-                args.bind(["fac", "po", "g1", "g2", "x", "full_pb"], 6);
+                args.bind(["fac", "po", "g1", "g2", "x", "full_pb"], 5);
             let (fac, po) = (basic(fac, name), basic(po, name));
             let (g1, g2, x) = (basic(g1, name), basic(g2, name), basic(x, name));
             match meijerint::rewrite_saxena(&fac, &po, &g1, &g2, &x, flag(full_pb, false)) {
@@ -228,7 +228,7 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "_check_antecedents_1" => {
-            let [g, x, helper] = args.bind(["g", "x", "helper"], 3);
+            let [g, x, helper] = args.bind(["g", "x", "helper"], 2);
             let (g, x) = (basic(g, name), basic(x, name));
             expr(meijerint::check_antecedents_1(&g, &x, flag(helper, false)))
         }
