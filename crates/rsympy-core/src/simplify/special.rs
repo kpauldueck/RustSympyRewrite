@@ -5,6 +5,7 @@
 use crate::basic::Pattern;
 use crate::compare::py_sort_by;
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::evalf::evalf;
 use crate::expand::{expand_func, mexpand};
 use crate::expr::Expr;
 use crate::functions::exponential::is_exp;
@@ -15,9 +16,11 @@ use crate::generated_function::Hook;
 use crate::matching::replace_where;
 use crate::numbers::s;
 use crate::ops;
+use crate::polyhooks;
 use crate::powsimp::powsimp_deep_exp;
 use crate::relational::equality;
 use crate::sqrtdenest::sqrtdenest;
+use crate::symbol::symbol;
 use crate::traversal::bottom_up;
 
 use super::pipeline::{SimplifyOptions, simplify_with};
@@ -213,5 +216,18 @@ fn nthroot_solve(p: &Expr, n: &Expr) -> Option<Expr> {
     if n.is_one() {
         return Some(p);
     }
-    not_ported("_nthroot_solve: _minimal_polynomial_sq (sympy.polys)")
+    let pn = ops::pow(&p, &rational_reciprocal(&Expr::integer(n.clone())));
+    let x = symbol("x");
+    let f = polyhooks::minimal_polynomial_sq(&p, &Expr::integer(n.clone()), &x)?;
+    let bound = crate::numbers::float_from_f64(1e-15); // 1./10**prec
+    for sol in polyhooks::solve(&f, &x) {
+        let distance = evalf(&ops::abs(&ops::sub(&sol, &pn)), 15);
+        if ops::lt(&distance, &bound).truthy() {
+            let sol = sqrtdenest(&sol, 3);
+            if mexpand(&ops::pow(&sol, &Expr::integer(n.clone()))) == p {
+                return Some(sol);
+            }
+        }
+    }
+    None
 }
