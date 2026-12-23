@@ -485,3 +485,37 @@ pub(crate) fn random_point(e: &Expr, seed: &rsympy_num::Int) -> Expr {
     let pt = arbitrary_point(e, Some(&x), Some(&y));
     crate::basic::subs(&pt, crate::basic::SubsArgs::Unordered(items), false)
 }
+
+/// `self.parameter_value(other, u, v)`: a dict, or `other` (as `Err`) if
+/// that is `p1`. `u` and `v` are what `isinstance(u, Symbol)` is asked of.
+pub(crate) fn parameter_value(
+    e: &Expr,
+    other: &Expr,
+    u: &Expr,
+    v: Option<&Expr>,
+) -> Result<Vec<(Expr, Expr)>, Expr> {
+    let other = if entity::is_entity(other) {
+        other.clone()
+    } else {
+        new(other, Some(3), None)
+    };
+    if !is_point(&other) {
+        raise(ErrorKind::ValueError, "other must be a point");
+    }
+    if other == *p1(e) {
+        return Err(other);
+    }
+    match v {
+        None if u.is_a(Tag::Symbol) => not_ported("Plane.parameter_value (needs solve)"),
+        Some(v) if u.is_a(Tag::Symbol) && v.is_a(Tag::Symbol) => {
+            let pt = arbitrary_point(e, Some(u), Some(v));
+            let eq = point::sub(&pt, &other);
+            let sol = deps::solve_dict(&[eq], &[u.clone(), v.clone()]);
+            Ok(sol
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| raise(ErrorKind::ValueError, "Given point is not on Plane")))
+        }
+        _ => raise(ErrorKind::ValueError, "expecting 1 or 2 symbols"),
+    }
+}

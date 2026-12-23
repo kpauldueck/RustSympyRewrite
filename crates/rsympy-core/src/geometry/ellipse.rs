@@ -424,7 +424,7 @@ pub fn normal_lines(e: &Expr, p: &Expr, prec: Option<i64>) -> Vec<Expr> {
     // the corresponding slope
     let [x, y] = xy();
     let eq = equation(e, &x, &y, None);
-    let dydx = util::idiff(&eq, std::slice::from_ref(&y), &x, 1);
+    let dydx = util::idiff(&eq, &y, None, &x, 1).expect("n = 1");
     let norm = Expr::integer(-1) / dydx;
     let slope = line::slope(&line::line(&p, &coords(&x, &y)));
     let seq = slope - &norm;
@@ -500,7 +500,7 @@ pub fn tangent_lines(e: &Expr, p: &Expr) -> Vec<Expr> {
     // the point is not inside the ellipse; if it is, nan will result.
     let [x, y] = xy();
     let eq = equation(e, &x, &y, None);
-    let dydx = util::idiff(&eq, std::slice::from_ref(&y), &x, 1);
+    let dydx = util::idiff(&eq, &y, None, &x, 1).expect("n = 1");
     let slope = line::slope(&line::line(&p, &point::point2(&x, &y)));
     let tangent_points = deps::solve_tuples(&[slope - dydx, eq], &[x, y]);
     let point_at = |i: usize| -> Expr {
