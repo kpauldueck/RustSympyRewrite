@@ -104,8 +104,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     Ok(match name {
         "inference.satisfiable" => {
-            let [e, algorithm, all_models, _minimal, lra] = args
-                .bind(["expr", "algorithm", "all_models", "minimal", "use_lra_theory"], 1);
+            let [e, algorithm, all_models, _minimal, lra] = args.bind(
+                [
+                    "expr",
+                    "algorithm",
+                    "all_models",
+                    "minimal",
+                    "use_lra_theory",
+                ],
+                1,
+            );
             let lra = lra.is_some_and(|o| o.truthy());
             let all = all_models.is_some_and(|o| o.truthy());
             let algorithm = match given(algorithm) {
@@ -119,7 +127,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     "Currently only dpll2 can handle using lra theory.",
                 );
             }
-            let e = sympify_expr(&e.expect("required"));
+            let e = e.expect("required");
+            // (`True` itself is then the key of its model)
+            let is_true = matches!(e, Obj::Bool(true));
+            let e = sympify_expr(&e);
+            if is_true {
+                let model = Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(vec![(
+                    Obj::Bool(true),
+                    Obj::Bool(true),
+                )])));
+                return Ok(match all {
+                    true => Obj::Iter(std::rc::Rc::new(PyIter::new(std::iter::once(model)))),
+                    false => model,
+                });
+            }
             match algorithm.as_deref() {
                 Some("dpll") => model(inference::satisfiable_dpll(&e)),
                 // (none of the other solvers is installed)
@@ -128,9 +149,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     model(inference::models(&e, lra).next())
                 }
                 Some("pycosat") => not_ported("ImportError: pycosat module is not present"),
-                Some(_) => {
-                    crate::error::raise(crate::error::ErrorKind::NotImplementedError, "")
-                }
+                Some(_) => crate::error::raise(crate::error::ErrorKind::NotImplementedError, ""),
             }
         }
         "algorithms.dpll.dpll_satisfiable" => {
@@ -163,7 +182,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "inference.entails" => {
             let [e, set] = args.bind(["expr", "formula_set"], 1);
             let set = given(set).map_or_else(Vec::new, |s| context(Some(s)));
-            Obj::Bool(inference::entails(&sympify_expr(&e.expect("required")), &set))
+            Obj::Bool(inference::entails(
+                &sympify_expr(&e.expect("required")),
+                &set,
+            ))
         }
         "inference.pl_true" => {
             let [e, m, deep] = args.bind(["expr", "model", "deep"], 1);
@@ -193,28 +215,23 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// The helpers of `sympy.logic.algorithms.dpll`.
 fn dpll_parts(name: &str, mut args: Args) -> Result<Obj, Args> {
-    use std::collections::BTreeSet;
+    use crate::py::PyIntSet;
     let int = |o: &Obj| match o {
         Obj::Int(i) => i.as_i64().unwrap_or_else(|| not_ported("a large literal")),
         _ => not_ported("a literal that is no int"),
     };
-    let ints = |o: &Obj| -> BTreeSet<i64> {
-        match o {
-            Obj::Set(v) => v.iter().map(int).collect(),
-            Obj::List(l) => l.borrow().iter().map(int).collect(),
-            o => super::utilities::items(o).iter().map(int).collect(),
-        }
-    };
-    let clauses = |o: &Obj| -> Vec<BTreeSet<i64>> {
-        super::utilities::items(o).iter().map(ints).collect()
-    };
-    let int_set =
-        |s: BTreeSet<i64>| Obj::Set(std::rc::Rc::new(s.into_iter().map(|i| Obj::Int(i.into())).collect()));
-    let int_model = |o: &Obj| -> Vec<(i64, bool)> {
-        pairs(o)
+    let ints = |o: &Obj| -> PyIntSet {
+        super::utilities::items(o)
             .iter()
-            .map(|(k, v)| (int(k), v.truthy()))
+            .map(|i| int(i).into())
             .collect()
+    };
+    let clauses =
+        |o: &Obj| -> Vec<PyIntSet> { super::utilities::items(o).iter().map(ints).collect() };
+    let int_set =
+        |s: PyIntSet| Obj::Set(std::rc::Rc::new(s.iter().cloned().map(Obj::Int).collect()));
+    let int_model = |o: &Obj| -> Vec<(i64, bool)> {
+        pairs(o).iter().map(|(k, v)| (int(k), v.truthy())).collect()
     };
     let exprs = |o: &Obj| -> Vec<Expr> {
         super::utilities::items(o)
@@ -233,7 +250,9 @@ fn dpll_parts(name: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = name.strip_prefix("algorithms.dpll.") else {
         return Err(args);
     };
-    let two = |args: &mut Args, names: [&'static str; 2]| args.bind(names, 2).map(|o| o.expect("required"));
+    let two = |args: &mut Args, names: [&'static str; 2]| {
+        args.bind(names, 2).map(|o| o.expect("required"))
+    };
     Ok(match name {
         "find_unit_clause" => {
             let [c, m] = two(&mut args, ["clauses", "model"]);
@@ -241,7 +260,10 @@ fn dpll_parts(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "find_unit_clause_int_repr" => {
             let [c, m] = two(&mut args, ["clauses", "model"]);
-            int_pair(dpll::find_unit_clause_int_repr(&clauses(&c), &int_model(&m)))
+            int_pair(dpll::find_unit_clause_int_repr(
+                &clauses(&c),
+                &int_model(&m),
+            ))
         }
         "find_pure_symbol" => {
             let [s, c] = two(&mut args, ["symbols", "unknown_clauses"]);

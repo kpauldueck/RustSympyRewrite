@@ -4,12 +4,12 @@ use crate::assume::fuzzy_not;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions::{self, HintValue, Hints};
-use crate::generated::{ClassId as C, Tag};
 use crate::generated::ClassId::{
     EvenPredicate as Even, ImaginaryPredicate as Imaginary, IntegerPredicate as Integer,
     NegativePredicate as Negative, OddPredicate as Odd, PositivePredicate as Positive,
     RealPredicate as Real, ZeroPredicate as Zero,
 };
+use crate::generated::{ClassId as C, Tag};
 use crate::logic::boolalg::and;
 use crate::numbers::s;
 use crate::ops;

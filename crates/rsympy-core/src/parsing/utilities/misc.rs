@@ -52,7 +52,12 @@ pub(crate) fn as_int(n: &Obj, strict: bool) -> Int {
 /// `ordinal(num)`.
 pub(crate) fn ordinal(num: &Obj) -> String {
     let n = as_int(num, true);
-    let k = n.abs().py_mod(&Int::from(100)).expect("nonzero").as_i64().expect("small");
+    let k = n
+        .abs()
+        .py_mod(&Int::from(100))
+        .expect("nonzero")
+        .as_i64()
+        .expect("small");
     let suffix = match (k, k % 10) {
         (11..=13, _) => "th",
         (_, 1) => "st",
@@ -99,7 +104,11 @@ pub fn strlines(s: &str, c: i64, short: bool) -> String {
     if s.contains('\n') {
         return rawlines(s);
     }
-    let q = if str_repr(s).starts_with('"') { "\"" } else { "'" };
+    let q = if str_repr(s).starts_with('"') {
+        "\""
+    } else {
+        "'"
+    };
     let (r, c) = if s.contains('\\') {
         ("r", c - 3)
     } else {

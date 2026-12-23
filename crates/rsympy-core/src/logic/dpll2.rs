@@ -1,12 +1,14 @@
 //! `sympy.logic.algorithms.dpll2`: the SAT solver behind `satisfiable`.
 //!
-//! The order in which SymPy looks at a set of literals can differ here;
-//! whether there is a model does not depend on it.
+//! SymPy keeps the clauses and the literals of each in sets of strings'
+//! hashes, so which model it finds first can depend on the hash seed; the
+//! literals in a model come in the order of a set of ints.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use crate::assumptions::cnf::EncodedCnf;
+use crate::py::PyIntSet;
 
 use super::lra_theory::LraSolver;
 
@@ -29,8 +31,8 @@ impl Level {
 /// `SATSolver` with the `vsids` heuristic and no clause learning.
 pub struct SatSolver {
     clauses: Vec<Vec<i32>>,
-    /// The literals that are set, in the order they were.
-    var_settings: Vec<i32>,
+    /// The literals that are set; a model lists them in this set's order.
+    var_settings: PyIntSet,
     is_set: Vec<bool>,
     variable_set: Vec<bool>,
     sentinels: Vec<Vec<usize>>,
@@ -50,6 +52,12 @@ fn at(lit: i32) -> usize {
     (lit.unsigned_abs() as usize) << 1 | usize::from(lit < 0)
 }
 
+fn literals(set: &PyIntSet) -> Vec<i32> {
+    set.iter()
+        .map(|l| l.as_i64().expect("a literal") as i32)
+        .collect()
+}
+
 fn add(set: &mut Vec<usize>, x: usize) {
     if !set.contains(&x) {
         set.push(x);
@@ -61,7 +69,7 @@ impl SatSolver {
         let n = 2 * (variables + 1);
         let mut solver = SatSolver {
             clauses,
-            var_settings: Vec::new(),
+            var_settings: PyIntSet::new(),
             is_set: vec![false; n],
             variable_set: vec![false; variables + 1],
             sentinels: vec![Vec::new(); n],
@@ -134,8 +142,8 @@ impl SatSolver {
                     // Stopping condition for a satisfying theory
                     let res = match &mut self.lra {
                         Some(lra) => {
-                            for l in &self.var_settings {
-                                if lra.assert_lit(*l).is_some() {
+                            for l in literals(&self.var_settings) {
+                                if lra.assert_lit(l).is_some() {
                                     break;
                                 }
                             }
@@ -146,7 +154,7 @@ impl SatSolver {
                         None => None,
                     };
                     match res {
-                        None => return Some(self.var_settings.clone()),
+                        None => return Some(literals(&self.var_settings)),
                         Some(conflict) => {
                             self.simple_add_learned_clause(conflict.clone());
                             // backtrack until we unassign one of the literals causing the conflict
@@ -211,7 +219,7 @@ impl SatSolver {
     fn assign_literal(&mut self, lit: i32) {
         if !self.is_set[at(lit)] {
             self.is_set[at(lit)] = true;
-            self.var_settings.push(lit);
+            self.var_settings.add(lit.into());
         }
         let level = self.levels.last_mut().expect("level 0 stays");
         if !level.var_settings.contains(&lit) {
@@ -248,11 +256,10 @@ impl SatSolver {
         let level = self.levels.pop().expect("a level");
         for lit in level.var_settings {
             self.is_set[at(lit)] = false;
+            self.var_settings.discard(&lit.into());
             self.push(lit.abs());
             self.variable_set[lit.unsigned_abs() as usize] = false;
         }
-        let is_set = &self.is_set;
-        self.var_settings.retain(|l| is_set[at(*l)]);
     }
 
     fn unit_prop(&mut self) {

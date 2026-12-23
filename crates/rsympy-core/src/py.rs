@@ -181,30 +181,42 @@ impl<K: Hash + Eq + Clone, V> FromIterator<(K, V)> for PyDict<K, V> {
     }
 }
 
-/// A Python `set` of non-negative `int`s, iterating in CPython 3.13's
+/// A Python `set` of `int`s, iterating in CPython 3.13's
 /// order: by slot in the open-addressing table `setobject.c` builds
 /// (`PySet_MINSIZE` 8, `LINEAR_PROBES` 9, `PERTURB_SHIFT` 5, resizing to
-/// `used*4` once `fill*5 >= mask*3`). Entries are never removed, so there
-/// are no dummy slots.
+/// `used*4` once `fill*5 >= mask*3`). A removed entry leaves a dummy slot
+/// with the hash -1, which no int has.
 #[derive(Clone, Debug)]
 pub struct PyIntSet {
     table: Vec<Option<(rsympy_num::Int, u64)>>,
     fill: usize,
     used: usize,
+    /// Where `pop` goes on looking.
+    finger: usize,
 }
 
 const SET_MINSIZE: usize = 8;
 const SET_LINEAR_PROBES: usize = 9;
 const SET_PERTURB_SHIFT: u32 = 5;
 
-/// `hash(k)` for a non-negative Python int: `k mod (2**61 - 1)`.
+/// The hash of a dummy slot.
+const SET_DUMMY: u64 = u64::MAX;
+
+/// `hash(k)` of a Python int: `|k| mod (2**61 - 1)` with the sign of `k`,
+/// and -2 for -1.
 fn py_int_hash(k: &rsympy_num::Int) -> u64 {
-    assert!(!k.is_negative(), "PyIntSet holds non-negative ints");
     let modulus = rsympy_num::Int::from((1u64 << 61) - 1);
-    k.py_mod(&modulus)
+    let h = k
+        .abs()
+        .py_mod(&modulus)
         .expect("nonzero modulus")
-        .as_u64()
-        .expect("reduced hash fits")
+        .as_i64()
+        .expect("reduced hash fits");
+    match k.is_negative() {
+        false => h as u64,
+        true if h == 1 => -2i64 as u64,
+        true => -h as u64,
+    }
 }
 
 /// The next slot of the probe sequence: `i = (i*5 + 1 + perturb) & mask`.
@@ -229,6 +241,7 @@ impl PyIntSet {
             table: vec![None; SET_MINSIZE],
             fill: 0,
             used: 0,
+            finger: 0,
         }
     }
 
@@ -268,6 +281,16 @@ impl PyIntSet {
         self.find(k, py_int_hash(k)).1
     }
 
+    /// `s.discard(k)`: whether it was there.
+    pub fn discard(&mut self, k: &rsympy_num::Int) -> bool {
+        let (j, found) = self.find(k, py_int_hash(k));
+        if found {
+            self.table[j] = Some((rsympy_num::Int::from(0), SET_DUMMY));
+            self.used -= 1;
+        }
+        found
+    }
+
     /// `s.add(k)` (`set_add_entry`).
     pub fn add(&mut self, k: rsympy_num::Int) {
         let hash = py_int_hash(&k);
@@ -297,30 +320,112 @@ impl PyIntSet {
             newsize <<= 1;
         }
         let old = std::mem::replace(&mut self.table, vec![None; newsize]);
-        let mask = newsize - 1;
-        for (k, hash) in old.into_iter().flatten() {
-            let mut perturb = hash;
-            let mut i = (hash as usize) & mask;
-            let slot = loop {
-                if self.table[i].is_none() {
-                    break i;
-                }
-                if i + SET_LINEAR_PROBES <= mask
-                    && let Some(j) =
-                        (i + 1..=i + SET_LINEAR_PROBES).find(|&j| self.table[j].is_none())
-                {
-                    break j;
-                }
-                i = set_next_slot(i, &mut perturb, mask);
-            };
-            self.table[slot] = Some((k, hash));
+        for (k, hash) in old.into_iter().flatten().filter(|(_, h)| *h != SET_DUMMY) {
+            self.insert_clean(k, hash);
         }
         self.fill = self.used;
     }
 
+    /// `set_insert_clean`: an entry that is not in the table.
+    fn insert_clean(&mut self, k: rsympy_num::Int, hash: u64) {
+        let mask = self.table.len() - 1;
+        let mut perturb = hash;
+        let mut i = (hash as usize) & mask;
+        let slot = loop {
+            if self.table[i].is_none() {
+                break i;
+            }
+            if i + SET_LINEAR_PROBES <= mask
+                && let Some(j) = (i + 1..=i + SET_LINEAR_PROBES).find(|&j| self.table[j].is_none())
+            {
+                break j;
+            }
+            i = set_next_slot(i, &mut perturb, mask);
+        };
+        self.table[slot] = Some((k, hash));
+    }
+
+    /// `self.update(other)` with a set (`set_merge`).
+    pub fn merge(&mut self, other: &PyIntSet) {
+        if other.is_empty() {
+            return;
+        }
+        if (self.fill + other.used) * 5 >= (self.table.len() - 1) * 3 {
+            self.resize((self.used + other.used) * 2);
+        }
+        if self.fill == 0 && self.table.len() == other.table.len() && other.fill == other.used {
+            self.table.clone_from(&other.table);
+            self.fill = other.fill;
+            self.used = other.used;
+            return;
+        }
+        let entries = other
+            .table
+            .iter()
+            .flatten()
+            .filter(|(_, h)| *h != SET_DUMMY);
+        if self.fill == 0 {
+            self.fill = other.used;
+            self.used = other.used;
+            for (k, hash) in entries {
+                self.insert_clean(k.clone(), *hash);
+            }
+        } else {
+            for (k, _) in entries {
+                self.add(k.clone());
+            }
+        }
+    }
+
+    /// `self.copy()`.
+    pub fn copy(&self) -> PyIntSet {
+        let mut out = PyIntSet::new();
+        out.merge(self);
+        out
+    }
+
+    /// `self - other` (`set_difference`).
+    pub fn difference(&self, other: &PyIntSet) -> PyIntSet {
+        if self.used >> 2 > other.used {
+            let mut out = self.copy();
+            for k in other.iter() {
+                out.discard(k);
+            }
+            return out;
+        }
+        self.iter()
+            .filter(|k| !other.contains(k))
+            .cloned()
+            .collect()
+    }
+
+    /// `self.pop()`; `None` when it is empty.
+    pub fn pop(&mut self) -> Option<rsympy_num::Int> {
+        if self.is_empty() {
+            return None;
+        }
+        let mask = self.table.len() - 1;
+        let mut i = self.finger & mask;
+        loop {
+            if let Some((_, h)) = &self.table[i]
+                && *h != SET_DUMMY
+            {
+                let entry = self.table[i].replace((rsympy_num::Int::from(0), SET_DUMMY));
+                self.used -= 1;
+                self.finger = i + 1;
+                return entry.map(|(k, _)| k);
+            }
+            i = if i == mask { 0 } else { i + 1 };
+        }
+    }
+
     /// Iteration order (`set_next`: by slot).
     pub fn iter(&self) -> impl Iterator<Item = &rsympy_num::Int> {
-        self.table.iter().flatten().map(|(k, _)| k)
+        self.table
+            .iter()
+            .flatten()
+            .filter(|(_, h)| *h != SET_DUMMY)
+            .map(|(k, _)| k)
     }
 
     /// `self & other` (`set_intersection`): iterates the smaller set

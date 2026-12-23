@@ -208,10 +208,7 @@ fn row(expr: &Expr, symbols: &[Expr]) -> Vec<Expr> {
                 if t.is_empty() {
                     coeff.push(ai.clone());
                 } else if found.replace(t).is_some() {
-                    raise(
-                        ErrorKind::ValueError,
-                        format!("nonlinear cross-term: {a}"),
-                    );
+                    raise(ErrorKind::ValueError, format!("nonlinear cross-term: {a}"));
                 }
             }
             let coeff = mul(coeff);
@@ -257,7 +254,10 @@ impl LraSolver {
             if !is_applied(&prop) {
                 match known(&prop) {
                     Some(b) => conflict(b),
-                    None => raise(ErrorKind::ValueError, format!("Unhandled Predicate: {prop}")),
+                    None => raise(
+                        ErrorKind::ValueError,
+                        format!("Unhandled Predicate: {prop}"),
+                    ),
                 }
                 continue;
             }
@@ -528,9 +528,8 @@ impl LraSolver {
         let mut nonbasic: Vec<usize> = (0..n).collect();
         let zero = Rational::from(0);
         loop {
-            let violated = |v: &Variable| {
-                cmp(&v.assign, &v.lower).is_lt() || cmp(&v.assign, &v.upper).is_gt()
-            };
+            let violated =
+                |v: &Variable| cmp(&v.assign, &v.lower).is_lt() || cmp(&v.assign, &v.upper).is_gt();
             let Some(xi) = basic
                 .keys()
                 .copied()

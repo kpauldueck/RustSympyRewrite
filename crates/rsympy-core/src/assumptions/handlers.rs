@@ -308,9 +308,7 @@ impl Ctx<'_> {
                     None => Some(!not_p),
                 }
             }
-            (Commutative, "Basic") => {
-                Some(e.args().iter().all(|x| self.t(Commutative, x)))
-            }
+            (Commutative, "Basic") => Some(e.args().iter().all(|x| self.t(Commutative, x))),
             (Commutative, _) => YES,
             (IsTrue, "BooleanTrue") => YES,
             (IsTrue, "BooleanFalse") => NO,
@@ -348,7 +346,10 @@ impl Ctx<'_> {
             (IsTrue, "Implies") => self.ask(&or(vec![inv(e.arg(0)), e.arg(1).clone()])),
             (IsTrue, "Equivalent") => {
                 let [p, q] = e.args() else {
-                    raise(ErrorKind::ValueError, "too many values to unpack (expected 2)")
+                    raise(
+                        ErrorKind::ValueError,
+                        "too many values to unpack (expected 2)",
+                    )
                 };
                 let Some(pt) = self.ask(p) else {
                     return Ok(None);
@@ -525,10 +526,7 @@ impl Ctx<'_> {
                 }
             }
             (Prime, "Integer") => Some(rsympy_ntheory::isprime(&e.p())),
-            (
-                Prime | Even,
-                "Rational" | "Infinity" | "NegativeInfinity" | "ImaginaryUnit",
-            ) => NO,
+            (Prime | Even, "Rational" | "Infinity" | "NegativeInfinity" | "ImaginaryUnit") => NO,
             (Prime, "Float" | "NumberSymbol") => prime_number(e),
             (Prime | Even, "NaN") => None,
             (Composite, "Basic") => match self.is(Positive, e) {
@@ -567,9 +565,7 @@ impl Ctx<'_> {
                             even = true;
                         } else if self.t(Odd, arg) {
                             odd += 1;
-                        } else if !even
-                            && !acc.is_cls(C::One)
-                            && self.t(Odd, &ops::add(&acc, arg))
+                        } else if !even && !acc.is_cls(C::One) && self.t(Odd, &ops::add(&acc, arg))
                         {
                             even = true;
                         }
@@ -723,9 +719,7 @@ impl Ctx<'_> {
                 }
                 // if there are no symbols just evalf
                 let (r, i) = evalf(e, 2).as_real_imag();
-                fuzzy_or([r, i].iter().map(|x| {
-                    (prec(x) != 1).then(|| x.truthy())
-                }))
+                fuzzy_or([r, i].iter().map(|x| (prec(x) != 1).then(|| x.truthy())))
             }
             (Nonzero, "Add") => {
                 let all = |c: C| args.iter().all(|x| self.t(c, x));
@@ -742,12 +736,10 @@ impl Ctx<'_> {
             }
             (Nonzero, "Pow" | "Abs") => self.is(Nonzero, &args[0]),
             (Nonzero | Positive, "NaN") => None,
-            (Zero, "Basic") => fuzzy_and(
-                [Nonzero, Real].iter().map(|c| {
-                    let v = self.is(*c, e);
-                    if *c == Nonzero { fuzzy_not(v) } else { v }
-                }),
-            ),
+            (Zero, "Basic") => fuzzy_and([Nonzero, Real].iter().map(|c| {
+                let v = self.is(*c, e);
+                if *c == Nonzero { fuzzy_not(v) } else { v }
+            })),
             (Zero, "Mul") => {
                 // TODO: This should be deducible from the nonzero handler
                 fuzzy_or(args.iter().map(|x| self.is(Zero, x)))
@@ -979,9 +971,7 @@ impl Ctx<'_> {
                 }
                 self.ask(&inv(&q(Nonzero, &args[0])))
             }
-            (Rational | Algebraic, "acot" | "cot") => {
-                self.t(pred, &args[0]).then_some(false)
-            }
+            (Rational | Algebraic, "acot" | "cot") => self.t(pred, &args[0]).then_some(false),
             (Rational | Algebraic, "acos" | "log") => {
                 if !self.t(pred, &args[0]) {
                     return Ok(None);
@@ -1127,9 +1117,7 @@ impl Ctx<'_> {
                 }
                 (self.is(Imaginary, x) == NO).then_some(false)
             }
-            (Imaginary, "Number" | "NumberSymbol") => {
-                Some(!e.as_real_imag().1.is_cls(C::Zero))
-            }
+            (Imaginary, "Number" | "NumberSymbol") => Some(!e.as_real_imag().1.is_cls(C::Zero)),
             (Antihermitian, "object") => {
                 if self.t(Zero, e) {
                     return Ok(YES);
@@ -1155,10 +1143,7 @@ impl Ctx<'_> {
                 Algebraic,
                 "Float" | "GoldenRatio" | "ImaginaryUnit" | "TribonacciConstant" | "Rational",
             ) => YES,
-            (
-                Algebraic,
-                "ComplexInfinity" | "Exp1" | "Infinity" | "NegativeInfinity" | "Pi",
-            ) => NO,
+            (Algebraic, "ComplexInfinity" | "Exp1" | "Infinity" | "NegativeInfinity" | "Pi") => NO,
             (Algebraic, "Add" | "Mul") => return self.closed_group(Algebraic),
             (Algebraic, "Pow") => {
                 let (b, x) = (&args[0], &args[1]);

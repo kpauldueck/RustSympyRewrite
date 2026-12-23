@@ -1230,9 +1230,8 @@ pub fn is_eq(lhs: &Expr, rhs: &Expr) -> Option<bool> {
 /// `'imag'` and `None` groups.
 fn split_real_imag(expr: &Expr, assumptions: Option<&Expr>) -> (Vec<Expr>, Vec<Expr>, Vec<Expr>) {
     let (mut re, mut im, mut none) = (Vec::new(), Vec::new(), Vec::new());
-    let real = |t: &Expr| {
-        crate::assumptions::is_given(t, Fact::ExtendedReal, assumptions) == Some(true)
-    };
+    let real =
+        |t: &Expr| crate::assumptions::is_given(t, Fact::ExtendedReal, assumptions) == Some(true);
     for t in expr.add_args() {
         if real(&t) {
             re.push(t);
@@ -1374,7 +1373,11 @@ pub fn is_eq_with(lhs: &Expr, rhs: &Expr, assumptions: Option<&Expr>) -> Fuzzy {
                     }
                 }
             }
-        } else if n.add_args().iter().any(|a| crate::assumptions::is_given(a, Fact::Infinite, assumptions) == Some(true)) {
+        } else if n
+            .add_args()
+            .iter()
+            .any(|a| crate::assumptions::is_given(a, Fact::Infinite, assumptions) == Some(true))
+        {
             // (inf or nan)/x != 0
             rv = Some(false);
         }

@@ -12,6 +12,7 @@ use crate::expr::{Expr, FxHasher};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_assumptions::{COMPOSITE, Clause as TableClause};
 use crate::logic::boolalg::{and, combinations, not, or};
+use crate::py::PyIntSet;
 
 use super::{apply, arguments, function, is_applied, predicate, relation, relation_class};
 
@@ -67,7 +68,13 @@ impl Clause {
     }
 
     fn union(&self, other: &Clause) -> Clause {
-        Clause::new(self.literals.iter().chain(&*other.literals).cloned().collect())
+        Clause::new(
+            self.literals
+                .iter()
+                .chain(&*other.literals)
+                .cloned()
+                .collect(),
+        )
     }
 }
 
@@ -301,13 +308,7 @@ impl Cnf {
             .map(|c| {
                 or(c.literals
                     .iter()
-                    .map(|l| {
-                        if l.is_not {
-                            not(&l.lit)
-                        } else {
-                            l.lit.clone()
-                        }
-                    })
+                    .map(|l| if l.is_not { not(&l.lit) } else { l.lit.clone() })
                     .collect())
             })
             .collect())
@@ -416,17 +417,18 @@ impl EncodedCnf {
 
     /// `self.encode(clause)`.
     pub fn encode(&mut self, clause: &Clause) -> Vec<i32> {
-        let mut out = Vec::with_capacity(clause.literals.len());
+        // a set of ints; the solver watches its first and last literal
+        let mut out = PyIntSet::new();
         for l in clause.literals() {
             let v = if l.lit.is_cls(C::BooleanFalse) {
                 0
             } else {
                 self.encode_arg(l)
             };
-            if !out.contains(&v) {
-                out.push(v);
-            }
+            out.add(v.into());
         }
-        out
+        out.iter()
+            .map(|v| v.as_i64().expect("a literal") as i32)
+            .collect()
     }
 }

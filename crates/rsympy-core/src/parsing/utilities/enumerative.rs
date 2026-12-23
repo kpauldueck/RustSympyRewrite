@@ -283,9 +283,8 @@ pub fn enum_range(multiplicities: &[i64], lb: i64, ub: i64, visit: &mut dyn FnMu
 pub fn count_partitions(multiplicities: &[i64]) -> u64 {
     // SymPy's version keeps the counts of equal top parts; so does this.
     use std::collections::HashMap;
-    let key = |s: &mut State| -> Vec<i64> {
-        s.top_part().iter().flat_map(|p| [p.u, p.v]).collect()
-    };
+    let key =
+        |s: &mut State| -> Vec<i64> { s.top_part().iter().flat_map(|p| [p.u, p.v]).collect() };
     let mut map: HashMap<Vec<i64>, u64> = HashMap::new();
     let mut s = State::new(multiplicities);
     let mut pcount = 0;

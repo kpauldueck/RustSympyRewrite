@@ -53,9 +53,9 @@ fn len(o: &Obj) -> usize {
         Obj::Set(s) => s.len(),
         Obj::Dict(d) => d.borrow().len(),
         Obj::Expr(e) if e.is_cls(crate::ClassId::Tuple) => e.args().len(),
-        Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) | Obj::Iter(_) => type_error(
-            format!("object of type '{}' has no len()", type_name(o)),
-        ),
+        Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) | Obj::Iter(_) => {
+            type_error(format!("object of type '{}' has no len()", type_name(o)))
+        }
         o => not_ported(format!("len() of a {}", type_name(o))),
     }
 }
@@ -85,10 +85,9 @@ impl Seq {
             Obj::Str(_) => SeqKind::Str,
             Obj::List(_) => SeqKind::List,
             Obj::Tuple(_) => SeqKind::Tuple,
-            Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) => type_error(format!(
-                "'{}' object is not subscriptable",
-                type_name(o)
-            )),
+            Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) => {
+                type_error(format!("'{}' object is not subscriptable", type_name(o)))
+            }
             o => not_ported(format!("indexing a {}", type_name(o))),
         };
         Seq {
@@ -159,9 +158,10 @@ pub(super) fn default_sort_key(o: &Obj) -> SortKey {
     };
     match o {
         Obj::Expr(e) => compare::default_sort_key(e, None),
-        Obj::List(_) | Obj::Tuple(_) => {
-            sequence(items(o).iter().map(default_sort_key).collect(), &type_name(o))
-        }
+        Obj::List(_) | Obj::Tuple(_) => sequence(
+            items(o).iter().map(default_sort_key).collect(),
+            &type_name(o),
+        ),
         Obj::Set(_) | Obj::Dict(_) => {
             let v = match o {
                 Obj::Set(v) => v.to_vec(),

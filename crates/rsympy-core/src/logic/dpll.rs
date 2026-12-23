@@ -1,20 +1,19 @@
 //! `sympy.logic.algorithms.dpll`: the first of SymPy's SAT solvers.
 
-use std::collections::BTreeSet;
-
 use crate::compare::sorted_default;
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::py::PyIntSet;
 
-use super::boolalg::{
-    conjuncts, disjuncts, find_predicates, invert, not, or, to_cnf, to_int_repr,
-};
+use rsympy_num::Int;
+
+use super::boolalg::{conjuncts, disjuncts, find_predicates, invert, not, or, to_cnf, to_int_repr};
 use super::inference::{Model, literal_symbol, pl_true};
 
 /// What each number is.
 pub type IntModel = Vec<(i64, bool)>;
-type Clauses = Vec<BTreeSet<i64>>;
+type Clauses = Vec<PyIntSet>;
 
 /// `dpll_satisfiable(expr)`; `None` for `False`.
 pub fn dpll_satisfiable(expr: &Expr) -> Option<Model> {
@@ -24,10 +23,10 @@ pub fn dpll_satisfiable(expr: &Expr) -> Option<Model> {
     }
     let mut symbols = find_predicates(expr);
     sorted_default(&mut symbols);
-    let ints = (1..=symbols.len() as i64).collect();
+    let ints = (1..=symbols.len() as i64).map(Int::from).collect();
     let clauses = to_int_repr(&clauses, &symbols)
         .into_iter()
-        .map(|c| c.into_iter().collect())
+        .map(|c| c.into_iter().map(Int::from).collect())
         .collect();
     let result = dpll_int_repr(clauses, ints, Vec::new())?;
     Some(
@@ -49,25 +48,30 @@ fn set<K: PartialEq>(model: &mut Vec<(K, bool)>, k: K, v: bool) {
     }
 }
 
+fn int(lit: &Int) -> i64 {
+    lit.as_i64().expect("a literal")
+}
+
 /// `dpll_int_repr(clauses, symbols, model)`.
 pub fn dpll_int_repr(
     mut clauses: Clauses,
-    mut symbols: BTreeSet<i64>,
+    mut symbols: PyIntSet,
     mut model: IntModel,
 ) -> Option<IntModel> {
-    let mut unit = find_unit_clause_int_repr(&clauses, &model);
-    while let Some((p, value)) = unit {
-        set(&mut model, p, value);
-        remove(&mut symbols, p);
-        clauses = unit_propagate_int_repr(&clauses, if value { p } else { -p });
-        unit = find_unit_clause_int_repr(&clauses, &model);
+    let step =
+        |found: (i64, bool), clauses: &mut Clauses, symbols: &mut PyIntSet, model: &mut _| {
+            let (p, value) = found;
+            set(model, p, value);
+            if !symbols.discard(&Int::from(p)) {
+                raise(ErrorKind::KeyError, p.to_string());
+            }
+            *clauses = unit_propagate_int_repr(clauses, if value { p } else { -p });
+        };
+    while let Some(found) = find_unit_clause_int_repr(&clauses, &model) {
+        step(found, &mut clauses, &mut symbols, &mut model);
     }
-    let mut pure = find_pure_symbol_int_repr(&symbols, &clauses);
-    while let Some((p, value)) = pure {
-        set(&mut model, p, value);
-        remove(&mut symbols, p);
-        clauses = unit_propagate_int_repr(&clauses, if value { p } else { -p });
-        pure = find_pure_symbol_int_repr(&symbols, &clauses);
+    while let Some(found) = find_pure_symbol_int_repr(&symbols, &clauses) {
+        step(found, &mut clauses, &mut symbols, &mut model);
     }
     let mut unknown = Vec::new();
     for c in clauses {
@@ -80,30 +84,24 @@ pub fn dpll_int_repr(
     if unknown.is_empty() {
         return Some(model);
     }
-    let Some(p) = symbols.pop_first() else {
-        raise(ErrorKind::KeyError, "pop from an empty set")
+    let Some(p) = symbols.pop() else {
+        raise(ErrorKind::KeyError, "'pop from an empty set'")
     };
-    let with = |v: bool| {
-        let mut m = model.clone();
-        set(&mut m, p, v);
-        let clauses = unit_propagate_int_repr(&unknown, if v { p } else { -p });
-        dpll_int_repr(clauses, symbols.clone(), m)
-    };
+    let p = int(&p);
+    let mut without = model.clone();
+    set(&mut model, p, true);
+    set(&mut without, p, false);
+    let copy = symbols.copy();
     // (`or` also goes on after an empty model, which can't be here)
-    with(true).or_else(|| with(false))
-}
-
-fn remove(symbols: &mut BTreeSet<i64>, p: i64) {
-    if !symbols.remove(&p) {
-        raise(ErrorKind::KeyError, p.to_string());
-    }
+    dpll_int_repr(unit_propagate_int_repr(&unknown, p), symbols, model)
+        .or_else(|| dpll_int_repr(unit_propagate_int_repr(&unknown, -p), copy, without))
 }
 
 /// `pl_true_int_repr(clause, model)`.
-pub fn pl_true_int_repr(clause: &BTreeSet<i64>, model: &[(i64, bool)]) -> Option<bool> {
+pub fn pl_true_int_repr(clause: &PyIntSet, model: &[(i64, bool)]) -> Option<bool> {
     let mut result = Some(false);
-    for lit in clause {
-        match get(model, &lit.abs()).map(|p| p != (*lit < 0)) {
+    for lit in clause.iter().map(int) {
+        match get(model, &lit.abs()).map(|p| p != (lit < 0)) {
             Some(true) => return Some(true),
             None => result = None,
             _ => {}
@@ -113,40 +111,46 @@ pub fn pl_true_int_repr(clause: &BTreeSet<i64>, model: &[(i64, bool)]) -> Option
 }
 
 /// `unit_propagate_int_repr(clauses, s)`.
-pub fn unit_propagate_int_repr(clauses: &[BTreeSet<i64>], s: i64) -> Clauses {
+pub fn unit_propagate_int_repr(clauses: &[PyIntSet], s: i64) -> Clauses {
+    let negated = PyIntSet::from_iter([Int::from(-s)]);
+    let s = Int::from(s);
     clauses
         .iter()
         .filter(|c| !c.contains(&s))
-        .map(|c| c.iter().copied().filter(|x| *x != -s).collect())
+        .map(|c| c.difference(&negated))
         .collect()
 }
 
-/// `find_pure_symbol_int_repr(symbols, unknown_clauses)`; of more than
-/// one, the smallest.
-pub fn find_pure_symbol_int_repr(
-    symbols: &BTreeSet<i64>,
-    unknown: &[BTreeSet<i64>],
-) -> Option<(i64, bool)> {
-    let has = |l: i64| unknown.iter().any(|c| c.contains(&l));
-    let pure = |value: bool| {
-        symbols
-            .iter()
-            .copied()
-            .find(|s| has(if value { *s } else { -s }) && !has(if value { -s } else { *s }))
-            .map(|s| (s, value))
+/// `find_pure_symbol_int_repr(symbols, unknown_clauses)`.
+pub fn find_pure_symbol_int_repr(symbols: &PyIntSet, unknown: &[PyIntSet]) -> Option<(i64, bool)> {
+    let mut all = PyIntSet::new();
+    for clause in unknown {
+        all.merge(clause);
+    }
+    let found_pos = all.intersection(symbols);
+    // (with a list, which is gone through in its order)
+    let found_neg: PyIntSet = symbols
+        .iter()
+        .map(|s| -s)
+        .filter(|s| all.contains(s))
+        .collect();
+    let pure = |found: &PyIntSet, others: &PyIntSet| {
+        found.iter().find(|p| !others.contains(&-*p)).map(int)
     };
-    pure(true).or_else(|| pure(false))
+    pure(&found_pos, &found_neg)
+        .map(|p| (p, true))
+        .or_else(|| pure(&found_neg, &found_pos).map(|p| (-p, false)))
 }
 
 /// `find_unit_clause_int_repr(clauses, model)`.
 pub fn find_unit_clause_int_repr(
-    clauses: &[BTreeSet<i64>],
+    clauses: &[PyIntSet],
     model: &[(i64, bool)],
 ) -> Option<(i64, bool)> {
     clauses.iter().find_map(|c| {
-        let mut unbound = c.iter().filter(|l| get(model, &l.abs()).is_none());
+        let mut unbound = c.iter().map(int).filter(|l| get(model, &l.abs()).is_none());
         match (unbound.next(), unbound.next()) {
-            (Some(p), None) => Some((p.abs(), *p > 0)),
+            (Some(p), None) => Some((p.abs(), p > 0)),
             _ => None,
         }
     })

@@ -17,19 +17,13 @@ pub fn literal_symbol(literal: &Expr) -> Expr {
     if literal.is_a(Tag::BooleanAtom) || literal.is_Symbol() {
         // (true and false are not the Python objects, and not symbols)
         if literal.is_a(Tag::BooleanAtom) {
-            raise(
-                ErrorKind::ValueError,
-                "Argument must be a boolean literal.",
-            );
+            raise(ErrorKind::ValueError, "Argument must be a boolean literal.");
         }
         literal.clone()
     } else if literal.is_cls(C::Not) {
         literal_symbol(literal.arg(0))
     } else {
-        raise(
-            ErrorKind::ValueError,
-            "Argument must be a boolean literal.",
-        )
+        raise(ErrorKind::ValueError, "Argument must be a boolean literal.")
     }
 }
 

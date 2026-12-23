@@ -318,9 +318,9 @@ fn topological_sort(g: &Obj, key: Option<Obj>) -> Vec<Obj> {
             e.remove(at);
             if !e.iter().any(|(_, v2)| py_eq(&v, v2)) {
                 let kv = key(&v);
-                let at = s.iter().position(|(ks, _)| {
-                    eval::compare_op(Kind::Gt, &kv, ks).truthy()
-                });
+                let at = s
+                    .iter()
+                    .position(|(ks, _)| eval::compare_op(Kind::Gt, &kv, ks).truthy());
                 s.insert(at.unwrap_or(s.len()), (kv, v));
             }
         }
@@ -905,14 +905,7 @@ pub(super) fn multiset_partitions(multiset: &Obj, m: Option<i64>) -> Vec<Obj> {
 /// `sequence_partitions(l, n)`, or `sequence_partitions_empty`.
 fn sequence_partitions(l: &Seq, n: i64, empty: bool) -> Vec<Vec<Obj>> {
     let mut out = Vec::new();
-    fn go(
-        l: &Seq,
-        from: usize,
-        n: i64,
-        empty: bool,
-        head: &mut Vec<Obj>,
-        out: &mut Vec<Vec<Obj>>,
-    ) {
+    fn go(l: &Seq, from: usize, n: i64, empty: bool, head: &mut Vec<Obj>, out: &mut Vec<Vec<Obj>>) {
         let len = l.len();
         if empty && n < 1 {
             return;
@@ -1389,9 +1382,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let j = bound(small_or_none(j, "an index"), n);
             let m = (j - i).div_euclid(2);
             Obj::Bool(
-                (0..m).all(|k| {
-                    py_eq(&s.items[(i + k) as usize], &s.items[(j - 1 - k) as usize])
-                }),
+                (0..m).all(|k| py_eq(&s.items[(i + k) as usize], &s.items[(j - 1 - k) as usize])),
             )
         }
         "flatten" => {
@@ -1420,10 +1411,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "reshape" => {
             let [seq, how] = args.bind(["seq", "how"], 2);
-            reshape(
-                &Seq::new(&seq.expect("required")),
-                &how.expect("required"),
-            )
+            reshape(&Seq::new(&seq.expect("required")), &how.expect("required"))
         }
         "group" => {
             let [seq, multiple] = args.bind(["seq", "multiple"], 1);
@@ -1491,18 +1479,18 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let width = if v == 0 { 0 } else { v.ilog2() as i64 + 1 };
             let bits = match bits {
                 None | Some(Obj::None) => 0,
-                Some(b) => match crate::error::catch_kind(ErrorKind::ValueError, || {
-                    as_int(&b, true)
-                }) {
-                    None => not_ported("ibin with all the numbers of n bits"),
-                    Some(b) => {
-                        let b = small(&Obj::Int(b), "a number of bits");
-                        if width > b {
-                            value_error(format!("`bits` must be >= {width}"));
+                Some(b) => {
+                    match crate::error::catch_kind(ErrorKind::ValueError, || as_int(&b, true)) {
+                        None => not_ported("ibin with all the numbers of n bits"),
+                        Some(b) => {
+                            let b = small(&Obj::Int(b), "a number of bits");
+                            if width > b {
+                                value_error(format!("`bits` must be >= {width}"));
+                            }
+                            b
                         }
-                        b
                     }
-                },
+                }
             };
             let s = format!("{v:b}");
             let s = "0".repeat((bits - s.len() as i64).max(0) as usize) + &s;
@@ -1550,14 +1538,14 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let keep = move |s: &Obj| !exclude.iter().any(|x| py_eq(x, s));
             match it.expect("required") {
-                Obj::Iter(it) => Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(
-                    move || loop {
+                Obj::Iter(it) => Obj::Iter(Rc::new(PyIter::new(std::iter::from_fn(move || {
+                    loop {
                         let s = it.next()?;
                         if keep(&s) {
                             return Some(s);
                         }
-                    },
-                )))),
+                    }
+                })))),
                 o => generator(items(&o).into_iter().filter(keep).collect()),
             }
         }
@@ -1949,9 +1937,8 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Bool(
                 has_getitem && iterable(&i)
-                    || include.is_some_and(|c| {
-                        c.truthy() && crate::parsing::routes::isinstance(&i, &c)
-                    }),
+                    || include
+                        .is_some_and(|c| c.truthy() && crate::parsing::routes::isinstance(&i, &c)),
             )
         }
         _ => return Err(args),
