@@ -48,5 +48,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn util_matches_sympy() {
-    run_partial("util", 1, replay);
+    run_partial("util", 0, replay);
 }
