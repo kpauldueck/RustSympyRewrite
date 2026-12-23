@@ -2,20 +2,224 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::generated::Tag;
+use crate::numbers::s;
+use crate::series::protocol;
 
 use super::eval::Args;
 use super::pyobj::Obj;
+use super::routes::{expr, flag, given, pair, small, string, sympified};
 
 /// The functions of this area by module path.
-pub(super) fn call_function(_target: &str, args: Args) -> Result<Obj, Args> {
-    Err(args)
+pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match target {
+        "sympy.series.series.series" => {
+            let [e, x, x0, n, dir] = args.bind(["expr", "x", "x0", "n", "dir"], 1);
+            series(&sympified(e), x, x0, n, dir, None, None)
+        }
+        "sympy.series.aseries.aseries" => {
+            let [e, x, n, bound, hir] = args.bind(["expr", "x", "n", "bound", "hir"], 1);
+            aseries(&sympified(e), x, n, bound, hir)
+        }
+        _ => return Err(args),
+    })
+}
+
+fn optional(o: Option<Obj>) -> Option<Expr> {
+    given(o).map(|o| sympified(Some(o)))
+}
+
+/// An expression argument with the default 0.
+fn or_zero(o: Option<Obj>) -> Expr {
+    o.map_or_else(s::zero, |o| sympified(Some(o)))
+}
+
+fn direction(o: Option<Obj>) -> String {
+    o.map_or_else(|| "+".to_string(), |o| string(&o, "a direction"))
+}
+
+fn terms(o: Option<Obj>) -> i64 {
+    o.map_or(6, |n| small(&n, "a number of terms"))
+}
+
+fn series(
+    e: &Expr,
+    x: Option<Obj>,
+    x0: Option<Obj>,
+    n: Option<Obj>,
+    dir: Option<Obj>,
+    logx: Option<Obj>,
+    cdir: Option<Obj>,
+) -> Obj {
+    if matches!(n, Some(Obj::None)) {
+        not_ported("series with n=None: a generator");
+    }
+    expr(protocol::series(
+        e,
+        optional(x).as_ref(),
+        &or_zero(x0),
+        terms(n),
+        &direction(dir),
+        optional(logx).as_ref(),
+        &or_zero(cdir),
+    ))
+}
+
+fn aseries(e: &Expr, x: Option<Obj>, n: Option<Obj>, bound: Option<Obj>, hir: Option<Obj>) -> Obj {
+    let bound = bound.map_or(0, |b| small(&b, "a bound"));
+    expr(protocol::aseries(
+        e,
+        optional(x).as_ref(),
+        terms(n),
+        bound,
+        flag(hir, false),
+    ))
 }
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &[];
+pub(super) const METHODS: &[&str] = &[
+    "_eval_as_leading_term",
+    "_eval_nseries",
+    "_taylor_term",
+    "as_leading_term",
+    "aseries",
+    "dir",
+    "extract_leading_order",
+    "getO",
+    "getn",
+    "leadterm",
+    "nseries",
+    "removeO",
+    "series",
+    "taylor_term",
+];
 
-pub(super) fn call_method(_e: &Expr, name: &str, _args: Args) -> Obj {
-    not_ported(format!("the method {name}"))
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    if !e.is_a(Tag::Expr) {
+        not_ported(format!("the method {name} of a {}", e.class_name()));
+    }
+    let none = |args: &mut Args| {
+        args.bind::<0>([], 0);
+    };
+    match name {
+        "removeO" => {
+            none(&mut args);
+            expr(protocol::remove_o(e))
+        }
+        "getO" => {
+            none(&mut args);
+            protocol::get_o(e).map_or(Obj::None, expr)
+        }
+        "getn" => {
+            none(&mut args);
+            protocol::getn(e).map_or(Obj::None, expr)
+        }
+        "leadterm" => {
+            let [x, logx, cdir] = args.bind(["x", "logx", "cdir"], 1);
+            let (c, ex) =
+                protocol::leadterm(e, &sympified(x), optional(logx).as_ref(), &or_zero(cdir));
+            pair(c, ex)
+        }
+        "as_leading_term" => {
+            let logx = optional(args.take("logx"));
+            let cdir = or_zero(args.take("cdir"));
+            args.no_more_keywords();
+            // one symbol after the other
+            let symbols = args.sympify();
+            expr(symbols.iter().fold(e.clone(), |c, x| {
+                protocol::as_leading_term(&c, x, logx.as_ref(), &cdir)
+            }))
+        }
+        "_eval_as_leading_term" => {
+            let [x, logx, cdir] = args.bind(["x", "logx", "cdir"], 3);
+            let (logx, cdir) = (optional(logx), or_zero(cdir));
+            protocol::eval_as_leading_term(e, &sympified(x), logx.as_ref(), &cdir)
+                .map_or(Obj::None, expr)
+        }
+        "_eval_nseries" => {
+            let [x, n, logx, cdir] = args.bind(["x", "n", "logx", "cdir"], 3);
+            let (n, logx, cdir) = (sympified(n), optional(logx), or_zero(cdir));
+            expr(protocol::eval_nseries_to(
+                e,
+                &sympified(x),
+                &n,
+                logx.as_ref(),
+                &cdir,
+            ))
+        }
+        "nseries" => {
+            let [x, x0, n, dir, logx, cdir] = args.bind(["x", "x0", "n", "dir", "logx", "cdir"], 0);
+            let x = optional(x);
+            if let Some(x) = &x
+                && !e.free_symbols().contains(x)
+            {
+                return expr(e.clone());
+            }
+            let (x0, dir) = (or_zero(x0), direction(dir));
+            match x {
+                Some(x) if !x0.truthy() && dir == "+" => {
+                    let (logx, cdir) = (optional(logx), or_zero(cdir));
+                    let n = n.map_or_else(|| Expr::integer(6), |n| sympified(Some(n)));
+                    expr(protocol::eval_nseries_to(e, &x, &n, logx.as_ref(), &cdir))
+                }
+                x => expr(protocol::series(
+                    e,
+                    x.as_ref(),
+                    &x0,
+                    terms(n),
+                    &dir,
+                    None,
+                    &or_zero(cdir),
+                )),
+            }
+        }
+        "series" => {
+            let [x, x0, n, dir, logx, cdir] = args.bind(["x", "x0", "n", "dir", "logx", "cdir"], 0);
+            series(e, x, x0, n, dir, logx, cdir)
+        }
+        "aseries" => {
+            let [x, n, bound, hir] = args.bind(["x", "n", "bound", "hir"], 0);
+            aseries(e, x, n, bound, hir)
+        }
+        "dir" => {
+            let [x, cdir] = args.bind(["x", "cdir"], 2);
+            expr(protocol::dir(e, &sympified(x), &sympified(cdir)))
+        }
+        "taylor_term" | "_taylor_term" => {
+            args.no_more_keywords();
+            if args.pos.len() < 2 {
+                not_ported(format!("{name} without n and x"));
+            }
+            let n = small(&args.pos[0], "a term number");
+            // (None stands for no previous term)
+            let rest = args.pos.split_off(1);
+            let rest: Vec<Expr> = rest
+                .into_iter()
+                .filter(|o| !matches!(o, Obj::None))
+                .map(|o| sympified(Some(o)))
+                .collect();
+            if name == "taylor_term" {
+                return expr(protocol::taylor_term(e, n, &rest[0], &rest[1..]));
+            }
+            if !e.is_Pow() {
+                not_ported("_taylor_term of anything but a Pow");
+            }
+            expr(crate::series::power::binomial_taylor_term(e, n, &rest[0]))
+        }
+        "extract_leading_order" => {
+            let [symbols, point] = args.bind(["symbols", "point"], 1);
+            if !e.is_Add() || given(point).is_some() {
+                not_ported("extract_leading_order with these arguments");
+            }
+            let symbols = match symbols {
+                Some(o @ (Obj::List(_) | Obj::Tuple(_))) => super::routes::expr_items(&o, name),
+                o => vec![sympified(o)],
+            };
+            let terms = crate::series::add::extract_leading_order(e, &symbols, None);
+            Obj::tuple(terms.into_iter().map(|(t, o)| pair(t, o)).collect())
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
 }
 
 /// `e.name` for the attributes of this area.
