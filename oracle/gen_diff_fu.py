@@ -1,5 +1,6 @@
 """Differential vectors for rsympy-core's `sympy.simplify.fu`,
-`sympy.simplify.epathtools` and `sympy.core.traversal.use`.
+`sympy.simplify.epathtools`, `sympy.core.traversal.use` and
+`sympy.core.numbers.comp`.
 
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_fu.py
 
@@ -17,6 +18,7 @@ import random
 from sympy import (Add, I, Mul, Pow, Rational, S, Symbol, Tuple, cos, cosh,
                    cot, coth, csc, csch, exp, pi, sec, sech, sin, sinc, sinh,
                    sqrt, symbols, tan, tanh)
+from sympy.core.numbers import comp
 from sympy.core.traversal import use
 from sympy.simplify.epathtools import EPath
 
@@ -262,6 +264,13 @@ def main():
     for e in exprs:
         for level in range(4):
             add("use", lambda e: use(e, lambda v: v + 1, level), e, level=level)
+    numbers = [S(0), S(2), Rational(3, 5), S(0.6), S(2.0), S(0.0), 2 + I,
+               2.0 + I, sqrt(2), 2.0 + sqrt(2), S(1.4142), pi, S(3.14159265),
+               3.14 + 0.5*I, pi + I/2, S(1000), S(1000.001), x]
+    for m in numbers:
+        for n in numbers:
+            add("comp", comp, m, n)
+            add("comp_tol", lambda m, n: comp(m, n, S(1e-3)), m, n)
     write("fu", vectors,
           "The rules of simplify.fu, epathtools paths and traversal.use")
 

@@ -37423,6 +37423,9078 @@
    "out": {
     "expr": "Mul(Add(Integer(-2), Symbol('x')), Add(Symbol('x'), Symbol('y')), Symbol('A', commutative=False))"
    }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Abs(Symbol('x')), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Rational(1, 2), Abs(Add(Integer(-2), Symbol('x')))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Rational(3, 5)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Abs(Add(Rational(-3, 5), Symbol('x'))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Abs(Add(Float('-0.59999999999999998', precision=53), Symbol('x'))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('2.0', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Float('0.5', precision=53), Abs(Add(Float('-2.0', precision=53), Symbol('x')))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Abs(Symbol('x')), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Integer(2), I)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Rational(1, 5), Pow(Integer(5), Rational(1, 2)), Abs(Add(Integer(2), I, Mul(Integer(-1), Symbol('x'))))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Float('0.44721359549995793', precision=53), Abs(Add(Float('2.0', precision=53), I, Mul(Integer(-1), Symbol('x'))))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Abs(Add(Symbol('x'), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Pow(Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2))), Integer(-1)), Abs(Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)), Mul(Integer(-1), Symbol('x'))))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Float('0.70711356243812762', precision=53), Abs(Add(Float('-1.4141999999999999', precision=53), Symbol('x')))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Pow(pi, Integer(-1)), Abs(Add(Symbol('x'), Mul(Integer(-1), pi)))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Float('0.31830988654751274', precision=53), Abs(Add(Float('-3.1415926500000002', precision=53), Symbol('x')))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Float('0.31450895366269516', precision=53), Abs(Add(Float('3.1400000000000001', precision=53), Mul(Integer(-1), Symbol('x')), Mul(Float('0.5', precision=53), I)))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Pow(Add(Rational(1, 4), Pow(pi, Integer(2))), Rational(-1, 2)), Abs(Add(pi, Mul(Rational(1, 2), I), Mul(Integer(-1), Symbol('x'))))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Integer(1000)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Rational(1, 1000), Abs(Add(Integer(-1000), Symbol('x')))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Float('1000.001', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Mul(Float('0.00099999900000099996', precision=53), Abs(Add(Float('-1000.001', precision=53), Symbol('x')))), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Abs(Symbol('x')), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(2)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(3, 5)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.59999999999999998', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "LessThan(Abs(Symbol('x')), Float('0.001', precision=53))"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Integer(2), I)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), I)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Float('2.0', precision=53), Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('1.4141999999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('3.1415926500000002', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Float('3.1400000000000001', precision=53), Mul(Float('0.5', precision=53), I))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(pi, Mul(Rational(1, 2), I))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(1000)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('1000.001', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp_tol",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
   }
  ]
 }

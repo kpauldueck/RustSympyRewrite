@@ -1,5 +1,6 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_fu.json`
-//! (the rules of `simplify.fu`, `epathtools` and `traversal.use`; see
+//! (the rules of `simplify.fu`, `epathtools`, `traversal.use` and
+//! `numbers.comp`; see
 //! `oracle/gen_diff_fu.py`).
 
 mod common;
@@ -7,6 +8,8 @@ mod common;
 use common::{Value, Vector, run_partial};
 use rsympy_core::epathtools::EPath;
 use rsympy_core::fu::{self, PowerLimit};
+use rsympy_core::numbers::float_from_f64;
+use rsympy_core::random::{Comparison, comp};
 use rsympy_core::traversal::use_at_level;
 use rsympy_core::{Expr, ops};
 
@@ -23,6 +26,13 @@ fn limit(v: &Vector) -> PowerLimit {
 
 fn int(i: i64) -> Value {
     Value::Int(i.into())
+}
+
+fn comparison(c: Comparison) -> Value {
+    match c {
+        Comparison::Python(b) => Value::Bool(b),
+        Comparison::Sympy(e) => Value::Expr(e),
+    }
 }
 
 fn plus_one(e: &Expr) -> Expr {
@@ -73,6 +83,11 @@ fn fu_matches_sympy() {
                         },
                     ]),
                 };
+            }
+            "comp" => return comparison(comp(&e, &v.expr(1), None)),
+            "comp_tol" => {
+                let tol = float_from_f64(1e-3);
+                return comparison(comp(&e, &v.expr(1), Some(&tol)));
             }
             "select" => {
                 let parts = EPath::new(v.param_str("path")).select(&e);
