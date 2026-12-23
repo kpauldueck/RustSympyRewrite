@@ -205,3 +205,8 @@ pub(crate) fn arbitrary_point(obj: &Expr, _t: &Expr) -> Vec<Expr> {
 pub(crate) fn polygon_sides(_obj: &Expr) -> Vec<Expr> {
     not_ported("geometry: Polygon.sides")
 }
+
+/// `Matrix(definition).jacobian(variables).det()`.
+pub(crate) fn jacobian_det(_definition: &[Expr], _variables: &[Expr]) -> Expr {
+    not_ported("matrices: det")
+}
