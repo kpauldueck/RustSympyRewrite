@@ -1164,7 +1164,13 @@ fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
             return Some(int(v));
         }
         if no(k.is_zero()) {
-            not_ported("divisor_sigma.eval: cancel");
+            let found = factors(&n.p());
+            let v = found.iter().map(|(p, e)| {
+                let at = |k: &Expr| ops::sub(&ops::pow(&int(p.clone()), k), &s::one());
+                let top = ops::mul(k, &Expr::integer(*e as i64 + 1));
+                crate::polys::polytools::cancel(&ops::div(&at(&top), &at(k)))
+            });
+            return Some(crate::mul::mul(v.collect()));
         }
     }
     None

@@ -1492,6 +1492,7 @@ fn split_ranges(name: &str) -> Vec<String> {
 /// The methods of [`call_method`]. Sorted by what they do, not by name.
 pub(super) const METHODS: &[&str] = &[
     "adjoint",
+    "apart",
     "args_cnc",
     "as_base_exp",
     "as_coeff_Add",
@@ -1505,7 +1506,9 @@ pub(super) const METHODS: &[&str] = &[
     "as_independent",
     "as_ordered_factors",
     "as_ordered_terms",
+    "as_poly",
     "atoms",
+    "cancel",
     "coeff",
     "compare",
     "could_extract_minus_sign",
@@ -1515,6 +1518,7 @@ pub(super) const METHODS: &[&str] = &[
     "extract_additively",
     "extract_branch_factor",
     "extract_multiplicatively",
+    "factor",
     "fdiff",
     "find",
     "has_free",
@@ -1523,8 +1527,10 @@ pub(super) const METHODS: &[&str] = &[
     "match",
     "matches",
     "primitive",
+    "ratsimp",
     "replace",
     "round",
+    "together",
     "transpose",
     "xreplace",
 ];
@@ -1594,6 +1600,9 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     let int = |i: i64| Obj::Int(Int::from(i));
     let coeffs = |(c, v): (Expr, Vec<Expr>)| Obj::tuple(vec![expr(c), Obj::tuple(exprs(v))]);
     match name {
+        "cancel" | "factor" | "together" | "ratsimp" | "apart" | "as_poly" => {
+            super::routes_polys::expr_method(e, name, args)
+        }
         "adjoint" => {
             none(&mut args);
             expr(e.adjoint())

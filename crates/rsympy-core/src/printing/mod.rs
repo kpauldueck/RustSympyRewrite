@@ -23,6 +23,7 @@ use std::cmp::Ordering;
 use std::sync::Arc;
 
 use rsympy_num::Int;
+use rsympy_poly::Dom;
 
 use crate::compare::{self, SortKey};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -119,6 +120,10 @@ impl Obj {
             }
             Obj::Polys(crate::parsing::Obj::Elem(e)) if e.0.is_ff() => {
                 not_ported("repr() of an element of GF(p)")
+            }
+            // GaussianElement.__str__
+            Obj::Polys(crate::parsing::Obj::Elem(e)) if matches!(e.0, Dom::ZZI | Dom::QQI) => {
+                str_of(&crate::polys::domains::to_sympy(&e.0, &e.1))
             }
             Obj::Polys(o) => str::StrPrinter::new(str::StrSettings::default()).print_polys(o),
             Obj::Set(_) => not_ported("str() of a set: Python's set order"),

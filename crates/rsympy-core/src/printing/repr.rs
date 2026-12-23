@@ -1,11 +1,13 @@
 //! `sympy.printing.repr.ReprPrinter`.
 
 use rsympy_mpf as mlib;
+use rsympy_poly::{Dom, El, PolyElem, PolyRing};
 
 use super::{Obj, str_of, wild_function_name};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
+use crate::polys::domains;
 use crate::py::repr_str;
 
 /// `ReprPrinter._default_settings`.
@@ -142,9 +144,80 @@ impl ReprPrinter {
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
             Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
             Obj::UndefFunction(u) => undefined_function(&u.name),
+            Obj::Polys(p) => self.print_polys(p).unwrap_or_else(|| o.py_str()),
             // _print_FunctionClass, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
+    }
+}
+
+/// The objects of `sympy.polys`.
+impl ReprPrinter {
+    fn print_polys(&self, o: &crate::parsing::Obj) -> Option<String> {
+        use crate::parsing::Obj as O;
+        Some(match o {
+            O::Ring(r) => self.print_ring("PolyRing", r),
+            O::Field(r) | O::Domain(Dom::Frac(r)) => {
+                let field = self.print_ring("FracField", r);
+                match o {
+                    O::Field(_) => field,
+                    _ => format!("FractionField({field})"),
+                }
+            }
+            O::Elem(e) => match &e.1 {
+                El::Poly(p) => format!(
+                    "PolyElement({}, {})",
+                    self.print_ring("PolyRing", &p.ring),
+                    self.print_terms(p)
+                ),
+                El::Frac(f) => format!(
+                    "FracElement({}, {}, {})",
+                    self.print_ring("FracField", &f.ring),
+                    self.print_terms(&f.numer),
+                    self.print_terms(&f.denom)
+                ),
+                _ => return None,
+            },
+            O::Dmp(_) => not_ported("ReprPrinter._print_DMP"),
+            _ => return None,
+        })
+    }
+
+    /// `self._print(K)`.
+    fn print_domain(&self, k: &Dom) -> String {
+        match k {
+            Dom::Frac(r) => format!("FractionField({})", self.print_ring("FracField", r)),
+            k => domains::name(k),
+        }
+    }
+
+    /// `_print_PolyRing` and `_print_FracField`.
+    fn print_ring(&self, what: &str, r: &PolyRing) -> String {
+        let symbols = domains::unwrap_all(&r.symbols);
+        format!(
+            "{what}({}, {}, {})",
+            self.print_obj(&Obj::Tuple(symbols.into_iter().map(Obj::Expr).collect())),
+            self.print_domain(&r.domain),
+            r.order.name()
+        )
+    }
+
+    fn print_terms(&self, p: &PolyElem) -> String {
+        let terms = p.terms(None).into_iter().map(|(m, c)| {
+            let m: Vec<String> = m.iter().map(ToString::to_string).collect();
+            let comma = if m.len() == 1 { "," } else { "" };
+            let k = &p.ring.domain;
+            let c = match &c {
+                El::Ex(_) if k.is_exraw() => self.print(&domains::ex(&c)),
+                El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
+                _ => {
+                    let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c)));
+                    self.print_obj(&Obj::Polys(c))
+                }
+            };
+            format!("(({}{comma}), {c})", m.join(", "))
+        });
+        format!("[{}]", terms.collect::<Vec<_>>().join(", "))
     }
 }
 

@@ -946,6 +946,35 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     }
 }
 
+/// The methods of `Expr` that call a function of `sympy.polys`.
+pub(super) fn expr_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    let target = match name {
+        "cancel" | "factor" => format!("sympy.polys.polytools.{name}"),
+        "together" => "sympy.polys.rationaltools.together".to_string(),
+        "apart" => "sympy.polys.partfrac.apart".to_string(),
+        "as_poly" => "sympy.polys.polytools.Poly".to_string(),
+        _ => {
+            args.bind::<0>([], 0);
+            return Obj::Expr(pt::ratsimp(e));
+        }
+    };
+    args.pos.insert(0, Obj::Expr(e.clone()));
+    let call = || {
+        let args = Args {
+            name: args.name.clone(),
+            pos: args.pos.clone(),
+            kw: args.kw.clone(),
+        };
+        call_function(&target, args).unwrap_or_else(|_| not_ported(format!("calling {target}")))
+    };
+    if name == "as_poly" {
+        // (GeneratorsNeeded is a BasePolynomialError of its own)
+        let kinds = [ErrorKind::PolynomialError, ErrorKind::GeneratorsNeeded];
+        return catch_any(&kinds, call).unwrap_or(Obj::None);
+    }
+    call()
+}
+
 /// `isinstance(o, class)` for the objects of `sympy.polys`; `None` for a
 /// class nobody here knows.
 pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
