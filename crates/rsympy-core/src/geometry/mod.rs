@@ -5,6 +5,7 @@
 //! node too: a `Point` or a `Tuple`. What a class inherits from
 //! `GeometryEntity` or overrides goes through [`entity::Entity`].
 
+pub(crate) mod conic;
 pub mod curve;
 pub(crate) mod deps;
 pub mod ellipse;

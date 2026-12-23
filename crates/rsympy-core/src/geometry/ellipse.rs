@@ -502,7 +502,8 @@ pub fn tangent_lines(e: &Expr, p: &Expr) -> Vec<Expr> {
     let eq = equation(e, &x, &y, None);
     let dydx = util::idiff(&eq, std::slice::from_ref(&y), &x, 1);
     let slope = line::slope(&line::line(&p, &point::point2(&x, &y)));
-    let tangent_points = deps::solve_tuples(&[slope - dydx, eq], &[x, y]);
+    let tangent_points = super::conic::tangent_points(&eq, &p, &x, &y)
+        .unwrap_or_else(|| deps::solve_tuples(&[slope - dydx, eq], &[x, y]));
     let point_at = |i: usize| -> Expr {
         match tangent_points.get(i) {
             Some(t) => crate::containers::tuple(t.clone()),
@@ -624,7 +625,7 @@ impl Entity for EllipseClass {
             let res = equation(e, &x, &y, None);
             let at = vec![(x, o.arg(0).clone()), (y, o.arg(1).clone())];
             let res = subs(&res, SubsArgs::Unordered(at), false);
-            return deps::trigsimp(&deps::simplify(&res)).is_cls(C::Zero);
+            return deps::simplifies_to_zero(&res);
         }
         eq(e, o)
     }
