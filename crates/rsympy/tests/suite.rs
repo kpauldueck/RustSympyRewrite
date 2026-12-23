@@ -38,6 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use rsympy::core::assumptions::set_global_assumptions;
 use rsympy::core::parsing::alike::alike;
 use rsympy::core::parsing::{Obj, dispatch, instance, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
@@ -481,7 +482,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("assuming", "facts set with assuming()"),
         ("dotprodsimp", "with dotprodsimp(True)"),
         ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
@@ -492,6 +492,21 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported(what);
         }
     }
+    let facts = match ev["c"].get("assuming") {
+        None => Vec::new(),
+        Some(Json::Bool(_)) => unported("facts set with assuming()"),
+        Some(facts) => match decode(facts) {
+            Obj::Set(v) => v
+                .iter()
+                .map(|f| match f {
+                    Obj::Expr(e) => e.clone(),
+                    f => unported(format!("the fact {f:?}")),
+                })
+                .collect(),
+            f => panic!("not a set of facts: {f:?}"),
+        },
+    };
+    set_global_assumptions(facts);
     if let Some(n) = ev["c"].get("dummy_count").and_then(Json::as_u64) {
         ctx::set_dummy_count(n);
     }
