@@ -168,6 +168,18 @@ pub(crate) fn div(f: &Expr, g: &Expr, gens: &[Expr]) -> (Expr, Expr) {
     not_ported("div")
 }
 
+/// What `dsolve` returns: an equation, or a list of them.
+pub(crate) enum DsolveResult {
+    One(Expr),
+    Many(Vec<Expr>),
+}
+
+/// `dsolve(eq, func, hint)` for a single equation
+pub(crate) fn dsolve(eq: &Expr, func: Option<&Expr>, hint: &str) -> DsolveResult {
+    let _ = (eq, func, hint);
+    not_ported("dsolve")
+}
+
 /// `integrate(f, x)`
 pub(crate) fn integrate(f: &Expr, x: &Expr) -> Expr {
     let _ = (f, x);
