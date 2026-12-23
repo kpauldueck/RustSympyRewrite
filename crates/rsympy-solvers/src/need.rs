@@ -6,6 +6,8 @@
 //! a call to it (or the callers are changed over and it goes away). No
 //! algorithm is implemented here.
 
+pub(crate) mod solvers;
+
 use rsympy_core::error::not_ported;
 use rsympy_core::expr::Expr;
 use rsympy_core::py::PyDict;
@@ -13,10 +15,9 @@ use rsympy_core::py::PyDict;
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
 
-/// `simplify(e)`
+/// `simplify(e)`: core has it for atoms, Relationals and Booleans.
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("simplify")
+    rsympy_core::logic::simplify::simplify(e)
 }
 
 /// `together(e)`
