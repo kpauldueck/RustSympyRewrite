@@ -59,6 +59,9 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.solvers.ode.single.ODEMatchError` (a `NotImplementedError`
+    /// subclass).
+    ODEMatchError,
     NotPortedYet,
 }
 
@@ -94,6 +97,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::ODEMatchError => "ODEMatchError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -116,6 +120,7 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
             )
     }
 }

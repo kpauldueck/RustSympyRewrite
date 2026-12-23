@@ -249,10 +249,24 @@ pub fn collect(expr: &Expr, syms: &[Expr], evaluate: Option<bool>, exact: bool) 
         not_ported("collect(evaluate=False) used as an expression");
     }
     match collect_mask(expr, syms) {
-        Some((e, syms, urep)) => collect_evaluated(&e, &syms, exact).xreplace(&urep),
-        None => collect_evaluated(expr, syms, exact),
+        Some((e, syms, urep)) => collect_evaluated(&e, &syms, None, exact).xreplace(&urep),
+        None => collect_evaluated(expr, syms, None, exact),
     }
 }
+
+/// `collect(expr, syms, func=func, evaluate=True)`: `func` is applied to
+/// each collected coefficient.
+pub fn collect_func(expr: &Expr, syms: &[Expr], func: CoeffFunc<'_>) -> Expr {
+    match collect_mask(expr, syms) {
+        Some((e, syms, urep)) => {
+            collect_evaluated(&e, &syms, Some(func), false).xreplace(&urep)
+        }
+        None => collect_evaluated(expr, syms, Some(func), false),
+    }
+}
+
+/// The `func` of `collect`.
+pub type CoeffFunc<'a> = &'a dyn Fn(&Expr) -> Expr;
 
 /// `collect(expr, syms, evaluate=False, exact=exact)`: the dict of
 /// generators and collected coefficients.
@@ -307,28 +321,38 @@ fn no_order(expr: &Expr) {
     }
 }
 
-fn collect_evaluated(expr: &Expr, syms: &[Expr], exact: bool) -> Expr {
+fn collect_evaluated(
+    expr: &Expr,
+    syms: &[Expr],
+    func: Option<CoeffFunc<'_>>,
+    exact: bool,
+) -> Expr {
     let mut expr = expr.clone();
     if expr.is_Add() {
         no_order(&expr);
         let args = expr
             .args()
             .iter()
-            .map(|a| collect_evaluated(a, syms, exact))
+            .map(|a| collect_evaluated(a, syms, func, exact))
             .collect();
         expr = ops::add(&expr.func(args), &s::zero());
     } else if expr.is_Mul() {
         let args = expr
             .args()
             .iter()
-            .map(|t| collect_evaluated(t, syms, exact))
+            .map(|t| collect_evaluated(t, syms, func, exact))
             .collect();
         return expr.func(args);
     } else if expr.is_Pow() {
-        let b = collect_evaluated(expr.arg(0), syms, exact);
+        let b = collect_evaluated(expr.arg(0), syms, func, exact);
         return crate::power::pow(&b, expr.arg(1));
     }
-    let collected = collect_terms(&expr, syms, exact);
+    let mut collected = collect_terms(&expr, syms, exact);
+    if let Some(func) = func {
+        for (_, val) in collected.iter_mut() {
+            *val = func(val);
+        }
+    }
     crate::add::add(
         collected
             .iter()

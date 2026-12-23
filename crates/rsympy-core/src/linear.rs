@@ -42,7 +42,7 @@ pub fn linear_coeffs(eq: &Expr, syms: &[Expr]) -> Option<Vec<Expr>> {
 /// `_lin_eq2dict(a, symset)`: the part of `a` without the symbols, and the
 /// coefficients of those it has. `None` where SymPy raises
 /// `PolyNonlinearError`.
-fn lin_eq2dict(a: &Expr, symset: &[Expr]) -> Option<(Expr, PyDict<Expr, Expr>)> {
+pub fn lin_eq2dict(a: &Expr, symset: &[Expr]) -> Option<(Expr, PyDict<Expr, Expr>)> {
     let mut terms: PyDict<Expr, Expr> = PyDict::new();
     if symset.contains(a) {
         terms.insert(a.clone(), s::one());
