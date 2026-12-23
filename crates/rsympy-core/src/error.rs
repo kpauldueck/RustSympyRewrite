@@ -122,6 +122,8 @@ pub enum ErrorKind {
     NonPositiveDefiniteMatrixError,
     /// `sympy.tensor.functions.NoShapeError`, a plain `Exception` subclass.
     NoShapeError,
+    /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
+    PoleError,
     NotPortedYet,
 }
 
@@ -200,6 +202,7 @@ impl ErrorKind {
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::NoShapeError => "NoShapeError",
+            ErrorKind::PoleError => "PoleError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

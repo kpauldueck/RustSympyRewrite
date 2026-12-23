@@ -72,5 +72,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn pretty_matches_sympy() {
-    run_partial("pretty", 8, replay);
+    run_partial("pretty", 15, replay);
 }

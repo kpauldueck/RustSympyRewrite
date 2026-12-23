@@ -1787,3 +1787,28 @@ pub(crate) fn ordered_pairs(seq: Vec<(Vec<Expr>, Vec<Expr>)>) -> Vec<(Vec<Expr>,
     .flatten()
     .collect()
 }
+
+/// `list(ordered(rows))` for tuples of one length; `items` gives the items
+/// of a row as SymPy objects (a Python int or bool sympified, as
+/// `default_sort_key` does).
+pub(crate) fn ordered_rows<T>(rows: Vec<T>, items: impl Fn(&T) -> Vec<Expr>) -> Vec<T> {
+    let size = |row: &T| items(row).iter().map(nodes).sum::<f64>();
+    let key = |row: &T| -> Vec<SortKey> {
+        items(row)
+            .iter()
+            .map(|e| default_sort_key(e, None))
+            .collect()
+    };
+    let eq = |a: &Vec<SortKey>, b: &Vec<SortKey>| a.iter().zip(b).all(|(x, y)| key_eq(x, y));
+    let lt = |a: &Vec<SortKey>, b: &Vec<SortKey>| {
+        a.iter()
+            .zip(b)
+            .find(|(x, y)| !key_eq(x, y))
+            .is_some_and(|(x, y)| key_lt(x, y))
+    };
+    group_and_sort(rows, size, |a, b| a == b, |a, b| a < b)
+        .into_iter()
+        .flat_map(|group| group_and_sort(group, key, eq, lt))
+        .flatten()
+        .collect()
+}
