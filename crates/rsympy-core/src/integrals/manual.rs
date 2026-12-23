@@ -9,7 +9,6 @@
 //! this module raises `NotPortedYet`.
 
 mod deps;
-mod missing;
 pub mod rule;
 mod rules;
 mod substitutions;

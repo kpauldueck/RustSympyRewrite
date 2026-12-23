@@ -188,11 +188,51 @@ fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
 /// `nsum(f, [0, inf], method='richardson')` at the working precision
 /// `prec`. `f` is called with `0, 1, 2, ...` once each.
 fn nsum_richardson(f: &mut dyn FnMut(i64) -> Mpf, prec: i64) -> Mpf {
-    mlib::mpf_pos(&adaptive_richardson(f, prec), prec, RND)
+    mlib::mpf_pos(&adaptive_extrapolation(f, prec, false), prec, RND)
 }
 
-/// `adaptive_extrapolation(update, emfun, {'method': 'richardson'})`.
-fn adaptive_richardson(f: &mut dyn FnMut(i64) -> Mpf, orig: i64) -> Mpf {
+/// `nsum(f, [0, inf])` (`method='r+s'`) at the context's precision, for a
+/// real `f`, which is called at the precision of the extrapolation.
+pub(crate) fn nsum(f: &mut dyn FnMut(i64) -> Mpf) -> Mpf {
+    let prec = mlib::ctx::prec();
+    let v = mlib::ctx::workprec((prec + 10) * 4, || adaptive_extrapolation(f, prec, true));
+    mlib::mpf_pos(&v, prec, RND)
+}
+
+/// `shanks(seq, table, randomized=True)`: adds to the table of the Shanks
+/// transformation the rows for the new items of `seq`.
+fn shanks(seq: &[Mpf], table: &mut Vec<Vec<Mpf>>, prec: i64) {
+    let sub = |a: &Mpf, b: &Mpf| mlib::mpf_sub(a, b, prec, RND);
+    let mut stop = seq.len() - 1;
+    stop -= stop % 2;
+    for i in table.len()..stop {
+        let mut row: Vec<Mpf> = Vec::with_capacity(i + 1);
+        for j in 0..=i {
+            let (a, b) = match j {
+                0 => (FZERO, sub(&seq[i + 1], &seq[i])),
+                1 => (seq[i].clone(), sub(&row[0], &table[i - 1][0])),
+                _ => (
+                    table[i - 1][j - 2].clone(),
+                    sub(&row[j - 1], &table[i - 1][j - 1]),
+                ),
+            };
+            if b == FZERO {
+                not_ported("mpmath.shanks: a random number for a zero denominator");
+            }
+            let q = mpf(mlib::mpf_div(&FONE, &b, prec, RND));
+            row.push(mlib::mpf_add(&a, &q, prec, RND));
+        }
+        table.push(row);
+    }
+}
+
+/// `adaptive_extrapolation(update, emfun, {'method': 'richardson'})`, or
+/// with `'r+s'`.
+fn adaptive_extrapolation(
+    f: &mut dyn FnMut(i64) -> Mpf,
+    orig: i64,
+    mut try_shanks: bool,
+) -> Mpf {
     let tol = mlib::mpf_shift(&FONE, 1 - orig - 10);
     let maxterms = mlib::prec_to_dps(orig) * 10;
     let prec = (orig + 10) * 4;
@@ -202,6 +242,7 @@ fn adaptive_richardson(f: &mut dyn FnMut(i64) -> Mpf, orig: i64) -> Mpf {
     let mut last_richardson_value = FZERO;
     let mut partial: Vec<Mpf> = Vec::new();
     let mut best = FZERO;
+    let mut shanks_table: Vec<Vec<Mpf>> = Vec::new();
     let (mut index, mut step) = (0, 0);
     while index < maxterms {
         // Get new batch of terms
@@ -214,7 +255,7 @@ fn adaptive_richardson(f: &mut dyn FnMut(i64) -> Mpf, orig: i64) -> Mpf {
 
         // Check direct error
         best = partial[partial.len() - 1].clone();
-        let error = distance(&best, &partial[partial.len() - 2]);
+        let mut error = distance(&best, &partial[partial.len() - 2]);
         if mlib::mpf_le(&error, &tol) {
             return best;
         }
@@ -230,7 +271,25 @@ fn adaptive_richardson(f: &mut dyn FnMut(i64) -> Mpf, orig: i64) -> Mpf {
                 try_richardson = false;
             }
             if mlib::mpf_lt(&richardson_error, &error) {
+                error = richardson_error;
                 best = value;
+            }
+        }
+        if try_shanks {
+            shanks(&partial, &mut shanks_table, prec);
+            let [.., est2, maxc, est1] = shanks_table.last().expect("a row").as_slice() else {
+                unreachable!("ten terms at least")
+            };
+            let shanks_error = distance(est1, est2);
+            if mlib::mpf_le(&shanks_error, &tol) {
+                return est1.clone();
+            }
+            let maxc = mlib::mpf_abs(maxc, prec, RND);
+            if mlib::mpf_gt(&mlib::mpf_mul(&eps, &maxc, prec, RND), &tol) {
+                try_shanks = false;
+            }
+            if mlib::mpf_lt(&shanks_error, &error) {
+                best = est1.clone();
             }
         }
     }

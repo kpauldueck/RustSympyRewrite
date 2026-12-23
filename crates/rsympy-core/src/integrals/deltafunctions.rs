@@ -23,7 +23,7 @@ fn expand_wrt(f: &Expr, x: &Expr) -> Expr {
 
 /// `DiracDelta(...).is_simple(x)`: whether the argument is linear in `x`.
 pub fn is_simple(delta: &Expr, x: &Expr) -> bool {
-    needs::as_poly(delta.arg(0), x).is_some_and(|p| p.degree() == 1)
+    needs::as_poly(delta.arg(0), x).is_some_and(|p| p.degree(0) == Some(1))
 }
 
 /// `change_mul(node, x)`: the DiracDelta to integrate, linear in `x`, and
@@ -100,10 +100,7 @@ pub fn deltaintegrate(f: &Expr, x: &Expr) -> Option<Expr> {
         return Some(match f.args().get(1) {
             Some(k) if !k.is_cls(C::Zero) => {
                 // f.args[0].as_poly().LC()
-                if arg.free_symbols() != [x.clone()] {
-                    not_ported("DiracDelta(arg, k).args[0].as_poly() in several variables");
-                }
-                let lc = needs::as_poly(arg, x).expect("is_simple").lc();
+                let lc = crate::polys::poly::Poly::with_gens(arg, &[]).lc();
                 let k = ops::sub(k, &s::one());
                 ops::div(&call(C::DiracDelta, vec![arg.clone(), k]), &lc)
             }

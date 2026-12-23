@@ -29,6 +29,7 @@ use crate::ops;
 use crate::py::PyDict;
 
 mod sums;
+pub(crate) use sums::nsum;
 
 /// `LG10 = math.log2(10)`.
 const LG10: f64 = std::f64::consts::LOG2_10;
@@ -128,6 +129,8 @@ pub struct EvalfOptions {
     pub maxn: i64,
     pub chop: Chop,
     pub strict: bool,
+    /// `quad='osc'`: mpmath's `quadosc` for the integrals.
+    pub quadosc: bool,
 }
 
 impl Default for EvalfOptions {
@@ -137,12 +140,13 @@ impl Default for EvalfOptions {
             maxn: 100,
             chop: Chop::No,
             strict: false,
+            quadosc: false,
         }
     }
 }
 
-/// The `options` dict the evaluators pass around (`quad` and `verbose`
-/// change nothing that is ported).
+/// The `options` dict the evaluators pass around (`verbose`
+/// changes nothing).
 #[derive(Clone, Default)]
 pub struct Options {
     /// `options.get('maxprec')`.
@@ -157,6 +161,8 @@ pub struct Options {
     depth: usize,
     /// The values of `subs` are mpf numbers, not SymPy's.
     mpf_subs: bool,
+    /// `options.get('quad') == 'osc'`.
+    quadosc: bool,
 }
 
 impl Options {
@@ -1254,6 +1260,31 @@ fn as_mpmath(x: &Expr, prec: i64, options: &mut Options) -> Mpf {
     }
 }
 
+/// `2*pi/A` for an integrand `cos(A*x + B)*D` or `sin(A*x + B)*D`.
+fn osc_period(func: &Expr, x: &Expr) -> Expr {
+    use crate::symbol::wild_with;
+    let wild = |name: &str| {
+        let exclude = vec![crate::basic::Pattern::Expr(x.clone())];
+        wild_with(name, exclude, vec![], &[])
+    };
+    let (a, b) = (wild("A"), wild("B"));
+    let d = wild_with("D", vec![], vec![], &[]);
+    let arg = ops::add(&ops::mul(&a, x), &b);
+    let found = [C::Cos, C::Sin].into_iter().find_map(|f| {
+        let pattern = ops::mul(&crate::functions::call(f, vec![arg.clone()]), &d);
+        func.match_(&pattern).filter(|m| !m.is_empty())
+    });
+    let Some(m) = found else {
+        raise(
+            ErrorKind::ValueError,
+            "An integrand of the form sin(A*x+B)*f(x) or cos(A*x+B)*f(x) is required for \
+             oscillatory quadrature",
+        )
+    };
+    let two_pi = ops::mul(&Expr::integer(2), &s::pi());
+    ops::div(&two_pi, m.get(&a).expect("a wild of the pattern"))
+}
+
 /// `do_integral(expr, prec, options)`.
 fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
     let func = expr.arg(0);
@@ -1280,6 +1311,7 @@ fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
     let oldmaxprec = options.maxprec();
     options.maxprec = Some(oldmaxprec.min(2 * prec));
 
+    let period = options.quadosc.then(|| osc_period(func, x));
     let mut have_part = [false, false];
     let mut max_term = [MINUS_INF, MINUS_INF];
     let (result, quadrature_err) = mlib::ctx::workprec(prec + 5, || {
@@ -1309,9 +1341,17 @@ fn do_integral(expr: &Expr, prec: i64, options: &mut Options) -> Quad {
                 (re, None) => mlib::ctx::Value::Mpf(re.unwrap_or(FZERO)),
             }
         };
-        crate::integrals::quadts::quadts(&mut f, &xlow, &xhigh)
+        if let Some(period) = &period {
+            let period = as_mpmath(period, prec + 15, options);
+            let v = crate::integrals::quadts::quadosc(&mut f, &xlow, &xhigh, &period);
+            // XXX: quadosc does not do error detection yet
+            (v, None)
+        } else {
+            let (v, err) = crate::integrals::quadts::quadts(&mut f, &xlow, &xhigh);
+            (v, Some(err))
+        }
     });
-    let quadrature_error = fastlog(Some(&quadrature_err));
+    let quadrature_error = quadrature_err.map_or(MINUS_INF, |e| fastlog(Some(&e)));
 
     options.maxprec = Some(oldmaxprec);
 
@@ -1631,6 +1671,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         maxprec: Some(prec.max((opts.maxn as f64 * LG10) as i64)),
         chop: opts.chop,
         strict: opts.strict,
+        quadosc: opts.quadosc,
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::new(),
         depth: 0,

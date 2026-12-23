@@ -20,6 +20,7 @@ use crate::matching::replace_where;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::poly::Poly;
 use crate::power::pow;
 use crate::py::PyDict;
 use crate::relational::unequality;
@@ -244,8 +245,10 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
     if function.is_zero() == Some(true) {
         return done(s::zero());
     }
-    if function.is_Matrix() {
-        not_ported("the integral of a matrix");
+    if let Some(m) = function.as_mat() {
+        
+        let each = |f: &Expr| doit(&concrete::with_limits(e.cls(), f, limits), hints);
+        return done(m.applyfunc(&mut { each }).to_expr());
     }
 
     // first make sure any definite limits have integration
@@ -397,6 +400,7 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
                 Pattern::Class(C::NegativeInfinity),
             ];
             if meijerg != Some(false)
+                && !function.is_cls(C::Poly)
                 && ab.len() == 2
                 && ab.iter().all(real)
                 && ab.iter().any(|v| has(v, &infinite))
@@ -466,6 +470,12 @@ pub fn doit_separate(e: &Expr, hints: &Hints) -> Integrated {
         } else {
             (a.cloned(), b.clone())
         };
+        if let Some(p) = Poly::of(&antideriv) {
+            let gens: Vec<Expr> = p.gens.iter().filter(|g| *g != x).cloned().collect();
+            let value = eval_interval(&p.as_expr(), x, a.as_ref(), Some(&b));
+            function = Poly::with_gens(&value, &gens).expr();
+            continue;
+        }
         function = match at_limits(&antideriv, x, a.as_ref(), &b) {
             Some(f) => f,
             None => {
@@ -553,36 +563,6 @@ fn continuous_atan(mut antideriv: Expr) -> Expr {
     antideriv
 }
 
-/// `AddWithLimits._eval_factor()` of an Integral.
-pub(super) fn eval_factor(e: &Expr) -> Expr {
-    let limits = concrete::limits(e);
-    if let [_] = limits {
-        let summand = needs::factor(e.arg(0));
-        if summand.is_Mul() {
-            let vars = concrete::variables(e);
-            let (out, inside): (Vec<Expr>, Vec<Expr>) =
-                summand.args().iter().cloned().partition(|w| {
-                    w.is_commutative() == Some(true)
-                        && !w.free_symbols().iter().any(|v| vars.contains(v))
-                });
-            return ops::mul(
-                &mul(out),
-                &concrete::with_limits(e.cls(), &mul(inside), limits),
-            );
-        }
-        return e.clone();
-    }
-    let (last, inner) = limits.split_last().expect("a limit");
-    let summand = needs::factor(&concrete::with_limits(e.cls(), e.arg(0), inner));
-    if !summand.has(last.arg(0)) {
-        let one = wrap(e, &s::one(), last).doit(&Hints::default());
-        return ops::mul(&one, &summand);
-    } else if summand.is_Mul() {
-        return needs::factor(&wrap(e, &summand, last));
-    }
-    e.clone()
-}
-
 /// `try: f() except (ValueError, PolynomialError): pass`.
 fn catch_value_error<T>(f: impl FnOnce() -> T) -> Option<T> {
     match catch(f) {
@@ -629,6 +609,13 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
         return Some(result);
     }
 
+    // if it is a poly(x) then let the polynomial integrate itself (fast)
+    if let Some(p) = Poly::of(f)
+        && !(on(manual) || on(meijerg) || on(risch))
+    {
+        return Some(p.integrate(&[(p.level_of(x), 1)], true).expr());
+    }
+
     if f.is_Matrix() || !f.is_a(Tag::Expr) {
         not_ported(format!("the integral of a {}", f.class_name()));
     }
@@ -647,7 +634,7 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
     // try to convert to poly(x) and then integrate if successful (fast)
     let special = on(manual) || on(meijerg) || on(risch);
     if !special && let Some(poly) = needs::as_poly(f, x) {
-        return Some(poly.integrate());
+        return Some(poly.integrate(&[], true).as_expr());
     }
 
     let try_risch = |f: &Expr| {
@@ -852,7 +839,7 @@ pub fn eval_integral(f: &Expr, x: &Expr, kw: &IntegrateHints) -> Option<Expr> {
         // collection on the expressions if they are already
         // in an expanded form
         if !h.as_ref().is_some_and(Expr::truthy) && args.len() == 1 {
-            let f = needs::sincos_to_sum(f).expand(false, &Hints::flags(&[("mul", true)]));
+            let f = crate::fu::sincos_to_sum(f).expand(false, &Hints::flags(&[("mul", true)]));
             if f.is_Add() {
                 // Note: risch will be identical on the expanded
                 // expression, but maybe it will be able to pick out parts,

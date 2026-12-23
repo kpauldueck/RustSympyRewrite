@@ -192,26 +192,7 @@ fn apart_nc(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
 
 /// `factor(e)`, which is also `e.factor()`.
 pub fn factor(e: &Expr) -> Expr {
-    // _symbolic_factor: hasattr(expr, '_eval_factor')
-    if matches!(e.cls(), C::Sum | C::Integral) {
-        return super::eval_factor(e);
-    }
-    if e.is_Atom() {
-        return e.clone();
-    }
-    if e.is_commutative() == Some(false) {
-        // except PolynomialError
-        return crate::exprtools::factor_nc(e);
-    }
-    // one factor that is a generator of its own, or a product of such powers
-    let gen_power = |f: &Expr| match f.args() {
-        [b, n] if f.is_Pow() => b.is_Symbol() && n.is_Integer(),
-        _ => f.is_Symbol() || f.is_Rational() || f.is_a(Tag::AppliedUndef),
-    };
-    if e.mul_args().iter().all(gen_power) {
-        return e.clone();
-    }
-    not_ported("factor (sympy.polys)")
+    crate::polys::polytools::factor(e)
 }
 
 /// `together(e)`.

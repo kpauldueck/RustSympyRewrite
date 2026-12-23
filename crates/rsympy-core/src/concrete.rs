@@ -222,7 +222,10 @@ fn common_new(cls: C, function: &Expr, symbols: &[Limit]) -> Result<(Expr, Limit
     if function.is_cls(C::Equality) {
         // This transforms e.g. Integral(Eq(x, y)) to Eq(Integral(x), Integral(y))
         // but that is only valid for definite integrals.
-        process_limits(symbols, discrete);
+        let (limits, _) = process_limits(symbols, discrete);
+        if limits.is_empty() || limits.iter().any(|l| l.len() != 3) {
+            crate::ctx::warn_deprecated();
+        }
         return Err(crate::relational::equality(
             &new(cls, function.arg(0), symbols),
             &new(cls, function.arg(1), symbols),
