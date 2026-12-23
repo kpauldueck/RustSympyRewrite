@@ -527,1700 +527,1700 @@
    "op": "call",
    "args": [
     {
-     "expr": "Float('-10.667343452583793', precision=53)"
+     "expr": "Float('-10.023557054961486', precision=53)"
     },
     {
-     "expr": "Float('-191.73557085822495', precision=53)"
+     "expr": "Float('-228.54340125764224', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('4.1982302102853604e-338', precision=53)"
+    "expr": "Float('1.4231191154115014e-422', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-103.28493892919744', precision=53)"
+     "expr": "Float('-102.50825312698805', precision=53)"
     },
     {
-     "expr": "Float('-333.56488586346933', precision=53)"
+     "expr": "Float('-461.44650686804198', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.1446505397922798e-608', precision=53)"
+    "expr": "Float('4.1352534169054493e-924', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-104.20179442630848', precision=53)"
+     "expr": "Float('-105.94177563738685', precision=53)"
     },
     {
-     "expr": "Float('-442.02672759378981', precision=53)"
+     "expr": "Float('-85.747014265443227', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.315183776680766e-873', precision=53)"
+    "expr": "Float('-8.3169185496745788e-151', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-11.301167921405465', precision=53)"
+     "expr": "Float('-109.04819918362261', precision=53)"
     },
     {
-     "expr": "Float('-455.68670306352999', precision=53)"
+     "expr": "Float('-310.98018558080628', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-2.3107259411335846e-992', precision=53)"
+    "expr": "Float('-5.6213323501190874e-553', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-112.47667714947079', precision=53)"
+     "expr": "Float('-111.89550850703222', precision=53)"
     },
     {
-     "expr": "Float('-233.24850396136304', precision=53)"
+     "expr": "Float('-7.5520644279637281', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('6.9681376689381408e-382', precision=53)"
+    "expr": "Float('-1.237355409967373e-15', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-116.53950327100881', precision=53)"
+     "expr": "Float('-120.44190864177989', precision=53)"
     },
     {
-     "expr": "Float('-29.546269921048918', precision=53)"
+     "expr": "Float('-199.89558493387523', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.3261164003915043e-61', precision=53)"
+    "expr": "Float('1.0604656978820854e-315', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-116.75650947373521', precision=53)"
+     "expr": "Float('-142.58777401559433', precision=53)"
     },
     {
-     "expr": "Float('-476.21476654435082', precision=53)"
+     "expr": "Float('-166.11063015722897', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.5937803880879083e-954', precision=53)"
+    "expr": "Float('6.9018754317609172e-268', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-153.43907844813532', precision=53)"
+     "expr": "Float('-15.10174775176506', precision=53)"
     },
     {
-     "expr": "Float('-399.87834450917728', precision=53)"
+     "expr": "Float('-444.31884493655406', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-2.8146565971883172e-752', precision=53)"
+    "expr": "Float('-4.3881018128536464e-956', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-158.21447073534222', precision=53)"
+     "expr": "Float('-155.20241034986771', precision=53)"
     },
     {
-     "expr": "Float('-369.59968869899717', precision=53)"
+     "expr": "Float('-410.92256717783823', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('8.2534851784699148e-680', precision=53)"
+    "expr": "Float('-3.397037586727244e-778', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-159.55140777623649', precision=53)"
+     "expr": "Float('-155.90509597614374', precision=53)"
     },
     {
-     "expr": "Float('-253.75740067393278', precision=53)"
+     "expr": "Float('-169.08278556232534', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.7841738916193878e-428', precision=53)"
+    "expr": "Float('-3.6412515880898699e-283', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-16.312969922986554', precision=53)"
+     "expr": "Float('-156.74343467089966', precision=53)"
     },
     {
-     "expr": "Float('-196.46235439851182', precision=53)"
+     "expr": "Float('-134.28902541946405', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.7949300967918133e-342', precision=53)"
+    "expr": "Float('1.3891115974870776e-255', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-16.582736196556823', precision=53)"
+     "expr": "Float('-162.77246513811838', precision=53)"
     },
     {
-     "expr": "Float('-183.83761516866701', precision=53)"
+     "expr": "Float('-81.149464923017831', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('8.9747525114246762e-314', precision=53)"
+    "expr": "Float('-4.0405373647754574e-169', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-160.91667428721723', precision=53)"
+     "expr": "Float('-164.7941804880345', precision=53)"
     },
     {
-     "expr": "Float('-395.9526153062908', precision=53)"
+     "expr": "Float('-454.15843869174108', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('6.0635144787444093e-741', precision=53)"
+    "expr": "Float('2.7646777825162904e-881', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-163.12872729187444', precision=53)"
+     "expr": "Float('-173.99473274366471', precision=53)"
     },
     {
-     "expr": "Float('-427.4123811449378', precision=53)"
+     "expr": "Float('-178.26695986507917', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.8097546051142452e-816', precision=53)"
+    "expr": "Float('-1.4491409424939274e-313', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-17.056026783535515', precision=53)"
+     "expr": "Float('-175.58020382957335', precision=53)"
     },
     {
-     "expr": "Float('-110.26426950548205', precision=53)"
+     "expr": "Float('-280.84152217914209', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-2.4615950550249304e-157', precision=53)"
+    "expr": "Float('-6.9059996411085013e-486', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-172.66837842853323', precision=53)"
+     "expr": "Float('-176.78057799995156', precision=53)"
     },
     {
-     "expr": "Float('-111.16678232937113', precision=53)"
+     "expr": "Float('-291.65805885079504', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.9540818161267022e-228', precision=53)"
+    "expr": "Float('4.7499376440249514e-508', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-182.00418800416151', precision=53)"
+     "expr": "Float('-18.307058339212119', precision=53)"
     },
     {
-     "expr": "Float('-493.79371091804001', precision=53)"
+     "expr": "Float('-95.873685813801728', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.0240826796424867e-973', precision=53)"
+    "expr": "Float('2.6006193753682408e-129', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-183.7329924405343', precision=53)"
+     "expr": "Float('-201.71467840577935', precision=53)"
     },
     {
-     "expr": "Float('-456.03169926045791', precision=53)"
+     "expr": "Float('-275.07773268495112', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-5.3472106041438286e-882', precision=53)"
+    "expr": "Float('-5.4135143121450771e-483', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-187.50221494817453', precision=53)"
+     "expr": "Float('-210.50728184145805', precision=53)"
     },
     {
-     "expr": "Float('-176.01345333105155', precision=53)"
+     "expr": "Float('-202.01872999949785', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.0920070297913168e-337', precision=53)"
+    "expr": "Float('1.8053601153316265e-393', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-189.01752330151993', precision=53)"
+     "expr": "Float('-214.60923720048834', precision=53)"
     },
     {
-     "expr": "Float('-329.17114291247208', precision=53)"
+     "expr": "Float('-388.14296362561538', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-6.7140705925937918e-588', precision=53)"
+    "expr": "Float('2.1739311407580946e-721', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-19.122201072335827', precision=53)"
+     "expr": "Float('-214.69818421113871', precision=53)"
     },
     {
-     "expr": "Float('-104.68212927159124', precision=53)"
+     "expr": "Float('-468.83918459823946', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-2.6909938366647123e-145', precision=53)"
+    "expr": "Float('3.1560462526034568e-909', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-191.59294940035062', precision=53)"
+     "expr": "Float('-22.846271413905072', precision=53)"
     },
     {
-     "expr": "Float('-449.4600987220918', precision=53)"
+     "expr": "Float('-56.367447641518652', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-5.537537401777521e-865', precision=53)"
+    "expr": "Float('1.7859861455285096e-58', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-193.98023936729874', precision=53)"
+     "expr": "Float('-224.39762254224701', precision=53)"
     },
     {
-     "expr": "Float('-430.31188342550098', precision=53)"
+     "expr": "Float('-464.54181623023277', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.06433890815283e-817', precision=53)"
+    "expr": "Float('1.719026672702569e-898', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-222.54157553852002', precision=53)"
+     "expr": "Float('-225.3650343037404', precision=53)"
     },
     {
-     "expr": "Float('-24.851055063135789', precision=53)"
+     "expr": "Float('-229.31117400750969', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.7268223923163829e-58', precision=53)"
+    "expr": "Float('-3.8541236774007175e-433', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-222.72514071533413', precision=53)"
+     "expr": "Float('-235.6491300566434', precision=53)"
     },
     {
-     "expr": "Float('-75.365055715953076', precision=53)"
+     "expr": "Float('-249.55019022138669', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.3231539952300414e-171', precision=53)"
+    "expr": "Float('-6.7088750250375211e-467', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-226.68033446162866', precision=53)"
+     "expr": "Float('-25.386025513531877', precision=53)"
     },
     {
-     "expr": "Float('-255.16054142259387', precision=53)"
+     "expr": "Float('-413.37894581419823', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('4.8403983866849817e-465', precision=53)"
+    "expr": "Float('-3.6274701379454238e-862', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-227.47605851802064', precision=53)"
+     "expr": "Float('-253.36947862493102', precision=53)"
     },
     {
-     "expr": "Float('-207.59537782830665', precision=53)"
+     "expr": "Float('-68.675511110145294', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('8.3285021634904614e-421', precision=53)"
+    "expr": "Float('-2.5566480882586406e-161', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-227.90574104990958', precision=53)"
+     "expr": "Float('-257.75063869375299', precision=53)"
     },
     {
-     "expr": "Float('-332.15283232493812', precision=53)"
+     "expr": "Float('-7.2458850871011009', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-8.5523978386530204e-604', precision=53)"
+    "expr": "Float('-5.3816057115488994e-18', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-235.57657034474602', precision=53)"
+     "expr": "Float('-260.58655620910332', precision=53)"
     },
     {
-     "expr": "Float('-398.27716818063334', precision=53)"
+     "expr": "Float('-387.4689574806165', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.4065346397147955e-746', precision=53)"
+    "expr": "Float('4.9828436916726914e-729', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-239.71256546245411', precision=53)"
+     "expr": "Float('-283.68099951188151', precision=53)"
     },
     {
-     "expr": "Float('-371.32602727977428', precision=53)"
+     "expr": "Float('-421.0515281239197', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-6.7355333645692256e-689', precision=53)"
+    "expr": "Float('-1.9313171684033478e-807', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-243.646249837114', precision=53)"
+     "expr": "Float('-29.632738875500024', precision=53)"
     },
     {
-     "expr": "Float('-482.99800707108267', precision=53)"
+     "expr": "Float('-304.7607244305384', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.6458398239055931e-942', precision=53)"
+    "expr": "Float('-6.4808279245096177e-584', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-255.21408722205075', precision=53)"
+     "expr": "Float('-293.87693354132961', precision=53)"
     },
     {
-     "expr": "Float('-67.36985695694267', precision=53)"
+     "expr": "Float('-219.7962827560055', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.1129294324906558e-158', precision=53)"
+    "expr": "Float('-5.631625257374169e-492', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-260.52778935958986', precision=53)"
+     "expr": "Float('-299.45892403954929', precision=53)"
     },
     {
-     "expr": "Float('-72.560403589095813', precision=53)"
+     "expr": "Float('-193.77753850353054', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-4.4792250560900708e-172', precision=53)"
+    "expr": "Float('4.4618267676858103e-444', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-272.5635557346319', precision=53)"
+     "expr": "Float('-302.14477763961628', precision=53)"
     },
     {
-     "expr": "Float('-475.43333100546454', precision=53)"
+     "expr": "Float('-330.66542755247059', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.3181774759037215e-926', precision=53)"
+    "expr": "Float('1.938103929249856e-647', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-286.30296846563454', precision=53)"
+     "expr": "Float('-310.86136472788695', precision=53)"
     },
     {
-     "expr": "Float('-164.57323544305302', precision=53)"
+     "expr": "Float('-14.867981735894716', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.207686360904499e-378', precision=53)"
+    "expr": "Float('-6.3201055576219458e-39', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-290.38918472384944', precision=53)"
+     "expr": "Float('-322.52827815685208', precision=53)"
     },
     {
-     "expr": "Float('-486.79497663993334', precision=53)"
+     "expr": "Float('-430.85794302245108', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('4.0845870452384888e-955', precision=53)"
+    "expr": "Float('3.5385118734540592e-843', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-290.93258329401061', precision=53)"
+     "expr": "Float('-329.55126794170832', precision=53)"
     },
     {
-     "expr": "Float('-219.36832304661567', precision=53)"
+     "expr": "Float('-192.40698372048172', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.5006828174874887e-488', precision=53)"
+    "expr": "Float('5.1983289922519921e-454', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-298.15683758486921', precision=53)"
+     "expr": "Float('-329.85738249900601', precision=53)"
     },
     {
-     "expr": "Float('-361.05057963077934', precision=53)"
+     "expr": "Float('-354.39235629443266', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.8612413827557392e-694', precision=53)"
+    "expr": "Float('-5.6074053302843757e-711', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-299.44047100329209', precision=53)"
+     "expr": "Float('-33.906264053186362', precision=53)"
     },
     {
-     "expr": "Float('-190.64168816579041', precision=53)"
+     "expr": "Float('-328.07509260459011', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-7.386819759921213e-438', precision=53)"
+    "expr": "Float('-1.5024568616646066e-636', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-3.4965705137732357', precision=53)"
+     "expr": "Float('-330.45217607453316', precision=53)"
     },
     {
-     "expr": "Float('-391.39763705601035', precision=53)"
+     "expr": "Float('-393.48510180959312', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.7963251236783453e-838', precision=53)"
+    "expr": "Float('1.1870230923109355e-775', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-307.84590378613842', precision=53)"
+     "expr": "Float('-332.83329717461908', precision=53)"
     },
     {
-     "expr": "Float('-270.0695205972745', precision=53)"
+     "expr": "Float('-227.88729290890791', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.7991358492068136e-589', precision=53)"
+    "expr": "Float('2.2944310594695086e-529', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-31.123785227807161', precision=53)"
+     "expr": "Float('-337.32717256200181', precision=53)"
     },
     {
-     "expr": "Float('-382.67474252428735', precision=53)"
+     "expr": "Float('-64.189246288222421', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.8649297807452928e-776', precision=53)"
+    "expr": "Float('2.0015701688907809e-160', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-310.12489021318231', precision=53)"
+     "expr": "Float('-341.63242655719898', precision=53)"
     },
     {
-     "expr": "Float('-71.397598568408796', precision=53)"
+     "expr": "Float('-76.432617086892492', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.2024817423429883e-174', precision=53)"
+    "expr": "Float('1.7461588293454433e-190', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-311.14836221892284', precision=53)"
+     "expr": "Float('-341.9656611195586', precision=53)"
     },
     {
-     "expr": "Float('-89.37826631967954', precision=53)"
+     "expr": "Float('-48.455858142943782', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('4.227278089930712e-217', precision=53)"
+    "expr": "Float('6.0455534111396341e-121', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-317.60137585691587', precision=53)"
+     "expr": "Float('-343.35956946553603', precision=53)"
     },
     {
-     "expr": "Float('-41.31421244329988', precision=53)"
+     "expr": "Float('-468.51760497617732', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-6.3862100840364793e-103', precision=53)"
+    "expr": "Float('-1.7721028044139446e-930', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-319.68276746884624', precision=53)"
+     "expr": "Float('-346.33944109374329', precision=53)"
     },
     {
-     "expr": "Float('-296.52823713134495', precision=53)"
+     "expr": "Float('-376.80940195745387', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('9.5252438246480696e-641', precision=53)"
+    "expr": "Float('1.5356616497229202e-761', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-33.785457759871633', precision=53)"
+     "expr": "Float('-346.60785257424322', precision=53)"
     },
     {
-     "expr": "Float('-299.17547243422712', precision=53)"
+     "expr": "Float('-336.37929265643339', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-2.8945017107979882e-566', precision=53)"
+    "expr": "Float('5.0201841512943933e-724', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-332.11196432767082', precision=53)"
+     "expr": "Float('-354.58922479030218', precision=53)"
     },
     {
-     "expr": "Float('-81.437432624134374', precision=53)"
+     "expr": "Float('-103.90762105885381', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('7.4121471572063808e-201', precision=53)"
+    "expr": "Float('2.850502781691081e-258', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-337.89279780145154', precision=53)"
+     "expr": "Float('-361.4086169461508', precision=53)"
     },
     {
-     "expr": "Float('-437.05043519102605', precision=53)"
+     "expr": "Float('-106.49266821983559', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-7.0311832627338014e-863', precision=53)"
+    "expr": "Float('-5.0825304193378261e-266', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-338.03829628913525', precision=53)"
+     "expr": "Float('-37.466398945763387', precision=53)"
     },
     {
-     "expr": "Float('-445.54052967002133', precision=53)"
+     "expr": "Float('-271.11537047937736', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.2433496004029488e-879', precision=53)"
+    "expr": "Float('-4.7370879007157049e-496', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-34.832781559986017', precision=53)"
+     "expr": "Float('-370.45700407317747', precision=53)"
     },
     {
-     "expr": "Float('-59.942013372175381', precision=53)"
+     "expr": "Float('-229.19886854351722', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.7350133511910466e-63', precision=53)"
+    "expr": "Float('-5.1711271320530424e-549', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-340.76251584798149', precision=53)"
+     "expr": "Float('-371.01545376411417', precision=53)"
     },
     {
-     "expr": "Float('-448.11683605186863', precision=53)"
+     "expr": "Float('-487.79574858744792', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('5.6284820044427432e-887', precision=53)"
+    "expr": "Float('-2.5026261159106294e-982', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-346.12340789254063', precision=53)"
+     "expr": "Float('-373.29493197943663', precision=53)"
     },
     {
-     "expr": "Float('-32.705879205396741', precision=53)"
+     "expr": "Float('-261.49495201386605', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.1878455281765719e-82', precision=53)"
+    "expr": "Float('3.7669199143234036e-618', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-346.92765420239579', precision=53)"
+     "expr": "Float('-373.70679610305831', precision=53)"
     },
     {
-     "expr": "Float('-346.0464588248401', precision=53)"
+     "expr": "Float('-467.79290332616938', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('3.1969654005462757e-730', precision=53)"
+    "expr": "Float('-1.5964366858717427e-944', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-355.15557747066259', precision=53)"
+     "expr": "Float('-377.45099805237567', precision=53)"
     },
     {
-     "expr": "Float('-203.91376183974364', precision=53)"
+     "expr": "Float('-489.8129857768738', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('5.9240865021751068e-488', precision=53)"
+    "expr": "Float('-4.3615985586316611e-991', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-36.596000523625776', precision=53)"
+     "expr": "Float('-378.12035008604209', precision=53)"
     },
     {
-     "expr": "Float('-181.46455447812298', precision=53)"
+     "expr": "Float('-463.83623306429456', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('9.0252604325697849e-293', precision=53)"
+    "expr": "Float('3.5206257443188896e-939', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-363.34576982817271', precision=53)"
+     "expr": "Float('-379.28985745107843', precision=53)"
     },
     {
-     "expr": "Float('-135.90004187753391', precision=53)"
+     "expr": "Float('-127.99679173149582', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('8.9019763824788418e-336', precision=53)"
+    "expr": "Float('4.4894688840806899e-320', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-372.91523621674128', precision=53)"
+     "expr": "Float('-380.81266241898811', precision=53)"
     },
     {
-     "expr": "Float('-145.61195515082949', precision=53)"
+     "expr": "Float('-252.46387464199455', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.2255472873953669e-360', precision=53)"
+    "expr": "Float('8.444960320169151e-603', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-375.83368035698294', precision=53)"
+     "expr": "Float('-382.67978256448077', precision=53)"
     },
     {
-     "expr": "Float('-305.19580367881338', precision=53)"
+     "expr": "Float('-137.26740687936376', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.023291874434203e-704', precision=53)"
+    "expr": "Float('-7.5659998758279172e-343', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-38.697228754825801', precision=53)"
+     "expr": "Float('-383.23517335207504', precision=53)"
     },
     {
-     "expr": "Float('-307.12262954405719', precision=53)"
+     "expr": "Float('-496.26141347893287', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.2467241212023814e-581', precision=53)"
+    "expr": "Float('-3.3195463336833259e-1007', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-380.93413427369615', precision=53)"
+     "expr": "Float('-392.40336498195074', precision=53)"
     },
     {
-     "expr": "Float('-281.71403066431333', precision=53)"
+     "expr": "Float('-191.09655999422216', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.2593473155082845e-662', precision=53)"
+    "expr": "Float('-1.1615146093412901e-471', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-381.23500877856145', precision=53)"
+     "expr": "Float('-399.57349427962032', precision=53)"
     },
     {
-     "expr": "Float('-60.29079041827265', precision=53)"
+     "expr": "Float('-336.12964745186628', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.0417448554417799e-154', precision=53)"
+    "expr": "Float('1.6057315675526515e-779', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-382.62929056050683', precision=53)"
+     "expr": "Float('-40.321530394656008', precision=53)"
     },
     {
-     "expr": "Float('-433.27965864100668', precision=53)"
+     "expr": "Float('-353.25525281466616', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('5.7643170430463201e-887', precision=53)"
+    "expr": "Float('1.2389950784757327e-693', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-387.29613916296012', precision=53)"
+     "expr": "Float('-422.91020191857797', precision=53)"
     },
     {
-     "expr": "Float('-408.64850870883197', precision=53)"
+     "expr": "Float('-249.28520702665335', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.479927737518039e-853', precision=53)"
+    "expr": "Float('-1.4559024368002507e-613', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-399.54068919433996', precision=53)"
+     "expr": "Float('-43.303991417029806', precision=53)"
     },
     {
-     "expr": "Float('-304.5347378370534', precision=53)"
+     "expr": "Float('-15.093361580942201', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.0599982905440556e-721', precision=53)"
+    "expr": "Float('-3.7494960986921883e-24', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-4.1653627264464603', precision=53)"
+     "expr": "Float('-432.32701130227349', precision=53)"
     },
     {
-     "expr": "Float('-466.5220939672713', precision=53)"
+     "expr": "Float('-224.41476296539173', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('6.7365230320419401e-1034', precision=53)"
+    "expr": "Float('-3.2090582050820156e-561', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-40.258892778251379', precision=53)"
+     "expr": "Float('-437.43549235725482', precision=53)"
     },
     {
-     "expr": "Float('-57.551640217924273', precision=53)"
+     "expr": "Float('-370.44351554208595', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('9.9202395945632441e-62', precision=53)"
+    "expr": "Float('-6.2988519623868532e-874', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-412.92462830030485', precision=53)"
+     "expr": "Float('-44.506108245966061', precision=53)"
     },
     {
-     "expr": "Float('-89.906203598702859', precision=53)"
+     "expr": "Float('-393.51590250428791', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-7.2494593157921613e-232', precision=53)"
+    "expr": "Float('2.0546333337734356e-791', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-416.67668070616475', precision=53)"
+     "expr": "Float('-44.759162803632933', precision=53)"
     },
     {
-     "expr": "Float('-437.00303186398713', precision=53)"
+     "expr": "Float('-484.12002705133165', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.0335167634475061e-928', precision=53)"
+    "expr": "Float('3.7305588165841457e-1026', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-418.6550280126437', precision=53)"
+     "expr": "Float('-442.22090970386336', precision=53)"
     },
     {
-     "expr": "Float('-126.19380138201171', precision=53)"
+     "expr": "Float('-416.30828126933409', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('3.2336104876458001e-322', precision=53)"
+    "expr": "Float('-5.1962193263055492e-953', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-421.15073894401928', precision=53)"
+     "expr": "Float('-442.44875078603633', precision=53)"
     },
     {
-     "expr": "Float('-217.25632231354427', precision=53)"
+     "expr": "Float('-57.469964810169472', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('9.0280608031179433e-541', precision=53)"
+    "expr": "Float('3.1460919973073123e-152', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-428.28542459844766', precision=53)"
+     "expr": "Float('-446.56113270922009', precision=53)"
     },
     {
-     "expr": "Float('-111.20087792352172', precision=53)"
+     "expr": "Float('-242.82087447237541', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-6.8631012168088735e-287', precision=53)"
+    "expr": "Float('-4.1189831937381656e-608', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-43.578066002321464', precision=53)"
+     "expr": "Float('-447.86250099269319', precision=53)"
     },
     {
-     "expr": "Float('-218.87633851874233', precision=53)"
+     "expr": "Float('-480.43110070154472', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-5.0025081304801465e-371', precision=53)"
+    "expr": "Float('-4.7383196156089266e-1028', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-433.65389021160826', precision=53)"
+     "expr": "Float('-448.58292700684513', precision=53)"
     },
     {
-     "expr": "Float('-335.85024422690458', precision=53)"
+     "expr": "Float('-44.617790860333344', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.1305605297402872e-803', precision=53)"
+    "expr": "Float('-5.6789413237608636e-119', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-438.48235526819667', precision=53)"
+     "expr": "Float('-449.93542802477396', precision=53)"
     },
     {
-     "expr": "Float('-50.370780116606909', precision=53)"
+     "expr": "Float('-173.9749002552914', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('6.2136749881453035e-133', precision=53)"
+    "expr": "Float('1.9134125294468658e-445', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-440.66514400996152', precision=53)"
+     "expr": "Float('-45.388635924644348', precision=53)"
     },
     {
-     "expr": "Float('-263.92909589123315', precision=53)"
+     "expr": "Float('-352.98820752572612', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('5.8515865333282769e-654', precision=53)"
+    "expr": "Float('-1.2606447982020104e-688', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-444.55329878514402', precision=53)"
+     "expr": "Float('-457.65988479175792', precision=53)"
     },
     {
-     "expr": "Float('-276.01989103466531', precision=53)"
+     "expr": "Float('-415.15292910280618', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.6447183028713405e-682', precision=53)"
+    "expr": "Float('-2.9494303994077554e-968', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-448.76133778926732', precision=53)"
+     "expr": "Float('-459.12836882380316', precision=53)"
     },
     {
-     "expr": "Float('-447.09029171183215', precision=53)"
+     "expr": "Float('-366.63817850913182', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-5.7003888720089051e-995', precision=53)"
+    "expr": "Float('-4.5528065351306678e-881', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-451.92597195643458', precision=53)"
+     "expr": "Float('-459.31561730810608', precision=53)"
     },
     {
-     "expr": "Float('-438.96961407775058', precision=53)"
+     "expr": "Float('-359.60663821766229', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-5.1169672959217675e-995', precision=53)"
+    "expr": "Float('1.0611600409005368e-867', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-453.53968449926998', precision=53)"
+     "expr": "Float('-462.43510387273852', precision=53)"
     },
     {
-     "expr": "Float('-384.62142050281756', precision=53)"
+     "expr": "Float('-182.3089532184714', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-4.6887699089926999e-912', precision=53)"
+    "expr": "Float('1.084148804148779e-468', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-454.67199468805751', precision=53)"
+     "expr": "Float('-463.40329058382576', precision=53)"
     },
     {
-     "expr": "Float('-155.51071946626104', precision=53)"
+     "expr": "Float('-66.915821316713959', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-4.9564822212276793e-401', precision=53)"
+    "expr": "Float('-7.3497714588978523e-177', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-466.69534873661792', precision=53)"
+     "expr": "Float('-479.98823155491766', precision=53)"
     },
     {
-     "expr": "Float('-8.1743344476774951', precision=53)"
+     "expr": "Float('-380.18331756624536', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.0141630269931297e-22', precision=53)"
+    "expr": "Float('1.6254331400847924e-921', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-469.09025927722342', precision=53)"
+     "expr": "Float('-480.18989329314775', precision=53)"
     },
     {
-     "expr": "Float('-455.53022917283977', precision=53)"
+     "expr": "Float('-494.74692424066387', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.7854984695092779e-1039', precision=53)"
+    "expr": "Float('1.1311892071625396e-1089', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-474.66830126229371', precision=53)"
+     "expr": "Float('-5.9207506969836459', precision=53)"
     },
     {
-     "expr": "Float('-279.83642261547499', precision=53)"
+     "expr": "Float('-289.49320628486635', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.5566887906913821e-703', precision=53)"
+    "expr": "Float('-1.2741735401271871e-575', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-482.49099586567354', precision=53)"
+     "expr": "Float('-50.160865182609427', precision=53)"
     },
     {
-     "expr": "Float('-415.28933828339399', precision=53)"
+     "expr": "Float('-490.95350817976413', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-4.0036461561143702e-992', precision=53)"
+    "expr": "Float('8.1066820711988368e-1039', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-482.54545897962419', precision=53)"
+     "expr": "Float('-53.12060115210511', precision=53)"
     },
     {
-     "expr": "Float('-251.56389972889269', precision=53)"
+     "expr": "Float('-429.15967648665253', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.5616689266227619e-641', precision=53)"
+    "expr": "Float('-1.1261398918175647e-874', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-493.79116923098354', precision=53)"
+     "expr": "Float('-53.24987723919952', precision=53)"
     },
     {
-     "expr": "Float('-95.390978889621294', precision=53)"
+     "expr": "Float('-348.59533516374188', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.8659781652852876e-253', precision=53)"
+    "expr": "Float('-2.2018530242118427e-671', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-494.41616381415446', precision=53)"
+     "expr": "Float('-54.615936072347324', precision=53)"
     },
     {
-     "expr": "Float('-295.44673390478886', precision=53)"
+     "expr": "Float('-217.7765833799013', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('7.7789314293568847e-748', precision=53)"
+    "expr": "Float('1.485882712557572e-362', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-51.331363579175616', precision=53)"
+     "expr": "Float('-58.803398766768225', precision=53)"
     },
     {
-     "expr": "Float('-157.28970656261725', precision=53)"
+     "expr": "Float('-156.44490892317128', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-3.4544893858243584e-235', precision=53)"
+    "expr": "Float('2.8214486239583601e-231', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-52.262030128257379', precision=53)"
+     "expr": "Float('-6.475141035986951', precision=53)"
     },
     {
-     "expr": "Float('-319.00370079104005', precision=53)"
+     "expr": "Float('-108.64981213531223', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('1.2162117813709603e-599', precision=53)"
+    "expr": "Float('5.3013300755643015e-165', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-56.515504080183973', precision=53)"
+     "expr": "Float('-66.29008820654866', precision=53)"
     },
     {
-     "expr": "Float('-115.37959878382492', precision=53)"
+     "expr": "Float('-198.00873555414438', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('3.9158922605891889e-154', precision=53)"
+    "expr": "Float('5.0615925095712065e-315', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-64.08181841119125', precision=53)"
+     "expr": "Float('-74.353666834310047', precision=53)"
     },
     {
-     "expr": "Float('-3.483407088418744', precision=53)"
+     "expr": "Float('-273.3451611888911', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('2.1585221800335181e-6', precision=53)"
+    "expr": "Float('4.5470214172459523e-479', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-71.191551891700954', precision=53)"
+     "expr": "Float('-79.433902147072445', precision=53)"
     },
     {
-     "expr": "Float('-368.60282948678309', precision=53)"
+     "expr": "Float('-315.94600029717549', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.7198850335374562e-708', precision=53)"
+    "expr": "Float('-2.0632502422899315e-576', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-76.019724675059933', precision=53)"
+     "expr": "Float('-79.640738876631076', precision=53)"
     },
     {
-     "expr": "Float('-193.85091568999121', precision=53)"
+     "expr": "Float('-126.90755729773889', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('8.9734189508320601e-303', precision=53)"
+    "expr": "Float('-2.5788797492996465e-176', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-80.852601681359204', precision=53)"
+     "expr": "Float('-8.311641390298746', precision=53)"
     },
     {
-     "expr": "Float('-205.95774464058877', precision=53)"
+     "expr": "Float('-276.04887973335224', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('5.995333157254965e-328', precision=53)"
+    "expr": "Float('1.8869681122143354e-539', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-81.177122220018134', precision=53)"
+     "expr": "Float('-8.7081867247683249', precision=53)"
     },
     {
-     "expr": "Float('-165.59114525040007', precision=53)"
+     "expr": "Float('-352.22506997554109', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.834067878430732e-246', precision=53)"
+    "expr": "Float('4.3695373820249579e-728', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-83.27738483295883', precision=53)"
+     "expr": "Float('-85.53280950742095', precision=53)"
     },
     {
-     "expr": "Float('-44.567937019068893', precision=53)"
+     "expr": "Float('-301.10134346756365', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-1.1587837284000023e-79', precision=53)"
+    "expr": "Float('-9.0844301465251334e-539', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-9.0716271445923553', precision=53)"
+     "expr": "Float('-86.115921677135191', precision=53)"
     },
     {
-     "expr": "Float('-83.779580042487623', precision=53)"
+     "expr": "Float('-493.80912775666667', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-4.265261265329389e-113', precision=53)"
+    "expr": "Float('2.5764699816931356e-1017', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-91.657847700040691', precision=53)"
+     "expr": "Float('-89.224927628242824', precision=53)"
     },
     {
-     "expr": "Float('-236.57600033590126', precision=53)"
+     "expr": "Float('-340.10799860349715', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-2.3124540959975512e-391', precision=53)"
+    "expr": "Float('-2.2376523629895968e-629', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-99.712681297767915', precision=53)"
+     "expr": "Float('-98.071859508014086', precision=53)"
     },
     {
-     "expr": "Float('-412.49277464797564', precision=53)"
+     "expr": "Float('-46.423116501601385', precision=53)"
     }
    ],
    "params": {
     "cls": "FallingFactorial"
    },
    "out": {
-    "expr": "Float('-8.6467265945406097e-802', precision=53)"
+    "expr": "Float('-1.1604019793416623e-86', precision=53)"
    }
   },
   {
@@ -5072,1700 +5072,1700 @@
    "op": "call",
    "args": [
     {
-     "expr": "Float('-0.50505656397706389', precision=53)"
+     "expr": "Float('-101.09457114692452', precision=53)"
     },
     {
-     "expr": "Float('-53.222828447709219', precision=53)"
+     "expr": "Float('-241.70024152530351', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.5094212437864665e-71', precision=53)"
+    "expr": "Float('-1.154510872499901e-562', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-0.73926893642305913', precision=53)"
+     "expr": "Float('-101.29787622284857', precision=53)"
     },
     {
-     "expr": "Float('-452.05110706668256', precision=53)"
+     "expr": "Float('-292.84300034961285', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.4642171649451809e-1008', precision=53)"
+    "expr": "Float('-1.8627975469098825e-693', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-106.12105677883056', precision=53)"
+     "expr": "Float('-101.45121868225186', precision=53)"
     },
     {
-     "expr": "Float('-356.36994335781714', precision=53)"
+     "expr": "Float('-91.781314719654574', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.593123355337626e-864', precision=53)"
+    "expr": "Float('4.8208966615109263e-199', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-109.53737395064525', precision=53)"
+     "expr": "Float('-108.17238369230506', precision=53)"
     },
     {
-     "expr": "Float('-458.54327189209965', precision=53)"
+     "expr": "Float('-89.75704403725905', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.1611076862073553e-1142', precision=53)"
+    "expr": "Float('-5.1070001902309465e-196', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-112.90806079804452', precision=53)"
+     "expr": "Float('-114.73843008459971', precision=53)"
     },
     {
-     "expr": "Float('-404.4052453058124', precision=53)"
+     "expr": "Float('-230.19127577511063', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-5.5340060399931323e-998', precision=53)"
+    "expr": "Float('1.7590364918904026e-539', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-115.50665200173421', precision=53)"
+     "expr": "Float('-118.11269051169296', precision=53)"
     },
     {
-     "expr": "Float('-456.69715476689112', precision=53)"
+     "expr": "Float('-372.46548713028915', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-3.8128980704843481e-1142', precision=53)"
+    "expr": "Float('5.830105488352144e-915', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-116.01132268207363', precision=53)"
+     "expr": "Float('-118.85995877102903', precision=53)"
     },
     {
-     "expr": "Float('-364.12574005050101', precision=53)"
+     "expr": "Float('-498.94697332444463', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('6.9604919433128841e-892', precision=53)"
+    "expr": "Float('-4.3262618994074921e-1262', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-118.10680616047631', precision=53)"
+     "expr": "Float('-122.2066123739009', precision=53)"
     },
     {
-     "expr": "Float('-36.721680397894374', precision=53)"
+     "expr": "Float('-375.2203871732886', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.483848882982104e-79', precision=53)"
+    "expr": "Float('-1.1891167312822924e-924', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-12.824467857380739', precision=53)"
+     "expr": "Float('-128.07894066643945', precision=53)"
     },
     {
-     "expr": "Float('-209.52943540586244', precision=53)"
+     "expr": "Float('-291.91386861748725', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('3.0394846544942506e-418', precision=53)"
+    "expr": "Float('-5.4425192962690872e-705', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-120.07238603811999', precision=53)"
+     "expr": "Float('-139.25779620836579', precision=53)"
     },
     {
-     "expr": "Float('-430.14253679300225', precision=53)"
+     "expr": "Float('-144.40411515236019', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('6.8747172307131753e-1073', precision=53)"
+    "expr": "Float('1.8011915735207799e-335', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-126.87463107675819', precision=53)"
+     "expr": "Float('-144.20503640736354', precision=53)"
     },
     {
-     "expr": "Float('-144.92661412238897', precision=53)"
+     "expr": "Float('-272.64918497716803', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-6.6842471530200311e-333', precision=53)"
+    "expr": "Float('3.1408110056316409e-663', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-126.94270098121905', precision=53)"
+     "expr": "Float('-147.98842883496434', precision=53)"
     },
     {
-     "expr": "Float('-200.20473799788351', precision=53)"
+     "expr": "Float('-245.56312696105476', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-4.9089918413609407e-470', precision=53)"
+    "expr": "Float('7.9853817836259757e-596', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-127.4222534641159', precision=53)"
+     "expr": "Float('-148.47961896718425', precision=53)"
     },
     {
-     "expr": "Float('-125.24201977424207', precision=53)"
+     "expr": "Float('-162.75708474883641', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-3.2287173385850664e-285', precision=53)"
+    "expr": "Float('-1.5825778516135932e-383', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-128.75622947826577', precision=53)"
+     "expr": "Float('-16.048344924555408', precision=53)"
     },
     {
-     "expr": "Float('-463.2371505340783', precision=53)"
+     "expr": "Float('-62.232877882420382', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-6.6943378989776935e-1168', precision=53)"
+    "expr": "Float('1.2136040803860549e-103', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-137.87113934671731', precision=53)"
+     "expr": "Float('-160.91210236152625', precision=53)"
     },
     {
-     "expr": "Float('-102.02590534107986', precision=53)"
+     "expr": "Float('-227.64891821054778', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.9631669933014177e-232', precision=53)"
+    "expr": "Float('1.0541325013589814e-553', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-139.48900452724934', precision=53)"
+     "expr": "Float('-163.44323728064649', precision=53)"
     },
     {
-     "expr": "Float('-255.32584647903934', precision=53)"
+     "expr": "Float('-458.38293109805107', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-9.2412252738326772e-616', precision=53)"
+    "expr": "Float('4.4070556546538211e-1177', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-144.30696704177166', precision=53)"
+     "expr": "Float('-174.20351363861852', precision=53)"
     },
     {
-     "expr": "Float('-356.28845960628826', precision=53)"
+     "expr": "Float('-105.63832443224339', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('4.4476316285139709e-886', precision=53)"
+    "expr": "Float('-3.3439296051023759e-249', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-149.80713305100915', precision=53)"
+     "expr": "Float('-178.85281853377722', precision=53)"
     },
     {
-     "expr": "Float('-467.50141201286579', precision=53)"
+     "expr": "Float('-407.04686705264112', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('7.4932191410049682e-1195', precision=53)"
+    "expr": "Float('-7.5377267148801204e-1043', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-149.91547494360361', precision=53)"
+     "expr": "Float('-193.77376760863717', precision=53)"
     },
     {
-     "expr": "Float('-237.94522541698893', precision=53)"
+     "expr": "Float('-270.92659995013776', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.1785807717589966e-575', precision=53)"
+    "expr": "Float('-1.4470899709157998e-679', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-152.55150479227001', precision=53)"
+     "expr": "Float('-197.17567998299171', precision=53)"
     },
     {
-     "expr": "Float('-139.87040536593383', precision=53)"
+     "expr": "Float('-91.480165811056565', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('3.7966260039944825e-328', precision=53)"
+    "expr": "Float('-5.0885424456347562e-219', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-157.76936440860948', precision=53)"
+     "expr": "Float('-21.44185926988655', precision=53)"
     },
     {
-     "expr": "Float('-418.82748622112661', precision=53)"
+     "expr": "Float('-497.14543527480356', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.1154555631028417e-1064', precision=53)"
+    "expr": "Float('-7.9291152761938278e-1165', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-165.58738542226888', precision=53)"
+     "expr": "Float('-211.10259609939845', precision=53)"
     },
     {
-     "expr": "Float('-434.71367046305187', precision=53)"
+     "expr": "Float('-270.43413404466583', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.4916644823700229e-1112', precision=53)"
+    "expr": "Float('4.9515654614378326e-685', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-166.16392323790285', precision=53)"
+     "expr": "Float('-214.85971487740989', precision=53)"
     },
     {
-     "expr": "Float('-188.62631947282773', precision=53)"
+     "expr": "Float('-414.2414524111407', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('8.4771815189156882e-455', precision=53)"
+    "expr": "Float('-1.631515795233606e-1080', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-172.60739001811623', precision=53)"
+     "expr": "Float('-215.0003330618099', precision=53)"
     },
     {
-     "expr": "Float('-300.05546220443216', precision=53)"
+     "expr": "Float('-400.08028991142845', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.2588668073590912e-748', precision=53)"
+    "expr": "Float('1.5935844946915306e-1043', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-172.62370723672967', precision=53)"
+     "expr": "Float('-219.32106761081047', precision=53)"
     },
     {
-     "expr": "Float('-353.02120648387006', precision=53)"
+     "expr": "Float('-286.9546601559249', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.3960973168120433e-891', precision=53)"
+    "expr": "Float('-5.8816281925417081e-732', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-176.86656073626864', precision=53)"
+     "expr": "Float('-230.76060213107786', precision=53)"
     },
     {
-     "expr": "Float('-225.68297363786274', precision=53)"
+     "expr": "Float('-188.25527360124744', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.5934508666113458e-554', precision=53)"
+    "expr": "Float('-2.1577154453486909e-471', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-178.18274473727638', precision=53)"
+     "expr": "Float('-239.53079119342743', precision=53)"
     },
     {
-     "expr": "Float('-447.98983744528073', precision=53)"
+     "expr": "Float('-303.37245251788698', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.4495884572443308e-1156', precision=53)"
+    "expr": "Float('-2.1769853193476412e-783', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-179.52857351224623', precision=53)"
+     "expr": "Float('-243.11416840618148', precision=53)"
     },
     {
-     "expr": "Float('-44.355579139262488', precision=53)"
+     "expr": "Float('-23.766305865865263', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.6244983981163086e-102', precision=53)"
+    "expr": "Float('-5.8887585876471084e-58', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-186.02718896865917', precision=53)"
+     "expr": "Float('-244.94200953566181', precision=53)"
     },
     {
-     "expr": "Float('-357.29739625806462', precision=53)"
+     "expr": "Float('-395.45450372411494', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.3128085159884026e-910', precision=53)"
+    "expr": "Float('5.7333566178413358e-1042', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-20.195508665170337', precision=53)"
+     "expr": "Float('-245.78675587500908', precision=53)"
     },
     {
-     "expr": "Float('-473.79483541973491', precision=53)"
+     "expr": "Float('-110.7786924999271', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.101858784137262e-1098', precision=53)"
+    "expr": "Float('-2.4834275191045567e-275', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-203.0261257199507', precision=53)"
+     "expr": "Float('-247.35808971019978', precision=53)"
     },
     {
-     "expr": "Float('-475.35262745571953', precision=53)"
+     "expr": "Float('-205.49887100872417', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-6.4556312532484894e-1248', precision=53)"
+    "expr": "Float('-4.6918495029971076e-522', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-204.63866838296332', precision=53)"
+     "expr": "Float('-247.63976628556833', precision=53)"
     },
     {
-     "expr": "Float('-0.35566598795998061', precision=53)"
+     "expr": "Float('-257.53744388613291', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('7.6663765537451445', precision=53)"
+    "expr": "Float('1.0305056463423994e-661', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-205.00231407260213', precision=53)"
+     "expr": "Float('-248.88072078325845', precision=53)"
     },
     {
-     "expr": "Float('-87.184427216937365', precision=53)"
+     "expr": "Float('-8.9616812307328928', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.4419839150606939e-211', precision=53)"
+    "expr": "Float('-2.1760105819995842e-22', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-214.39386239088196', precision=53)"
+     "expr": "Float('-252.28245645402953', precision=53)"
     },
     {
-     "expr": "Float('-143.19200302695566', precision=53)"
+     "expr": "Float('-275.25446760563091', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-6.4978889223327176e-352', precision=53)"
+    "expr": "Float('-1.3769290069625642e-711', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-216.94576110429267', precision=53)"
+     "expr": "Float('-255.15323976887089', precision=53)"
     },
     {
-     "expr": "Float('-2.5216320793625755', precision=53)"
+     "expr": "Float('-485.21251801654648', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.1447372197326969e-7', precision=53)"
+    "expr": "Float('-7.2882022530626097e-1301', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-218.44699508474224', precision=53)"
+     "expr": "Float('-277.30640297259924', precision=53)"
     },
     {
-     "expr": "Float('-160.62732189470313', precision=53)"
+     "expr": "Float('-139.22998382960873', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-5.8150148941984332e-397', precision=53)"
+    "expr": "Float('-3.6574259226569592e-354', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-219.79574108499486', precision=53)"
+     "expr": "Float('-281.05620317471397', precision=53)"
     },
     {
-     "expr": "Float('-357.90884040638281', precision=53)"
+     "expr": "Float('-252.09387930907468', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.6158520940454477e-926', precision=53)"
+    "expr": "Float('2.2902569238321143e-657', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-224.51250088278653', precision=53)"
+     "expr": "Float('-283.5249394498419', precision=53)"
     },
     {
-     "expr": "Float('-256.73609893279627', precision=53)"
+     "expr": "Float('-402.94067750740521', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-3.0340762326856286e-652', precision=53)"
+    "expr": "Float('-8.5842227279178404e-1078', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-226.0451954636913', precision=53)"
+     "expr": "Float('-289.54066039546206', precision=53)"
     },
     {
-     "expr": "Float('-318.57050296254818', precision=53)"
+     "expr": "Float('-405.98034762434355', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.3964426194831988e-821', precision=53)"
+    "expr": "Float('1.0016387546231065e-1088', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-231.85297971707746', precision=53)"
+     "expr": "Float('-3.7282939119674552', precision=53)"
     },
     {
-     "expr": "Float('-378.38601491619596', precision=53)"
+     "expr": "Float('-70.026735602355075', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-3.1395192636086056e-988', precision=53)"
+    "expr": "Float('1.5123815648648984e-106', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-234.37917819780796', precision=53)"
+     "expr": "Float('-30.425418610744714', precision=53)"
     },
     {
-     "expr": "Float('-300.1526866278175', precision=53)"
+     "expr": "Float('-309.39788115589374', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.610274363330671e-773', precision=53)"
+    "expr": "Float('-1.1542018883343851e-681', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-235.55364694872696', precision=53)"
+     "expr": "Float('-302.55099507085021', precision=53)"
     },
     {
-     "expr": "Float('-159.84000151451028', precision=53)"
+     "expr": "Float('-212.07701860597166', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.6947202466793062e-399', precision=53)"
+    "expr": "Float('1.5021051702649161e-553', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-240.93586171671313', precision=53)"
+     "expr": "Float('-303.20015681104303', precision=53)"
     },
     {
-     "expr": "Float('-392.76594214495691', precision=53)"
+     "expr": "Float('-414.82540157215936', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.222596259491788e-1032', precision=53)"
+    "expr": "Float('-3.2647048549260933e-1118', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-241.24691826843787', precision=53)"
+     "expr": "Float('-31.779706600270174', precision=53)"
     },
     {
-     "expr": "Float('-244.57711746328675', precision=53)"
+     "expr": "Float('-288.94650001929239', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('6.2670999538696804e-625', precision=53)"
+    "expr": "Float('-7.3632550609732754e-632', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-252.40930495200271', precision=53)"
+     "expr": "Float('-311.01558282819599', precision=53)"
     },
     {
-     "expr": "Float('-207.43043123904818', precision=53)"
+     "expr": "Float('-326.53455771868914', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.5697459848976998e-528', precision=53)"
+    "expr": "Float('4.2360476078996046e-873', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-258.64921844965039', precision=53)"
+     "expr": "Float('-312.64848974917982', precision=53)"
     },
     {
-     "expr": "Float('-159.74515471571101', precision=53)"
+     "expr": "Float('-280.51918497771845', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.7285859578227385e-404', precision=53)"
+    "expr": "Float('-1.134669928924121e-743', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-261.93317839705173', precision=53)"
+     "expr": "Float('-321.60501772752218', precision=53)"
     },
     {
-     "expr": "Float('-321.23447336626975', precision=53)"
+     "expr": "Float('-326.96104049092253', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.737071076924683e-841', precision=53)"
+    "expr": "Float('-2.8839995779315863e-876', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-262.34249414618807', precision=53)"
+     "expr": "Float('-327.78856795175255', precision=53)"
     },
     {
-     "expr": "Float('-64.860079352504442', precision=53)"
+     "expr": "Float('-465.24231073457634', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.0196708200809051e-160', precision=53)"
+    "expr": "Float('1.048276096035865e-1272', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-275.23367304801866', precision=53)"
+     "expr": "Float('-338.99911680633704', precision=53)"
     },
     {
-     "expr": "Float('-127.19057645446981', precision=53)"
+     "expr": "Float('-263.11449291486053', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.9684221915853765e-322', precision=53)"
+    "expr": "Float('1.2509414362878496e-704', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-277.06631064660485', precision=53)"
+     "expr": "Float('-339.37709532743736', precision=53)"
     },
     {
-     "expr": "Float('-433.92538407423348', precision=53)"
+     "expr": "Float('-184.52606936432653', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.7850003648385448e-1162', precision=53)"
+    "expr": "Float('5.8371551858213509e-486', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-279.54909040346661', precision=53)"
+     "expr": "Float('-344.818186323433', precision=53)"
     },
     {
-     "expr": "Float('-169.46039024011509', precision=53)"
+     "expr": "Float('-30.355783932358747', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.0740292816539158e-432', precision=53)"
+    "expr": "Float('-2.5368072749837106e-78', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-290.49397636241179', precision=53)"
+     "expr": "Float('-346.80668983337705', precision=53)"
     },
     {
-     "expr": "Float('-109.21191367658997', precision=53)"
+     "expr": "Float('-70.742796821720333', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.1330782248936278e-277', precision=53)"
+    "expr": "Float('-1.2263695311798094e-183', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-310.44026047349973', precision=53)"
+     "expr": "Float('-348.31574453354119', precision=53)"
     },
     {
-     "expr": "Float('-429.25021768687776', precision=53)"
+     "expr": "Float('-206.2096969282203', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-5.1175173673833601e-1163', precision=53)"
+    "expr": "Float('1.6366106724476504e-547', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-311.14777776383363', precision=53)"
+     "expr": "Float('-351.96366345842421', precision=53)"
     },
     {
-     "expr": "Float('-392.57546621252243', precision=53)"
+     "expr": "Float('-250.1000388815992', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('9.6010927822258092e-1059', precision=53)"
+    "expr": "Float('-1.026994444437641e-669', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-32.85083560467865', precision=53)"
+     "expr": "Float('-355.10919270475722', precision=53)"
     },
     {
-     "expr": "Float('-0.40690048029063064', precision=53)"
+     "expr": "Float('-489.25514736704554', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-0.14934181649993408', precision=53)"
+    "expr": "Float('-2.882451581948655e-1354', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-320.55484109220902', precision=53)"
+     "expr": "Float('-365.36026127928938', precision=53)"
     },
     {
-     "expr": "Float('-366.41973862918979', precision=53)"
+     "expr": "Float('-226.00184526687553', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.7118729403166175e-986', precision=53)"
+    "expr": "Float('1.5597667582732899e-605', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-322.3838950145431', precision=53)"
+     "expr": "Float('-372.35297995634704', precision=53)"
     },
     {
-     "expr": "Float('-243.20485712381128', precision=53)"
+     "expr": "Float('-79.127583862952008', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.3107688260897008e-643', precision=53)"
+    "expr": "Float('-1.1490566309329634e-207', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-333.27039055688897', precision=53)"
+     "expr": "Float('-373.82094886008235', precision=53)"
     },
     {
-     "expr": "Float('-467.02398225482614', precision=53)"
+     "expr": "Float('-495.75986876816557', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-8.4741935450680122e-1281', precision=53)"
+    "expr": "Float('4.0892821352160047e-1380', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-335.02286891015859', precision=53)"
+     "expr": "Float('-383.4577748712137', precision=53)"
     },
     {
-     "expr": "Float('-168.19316967412061', precision=53)"
+     "expr": "Float('-384.56672922950787', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.5513817984823819e-442', precision=53)"
+    "expr": "Float('-4.813426466377229e-1058', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-340.26479940234049', precision=53)"
+     "expr": "Float('-385.61888936477368', precision=53)"
     },
     {
-     "expr": "Float('-264.72071200608826', precision=53)"
+     "expr": "Float('-27.364652223038831', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('4.2205865578139771e-706', precision=53)"
+    "expr": "Float('-1.1465407865813913e-70', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-351.58757122380882', precision=53)"
+     "expr": "Float('-388.40210987666461', precision=53)"
     },
     {
-     "expr": "Float('-157.19204998945662', precision=53)"
+     "expr": "Float('-175.7467909503718', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-3.1067364867162461e-414', precision=53)"
+    "expr": "Float('1.1390582224331283e-470', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-357.80723239892365', precision=53)"
+     "expr": "Float('-389.70012598866174', precision=53)"
     },
     {
-     "expr": "Float('-203.04430356605076', precision=53)"
+     "expr": "Float('-12.202741091058272', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.6010392918319245e-540', precision=53)"
+    "expr": "Float('5.3364245399230868e-32', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-370.03370439642021', precision=53)"
+     "expr": "Float('-390.60948133115568', precision=53)"
     },
     {
-     "expr": "Float('-366.53116849172284', precision=53)"
+     "expr": "Float('-270.19826713113321', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('3.2738789464758382e-1004', precision=53)"
+    "expr": "Float('1.9177781789328326e-734', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-371.09312793400744', precision=53)"
+     "expr": "Float('-391.7003014346933', precision=53)"
     },
     {
-     "expr": "Float('-407.02506018834492', precision=53)"
+     "expr": "Float('-288.94171220864132', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.8225248953987355e-1120', precision=53)"
+    "expr": "Float('-5.9641195118267301e-788', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-372.15292279812741', precision=53)"
+     "expr": "Float('-397.11912135264765', precision=53)"
     },
     {
-     "expr": "Float('-465.26535967469704', precision=53)"
+     "expr": "Float('-162.92349287656793', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-3.478867932770291e-1290', precision=53)"
+    "expr": "Float('-1.2020646335335132e-436', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-378.33452310799248', precision=53)"
+     "expr": "Float('-411.39437053070867', precision=53)"
     },
     {
-     "expr": "Float('-484.17067889239786', precision=53)"
+     "expr": "Float('-207.76956461077936', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.6672682307991723e-1347', precision=53)"
+    "expr": "Float('2.1548092813990266e-563', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-386.6199464453411', precision=53)"
+     "expr": "Float('-413.49629921047455', precision=53)"
     },
     {
-     "expr": "Float('-438.45969898300643', precision=53)"
+     "expr": "Float('-225.60061930592349', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-6.0957792273696082e-1216', precision=53)"
+    "expr": "Float('1.8967919601177767e-613', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-388.80910627729054', precision=53)"
+     "expr": "Float('-415.92752688878591', precision=53)"
     },
     {
-     "expr": "Float('-476.97368342674201', precision=53)"
+     "expr": "Float('-363.54278159065996', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-4.7868441189614799e-1330', precision=53)"
+    "expr": "Float('2.2561368203857199e-1008', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-398.58718124702546', precision=53)"
+     "expr": "Float('-419.88620368514768', precision=53)"
     },
     {
-     "expr": "Float('-385.17629458374671', precision=53)"
+     "expr": "Float('-147.69718607399875', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.9181628780110336e-1065', precision=53)"
+    "expr": "Float('8.1843110739801621e-399', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-403.24779979822955', precision=53)"
+     "expr": "Float('-420.18723765307624', precision=53)"
     },
     {
-     "expr": "Float('-47.599506832009183', precision=53)"
+     "expr": "Float('-236.3098004759936', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-9.1074775474881921e-126', precision=53)"
+    "expr": "Float('1.2812606916937024e-645', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-405.31492485114143', precision=53)"
+     "expr": "Float('-426.76912980032699', precision=53)"
     },
     {
-     "expr": "Float('-220.1817719951847', precision=53)"
+     "expr": "Float('-140.58226361910511', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.5081417377094036e-597', precision=53)"
+    "expr": "Float('-8.8416556599429972e-380', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-408.50036034127504', precision=53)"
+     "expr": "Float('-432.81787794379937', precision=53)"
     },
     {
-     "expr": "Float('-290.43667877251517', precision=53)"
+     "expr": "Float('-76.283131531383674', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.0654615258000817e-795', precision=53)"
+    "expr": "Float('-2.171960698822118e-204', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-411.90134600991092', precision=53)"
+     "expr": "Float('-439.55502009709681', precision=53)"
     },
     {
-     "expr": "Float('-104.2258222574788', precision=53)"
+     "expr": "Float('-333.65240731993549', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.0459478489979345e-278', precision=53)"
+    "expr": "Float('3.0849511125775049e-927', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-434.01883700686568', precision=53)"
+     "expr": "Float('-445.25568635282031', precision=53)"
     },
     {
-     "expr": "Float('-230.51272346938231', precision=53)"
+     "expr": "Float('-187.59895792376187', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('7.4076053375070521e-633', precision=53)"
+    "expr": "Float('-1.258329935836573e-512', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-437.29720291675358', precision=53)"
+     "expr": "Float('-445.61915377729332', precision=53)"
     },
     {
-     "expr": "Float('-260.34748349601091', precision=53)"
+     "expr": "Float('-50.090749821989903', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('7.5101550632336855e-717', precision=53)"
+    "expr": "Float('1.5137342660397821e-134', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-439.82770068891767', precision=53)"
+     "expr": "Float('-447.78788857924235', precision=53)"
     },
     {
-     "expr": "Float('-171.37894223198543', precision=53)"
+     "expr": "Float('-167.02123586065869', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('8.7163197423666543e-467', precision=53)"
+    "expr": "Float('-1.2084288182783797e-455', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-455.10101221907007', precision=53)"
+     "expr": "Float('-453.07020661288254', precision=53)"
     },
     {
-     "expr": "Float('-82.531278779651416', precision=53)"
+     "expr": "Float('-485.82626173899683', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.1220472217660232e-223', precision=53)"
+    "expr": "Float('-1.3125953091812711e-1377', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-46.63082455089426', precision=53)"
+     "expr": "Float('-470.60744189675438', precision=53)"
     },
     {
-     "expr": "Float('-487.49783120735447', precision=53)"
+     "expr": "Float('-350.69702518849334', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.8455398843903906e-1168', precision=53)"
+    "expr": "Float('-2.1142556899923057e-984', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-464.32611327536654', precision=53)"
+     "expr": "Float('-471.93835123962981', precision=53)"
     },
     {
-     "expr": "Float('-222.36161430648002', precision=53)"
+     "expr": "Float('-64.994922411680079', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('6.3878485180359723e-614', precision=53)"
+    "expr": "Float('-1.9452476148333545e-176', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-468.21429322641092', precision=53)"
+     "expr": "Float('-478.25635482173629', precision=53)"
     },
     {
-     "expr": "Float('-39.498766623834456', precision=53)"
+     "expr": "Float('-148.308955698082', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-5.0062784214176127e-107', precision=53)"
+    "expr": "Float('1.9999161488359159e-407', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-474.54594628599961', precision=53)"
+     "expr": "Float('-482.73708492432922', precision=53)"
     },
     {
-     "expr": "Float('-152.03664932400613', precision=53)"
+     "expr": "Float('-378.63001322846617', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.8685130846985722e-417', precision=53)"
+    "expr": "Float('-2.9423180902451453e-1069', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-475.28667971694949', precision=53)"
+     "expr": "Float('-485.47960621256601', precision=53)"
     },
     {
-     "expr": "Float('-29.809798783377346', precision=53)"
+     "expr": "Float('-389.15416686348249', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.6172457825667201e-80', precision=53)"
+    "expr": "Float('-9.5281032571609765e-1101', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-478.96811784072014', precision=53)"
+     "expr": "Float('-486.0125079580788', precision=53)"
     },
     {
-     "expr": "Float('-67.428418915105055', precision=53)"
+     "expr": "Float('-385.19748436148802', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.9727914894293504e-184', precision=53)"
+    "expr": "Float('-1.774762298432448e-1090', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-478.97950440680722', precision=53)"
+     "expr": "Float('-487.27706950326962', precision=53)"
     },
     {
-     "expr": "Float('-360.20310430044651', precision=53)"
+     "expr": "Float('-229.2937636032517', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-3.5791649577416923e-1015', precision=53)"
+    "expr": "Float('-1.2239725638202485e-637', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-480.02417582003591', precision=53)"
+     "expr": "Float('-488.18271118400645', precision=53)"
     },
     {
-     "expr": "Float('-115.62190349080993', precision=53)"
+     "expr": "Float('-306.72144761926506', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.7983585462916506e-317', precision=53)"
+    "expr": "Float('2.578958191162388e-860', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-482.5872123093182', precision=53)"
+     "expr": "Float('-489.59094574535635', precision=53)"
     },
     {
-     "expr": "Float('-110.46080945989729', precision=53)"
+     "expr": "Float('-491.06773958610233', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.6528791563337571e-301', precision=53)"
+    "expr": "Float('-2.6041788591498785e-1404', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-487.23874437183224', precision=53)"
+     "expr": "Float('-49.286271194258234', precision=53)"
     },
     {
-     "expr": "Float('-199.91278545819284', precision=53)"
+     "expr": "Float('-484.70500848322325', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.0134634909734282e-553', precision=53)"
+    "expr": "Float('2.4703282120294573e-1162', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-497.90910980197953', precision=53)"
+     "expr": "Float('-491.65468494222023', precision=53)"
     },
     {
-     "expr": "Float('-190.84543784860551', precision=53)"
+     "expr": "Float('-492.72001253759385', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-4.217127249273008e-530', precision=53)"
+    "expr": "Float('-6.1933219614221778e-1410', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-499.03042101286877', precision=53)"
+     "expr": "Float('-56.910209586995904', precision=53)"
     },
     {
-     "expr": "Float('-320.35544484276227', precision=53)"
+     "expr": "Float('-129.74829408340185', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.6045066233322599e-903', precision=53)"
+    "expr": "Float('3.7168492832600478e-269', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-50.343189586618109', precision=53)"
+     "expr": "Float('-58.760499584071169', precision=53)"
     },
     {
-     "expr": "Float('-84.850001704181693', precision=53)"
+     "expr": "Float('-76.901290785843628', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.6016856151029286e-166', precision=53)"
+    "expr": "Float('-5.8773244757601876e-153', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-52.01078340091675', precision=53)"
+     "expr": "Float('-60.641050895576711', precision=53)"
     },
     {
-     "expr": "Float('-276.16012248359323', precision=53)"
+     "expr": "Float('-481.0417347007097', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('7.9598795944927749e-619', precision=53)"
+    "expr": "Float('-5.7127613950296159e-1165', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-63.344605836373546', precision=53)"
+     "expr": "Float('-66.109467782503316', precision=53)"
     },
     {
-     "expr": "Float('-424.68739549394513', precision=53)"
+     "expr": "Float('-13.112381920154178', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-1.0489827903548368e-1013', precision=53)"
+    "expr": "Float('-1.916310742894913e-25', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-72.334986654297325', precision=53)"
+     "expr": "Float('-69.495569573337605', precision=53)"
     },
     {
-     "expr": "Float('-491.3716648547225', precision=53)"
+     "expr": "Float('-100.78052971128699', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-5.0254075944038601e-1204', precision=53)"
+    "expr": "Float('-6.130348530481133e-209', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-74.316240738921977', precision=53)"
+     "expr": "Float('-69.855110539725217', precision=53)"
     },
     {
-     "expr": "Float('-457.90942097031456', precision=53)"
+     "expr": "Float('-383.91193596849268', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('5.0562011990203805e-1114', precision=53)"
+    "expr": "Float('2.4351851750942771e-911', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-76.201129074057519', precision=53)"
+     "expr": "Float('-8.4061413451630642', precision=53)"
     },
     {
-     "expr": "Float('-356.61594396835727', precision=53)"
+     "expr": "Float('-203.40813480997122', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('8.0476813174880307e-844', precision=53)"
+    "expr": "Float('-9.6383097784447671e-398', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-77.442380244120272', precision=53)"
+     "expr": "Float('-81.21101216871358', precision=53)"
     },
     {
-     "expr": "Float('-130.51864274507699', precision=53)"
+     "expr": "Float('-221.77283867378327', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('4.0963825572659441e-279', precision=53)"
+    "expr": "Float('-2.3170241263547535e-500', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-8.3210508515408037', precision=53)"
+     "expr": "Float('-82.117448040065142', precision=53)"
     },
     {
-     "expr": "Float('-311.60526021110735', precision=53)"
+     "expr": "Float('-283.6164660474733', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('-2.1500678064159574e-659', precision=53)"
+    "expr": "Float('-2.0317970744536654e-658', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-82.726523880405296', precision=53)"
+     "expr": "Float('-84.98215336283647', precision=53)"
     },
     {
-     "expr": "Float('-42.090858851255575', precision=53)"
+     "expr": "Float('-164.8472167929645', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('2.1078466976900831e-85', precision=53)"
+    "expr": "Float('-2.2661933273846875e-365', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-90.251259876535187', precision=53)"
+     "expr": "Float('-90.292944693601385', precision=53)"
     },
     {
-     "expr": "Float('-232.46929120223911', precision=53)"
+     "expr": "Float('-18.899437409590973', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('3.0268026035727094e-533', precision=53)"
+    "expr": "Float('-2.1859527820883899e-38', precision=53)"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Float('-97.210575890961252', precision=53)"
+     "expr": "Float('-95.430049563760235', precision=53)"
     },
     {
-     "expr": "Float('-4.3217442895110594', precision=53)"
+     "expr": "Float('-240.66085823849897', precision=53)"
     }
    ],
    "params": {
     "cls": "RisingFactorial"
    },
    "out": {
-    "expr": "Float('1.411603327039207e-9', precision=53)"
+    "expr": "Float('-3.8589576166025495e-556', precision=53)"
    }
   },
   {
@@ -21645,14 +21645,14 @@
      "expr": "Add(Float('1.0000000000000001e-15', precision=53), pi)"
     },
     {
-     "expr": "Add(Float('-1.1125461599520357', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-1.9234661661639372', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-1.1125461599520357', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I)))"
+    "expr": "lowergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-1.9234661661639372', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I)))"
    }
   },
   {
@@ -21662,21 +21662,21 @@
      "expr": "Add(Float('1.0000000000000001e-15', precision=53), pi)"
     },
     {
-     "expr": "Add(Float('-1.1125461599520357', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-1.9234661661639372', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-1.1125461599520357', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I)))"
+    "expr": "lowergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-1.9234661661639372', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I)))"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Add(Float('2.0867261500173591', precision=53), Mul(Float('-0.029651405155575405', precision=53), I))"
+     "expr": "Add(Float('2.2287622212704528', precision=53), Mul(Float('0.89054139110784458', precision=53), I))"
     },
     {
      "expr": "Symbol('y')"
@@ -21686,7 +21686,7 @@
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(Add(Float('2.0867261500173591', precision=53), Mul(Float('-0.029651405155575405', precision=53), I)), Symbol('y'))"
+    "expr": "lowergamma(Add(Float('2.2287622212704528', precision=53), Mul(Float('0.89054139110784458', precision=53), I)), Symbol('y'))"
    }
   },
   {
@@ -21747,14 +21747,14 @@
      "expr": "Float('-2.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-3.155419192509886', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-2.7515503746022882', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Float('-187649984473770.84', precision=53), Mul(Float('0.52359877559829915', precision=53), I))"
+    "expr": "Add(Float('-187649984473770.72', precision=53), Mul(Float('0.52359877559829882', precision=53), I))"
    }
   },
   {
@@ -21764,14 +21764,14 @@
      "expr": "Float('-2.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-3.155419192509886', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-2.7515503746022882', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Float('-187649984473770.84', precision=53), Mul(Float('-0.52359877559829915', precision=53), I))"
+    "expr": "Add(Float('-187649984473770.72', precision=53), Mul(Float('-0.52359877559829882', precision=53), I))"
    }
   },
   {
@@ -21781,14 +21781,14 @@
      "expr": "Float('-3.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-1.3088048435149755', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-2.9832489655274026', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Float('46912496118442.18', precision=53), Mul(Float('-0.1308996938995724', precision=53), I))"
+    "expr": "Add(Float('46912496118442.648', precision=53), Mul(Float('-0.13089969389957457', precision=53), I))"
    }
   },
   {
@@ -21798,14 +21798,14 @@
      "expr": "Float('-3.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-1.3088048435149755', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-2.9832489655274026', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Float('46912496118442.18', precision=53), Mul(Float('0.1308996938995724', precision=53), I))"
+    "expr": "Add(Float('46912496118442.648', precision=53), Mul(Float('0.13089969389957457', precision=53), I))"
    }
   },
   {
@@ -21815,14 +21815,14 @@
      "expr": "Float('0.33333333333333431', precision=53)"
     },
     {
-     "expr": "Add(Float('-3.5664977942582361', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-1.9323378010302905', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Float('10.614016720066758', precision=53), Mul(Float('-18.384016231541292', precision=53), I))"
+    "expr": "Add(Float('3.6128085534036165', precision=53), Mul(Float('-6.2575679725145168', precision=53), I))"
    }
   },
   {
@@ -21832,14 +21832,14 @@
      "expr": "Float('0.33333333333333431', precision=53)"
     },
     {
-     "expr": "Add(Float('-3.5664977942582361', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-1.9323378010302905', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Float('10.614016720066758', precision=53), Mul(Float('18.384016231541292', precision=53), I))"
+    "expr": "Add(Float('3.6128085534036165', precision=53), Mul(Float('6.2575679725145168', precision=53), I))"
    }
   },
   {
@@ -21934,14 +21934,14 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Add(Float('2.723093641791746', precision=53), Mul(Float('0.88035146431984157', precision=53), I))"
+     "expr": "Add(Float('2.0254458609934609', precision=53), Mul(Float('0.082824945586993159', precision=53), I))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(Symbol('x'), Add(Float('2.723093641791746', precision=53), Mul(Float('0.88035146431984157', precision=53), I)))"
+    "expr": "lowergamma(Symbol('x'), Add(Float('2.0254458609934609', precision=53), Mul(Float('0.082824945586993159', precision=53), I)))"
    }
   },
   {
@@ -22138,14 +22138,14 @@
      "expr": "Integer(-3)"
     },
     {
-     "expr": "Mul(Float('3.155419192509886', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+     "expr": "Mul(Float('2.7515503746022882', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Mul(Rational(1, 3), pi, I), lowergamma(Integer(-3), Mul(Float('3.155419192509886', precision=53), exp_polar(Mul(pi, I)))))"
+    "expr": "Add(Mul(Rational(1, 3), pi, I), lowergamma(Integer(-3), Mul(Float('2.7515503746022882', precision=53), exp_polar(Mul(pi, I)))))"
    }
   },
   {
@@ -22155,14 +22155,14 @@
      "expr": "Integer(-3)"
     },
     {
-     "expr": "Mul(Float('3.155419192509886', precision=53), exp_polar(Mul(pi, I)))"
+     "expr": "Mul(Float('2.7515503746022882', precision=53), exp_polar(Mul(pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(Integer(-3), Mul(Float('3.155419192509886', precision=53), exp_polar(Mul(pi, I))))"
+    "expr": "lowergamma(Integer(-3), Mul(Float('2.7515503746022882', precision=53), exp_polar(Mul(pi, I))))"
    }
   },
   {
@@ -22172,14 +22172,14 @@
      "expr": "Integer(-4)"
     },
     {
-     "expr": "Mul(Float('1.3088048435149755', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+     "expr": "Mul(Float('2.9832489655274026', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Add(Mul(Rational(-1, 12), pi, I), lowergamma(Integer(-4), Mul(Float('1.3088048435149755', precision=53), exp_polar(Mul(pi, I)))))"
+    "expr": "Add(Mul(Rational(-1, 12), pi, I), lowergamma(Integer(-4), Mul(Float('2.9832489655274026', precision=53), exp_polar(Mul(pi, I)))))"
    }
   },
   {
@@ -22189,14 +22189,14 @@
      "expr": "Integer(-4)"
     },
     {
-     "expr": "Mul(Float('1.3088048435149755', precision=53), exp_polar(Mul(pi, I)))"
+     "expr": "Mul(Float('2.9832489655274026', precision=53), exp_polar(Mul(pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(Integer(-4), Mul(Float('1.3088048435149755', precision=53), exp_polar(Mul(pi, I))))"
+    "expr": "lowergamma(Integer(-4), Mul(Float('2.9832489655274026', precision=53), exp_polar(Mul(pi, I))))"
    }
   },
   {
@@ -22325,14 +22325,14 @@
      "expr": "Rational(1, 3)"
     },
     {
-     "expr": "Mul(Float('3.5664977942582361', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+     "expr": "Mul(Float('1.9323378010302905', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Mul(exp(Mul(Rational(-2, 3), pi, I)), lowergamma(Rational(1, 3), Mul(Float('3.5664977942582361', precision=53), exp_polar(Mul(pi, I)))))"
+    "expr": "Mul(exp(Mul(Rational(-2, 3), pi, I)), lowergamma(Rational(1, 3), Mul(Float('1.9323378010302905', precision=53), exp_polar(Mul(pi, I)))))"
    }
   },
   {
@@ -22342,14 +22342,14 @@
      "expr": "Rational(1, 3)"
     },
     {
-     "expr": "Mul(Float('3.5664977942582361', precision=53), exp_polar(Mul(pi, I)))"
+     "expr": "Mul(Float('1.9323378010302905', precision=53), exp_polar(Mul(pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(Rational(1, 3), Mul(Float('3.5664977942582361', precision=53), exp_polar(Mul(pi, I))))"
+    "expr": "lowergamma(Rational(1, 3), Mul(Float('1.9323378010302905', precision=53), exp_polar(Mul(pi, I))))"
    }
   },
   {
@@ -22410,14 +22410,14 @@
      "expr": "pi"
     },
     {
-     "expr": "Mul(Float('1.1125461599520357', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+     "expr": "Mul(Float('1.9234661661639372', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "Mul(exp(Mul(Integer(-2), I, Pow(pi, Integer(2)))), lowergamma(pi, Mul(Float('1.1125461599520357', precision=53), exp_polar(Mul(pi, I)))))"
+    "expr": "Mul(exp(Mul(Integer(-2), I, Pow(pi, Integer(2)))), lowergamma(pi, Mul(Float('1.9234661661639372', precision=53), exp_polar(Mul(pi, I)))))"
    }
   },
   {
@@ -22427,14 +22427,14 @@
      "expr": "pi"
     },
     {
-     "expr": "Mul(Float('1.1125461599520357', precision=53), exp_polar(Mul(pi, I)))"
+     "expr": "Mul(Float('1.9234661661639372', precision=53), exp_polar(Mul(pi, I)))"
     }
    ],
    "params": {
     "cls": "lowergamma"
    },
    "out": {
-    "expr": "lowergamma(pi, Mul(Float('1.1125461599520357', precision=53), exp_polar(Mul(pi, I))))"
+    "expr": "lowergamma(pi, Mul(Float('1.9234661661639372', precision=53), exp_polar(Mul(pi, I))))"
    }
   },
   {
@@ -30757,14 +30757,14 @@
      "expr": "Add(Float('1.0000000000000001e-15', precision=53), pi)"
     },
     {
-     "expr": "Add(Float('-3.5890338718288493', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-2.6884279998456608', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "uppergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-3.5890338718288493', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I)))"
+    "expr": "uppergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-2.6884279998456608', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I)))"
    }
   },
   {
@@ -30774,21 +30774,21 @@
      "expr": "Add(Float('1.0000000000000001e-15', precision=53), pi)"
     },
     {
-     "expr": "Add(Float('-3.5890338718288493', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-2.6884279998456608', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "uppergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-3.5890338718288493', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I)))"
+    "expr": "uppergamma(Add(Float('1.0000000000000001e-15', precision=53), pi), Add(Float('-2.6884279998456608', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I)))"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Add(Float('2.4159801093953015', precision=53), Mul(Float('-0.81006925620301917', precision=53), I))"
+     "expr": "Add(Float('2.2187810373376884', precision=53), Mul(Float('-0.080793068524532829', precision=53), I))"
     },
     {
      "expr": "Symbol('y')"
@@ -30798,7 +30798,7 @@
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "uppergamma(Add(Float('2.4159801093953015', precision=53), Mul(Float('-0.81006925620301917', precision=53), I)), Symbol('y'))"
+    "expr": "uppergamma(Add(Float('2.2187810373376884', precision=53), Mul(Float('-0.080793068524532829', precision=53), I)), Symbol('y'))"
    }
   },
   {
@@ -30808,14 +30808,14 @@
      "expr": "Float('-2.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-1.0289195469726553', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-3.8859376303330735', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Float('-1.4209965195087806', precision=53), Mul(Float('-0.52359877559829304', precision=53), I))"
+    "expr": "Add(Float('0.11945347365847489', precision=53), Mul(Float('-0.52359877559829959', precision=53), I))"
    }
   },
   {
@@ -30825,14 +30825,14 @@
      "expr": "Float('-2.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-1.0289195469726553', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-3.8859376303330735', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Float('-1.4209965195087806', precision=53), Mul(Float('0.52359877559829304', precision=53), I))"
+    "expr": "Add(Float('0.11945347365847489', precision=53), Mul(Float('0.52359877559829959', precision=53), I))"
    }
   },
   {
@@ -30842,14 +30842,14 @@
      "expr": "Float('-3.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-3.0055401594587878', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-3.8447670787811186', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Float('0.08157240581856659', precision=53), Mul(Float('0.13089969389957459', precision=53), I))"
+    "expr": "Add(Float('0.025820565696658866', precision=53), Mul(Float('0.13089969389957476', precision=53), I))"
    }
   },
   {
@@ -30859,14 +30859,14 @@
      "expr": "Float('-3.9999999999999991', precision=53)"
     },
     {
-     "expr": "Add(Float('-3.0055401594587878', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-3.8447670787811186', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Float('0.08157240581856659', precision=53), Mul(Float('-0.13089969389957459', precision=53), I))"
+    "expr": "Add(Float('0.025820565696658866', precision=53), Mul(Float('-0.13089969389957476', precision=53), I))"
    }
   },
   {
@@ -30876,14 +30876,14 @@
      "expr": "Float('0.33333333333333431', precision=53)"
     },
     {
-     "expr": "Add(Float('-1.618213265333476', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-4.7457623471978385', precision=53), Mul(Float('-1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Float('-0.30005717104839319', precision=53), Mul(Float('5.1597719178991568', precision=53), I))"
+    "expr": "Add(Float('-23.12952134964231', precision=53), Mul(Float('44.701563784797713', precision=53), I))"
    }
   },
   {
@@ -30893,14 +30893,14 @@
      "expr": "Float('0.33333333333333431', precision=53)"
     },
     {
-     "expr": "Add(Float('-1.618213265333476', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
+     "expr": "Add(Float('-4.7457623471978385', precision=53), Mul(Float('1.0000000000000001e-15', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Float('-0.30005717104839319', precision=53), Mul(Float('-5.1597719178991568', precision=53), I))"
+    "expr": "Add(Float('-23.12952134964231', precision=53), Mul(Float('-44.701563784797713', precision=53), I))"
    }
   },
   {
@@ -30927,14 +30927,14 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Add(Float('2.0124895729970316', precision=53), Mul(Float('-0.65551791592209496', precision=53), I))"
+     "expr": "Add(Float('2.837577975662573', precision=53), Mul(Float('0.11290864530486688', precision=53), I))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "uppergamma(Symbol('x'), Add(Float('2.0124895729970316', precision=53), Mul(Float('-0.65551791592209496', precision=53), I)))"
+    "expr": "uppergamma(Symbol('x'), Add(Float('2.837577975662573', precision=53), Mul(Float('0.11290864530486688', precision=53), I)))"
    }
   },
   {
@@ -31080,14 +31080,14 @@
      "expr": "Rational(1, 3)"
     },
     {
-     "expr": "Mul(Float('1.618213265333476', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+     "expr": "Mul(Float('4.7457623471978385', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Mul(Add(Integer(1), Mul(Integer(-1), exp(Mul(Rational(-2, 3), pi, I)))), gamma(Rational(1, 3))), Mul(exp(Mul(Rational(-2, 3), pi, I)), uppergamma(Rational(1, 3), Mul(Float('1.618213265333476', precision=53), exp_polar(Mul(pi, I))))))"
+    "expr": "Add(Mul(Add(Integer(1), Mul(Integer(-1), exp(Mul(Rational(-2, 3), pi, I)))), gamma(Rational(1, 3))), Mul(exp(Mul(Rational(-2, 3), pi, I)), uppergamma(Rational(1, 3), Mul(Float('4.7457623471978385', precision=53), exp_polar(Mul(pi, I))))))"
    }
   },
   {
@@ -31097,14 +31097,14 @@
      "expr": "Rational(1, 3)"
     },
     {
-     "expr": "Mul(Float('1.618213265333476', precision=53), exp_polar(Mul(pi, I)))"
+     "expr": "Mul(Float('4.7457623471978385', precision=53), exp_polar(Mul(pi, I)))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "uppergamma(Rational(1, 3), Mul(Float('1.618213265333476', precision=53), exp_polar(Mul(pi, I))))"
+    "expr": "uppergamma(Rational(1, 3), Mul(Float('4.7457623471978385', precision=53), exp_polar(Mul(pi, I))))"
    }
   },
   {
@@ -31148,14 +31148,14 @@
      "expr": "pi"
     },
     {
-     "expr": "Mul(Float('3.5890338718288493', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
+     "expr": "Mul(Float('2.6884279998456608', precision=53), exp_polar(Mul(Integer(-1), pi, I)))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "Add(Mul(Add(Integer(1), Mul(Integer(-1), exp(Mul(Integer(-2), I, Pow(pi, Integer(2)))))), gamma(pi)), Mul(exp(Mul(Integer(-2), I, Pow(pi, Integer(2)))), uppergamma(pi, Mul(Float('3.5890338718288493', precision=53), exp_polar(Mul(pi, I))))))"
+    "expr": "Add(Mul(Add(Integer(1), Mul(Integer(-1), exp(Mul(Integer(-2), I, Pow(pi, Integer(2)))))), gamma(pi)), Mul(exp(Mul(Integer(-2), I, Pow(pi, Integer(2)))), uppergamma(pi, Mul(Float('2.6884279998456608', precision=53), exp_polar(Mul(pi, I))))))"
    }
   },
   {
@@ -31165,21 +31165,21 @@
      "expr": "pi"
     },
     {
-     "expr": "Mul(Float('3.5890338718288493', precision=53), exp_polar(Mul(pi, I)))"
+     "expr": "Mul(Float('2.6884279998456608', precision=53), exp_polar(Mul(pi, I)))"
     }
    ],
    "params": {
     "cls": "uppergamma"
    },
    "out": {
-    "expr": "uppergamma(pi, Mul(Float('3.5890338718288493', precision=53), exp_polar(Mul(pi, I))))"
+    "expr": "uppergamma(pi, Mul(Float('2.6884279998456608', precision=53), exp_polar(Mul(pi, I))))"
    }
   },
   {
    "op": "call",
    "args": [
     {
-     "expr": "Add(Float('2.3573450631039368', precision=53), Mul(Float('-0.54791645591515414', precision=53), I))"
+     "expr": "Add(Float('2.7151086396520219', precision=53), Mul(Float('-0.022414354453295982', precision=53), I))"
     },
     {
      "expr": "Symbol('x')"
@@ -31189,7 +31189,7 @@
     "cls": "zeta"
    },
    "out": {
-    "expr": "zeta(Add(Float('2.3573450631039368', precision=53), Mul(Float('-0.54791645591515414', precision=53), I)), Symbol('x'))"
+    "expr": "zeta(Add(Float('2.7151086396520219', precision=53), Mul(Float('-0.022414354453295982', precision=53), I)), Symbol('x'))"
    }
   },
   {

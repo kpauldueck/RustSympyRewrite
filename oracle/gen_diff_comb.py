@@ -15,6 +15,7 @@ branch points, on several branches.
 """
 
 import itertools
+import random
 import warnings
 
 import sympy as sp
@@ -273,6 +274,9 @@ def main():
     warnings.simplefilter("ignore")
     vs = el.Vectors(OPS, UNKNOWN)
     heads = {name: c for name, c in HEADS.items() if name != "motzkin"}
+    # (the tests check identities at random numbers)
+    sp.core.random.seed(1)
+    random.seed(1)
     el.test_vectors(vs, el.traced_calls(heads, TEST_FILES, SLOW))
     print(f"{len(vs.out)} vectors from SymPy's tests")
     matrix_vectors(vs)
