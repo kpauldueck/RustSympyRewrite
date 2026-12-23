@@ -644,6 +644,15 @@ fn product_over_factorial(k: &Int, term: impl Fn(i64) -> Expr) -> Expr {
     result / int(math_factorial(k))
 }
 
+/// `(d + lo + 1) * ... * (d + hi)`.
+fn rising(d: &Int, lo: i64, hi: i64) -> Int {
+    if hi - lo <= 8 {
+        return (lo + 1..=hi).map(|i| d + i).product();
+    }
+    let mid = lo + (hi - lo) / 2;
+    &rising(d, lo, mid) * &rising(d, mid, hi)
+}
+
 /// `binomial._eval(n, k)`.
 fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
     // n.is_Number and k.is_Integer and k != 1 and n != k
@@ -658,6 +667,12 @@ fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
             k = &n - &k;
         }
         let mut d = &n - &k;
+        if small(&k, "binomial") > 1000 {
+            // the same number by halves: SymPy's loop is quadratic
+            let k = small(&k, "binomial");
+            let f = math_factorial(&Int::from(k));
+            return Some(int(rising(&d, 0, k).floor_div(&f).expect("k! > 0")));
+        }
         let mut result = Int::ONE;
         for i in 1..=small(&k, "binomial") {
             d = &d + 1;
