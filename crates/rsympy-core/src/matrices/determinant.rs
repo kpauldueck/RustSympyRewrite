@@ -2,8 +2,8 @@
 
 use super::{Mat, non_square, py_sum, sdm, simp};
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::exprtools::py_lt;
 use crate::expr::Expr;
+use crate::exprtools::py_lt;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
@@ -256,12 +256,7 @@ impl Mat {
         match n {
             0 => return self.like(1, 1, |_, _| s::one()),
             1 => {
-                return Mat::new(
-                    self.cls,
-                    2,
-                    1,
-                    vec![s::one(), ops::neg(&self.e(0, 0))],
-                );
+                return Mat::new(self.cls, 2, 1, vec![s::one(), ops::neg(&self.e(0, 0))]);
             }
             _ => {}
         }
@@ -357,16 +352,16 @@ impl Mat {
                 .map(|row| {
                     (0..n)
                         .map(|j| {
-                            row.iter().zip(&m).fold(s::zero(), |acc, (a, r)| {
-                                ops::add(&acc, &ops::mul(a, &r[j]))
-                            })
+                            row.iter()
+                                .zip(&m)
+                                .fold(s::zero(), |acc, (a, r)| ops::add(&acc, &ops::mul(a, &r[j])))
                         })
                         .collect()
                 })
                 .collect();
         }
         let det = f[0][0].clone();
-        if n % 2 == 0 { ops::neg(&det) } else { det }
+        if n.is_multiple_of(2) { ops::neg(&det) } else { det }
     }
 
     /// The matrix without a row and a column.

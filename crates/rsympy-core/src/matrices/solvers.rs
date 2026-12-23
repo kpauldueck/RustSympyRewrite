@@ -1,9 +1,13 @@
 //! `matrices/solvers.py`.
 
+// The loops go over row and column numbers, as SymPy's do.
+#![allow(clippy::needless_range_loop)]
+
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, py_sum, sdm, simp, special};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
+use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 
@@ -166,7 +170,7 @@ impl Mat {
         let eliminate = |b: &mut Vec<Vec<Expr>>, i: usize, j: usize| {
             let scale = a.get(i, j);
             for k in 0..rhs.cols() {
-                b[i][k] = simp::dps(ops::sub(&b[i][k], &ops::mul(&scale, &b[j][k])));
+                b[i][k] = sdm::stored(simp::dps(ops::sub(&b[i][k], &ops::mul(&scale, &b[j][k]))));
             }
         };
         for i in 0..m {
@@ -202,7 +206,12 @@ impl Mat {
         for j in (0..n).rev() {
             let mut tmp = y.row(j);
             for k in j + 1..n {
-                tmp = tmp.sub(&x[n - 1 - k].scalar_rmul(&r.get(j, k)));
+                let rjk = r.get(j, k);
+                if rjk.is_cls(C::NaN) {
+                    // nan times a matrix is nan, and that is no matrix
+                    raise(ErrorKind::TypeError, "unsupported operand type(s) for +");
+                }
+                tmp = tmp.sub(&x[n - 1 - k].scalar_rmul(&rjk));
             }
             if !simp::intermediate(false) {
                 tmp = tmp.applyfunc(&mut simp::expand_mul);
@@ -211,7 +220,7 @@ impl Mat {
         }
         x.reverse();
         let x = Mat::vstack(self.cls, &x);
-        if simp::intermediate(false) {
+        if n == 0 || simp::intermediate(false) {
             return x;
         }
         // (expand_mul gives immutable matrices)
@@ -319,8 +328,7 @@ impl Mat {
         }
         match method.unwrap_or("GJ") {
             "GJ" | "GE" => {
-                let solved =
-                    catch_kind(ErrorKind::ValueError, || self.gauss_jordan_solve(rhs));
+                let solved = catch_kind(ErrorKind::ValueError, || self.gauss_jordan_solve(rhs));
                 match solved {
                     Some((x, tau, _)) if tau.is_empty() => x,
                     Some(_) => raise(

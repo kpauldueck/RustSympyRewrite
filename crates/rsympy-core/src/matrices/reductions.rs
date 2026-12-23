@@ -1,5 +1,8 @@
 //! `matrices/reductions.py` and `subspaces.py`: row reduction.
 
+// The loops go over row and column numbers, as SymPy's do.
+#![allow(clippy::needless_range_loop)]
+
 use rsympy_num::Rational;
 
 use super::determinant::{IsZero, Simp, find_reasonable_pivot};
@@ -25,11 +28,18 @@ pub const ISZERO: IsZero<'static> = &simp::iszero;
 impl Mat {
     /// The entries, if all are Rational (`_to_DM_ZZ_QQ`).
     pub fn rationals(&self) -> Option<Vec<Vec<Rational>>> {
-        let ok = self.rep.items().all(|(_, e)| e.is_Rational() && e.is_finite() != Some(false));
+        let ok = self
+            .rep
+            .items()
+            .all(|(_, e)| e.is_Rational() && e.is_finite() != Some(false));
         ok.then(|| {
             self.tolist()
                 .iter()
-                .map(|r| r.iter().map(|e| e.as_rational().expect("Rational")).collect())
+                .map(|r| {
+                    r.iter()
+                        .map(|e| e.as_rational().expect("Rational"))
+                        .collect()
+                })
                 .collect()
         })
     }
@@ -120,10 +130,7 @@ impl Mat {
         if let Some(mut m) = self.rationals() {
             let (rows, cols) = self.shape();
             let pivots = rational_rref(&mut m, cols);
-            return (
-                Mat::from_rationals(MatClass::Dense, rows, cols, &m),
-                pivots,
-            );
+            return (Mat::from_rationals(MatClass::Dense, rows, cols, &m), pivots);
         }
         let how = Reduce {
             normalize_last,
@@ -171,7 +178,12 @@ impl Mat {
         // _permute_complexity_right
         let mut order: Vec<(usize, usize)> = (0..cols)
             .map(|j| {
-                let unknown = self.col(j).flat().iter().filter(|e| iszero(e).is_none()).count();
+                let unknown = self
+                    .col(j)
+                    .flat()
+                    .iter()
+                    .filter(|e| iszero(e).is_none())
+                    .count();
                 (unknown, j)
             })
             .collect();
@@ -211,7 +223,12 @@ impl Mat {
     }
 
     /// `cls.orthogonalize(*vecs, normalize, rankcheck)`.
-    pub fn orthogonalize(cls: MatClass, vecs: &[Mat], normalize: bool, rankcheck: bool) -> Vec<Mat> {
+    pub fn orthogonalize(
+        cls: MatClass,
+        vecs: &[Mat],
+        normalize: bool,
+        rankcheck: bool,
+    ) -> Vec<Mat> {
         let Some(first) = vecs.first() else {
             return Vec::new();
         };

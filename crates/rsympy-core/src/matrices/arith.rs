@@ -18,7 +18,13 @@ impl Mat {
     /// `_unify_with_other(self, other)` for two matrices.
     fn unify(&self, other: &Mat) -> (Mat, Mat) {
         let cls = self.cls.of(other.cls);
-        let to = |m: &Mat| if m.cls == cls { m.clone() } else { m.convert(cls) };
+        let to = |m: &Mat| {
+            if m.cls == cls {
+                m.clone()
+            } else {
+                m.convert(cls)
+            }
+        };
         (to(self), to(other))
     }
 
@@ -92,10 +98,7 @@ impl Mat {
         if self.shape() != other.shape() {
             shape_error("Matrix shapes must agree");
         }
-        Mat::from_rep(
-            self.cls.of(other.cls),
-            self.rep.mul_elementwise(&other.rep),
-        )
+        Mat::from_rep(self.cls.of(other.cls), self.rep.mul_elementwise(&other.rep))
     }
 
     /// `self.pow(exp, method)`. A `NotImplementedError`-free part of

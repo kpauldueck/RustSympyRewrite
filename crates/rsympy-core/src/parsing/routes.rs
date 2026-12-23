@@ -131,7 +131,10 @@ fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // classes
 
 const TAGS: [(&str, Tag); 29] = [
-    ("sympy.matrices.expressions.matexpr.MatrixExpr", Tag::MatrixExpr),
+    (
+        "sympy.matrices.expressions.matexpr.MatrixExpr",
+        Tag::MatrixExpr,
+    ),
     ("sympy.core.basic.Basic", Tag::Basic),
     ("sympy.core.basic.Atom", Tag::Atom),
     ("sympy.core.expr.Expr", Tag::Expr),
@@ -1881,7 +1884,21 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             expr(rounding::round(e, n))
         }
         "xreplace" => {
-            let [r] = args.bind(["rule"], 1);
+            let [mut r] = args.bind(["rule"], 1);
+            if let Some(Obj::Dict(d)) = &mut r
+                && super::matobj::is_matrix_expr(e)
+            {
+                // (a mutable matrix in the place of an arg: the class
+                // sympifies it)
+                let item = |(k, v): &(Obj, Obj)| match v {
+                    Obj::Matrix(m) if k.as_expr().is_some_and(|k| k != e) => {
+                        (k.clone(), expr(m.borrow().to_expr()))
+                    }
+                    _ => (k.clone(), v.clone()),
+                };
+                let items = d.borrow().iter().map(item).collect();
+                *d = Rc::new(std::cell::RefCell::new(items));
+            }
             expr(e.xreplace(&rule(&r.expect("required"), name)))
         }
         _ => not_ported(format!("the method {name}")),

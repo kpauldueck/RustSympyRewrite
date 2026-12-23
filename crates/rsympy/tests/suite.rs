@@ -214,8 +214,9 @@ fn decode(j: &Json) -> Obj {
         "global" if text().ends_with("Kind") && kind_from(text()).is_some() => {
             Obj::Kind(Rc::new(kind_from(text()).expect("one")))
         }
-        "obj" if v[0].as_str().expect("a type").starts_with("sympy.")
-            && kind_from(v[1].as_str().expect("text")).is_some() =>
+        "obj"
+            if v[0].as_str().expect("a type").starts_with("sympy.")
+                && kind_from(v[1].as_str().expect("text")).is_some() =>
         {
             Obj::Kind(Rc::new(
                 kind_from(v[1].as_str().expect("text")).expect("one"),
@@ -225,8 +226,12 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
         "bytes" => unported("bytes"),
-        "obj" if v[0].as_str().expect("a type").starts_with("sympy.matrices.")
-            && v[1].as_str().expect("text").starts_with("Mutable") =>
+        "obj"
+            if v[0]
+                .as_str()
+                .expect("a type")
+                .starts_with("sympy.matrices.")
+                && v[1].as_str().expect("text").starts_with("Mutable") =>
         {
             matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
         }

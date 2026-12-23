@@ -1094,6 +1094,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
+        Obj::Expr(e) if e.is_cls(C::MatrixSet) => routes_matrices::contained(e, item),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
@@ -1220,6 +1221,11 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         return matobj::attribute(obj, name);
     }
     match obj {
+        Obj::Entry(e) if name == "_op_priority" && matobj::matrix_class(e.target).is_some() => {
+            Obj::Float(matobj::op_priority(
+                matobj::matrix_class(e.target).expect("a matrix class"),
+            ))
+        }
         Obj::Entry(e)
             if matobj::matrix_class(e.target).is_some() && matobj::is_class_method(name) =>
         {
@@ -1346,7 +1352,11 @@ pub(super) struct Args {
 impl Args {
     /// Arguments for a constructor called from here.
     pub(super) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
-        Args { name: String::new(), pos, kw }
+        Args {
+            name: String::new(),
+            pos,
+            kw,
+        }
     }
 
     /// Takes the keyword argument `key` out.
@@ -1455,7 +1465,10 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         }
         Obj::Method(m)
             if matobj::is_matrix(&m.0)
-                || matches!(&m.0, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()) => matobj::method(&m.0, &m.1, args.pos, args.kw),
+                || matches!(&m.0, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()) =>
+        {
+            matobj::method(&m.0, &m.1, args.pos, args.kw)
+        }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;

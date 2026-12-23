@@ -96,7 +96,9 @@ pub fn binary_operands(op: &str, a: &Operand, b: &Operand) -> Operand {
         }
     }
     match (a, b) {
-        (_, Operand::Expr(y)) if is_symbolic(y) && !matches!(a, Operand::Expr(x) if is_symbolic(x)) => {
+        (_, Operand::Expr(y))
+            if is_symbolic(y) && !matches!(a, Operand::Expr(x) if is_symbolic(x)) =>
+        {
             // y's reflected method
             let a = a.to_expr();
             Operand::of(&match op {
@@ -160,14 +162,9 @@ impl Mat {
         if self.rows() != other.cols() {
             shape_error("Matrix size mismatch.");
         }
-        Mat::from_fn(
-            self.cls.of(other.cls),
-            other.rows(),
-            self.cols(),
-            |i, j| {
-                py_sum((0..other.cols()).map(|k| ops::mul(&other.get(i, k), &self.get(k, j))))
-            },
-        )
+        Mat::from_fn(self.cls.of(other.cls), other.rows(), self.cols(), |i, j| {
+            py_sum((0..other.cols()).map(|k| ops::mul(&other.get(i, k), &self.get(k, j))))
+        })
         .simplified_products()
     }
 }

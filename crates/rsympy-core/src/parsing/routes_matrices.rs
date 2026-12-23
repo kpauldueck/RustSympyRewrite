@@ -148,11 +148,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 _ => {
                     let e = hadamard::hadamard_product_new(v);
-                    if evaluate {
-                        e.doit(&mex::shallow())
-                    } else {
-                        e
-                    }
+                    if evaluate { e.doit(&mex::shallow()) } else { e }
                 }
             }
         }
@@ -160,11 +156,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let evaluate = args.take("evaluate").is_some_and(|v| v.truthy());
             let [b, x] = args.bind(["base", "exp"], 2);
             let e = mex::mat_pow(&required(b), &required(x));
-            if evaluate {
-                e.doit(&mex::shallow())
-            } else {
-                e
-            }
+            if evaluate { e.doit(&mex::shallow()) } else { e }
         }
         "OneMatrix" => {
             let [m, n, evaluate] = args.bind(["m", "n", "evaluate"], 2);
@@ -213,8 +205,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let c = slice_key(&c.expect("a key"), &cols);
             others::matrix_slice(&m, r, c)
         }
-        "Transpose" | "Adjoint" | "Inverse" | "Trace" | "Determinant" | "Permanent" | "Identity"
-        | "GenericIdentity" | "GenericZeroMatrix" | "ZeroMatrix" | "HadamardPower"
+        "Transpose" | "Adjoint" | "Inverse" | "Trace" | "Determinant" | "Permanent"
+        | "Identity" | "GenericIdentity" | "GenericZeroMatrix" | "ZeroMatrix" | "HadamardPower"
         | "BlockDiagMatrix" | "DiagonalMatrix" | "DiagonalOf" | "DiagMatrix" | "DotProduct"
         | "MatrixSet" => {
             if name == "MatrixSet" {
@@ -297,9 +289,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     .collect::<Vec<others::Key>>()
             };
             let (r, c) = (bounds(r), bounds(c));
-            let one = |r: &others::Key, c: &others::Key| {
-                others::matrix_slice(&e, r.clone(), c.clone())
-            };
+            let one =
+                |r: &others::Key, c: &others::Key| others::matrix_slice(&e, r.clone(), c.clone());
             blockmatrix::from_rows(
                 r.iter()
                     .map(|r| c.iter().map(|c| one(r, c)).collect())
@@ -345,7 +336,14 @@ fn slice_key(o: &Obj, size: &Expr) -> others::Key {
 
 /// `e[key]` of a matrix expression.
 pub(super) fn subscript(e: &Expr, key: &Obj) -> Obj {
-    let (rows, cols) = mex::shape(e);
+    let slices = |k: &Obj| matches!(k, Obj::Slice(_));
+    let sliced = slices(key) || matches!(key, Obj::Tuple(t) if t.iter().any(slices));
+    let (rows, cols) = if e.is_cls(C::DiagonalOf) && !sliced {
+        // (its shape can be (None, 1), and indexing does not look at None)
+        (crate::numbers::s::zero(), crate::numbers::s::one())
+    } else {
+        mex::shape(e)
+    };
     let all = || Obj::Slice(Rc::new((Obj::Int(0.into()), Obj::None, Obj::Int(1.into()))));
     let slice = |i: &Obj, j: &Obj| {
         expr(others::matrix_slice(
@@ -371,6 +369,13 @@ pub(super) fn subscript(e: &Expr, key: &Obj) -> Obj {
             let Some(n) = n else {
                 raise(ErrorKind::IndexError, "Invalid index, wanted [i,j]");
             };
+            if e.is_cls(C::DiagonalOf) {
+                return expr(mex::getitem(
+                    e,
+                    &Expr::integer(n),
+                    &crate::numbers::s::zero(),
+                ));
+            }
             if !cols.is_Integer() {
                 raise(
                     ErrorKind::IndexError,
@@ -387,12 +392,14 @@ pub(super) fn subscript(e: &Expr, key: &Obj) -> Obj {
     }
 }
 
-const METHODS: [&str; 39] = [
+const METHODS: [&str; 41] = [
     "LDUdecomposition",
     "LUdecomposition",
     "UDLdecomposition",
+    "_entry",
     "adjoint",
     "applyfunc",
+    "args_cnc",
     "as_coeff_Mul",
     "as_coeff_matrices",
     "as_coeff_mmul",
@@ -461,6 +468,49 @@ fn dims(e: &Expr) -> (Obj, Obj) {
     (dim(r, a), dim(c, b))
 }
 
+/// `other in MatrixSet(...)`.
+pub(super) fn contained(set: &Expr, other: &Obj) -> bool {
+    let shape = match other {
+        Obj::Expr(m) if operators::is_symbolic(m) => mex::shape(m),
+        o => match super::matobj::matrix(o) {
+            // (ImmutableDenseMatrix is a MatrixExpr, and `in` sympifies)
+            Some(m) => (
+                Expr::integer(m.rows() as i64),
+                Expr::integer(m.cols() as i64),
+            ),
+            None => {
+                sympify_strict(o);
+                raise(ErrorKind::TypeError, "should be an instance of MatrixExpr")
+            }
+        },
+    };
+    let unknown = || -> ! {
+        raise(ErrorKind::TypeError, "did not evaluate to a bool: None");
+    };
+    let own = [set.arg(0), set.arg(1)];
+    if [&shape.0, &shape.1] != own {
+        if own
+            .into_iter()
+            .chain([&shape.0, &shape.1])
+            .any(|n| n.is_Symbol())
+        {
+            unknown();
+        }
+        return false;
+    }
+    let mut all = Some(true);
+    for x in super::dispatch::iterate(other) {
+        let x = crate::sets::contains(set.arg(2), &sympify_expr(&x));
+        if x.is_cls(C::BooleanFalse) {
+            return false;
+        }
+        if !x.is_cls(C::BooleanTrue) {
+            all = None;
+        }
+    }
+    all.unwrap_or_else(|| unknown())
+}
+
 /// `e.name`, or `None` where the ordinary rules apply.
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if !is_ours(e) {
@@ -490,14 +540,19 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "is_ZeroMatrix") if matrix => Some(Obj::Bool(mex::is_zero_matrix(e))),
         (_, "is_Matrix" | "is_MatrixExpr") => Some(Obj::Bool(matrix)),
         (_, "is_commutative") => Some(fuzzy(e.is_commutative())),
+        (C::DotProduct, "is_scalar") => Some(Obj::Bool(true)),
         (_, "is_scalar") if matrix => Some(Obj::Bool(false)),
         (C::MatrixSymbol, "name") => Some(Obj::str(&mex::name(e))),
-        (C::MatrixSymbol, "free_symbols") => {
-            Some(Obj::Set(Rc::new(vec![expr(e.clone())])))
-        }
+        (C::MatrixSymbol, "free_symbols") => Some(Obj::Set(Rc::new(vec![expr(e.clone())]))),
         (
-            C::MatTranspose | C::MatAdjoint | C::MatInverse | C::MatTrace | C::MatDeterminant
-            | C::MatPermanent | C::DiagonalMatrix | C::DiagonalOf,
+            C::MatTranspose
+            | C::MatAdjoint
+            | C::MatInverse
+            | C::MatTrace
+            | C::MatDeterminant
+            | C::MatPermanent
+            | C::DiagonalMatrix
+            | C::DiagonalOf,
             "arg",
         )
         | (C::MatPow | C::MatInverse | C::HadamardPower, "base")
@@ -508,9 +563,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         | (C::MatrixElement, "i")
         | (C::MatrixSlice, "rowslice") => arg(1),
         (C::MatrixElement, "j") | (C::MatrixSlice, "colslice") => arg(2),
-        (C::MatrixElement, "indices") => {
-            tuple(e.args()[1..].iter().cloned().map(expr).collect())
-        }
+        (C::MatrixElement, "indices") => tuple(e.args()[1..].iter().cloned().map(expr).collect()),
         (C::MatrixSlice, "on_diag") => Some(Obj::Bool(e.arg(1) == e.arg(2))),
         (C::DiagonalMatrix | C::DiagonalOf, "diagonal_length") => {
             Some(mex::diagonal_length(e.arg(0)).map_or(Obj::None, expr))
@@ -622,6 +675,20 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let (c, m) = mex::as_coeff_matrices(e);
             Obj::tuple(vec![expr(c), Obj::list(all(m))])
         }
+        "args_cnc" => {
+            plain(args);
+            let (c, nc) = e.args_cnc(true);
+            Obj::list(vec![Obj::list(all(c)), Obj::list(all(nc))])
+        }
+        "_entry" => {
+            let expand = args.take("expand").map(|v| v.truthy());
+            let [i, j] = args.bind(["i", "j"], 2);
+            let options = mex::EntryOptions {
+                expand,
+                dummies: None,
+            };
+            expr(mex::entry(e, &required(i), &required(j), options))
+        }
         "canonicalize" => {
             plain(args);
             expr(e.clone())
@@ -640,9 +707,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             };
             if let Obj::Expr(o) = o
                 && mex::is_block(e)
-                && (o == e
-                    || mex::is_block(o)
-                        && blockmatrix::blocks(e) == blockmatrix::blocks(o))
+                && (o == e || mex::is_block(o) && blockmatrix::blocks(e) == blockmatrix::blocks(o))
             {
                 return Ok(Obj::Bool(true));
             }

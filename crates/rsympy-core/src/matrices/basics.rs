@@ -39,7 +39,7 @@ impl Mat {
             let dok = dok
                 .into_iter()
                 .map(|(k, v)| (k, f(&v)))
-                .filter(|(_, v)| !sdm::is_zero_value(v))
+                .filter(|(_, v)| sdm::nonzero(v))
                 .collect();
             return Mat::from_dok(self.cls, rows, cols, dok);
         }
@@ -64,11 +64,7 @@ impl Mat {
     }
 
     /// `self[r0:r1, c0:c1]`.
-    pub fn block(
-        &self,
-        rows: std::ops::Range<usize>,
-        cols: std::ops::Range<usize>,
-    ) -> Mat {
+    pub fn block(&self, rows: std::ops::Range<usize>, cols: std::ops::Range<usize>) -> Mat {
         self.extract(&rows.collect::<Vec<_>>(), &cols.collect::<Vec<_>>())
     }
 
@@ -291,6 +287,10 @@ impl Mat {
         let mut m = self.clone();
         'blocks: loop {
             let (rows, cols) = m.shape();
+            if rows > 0 && cols == 0 {
+                // M[i:, 0]
+                raise(ErrorKind::IndexError, "Index out of range: a[0]");
+            }
             for i in 1..=rows {
                 let k = i.min(cols); // `M[:, :i]` and `M[:, i:]`
                 let any = |b: Mat| b.values().iter().any(sdm::nonzero);

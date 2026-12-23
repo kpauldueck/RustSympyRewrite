@@ -16,8 +16,8 @@ use crate::generated::ClassId as C;
 use super::ast::Kind;
 use super::calls;
 use super::eval;
-use super::matobj;
 use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
+use super::matobj;
 use super::namespace::{NsEntry, NsKind, Truth};
 use super::pyobj::Obj;
 
@@ -116,7 +116,10 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 /// `obj[index] = value`.
 pub fn set_item(obj: &Obj, index: &Obj, value: &Obj) {
     if !matobj::is_matrix(obj) {
-        not_ported(format!("assigning to an item of a {}", eval::type_name(obj)));
+        not_ported(format!(
+            "assigning to an item of a {}",
+            eval::type_name(obj)
+        ));
     }
     matobj::set_item(obj, index, value);
 }

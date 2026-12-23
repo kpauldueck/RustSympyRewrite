@@ -171,7 +171,10 @@ fn obj_sort_key(o: &Obj) -> SortKey {
         Obj::Float(x) => compare::default_sort_key(&crate::numbers::float_from_f64(*x), None),
         Obj::Matrix(m) => container(
             m.cls.name(),
-            m.flat().iter().map(|e| compare::default_sort_key(e, None)).collect(),
+            m.flat()
+                .iter()
+                .map(|e| compare::default_sort_key(e, None))
+                .collect(),
         ),
         Obj::Str(_) => plain("str", o),
         Obj::None => plain("NoneType", o),

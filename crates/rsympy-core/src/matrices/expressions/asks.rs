@@ -19,7 +19,12 @@ pub fn diagonal(e: &Expr) -> Option<bool> {
     let small = is(0) || is(1);
     match e.cls() {
         C::MatMul => {
-            let all = || as_coeff_matrices(e).1.iter().all(|m| diagonal(m) == Some(true));
+            let all = || {
+                as_coeff_matrices(e)
+                    .1
+                    .iter()
+                    .all(|m| diagonal(m) == Some(true))
+            };
             (small || all()).then_some(true)
         }
         C::MatPow => {

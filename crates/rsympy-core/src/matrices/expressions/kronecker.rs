@@ -14,7 +14,10 @@ pub fn kronecker_product_new(args: Vec<Expr>) -> Expr {
         is_identity(a) == Some(true)
     };
     if args.iter().all(identity) {
-        let n = args.iter().map(rows).fold(s::one(), |a, b| ops::mul(&a, &b));
+        let n = args
+            .iter()
+            .map(rows)
+            .fold(s::one(), |a, b| ops::mul(&a, &b));
         let ret = special::identity(&n);
         return if args.iter().all(is_explicit) {
             as_explicit(&ret).to_expr()
@@ -31,10 +34,7 @@ pub fn kronecker_product_new(args: Vec<Expr>) -> Expr {
 /// `kronecker_product(*matrices)`.
 pub fn kronecker_product(mut args: Vec<Expr>) -> Expr {
     match args.len() {
-        0 => raise(
-            ErrorKind::TypeError,
-            "Empty Kronecker product is undefined",
-        ),
+        0 => raise(ErrorKind::TypeError, "Empty Kronecker product is undefined"),
         1 => args.pop().expect("one arg"),
         _ => doit(&kronecker_product_new(args)),
     }
@@ -64,7 +64,11 @@ pub fn matrix_kronecker_product(m: &[Mat]) -> Mat {
         .map(|m| m.cls)
         .reduce(|a, b| if a == b { a } else { b.of(a) })
         .expect("a matrix");
-    if out.cls == cls { out } else { out.convert(cls) }
+    if out.cls == cls {
+        out
+    } else {
+        out.convert(cls)
+    }
 }
 
 fn explicit_kronecker_product(e: &Expr) -> Expr {
@@ -221,7 +225,10 @@ fn mat_mul_rule(e: &Expr) -> Expr {
             let (a, b) = (m[i].clone(), m.remove(i + 1));
             let fits = cols(&a) == rows(&b)
                 && a.args().len() == b.args().len()
-                && a.args().iter().zip(b.args()).all(|(x, y)| cols(x) == rows(y));
+                && a.args()
+                    .iter()
+                    .zip(b.args())
+                    .all(|(x, y)| cols(x) == rows(y));
             m[i] = if fits {
                 kron_pair(&a, &b, ops::mul)
             } else {
@@ -248,9 +255,7 @@ pub fn combine_kronecker(e: &Expr) -> Expr {
     fn rule(e: &Expr) -> Expr {
         let mut e = e.clone();
         loop {
-            if !is_matrix(&e)
-                || !has(&e, &[crate::basic::Pattern::Class(C::KroneckerProduct)])
-            {
+            if !is_matrix(&e) || !has(&e, &[crate::basic::Pattern::Class(C::KroneckerProduct)]) {
                 return e;
             }
             let n = match e.cls() {

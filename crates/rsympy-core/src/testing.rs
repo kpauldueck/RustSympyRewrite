@@ -798,9 +798,9 @@ fn write_expr(out: &mut String, e: &Expr) {
         }
         _ => e.class_name(),
     };
-    let dotted = DOTTED.iter().find(|d| {
-        d.rsplit('.').next() == Some(name) && !e.is_cls(C::AppliedUndef)
-    });
+    let dotted = DOTTED
+        .iter()
+        .find(|d| d.rsplit('.').next() == Some(name) && !e.is_cls(C::AppliedUndef));
     out.push_str(dotted.unwrap_or(&name));
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).

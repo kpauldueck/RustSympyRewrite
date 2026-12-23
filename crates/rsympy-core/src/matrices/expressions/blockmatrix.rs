@@ -83,10 +83,7 @@ pub fn block_matrix(m: &Mat) -> Expr {
     let count = flat.iter().filter(|e| e.is_Matrix()).count();
     if count == 0 {
         // rows = args[0] has scalars: they have no .rows
-        raise(
-            ErrorKind::AttributeError,
-            "object has no attribute 'rows'",
-        );
+        raise(ErrorKind::AttributeError, "object has no attribute 'rows'");
     }
     if count != flat.len() {
         raise(
@@ -95,7 +92,10 @@ pub fn block_matrix(m: &Mat) -> Expr {
         );
     }
     // (args[0] is a matrix itself: its sizes are not looked at)
-    raw(C::BlockMatrix, vec![m.convert(MatClass::ImmutableDense).to_expr()])
+    raw(
+        C::BlockMatrix,
+        vec![m.convert(MatClass::ImmutableDense).to_expr()],
+    )
 }
 
 /// `BlockMatrix(arg)`.
@@ -216,7 +216,12 @@ pub(super) fn ask_invertible(e: &Expr) -> Option<bool> {
     }
     let [a, b, c, d] = four(&reblock_2x2(e))?;
     // (the block to invert, and the complement of the others around it)
-    for [p, q, r, t] in [[&a, &b, &c, &d], [&b, &a, &d, &c], [&c, &d, &a, &b], [&d, &c, &b, &a]] {
+    for [p, q, r, t] in [
+        [&a, &b, &c, &d],
+        [&b, &a, &d, &c],
+        [&c, &d, &a, &b],
+        [&d, &c, &b, &a],
+    ] {
         if asks::invertible(p) == Some(true) {
             let v = asks::invertible(&complement(p, q, r, t));
             if v.is_some() {
@@ -421,11 +426,7 @@ fn blockinverse_2x2(e: &Expr) -> Expr {
     };
     let mi = inverse(&schur(arg, f));
     let [a, b, c, d] = v;
-    let m = |v: &[&Expr]| {
-        v[1..]
-            .iter()
-            .fold(v[0].clone(), |acc, x| ops::mul(&acc, x))
-    };
+    let m = |v: &[&Expr]| v[1..].iter().fold(v[0].clone(), |acc, x| ops::mul(&acc, x));
     let neg = |x: &Expr| ops::neg(x);
     let rows = match f {
         0 => {

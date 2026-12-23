@@ -53,7 +53,10 @@ pub fn as_coeff_mmul(e: &Expr) -> (Expr, Expr) {
     } else {
         raise(
             ErrorKind::AttributeError,
-            format!("'{}' object has no attribute 'as_coeff_mmul'", e.class_name()),
+            format!(
+                "'{}' object has no attribute 'as_coeff_mmul'",
+                e.class_name()
+            ),
         )
     }
 }
@@ -241,10 +244,7 @@ pub fn canonicalize(e: &Expr) -> Expr {
 /// `only_squares(*matrices)`.
 pub(crate) fn only_squares(m: &[Expr]) -> Vec<Expr> {
     if rows(&m[0]) != cols(&m[m.len() - 1]) {
-        raise(
-            ErrorKind::RuntimeError,
-            "Invalid matrices being multiplied",
-        );
+        raise(ErrorKind::RuntimeError, "Invalid matrices being multiplied");
     }
     let mut out = Vec::new();
     let mut start = 0;
@@ -293,7 +293,10 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
         .enumerate()
         .map(|(k, a)| super::entry(a, &indices[k], &indices[k + 1], options))
         .collect();
-    if entries.iter().any(|v| has(v, &[Pattern::Class(C::ImmutableDenseMatrix)])) {
+    if entries
+        .iter()
+        .any(|v| has(v, &[Pattern::Class(C::ImmutableDenseMatrix)]))
+    {
         expand = true;
     }
     let f = entries

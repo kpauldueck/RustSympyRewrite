@@ -294,9 +294,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 .map(|m| m.flat())
                 .unwrap_or_else(|| not_ported("the pivot of what is no matrix"));
             let p = determinant::find_reasonable_pivot_naive(&col, &simp::iszero);
-            let (i, v) = p
-                .at
-                .map_or((Obj::None, Obj::None), |(i, v)| (int(i), Obj::Expr(v)));
+            let (i, v) =
+                p.at.map_or((Obj::None, Obj::None), |(i, v)| (int(i), Obj::Expr(v)));
             return Ok(Obj::tuple(vec![
                 i,
                 v,
@@ -313,7 +312,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let v: Vec<Expr> = args.pos.iter().map(sympify_strict).collect();
             let any = v.iter().any(mex::is_matrix);
             return Ok(Obj::Expr(match (path, any) {
-                ("add.add", true) if given == Some(true) => mex::matadd::canonicalize(&mex::mat_add(v)),
+                ("add.add", true) if given == Some(true) => {
+                    mex::matadd::canonicalize(&mex::mat_add(v))
+                }
                 ("mul.mul", true) if given == Some(true) => matmul::canonicalize(&mex::mat_mul(v)),
                 ("add.add", true) => mex::mat_add(v),
                 ("mul.mul", true) => mex::mat_mul(v),

@@ -28,10 +28,7 @@ pub fn matrix_element(name: &Expr, n: &Expr, m: &Expr) -> Expr {
     if is_matrix(name) && !valid_index(name, n, m) {
         raise(ErrorKind::IndexError, "indices out of range");
     }
-    raw(
-        C::MatrixElement,
-        vec![name.clone(), n.clone(), m.clone()],
-    )
+    raw(C::MatrixElement, vec![name.clone(), n.clone(), m.clone()])
 }
 
 /// `Transpose(e)`.
@@ -95,7 +92,11 @@ pub fn trace_normalize(e: &Expr) -> Expr {
     let min_by = |v: Vec<Expr>| {
         let keys: Vec<_> = v.iter().map(|a| default_sort_key(a, None)).collect();
         (1..keys.len()).fold(0, |best, i| {
-            if key_lt(&keys[i], &keys[best]) { i } else { best }
+            if key_lt(&keys[i], &keys[best]) {
+                i
+            } else {
+                best
+            }
         })
     };
     let bare = |a: &Expr| {
@@ -171,9 +172,7 @@ fn normalize(key: Key, size: &Expr) -> [Expr; 3] {
     };
     let start = negative(start.unwrap_or_else(s::zero));
     let stop = negative(stop.unwrap_or_else(|| size.clone()));
-    let step = step
-        .filter(|e| !e.is_cls(C::Zero))
-        .unwrap_or_else(s::one);
+    let step = step.filter(|e| !e.is_cls(C::Zero)).unwrap_or_else(s::one);
     let n = ops::mul(&ops::sub(&stop, &start), &step);
     if is_true(&ops::lt(&n, &s::one())) {
         raise(ErrorKind::IndexError, "");
@@ -310,9 +309,7 @@ pub(super) fn elementwise_doit(e: &Expr, hints: &Hints) -> Expr {
     }
     if x.is_cls(C::ElementwiseApplyFunction) {
         // lambda x: self.function(expr.function(x)), as Lambda(d, ...)
-        let both = |v: &Expr| {
-            lambda::call(f, &[lambda::call(x.arg(0), std::slice::from_ref(v))])
-        };
+        let both = |v: &Expr| lambda::call(f, &[lambda::call(x.arg(0), std::slice::from_ref(v))]);
         if shape(x.arg(1)) == (s::one(), s::one()) {
             let r = both(x.arg(1));
             if is_matrix(&r) {

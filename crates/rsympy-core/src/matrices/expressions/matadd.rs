@@ -21,10 +21,7 @@ pub(crate) fn validate(args: &[Expr]) {
     if mismatch(shapes.iter().map(|x| &x.0).collect())
         || mismatch(shapes.iter().map(|x| &x.1).collect())
     {
-        raise(
-            ErrorKind::ShapeError,
-            "Matrices have mismatching shape",
-        );
+        raise(ErrorKind::ShapeError, "Matrices have mismatching shape");
     }
 }
 
@@ -75,7 +72,8 @@ fn glom(e: &Expr) -> Expr {
         })
         .collect();
     // set(newargs) != set(expr.args)
-    let same = args.iter().all(|a| e.args().contains(a)) && e.args().iter().all(|a| args.contains(a));
+    let same =
+        args.iter().all(|a| e.args().contains(a)) && e.args().iter().all(|a| args.contains(a));
     if same { e.clone() } else { new(args) }
 }
 
@@ -95,7 +93,10 @@ fn merge_explicit(e: &Expr) -> Expr {
 
 /// `sorted(args, key=default_sort_key)`.
 pub(crate) fn sorted(args: &[Expr]) -> Vec<Expr> {
-    let mut v: Vec<_> = args.iter().map(|a| (default_sort_key(a, None), a.clone())).collect();
+    let mut v: Vec<_> = args
+        .iter()
+        .map(|a| (default_sort_key(a, None), a.clone()))
+        .collect();
     py_sort_by(&mut v, |a, b| crate::compare::key_lt(&a.0, &b.0));
     v.into_iter().map(|(_, a)| a).collect()
 }

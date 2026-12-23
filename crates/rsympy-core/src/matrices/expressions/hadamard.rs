@@ -20,10 +20,7 @@ pub fn hadamard_product_new(args: Vec<Expr>) -> Expr {
 /// `hadamard_product(*matrices)`.
 pub fn hadamard_product(mut args: Vec<Expr>) -> Expr {
     match args.len() {
-        0 => raise(
-            ErrorKind::TypeError,
-            "Empty Hadamard product is undefined",
-        ),
+        0 => raise(ErrorKind::TypeError, "Empty Hadamard product is undefined"),
         1 => args.pop().expect("one arg"),
         _ => super::doit(&hadamard_product_new(args)),
     }
@@ -33,7 +30,12 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
     // self.func(*(i.doit(**hints) for i in self.args))
     let args: Vec<Expr> = e.args().iter().map(|a| a.doit(hints)).collect();
     let mut e = hadamard_product_new(args);
-    let explicit: Vec<Expr> = e.args().iter().filter(|a| is_explicit(a)).cloned().collect();
+    let explicit: Vec<Expr> = e
+        .args()
+        .iter()
+        .filter(|a| is_explicit(a))
+        .cloned()
+        .collect();
     if !explicit.is_empty() {
         let m: Vec<&Mat> = explicit.iter().filter_map(Expr::as_mat).collect();
         let (r, c) = m[0].shape();

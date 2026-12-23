@@ -55,6 +55,10 @@ pub(super) fn is_matrix(o: &Obj) -> bool {
     }
 }
 
+pub(super) fn is_matrix_expr(e: &Expr) -> bool {
+    operators::is_symbolic(e)
+}
+
 /// The matrix class called `target`.
 pub(super) fn matrix_class(target: &str) -> Option<MatClass> {
     Some(match target {
@@ -64,6 +68,11 @@ pub(super) fn matrix_class(target: &str) -> Option<MatClass> {
         "sympy.matrices.immutable.ImmutableSparseMatrix" => MatClass::ImmutableSparse,
         _ => return None,
     })
+}
+
+/// `cls._op_priority`.
+pub(super) fn op_priority(cls: MatClass) -> f64 {
+    f64::from(cls.op_priority()) / 1000.0
 }
 
 /// The object of a matrix class.
@@ -97,6 +106,10 @@ pub(super) fn isinstance(o: &Obj, class: &NsEntry) -> Option<bool> {
         "sympy.matrices.repmatrix.MutableRepMatrix" => mutable == Some(true),
         "sympy.matrices.immutable.ImmutableRepMatrix" => mutable == Some(false),
         "sympy.printing.defaults.Printable" => not_ported("isinstance with Printable"),
+        "collections.abc.Hashable" => {
+            m?;
+            mutable == Some(false)
+        }
         t => {
             m?;
             if mutable == Some(true) && t.starts_with("sympy.") {
@@ -258,8 +271,7 @@ fn make_explicit(o: &Obj) -> Obj {
     match o {
         Obj::Expr(e)
             if matches!(e.cls(), C::BlockMatrix | C::BlockDiagMatrix)
-                || e.is_cls(C::MatrixSymbol)
-                    && e.args()[1..].iter().all(|a| a.is_Integer()) =>
+                || e.is_cls(C::MatrixSymbol) && e.args()[1..].iter().all(|a| a.is_Integer()) =>
         {
             wrap(mex::as_explicit(e))
         }
@@ -534,8 +546,7 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
             };
             if let Some(items) = items {
                 for (k, v) in &items {
-                    let Some([r, c]) =
-                        sequence(k).and_then(|k| <[Obj; 2]>::try_from(k).ok())
+                    let Some([r, c]) = sequence(k).and_then(|k| <[Obj; 2]>::try_from(k).ok())
                     else {
                         not_ported("the keys of this dict as places in a matrix");
                     };
@@ -727,7 +738,14 @@ fn full(m: &Mat) -> Smat {
 /// Whether [`class_method`] knows `name`.
 pub(super) fn is_class_method(name: &str) -> bool {
     [
-        "eye", "zeros", "ones", "diag", "jordan_block", "wilkinson", "hstack", "vstack",
+        "eye",
+        "zeros",
+        "ones",
+        "diag",
+        "jordan_block",
+        "wilkinson",
+        "hstack",
+        "vstack",
         "irregular",
     ]
     .contains(&name)
@@ -823,10 +841,7 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         "from_dok" => {
             let [rows, cols, dok] = args.bind(["rows", "cols", "dok"], 3);
             let (r, c) = dimensions(&required(rows), cols);
-            let (_, _, smat) = sparse_inputs(
-                &[int(r), int(c), required(dok)],
-                true,
-            );
+            let (_, _, smat) = sparse_inputs(&[int(r), int(c), required(dok)], true);
             wrap(Mat::from_dok(cls, r, c, smat))
         }
         _ => return Err(args),
@@ -887,7 +902,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => (0, 1),
             };
             let (i, j) = if name.contains("ccw") { (j, i) } else { (i, j) };
-            wrap(special::rot_givens(i, j, &sympify_expr(&required(theta)), 3))
+            wrap(special::rot_givens(
+                i,
+                j,
+                &sympify_expr(&required(theta)),
+                3,
+            ))
         }
         "casoratian" => {
             let [seqs, n, zero] = args.bind(["seqs", "n", "zero"], 2);
@@ -1170,7 +1190,7 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {
-                Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Set(_) => {
+                Obj::List(_) | Obj::Tuple(_) | Obj::None | Obj::Set(_) | Obj::Dict(_) => {
                     // *: a sequence is repeated by a number only
                     type_error("unsupported operand type(s) for a matrix");
                 }
@@ -1238,7 +1258,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
             || TOOLS.contains(&name)
             || is_class_method(name)
             || METHODS.contains(&name)
-            || ELEMENTWISE.contains(&name) => {
+            || ELEMENTWISE.contains(&name) =>
+        {
             Obj::Method(Rc::new((o.clone(), name.to_string())))
         }
         (Obj::Expr(e), _) => {
@@ -1269,14 +1290,29 @@ const TOOLS: [&str; 4] = [
 
 /// What only the mutable classes have.
 const IN_PLACE: [&str; 10] = [
-    "col_op", "col_swap", "copyin_list", "copyin_matrix", "fill", "row_add", "row_mult",
-    "row_op", "row_swap", "zip_row_op",
+    "col_op",
+    "col_swap",
+    "copyin_list",
+    "copyin_matrix",
+    "fill",
+    "row_add",
+    "row_mult",
+    "row_op",
+    "row_swap",
+    "zip_row_op",
 ];
 
 /// What only the sparse classes have.
 const SPARSE: [&str; 9] = [
-    "CL", "RL", "_smat", "col_list", "liupc", "nnz", "row_list",
-    "row_structure_symbolic_cholesky", "scalar_multiply",
+    "CL",
+    "RL",
+    "_smat",
+    "col_list",
+    "liupc",
+    "nnz",
+    "row_list",
+    "row_structure_symbolic_cholesky",
+    "scalar_multiply",
 ];
 
 /// Whether `cls` lacks what some other matrix class has.
@@ -1302,8 +1338,10 @@ fn check_attribute(o: &Obj, name: &str) {
             // attribute of the mutable ones but the in-place operations)
             let e = m.to_expr();
             if !name.starts_with("__")
-                && catch_kind(ErrorKind::AttributeError, || calls::check_attribute(&e, name))
-                    .is_none()
+                && catch_kind(ErrorKind::AttributeError, || {
+                    calls::check_attribute(&e, name)
+                })
+                .is_none()
                 && !IN_PLACE.contains(&name)
                 && !SPARSE.contains(&name)
             {
@@ -1335,6 +1373,7 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "rows" => size(m, m.rows()),
         "cols" => size(m, m.cols()),
         "shape" => Obj::tuple(vec![size(m, m.rows()), size(m, m.cols())]),
+        "_op_priority" => Obj::Float(op_priority(m.cls)),
         "is_square" => Obj::Bool(m.is_square()),
         "is_Matrix" => Obj::Bool(true),
         "is_MatrixExpr" => {
@@ -1607,7 +1646,9 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
 fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
     if name == "simplify" && m.cls == MatClass::Dense {
         // in place, on the nonzero entries
-        let Obj::Matrix(rc) = o else { unreachable!("mutable") };
+        let Obj::Matrix(rc) = o else {
+            unreachable!("mutable")
+        };
         if !args.pos.is_empty() || !args.kw.is_empty() {
             not_ported("simplify with options");
         }
@@ -1617,7 +1658,9 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         return Obj::None;
     }
     if name == "replace" && args.kw.iter().any(|(k, _)| k == "map") || args.pos.len() > 2 {
-        not_ported(format!("the method {name} of a matrix with these arguments"));
+        not_ported(format!(
+            "the method {name} of a matrix with these arguments"
+        ));
     }
     let mut args = args;
     if let ("xreplace", [Obj::Dict(rule)]) = (name, args.pos.as_slice()) {
@@ -1627,7 +1670,11 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
             Obj::Int(_) => Obj::Expr(sympify_expr(o)),
             o => o.clone(),
         };
-        let rule = rule.borrow().iter().map(|(k, v)| (item(k), item(v))).collect();
+        let rule = rule
+            .borrow()
+            .iter()
+            .map(|(k, v)| (item(k), item(v)))
+            .collect();
         args.pos = vec![Obj::Dict(Rc::new(RefCell::new(rule)))];
     }
     wrap(m.applyfunc(&mut |e| {
@@ -1738,12 +1785,12 @@ fn permute(m: &Mat, perm: &Obj, by_row: bool, forward: bool) -> Obj {
         }
         (0..size)
             .map(|i| {
-                cycles.iter().fold(i, |i, c| {
-                    match c.iter().position(|x| *x == i) {
+                cycles
+                    .iter()
+                    .fold(i, |i, c| match c.iter().position(|x| *x == i) {
                         Some(at) => c[(at + 1) % c.len()],
                         None => i,
-                    }
-                })
+                    })
             })
             .collect()
     } else {
@@ -1751,7 +1798,10 @@ fn permute(m: &Mat, perm: &Obj, by_row: bool, forward: bool) -> Obj {
         let mut sorted = v.clone();
         sorted.sort_unstable();
         if sorted.iter().enumerate().any(|(i, x)| i != *x) {
-            raise(ErrorKind::ValueError, "Integers 0 through n must be present.");
+            raise(
+                ErrorKind::ValueError,
+                "Integers 0 through n must be present.",
+            );
         }
         v.extend(v.len()..size);
         v.truncate(size);
@@ -2030,7 +2080,11 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         // ----- in place
         "row_swap" | "col_swap" => {
             let [i, j] = args.bind(["i", "j"], 2);
-            let n = if name == "row_swap" { m.rows() } else { m.cols() };
+            let n = if name == "row_swap" {
+                m.rows()
+            } else {
+                m.cols()
+            };
             let (i, j) = (a2idx(&required(i), n), a2idx(&required(j), n));
             let mut m = mutable().borrow_mut();
             if name == "row_swap" {
@@ -2223,15 +2277,17 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             } else {
                 m.scalar_rmul(&sympify_expr(&b))
             };
-            wrap(if given(dps).is_some_and(|v| v.truthy())
-                && is_matrix(&b)
-                && !simp::intermediate(false)
-            {
-                let flat = r.flat().iter().map(simp::dotprodsimp).collect();
-                Mat::new(r.cls, r.rows(), r.cols(), flat)
-            } else {
-                r
-            })
+            wrap(
+                if given(dps).is_some_and(|v| v.truthy())
+                    && is_matrix(&b)
+                    && !simp::intermediate(false)
+                {
+                    let flat = r.flat().iter().map(simp::dotprodsimp).collect();
+                    Mat::new(r.cls, r.rows(), r.cols(), flat)
+                } else {
+                    r
+                },
+            )
         }
         "scalar_multiply" => {
             let [k] = args.bind(["scalar"], 1);
@@ -2311,9 +2367,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             }))
         }
         "as_real_imag" => {
-            let part = |c| {
-                m.applyfunc(&mut |e| crate::functions::call(c, vec![e.clone()]))
-            };
+            let part = |c| m.applyfunc(&mut |e| crate::functions::call(c, vec![e.clone()]));
             pair((part(C::Re), part(C::Im)))
         }
         "diff" => {
@@ -2452,8 +2506,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             ))
         }
         "echelon_form" => {
-            let [z, simplify, pivots] =
-                args.bind(["iszerofunc", "simplify", "with_pivots"], 0);
+            let [z, simplify, pivots] = args.bind(["iszerofunc", "simplify", "with_pivots"], 0);
             plain(z);
             plain(simplify);
             let (r, p) = m.echelon_form(reductions::ISZERO, reductions::SIMPLIFY);
@@ -2492,8 +2545,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         // ----- inverses
         "inv" => {
-            let [method, z, blocks] =
-                args.bind(["method", "iszerofunc", "try_block_diag"], 0);
+            let [method, z, blocks] = args.bind(["method", "iszerofunc", "try_block_diag"], 0);
             plain(z);
             let method = given(method).map(|x| method_name(Some(x), ""));
             wrap(m.inv(method.as_deref(), blocks.is_some_and(|v| v.truthy())))
@@ -2521,8 +2573,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         // ----- decompositions
         "LUdecomposition" | "LUdecomposition_Simple" => {
-            let [z, simpfunc, rankcheck] =
-                args.bind(["iszerofunc", "simpfunc", "rankcheck"], 0);
+            let [z, simpfunc, rankcheck] = args.bind(["iszerofunc", "simpfunc", "rankcheck"], 0);
             plain(z);
             plain(simpfunc);
             let check = rankcheck.is_some_and(|v| v.truthy());

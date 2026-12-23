@@ -44,6 +44,15 @@ pub fn nonzero(e: &Expr) -> bool {
     e.truthy()
 }
 
+/// What `M[i, j] = e` leaves there: a value that is false is not stored.
+pub fn stored(e: Expr) -> Expr {
+    if nonzero(&e) {
+        e
+    } else {
+        crate::numbers::s::zero()
+    }
+}
+
 /// `e == 0`: `Float(0.0)` is not equal to 0.
 pub fn is_zero_value(e: &Expr) -> bool {
     e.is_cls(C::Zero)
@@ -88,6 +97,8 @@ fn minus<A, B>(a: &PyDict<usize, A>, b: &PyDict<usize, B>) -> Vec<usize> {
     v.sort_unstable();
     v
 }
+
+type Add<'a> = &'a dyn Fn(&Expr, &Expr) -> Expr;
 
 impl Sdm {
     pub fn zeros(rows: usize, cols: usize, dom: Dom) -> Sdm {
@@ -237,7 +248,7 @@ impl Sdm {
         self.binop(other, None)
     }
 
-    fn binop(&self, other: &Sdm, add: Option<&dyn Fn(&Expr, &Expr) -> Expr>) -> Sdm {
+    fn binop(&self, other: &Sdm, add: Option<Add<'_>>) -> Sdm {
         let (a, b) = self.unify(other);
         let mut c = Sdm::zeros(a.rows, a.cols, a.dom);
         let store = |c: &mut Sdm, i, j, e: Expr| {
@@ -322,16 +333,12 @@ impl Sdm {
                 let bk = b.map.get(&k).unwrap();
                 if vanishes(aik) {
                     for (&j, bkj) in bk.iter() {
-                        lists
-                            .setdefault_with(j, Vec::new)
-                            .push(ops::mul(aik, bkj));
+                        lists.setdefault_with(j, Vec::new).push(ops::mul(aik, bkj));
                     }
                 } else {
                     for j in 0..b.cols {
                         let bkj = bk.get(&j).unwrap_or(&zero);
-                        lists
-                            .setdefault_with(j, Vec::new)
-                            .push(ops::mul(aik, bkj));
+                        lists.setdefault_with(j, Vec::new).push(ops::mul(aik, bkj));
                     }
                 }
             }

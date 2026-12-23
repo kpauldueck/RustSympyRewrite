@@ -228,7 +228,10 @@ impl LatexPrinter {
     /// `_print_Adjoint`).
     fn print_superscript(&self, e: &Expr, sup: &str) -> String {
         let m = e.arg(0);
-        let plain = matches!(m.cls(), C::MatrixSymbol | C::BlockMatrix | C::BlockDiagMatrix);
+        let plain = matches!(
+            m.cls(),
+            C::MatrixSymbol | C::BlockMatrix | C::BlockDiagMatrix
+        );
         if !plain && mex::is_matrix_expr(m) {
             return format!(r"\left({}\right)^{{{sup}}}", self.print(m));
         }

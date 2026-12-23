@@ -31,7 +31,10 @@ use crate::ops;
 pub use matadd::mat_add;
 pub use matmul::{as_coeff_matrices, as_coeff_mmul, mat_mul};
 pub use matpow::mat_pow;
-pub use others::{adjoint_node, determinant, inverse_node, matrix_element, matrix_symbol, trace_node, transpose_node};
+pub use others::{
+    adjoint_node, determinant, inverse_node, matrix_element, matrix_symbol, trace_node,
+    transpose_node,
+};
 
 /// `isinstance(e, MatrixExpr)`, which explicit immutable matrices are too.
 pub fn is_matrix(e: &Expr) -> bool {
@@ -121,7 +124,11 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
             ErrorKind::TypeError,
             format!("{} does not have a specified shape", e.class_name()),
         ),
-        C::MatAdd | C::HadamardProduct | C::MatPow | C::MatInverse | C::DiagonalMatrix
+        C::MatAdd
+        | C::HadamardProduct
+        | C::MatPow
+        | C::MatInverse
+        | C::DiagonalMatrix
         | C::MatrixPermute => shape(e.arg(0)),
         C::ElementwiseApplyFunction => shape(e.arg(1)),
         C::HadamardPower => {
@@ -192,13 +199,15 @@ pub fn cols(e: &Expr) -> Expr {
 pub fn int_shape(e: &Expr) -> (bool, bool) {
     let swap = |(a, b)| (b, a);
     match e.cls() {
-        C::MatTranspose | C::MatAdjoint | C::MatInverse => swap(int_shape(e.arg(0))),
-        C::MatPow | C::HadamardPower | C::MatAdd | C::HadamardProduct => int_shape(e.arg(0)),
+        C::MatTranspose | C::MatAdjoint => swap(int_shape(e.arg(0))),
+        C::MatPow | C::MatInverse | C::HadamardPower | C::MatAdd | C::HadamardProduct => {
+            int_shape(e.arg(0))
+        }
         C::ElementwiseApplyFunction => int_shape(e.arg(1)),
         C::MatMul => {
             let mut m = e.args().iter().filter(|a| is_matrix(a));
             let first = m.next().expect("a matrix");
-            (int_shape(first).0, int_shape(m.last().unwrap_or(first)).1)
+            (int_shape(first).0, int_shape(m.next_back().unwrap_or(first)).1)
         }
         C::KroneckerProduct | C::BlockDiagMatrix => {
             let all: Vec<_> = e.args().iter().map(int_shape).collect();
@@ -322,9 +331,18 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
         }
     };
     match e.cls() {
-        C::MatrixSymbol | C::Identity | C::GenericIdentity | C::ZeroMatrix
-        | C::GenericZeroMatrix | C::DiagonalMatrix | C::DiagonalOf | C::BlockMatrix
-        | C::BlockDiagMatrix | C::MatrixSlice | C::FunctionMatrix | C::CompanionMatrix => {
+        C::MatrixSymbol
+        | C::Identity
+        | C::GenericIdentity
+        | C::ZeroMatrix
+        | C::GenericZeroMatrix
+        | C::DiagonalMatrix
+        | C::DiagonalOf
+        | C::BlockMatrix
+        | C::BlockDiagMatrix
+        | C::MatrixSlice
+        | C::FunctionMatrix
+        | C::CompanionMatrix => {
             // Basic.doit
             if deep && !e.args().is_empty() {
                 construct(e, doit_args(e, hints))
@@ -477,7 +495,9 @@ pub(crate) fn try_construct(cls: C, args: Vec<Expr>) -> Option<Expr> {
             count(3, 3);
             others::matrix_set(&args[0], &args[1], &args[2])
         }
-        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => return explicit_from_args(cls, &args),
+        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
+            return explicit_from_args(cls, &args);
+        }
         _ => return None,
     })
 }
@@ -690,8 +710,10 @@ pub fn inverse(e: &Expr) -> Expr {
             }
         }
         C::KroneckerProduct => {
-            // (the ShapeError it catches is never raised)
-            kronecker::kronecker_product_new(e.args().iter().map(inverse).collect())
+            let factors =
+                || kronecker::kronecker_product_new(e.args().iter().map(inverse).collect());
+            crate::error::catch_kind(ErrorKind::ShapeError, factors)
+                .unwrap_or_else(|| inverse_node(e))
         }
         C::BlockDiagMatrix => {
             if !e.args().iter().all(|m| is_square(m) == Some(true)) {
@@ -840,7 +862,15 @@ pub(crate) fn as_real_imag(e: &Expr) -> (Expr, Expr) {
             let part = |head| m.applyfunc(&mut |x| crate::functions::call(head, vec![x.clone()]));
             (part(C::Re).to_expr(), part(C::Im).to_expr())
         }
-        C::BlockMatrix | C::BlockDiagMatrix | C::FunctionMatrix => {
+        C::BlockMatrix => {
+            let blocks = e.arg(0).as_mat().expect("the blocks");
+            let part = |head| {
+                let part = blocks.applyfunc(&mut |b| crate::functions::call(head, vec![b.clone()]));
+                raw(C::BlockMatrix, vec![part.to_expr()])
+            };
+            (part(C::Re), part(C::Im))
+        }
+        C::BlockDiagMatrix | C::FunctionMatrix => {
             not_ported(format!("{}._eval_as_real_imag", e.class_name()))
         }
         _ => {
@@ -909,6 +939,11 @@ fn explicit_item(m: &Mat, i: &Expr, j: &Expr) -> Expr {
 
 /// `e.valid_index(i, j) != False`.
 pub(crate) fn valid_index(e: &Expr, i: &Expr, j: &Expr) -> bool {
+    if e.is_cls(C::DiagonalOf) && diagonal_length(e.arg(0)).is_none() {
+        // self.rows is None
+        let one = s::one();
+        return !is_false(&ops::ge(j, &ops::neg(&one))) && !is_false(&ops::lt(j, &one));
+    }
     let (r, c) = shape(e);
     let ok = |x: Expr| !is_false(&x);
     ok(ops::ge(i, &ops::neg(&r)))
@@ -934,17 +969,13 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
             } else if is_false(&eq) {
                 s::zero()
             } else {
-                let range = crate::containers::tuple(vec![
-                    s::zero(),
-                    ops::sub(e.arg(0), &s::one()),
-                ]);
+                let range =
+                    crate::containers::tuple(vec![s::zero(), ops::sub(e.arg(0), &s::one())]);
                 delta(vec![i.clone(), j.clone(), range])
             }
         }
         C::MatAdd => crate::add::add(e.args().iter().map(|a| entry(a, i, j, o)).collect()),
-        C::HadamardProduct => {
-            crate::mul::mul(e.args().iter().map(|a| entry(a, i, j, o)).collect())
-        }
+        C::HadamardProduct => crate::mul::mul(e.args().iter().map(|a| entry(a, i, j, o)).collect()),
         C::MatMul => matmul::entry(e, i, j, o),
         C::MatPow | C::MatInverse => matpow::entry(e, i, j),
         C::MatTranspose => entry(
@@ -1015,9 +1046,7 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
             let at = |x: &Expr, i: &Expr| ops::add(&ops::mul(i, x.arg(2)), x.arg(0));
             entry(e.arg(0), &at(e.arg(1), i), &at(e.arg(2), j), o)
         }
-        C::FunctionMatrix => {
-            crate::functions::lambda::call(e.arg(2), &[i.clone(), j.clone()])
-        }
+        C::FunctionMatrix => crate::functions::lambda::call(e.arg(2), &[i.clone(), j.clone()]),
         C::ElementwiseApplyFunction => {
             crate::functions::lambda::call(e.arg(0), &[entry(e.arg(1), i, j, o)])
         }

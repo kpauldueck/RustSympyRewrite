@@ -139,7 +139,9 @@ impl Mat {
         let attempt = |m: &Mat| {
             crate::error::catch_kind(ErrorKind::NonInvertibleMatrixError, || m.inv_block())
         };
-        let Some(d_inv) = attempt(&d) else { return lu() };
+        let Some(d_inv) = attempt(&d) else {
+            return lu();
+        };
         let b_d_i = b.matmul(&d_inv);
         let Some(a_n) = attempt(&a.sub(&b_d_i.matmul(&c))) else {
             return lu();
@@ -181,5 +183,4 @@ impl Mat {
             ),
         }
     }
-
 }

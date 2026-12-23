@@ -1,8 +1,12 @@
 //! `matrices/decompositions.py`.
 
+// The loops go over row and column numbers, as SymPy's do.
+#![allow(clippy::needless_range_loop)]
+
 use super::determinant::{IsZero, find_reasonable_pivot_naive};
 use super::reductions::SIMPLIFY;
-use super::{Mat, MatClass, special, simp};
+use super::sdm::stored;
+use super::{Mat, MatClass, simp, special};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions::{self, misc::sqrt};
@@ -14,7 +18,13 @@ type Rows = Vec<Vec<Expr>>;
 
 fn from_rows(cls: MatClass, rows: usize, cols: usize, v: Rows) -> Mat {
     // The dense matrix they are collected in chooses the domain
-    Mat::new(MatClass::Dense, rows, cols, v.into_iter().flatten().collect()).convert(cls)
+    Mat::new(
+        MatClass::Dense,
+        rows,
+        cols,
+        v.into_iter().flatten().collect(),
+    )
+    .convert(cls)
 }
 
 /// `sum(terms)`, Python's.
@@ -114,7 +124,7 @@ impl Mat {
                 for &j in &rows[i] {
                     let mut summ = s::zero();
                     if i != j {
-                        l[i][j] = self.get(i, j);
+                        l[i][j] = stored(self.get(i, j));
                         'outer: for &p1 in &rows[i] {
                             if p1 < j {
                                 for &p2 in &rows[j] {
@@ -130,7 +140,7 @@ impl Mat {
                             }
                         }
                         let e = ops::div(&ops::sub(&l[i][j], &summ), &l[j][j]);
-                        l[i][j] = simp::dps_expand(&e);
+                        l[i][j] = stored(simp::dps_expand(&e));
                     } else {
                         for &k in rows[j].iter().take_while(|k| **k < j) {
                             let t = if hermitian {
@@ -144,7 +154,7 @@ impl Mat {
                         if hermitian && c.is_positive() == Some(false) {
                             not_positive();
                         }
-                        l[j][j] = sqrt(&c, None);
+                        l[j][j] = stored(sqrt(&c, None));
                     }
                 }
             }
@@ -153,7 +163,10 @@ impl Mat {
         for i in 0..n {
             for j in 0..i {
                 let t = sum((0..j).map(|k| times_conj(&l[i][k], &l[j][k], hermitian)));
-                l[i][j] = ops::mul(&simp::invert(&l[j][j]), &ops::sub(&self.get(i, j), &t));
+                l[i][j] = stored(ops::mul(
+                    &simp::invert(&l[j][j]),
+                    &ops::sub(&self.get(i, j), &t),
+                ));
             }
             let t = sum((0..i).map(|k| {
                 if hermitian {
@@ -166,7 +179,7 @@ impl Mat {
             if hermitian && lii2.is_positive() == Some(false) {
                 not_positive();
             }
-            l[i][i] = sqrt(&lii2, None);
+            l[i][i] = stored(sqrt(&lii2, None));
         }
         from_rows(self.cls, n, n, l)
     }
@@ -190,7 +203,7 @@ impl Mat {
                 for &j in &rows[i] {
                     let mut summ = s::zero();
                     if i != j {
-                        l[i][j] = self.get(i, j);
+                        l[i][j] = stored(self.get(i, j));
                         for &p1 in rows[i].iter().take_while(|p| **p < j) {
                             for &p2 in rows[j].iter().take_while(|p| **p < j) {
                                 if p1 == p2 {
@@ -200,12 +213,12 @@ impl Mat {
                             }
                         }
                         let e = ops::div(&ops::sub(&l[i][j], &summ), &d[j][j]);
-                        l[i][j] = simp::dps_expand(&e);
+                        l[i][j] = stored(simp::dps_expand(&e));
                     } else {
                         for &k in rows[i].iter().take_while(|k| **k < i) {
                             summ = ops::add(&summ, &square(&l[i][k], &d[k][k]));
                         }
-                        d[i][i] = simp::dps_expand(&ops::sub(&self.get(i, i), &summ));
+                        d[i][i] = stored(simp::dps_expand(&ops::sub(&self.get(i, i), &summ)));
                         if hermitian && d[i][i].is_positive() == Some(false) {
                             not_positive();
                         }
@@ -215,13 +228,15 @@ impl Mat {
         } else {
             for i in 0..n {
                 for j in 0..i {
-                    let t = sum((0..j).map(|k| {
-                        ops::mul(&times_conj(&l[i][k], &l[j][k], hermitian), &d[k][k])
-                    }));
-                    l[i][j] = ops::mul(&simp::invert(&d[j][j]), &ops::sub(&self.get(i, j), &t));
+                    let t = sum((0..j)
+                        .map(|k| ops::mul(&times_conj(&l[i][k], &l[j][k], hermitian), &d[k][k])));
+                    l[i][j] = stored(ops::mul(
+                        &simp::invert(&d[j][j]),
+                        &ops::sub(&self.get(i, j), &t),
+                    ));
                 }
                 let t = sum((0..i).map(|k| square(&l[i][k], &d[k][k])));
-                d[i][i] = ops::sub(&self.get(i, i), &t);
+                d[i][i] = stored(ops::sub(&self.get(i, i), &t));
                 if hermitian && d[i][i].is_positive() == Some(false) {
                     not_positive();
                 }
@@ -292,9 +307,10 @@ impl Mat {
             }
             for row in pr + 1..rows {
                 let f = simp::dps(ops::div(&lu[row][pc], &lu[pr][pc]));
-                lu[row][pr] = f.clone();
+                lu[row][pr] = stored(f.clone());
                 for c in pc + 1..cols {
-                    lu[row][c] = simp::dps(ops::sub(&lu[row][c], &ops::mul(&f, &lu[pr][c])));
+                    lu[row][c] =
+                        stored(simp::dps(ops::sub(&lu[row][c], &ops::mul(&f, &lu[pr][c]))));
                 }
             }
             if pr != pc {
@@ -335,14 +351,14 @@ impl Mat {
                 }
             }
             let ukk = u[k][k].clone();
-            l[k][k] = ukk.clone();
-            dd[k][k] = ops::mul(&old, &ukk);
+            l[k][k] = stored(ukk.clone());
+            dd[k][k] = stored(ops::mul(&old, &ukk));
             for i in k + 1..n {
                 let uik = u[i][k].clone();
-                l[i][k] = uik.clone();
+                l[i][k] = stored(uik.clone());
                 for j in k + 1..m {
                     let e = ops::sub(&ops::mul(&ukk, &u[i][j]), &ops::mul(&u[k][j], &uik));
-                    u[i][j] = ops::div(&e, &old);
+                    u[i][j] = stored(ops::div(&e, &old));
                 }
                 u[i][k] = s::zero();
             }
@@ -351,7 +367,7 @@ impl Mat {
         if n == 0 {
             raise(ErrorKind::IndexError, "Index out of range: a[-1]");
         }
-        dd[n - 1][n - 1] = old;
+        dd[n - 1][n - 1] = stored(old);
         let sparse = |v| from_rows(MatClass::Sparse, n, n, v);
         [
             sparse(p),
@@ -379,7 +395,7 @@ impl Mat {
                     continue;
                 }
                 let e = ops::div(&qi.dot(&a.col(j), Some(true)), &qi.dot(&qi, Some(true)));
-                r[i][j] = simp::dps_expand(&e);
+                r[i][j] = stored(simp::dps_expand(&e));
                 let v = a.col(j).sub(&qi.scalar_mul(&r[i][j]));
                 set_col(&mut a, j, &v);
             }

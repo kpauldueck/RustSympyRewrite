@@ -254,12 +254,7 @@ impl Mat {
     }
 
     /// `self._new(rows, cols, ...)`.
-    pub fn like(
-        &self,
-        rows: usize,
-        cols: usize,
-        entry: impl FnMut(usize, usize) -> Expr,
-    ) -> Mat {
+    pub fn like(&self, rows: usize, cols: usize, entry: impl FnMut(usize, usize) -> Expr) -> Mat {
         Mat::from_fn(self.cls, rows, cols, entry)
     }
 
@@ -395,10 +390,9 @@ pub(crate) fn py_sum(items: impl IntoIterator<Item = Expr>) -> Expr {
     let Some(first) = items.next() else {
         return s::zero();
     };
-    items.fold(
-        crate::ops::reflected::add(&s::zero(), &first),
-        |a, b| crate::ops::add(&a, &b),
-    )
+    items.fold(crate::ops::reflected::add(&s::zero(), &first), |a, b| {
+        crate::ops::add(&a, &b)
+    })
 }
 
 pub(crate) fn shape_error(what: impl Into<String>) -> ! {

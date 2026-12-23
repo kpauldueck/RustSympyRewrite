@@ -87,7 +87,7 @@ pub fn kind(e: &Expr) -> Kind {
         return set_kind(e);
     }
     if let Some(m) = e.as_mat() {
-        return matrix_kind(&m);
+        return matrix_kind(m);
     }
     match e.cls() {
         C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem => Kind::Number,

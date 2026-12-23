@@ -356,7 +356,7 @@ fn scc(n: usize, gmap: &[Vec<usize>]) -> Vec<Vec<usize>> {
                     callstack.push((w, 0));
                     indices[w] = Some(stack.len());
                     lowlink[w] = Some(stack.len());
-                                stack.push(w);
+                    stack.push(w);
                     on_stack[w] = true;
                 } else if on_stack[w] {
                     lowlink[v] = lowlink[v].min(indices[w]);
