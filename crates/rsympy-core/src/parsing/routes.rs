@@ -219,8 +219,8 @@ pub(crate) fn pattern(o: &Obj) -> Pattern {
 
 /// `type(e)`.
 pub(crate) fn class_of(e: &Expr) -> Obj {
-    if e.is_a(Tag::AppliedUndef) {
-        return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
+    if let Some(f) = e.undef_data() {
+        return Obj::UndefFunction(f.clone());
     }
     class_named(e.cls())
 }

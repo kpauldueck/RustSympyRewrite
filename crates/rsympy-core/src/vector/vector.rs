@@ -299,7 +299,7 @@ pub(crate) fn add_postprocessor(sum: &Expr) -> Expr {
     let vectors: Vec<Expr> = sum
         .args()
         .iter()
-        .filter(|t| super::kind::is_vector_kind(t))
+        .filter(|t| matches!(crate::kind::kind(t), crate::kind::Kind::Vector(_)))
         .cloned()
         .collect();
     let mut hints = crate::functions::Hints::default();

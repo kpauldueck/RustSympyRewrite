@@ -2,6 +2,8 @@
 //! `dyadic.py`, `scalar.py`, `coordsysrect.py`, `orienters.py`, `point.py`,
 //! `deloperator.py` and the operators of `basisdependent.py`.
 
+use std::rc::Rc;
+
 use super::basisdependent::{self as bd, Family};
 use super::coordsys::{self, Names, Options};
 use super::{deps, dyadic, express, matrix, orienters, point, scalar, vector};
@@ -9,7 +11,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions};
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::areas::Area;
@@ -739,6 +741,16 @@ fn orienter_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args>
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let e = match obj {
         Obj::Expr(e) if e.info().area => e,
+        // Expr.is_scalar
+        Obj::Expr(e)
+            if name == "is_scalar"
+                && e.is_a(Tag::Expr)
+                && !e.is_a(Tag::MatrixExpr)
+                && e.as_mat().is_none()
+                && e.class_name() != "ArrayDerivative" =>
+        {
+            return Some(Obj::Bool(true));
+        }
         // Vector.zero, Dyadic.zero
         Obj::Entry(entry) if name == "zero" => {
             return match entry.target.strip_prefix("sympy.vector.")? {
@@ -758,6 +770,8 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let family = Family::of(e);
     let or_none = |e: Option<&Expr>| e.map_or(Obj::None, |e| expr(e.clone()));
     let v = match (e.cls(), name) {
+        (_, "kind") => return Some(Obj::Kind(Rc::new(crate::kind::kind(e)))),
+        (_, "args") => return Some(Obj::tuple(exprs(e.args().to_vec()))),
         (C::CoordSys3D, _) => {
             if let Some(v) = coordsys::base_attribute(e, name) {
                 return Some(expr(v));

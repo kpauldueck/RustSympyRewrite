@@ -709,12 +709,18 @@ PYTHON = {"__module__", "__doc__", "__slots__", "__dict__", "__weakref__", "__fi
 def own_names(cls):
     """The names of `cls` that a class other than Basic, Expr, ... defines."""
     found = {}
+    computed = set()
     for klass in reversed(cls.__mro__):
-        for m in vars(klass):
+        for m, v in vars(klass).items():
             found[m] = klass.__name__ not in COMMON
-    # (`is_foo` are facts and flags, which are in the tables)
+            if isinstance(v, property) and v.fget.__module__ != "sympy.core.assumptions":
+                computed.add(m)
+            else:
+                computed.discard(m)
+    # (`is_foo` are facts and flags, which are in the tables, but for those
+    # that a class computes in a property of its own: `Point.is_zero`)
     return sorted(m for m, own in found.items() if own and m not in PYTHON
-                  and m not in _FLAGS_AND_FACTS)
+                  and (m not in _FLAGS_AND_FACTS or m in computed))
 
 
 def method_owner(cls, m):

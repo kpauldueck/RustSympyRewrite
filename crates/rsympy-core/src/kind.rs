@@ -14,6 +14,8 @@ pub enum Kind {
     Number,
     Boolean,
     Matrix(Box<Kind>),
+    /// `VectorKind(element_kind)` of `sympy.vector`.
+    Vector(Box<Kind>),
     /// `TupleKind(*args)`.
     Tuple(Vec<Kind>),
     /// `SetKind(element_kind)`; `None` is the empty set's.
@@ -28,6 +30,7 @@ impl fmt::Display for Kind {
             Kind::Number => f.write_str("NumberKind"),
             Kind::Boolean => f.write_str("BooleanKind"),
             Kind::Matrix(k) => write!(f, "MatrixKind({k})"),
+            Kind::Vector(k) => write!(f, "VectorKind({k})"),
             Kind::Tuple(v) => {
                 let v: Vec<String> = v.iter().map(Kind::to_string).collect();
                 write!(f, "TupleKind({})", v.join(", "))
@@ -61,6 +64,10 @@ fn mul_two(a: &Kind, b: &Kind) -> Kind {
         (Kind::Number, Kind::Matrix(k)) | (Kind::Matrix(k), Kind::Number) => {
             matrix(mul_two(&Kind::Number, k))
         }
+        // num_vec_mul of sympy/vector/kind.py
+        (Kind::Number, Kind::Vector(k)) | (Kind::Vector(k), Kind::Number) => {
+            Kind::Vector(Box::new(mul_two(&Kind::Number, k)))
+        }
         _ => Kind::Undefined,
     }
 }
@@ -89,7 +96,11 @@ pub fn kind(e: &Expr) -> Kind {
     if let Some(m) = e.as_mat() {
         return matrix_kind(m);
     }
+    if crate::vector::vector::is_vector(e) {
+        return Kind::Vector(Box::new(Kind::Number));
+    }
     match e.cls() {
+        C::BaseScalar => Kind::Number,
         C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem => Kind::Number,
         _ if e.is_a(Tag::Symbol) => {
             if e.is_commutative() == Some(true) {

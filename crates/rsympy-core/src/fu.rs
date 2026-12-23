@@ -729,21 +729,33 @@ pub fn tr11_ratio(rv: &Expr) -> Expr {
         }
         out
     }
-    fn handle(mut rv: Expr, num: &[Vec<Expr>; 2], den: &mut [Vec<Expr>; 2]) -> Expr {
-        if num[0].len() > 1 {
-            not_ported("_TR11: the hash order of a set of arguments");
-        }
+    fn handle(rv: Expr, num: &[Vec<Expr>; 2], den: &mut [Vec<Expr>; 2]) -> Expr {
         // for arg in sin args of num_args look for arg/2 in den_args
+        let mut halves = Vec::new();
         for narg in &num[0] {
             let h = half(narg);
             // (cos first)
             let Some(i) = [1, 0].into_iter().find(|i| den[*i].contains(&h)) else {
                 continue;
             };
-            rv = tr11(&rv, Some(&h));
             den[i].retain(|x| *x != h);
+            halves.push(h);
         }
-        rv
+        let apply = |rv: &Expr, order: &mut dyn Iterator<Item = &Expr>| {
+            order.fold(rv.clone(), |rv, h| tr11(&rv, Some(h)))
+        };
+        let new = apply(&rv, &mut halves.iter());
+        // SymPy goes through a set: the order must not matter
+        for i in 1..halves.len() {
+            for j in 0..i {
+                let mut other = halves.clone();
+                other.swap(i, j);
+                if apply(&rv, &mut other.iter()) != new {
+                    not_ported("_TR11: the hash order of a set of arguments");
+                }
+            }
+        }
+        new
     }
     bottom_up(rv, |rv| {
         if !rv.is_a(Tag::Expr) {
