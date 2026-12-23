@@ -8,14 +8,14 @@ use crate::functions::combnumbers::bernoulli;
 use crate::functions::factorials::{minus_one_to, rf};
 use crate::functions::{Hints, exp, head_of, log};
 use crate::order::{contains, order};
-use crate::series::hooks::function_eval_aseries;
 use crate::series::hooks::prelude::*;
+use crate::series::protocol::function_eval_aseries;
 use crate::series::protocol::getn;
 
 /// `gamma._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn gamma_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
     let arg = e.arg(0);
-    let x0 = limit0(arg, x);
+    let x0 = limit_at_zero(arg, x);
     if !(x0.is_Integer() && !x0.p().is_positive()) {
         return function_eval_nseries(e, x, n, logx, &s::zero());
     }
@@ -148,7 +148,7 @@ pub(super) fn gamma_order_leading_term(e: &Expr, x: &Expr) -> Expr {
 
 /// `loggamma._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn loggamma_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
-    let x0 = limit0(e.arg(0), x);
+    let x0 = limit_at_zero(e.arg(0), x);
     if yes(x0.is_zero()) {
         let f = super::loggamma_rewrite_intractable(e, e.args(), &Hints::default())
             .expect("it always rewrites");

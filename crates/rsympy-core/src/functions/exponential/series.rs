@@ -92,7 +92,7 @@ pub(super) fn exp_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Ex
     if arg_series.is_Order() {
         return s::one() + arg_series;
     }
-    let arg0 = limit0(&remove_o(&arg_series), x);
+    let arg0 = limit_at_zero(&remove_o(&arg_series), x);
     let x_n = ops::pow(x, &int(n));
     if is(&arg0, C::NegativeInfinity) {
         return big_o(&x_n, x);
@@ -153,7 +153,7 @@ pub(super) fn exp_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &E
         return exp(&arg0);
     }
     if is(&arg0, C::NaN) {
-        arg0 = limit0(&arg, x);
+        arg0 = limit_at_zero(&arg, x);
     }
     if arg0.is_infinite() == Some(false) {
         return exp(&arg0);

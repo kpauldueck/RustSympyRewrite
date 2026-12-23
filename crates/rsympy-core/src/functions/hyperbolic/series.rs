@@ -9,9 +9,10 @@ use crate::functions::{call, im, log};
 use crate::order::contains;
 use crate::series::hooks::prelude::*;
 use crate::series::hooks::{
-    Cut, RootPoint, im_side, leading_by_log, leading_on_branch, limit, nseries_at_root_point,
+    Cut, RootPoint, im_side, leading_by_log, leading_on_branch, nseries_at_root_point,
     nseries_by_log, nseries_on_branch, re_side, two_sided, value_at_zero,
 };
+use crate::series::outside::limit;
 
 /// `factorial(n)`.
 fn factorial(n: i64) -> Int {
