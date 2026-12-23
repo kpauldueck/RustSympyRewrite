@@ -11,8 +11,11 @@
 //! | [`orienters`] | `orienters.py` |
 //! | [`point`] | `point.py` (`Point`, here `C::VectorPoint`) |
 //! | [`del`] | `deloperator.py` |
-//! | [`kind`] | `kind.py` |
 //! | [`express`] | of `functions.py` what the others call: `express`, `matrix_to_vector`, `_path`; and `operators._get_coord_systems` |
+//! | [`functions`] | the rest of `functions.py` |
+//! | [`operators`] | `operators.py`: `gradient`, `divergence`, `curl` and their unevaluated classes |
+//! | [`parametricregion`], [`implicitregion`] | the regions |
+//! | [`integrals`] | `integrals.py` |
 //! | [`deps`] | what other packages do not have yet |
 //! | [`matrix`] | `ImmutableDenseMatrix` as an expression |
 //!
@@ -29,13 +32,19 @@ pub mod del;
 pub mod deps;
 pub mod dyadic;
 pub mod express;
+pub mod functions;
+pub mod implicitregion;
+pub mod integrals;
 pub mod matrix;
+pub mod operators;
 pub mod orienters;
+pub mod parametricregion;
 pub mod point;
 pub(crate) mod pretty;
 mod printing;
 pub(crate) mod routes;
 mod routes_core;
+mod routes_fields;
 pub mod scalar;
 pub(crate) use matrix as tmp_matrix;
 #[allow(clippy::module_inception)]
@@ -70,6 +79,13 @@ pub(crate) fn owns(cls: C) -> bool {
             | C::SpaceOrienter
             | C::QuaternionOrienter
             | C::Del
+            | C::ParametricRegion
+            | C::ImplicitRegion
+            | C::ParametricIntegral
+            | C::Gradient
+            | C::Divergence
+            | C::Curl
+            | C::Laplacian
     )
 }
 
@@ -155,6 +171,12 @@ pub(crate) fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             orienters::three_angle(e.cls(), [a, b, c], &point::name_of(order))
         }
         (C::QuaternionOrienter, [a, b, c, d]) => orienters::quaternion([a, b, c, d]),
+        (C::ParametricRegion, [definition, bounds @ ..]) => {
+            parametricregion::new(definition, bounds)
+        }
+        (C::ImplicitRegion, [variables, equation]) => implicitregion::new(variables, equation),
+        (C::ParametricIntegral, [field, region]) => integrals::parametric_integral(field, region),
+        (C::Gradient | C::Divergence | C::Curl | C::Laplacian, [x]) => operators::new(e.cls(), x),
         _ => count(),
     }
 }

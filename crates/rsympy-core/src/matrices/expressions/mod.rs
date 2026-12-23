@@ -1145,9 +1145,9 @@ pub(crate) fn postprocess(e: Expr) -> Expr {
         _ => return e,
     };
     for a in e.args() {
-        // the classes in Basic._constructor_postprocessor_mapping
-        const OTHERS: [&str; 5] = [
-            "sympy.vector.vector.Vector",
+        // the classes in Basic._constructor_postprocessor_mapping; sums of
+        // vectors are done in add.rs
+        const OTHERS: [&str; 4] = [
             "sympy.tensor.tensor.TensExpr",
             "sympy.physics.quantum.state.StateBase",
             "sympy.physics.quantum.tensorproduct.TensorProduct",

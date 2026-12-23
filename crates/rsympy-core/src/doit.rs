@@ -89,6 +89,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             crate::stats::symbolic_probability::doit(e, hints)
         }
         "Density" => crate::stats::rv::density_doit_hints(e, hints).expr("Density.doit"),
+        "Gradient" | "Divergence" | "Curl" | "Laplacian" => {
+            crate::vector::operators::operator_doit(e)
+        }
         "BasisDependent" | "Cross" => crate::vector::basisdependent::doit(e, hints),
         "Dot" => crate::vector::vector::dot_of(e.arg(0), e.arg(1)),
         "UnevaluatedExpr" => {

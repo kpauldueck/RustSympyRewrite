@@ -484,10 +484,7 @@ pub(crate) fn is_proportional(a: &Expr, b: &Expr) -> bool {
 
 /// `cancel(e)`.
 pub(crate) fn cancel(e: &Expr) -> Expr {
-    if e.is_Atom() {
-        return e.clone();
-    }
-    not_ported("cancel: geometry")
+    crate::polyhooks::cancel(e)
 }
 
 /// Whether `trigsimp(simplify(e))` is 0.
@@ -549,10 +546,7 @@ fn is_zero_at_a_point(e: &Expr) -> bool {
 
 /// `trigsimp(e)`.
 pub(crate) fn trigsimp(e: &Expr) -> Expr {
-    if e.args().is_empty() {
-        return e.clone();
-    }
-    not_ported("trigsimp: geometry")
+    crate::trigsimp::trigsimp(e)
 }
 
 /// `solve(eqs, symbols, set=True)[1]`: the solutions, a value for each symbol,
@@ -588,8 +582,8 @@ pub(crate) fn nsort_real(_roots: Vec<Expr>) -> Vec<Expr> {
 }
 
 /// `elliptic_e(m)`.
-pub(crate) fn elliptic_e(_m: &Expr) -> Expr {
-    not_ported("elliptic_e: geometry")
+pub(crate) fn elliptic_e(m: &Expr) -> Expr {
+    crate::functions::call(C::EllipticE, vec![m.clone()])
 }
 
 /// `integrate(f, (x, a, b))`.

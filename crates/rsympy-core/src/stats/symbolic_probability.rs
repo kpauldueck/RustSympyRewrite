@@ -103,7 +103,7 @@ pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
 }
 
 /// `self._condition`.
-fn condition_of(e: &Expr) -> Option<&Expr> {
+pub(crate) fn condition_of(e: &Expr) -> Option<&Expr> {
     e.args().get(match e.cls() {
         C::Covariance | C::CentralMoment => 2,
         C::Moment => 3,

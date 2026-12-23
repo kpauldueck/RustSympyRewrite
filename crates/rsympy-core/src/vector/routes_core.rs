@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use super::basisdependent::{self as bd, Family};
 use super::coordsys::{self, Names, Options};
-use super::{deps, dyadic, express, matrix, orienters, point, scalar, vector};
+use super::{deps, dyadic, express, matrix, operators, orienters, point, scalar, vector};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions};
 use crate::expr::Expr;
@@ -709,9 +709,9 @@ fn point_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
 
 fn del_method(name: &str, mut args: Args) -> Result<Obj, Args> {
     let (f, what): (fn(&Expr, bool) -> Expr, _) = match name {
-        "gradient" | "__call__" => (deps::gradient, "scalar_field"),
-        "dot" => (deps::divergence, "vect"),
-        "cross" => (deps::curl, "vect"),
+        "gradient" | "__call__" => (operators::gradient, "scalar_field"),
+        "dot" => (operators::divergence, "vect"),
+        "cross" => (operators::curl, "vect"),
         _ => return Err(args),
     };
     let [field, doit] = args.bind([what, "doit"], 1);
@@ -829,8 +829,8 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         // Del.__and__ and Del.__xor__
         return Some(expr(match op {
-            Kind::BitAnd => deps::divergence(&sympify_expr(b), false),
-            Kind::BitXor => deps::curl(&sympify_expr(b), false),
+            Kind::BitAnd => operators::divergence(&sympify_expr(b), false),
+            Kind::BitXor => operators::curl(&sympify_expr(b), false),
             _ => return None,
         }));
     }

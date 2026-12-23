@@ -15,6 +15,7 @@ pub(crate) mod distribution;
 pub(crate) mod drv;
 pub(crate) mod drv_types;
 pub(crate) mod ensembles;
+pub(crate) mod error_prop;
 pub(crate) mod frv;
 pub(crate) mod frv_types;
 pub(crate) mod joint;
