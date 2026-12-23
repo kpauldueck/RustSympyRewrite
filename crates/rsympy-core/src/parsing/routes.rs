@@ -472,6 +472,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             expr(crate::power::pow(&sympified(arg), &inverse))
         }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
+        "sympy.core.function._mexpand" => {
+            let [e, recursive] = args.bind(["expr", "recursive"], 1);
+            match e.expect("required") {
+                Obj::None => Obj::None,
+                e => expr(expand::mexpand(&sympify_expr(&e), flag(recursive, false))),
+            }
+        }
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
         "sympy.core.function.expand_func" => deep(expand::expand_func, args),
         "sympy.core.function.expand_trig" => deep(expand::expand_trig, args),
@@ -1173,7 +1180,11 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "set" if matches!(args.pos.as_slice(), [Obj::Py(_)]) => {
+            eval::new_set(dispatch::iterate(&one(&args)))
+        }
         "len" => match one(&args) {
+            Obj::Py(o) => Obj::Int(Int::from(o.len() as i64)),
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
@@ -1488,6 +1499,7 @@ pub(super) const METHODS: &[&str] = &[
     "as_coeff_exponent",
     "as_coeff_mul",
     "as_coefficient",
+    "as_coefficients_dict",
     "as_content_primitive",
     "as_dummy",
     "as_independent",
@@ -1650,6 +1662,13 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 not_ported("Basic.as_dummy");
             }
             expr(symbol::as_dummy(e))
+        }
+        "as_coefficients_dict" => {
+            args.no_more_keywords();
+            let syms: Vec<Pattern> = args.pos.iter().map(pattern).collect();
+            let items = e.as_coefficients_dict(&syms);
+            let items = items.into_iter().map(|(k, v)| (expr(k), expr(v)));
+            Obj::Py(Rc::new(super::ext::DefaultDict::new(items.collect())))
         }
         "as_independent" => {
             let as_add = args.take("as_Add");

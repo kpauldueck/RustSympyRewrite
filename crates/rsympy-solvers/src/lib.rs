@@ -31,6 +31,7 @@ pub mod solveset;
 /// replay of SymPy's tests can call.
 pub fn install() {
     ext::register(route);
+    ext::register_reader(diophantine::read);
 }
 
 fn route(target: &str, args: Args) -> Result<Obj, Args> {
@@ -60,6 +61,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         "solvers.ode.single" => ode::single::route(name, args),
         "solvers.ode.subscheck" => ode::subscheck::route(name, args),
         "solvers.ode.systems" => ode::systems::route(name, args),
+        "utilities.iterables" => diophantine::iterables_route(name, args),
         _ => Err(args),
     }
 }

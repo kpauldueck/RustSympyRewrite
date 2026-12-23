@@ -1193,6 +1193,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        // AssocOp.make_args, a classmethod
+        Obj::Entry(e) if name == "make_args" && matches!(basic_class(e), Some(C::Add | C::Mul)) => {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Expr(e) => calls::expr_attribute(e, name),
         Obj::Py(o) => o
             .attribute(name)
@@ -1387,6 +1391,21 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             ))
         }
         Obj::Method(m) if let Obj::Py(o) = &m.0 => o.method(&m.1, args),
+        Obj::Py(o) => o.call(args),
+        Obj::Method(m) if m.1 == "make_args" && matches!(m.0, Obj::Entry(_)) => {
+            let mut args = args;
+            let [e] = args.bind(["expr"], 1).map(|o| o.expect("required"));
+            let Obj::Entry(class) = &m.0 else {
+                unreachable!()
+            };
+            // if isinstance(expr, cls): return expr.args, else (sympify(expr),)
+            Obj::tuple(match &e {
+                Obj::Expr(e) if Some(e.cls()) == basic_class(class) => {
+                    e.args().iter().cloned().map(Obj::Expr).collect()
+                }
+                e => vec![sympify(e)],
+            })
+        }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;

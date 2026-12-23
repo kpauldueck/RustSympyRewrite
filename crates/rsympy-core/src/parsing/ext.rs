@@ -4,12 +4,21 @@
 //!
 //! A domain crate calls [`register`] once, from its `install()`; the facade
 //! crate's `rsympy::install()` calls them all.
+//!
+//! [`obj_text`] and [`parse_text`] are the text form of such objects and of
+//! what they hold, and [`DefaultDict`] is `collections.defaultdict(int)`.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::RwLock;
 
-use crate::error::not_ported;
+use rsympy_num::Int;
 
-use super::eval::Args;
+use crate::error::not_ported;
+use crate::testing;
+
+use super::dispatch;
+use super::eval::{self, Args};
 use super::pyobj::Obj;
 
 /// `f(target, args)` calls the function or class whose `module.qualname` is
@@ -55,6 +64,9 @@ pub fn register_reader(reader: ObjectReader) {
 
 /// The object that `text` describes, if a crate has its class.
 pub fn read_object(class: &str, text: &str) -> Option<Obj> {
+    if class == DEFAULTDICT {
+        return DefaultDict::read(text);
+    }
     let readers = READERS.read().expect("no panic while it is held").clone();
     readers.iter().find_map(|r| r(class, text))
 }
@@ -96,8 +108,258 @@ pub trait PyObject {
         not_ported(format!("indexing a {}", self.class()))
     }
 
+    /// `len(obj)`.
+    fn len(&self) -> usize {
+        not_ported(format!("len() of a {}", self.class()))
+    }
+
+    /// `obj(*args, **kwargs)`.
+    fn call(&self, args: Args) -> Obj {
+        let _ = args;
+        not_ported(format!("calling a {}", self.class()))
+    }
+
     /// `list(obj)`.
     fn iterate(&self) -> Vec<Obj> {
         not_ported(format!("iterating a {}", self.class()))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// the text form (`oracle/suite/codec.py`)
+
+/// The text of a Python value inside an object. `next` is the number of the
+/// next `New_`.
+pub fn obj_text(o: &Obj, next: &mut u64) -> String {
+    let mut all = |v: &[Obj]| v.iter().map(|x| obj_text(x, next)).collect::<Vec<_>>();
+    match o {
+        Obj::None => "None".into(),
+        Obj::Bool(b) => if *b { "True" } else { "False" }.into(),
+        Obj::Int(i) => i.to_string(),
+        Obj::Str(s) => super::pyrepr::str_repr(s),
+        Obj::Expr(e) => testing::encode(e),
+        Obj::Tuple(v) if v.is_empty() => "()".into(),
+        Obj::Tuple(v) => format!("({}, )", all(v).join(", ")),
+        Obj::List(v) => format!("[{}]", all(&v.borrow()).join(", ")),
+        Obj::Set(v) => {
+            let mut items = all(v);
+            items.sort();
+            format!("Set_([{}])", items.join(", "))
+        }
+        Obj::Dict(d) => {
+            let items: Vec<String> = d
+                .borrow()
+                .iter()
+                .map(|(k, v)| {
+                    let k = obj_text(k, next);
+                    format!("{k}: {}", obj_text(v, next))
+                })
+                .collect();
+            format!("{{{}}}", items.join(", "))
+        }
+        Obj::Py(o) => match o.as_any().downcast_ref::<DefaultDict>() {
+            Some(d) => d.text_from(next),
+            None => not_ported(format!("a {} inside another object", o.class())),
+        },
+        o => not_ported(format!("the text of a {}", eval::type_name(o))),
+    }
+}
+
+/// `New_(n, class, base, attributes)`.
+pub fn new_text(class: &str, base: &Obj, attributes: Vec<(&str, Obj)>, next: &mut u64) -> String {
+    let n = *next;
+    *next += 1;
+    let base = obj_text(base, next);
+    let attributes = attributes
+        .into_iter()
+        .map(|(k, v)| (Obj::str(k), v))
+        .collect();
+    let attributes = obj_text(&Obj::Dict(Rc::new(RefCell::new(attributes))), next);
+    format!("New_({n}, '{class}', {base}, {attributes})")
+}
+
+/// The items of `text` between its commas, and for a dict its colons; what
+/// is inside brackets or quotes stays together.
+fn split_text(text: &str, sep: char) -> Option<Vec<&str>> {
+    let (mut out, mut start, mut depth) = (vec![], 0, 0usize);
+    let mut quote = None;
+    let mut chars = text.char_indices();
+    while let Some((i, c)) = chars.next() {
+        match (quote, c) {
+            (Some(_), '\\') => {
+                chars.next();
+            }
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '(' | '[' | '{') => depth += 1,
+            (None, ')' | ']' | '}') => depth = depth.checked_sub(1)?,
+            (None, c) if c == sep && depth == 0 => {
+                out.push(text[start..i].trim());
+                start = i + c.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    let last = text[start..].trim();
+    if !last.is_empty() {
+        out.push(last);
+    }
+    Some(out)
+}
+
+/// The value that [`obj_text`] wrote; None for a form it does not write.
+pub fn parse_text(text: &str) -> Option<Obj> {
+    let inside = |open: &str, close: &str| text.strip_prefix(open)?.strip_suffix(close);
+    let items =
+        |t: &str| -> Option<Vec<Obj>> { split_text(t, ',')?.into_iter().map(parse_text).collect() };
+    Some(match text {
+        "None" => Obj::None,
+        "True" => Obj::Bool(true),
+        "False" => Obj::Bool(false),
+        "builtins.int" => dispatch::object(text, true),
+        _ => {
+            if let Ok(i) = text.parse::<Int>() {
+                Obj::Int(i)
+            } else if let Some(t) = inside("(", ")") {
+                Obj::tuple(items(t)?)
+            } else if let Some(t) = inside("[", "]") {
+                Obj::list(items(t)?)
+            } else if let Some(t) = inside("Set_([", "])") {
+                Obj::Set(Rc::new(items(t)?))
+            } else if let Some(t) = inside("{", "}") {
+                let pairs = split_text(t, ',')?
+                    .into_iter()
+                    .map(|kv| match split_text(kv, ':')?[..] {
+                        [k, v] => Some((parse_text(k)?, parse_text(v)?)),
+                        _ => None,
+                    })
+                    .collect::<Option<Vec<_>>>()?;
+                Obj::Dict(Rc::new(RefCell::new(pairs)))
+            } else if text.starts_with("New_(") {
+                let (class, ..) = parse_new(text)?;
+                read_object(&class, text)?
+            } else if let Some(t) = inside("'", "'") {
+                if t.contains(['\\', '\'']) {
+                    return None;
+                }
+                Obj::str(t)
+            } else if ["Ref_(", "Shared_(", "Method_(", "FrozenSet_("]
+                .iter()
+                .any(|p| text.starts_with(p))
+                || !text.contains(|c: char| c.is_ascii_alphabetic())
+            {
+                return None;
+            } else {
+                Obj::Expr(testing::parse(text))
+            }
+        }
+    })
+}
+
+/// The class, base and attributes of a `New_(...)`.
+pub fn parse_new(text: &str) -> Option<(String, Obj, Vec<(String, Obj)>)> {
+    let parts = split_text(text.strip_prefix("New_(")?.strip_suffix(')')?, ',')?;
+    let [_, class, base, attributes] = parts[..] else {
+        return None;
+    };
+    let class = class.strip_prefix('\'')?.strip_suffix('\'')?.to_string();
+    let Obj::Dict(attributes) = parse_text(attributes)? else {
+        return None;
+    };
+    let attributes = attributes
+        .borrow()
+        .iter()
+        .map(|(k, v)| match k {
+            Obj::Str(k) => Some((k.to_string(), v.clone())),
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some((class, parse_text(base)?, attributes))
+}
+
+const DEFAULTDICT: &str = "collections.defaultdict";
+
+/// A `defaultdict(int)`, in insertion order.
+#[derive(Default)]
+pub struct DefaultDict(pub RefCell<Vec<(Obj, Obj)>>);
+
+impl DefaultDict {
+    pub fn new(items: Vec<(Obj, Obj)>) -> DefaultDict {
+        DefaultDict(RefCell::new(items))
+    }
+
+    fn read(text: &str) -> Option<Obj> {
+        let (_, base, attributes) = parse_new(text)?;
+        let Obj::Dict(d) = base else { return None };
+        match &attributes[..] {
+            [(k, Obj::Entry(e))] if k == "default_factory" && e.target == "builtins.int" => {}
+            _ => return None,
+        }
+        let items = d.borrow().clone();
+        Some(Obj::Py(Rc::new(DefaultDict::new(items))))
+    }
+
+    /// `d[key]`, which adds a missing key.
+    pub fn get(&self, key: &Obj) -> Obj {
+        if let Some((_, v)) = self.0.borrow().iter().find(|(k, _)| eval::py_eq(k, key)) {
+            return v.clone();
+        }
+        let zero = Obj::Int(Int::ZERO);
+        self.0.borrow_mut().push((key.clone(), zero.clone()));
+        zero
+    }
+
+    fn text_from(&self, next: &mut u64) -> String {
+        let base = Obj::Dict(Rc::new(RefCell::new(self.0.borrow().clone())));
+        let n = *next;
+        *next += 1;
+        let base = obj_text(&base, next);
+        format!("New_({n}, '{DEFAULTDICT}', {base}, {{'default_factory': builtins.int}})")
+    }
+}
+
+impl PyObject for DefaultDict {
+    fn class(&self) -> &'static str {
+        DEFAULTDICT
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        self.text_from(&mut 1)
+    }
+
+    fn eq(&self, other: &Obj) -> bool {
+        let dict =
+            |d: &RefCell<Vec<(Obj, Obj)>>| Obj::Dict(Rc::new(RefCell::new(d.borrow().clone())));
+        let other = match other {
+            Obj::Dict(_) => other.clone(),
+            Obj::Py(o) => match o.as_any().downcast_ref::<DefaultDict>() {
+                Some(d) => dict(&d.0),
+                None => return false,
+            },
+            _ => return false,
+        };
+        eval::py_eq(&dict(&self.0), &other)
+    }
+
+    fn truthy(&self) -> bool {
+        !self.0.borrow().is_empty()
+    }
+
+    fn len(&self) -> usize {
+        self.0.borrow().len()
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        eval::check_hashable(idx);
+        self.get(idx)
+    }
+
+    fn iterate(&self) -> Vec<Obj> {
+        self.0.borrow().iter().map(|(k, _)| k.clone()).collect()
     }
 }
