@@ -10,5 +10,5 @@ use elementary::dispatch;
 
 #[test]
 fn hyper_matches_sympy() {
-    run_partial("hyper", 94, dispatch);
+    run_partial("hyper", 0, dispatch);
 }

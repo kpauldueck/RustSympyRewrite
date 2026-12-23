@@ -15,7 +15,13 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
         "Basic" => return None,
-        "Symbol" | "Idx" | "BaseVector" | "BaseScalar" => out.push(e.clone()),
+        "Symbol" | "Idx" | "MatrixSymbol" | "BaseVector" | "BaseScalar" => out.push(e.clone()),
+        // set().union(*(i.free_symbols for i in self if i.is_Matrix...))
+        "MatrixBase" => {
+            for x in e.as_mat().expect("a matrix").flat() {
+                out.extend(x.free_symbols());
+            }
+        }
         // self.expr.free_symbols - set(self.variables)
         "Lambda" => out = crate::functions::lambda::free_symbols(e),
         // self.expr.free_symbols | set(self.variables)

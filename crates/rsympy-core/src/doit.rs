@@ -24,6 +24,16 @@ fn args(e: &Expr, hints: &Hints) -> Vec<Expr> {
 }
 
 fn doit(e: &Expr, hints: &Hints) -> Expr {
+    let matrices = [
+        C::MatTrace,
+        C::MatDeterminant,
+        C::MatPermanent,
+        C::DotProduct,
+        C::MatrixElement,
+    ];
+    if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
+        return crate::matrices::expressions::doit_with(e, hints);
+    }
     let deep = crate::derivative::is_deep(hints);
     match FUNCTION_INFO[e.cls() as usize].hooks[Hook::Doit as usize] {
         "Atom" => e.clone(),
@@ -47,6 +57,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         }
         "Derivative" => crate::derivative::doit(e, hints),
         "Subs" => crate::subs_node::doit(e, hints),
+        "beta" => crate::functions::special::betas::beta_doit(e, hints),
         "sign" => {
             // super().doit(): without the hints
             let s = e.func(args(e, &Hints::default()));
@@ -71,11 +82,18 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             crate::functions::call(C::Piecewise, pairs)
         }
         "Integral" => crate::integrals::doit(e, hints),
-        "Sum" => crate::concrete::sum_doit(e, hints),
-        "Product" => crate::concrete::product_doit(e, hints),
+        "Sum" => crate::concrete_doit::sum_doit(e, hints),
+        "Product" => crate::concrete_doit::product_doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
         "BasisDependent" | "Cross" => crate::vector::basisdependent::doit(e, hints),
         "Dot" => crate::vector::vector::dot_of(e.arg(0), e.arg(1)),
+        "UnevaluatedExpr" => {
+            if deep {
+                e.arg(0).doit(hints)
+            } else {
+                e.arg(0).clone()
+            }
+        }
         o => not_ported(format!("{o}.doit")),
     }
 }

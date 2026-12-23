@@ -7,21 +7,23 @@
 //! square roots (`special`) and `period`.
 //!
 //! Not ported: results that need `AccumBounds`, `Piecewise` or a Bessel
-//! function, `taylor_term`, and the series methods.
+//! function, and the series methods.
 
-mod expand;
+pub(crate) mod expand;
 mod inverse;
 mod period;
 mod reciprocal;
 mod rewrites;
 mod special;
 mod tan;
+mod taylor;
 
 pub use inverse::InverseHead;
 pub use period::period;
 pub use reciprocal::{ReciprocalHead, SincHead};
 pub(crate) use rewrites::{EXPANDS, REWRITES};
 pub use tan::{CotHead, TanHead};
+pub use taylor::taylor_term;
 
 use rsympy_num::Int;
 

@@ -6,7 +6,7 @@ use crate::generated::ClassId as C;
 use crate::ops;
 
 use super::basisdependent::{self as bd, Family};
-use super::{coordsys, tmp_matrix, vector};
+use super::{coordsys, matrix, vector};
 
 /// `isinstance(e, Dyadic)`.
 pub fn is_dyadic(e: &Expr) -> bool {
@@ -118,5 +118,5 @@ pub fn to_matrix(this: &Expr, system: &Expr, second_system: Option<&Expr>) -> Ex
             flat.push(vector::dot(&vector::dot(i, this), j));
         }
     }
-    tmp_matrix::matrix(3, 3, flat)
+    matrix::matrix(3, 3, flat)
 }

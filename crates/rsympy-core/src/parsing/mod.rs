@@ -19,18 +19,42 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+pub mod matobj;
+mod matrix_tools;
+pub(crate) mod objects;
+mod poly_dense;
+mod polyobj;
 pub(crate) mod routes;
+mod routes_assumptions;
+mod routes_calculus;
+mod routes_classes;
+mod routes_concrete;
+mod routes_domains;
+mod routes_gaps;
+mod routes_matrices;
+mod routes_misc;
+mod routes_numbers;
+mod routes_poly;
+mod routes_polys;
+mod routes_printing;
+mod routes_simplify;
+mod routes_special;
+mod routes_tensor;
+mod routes_util;
 
+pub mod alike;
 pub mod ast;
 pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
+pub mod instance;
 pub mod namespace;
 pub mod parser;
 pub mod pyobj;
 pub mod pyrepr;
 pub mod tokenize;
 pub mod transform;
+pub mod utilities;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -39,6 +63,17 @@ use crate::py::PyDict;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;
+pub use routes_printing::doprint;
+
+/// `sympify(text)` of a Python string.
+pub(crate) fn sympify_text(text: &str) -> crate::expr::Expr {
+    eval::sympify_expr(&Obj::str(text))
+}
+
+/// `sympify(obj)`.
+pub fn sympify_obj(o: &Obj) -> Obj {
+    eval::sympify(o)
+}
 
 /// The transformations of `sympy_parser`, by their SymPy names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,6 +121,26 @@ pub const TRANSFORMATIONS: [Transformation; 12] = [
     Transformation::FunctionExponentiation,
     Transformation::Rationalize,
 ];
+
+/// The transformation that is the function `name` of `sympy_parser`.
+pub fn transformation(name: &str) -> Option<Transformation> {
+    Some(match name {
+        "lambda_notation" => Transformation::LambdaNotation,
+        "auto_symbol" => Transformation::AutoSymbol,
+        "repeated_decimals" => Transformation::RepeatedDecimals,
+        "auto_number" => Transformation::AutoNumber,
+        "factorial_notation" => Transformation::FactorialNotation,
+        "implicit_multiplication_application" => Transformation::ImplicitMultiplicationApplication,
+        "convert_xor" => Transformation::ConvertXor,
+        "implicit_application" => Transformation::ImplicitApplication,
+        "implicit_multiplication" => Transformation::ImplicitMultiplication,
+        "convert_equals_signs" => Transformation::ConvertEqualsSigns,
+        "function_exponentiation" => Transformation::FunctionExponentiation,
+        "rationalize" => Transformation::Rationalize,
+        "split_symbols" => Transformation::SplitSymbols,
+        _ => return None,
+    })
+}
 
 /// `parse_expr`'s `transformations` given as a group name: `'all'` is
 /// `T[:]` and `'implicit'` is `T[:6]`.

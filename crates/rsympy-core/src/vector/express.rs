@@ -10,7 +10,7 @@ use crate::py::PyDict;
 use crate::traversal::{Keys, preorder_traversal};
 
 use super::basisdependent as bd;
-use super::{coordsys, dyadic, point, tmp_matrix, vector};
+use super::{coordsys, dyadic, matrix, point, vector};
 
 /// `_get_coord_systems(expr)`: a frozenset in SymPy, here in the order of
 /// the traversal. Where SymPy takes the first of several, its answer hangs
@@ -83,7 +83,7 @@ pub fn express(expr: &Expr, system: &Expr, system2: Option<&Expr>, variables: bo
         let mut outvec = vector::zero();
         for (x, part) in vector::separate(&expr).iter() {
             let part = if x != system {
-                let temp = tmp_matrix::mul(
+                let temp = matrix::mul(
                     &coordsys::rotation_matrix(system, x),
                     &vector::to_matrix(part, x),
                 );
@@ -124,7 +124,7 @@ pub fn express(expr: &Expr, system: &Expr, system2: Option<&Expr>, variables: bo
 pub fn matrix_to_vector(matrix: &Expr, system: &Expr) -> Expr {
     let mut outvec = vector::zero();
     let vects = coordsys::base_vectors(system);
-    for (i, x) in tmp_matrix::flat(matrix).iter().enumerate() {
+    for (i, x) in matrix::flat(matrix).iter().enumerate() {
         let Some(v) = vects.get(i) else {
             raise(ErrorKind::IndexError, "tuple index out of range")
         };

@@ -8,7 +8,7 @@ use crate::ops;
 use crate::py::PyDict;
 
 use super::basisdependent::{self as bd, Family};
-use super::{coordsys, dyadic, express, tmp_matrix};
+use super::{coordsys, dyadic, express, matrix};
 
 /// `isinstance(e, Vector)`.
 pub fn is_vector(e: &Expr) -> bool {
@@ -278,7 +278,7 @@ pub fn projections(this: &Expr) -> [Expr; 3] {
 /// `Vector.to_matrix(self, system)`.
 pub fn to_matrix(this: &Expr, system: &Expr) -> Expr {
     let v = coordsys::base_vectors(system).map(|unit| dot(this, &unit));
-    tmp_matrix::matrix(3, 1, v.to_vec())
+    matrix::matrix(3, 1, v.to_vec())
 }
 
 /// `Vector.separate(self)`: the part in each coordinate system.

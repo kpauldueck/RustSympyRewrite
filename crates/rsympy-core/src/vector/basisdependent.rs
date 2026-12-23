@@ -14,7 +14,7 @@ use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::py::PyDict;
 
-use super::{deps, tmp_matrix};
+use super::{deps, matrix};
 
 /// `Vector` or `Dyadic`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -242,7 +242,7 @@ pub fn mul_with(f: Family, args: Vec<Expr>, evaluate: bool) -> Expr {
         if arg.is_cls(f.zero_cls()) {
             count += 1;
             zeroflag = true;
-        } else if !tmp_matrix::is_matrix(arg) && py_eq(arg, &s::zero()) {
+        } else if !matrix::is_matrix(arg) && py_eq(arg, &s::zero()) {
             zeroflag = true;
         } else if arg.is_cls(f.base_cls()) || arg.is_cls(f.mul_cls()) {
             count += 1;
@@ -253,7 +253,7 @@ pub fn mul_with(f: Family, args: Vec<Expr>, evaluate: bool) -> Expr {
             expr = Some(arg.clone());
         } else if extra_factor(arg) {
             extra_args.push(arg.clone());
-        } else if tmp_matrix::is_matrix(arg) || !arg.is_a(Tag::Expr) {
+        } else if matrix::is_matrix(arg) || !arg.is_a(Tag::Expr) {
             not_ported(format!("{:?}Mul with a {}", f, arg.class_name()));
         } else {
             measure_number_ = ops::mul(&measure_number_, arg);
@@ -399,7 +399,7 @@ pub(crate) fn binary(op: &str, a: &Expr, b: &Expr) -> Option<Expr> {
     if fa.is_none() && fb.is_none() || !(a.is_a(Tag::Expr) && b.is_a(Tag::Expr)) {
         return None;
     }
-    if tmp_matrix::is_matrix(a) || tmp_matrix::is_matrix(b) {
+    if matrix::is_matrix(a) || matrix::is_matrix(b) {
         not_ported(format!("{op} of a matrix and a vector"));
     }
     // @call_highest_priority: `b.__r<op>__(a)`

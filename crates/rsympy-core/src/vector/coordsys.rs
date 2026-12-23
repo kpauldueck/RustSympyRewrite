@@ -15,7 +15,7 @@ use crate::ops;
 use crate::power::pow;
 use crate::py::PyDict;
 
-use super::{deps, express, orienters, point, scalar, tmp_matrix, vector};
+use super::{deps, express, matrix, orienters, point, scalar, vector};
 
 /// `isinstance(e, CoordSys3D)`.
 pub fn is_system(e: &Expr) -> bool {
@@ -90,7 +90,7 @@ pub fn new(o: &Options) -> Expr {
                 let [first, second, rest @ ..] = t.args() else {
                     raise(ErrorKind::IndexError, "tuple index out of range")
                 };
-                if tmp_matrix::is_matrix(first) {
+                if matrix::is_matrix(first) {
                     if !rest.is_empty() {
                         raise(
                             ErrorKind::ValueError,
@@ -121,8 +121,8 @@ pub fn new(o: &Options) -> Expr {
     // If orientation information has been provided, store
     // the rotation matrix accordingly
     let rotation_matrix = match rotation_matrix {
-        None => tmp_matrix::identity(3),
-        Some(m) if tmp_matrix::is_matrix(&m) => m,
+        None => matrix::identity(3),
+        Some(m) if matrix::is_matrix(&m) => m,
         Some(_) => raise(
             ErrorKind::TypeError,
             "rotation_matrix should be an ImmutableMatrix instance",
@@ -292,7 +292,7 @@ pub fn root(this: &Expr) -> Expr {
 pub fn parent_rotation_matrix(this: &Expr) -> Expr {
     match transformation(this) {
         t if t.is_cls(C::Tuple) => t.arg(0).clone(),
-        _ => tmp_matrix::identity(3),
+        _ => matrix::identity(3),
     }
 }
 
@@ -435,8 +435,8 @@ pub fn check_orthogonality(equations: &Expr) -> bool {
 
 /// `CoordSys3D._rotation_trans_equations(matrix, equations)`.
 pub fn rotation_trans_equations(matrix: &Expr, equations: &[Expr]) -> Vec<Expr> {
-    let v = tmp_matrix::matrix(equations.len(), 1, equations.to_vec());
-    tmp_matrix::flat(&tmp_matrix::mul(matrix, &v)).to_vec()
+    let v = matrix::matrix(equations.len(), 1, equations.to_vec());
+    matrix::flat(&matrix::mul(matrix, &v)).to_vec()
 }
 
 /// `self.transformation_to_parent()`: a tuple of three (a `Tuple` if the
@@ -512,7 +512,7 @@ pub fn transformation_from_parent_function(this: &Expr, xyz: &[Expr; 3]) -> [Exp
         _ => {
             let l = vector::projections(t.arg(1));
             let v = [0, 1, 2].map(|i| ops::sub(&xyz[i], &l[i]));
-            let v = rotation_trans_equations(&tmp_matrix::inverse(t.arg(0)), &v);
+            let v = rotation_trans_equations(&matrix::inverse(t.arg(0)), &v);
             v.try_into().expect("three rows")
         }
     }
@@ -526,20 +526,20 @@ pub fn rotation_matrix(this: &Expr, other: &Expr) -> Expr {
     }
     // Handle special cases
     if other == this {
-        return tmp_matrix::identity(3);
+        return matrix::identity(3);
     } else if Some(other) == parent(this) {
         return parent_rotation_matrix(this);
     } else if parent(other) == Some(this) {
-        return tmp_matrix::transpose(&parent_rotation_matrix(other));
+        return matrix::transpose(&parent_rotation_matrix(other));
     }
     // Else, use tree to calculate position
     let (rootindex, path) = express::path(this, other);
-    let mut result = tmp_matrix::identity(3);
+    let mut result = matrix::identity(3);
     for p in &path[..rootindex] {
-        result = tmp_matrix::mul(&result, &parent_rotation_matrix(p));
+        result = matrix::mul(&result, &parent_rotation_matrix(p));
     }
     for p in &path[rootindex + 1..] {
-        result = tmp_matrix::mul(&result, &tmp_matrix::transpose(&parent_rotation_matrix(p)));
+        result = matrix::mul(&result, &matrix::transpose(&parent_rotation_matrix(p)));
     }
     result
 }
@@ -554,8 +554,8 @@ pub fn scalar_map(this: &Expr, other: &Expr) -> PyDict<Expr, Expr> {
     let origin_coords = vector::to_matrix(&position_wrt(this, other), other);
     let relocated_scalars: Vec<Expr> = base_scalars(other)
         .iter()
-        .zip(tmp_matrix::flat(&origin_coords))
-        .map(|(x, o)| ops::sub(x, o))
+        .zip(matrix::flat(&origin_coords))
+        .map(|(x, o)| ops::sub(x, &o))
         .collect();
     let vars_matrix = rotation_trans_equations(&rotation_matrix(this, other), &relocated_scalars);
     base_scalars(this)
@@ -599,17 +599,17 @@ fn child(
 /// `self.orient_new(name, orienter, ...)`, for one orienter by itself.
 pub fn orient_new(this: &Expr, name: &str, orienter: &Expr, names: Names) -> Expr {
     let m = orienters::rotation_matrix(orienter, this);
-    let (r, c) = tmp_matrix::shape(&m);
-    let flat = tmp_matrix::flat(&m).iter().map(deps::trigsimp).collect();
-    let m = tmp_matrix::matrix(r, c, flat);
+    let (r, c) = matrix::shape(&m);
+    let flat = matrix::flat(&m).iter().map(deps::trigsimp).collect();
+    let m = matrix::matrix(r, c, flat);
     child(this, name, Some(&m), names.location, names)
 }
 
 /// `self.orient_new(name, (orienter, ...), ...)`, for an iterable of them.
 pub fn orient_new_all(this: &Expr, name: &str, orienters: &[Expr], names: Names) -> Expr {
-    let mut m = tmp_matrix::identity(3);
+    let mut m = matrix::identity(3);
     for o in orienters {
-        m = tmp_matrix::mul(&m, &orienters::rotation_matrix(o, this));
+        m = matrix::mul(&m, &orienters::rotation_matrix(o, this));
     }
     child(this, name, Some(&m), names.location, names)
 }

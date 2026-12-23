@@ -4,10 +4,11 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::functions::call;
 use crate::generated::ClassId as C;
+use crate::matrices::{MatClass, special};
 use crate::numbers::s;
 use crate::ops;
 
-use super::{express, point, tmp_matrix as m, vector};
+use super::{express, matrix as m, point, vector};
 
 /// `isinstance(e, Orienter)`.
 pub fn is_orienter(e: &Expr) -> bool {
@@ -60,26 +61,14 @@ pub fn quaternion(q: [&Expr; 4]) -> Expr {
     )
 }
 
-/// `_rot(axis, angle)`, `axis` 1, 2 or 3: `rot_axis<n>(angle).T`.
-///
-/// `rot_axis3(theta)` is `rot_givens(0, 1, theta)`, `rot_axis2` is
-/// `rot_givens(2, 0, theta)` and `rot_axis1` is `rot_givens(1, 2, theta)`:
-/// `c` at `(i, i)` and `(j, j)`, `s` at `(i, j)`, `-s` at `(j, i)`.
+/// `_rot(axis, angle)`, `axis` 1, 2 or 3: `Matrix(rot_axis<n>(angle).T)`.
 fn rot(axis: char, angle: &Expr) -> Expr {
     let (i, j) = match axis {
         '1' => (1, 2),
         '2' => (2, 0),
         _ => (0, 1),
     };
-    let c = call(C::Cos, vec![angle.clone()]);
-    let sin = call(C::Sin, vec![angle.clone()]);
-    let mut v = m::flat(&m::identity(3)).to_vec();
-    v[4 * i] = c.clone();
-    v[4 * j] = c;
-    // transposed
-    v[3 * i + j] = ops::neg(&sin);
-    v[3 * j + i] = sin;
-    m::matrix(3, 3, v)
+    special::rot_givens(i, j, angle, 3).transpose().to_expr()
 }
 
 /// `orienter.rotation_matrix(system)` of an `AxisOrienter`, and
@@ -163,13 +152,12 @@ fn axis_rotation_matrix(theta: &Expr, axis: &Expr, system: &Expr) -> Expr {
             zero(),
         ],
     );
-    let rest = m::add(&m::identity(3), &m::scalar_mul(&outer, &s::negative_one()));
-    let parent_orient = m::add(
-        &m::add(
-            &m::scalar_mul(&rest, &call(C::Cos, vec![theta.clone()])),
-            &m::scalar_mul(&cross, &call(C::Sin, vec![theta.clone()])),
-        ),
-        &outer,
-    );
-    m::transpose(&parent_orient)
+    let outer = outer.as_mat().expect("a matrix");
+    let cross = cross.as_mat().expect("a matrix");
+    let rest = special::eye(MatClass::Dense, 3, 3).sub(outer);
+    rest.scalar_mul(&call(C::Cos, vec![theta.clone()]))
+        .add(&cross.scalar_mul(&call(C::Sin, vec![theta.clone()])))
+        .add(outer)
+        .transpose()
+        .to_expr()
 }

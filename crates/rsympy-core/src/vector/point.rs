@@ -119,5 +119,5 @@ pub fn express_coordinates(this: &Expr, coordinate_system: &Expr) -> Vec<Expr> {
     // Determine the position vector
     let pos_vect = position_wrt(this, &coordsys::origin(coordinate_system));
     // Express it in the given coordinate system
-    super::tmp_matrix::flat(&vector::to_matrix(&pos_vect, coordinate_system)).to_vec()
+    super::matrix::flat(&vector::to_matrix(&pos_vect, coordinate_system)).to_vec()
 }

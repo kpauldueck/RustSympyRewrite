@@ -19,6 +19,7 @@ use crate::functions::{Head, HintValue, Hints, call, default_eval_is, exp, rewri
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
 use crate::ops::{self, reflected};
+use crate::polys::poly::Poly;
 use crate::symbol::dummy;
 
 /// Python's `if x.is_foo:`.
@@ -439,6 +440,20 @@ pub struct FallingFactorialHead;
 
 /// `reduce(lambda r, i: r*(x + sign*i), range(start, stop), 1)`.
 fn product(x: &Expr, sign: i64, start: i64, stop: i64) -> Expr {
+    if let Some(p) = Poly::of(x) {
+        if p.gens.len() != 1 {
+            raise(
+                ErrorKind::ValueError,
+                "rf only defined for polynomials on one generator",
+            );
+        }
+        let shift = |i: i64| p.per(p.rep.shift(&p.dom().from_i64(sign * i)));
+        let mut r = shift(start);
+        for i in start + 1..stop {
+            r = r.mul(&shift(i));
+        }
+        return r.expr();
+    }
     let mut r = s::one();
     for i in start..stop {
         let t = if sign > 0 { x + i } else { x - i };
@@ -470,6 +485,7 @@ fn eval_integer_k(x: &Expr, k: &Expr, sign: i64) -> Expr {
         product(x, sign, 0, small(&k, "RisingFactorial"))
     } else {
         let p = product(x, -sign, 1, small(&k, "RisingFactorial").abs() + 1);
+        let p = Poly::of(&p).map_or_else(|| p.clone(), Poly::as_expr);
         reflected::div(&s::one(), &p)
     }
 }
@@ -644,6 +660,16 @@ fn product_over_factorial(k: &Int, term: impl Fn(i64) -> Expr) -> Expr {
     result / int(math_factorial(k))
 }
 
+/// `first*(first + 1)*...*(first + count - 1)`, multiplying numbers of about
+/// the same size.
+fn product_of_run(first: &Int, count: i64) -> Int {
+    if count <= 16 {
+        return (0..count).fold(Int::ONE, |a, i| &a * &(first + i));
+    }
+    let half = count / 2;
+    &product_of_run(first, half) * &product_of_run(&(first + half), count - half)
+}
+
 /// `binomial._eval(n, k)`.
 fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
     // n.is_Number and k.is_Integer and k != 1 and n != k
@@ -658,10 +684,25 @@ fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
             k = &n - &k;
         }
         let mut d = &n - &k;
+        if k > Int::from(256) {
+            // the same number, without a product and a division of big
+            // numbers at each step
+            let count = small(&k, "binomial");
+            let result = product_of_run(&(&d + 1), count);
+            return Some(int(result.div_exact(&product_of_run(&Int::ONE, count))));
+        }
         let mut result = Int::ONE;
-        for i in 1..=small(&k, "binomial") {
-            d = &d + 1;
-            result = (&result * &d).floor_div(&Int::from(i)).expect("i > 0");
+        // result = result*d//i for each i; after any step it is a binomial
+        // coefficient, so that some steps can be taken together
+        let last = small(&k, "binomial");
+        for first in (1..=last).step_by(64) {
+            let (mut over, mut under) = (Int::ONE, Int::ONE);
+            for i in first..=last.min(first + 63) {
+                d = &d + 1;
+                over = &over * &d;
+                under = &under * &Int::from(i);
+            }
+            result = (&result * &over).floor_div(&under).expect("i > 0");
         }
         return Some(int(result));
     }
@@ -754,6 +795,20 @@ impl Head for BinomialHead {
     }
 }
 
+/// `start` times the numbers of `range`, modulo `m > 0`: in machine words
+/// where `m` fits.
+fn product_mod(start: &Int, range: std::ops::RangeInclusive<i64>, m: &Int) -> Int {
+    let rem = |a: &Int| a.py_mod(m).expect("m > 0");
+    let start = rem(start);
+    match (start.as_u64(), m.as_u64()) {
+        (Some(start), Some(word)) => Int::from(range.fold(start, |r, i| {
+            let i = u128::from(i.unsigned_abs());
+            (u128::from(r) * i % u128::from(word)) as u64
+        })),
+        _ => range.fold(start, |r, i| rem(&(&r * &Int::from(i)))),
+    }
+}
+
 /// `binomial._eval_Mod(q)`.
 fn binomial_eval_mod(n: &Expr, k: &Expr, q: &Expr) -> Option<Expr> {
     if [n, k, q].iter().any(|x| no(x.is_integer())) {
@@ -812,18 +867,9 @@ fn binomial_eval_mod(n: &Expr, k: &Expr, q: &Expr) -> Option<Expr> {
                 small(&k, "binomial._eval_Mod"),
                 small(&d, "binomial._eval_Mod"),
             );
-            let mut kf = Int::ONE;
-            for i in 2..=k {
-                kf = rem(&(&kf * &Int::from(i)));
-            }
-            let mut df = kf.clone();
-            for i in k + 1..=d {
-                df = rem(&(&df * &Int::from(i)));
-            }
-            res = &res * &df;
-            for i in d + 1..=n {
-                res = rem(&(&res * &Int::from(i)));
-            }
+            let kf = product_mod(&Int::ONE, 2..=k, &aq);
+            let df = product_mod(&kf, k + 1..=d, &aq);
+            res = product_mod(&(&res * &df), d + 1..=n, &aq);
             let inverse = rem(&(&kf * &df)).pow_mod(&(&aq - 2), &aq).expect("q != 0");
             res = rem(&(&res * &inverse));
         }

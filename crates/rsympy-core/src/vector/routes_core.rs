@@ -4,7 +4,7 @@
 
 use super::basisdependent::{self as bd, Family};
 use super::coordsys::{self, Names, Options};
-use super::{deps, dyadic, express, orienters, point, scalar, tmp_matrix, vector};
+use super::{deps, dyadic, express, matrix, orienters, point, scalar, vector};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions};
 use crate::expr::Expr;
@@ -15,7 +15,7 @@ use crate::ops;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, convert, index, sympify_expr, type_error, type_name};
+use crate::parsing::eval::{Args, convert, sympify_expr, type_error, type_name};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, dict, expr, exprs, flag, fuzzy, given, small, sympified};
 
@@ -26,7 +26,6 @@ pub(crate) static AREA: Area = Area {
     binop,
     unary,
     eq,
-    subscript,
     iterate,
     call_object,
     ..Area::NONE
@@ -86,7 +85,7 @@ fn transformation(o: Option<Obj>) -> Result<Option<Expr>, (Expr, Expr)> {
         raise(ErrorKind::IndexError, "tuple index out of range")
     };
     match a {
-        Obj::Expr(m) if tmp_matrix::is_matrix(m) => Err((m.clone(), sympify_expr(b))),
+        Obj::Expr(m) if matrix::is_matrix(m) => Err((m.clone(), sympify_expr(b))),
         _ => Ok(Some(crate::construct::raw(
             C::Tuple,
             vec![sympify_expr(a), sympify_expr(b)],
@@ -199,9 +198,6 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         };
         return Ok(expr(f));
     }
-    if target == "sympy.matrices.immutable.ImmutableDenseMatrix" {
-        return new_matrix(args);
-    }
     let Some(name) = target.strip_prefix("sympy.vector.") else {
         return Err(args);
     };
@@ -299,7 +295,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "functions.matrix_to_vector" => {
             let [m, sys] = args.bind(["matrix", "system"], 2);
             let m = basic(m, "matrix_to_vector");
-            if !tmp_matrix::is_matrix(&m) {
+            if !matrix::is_matrix(&m) {
                 not_ported(format!("matrix_to_vector of a {}", m.class_name()));
             }
             express::matrix_to_vector(&m, &system(sys, "matrix_to_vector"))
@@ -311,43 +307,6 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
 fn three_angle(cls: C, angles: [Option<Obj>; 3], order: Option<Obj>) -> Expr {
     let angles = angles.map(sympified);
     orienters::three_angle(cls, angles.each_ref(), &text(&order.expect("required")))
-}
-
-/// `ImmutableDenseMatrix(rows)`, `(column)` or `(rows, cols, flat)`.
-fn new_matrix(args: Args) -> Result<Obj, Args> {
-    let list = |o: &Obj| match o {
-        Obj::List(v) => Some(v.borrow().clone()),
-        Obj::Tuple(v) => Some(v.to_vec()),
-        _ => None,
-    };
-    if !args.kw.is_empty() {
-        return Err(args);
-    }
-    let made = match args.pos.as_slice() {
-        [rows] => list(rows).and_then(|rows| {
-            if rows.is_empty() {
-                return None;
-            }
-            if rows.iter().all(|r| matches!(r, Obj::Expr(_) | Obj::Int(_))) {
-                let v = rows.iter().map(sympify_expr).collect();
-                return Some(tmp_matrix::matrix(rows.len(), 1, v));
-            }
-            let rows: Vec<Vec<Obj>> = rows.iter().map(list).collect::<Option<_>>()?;
-            let cols = rows[0].len();
-            if cols == 0 || rows.iter().any(|r| r.len() != cols) {
-                return None;
-            }
-            let v = rows.iter().flatten().map(sympify_expr).collect();
-            Some(tmp_matrix::matrix(rows.len(), cols, v))
-        }),
-        [r, c, flat] => list(flat).and_then(|flat| {
-            let size = |o: &Obj| usize::try_from(index(o)?.as_i64()?).ok();
-            let v = flat.iter().map(sympify_expr).collect();
-            Some(tmp_matrix::matrix(size(r)?, size(c)?, v))
-        }),
-        _ => None,
-    };
-    made.map(expr).ok_or(args)
 }
 
 /// `**hints` that are all bools.
@@ -675,7 +634,7 @@ fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
         "_rotation_trans_equations" => {
             let [m, equations] = args.bind(["matrix", "equations"], 2);
             let m = basic(m, "a rotation matrix");
-            if !tmp_matrix::is_matrix(&m) {
+            if !matrix::is_matrix(&m) {
                 not_ported("_rotation_trans_equations of another matrix");
             }
             let v = crate::parsing::routes::expr_items(
@@ -694,10 +653,10 @@ fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_inverse_rotation_matrix" => {
             none(&mut args);
-            let m = tmp_matrix::inverse(&coordsys::parent_rotation_matrix(this));
-            let (r, c) = tmp_matrix::shape(&m);
-            let flat = tmp_matrix::flat(&m).iter().map(deps::simplify).collect();
-            expr(tmp_matrix::matrix(r, c, flat))
+            let m = matrix::inverse(&coordsys::parent_rotation_matrix(this));
+            let (r, c) = matrix::shape(&m);
+            let flat = matrix::flat(&m).iter().map(deps::simplify).collect();
+            expr(matrix::matrix(r, c, flat))
         }
         _ => return Err(args),
     })
@@ -830,16 +789,6 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::QuaternionOrienter, "q3") => e.arg(3).clone(),
         (C::VectorMul, "base_vector") | (C::DyadicMul, "base_dyadic") => bd::base_instance(e),
         (C::VectorMul | C::DyadicMul, "measure_number") => bd::measure_number(e),
-        (C::ImmutableDenseMatrix, "T") => tmp_matrix::transpose(e),
-        (C::ImmutableDenseMatrix, "rows" | "cols" | "shape") => {
-            let (r, c) = tmp_matrix::shape(e);
-            let int = |n: usize| Obj::Int((n as i64).into());
-            return Some(match name {
-                "rows" => int(r),
-                "cols" => int(c),
-                _ => Obj::tuple(vec![int(r), int(c)]),
-            });
-        }
         (_, "components") if family.is_some() => {
             let components = bd::components(e);
             return Some(dict(
@@ -901,46 +850,19 @@ fn unary(op: Kind, a: &Obj) -> Option<Obj> {
     }
 }
 
-/// `BasisDependentZero.__eq__`, and that of matrices.
+/// `BasisDependentZero.__eq__`.
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     let zero = |o: &Obj| matches!(o, Obj::Expr(e) if bd::is_zero(e));
-    let matrix = |o: &Obj| matches!(o, Obj::Expr(e) if tmp_matrix::is_matrix(e));
     match (a, b) {
-        (Obj::Expr(x), Obj::Expr(y)) if zero(a) || zero(b) || matrix(a) && matrix(b) => {
-            Some(x == y)
-        }
+        (Obj::Expr(x), Obj::Expr(y)) if zero(a) || zero(b) => Some(x == y),
         _ if zero(a) || zero(b) => Some(false),
         _ => None,
     }
 }
 
-fn subscript(obj: &Obj, i: &Obj) -> Option<Obj> {
-    let Obj::Expr(m) = obj else { return None };
-    if !tmp_matrix::is_matrix(m) {
-        return None;
-    }
-    let (rows, cols) = tmp_matrix::shape(m);
-    let at = |o: &Obj, n: usize| {
-        let i = index(o)?.as_i64()?;
-        let i = if i < 0 { i + n as i64 } else { i };
-        match usize::try_from(i) {
-            Ok(i) if i < n => Some(i),
-            _ => raise(ErrorKind::IndexError, "Index out of range"),
-        }
-    };
-    Some(expr(match i {
-        Obj::Tuple(ij) => match ij.as_slice() {
-            [i, j] => tmp_matrix::get(m, at(i, rows)?, at(j, cols)?).clone(),
-            _ => return None,
-        },
-        i => tmp_matrix::flat(m)[at(i, rows * cols)?].clone(),
-    }))
-}
-
 fn iterate(obj: &Obj) -> Option<Vec<Obj>> {
     match obj {
         Obj::Expr(e) if coordsys::is_system(e) => Some(exprs(coordsys::base_vectors(e).to_vec())),
-        Obj::Expr(e) if tmp_matrix::is_matrix(e) => Some(exprs(tmp_matrix::flat(e).to_vec())),
         _ => None,
     }
 }

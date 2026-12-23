@@ -14,7 +14,7 @@
 //! | [`kind`] | `kind.py` |
 //! | [`express`] | of `functions.py` what the others call: `express`, `matrix_to_vector`, `_path`; and `operators._get_coord_systems` |
 //! | [`deps`] | what other packages do not have yet |
-//! | [`tmp_matrix`] | TEMPORARY: `ImmutableDenseMatrix` |
+//! | [`matrix`] | `ImmutableDenseMatrix` as an expression |
 //!
 //! Every object is an [`Expr`]. The Python attributes that are no args are
 //! computed from the args when asked for (`_sys`, `_origin`,
@@ -30,13 +30,14 @@ pub mod deps;
 pub mod dyadic;
 pub mod express;
 pub mod kind;
+pub mod matrix;
 pub mod orienters;
 pub mod point;
 mod printing;
 pub(crate) mod routes;
 mod routes_core;
 pub mod scalar;
-pub mod tmp_matrix;
+pub(crate) use matrix as tmp_matrix;
 #[allow(clippy::module_inception)]
 pub mod vector;
 
@@ -69,7 +70,6 @@ pub(crate) fn owns(cls: C) -> bool {
             | C::SpaceOrienter
             | C::QuaternionOrienter
             | C::Del
-            | C::ImmutableDenseMatrix
     )
 }
 
@@ -155,7 +155,6 @@ pub(crate) fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             orienters::three_angle(e.cls(), [a, b, c], &point::name_of(order))
         }
         (C::QuaternionOrienter, [a, b, c, d]) => orienters::quaternion([a, b, c, d]),
-        (C::ImmutableDenseMatrix, _) => tmp_matrix::from_args(&args),
         _ => count(),
     }
 }

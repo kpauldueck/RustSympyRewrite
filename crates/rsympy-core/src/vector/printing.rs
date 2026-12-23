@@ -2,7 +2,6 @@
 //! `_sympyrepr`, `_print_BasisDependent` and its neighbours of
 //! `sympy.printing.latex`, and the two methods for a matrix.
 
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
@@ -13,7 +12,7 @@ use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
 
 use super::basisdependent as bd;
-use super::{coordsys, dyadic, point, tmp_matrix, vector};
+use super::{coordsys, dyadic, point, vector};
 
 /// `e._name` of a base vector or scalar: `C.i`.
 fn base_name(e: &Expr) -> String {
@@ -69,7 +68,6 @@ pub(crate) fn sympystr(p: &StrPrinter, e: &Expr) -> Option<String> {
                 .collect();
             terms.join(" + ")
         }
-        C::ImmutableDenseMatrix => not_ported("StrPrinter._print_MatrixBase"),
         _ => return None,
     })
 }
@@ -113,20 +111,6 @@ pub(crate) fn sympyrepr(p: &ReprPrinter, e: &Expr) -> Option<String> {
             let args: Vec<String> = e.args().iter().map(|a| p.print(a)).collect();
             format!("{}({})", e.class_name(), args.join(", "))
         }
-        C::ImmutableDenseMatrix => {
-            let (rows, cols) = tmp_matrix::shape(e);
-            if rows * cols == 0 {
-                not_ported("ReprPrinter._print_MatrixBase of an empty matrix");
-            }
-            let rows: Vec<String> = tmp_matrix::flat(e)
-                .chunks(cols)
-                .map(|r| {
-                    let r: Vec<String> = r.iter().map(|x| p.print(x)).collect();
-                    format!("[{}]", r.join(", "))
-                })
-                .collect();
-            format!("ImmutableDenseMatrix([{}])", rows.join(", "))
-        }
         _ => return None,
     })
 }
@@ -156,7 +140,6 @@ pub(crate) fn latex(p: &LatexPrinter, e: &Expr) -> Option<String> {
         C::Cross => format!(r"{} \times {}", par(0), par(1)),
         C::Dot => format!(r"{} \cdot {}", par(0), par(1)),
         _ if vector::is_vector(e) || dyadic::is_dyadic(e) => print_basis_dependent(p, e),
-        C::ImmutableDenseMatrix => not_ported("LatexPrinter._print_MatrixBase"),
         _ => return None,
     })
 }

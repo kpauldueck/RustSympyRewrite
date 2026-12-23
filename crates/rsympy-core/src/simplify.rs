@@ -57,7 +57,7 @@ pub fn signsimp(expr: &Expr, evaluate: Option<bool>) -> Expr {
 
 /// `sub_pre(e)`: replaces `y - x` with `-(x - y)` if -1 can be extracted
 /// from `y - x`.
-fn sub_pre(e: &Expr) -> Expr {
+pub fn sub_pre(e: &Expr) -> Expr {
     // replacing Add, A, from which -1 can be extracted with -1*-A
     let adds = |e: &Expr| atoms(e, &[Pattern::Class(C::Add)]);
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
@@ -97,7 +97,7 @@ fn sub_pre(e: &Expr) -> Expr {
 }
 
 /// `sub_post(e)`: replaces `1*-1*x` with `-x`.
-fn sub_post(e: &Expr) -> Expr {
+pub fn sub_post(e: &Expr) -> Expr {
     let mut replacements = Vec::new();
     for node in preorder_traversal(e, Keys::None) {
         if node.is_Mul() && node.arg(0).is_cls(C::One) && node.arg(1).is_cls(C::NegativeOne) {
