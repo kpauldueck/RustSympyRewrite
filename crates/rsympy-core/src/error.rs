@@ -61,6 +61,7 @@ pub enum ErrorKind {
     NonCommutativeExpression,
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
     /// `sympy.solvers.ode.single.ODEMatchError` (a `NotImplementedError`
     /// subclass).
     ODEMatchError,
@@ -83,6 +84,29 @@ pub enum ErrorKind {
     /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
     NonlinearError,
 >>>>>>> s1/solveset
+=======
+    /// `sympy.matrices.exceptions.ShapeError` (a `ValueError` subclass).
+    ShapeError,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
+    /// `sympy.polys.polyerrors.GeneratorsNeeded`; like the four below it
+    /// derives from `BasePolynomialError`, not from `PolynomialError`.
+    GeneratorsNeeded,
+    /// `sympy.polys.polyerrors.ComputationFailed`.
+    ComputationFailed,
+    /// `sympy.polys.polyerrors.CoercionFailed`.
+    CoercionFailed,
+    /// `sympy.polys.polyerrors.DomainError`.
+    DomainError,
+    /// `sympy.polys.polyerrors.UnsolvableFactorError`.
+    UnsolvableFactorError,
+    /// `sympy.solvers.polysys.SolveFailed`.
+    SolveFailed,
+    /// `sympy.solvers.simplex.UnboundedLPError`.
+    UnboundedLPError,
+    /// `sympy.solvers.simplex.InfeasibleLPError`.
+    InfeasibleLPError,
+>>>>>>> s1/systems
     NotPortedYet,
 }
 
@@ -120,6 +144,7 @@ impl ErrorKind {
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
             ErrorKind::ODEMatchError => "ODEMatchError",
             ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::ODENonlinearError => "ODENonlinearError",
@@ -131,6 +156,18 @@ impl ErrorKind {
 =======
             ErrorKind::NonlinearError => "NonlinearError",
 >>>>>>> s1/solveset
+=======
+            ErrorKind::ShapeError => "ShapeError",
+            ErrorKind::NonlinearError => "NonlinearError",
+            ErrorKind::GeneratorsNeeded => "GeneratorsNeeded",
+            ErrorKind::ComputationFailed => "ComputationFailed",
+            ErrorKind::CoercionFailed => "CoercionFailed",
+            ErrorKind::DomainError => "DomainError",
+            ErrorKind::UnsolvableFactorError => "UnsolvableFactorError",
+            ErrorKind::SolveFailed => "SolveFailed",
+            ErrorKind::UnboundedLPError => "UnboundedLPError",
+            ErrorKind::InfeasibleLPError => "InfeasibleLPError",
+>>>>>>> s1/systems
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -158,12 +195,17 @@ impl ErrorKind {
                     | (ErrorKind::NonlinearError, ErrorKind::ValueError)
 >>>>>>> s1/solveset
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+<<<<<<< HEAD
                     | (ErrorKind::ODEMatchError, ErrorKind::NotImplementedError)
                     | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::ODENonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
                     | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
                     | (ErrorKind::NonSquareMatrixError, ErrorKind::ValueError)
+=======
+                    | (ErrorKind::ShapeError, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
+>>>>>>> s1/systems
             )
     }
 }

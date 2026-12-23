@@ -21,6 +21,8 @@ pub mod inequalities;
 #[allow(dead_code)]
 mod need;
 #[allow(dead_code)]
+mod need_systems;
+#[allow(dead_code)]
 mod need_solveset;
 #[allow(dead_code)]
 mod need_dioph;
@@ -35,6 +37,8 @@ pub mod recurr;
 pub mod simplex;
 pub mod solvers;
 pub mod solveset;
+#[allow(dead_code)]
+mod table;
 
 /// Adds this crate's functions to the names that `parse_expr` and the
 /// replay of SymPy's tests can call.
