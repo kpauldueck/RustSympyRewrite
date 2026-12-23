@@ -17,6 +17,8 @@ mod matrices;
 mod methods;
 mod multidispatch;
 
+pub(super) use multidispatch::DISPATCHER;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

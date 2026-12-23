@@ -13,7 +13,8 @@ use crate::parsing::pyobj::Obj;
 
 use super::classes::{self, issubclass};
 
-const DISPATCHER: &str = "sympy.multipledispatch.dispatcher.Dispatcher";
+/// The class of a dispatched function.
+pub const DISPATCHER: &str = "sympy.multipledispatch.dispatcher.Dispatcher";
 
 type Signature = Vec<Obj>;
 

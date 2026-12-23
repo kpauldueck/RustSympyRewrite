@@ -299,15 +299,27 @@ pub(super) fn is_basic_object(o: &Obj) -> bool {
     class_of(o).is_some_and(|c| c.is_basic())
 }
 
-/// A class attribute as `obj.name` gives it.
 /// The attribute `name` of the class, if Python code defines it.
 pub(super) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
-    match find(c, name, None) {
-        Found::Own(v) => Some(v),
-        _ => None,
+    let mut others = false;
+    for x in mro(c) {
+        match &x {
+            Obj::Py(p) => {
+                if let Some(v) = p.class().and_then(|c| c.own(name)) {
+                    if others {
+                        not_ported(format!("which class {name} comes from"));
+                    }
+                    return Some(v);
+                }
+            }
+            Obj::Entry(e) if e.target == "builtins.object" => {}
+            _ => others = true,
+        }
     }
+    None
 }
 
+/// A class attribute as `obj.name` gives it.
 fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
     match &v {
         Obj::Lambda(_) => Obj::Py(Rc::new(PyObj::Bound(v, me.clone()))),

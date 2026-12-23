@@ -569,7 +569,7 @@ impl Reader<'_> {
             // a class or a function by its name
             _ if text.starts_with("sympy.") && !text.contains('(') => {
                 let last = text.rsplit('.').next().unwrap_or_default();
-                let class = last.starts_with(|c: char| c.is_ascii_uppercase());
+                let class = (last.trim_start_matches('_')).starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
             _ if text.starts_with("builtins.") && !text.contains('(') => {
