@@ -23,7 +23,7 @@ fn curvilinear(v: &Vector, op: impl Fn(&Expr) -> Expr) -> Value {
         transformation: Some(&kind),
         ..Options::named("S")
     });
-    let names = ["u1", "u2", "u3"].map(|n| symbol::symbol(n));
+    let names = ["u1", "u2", "u3"].map(symbol::symbol);
     let to = names.iter().cloned().zip(base_scalars(&c)).collect();
     let back = base_scalars(&c).into_iter().zip(names.clone()).collect();
     let mut given: Vec<Expr> = (1..v.args.len())
