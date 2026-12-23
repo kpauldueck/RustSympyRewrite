@@ -630,6 +630,7 @@ pub fn xreplace(expr: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
 
 /// [`xreplace`] for any [`XreplaceRule`].
 pub fn xreplace_with(expr: &Expr, rule: &dyn XreplaceRule) -> Expr {
+    // (an Indexed has is_Atom = True, but it is no Atom)
     if expr.is_a(Tag::Atom) {
         // Atom.xreplace: rule.get(self, self)
         return rule.lookup(expr).unwrap_or_else(|| expr.clone());

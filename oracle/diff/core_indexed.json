@@ -7464,6 +7464,28 @@
    "op": "eval",
    "args": [
     {
+     "str": "IndexedBase('A')[Idx('i')].xreplace({Idx('i'): Integer(3)})"
+    }
+   ],
+   "out": {
+    "expr": "Indexed(IndexedBase(Symbol('A')), Integer(3))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "IndexedBase('A')[Idx('i')].xreplace({Idx('i'): Symbol('j')})"
+    }
+   ],
+   "out": {
+    "expr": "Indexed(IndexedBase(Symbol('A')), Symbol('j'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
      "str": "IndexedBase('A')[Idx('i')].subs(Idx('i'), 3)"
     }
    ],

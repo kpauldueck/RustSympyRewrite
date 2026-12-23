@@ -194,9 +194,6 @@ fn decode(j: &Json) -> Obj {
             }
             Obj::Expr(testing::parse(text))
         }
-        "obj" if instance::is_instance(v[1].as_str().expect("a text")) => {
-            instance::parse(v[1].as_str().expect("a text"))
-        }
         "bool" => Obj::Bool(v.as_bool().expect("bool")),
         "none" => Obj::None,
         "int" => Obj::Int(text().parse().expect("an int")),
@@ -221,8 +218,10 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
-        "obj" => printer(v)
-            .unwrap_or_else(|| unported(format!("objects of {}", v[0].as_str().expect("a type")))),
+        "obj" => printer(v).unwrap_or_else(|| match v[1].as_str().expect("a text") {
+            text if instance::is_instance(text) => instance::parse(text),
+            _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+        }),
         _ => panic!("unknown value tag {tag}"),
     }
 }
