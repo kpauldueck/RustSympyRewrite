@@ -803,11 +803,32 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
                 ),
             );
         }
-        if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true)
+            && !e.has_a(Tag::Function)
+            && !is_quadratic_surd(e)
+        {
             not_ported("Expr._eval_is_extended_positive_negative (needs minimal_polynomial)");
         }
     }
     None
+}
+
+/// Whether `e` is `a + b*sqrt(n)` for Rationals `a` and `b` that are not 0
+/// and an Integer `n > 0` that is no square. Then `e` is irrational, so
+/// `minimal_polynomial(e)` is not the Symbol that it is for 0.
+fn is_quadratic_surd(e: &Expr) -> bool {
+    let root = |e: &Expr| {
+        e.is_Pow()
+            && *e.arg(1) == s::half()
+            && e.arg(0)
+                .as_int()
+                .is_some_and(|n| n.is_positive() && n.isqrt().is_some_and(|r| &(&r * &r) != n))
+    };
+    let term = |e: &Expr| {
+        let v = e.args();
+        root(e) || e.is_Mul() && v.len() == 2 && v[0].is_Rational() && root(&v[1])
+    };
+    e.is_Add() && e.args().len() == 2 && e.arg(0).is_Rational() && term(e.arg(1))
 }
 
 /// `e._eval_evalf(prec)` for any expression: the head's for applied
