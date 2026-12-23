@@ -1,5 +1,6 @@
 //! `Basic.rewrite`: rewriting an expression in terms of other functions,
-//! through the `_eval_rewrite_as_<rule>` methods of its nodes; and those methods of `Pow` and `E`.
+//! through the `_eval_rewrite_as_<rule>` methods of its nodes; and the
+//! methods of that kind that `Pow` and `Exp1` have.
 
 use crate::basic::{Pattern, has};
 use crate::expr::Expr;

@@ -11991,6 +11991,34 @@
    "op": "call",
    "args": [
     {
+     "expr": "acsc(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "cos"
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(1), Mul(Integer(-1), Pow(Symbol('x'), Integer(-2)))), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "asec(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "cos"
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
      "expr": "asin(Symbol('x'))"
     }
    ],
@@ -37475,6 +37503,34 @@
    },
    "out": {
     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(-2))), Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "acsc(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "sin"
+   },
+   "out": {
+    "expr": "Pow(Symbol('x'), Integer(-1))"
+   }
+  },
+  {
+   "op": "call",
+   "args": [
+    {
+     "expr": "asec(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "cls": "sin"
+   },
+   "out": {
+    "expr": "Pow(Add(Integer(1), Mul(Integer(-1), Pow(Symbol('x'), Integer(-2)))), Rational(1, 2))"
    }
   },
   {

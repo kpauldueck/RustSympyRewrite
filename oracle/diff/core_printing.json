@@ -8440,6 +8440,29 @@
    "op": "latex",
    "args": [
     {
+     "expr": "acsc(Symbol('x'))"
+    },
+    {
+     "dict": [
+      [
+       {
+        "str": "inv_trig_style"
+       },
+       {
+        "str": "full"
+       }
+      ]
+     ]
+    }
+   ],
+   "out": {
+    "str": "\\operatorname{arccsc}{\\left(x \\right)}"
+   }
+  },
+  {
+   "op": "latex",
+   "args": [
+    {
      "expr": "arg(Symbol('x'))"
     },
     {
