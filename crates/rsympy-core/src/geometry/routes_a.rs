@@ -6,9 +6,9 @@ use std::rc::Rc;
 use rsympy_num::Int;
 
 use super::entity::{self, is_entity};
-use super::line::{self, construct, is_line, is_linear, is_ray, is_segment};
+use super::line::{self, construct, is_linear, is_ray, is_segment};
 use super::point::{self, OnMorph, is_point};
-use super::{plane, util};
+use super::{plane, svg, util};
 use crate::containers::tuple;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
@@ -460,6 +460,8 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                     let [a, b] = args.bind(["a", "b"], 2).map(need);
                     return Ok(expr(point::project(&a, &b)));
                 }
+                // (`self` is only one more point here)
+                "is_collinear" => return Ok(Obj::Bool(collinear(&all(&args)))),
                 "are_collinear" if space => {
                     return Ok(Obj::Bool(collinear(&all(&args))));
                 }
@@ -567,6 +569,25 @@ fn entity_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [x, y, pt] = args.bind(["x", "y", "pt"], 0);
             let (x, y) = (number(x, s::one), number(y, s::one));
             expr(entity::scale(e, &x, &y, optional(pt).as_ref()))
+        }
+        "_repr_svg_" => {
+            args.bind::<0>([], 0);
+            svg::repr_svg(e).map_or(Obj::None, |t| Obj::str(&t))
+        }
+        "_svg" => {
+            let [scale, color] = args.bind(["scale_factor", "fill_color"], 0);
+            let scale = match scale {
+                None => 1.0,
+                Some(Obj::Float(x)) => x,
+                Some(Obj::Int(i)) => i.to_f64().unwrap_or(f64::INFINITY),
+                Some(_) => not_ported("_svg with this scale_factor"),
+            };
+            let color = match color {
+                None => "#66cc99".to_string(),
+                Some(Obj::Str(t)) => t.to_string(),
+                Some(_) => not_ported("_svg with this fill_color"),
+            };
+            Obj::str(&svg::svg(e, &float_repr(2.0 * scale), &color))
         }
         "arbitrary_point" => {
             let [t] = args.bind(["parameter"], 0);
@@ -696,7 +717,6 @@ fn fuzzy_obj(v: crate::relational::Fuzzy) -> Obj {
 }
 
 fn line_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
-    let (flat, space) = (e.is_a(Tag::LinearEntity2D), e.is_a(Tag::LinearEntity3D));
     let p = |args: &mut Args| {
         let [p] = args.bind(["p"], 1);
         need(p)
@@ -741,22 +761,6 @@ fn line_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             expr(line::random_point(e, &random_seed(&seed)))
         }
-        "_svg" if flat || is_ray(e) => {
-            let [scale, color] = args.bind(["scale_factor", "fill_color"], 0);
-            let scale = match scale {
-                None => 1.0,
-                Some(Obj::Float(x)) => x,
-                Some(Obj::Int(i)) => i.to_f64().unwrap_or(f64::INFINITY),
-                Some(_) => not_ported("_svg with this scale_factor"),
-            };
-            let color = match color {
-                None => "#66cc99".to_string(),
-                Some(Obj::Str(t)) => t.to_string(),
-                Some(_) => not_ported("_svg with this fill_color"),
-            };
-            Obj::str(&svg(e, scale, &color))
-        }
-        "_svg" if space => entity::not_implemented("_svg"),
         _ => return Err(args),
     })
 }
@@ -767,32 +771,6 @@ fn random_seed(seed: &Obj) -> Int {
         Obj::Int(i) if !i.is_negative() => i.clone(),
         _ => not_ported("random_point with this seed"),
     }
-}
-
-/// `Line2D._svg`, `Ray._svg` and `Segment2D._svg`.
-fn svg(e: &Expr, scale: f64, color: &str) -> String {
-    let coords: Vec<String> = e
-        .args()
-        .iter()
-        .map(|p| {
-            let p = crate::evalf::evalf(p, 15);
-            format!("{},{}", p.arg(0), p.arg(1))
-        })
-        .collect();
-    let markers = if is_line(e) {
-        "marker-start=\"url(#markerReverseArrow)\" marker-end=\"url(#markerArrow)\"/>"
-    } else if is_ray(e) {
-        "marker-start=\"url(#markerCircle)\" marker-end=\"url(#markerArrow)\"/>"
-    } else {
-        "/>"
-    };
-    format!(
-        "<path fill-rule=\"evenodd\" fill=\"{color}\" stroke=\"#555555\" \
-         stroke-width=\"{}\" opacity=\"0.6\" d=\"M {} L {}\" {markers}",
-        float_repr(2.0 * scale),
-        coords[0],
-        coords[1]
-    )
 }
 
 fn plane_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
@@ -870,7 +848,9 @@ fn plane_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
 // attributes
 
 /// The public methods of the entities.
-const METHODS: [&str; 69] = [
+const METHODS: [&str; 71] = [
+    "_repr_svg_",
+    "_svg",
     "__add__",
     "__sub__",
     "__mul__",
@@ -1147,7 +1127,7 @@ fn subtrahend(o: &Obj) -> Expr {
             if !matches!(e.cls(), C::FiniteSet | C::EmptySet) {
                 not_ported("Point.__sub__ of this set");
             }
-            tuple(eval_items(o))
+            tuple(e.args().to_vec())
         }
         o => geo(o),
     }

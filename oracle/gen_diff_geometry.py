@@ -197,7 +197,7 @@ LINEAR0 = [
     "direction_cosine", "free_symbols", "is_empty", "is_finite_set", "is_open", "func", "nope",
     "equation()", "equation(x='a', y='b')", "arbitrary_point()", "arbitrary_point('u')", "arbitrary_point(x)",
     "plot_interval()", "plot_interval('s')", "perpendicular_bisector()", "random_point(1)", "random_point(seed=20)",
-    "_svg()", "_svg(2.0, '#ff0000')", "n()", "n(3)", "subs(x, 1)", "subs(r, 2)", "subs({r: 1, x: y})",
+    "_svg()", "_repr_svg_()", "_svg(2.0, '#ff0000')", "n()", "n(3)", "subs(x, 1)", "subs(r, 2)", "subs({r: 1, x: y})",
     "translate(1, 2)", "translate(x)", "translate()", "scale(2, 3)", "scale(2, 3, (1, 1))", "scale()",
     "rotate(pi/2)", "rotate(pi)", "rotate(pi/2, (1, 1))", "rotate(pi/4)", "boundary", "measure", "inf",
     "is_number", "is_commutative", "has(x)", "atoms(Symbol)", "xreplace({x: y})"]
@@ -247,6 +247,47 @@ def generate():
               lambda: f"Float('{p/q}', {R.randint(2, 20)})", lambda: repr(p/q + R.choice([1e-13, 1e-14, 4e-15])),
               lambda: repr(2**(p % 5/3)*3**(q % 7/2)), lambda: repr(sp.log(sp.Rational(p, q)).n())][int(k*9)]
         add(f"Point({fl()}, {fl()})")
+    # `simplify` of the sums and products that coordinates are: what
+    # deps::simplify answers by itself, and near misses
+    def rat():
+        return f"({R.choice([-9, -5, -3, -2, -1, 1, 2, 3, 4, 7])}/S({R.choice([1, 1, 2, 3, 5, 12])}))"
+
+    def surd():
+        return R.choice(["sqrt(2)", "sqrt(3)", "sqrt(5)", "sqrt(7)", "sqrt(15)", "pi"])
+
+    def power(v, least=1):
+        return f"{v}**{R.choice([n for n in (-3, -2, -1, 1, 1, 2, 3) if n >= least])}"
+
+    def angle():
+        return R.choice(["", "pi*"]) + f"S({R.randint(1, 40)})/{R.randint(1, 60)}"
+
+    for _ in range(scaled(200)):
+        names = R.sample(["x", "y", "z", "a", "r", "p"], 4)
+        k = R.randint(0, 9)
+        if k == 0:
+            e = " + ".join(f"{rat()}*{v}" for v in names[:R.randint(1, 4)]) + f" + {rat()}"
+        elif k == 1:
+            e = "*".join([rat()] + [power(v, -3) for v in names[:R.randint(1, 3)]])
+        elif k == 2:
+            e = " + ".join([rat()] + [f"{rat()}*{surd()}" for _ in range(R.randint(1, 3))])
+        elif k == 3:
+            e = f"{rat()}*{power(names[0])}*{power(names[1])} + {rat()}*{power(names[2])} + {rat()}*{surd()}"
+        elif k == 4:
+            e = f"{rat()}*{surd()}*{power(names[0], -3)}"
+        elif k == 5:
+            e = f"{rat()} + {R.choice(['', rat() + '*'])}tan({angle()})"
+        elif k == 6:
+            e = f"{rat()}*{surd()} + {rat()}*tan({angle()}) + {rat()}"
+        elif k == 7:
+            e = f"x*(x - {rat()}) - x**2 + {rat()}*x"
+        elif k == 8:
+            e = f"(x + {names[0]})*(x - {names[0]}) - x**2 + {names[0]}**2"
+        else:
+            e = f"{rat()}*{power('x')} + {rat()}*{power('x')} + {rat()}*y"
+        add(f"Point({e}, 0) + Point(0, 1)")
+    for _ in range(scaled(40)):
+        add(f"Ray({pt(2)}, angle={R.choice(['', '-'])}{angle()})")
+        add(f"Ray({pt(2)}, angle={R.choice(['1', '2.5', '-pi', '3*pi/4', '0.3*pi', '11*pi/3', '-7*pi/6'])})")
     for c in ["(0, 0, 0, 0)", "(1, 2, 3, 4)", "(1, 1, 1, 1)", "(2, 4, 6, 8)", "(1, 2)", "(0, 1, 0, x)"]:
         for cls in ("Line", "Ray", "Segment"):
             e = f"{cls}((0, 0, 0, 0), (1, 2, 3, 4))"
@@ -325,6 +366,11 @@ def generate():
                   "Interval(0, {})", "sin({})", "{} + x", "x*{}", "2*{}", "Eq({}, 1)", "{}.evalf(5, subs={{x: 2}})"]:
             add(f.replace("{}", a).replace("{{", "{").replace("}}", "}"))
 
+    for c in ["Circle((0, 0), 2)", "Ellipse((1, 2), 300, 90)", "Triangle((0, 0), (1, 0), (0, 1))", "Point(1, 2)",
+              "RegularPolygon((0, 0), 60, 5)", "Segment((0, 0), (0, 500))", "Segment((0, 0), (120, 1))",
+              "Line((0, 0), (1, 3))", "Ray((x, 0), (1, 1))", "Parabola((0, 0), Line((1, 1), (2, 2)))"]:
+        add(f"{c}._repr_svg_()")
+        add(f"{c}._svg(1, 'red')")
     line = "Line((0, 0), (1, 1))"
     for c in ["L|1", "L|Interval(0, 1)", "L**2", "L**0", "L**-1", "L**x", "L**2.0", "L**L", "2**L", "L|Point(1, 2)",
               "Point(1, 2)|L", "L**S(2)", "L%2", "L//2", "L.is_closed", "L.interior", "L.closure", "L.sup",

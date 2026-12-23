@@ -303,8 +303,7 @@ pub(crate) fn line_equation(equation: &Expr, x: Option<&Expr>, y: Option<&Expr>)
         raise(ErrorKind::ValueError, "duplicate generators");
     }
     let Some(v) = crate::linear::linear_coeffs(&equation, &[x, y]) else {
-        // (NonlinearError)
-        not_ported("Line of a nonlinear equation");
+        raise(ErrorKind::NonlinearError, "nonlinear term encountered");
     };
     let (a, b, c) = (&v[0], &v[1], &v[2]);
     let zero = s::zero();

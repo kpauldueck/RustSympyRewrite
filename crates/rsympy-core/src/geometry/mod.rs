@@ -19,4 +19,5 @@ pub mod polygon;
 pub(crate) mod routes;
 pub(crate) mod routes_a;
 pub(crate) mod routes_b;
+pub(crate) mod svg;
 pub mod util;
