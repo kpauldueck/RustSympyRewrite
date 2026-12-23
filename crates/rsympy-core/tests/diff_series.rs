@@ -9,9 +9,9 @@ use rsympy_core::functions::Hints;
 use rsympy_core::series::protocol as sp;
 use rsympy_core::{ops, power};
 
-/// How many vectors wait for code of another area (`cancel` and `degree` of
-/// `sympy.polys`, mostly).
-const NOT_PORTED: usize = 0;
+/// How many vectors may wait for code of another area (`cancel` and `degree`
+/// of `sympy.polys`, mostly).
+const WAITING: usize = 0;
 
 fn opt(v: &Vector, i: usize) -> Option<Expr> {
     (v.args[i] != Value::None).then(|| v.expr(i))
@@ -31,7 +31,7 @@ fn pair((a, b): (Expr, Expr)) -> Value {
 
 #[test]
 fn series() {
-    common::run_partial("series", NOT_PORTED, |v| {
+    common::run_waiting("series", WAITING, |v| {
         let e = v.expr(0);
         let zero = Expr::integer(0);
         Value::Expr(match v.op.as_str() {

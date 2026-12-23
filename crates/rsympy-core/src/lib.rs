@@ -21,6 +21,7 @@
 //! | [`nsimplify`](mod@nsimplify), [`nc_simplify`](mod@nc_simplify) | `simplify.simplify`: these two functions |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`trigsimp`] | `simplify.trigsimp` |
 //! | [`epathtools`] | `simplify.epathtools` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
@@ -118,6 +119,7 @@ pub mod symbol;
 pub mod sympify;
 pub mod testing;
 pub mod traversal;
+pub mod trigsimp;
 pub mod univariate;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};

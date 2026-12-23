@@ -178,7 +178,7 @@ pub fn expand_mul(expr: &Expr, deep: bool) -> Expr {
     only(expr, deep, "mul")
 }
 
-/// `_mexpand(expr)`: expands multinomials and then products.
+/// `_mexpand(expr)`: multinomials expanded, and then products.
 pub fn mexpand(expr: &Expr) -> Expr {
     expand_mul(&expand_multinomial(expr, true), true)
 }
