@@ -250,14 +250,14 @@ fn rule_gamma(expr: &Expr, mut level: u8, as_comb: bool) -> Expr {
 
     // =========== level 2 work: pure gamma manipulation =========
     if !as_comb {
-        for side in 0..2 {
-            reflection(&mut gammas[side], &mut others, side);
+        for (side, g) in gammas.iter_mut().enumerate() {
+            reflection(g, &mut others, side);
         }
         for side in 0..2 {
             duplication(&mut gammas, &mut others, side);
         }
-        for side in 0..2 {
-            mult_thm(&mut gammas[side], &mut others[side]);
+        for (g, o) in gammas.iter_mut().zip(&mut others) {
+            mult_thm(g, o);
         }
     }
 
@@ -524,10 +524,10 @@ fn absorb(gammas: &mut [Vec<Expr>; 2], others: &mut [Vec<Expr>; 2]) {
     for e in gammas.iter().chain(others.iter()).flatten() {
         st.update_st(e);
     }
-    for side in 0..2 {
+    for (side, gammas) in gammas.iter_mut().enumerate() {
         let (numer, denom) = (side, 1 - side);
         let mut new = Vec::new();
-        while let Some(mut g) = gammas[side].pop() {
+        while let Some(mut g) = gammas.pop() {
             let mut cont = true;
             while cont {
                 cont = false;
@@ -555,7 +555,7 @@ fn absorb(gammas: &mut [Vec<Expr>; 2], others: &mut [Vec<Expr>; 2]) {
             }
             new.push(g);
         }
-        gammas[side] = new;
+        *gammas = new;
     }
 }
 

@@ -148,14 +148,14 @@ pub fn find_splitting_points(expr: &Expr, x: &Expr) -> Vec<Expr> {
         if !expr.is_a(Tag::Expr) {
             return false;
         }
-        if let Some(m) = expr.match_(&pattern) {
-            if let Some(mp) = m.get(&p).filter(|mp| **mp != s::zero()) {
-                let a = ops::div(&ops::neg(m.get(&q).expect("matched")), mp);
-                if !innermost.contains(&a) {
-                    innermost.push(a);
-                }
-                return false;
+        if let Some(m) = expr.match_(&pattern)
+            && let Some(mp) = m.get(&p).filter(|mp| **mp != s::zero())
+        {
+            let a = ops::div(&ops::neg(m.get(&q).expect("matched")), mp);
+            if !innermost.contains(&a) {
+                innermost.push(a);
             }
+            return false;
         }
         !expr.is_Atom()
     };
