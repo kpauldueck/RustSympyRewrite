@@ -145,6 +145,7 @@ pub mod minmax;
 pub mod misc;
 pub mod named_polys;
 pub mod piecewise;
+mod piecewise_simplify;
 mod small_gcd;
 pub mod tensor;
 pub mod trigonometric;
@@ -426,7 +427,8 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_simplify(**kwargs)`.
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, opts: &crate::simplify::SimplifyOptions) -> Expr {
+        let _ = opts;
         let owner = hook_owner(self, Hook::EvalSimplify);
         not_ported(format!("{owner}._eval_simplify ({})", e.class_name()))
     }

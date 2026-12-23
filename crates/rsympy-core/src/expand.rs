@@ -178,6 +178,11 @@ pub fn expand_mul(expr: &Expr, deep: bool) -> Expr {
     only(expr, deep, "mul")
 }
 
+/// `_mexpand(expr)`: multinomials expanded, and then products.
+pub fn mexpand(expr: &Expr) -> Expr {
+    expand_mul(&expand_multinomial(expr, true), true)
+}
+
 /// `expand_multinomial(expr, deep)`.
 pub fn expand_multinomial(expr: &Expr, deep: bool) -> Expr {
     only(expr, deep, "multinomial")

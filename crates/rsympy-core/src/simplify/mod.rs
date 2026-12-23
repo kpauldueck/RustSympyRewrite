@@ -1,7 +1,32 @@
-//! The parts of `sympy.simplify` that evaluation itself calls:
-//! `signsimp` (`Abs.eval`), `logcombine` (`exp.eval`), with
-//! `simplify.cse_opts.sub_pre`/`sub_post`, `Expr.count_ops` for an `Expr`,
-//! and `Basic.replace` with a callable or a class as the query.
+//! `sympy.simplify.simplify`, with `combsimp`, `ratsimp`, and the methods of
+//! `Expr` that are built on `simplify`.
+//!
+//! | Rust | Python |
+//! |---|---|
+//! | [`simplify`], [`simplify_with`] | `simplify(expr, **kwargs)`, the pipeline |
+//! | `eval` | the `_eval_simplify` methods |
+//! | `stages` | the pipeline's calls into the rest of SymPy |
+//! | [`separate`] | `separatevars`, `posify` |
+//! | [`sums`] | `sum_simplify`, `sum_combine`, `product_simplify`, ... |
+//! | [`special`] | `hypersimp`, `inversecombine`, `kroneckersimp`, `nthroot`, ... |
+//! | [`combsimp`], [`ratsimp`] | the modules of these names |
+//! | [`constant`] | `Expr.equals`, `Expr.is_constant`, `Expr._random` |
+//!
+//! This file has the parts that evaluation itself calls: `signsimp`
+//! (`Abs.eval`) and `logcombine` (`exp.eval`), with
+//! `simplify.cse_opts.sub_pre`/`sub_post`.
+
+pub mod combsimp;
+pub mod constant;
+mod eval;
+mod pipeline;
+pub mod ratsimp;
+pub mod separate;
+pub mod special;
+pub mod stages;
+pub mod sums;
+
+pub use pipeline::{Measure, SimplifyOptions, simplify, simplify_with};
 
 use crate::add::add;
 use crate::basic::{Pattern, atoms};
