@@ -442,20 +442,6 @@
    "op": "call",
    "args": [
     {
-     "expr": "Add(Symbol('r', real=True), Piecewise(ExprCondPair(Integer(0), StrictGreaterThan(Symbol('r', real=True), Integer(0))), ExprCondPair(Add(Integer(1), Mul(Integer(-1), Symbol('r', real=True))), true)))"
-    }
-   ],
-   "params": {
-    "cls": "Abs"
-   },
-   "out": {
-    "expr": "Abs(Add(Symbol('r', real=True), Piecewise(ExprCondPair(Integer(0), StrictGreaterThan(Symbol('r', real=True), Integer(0))), ExprCondPair(Add(Integer(1), Mul(Integer(-1), Symbol('r', real=True))), true))))"
-   }
-  },
-  {
-   "op": "call",
-   "args": [
-    {
      "expr": "Function('f')(Symbol('x', real=True))"
     }
    ],
@@ -308593,7 +308579,7 @@
     "factor": true
    },
    "out": {
-    "int": "0"
+    "expr": "Integer(0)"
    }
   },
   {
@@ -329523,20 +329509,6 @@
     }
    ],
    "params": {
-    "target": "Piecewise"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Symbol('r', real=True), GreaterThan(Symbol('r', real=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Symbol('r', real=True)), true))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "Abs(Symbol('r', real=True))"
-    }
-   ],
-   "params": {
     "target": "conjugate"
    },
    "out": {
@@ -329751,20 +329723,6 @@
    },
    "out": {
     "none": null
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "Abs(Symbol('t', imaginary=True))"
-    }
-   ],
-   "params": {
-    "target": "Piecewise"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Mul(I, Symbol('t', imaginary=True)), GreaterThan(Mul(I, Symbol('t', imaginary=True)), Integer(0))), ExprCondPair(Mul(Integer(-1), I, Symbol('t', imaginary=True)), true))"
    }
   },
   {
@@ -331651,20 +331609,6 @@
     }
    ],
    "params": {
-    "target": "Piecewise"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Mul(pi, Symbol('n', integer=True)), GreaterThan(Mul(pi, Symbol('n', integer=True)), Integer(0))), ExprCondPair(Mul(Integer(-1), pi, Symbol('n', integer=True)), true))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "Abs(Mul(pi, Symbol('n', integer=True)))"
-    }
-   ],
-   "params": {
     "target": "conjugate"
    },
    "out": {
@@ -331865,20 +331809,6 @@
    ],
    "out": {
     "expr": "Pow(sign(Symbol('x')), Symbol('r', real=True))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Symbol('x'))"
-    }
-   ],
-   "params": {
-    "target": "Abs"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(0), Equality(Symbol('x'), Integer(0))), ExprCondPair(Mul(Symbol('x'), Pow(Abs(Symbol('x')), Integer(-1))), true))"
    }
   },
   {
@@ -332316,34 +332246,6 @@
    }
   },
   {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Symbol('r', real=True))"
-    }
-   ],
-   "params": {
-    "target": "Abs"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(0), Equality(Symbol('r', real=True), Integer(0))), ExprCondPair(Mul(Symbol('r', real=True), Pow(Abs(Symbol('r', real=True)), Integer(-1))), true))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Symbol('r', real=True))"
-    }
-   ],
-   "params": {
-    "target": "Piecewise"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(1), StrictGreaterThan(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(-1), StrictLessThan(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(0), true))"
-   }
-  },
-  {
    "op": "fdiff",
    "args": [
     {
@@ -332743,20 +332645,6 @@
     }
    ],
    "params": {
-    "target": "Abs"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(0), Equality(Symbol('x'), Integer(0))), ExprCondPair(Mul(Integer(-1), Symbol('x'), Pow(Abs(Symbol('x')), Integer(-1))), true))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Mul(Integer(-1), Symbol('x')))"
-    }
-   ],
-   "params": {
     "target": "Heaviside"
    },
    "out": {
@@ -332943,20 +332831,6 @@
    ],
    "out": {
     "expr": "Pow(sign(Add(Symbol('x'), Symbol('y'))), Symbol('r', real=True))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Add(Symbol('x'), Symbol('y')))"
-    }
-   ],
-   "params": {
-    "target": "Abs"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(0), Equality(Add(Symbol('x'), Symbol('y')), Integer(0))), ExprCondPair(Mul(Pow(Abs(Add(Symbol('x'), Symbol('y'))), Integer(-1)), Add(Symbol('x'), Symbol('y'))), true))"
    }
   },
   {
@@ -334017,20 +333891,6 @@
     }
    ],
    "params": {
-    "target": "Abs"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(0), Equality(Symbol('A', commutative=False), Integer(0))), ExprCondPair(Mul(Pow(Abs(Symbol('A', commutative=False)), Integer(-1)), Symbol('A', commutative=False)), true))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Symbol('A', commutative=False))"
-    }
-   ],
-   "params": {
     "target": "Heaviside"
    },
    "out": {
@@ -334217,34 +334077,6 @@
    ],
    "out": {
     "expr": "Pow(sign(Mul(pi, Symbol('n', integer=True))), Symbol('r', real=True))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Mul(pi, Symbol('n', integer=True)))"
-    }
-   ],
-   "params": {
-    "target": "Abs"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(0), Equality(Mul(pi, Symbol('n', integer=True)), Integer(0))), ExprCondPair(Mul(Symbol('n', integer=True), Pow(Abs(Symbol('n', integer=True)), Integer(-1))), true))"
-   }
-  },
-  {
-   "op": "rewrite",
-   "args": [
-    {
-     "expr": "sign(Mul(pi, Symbol('n', integer=True)))"
-    }
-   ],
-   "params": {
-    "target": "Piecewise"
-   },
-   "out": {
-    "expr": "Piecewise(ExprCondPair(Integer(1), StrictGreaterThan(Mul(pi, Symbol('n', integer=True)), Integer(0))), ExprCondPair(Integer(-1), StrictLessThan(Mul(pi, Symbol('n', integer=True)), Integer(0))), ExprCondPair(Integer(0), true))"
    }
   },
   {

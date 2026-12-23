@@ -139,10 +139,14 @@ pub(crate) fn pi_coeff(arg: &Expr) -> Option<Expr> {
 
 /// `TrigonometricFunction._eval_is_rational` and `_eval_is_algebraic`.
 fn trig_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
+    let owner = e.handler_owner(fact);
+    if !owner.is_some_and(|o| o.starts_with("TrigonometricFunction.")) {
+        return default_eval_is(e, fact);
+    }
     let v = call(e.cls(), e.args().to_vec());
     let same = v.is_cls(e.cls());
     let x = e.arg(0);
-    match e.handler_owner(fact) {
+    match owner {
         Some("TrigonometricFunction._eval_is_rational") => {
             if !same {
                 return v.is_rational();

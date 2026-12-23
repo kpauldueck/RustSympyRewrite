@@ -81,7 +81,8 @@ OPS = {
     "pow": lambda a, b: a**b,
     "subs": lambda e, old, new: e.subs(old, new),
     "rewrite": lambda e, target: getattr(e, "_eval_rewrite_as_" + target)(*e.args),
-    "expand": lambda e, how, **hints: EXPANDERS[how](e, **hints),
+    # (sympify: expand_log(log(1), factor=True) is the int 0)
+    "expand": lambda e, how, **hints: sp.sympify(EXPANDERS[how](e, **hints)),
     "match_real_imag": match_real_imag,
     "logcombine": lambda e, force=False: logcombine(e, force=force),
     "signsimp": lambda e, evaluate=None: signsimp(e, evaluate=evaluate),
@@ -95,7 +96,7 @@ OPS = {
 KNOWN = {cls for _, cls in CLASSES}
 UNKNOWN = {sp.AccumBounds, sp.Interval, sp.FiniteSet, sp.Union, sp.Range,
            sp.Dummy, sp.Order, sp.WildFunction,
-           sp.Heaviside}  # (srepr leaves out its default argument)
+           sp.Heaviside, sp.Piecewise}  # (srepr leaves out its default argument)
 
 
 def encodable(v):

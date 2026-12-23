@@ -215,10 +215,30 @@ pub fn function_new<H: Head + ?Sized>(h: &H, args: Vec<Expr>, evaluate: Option<b
 /// derives it from the class (and a `WildFunction` keeps its own).
 pub fn application_new<H: Head + ?Sized>(h: &H, args: Vec<Expr>, evaluate: Option<bool>) -> Expr {
     let evaluate = evaluate.unwrap_or_else(ctx::evaluate);
-    if evaluate && let Some(evaluated) = h.eval(&args) {
+    if evaluate && let Some(evaluated) = eval_cached(h, &args) {
         return evaluated;
     }
     h.raw(args)
+}
+
+/// `cls.eval(*args)` as `Application.__new__` calls it: under `@cacheit`,
+/// whose handler of a `TypeError` looks at `e.args[0].startswith`. The
+/// message of `Relational.__bool__`'s `TypeError` is a
+/// `LazyExceptionMessage`, which has no such method.
+fn eval_cached<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
+    match crate::error::catch(|| h.eval(args)) {
+        Ok(v) => v,
+        Err(e)
+            if e.kind == ErrorKind::TypeError
+                && e.message.starts_with("cannot determine truth value") =>
+        {
+            raise(
+                ErrorKind::AttributeError,
+                "'LazyExceptionMessage' object has no attribute 'startswith'",
+            )
+        }
+        Err(e) => crate::error::reraise(e),
+    }
 }
 
 /// `Function._should_evalf(arg)`: the precision of a Float argument (or
