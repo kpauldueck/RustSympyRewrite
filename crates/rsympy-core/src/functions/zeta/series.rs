@@ -1,8 +1,8 @@
 //! The series methods of `zeta`.
 
 use crate::error::{ErrorKind, catch_kind, raise};
-use crate::series::protocol::function_eval_as_leading_term;
 use crate::series::hooks::prelude::*;
+use crate::series::protocol::function_eval_as_leading_term;
 
 /// `zeta._eval_as_leading_term(x, logx, cdir)`.
 pub(super) fn leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>) -> Expr {

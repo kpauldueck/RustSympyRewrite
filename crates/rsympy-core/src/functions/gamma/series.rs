@@ -8,8 +8,8 @@ use crate::functions::combnumbers::bernoulli;
 use crate::functions::factorials::{minus_one_to, rf};
 use crate::functions::{Hints, exp, head_of, log};
 use crate::order::{contains, order};
-use crate::series::protocol::function_eval_aseries;
 use crate::series::hooks::prelude::*;
+use crate::series::protocol::function_eval_aseries;
 use crate::series::protocol::getn;
 
 /// `gamma._eval_nseries(x, n, logx, cdir)`.
