@@ -17,6 +17,8 @@
 //! | [`ops`] | Python's binary operators on `Expr` (`__add__`, ...) |
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
+//! | [`cse`](mod@cse) | `simplify.cse_main`, `simplify.cse_opts` |
+//! | [`nsimplify`](mod@nsimplify), [`nc_simplify`](mod@nc_simplify) | `simplify.simplify`: these two functions |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
 //! | [`epathtools`] | `simplify.epathtools` |
@@ -51,11 +53,13 @@ pub mod add;
 pub mod assume;
 pub mod basic;
 pub mod binding;
+pub mod calculus;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;
 pub mod construct;
 pub mod containers;
+pub mod cse;
 pub mod ctx;
 pub mod derivative;
 mod doit;
@@ -84,6 +88,8 @@ pub mod logic;
 pub mod matching;
 pub mod methods;
 pub mod mul;
+pub mod nc_simplify;
+pub mod nsimplify;
 pub mod numbers;
 pub mod ops;
 pub mod order;

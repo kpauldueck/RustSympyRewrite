@@ -650,6 +650,43 @@ fn product_over_factorial(k: &Int, term: impl Fn(i64) -> Expr) -> Expr {
     result / int(math_factorial(k))
 }
 
+/// The product, multiplying numbers of about the same size.
+fn balanced_product(mut factors: Vec<Int>) -> Int {
+    while factors.len() > 1 {
+        factors = factors
+            .chunks(2)
+            .map(|c| c.iter().skip(1).fold(c[0].clone(), |a, b| &a * b))
+            .collect();
+    }
+    factors.pop().unwrap_or(Int::ONE)
+}
+
+/// `binomial(n, k)` for `k <= n`: `(n - k + 1)*...*n`, from whose factors
+/// the primes of `k!` are divided out before they are multiplied.
+fn large_binomial(n: u64, k: u64) -> Int {
+    let first = n - k + 1;
+    let mut factors: Vec<u64> = (first..=n).collect();
+    for p in rsympy_ntheory::primerange(&Int::from(2), &Int::from(k + 1)) {
+        let p = p.as_u64().expect("p <= k");
+        // the exponent of p in k!
+        let (mut left, mut q) = (0, k / p);
+        while q > 0 {
+            left += q;
+            q /= p;
+        }
+        let mut i = (p - first % p) % p;
+        while left > 0 {
+            let f = &mut factors[i as usize];
+            while left > 0 && f.is_multiple_of(p) {
+                *f /= p;
+                left -= 1;
+            }
+            i += p;
+        }
+    }
+    balanced_product(factors.into_iter().map(Int::from).collect())
+}
+
 /// `binomial._eval(n, k)`.
 fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
     // n.is_Number and k.is_Integer and k != 1 and n != k
@@ -662,6 +699,9 @@ fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
             return Some(s::zero());
         } else if k > n.floor_div(&Int::from(2)).expect("2 != 0") {
             k = &n - &k;
+        }
+        if let (Some(n), 64..) = (n.as_u64(), small(&k, "binomial")) {
+            return Some(int(large_binomial(n, small(&k, "binomial") as u64)));
         }
         let mut d = &n - &k;
         let mut result = Int::ONE;
@@ -764,6 +804,22 @@ impl Head for BinomialHead {
     }
 }
 
+/// `for i in factors: start = start*i % q`, for `q > 0`: in machine words
+/// where they fit.
+fn product_mod(start: Int, factors: std::ops::RangeInclusive<i64>, q: &Int) -> Int {
+    let times = |acc: Int, i: i64| (&acc * &Int::from(i)).py_mod(q).expect("a nonzero modulus");
+    let Some(m) = q.as_u64() else {
+        return factors.fold(start, times);
+    };
+    let Some(first) = factors.clone().next() else {
+        return start;
+    };
+    let acc = times(start, first).as_u64().expect("less than q");
+    Int::from(factors.skip(1).fold(acc, |acc, i| {
+        (u128::from(acc) * i.unsigned_abs() as u128 % u128::from(m)) as u64
+    }))
+}
+
 /// `binomial._eval_Mod(q)`.
 fn binomial_eval_mod(n: &Expr, k: &Expr, q: &Expr) -> Option<Expr> {
     if [n, k, q].iter().any(|x| no(x.is_integer())) {
@@ -822,18 +878,9 @@ fn binomial_eval_mod(n: &Expr, k: &Expr, q: &Expr) -> Option<Expr> {
                 small(&k, "binomial._eval_Mod"),
                 small(&d, "binomial._eval_Mod"),
             );
-            let mut kf = Int::ONE;
-            for i in 2..=k {
-                kf = rem(&(&kf * &Int::from(i)));
-            }
-            let mut df = kf.clone();
-            for i in k + 1..=d {
-                df = rem(&(&df * &Int::from(i)));
-            }
-            res = &res * &df;
-            for i in d + 1..=n {
-                res = rem(&(&res * &Int::from(i)));
-            }
+            let kf = product_mod(Int::ONE, 2..=k, &aq);
+            let df = product_mod(kf.clone(), k + 1..=d, &aq);
+            res = product_mod(&res * &df, d + 1..=n, &aq);
             let inverse = rem(&(&kf * &df)).pow_mod(&(&aq - 2), &aq).expect("q != 0");
             res = rem(&(&res * &inverse));
         }
@@ -948,4 +995,19 @@ pub(crate) fn via_gamma_rewrite_tractable(e: &Expr, _args: &[Expr], h: &Hints) -
 pub(crate) fn binomial_rewrite_tractable(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let g = binomial_rewrite_gamma(e, args, &Hints::default())?;
     Some(rewrite(&g, "tractable", true, &Hints::default()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn large_binomials_follow_pascals_rule() {
+        for (n, k) in [(130, 64), (257, 100), (1000, 499), (4096, 81), (65537, 70)] {
+            let sum = &large_binomial(n - 1, k) + &large_binomial(n - 1, k - 1);
+            assert_eq!(large_binomial(n, k), sum, "binomial({n}, {k})");
+        }
+        assert_eq!(large_binomial(5, 2), Int::from(10));
+        assert_eq!(large_binomial(5, 5), Int::ONE);
+    }
 }
