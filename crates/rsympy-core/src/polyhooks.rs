@@ -146,7 +146,7 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 /// `cancel(e)`.
 pub fn cancel(original: &Expr) -> Expr {
-    let e = &crate::simplify::signsimp(e, None);
+    let e = &crate::simplify::signsimp(original, None);
     // built with evaluate=False: 1 + I*I
     if e.is_Add() && e.args().iter().all(is_gaussian) {
         let terms = e.args().iter().map(|t| match t.is_Mul() {
