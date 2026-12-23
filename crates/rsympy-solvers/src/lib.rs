@@ -8,9 +8,10 @@
 #![allow(clippy::mutable_key_type)]
 #![allow(clippy::if_same_then_else)]
 
-use rsympy_core::parsing::Obj;
-use rsympy_core::parsing::eval::Args;
+use rsympy_core::Expr;
+use rsympy_core::parsing::eval::{Args, sympify_expr};
 use rsympy_core::parsing::ext;
+use rsympy_core::parsing::{Obj, dispatch};
 
 pub mod bivariate;
 pub mod decompogen;
@@ -56,6 +57,19 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     match module {
+        // (until rsympy-core has its own; no keywords yet)
+        "simplify.simplify" if name == "simplify" && args.pos.len() == 1 && args.kw.is_empty() => {
+            let e = sympify_expr(&args.pos[0]);
+            Ok(Obj::Expr(need::simplify(&e)))
+        }
+        "polys.polyutils" if name == "_nsort" && args.kw.is_empty() => {
+            let roots: Vec<Expr> = dispatch::iterate(&args.pos[0])
+                .iter()
+                .map(sympify_expr)
+                .collect();
+            let roots = need_systems::nsort(&roots);
+            Ok(Obj::list(roots.into_iter().map(Obj::Expr).collect()))
+        }
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
         "solvers.deutils" => deutils::route(name, args),

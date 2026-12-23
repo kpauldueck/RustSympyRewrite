@@ -78,7 +78,11 @@ fn gamma_as_comb(expr: &Expr) -> Expr {
                 nd_fact_args[m].remove(j);
                 nd_fact_args[m].remove(i);
 
-                let k = if count_ops(&ai) < count_ops(&aj) { ai } else { aj };
+                let k = if count_ops(&ai) < count_ops(&aj) {
+                    ai
+                } else {
+                    aj
+                };
                 let b = call(C::Binomial, vec![sum, k]);
                 let old = rvd.get(&b).cloned().unwrap_or_else(s::zero);
                 let one = Expr::integer(if m == 0 { -1 } else { 1 });

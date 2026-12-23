@@ -11,8 +11,8 @@ use rsympy_core::parsing::{Obj, dispatch};
 use rsympy_core::{catch, containers, testing};
 use rsympy_ntheory::NtCtx;
 use rsympy_solvers::diophantine::solution_set::SolutionSet;
-use rsympy_solvers::diophantine::value::nt;
 use rsympy_solvers::diophantine::transform;
+use rsympy_solvers::diophantine::value::nt;
 
 fn obj(v: &Value) -> Obj {
     match v {

@@ -12,10 +12,10 @@
 use rsympy_core::add::add;
 use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;
-use rsympy_core::numbers::py_eq;
 use rsympy_core::matrices::{Mat, MatClass};
-use rsympy_core::parsing::{Obj, matobj};
+use rsympy_core::numbers::py_eq;
 use rsympy_core::parsing::eval::{sympify_strict, type_name};
+use rsympy_core::parsing::{Obj, matobj};
 use rsympy_core::{ops, s};
 
 /// A `Matrix`.

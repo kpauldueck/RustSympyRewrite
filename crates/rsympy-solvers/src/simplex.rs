@@ -990,9 +990,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let ij = [i, j].map(|i| rsympy_core::parsing::eval::index(&i));
             let m = Matrix::from_obj(&m);
             match ij.map(|i| i.and_then(|i| i.as_i64()).map(usize::try_from)) {
-                [Some(Ok(i)), Some(Ok(j))] if i < m.rows && j < m.cols => {
-                    pivot(&m, i, j).to_obj()
-                }
+                [Some(Ok(i)), Some(Ok(j))] if i < m.rows && j < m.cols => pivot(&m, i, j).to_obj(),
                 _ => not_ported("_pivot at this index"),
             }
         }
