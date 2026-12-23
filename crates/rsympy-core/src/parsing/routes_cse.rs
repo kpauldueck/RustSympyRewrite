@@ -10,7 +10,7 @@ use crate::generated::ClassId as C;
 use super::dispatch;
 use super::eval::{Args, sympify, sympify_expr, type_error, type_name};
 use super::pyobj::Obj;
-use super::routes::{basic, expr, exprs, given, pair};
+use super::routes::{basic, expr, exprs, given, pair, small, string};
 
 /// The functions of this area by module path.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -50,6 +50,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 cse::postprocess_for_cse(&e, &optimizations)
             })
         }
+        "sympy.utilities.iterables.numbered_symbols" => numbered_symbols(args),
         "sympy.simplify.cse_opts.sub_pre" => {
             let [e] = args.bind(["e"], 1);
             expr(cse::sub_pre(&basic(e, "sub_pre")))
@@ -60,6 +61,36 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// How many symbols of the endless generator `numbered_symbols()` a list
+/// has.
+const NUMBERED: i64 = 100;
+
+/// `numbered_symbols(prefix, cls, start, exclude, *args, **assumptions)`:
+/// the first ones.
+fn numbered_symbols(mut args: Args) -> Obj {
+    let [prefix, cls, start, exclude] = {
+        let known = |k: &str| matches!(k, "prefix" | "cls" | "start" | "exclude");
+        let assumptions: Vec<_> = args.kw.extract_if(.., |(k, _)| !known(k)).collect();
+        let bound = args.bind(["prefix", "cls", "start", "exclude"], 0);
+        args.kw = assumptions;
+        bound
+    };
+    let prefix = prefix.map_or_else(|| "x".to_string(), |p| string(&p, "a prefix"));
+    let cls = given(cls).unwrap_or_else(|| dispatch::object("sympy.core.symbol.Symbol", true));
+    let start = start.map_or(0, |s| small(&s, "start"));
+    let exclude = given(exclude).map_or_else(Vec::new, |e| expressions(&e));
+    let symbols = (start..start + NUMBERED)
+        .map(|i| {
+            dispatch::call(
+                &cls,
+                vec![Obj::str(&format!("{prefix}{i}"))],
+                args.kw.clone(),
+            )
+        })
+        .filter(|o| !o.as_expr().is_some_and(|e| exclude.contains(e)));
+    Obj::list(symbols.collect())
 }
 
 /// A list of `(symbol, expression)` pairs.
@@ -75,9 +106,8 @@ fn replacements(o: &Obj) -> Vec<Replacement> {
 
 /// `[Tuple(k, v), ...]`: `reps_toposort` sympifies the pairs.
 fn tuples(r: &[Replacement]) -> Obj {
-    let tuple = |(k, v): &Replacement| {
-        expr(crate::construct::raw(C::Tuple, vec![k.clone(), v.clone()]))
-    };
+    let tuple =
+        |(k, v): &Replacement| expr(crate::construct::raw(C::Tuple, vec![k.clone(), v.clone()]));
     Obj::list(r.iter().map(tuple).collect())
 }
 
@@ -148,7 +178,11 @@ fn call_cse(mut args: Args) -> Obj {
             Some(f) => dispatch::call(&f, vec![r, e], vec![]),
         }
     };
-    if list { call(&e) } else { homogeneous(&e, &call) }
+    if list {
+        call(&e)
+    } else {
+        homogeneous(&e, &call)
+    }
 }
 
 /// `cse(exprs, ...)` before `postprocess`, for a Python object: the members
