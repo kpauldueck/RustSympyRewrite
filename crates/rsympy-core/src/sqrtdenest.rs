@@ -477,7 +477,7 @@ pub fn sqrt_numeric_denest(a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Ex
     // sqrt_depth(expr) = sqrt_depth(r) + 2
     // there is denesting if sqrt_depth(s) + 1 < sqrt_depth(r) + 2
     // if s**2 is Number there is a fourth root
-    if sqrt_depth(&sum) >= sqrt_depth(r) + 1 && !square(&sum).is_Rational() {
+    if sqrt_depth(&sum) > sqrt_depth(r) && !square(&sum).is_Rational() {
         return None;
     }
     let mut s1 = call(C::Sign, vec![sum]);

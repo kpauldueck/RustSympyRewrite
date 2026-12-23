@@ -90,6 +90,11 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
+    if e.is_cls(C::ExprCondPair)
+        && let Some(o) = super::routes_hooks::attribute(e, name)
+    {
+        return o;
+    }
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -310,10 +315,14 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             pair(e.as_numer_denom())
         }
         "as_real_imag" => {
-            if !args.pos.is_empty() || !args.kw.is_empty() {
-                not_ported("as_real_imag with arguments");
+            if !args.pos.is_empty() {
+                not_ported("as_real_imag with positional arguments");
             }
-            pair(e.as_real_imag())
+            let (deep, hints) = expand_hints(args.kw);
+            match e.as_real_imag_with(deep, &hints) {
+                Some(parts) => pair(parts),
+                None => Obj::None,
+            }
         }
         "has" => {
             args.no_more_keywords();

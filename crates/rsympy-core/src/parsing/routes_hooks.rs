@@ -1,0 +1,196 @@
+//! Routes of the function classes' own methods (`rewrite`, `inverse`,
+//! `period`, ...) and of the functions next to them in
+//! `sympy.functions.elementary`: see [`super::routes`].
+
+use crate::ctx;
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::functions::{FunctionClass, complexes, exponential, misc, piecewise};
+use crate::generated::{CLASSES, ClassId as C, Tag};
+use crate::numbers::s;
+use crate::{ops, relational};
+
+use super::calls::{expand_hints, new_float};
+use super::eval::Args;
+use super::namespace::NsKind;
+use super::pyobj::Obj;
+use super::routes::{basic, dict, expr, flag, given, pair, pattern, sympified};
+
+/// `evaluate=...` where None means the default.
+fn evaluate(o: Option<Obj>) -> Option<bool> {
+    given(o).map(|o| o.truthy())
+}
+
+/// The functions of this area by module path.
+pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match target {
+        "sympy.functions.elementary.piecewise.piecewise_fold" => {
+            let [e, ev] = args.bind(["expr", "evaluate"], 1);
+            // (None is a value of its own here)
+            let ev = match ev {
+                None => Some(true),
+                ev => evaluate(ev),
+            };
+            expr(piecewise::piecewise_fold(&basic(e, "piecewise_fold"), ev))
+        }
+        "sympy.functions.elementary.piecewise.piecewise_exclusive" => {
+            let skip_nan = flag(args.take("skip_nan"), false);
+            let deep = flag(args.take("deep"), true);
+            let [e] = args.bind(["expr"], 1);
+            let e = basic(e, "piecewise_exclusive");
+            expr(piecewise::piecewise_exclusive(&e, skip_nan, deep))
+        }
+        "sympy.functions.elementary.miscellaneous.root" => {
+            let [arg, n, k, ev] = args.bind(["arg", "n", "k", "evaluate"], 2);
+            let k = k.map_or_else(s::zero, |k| sympified(Some(k)));
+            expr(misc::root(&sympified(arg), &sympified(n), &k, evaluate(ev)))
+        }
+        "sympy.functions.elementary.miscellaneous.real_root" => {
+            let [arg, n, ev] = args.bind(["arg", "n", "evaluate"], 1);
+            let n = given(n).map(|n| sympified(Some(n)));
+            expr(misc::real_root(&sympified(arg), n.as_ref(), evaluate(ev)))
+        }
+        "sympy.functions.elementary.exponential.match_real_imag" => {
+            let [e] = args.bind(["expr"], 1);
+            match exponential::match_real_imag(&basic(e, "match_real_imag")) {
+                Some((a, b)) => pair(a, b),
+                None => Obj::tuple(vec![Obj::None, Obj::None]),
+            }
+        }
+        "sympy.functions.elementary.complexes.unbranched_argument" => {
+            let [e] = args.bind(["arg"], 1);
+            expr(complexes::unbranched_argument(&sympified(e)))
+        }
+        "sympy.functions.elementary.complexes.polarify" => {
+            let [e, subs, lift] = args.bind(["eq", "subs", "lift"], 1);
+            let (e, reps) = complexes::polarify(&sympified(e), flag(subs, true), flag(lift, false));
+            match reps {
+                None => expr(e),
+                Some(reps) => {
+                    let reps = reps.into_iter().map(|(r, s)| (r, expr(s)));
+                    Obj::tuple(vec![expr(e), dict(reps, expr)])
+                }
+            }
+        }
+        "sympy.functions.elementary.complexes.unpolarify" => {
+            let [e, subs, only] = args.bind(["eq", "subs", "exponents_only"], 1);
+            if given(subs).is_some() {
+                not_ported("unpolarify with subs");
+            }
+            // (True and False have no args to look into)
+            match e {
+                Some(e @ Obj::Bool(_)) => e,
+                e => expr(complexes::unpolarify(&sympified(e), flag(only, false))),
+            }
+        }
+        _ => return Err(args),
+    })
+}
+
+/// The methods of [`call_method`].
+pub(super) const METHODS: &[&str] = &[
+    "as_expr_set_pairs",
+    "epsilon_eq",
+    "inverse",
+    "period",
+    "rewrite",
+];
+
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    match name {
+        "rewrite" => rewrite(e, args),
+        "inverse" => {
+            let [i] = args.bind(["argindex"], 0);
+            let i = i.map_or(1, |i| super::routes::small(&i, "inverse with an argindex"));
+            if !e.is_a(Tag::Application) {
+                super::calls::check_attribute(e, name);
+                not_ported(format!("the method inverse of a {}", e.class_name()));
+            }
+            let head = FunctionClass::of(e).expect("an applied function");
+            let i = usize::try_from(i).unwrap_or(0);
+            match head.head().inverse(e, i) {
+                FunctionClass::Defined(c) => {
+                    let name = CLASSES[c as usize].name;
+                    super::namespace::default_global_obj(name)
+                        .unwrap_or_else(|| not_ported(format!("the class {name} as an object")))
+                }
+                FunctionClass::Undefined(f) => Obj::UndefFunction(f),
+            }
+        }
+        "period" => {
+            let [symbol] = args.bind(["symbol"], 0);
+            let symbol = given(symbol).map(|x| sympified(Some(x)));
+            expr(crate::functions::trigonometric::period(e, symbol.as_ref()))
+        }
+        "epsilon_eq" => {
+            let [other, epsilon] = args.bind(["other", "epsilon"], 1);
+            let epsilon = epsilon.unwrap_or_else(|| Obj::str("1e-15"));
+            let difference = crate::functions::abs(&ops::sub(e, &sympified(other)));
+            expr(relational::lt(
+                &difference,
+                &new_float(&epsilon, None, None),
+            ))
+        }
+        "as_expr_set_pairs" => {
+            let [domain] = args.bind(["domain"], 0);
+            let domain = given(domain).map(|d| basic(Some(d), name));
+            let pairs = piecewise::as_expr_set_pairs(e, domain.as_ref());
+            Obj::list(pairs.into_iter().map(|(e, s)| pair(e, s)).collect())
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
+}
+
+/// `Basic.rewrite(self, *args, deep=True, **hints)`.
+fn rewrite(e: &Expr, mut args: Args) -> Obj {
+    let (deep, hints) = expand_hints(std::mem::take(&mut args.kw));
+    let Some((rule, patterns)) = args.pos.split_last() else {
+        return expr(e.clone());
+    };
+    let rule = match rule {
+        // (only the function `abs` stands for `Abs`)
+        Obj::Str(s) if &**s == "abs" => not_ported("rewrite with the string 'abs'"),
+        Obj::Str(s) => s.to_string(),
+        Obj::UndefFunction(f) => f.name.to_string(),
+        // `rule.__name__` of a class or function
+        Obj::Entry(f) if f.kind != NsKind::Other => {
+            let name = f.target.rsplit('.').next();
+            name.expect("a name").to_string()
+        }
+        // `rule.__class__.__name__`
+        Obj::Expr(rule) => rule.class_name().to_string(),
+        rule => not_ported(format!(
+            "rewrite with a {} as rule",
+            super::eval::type_name(rule)
+        )),
+    };
+    let patterns: Vec<_> = match patterns {
+        [first @ (Obj::Tuple(_) | Obj::List(_) | Obj::Set(_)), ..] => {
+            super::dispatch::iterate(first)
+        }
+        patterns => patterns.to_vec(),
+    };
+    let patterns: Vec<_> = patterns.iter().map(pattern).collect();
+    expr(crate::rewrite::rewrite(e, &patterns, &rule, deep, &hints))
+}
+
+/// `e.name` for the attributes of this area.
+pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    Some(expr(match (e.cls(), name) {
+        (C::Exp | C::ExpPolar, "exp") => e.arg(0).clone(),
+        (C::Exp, "base") => s::exp1(),
+        (C::ExprCondPair, "expr") => e.arg(0).clone(),
+        (C::ExprCondPair, "cond") => e.arg(1).clone(),
+        _ => return None,
+    }))
+}
+
+/// `global_parameters.name`.
+pub(super) fn global_parameter(name: &str) -> Option<Obj> {
+    Some(Obj::Bool(match name {
+        "evaluate" => ctx::evaluate(),
+        "distribute" => ctx::distribute(),
+        "exp_is_pow" => ctx::exp_is_pow(),
+        _ => return None,
+    }))
+}

@@ -1082,6 +1082,16 @@ fn contains(container: &Obj, item: &Obj) -> bool {
     }
 }
 
+/// What `e.__ge__(other)` or another ordering method returns, given its
+/// answer as a SymPy object: `frac.__ge__` and `frac.__gt__` end in
+/// `return not(res)`, which is Python's `False`.
+fn python_false(e: &Expr, op: CmpOp, answer: Expr) -> Obj {
+    if e.is_cls(C::Frac) && matches!(op, CmpOp::Ge | CmpOp::Gt) && answer.is_cls(C::BooleanFalse) {
+        return Obj::Bool(false);
+    }
+    Obj::Expr(answer)
+}
+
 /// `a < b` and the other orderings.
 fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     let fail = || -> ! {
@@ -1109,7 +1119,7 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             };
             return r.map_or(Obj::None, Obj::Bool);
         }
-        (Obj::Expr(x), Obj::Expr(y)) => return Obj::Expr(relational::richcmp(x, y, op)),
+        (Obj::Expr(x), Obj::Expr(y)) => return python_false(x, op, relational::richcmp(x, y, op)),
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => {
             // The SymPy object's method, reflected when it is on the right:
             // Python's own types answer NotImplemented.
@@ -1120,7 +1130,7 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             };
             if num(o).is_some() && is_plain(e) {
                 return match relational::rich_method(e, &sympify_strict(o), op) {
-                    Some(r) => Obj::Expr(r),
+                    Some(r) => python_false(e, op, r),
                     None => fail(),
                 };
             }
@@ -1196,6 +1206,10 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
                 && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e) if e.target.ends_with(".global_parameters") => {
+            super::routes_hooks::global_parameter(name)
+                .unwrap_or_else(|| not_ported(format!("global_parameters.{name}")))
         }
         Obj::Expr(e) => calls::expr_attribute(e, name),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {

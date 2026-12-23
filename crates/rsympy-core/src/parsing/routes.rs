@@ -461,15 +461,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos.clear();
             calls::call_method(&expr(sympify_expr(&e)), "expand", args)
         }
-        "sympy.functions.elementary.miscellaneous.root" => {
-            let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
-            if given(evaluate).is_some() || k.is_some_and(|k| k.truthy()) {
-                not_ported("root with k or evaluate");
-            }
-            let n = sympified(n);
-            let inverse = crate::ops::div(&crate::numbers::s::one(), &n);
-            expr(crate::power::pow(&sympified(arg), &inverse))
-        }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
         "sympy.core.function.expand_func" => deep(expand::expand_func, args),
@@ -949,6 +940,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Err(args) => args,
             };
             let args = match super::routes_calculus::call_function(target, args) {
+                Ok(o) => return Ok(o),
+                Err(args) => args,
+            };
+            let args = match super::routes_hooks::call_function(target, args) {
                 Ok(o) => return Ok(o),
                 Err(args) => args,
             };
@@ -1518,7 +1513,7 @@ pub(super) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 12] = [
+const OF_BASIC: [&str; 13] = [
     "atoms",
     "compare",
     "count",
@@ -1530,6 +1525,7 @@ const OF_BASIC: [&str; 12] = [
     "has_xfree",
     "match",
     "replace",
+    "rewrite",
     "xreplace",
 ];
 
@@ -1824,7 +1820,27 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
-            expr(e.xreplace(&rule(&r.expect("required"), name)))
+            let r = r.expect("required");
+            let Obj::Dict(d) = &r else {
+                return expr(e.xreplace(&rule(&r, name)));
+            };
+            // A Python int equals the SymPy one, and what an expression is
+            // rebuilt from is sympified; only the whole expression would be
+            // replaced by the int itself.
+            let part = |o: &Obj| match o {
+                Obj::Expr(e) => e.clone(),
+                Obj::Int(_) => sympify_strict(o),
+                _ => not_ported("xreplace with Python objects in its dict"),
+            };
+            let mut replacements = PyDict::new();
+            for (k, v) in d.borrow().iter() {
+                let k = part(k);
+                if k == *e {
+                    return v.clone();
+                }
+                replacements.insert(k, part(v));
+            }
+            expr(e.xreplace(&replacements))
         }
         _ => {
             if super::routes_trig::METHODS.contains(&name) {
@@ -1850,6 +1866,9 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             if super::routes_calculus::METHODS.contains(&name) {
                 return super::routes_calculus::call_method(e, name, args);
+            }
+            if super::routes_hooks::METHODS.contains(&name) {
+                return super::routes_hooks::call_method(e, name, args);
             }
             not_ported(format!("the method {name}"))
         }
@@ -1902,6 +1921,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         .or_else(|| super::routes_limits::attribute(e, name))
         .or_else(|| super::routes_sequences::attribute(e, name))
         .or_else(|| super::routes_calculus::attribute(e, name))
+        .or_else(|| super::routes_hooks::attribute(e, name))
 }
 
 /// Whether [`call_method`] or an area file has `name`.
@@ -1915,6 +1935,7 @@ pub(super) fn is_method(name: &str) -> bool {
         || super::routes_limits::METHODS.contains(&name)
         || super::routes_sequences::METHODS.contains(&name)
         || super::routes_calculus::METHODS.contains(&name)
+        || super::routes_hooks::METHODS.contains(&name)
 }
 
 /// The class attributes `is_Add`, `is_Symbol`, ...
