@@ -69,6 +69,9 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         // set by their constructors, not in the class
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
+    if let Some(v) = super::routes_matrices::attribute(e, name) {
+        return v;
+    }
     check_attribute(e, name);
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
@@ -171,6 +174,10 @@ pub(super) fn missing_singleton(name: &str) -> ! {
 pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     let e = obj.as_expr().expect("a method of a SymPy object");
     args.name = name.to_string();
+    let mut args = match super::routes_matrices::method(e, name, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
     let no_arguments = |mut args: Args| {
         args.bind::<0>([], 0);
     };

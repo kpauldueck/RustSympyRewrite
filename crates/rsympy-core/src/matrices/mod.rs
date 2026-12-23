@@ -18,6 +18,7 @@ pub mod decompositions;
 pub mod determinant;
 pub mod expressions;
 pub mod inverse;
+pub mod operators;
 pub mod properties;
 pub mod reductions;
 pub mod sdm;

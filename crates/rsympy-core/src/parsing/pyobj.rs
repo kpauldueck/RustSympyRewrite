@@ -39,6 +39,8 @@ pub enum Obj {
     Slice(Rc<(Obj, Obj, Obj)>),
     /// A SymPy object (`Basic` instance).
     Expr(Expr),
+    /// A mutable matrix.
+    Matrix(Rc<RefCell<crate::matrices::Mat>>),
     /// `Function('f')`: an `UndefinedFunction` class.
     UndefFunction(Arc<UndefData>),
     /// An object of the default namespace or of `builtins` without a
@@ -70,6 +72,7 @@ impl fmt::Debug for Obj {
             Obj::Set(v) => f.debug_set().entries(v.iter()).finish(),
             Obj::Slice(s) => write!(f, "slice({:?}, {:?}, {:?})", s.0, s.1, s.2),
             Obj::Expr(e) => write!(f, "{e:?}"),
+            Obj::Matrix(m) => write!(f, "{}({:?})", m.borrow().cls.name(), m.borrow().tolist()),
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
@@ -123,6 +126,7 @@ impl Obj {
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
+            Obj::Matrix(m) => !m.borrow().is_empty(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,

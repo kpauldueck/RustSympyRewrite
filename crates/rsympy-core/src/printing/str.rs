@@ -130,6 +130,7 @@ impl StrPrinter {
         let _guard = LevelGuard(&self.print_level);
         match o {
             Obj::Expr(_) => unreachable!("handled above"),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Str(s) => self.print_str(s),
             Obj::List(v) => format!("[{}]", self.stringify_objs(v)),
             Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),
@@ -268,7 +269,9 @@ impl StrPrinter {
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
-            m => not_ported(format!("StrPrinter.{m}")),
+            m => self
+                .print_matrix_expr(m, e)
+                .unwrap_or_else(|| not_ported(format!("StrPrinter.{m}"))),
         }
     }
 

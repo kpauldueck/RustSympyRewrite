@@ -93,6 +93,7 @@ impl ReprPrinter {
             "_print_WildFunction" => {
                 format!("WildFunction('{}')", wild_function_name(e, false))
             }
+            "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             m => not_ported(format!("ReprPrinter.{m}")),
         }
     }
@@ -127,6 +128,7 @@ impl ReprPrinter {
         };
         match o {
             Obj::Expr(e) => self.print(e),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Str(s) => repr_str(s),
             Obj::List(v) => format!("[{}]", all(v)),
             Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),

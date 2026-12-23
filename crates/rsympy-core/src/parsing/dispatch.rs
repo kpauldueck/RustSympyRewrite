@@ -16,6 +16,7 @@ use crate::generated::ClassId as C;
 use super::ast::Kind;
 use super::calls;
 use super::eval;
+use super::matobj;
 use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
 use super::namespace::{NsEntry, NsKind, Truth};
 use super::pyobj::Obj;
@@ -85,8 +86,14 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if matobj::is_matrix(obj)
+        || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
+    {
+        return matobj::method(obj, name, args, kwargs);
+    }
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
+        && !super::routes_matrices::attribute(e, name).is_some_and(|o| matches!(o, Obj::Method(_)))
     {
         // An attribute that raises does it first; any other is a method
         // without a route.
@@ -104,6 +111,14 @@ pub fn attribute(obj: &Obj, name: &str) -> Obj {
 /// `obj[index]`.
 pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
     eval::subscript(obj, index)
+}
+
+/// `obj[index] = value`.
+pub fn set_item(obj: &Obj, index: &Obj, value: &Obj) {
+    if !matobj::is_matrix(obj) {
+        not_ported(format!("assigning to an item of a {}", eval::type_name(obj)));
+    }
+    matobj::set_item(obj, index, value);
 }
 
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
@@ -156,6 +171,9 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
+    if let Some(m) = matobj::matrix(obj) {
+        return m.flat().into_iter().map(Obj::Expr).collect();
+    }
     match obj {
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),

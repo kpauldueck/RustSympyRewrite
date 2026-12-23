@@ -24,10 +24,13 @@ use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
 use super::ast::{Const, Kind, N, V};
 use super::calls;
+use super::matobj;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::parser::parse_eval;
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_matrices;
+use crate::matrices::operators;
 
 /// A Python `lambda` object. The evaluator makes none yet: SymPy's
 /// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
@@ -320,6 +323,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Set(_) => "set".into(),
         Obj::Slice(_) => "slice".into(),
         Obj::Expr(e) => e.class_name().to_string(),
+        Obj::Matrix(m) => m.borrow().cls.name().into(),
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
@@ -343,6 +347,8 @@ pub(super) fn sympify_error(o: &Obj) -> ! {
 pub(super) fn convert(o: &Obj) -> Option<Expr> {
     Some(match o {
         Obj::Expr(e) => e.clone(),
+        // sympify_matrix: arg.as_immutable()
+        Obj::Matrix(m) => m.borrow().to_expr(),
         Obj::Bool(true) => s::true_(),
         Obj::Bool(false) => s::false_(),
         Obj::Int(i) => Expr::integer(i.clone()),
@@ -471,6 +477,9 @@ fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 
 /// `a op b`.
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if matobj::is_matrix(a) || matobj::is_matrix(b) {
+        return matobj::binop(op, a, b);
+    }
     if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
         return Obj::Expr(expr_binop(op, x, y));
     }
@@ -885,6 +894,12 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
+    if let Obj::Matrix(m) = a {
+        return match op {
+            Kind::USub => matobj::wrap(m.borrow().neg()),
+            _ => type_error("bad operand type for a unary operator: a matrix"),
+        };
+    }
     if let Obj::Expr(e) = a {
         if !is_plain(e) {
             not_ported(format!("a unary operator on a {}", e.class_name()));
@@ -936,6 +951,9 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 
 /// `a == b`, as a `bool`.
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
+    if matobj::is_matrix(a) || matobj::is_matrix(b) {
+        return matobj::eq(a, b);
+    }
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
@@ -1183,6 +1201,9 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 // attributes and subscripts
 
 pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
+    if matobj::is_matrix(obj) {
+        return matobj::attribute(obj, name);
+    }
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
@@ -1230,6 +1251,14 @@ fn singleton(name: &str) -> Obj {
 }
 
 pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    if matobj::is_matrix(obj) {
+        return matobj::subscript(obj, idx);
+    }
+    if let Obj::Expr(e) = obj
+        && operators::is_symbolic(e)
+    {
+        return routes_matrices::subscript(e, idx);
+    }
     let pick = |len: usize| -> usize {
         let Some(i) = index(idx) else {
             type_error("indices must be integers or slices")
@@ -1383,6 +1412,7 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
+        Obj::Method(m) if matobj::is_matrix(&m.0) => matobj::method(&m.0, &m.1, args.pos, args.kw),
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;
@@ -1480,6 +1510,7 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
         "builtins.abs" => {
             let a = positional_only::<1>(args);
             return match &a[0] {
+                Obj::Matrix(m) => matobj::wrap(m.borrow().abs()),
                 Obj::Expr(e) if is_plain(e) => Obj::Expr(ops::abs(e)),
                 Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
                 o => match num(o) {

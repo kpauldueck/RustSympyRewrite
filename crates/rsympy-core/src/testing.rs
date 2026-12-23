@@ -63,6 +63,28 @@ pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
     }
 }
 
+/// Parses a matrix, `MutableDenseMatrix(2, 2, (a, b, c, d, ))`.
+pub fn parse_matrix(text: &str) -> crate::matrices::Mat {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+    };
+    let name = p.ident();
+    let args = p.args();
+    p.matrix(&name, args)
+}
+
+/// The inverse of [`parse_matrix`].
+pub fn encode_matrix(m: &crate::matrices::Mat) -> String {
+    let mut out = format!("{}({}, {}, (", m.cls.name(), m.rows(), m.cols());
+    for e in m.flat() {
+        write_expr(&mut out, &e);
+        out.push_str(", ");
+    }
+    out.push_str("))");
+    out
+}
+
 /// The inverse of [`parse_function`].
 pub fn encode_function(f: &crate::expr::UndefData) -> String {
     let mut out = String::new();
@@ -102,6 +124,17 @@ type FunctionArgs = (
     Vec<(Fact, bool)>,
     Option<crate::functions::NargsArg>,
 );
+
+/// The classes of `sympy.matrices` that `from sympy import *` does not give:
+/// they are written with their module.
+const DOTTED: [&str; 6] = [
+    "sympy.matrices.expressions.companion.CompanionMatrix",
+    "sympy.matrices.expressions.applyfunc.ElementwiseApplyFunction",
+    "sympy.matrices.expressions.special.GenericIdentity",
+    "sympy.matrices.expressions.special.GenericZeroMatrix",
+    "sympy.matrices.expressions.matexpr.MatrixElement",
+    "sympy.matrices.expressions.sets.MatrixSet",
+];
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
 /// the object, not the class.
@@ -405,8 +438,17 @@ impl Parser<'_> {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
             let mut class = name;
+            let mut path = class.clone();
             while self.eat(b'.') {
                 class = self.ident();
+                path = format!("{path}.{class}");
+            }
+            if DOTTED.contains(&path.as_str())
+                && let Some(&cls) = CLASS_BY_NAME.get(class.as_str())
+            {
+                let args = self.args();
+                let args = self.exprs(args);
+                return crate::construct::raw(cls, args);
             }
             not_ported(format!("class {class} in an encoded expression"));
         }
@@ -443,6 +485,9 @@ impl Parser<'_> {
             not_ported(format!("class {name} in an encoded expression"));
         }
         let args = self.args();
+        if crate::matrices::MatClass::from_name(&name).is_some() {
+            return self.matrix(&name, args).to_expr();
+        }
         match name.as_str() {
             "Integer" => match args.as_slice() {
                 [
@@ -529,6 +574,29 @@ impl Parser<'_> {
                 crate::construct::raw(cls, args)
             }
         }
+    }
+
+    /// The matrix `name(rows, cols, (entries, ))`.
+    fn matrix(&self, name: &str, args: Vec<Arg>) -> crate::matrices::Mat {
+        let cls = crate::matrices::MatClass::from_name(name)
+            .unwrap_or_else(|| not_ported(format!("class {name} in an encoded expression")));
+        let vals: Vec<Val> = args.into_iter().map(|a| a.val).collect();
+        let Ok([Val::Int(r), Val::Int(c), Val::Tuple(items)]) = <[Val; 3]>::try_from(vals) else {
+            self.fail("Matrix(rows, cols, (entries))")
+        };
+        let size = |n: Int| n.as_usize().unwrap_or_else(|| self.fail("a size"));
+        let (r, c) = (size(r), size(c));
+        let flat: Vec<Expr> = items
+            .into_iter()
+            .map(|v| match v {
+                Val::Expr(e) => e,
+                _ => not_ported("a matrix entry that is no SymPy object"),
+            })
+            .collect();
+        if flat.len() != r * c {
+            self.fail("rows*cols entries");
+        }
+        crate::matrices::Mat::new(cls, r, c, flat)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -723,13 +791,20 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
+        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
+            out.push_str(&encode_matrix(e.as_mat().expect("a matrix")));
+            return;
+        }
         _ => e.class_name(),
     };
-    out.push_str(name);
+    let dotted = DOTTED.iter().find(|d| {
+        d.rsplit('.').next() == Some(name) && !e.is_cls(C::AppliedUndef)
+    });
+    out.push_str(dotted.unwrap_or(&name));
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)
-    if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
+    if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) || dotted.is_some() {
         write_args(out, e.args());
     }
 }

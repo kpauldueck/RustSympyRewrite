@@ -130,7 +130,8 @@ fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // classes
 
-const TAGS: [(&str, Tag); 28] = [
+const TAGS: [(&str, Tag); 29] = [
+    ("sympy.matrices.expressions.matexpr.MatrixExpr", Tag::MatrixExpr),
     ("sympy.core.basic.Basic", Tag::Basic),
     ("sympy.core.basic.Atom", Tag::Atom),
     ("sympy.core.expr.Expr", Tag::Expr),
@@ -234,6 +235,9 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Entry(_) => not_ported("isinstance with a class of this kind"),
         _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
     };
+    if let Some(v) = super::matobj::isinstance(o, e) {
+        return v;
+    }
     if let Some(name) = e.target.strip_prefix("builtins.") {
         return match (name, o) {
             ("object", _) => true,
@@ -359,6 +363,10 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return call_builtin(name, args);
+    }
+    if target.starts_with("sympy.matrices.") {
+        return super::matobj::call_function(target, args)
+            .or_else(|args| super::routes_matrices::call_function(target, args));
     }
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
@@ -1156,7 +1164,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
-            if matches!(&o, Obj::Expr(_)) {
+            if let Some(m) = super::matobj::matrix(&o)
+                && name == "str"
+            {
+                return Ok(Obj::str(&crate::printing::matrix_str(&m)));
+            }
+            if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),
                     StrSettings::default(),
@@ -1169,11 +1182,16 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::str(&obj_from_py(&o).py_str())
         }
         "type" => match one(&args) {
+            o if super::matobj::is_matrix(&o) => super::matobj::attribute(&o, "__class__"),
             Obj::Expr(e) => class_of(&e),
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
         "len" => match one(&args) {
+            o if super::matobj::is_matrix(&o) => {
+                let m = super::matobj::matrix(&o).expect("a matrix");
+                Obj::Int(Int::from(m.len() as i64))
+            }
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))

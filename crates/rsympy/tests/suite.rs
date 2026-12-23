@@ -38,7 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rsympy::core::parsing::{Obj, dispatch, pyrepr};
+use rsympy::core::parsing::{Obj, dispatch, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -213,6 +213,11 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
         "bytes" => unported("bytes"),
+        "obj" if v[0].as_str().expect("a type").starts_with("sympy.matrices.")
+            && v[1].as_str().expect("text").starts_with("Mutable") =>
+        {
+            matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
+        }
         "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
         _ => panic!("unknown value tag {tag}"),
     }
@@ -251,6 +256,12 @@ fn encode(o: &Obj) -> Json {
             json!({ "dict": pairs })
         }
         Obj::Expr(e) => json!({"expr": testing::encode(e)}),
+        Obj::Matrix(m) => {
+            let m = m.borrow();
+            let module = if m.cls.is_sparse() { "sparse" } else { "dense" };
+            let class = format!("sympy.matrices.{module}.{}", m.cls.name());
+            json!({"obj": [class, testing::encode_matrix(&m)]})
+        }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {
             let name = match e.target {
@@ -418,6 +429,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
         "getitem" => dispatch::subscript(&args[0], &args[1]),
+        "setitem" => {
+            dispatch::set_item(&args[0], &args[1], &args[2]);
+            Obj::None
+        }
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
@@ -445,7 +460,12 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
-    let answer = encode(&answer);
+    // (nothing is recorded for a statement)
+    let answer = if ev.get("r").is_none() {
+        Json::Null
+    } else {
+        encode(&answer)
+    };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
         let after = encode(&args[0]);

@@ -18,6 +18,8 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+pub mod matobj;
+mod routes_matrices;
 mod routes;
 
 pub mod ast;
