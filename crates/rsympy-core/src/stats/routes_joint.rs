@@ -52,6 +52,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let items = match rvs {
                     [Obj::Tuple(t)] => t.to_vec(),
                     [Obj::List(l)] => l.borrow().clone(),
+                    [Obj::Expr(t)] if t.is_cls(C::Tuple) => {
+                        t.args().iter().cloned().map(expr).collect()
+                    }
                     v => v.to_vec(),
                 };
                 joint::marginal(

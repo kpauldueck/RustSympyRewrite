@@ -191,14 +191,20 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             "random_symbols" => {
                 let [e] = args.bind(["expr"], 1);
                 Obj::list(match e.expect("required") {
-                    Obj::Expr(e) => exprs(rv::random_symbols(&e)),
+                    Obj::Expr(e) => {
+                        let rvs = rv::random_symbols(&e);
+                        rv::check_order(&rvs);
+                        exprs(rvs)
+                    }
                     Obj::Int(_) | Obj::Bool(_) | Obj::Str(_) | Obj::None | Obj::Float(_) => vec![],
                     o => not_ported(format!("random_symbols of a {}", type_name(&o))),
                 })
             }
             "pspace" => {
                 let [e] = args.bind(["expr"], 1);
-                expr(rv::pspace(&sympified(e)))
+                let e = sympified(e);
+                rv::check_order(&rv::random_symbols(&e));
+                expr(rv::pspace(&e))
             }
             "rv_subs" => {
                 let [e, symbols] = args.bind(["expr", "symbols"], 1);

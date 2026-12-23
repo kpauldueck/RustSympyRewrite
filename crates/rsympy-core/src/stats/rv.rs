@@ -770,13 +770,33 @@ pub(crate) fn is_random(x: &Expr) -> bool {
     })
 }
 
-/// `random_symbols(expr)`.
+/// `rv.symbol.name`: an Indexed's is its text, an applied function's that of
+/// the function.
+fn symbol_name(rv: &Expr) -> String {
+    let s = rv.arg(0);
+    match s.name() {
+        Some(n) => n.to_string(),
+        None if s.is_cls(C::Indexed) => s.to_string(),
+        None => not_ported("random_symbols: a symbol that is no Symbol"),
+    }
+}
+
+/// Raises "not ported" where [`random_symbols`] has `X(t)` and `X(d)` of one
+/// process: they have the same name, and SymPy leaves them in the order of a
+/// Python set.
+pub(crate) fn check_order(rvs: &[Expr]) {
+    let tied = |w: &[Expr]| {
+        w.iter().all(|r| r.arg(0).undef_data().is_some()) && symbol_name(&w[0]) == symbol_name(&w[1])
+    };
+    if rvs.windows(2).any(tied) {
+        not_ported("random_symbols: the order of X(t) and X(d)");
+    }
+}
+
+/// `random_symbols(expr)`; see [`check_order`].
 pub(crate) fn random_symbols(expr: &Expr) -> Vec<Expr> {
     let mut l = atoms(expr, &[Pattern::Tag(Tag::RandomSymbol)]);
-    let name = |rv: &Expr| match rv.arg(0).name() {
-        Some(n) => n.to_string(),
-        None => not_ported("random_symbols: a symbol that is no Symbol"),
-    };
+    let name = symbol_name;
     if l.len() < 2 {
         return l;
     }

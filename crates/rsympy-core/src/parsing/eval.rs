@@ -570,7 +570,7 @@ pub(crate) fn is_plain(e: &Expr) -> bool {
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
-    if !is_plain(e) {
+    if !is_plain(e) && !e.is_cls(C::Indexed) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
     let left = matches!(a, Obj::Expr(_));
@@ -894,7 +894,7 @@ pub(crate) fn unary(op: Kind, a: &Obj) -> Obj {
         return v;
     }
     if let Obj::Expr(e) = a {
-        if !is_plain(e) {
+        if !is_plain(e) && !e.is_cls(C::Indexed) {
             not_ported(format!("a unary operator on a {}", e.class_name()));
         }
         return Obj::Expr(match op {

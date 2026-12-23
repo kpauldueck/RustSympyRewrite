@@ -1,11 +1,16 @@
 //! What `sympy.stats` needs from packages that are ported elsewhere: one
 //! thin wrapper each, to be connected when the port is there.
 
+use crate::basic::{Pattern, atoms};
 use crate::concrete::Limit;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions::Hints;
+use crate::generated::{ClassId as C, Tag};
 use crate::matching::{ReplaceQuery, ReplaceValue};
+use crate::numbers::s;
+use crate::sets::{self, boolean};
+use crate::{ops, univariate};
 
 use super::rv::Kwargs;
 
@@ -61,8 +66,38 @@ pub(crate) fn summation(_f: &Expr, _limit: [&Expr; 3], _kwargs: &Kwargs) -> Expr
 
 /// `reduce_rational_inequalities([[condition]], gen, relational=False)`,
 /// which may raise `PolynomialError`.
-pub(crate) fn reduce_rational_inequalities(_condition: &Expr, _gen: &Expr) -> Expr {
-    not_ported("solvers: reduce_rational_inequalities")
+///
+/// Here for one relation that is linear in `gen` with Rational coefficients.
+pub(crate) fn reduce_rational_inequalities(condition: &Expr, generator: &Expr) -> Expr {
+    let unported = || -> ! { not_ported("solvers: reduce_rational_inequalities") };
+    if !condition.is_a(Tag::Relational)
+        || !atoms(condition, &[Pattern::Class(C::Float)]).is_empty()
+    {
+        unported();
+    }
+    let e = ops::sub(condition.arg(0), condition.arg(1));
+    let Some(coeffs) = univariate::coeffs(&e, generator) else {
+        unported()
+    };
+    let [b, a] = &coeffs[..] else { unported() };
+    let (a, b) = (Expr::from_rational(a), Expr::from_rational(b));
+    let root = ops::neg(&ops::div(&b, &a));
+    let up = a.is_positive() == Some(true);
+    let below = |open| sets::interval(&s::negative_infinity(), &root, &boolean(true), &boolean(open));
+    let above = |open| sets::interval(&root, &s::infinity(), &boolean(open), &boolean(true));
+    match condition.cls() {
+        C::Equality => sets::finite_set(vec![root]),
+        C::Unequality => sets::union(vec![below(true), above(true)]),
+        C::StrictGreaterThan if up => above(true),
+        C::StrictGreaterThan => below(true),
+        C::GreaterThan if up => above(false),
+        C::GreaterThan => below(false),
+        C::StrictLessThan if up => below(true),
+        C::StrictLessThan => above(true),
+        C::LessThan if up => below(false),
+        C::LessThan => above(false),
+        _ => unported(),
+    }
 }
 
 /// The coefficients of `poly(expr, var)`, from the constant up: `None` if

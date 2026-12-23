@@ -23,6 +23,7 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::{Expr, WildProperty};
+use crate::facts::Kb;
 use crate::generated::{ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
@@ -818,20 +819,22 @@ enum Hc {
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
 fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
     let d = e.symbol_data().expect("a Symbol");
-    let mut items: Vec<(&str, bool)> = d
-        .assumptions0
+    let mut out = vec![Hc::Str(d.name.to_string())];
+    out.extend(assumptions_content(d.assumptions0));
+    out
+}
+
+/// `tuple(sorted(assumptions0.items()))`.
+fn assumptions_content(kb: Kb) -> impl Iterator<Item = Hc> {
+    let mut items: Vec<(&str, bool)> = kb
         .items(false)
         .into_iter()
         .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
         .collect();
     items.sort();
-    let mut out = vec![Hc::Str(d.name.to_string())];
-    out.extend(
-        items
-            .into_iter()
-            .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)])),
-    );
-    out
+    items
+        .into_iter()
+        .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]))
 }
 
 /// `self._hashable_content()`.
@@ -885,6 +888,12 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        // (nothing derives more facts about an Indexed than it starts with)
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let mut out: Vec<Hc> = e.args().iter().cloned().map(Hc::Basic).collect();
+            out.extend(assumptions_content(e.assumptions_kb()));
+            out
+        }
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         other => not_ported(other),
     }
