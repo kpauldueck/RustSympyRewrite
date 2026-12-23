@@ -216,11 +216,11 @@ fn class_of(e: &Expr) -> Obj {
     if e.is_a(Tag::AppliedUndef) {
         return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
     }
-    class_object(e.cls())
+    class_named(e.cls())
 }
 
-/// The class itself.
-pub(super) fn class_object(cls: C) -> Obj {
+/// The class `cls` as an object.
+pub(super) fn class_named(cls: C) -> Obj {
     let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),

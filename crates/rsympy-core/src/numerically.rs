@@ -83,7 +83,10 @@ pub fn verify_numerically(f: &Expr, g: &Expr, z: Option<&[Expr]>, tol: &Tol, r: 
 pub fn test_derivative_numerically(f: &Expr, z: &Expr, tol: &Tol, r: &Rect) -> Answer {
     let z0 = random_complex_number(r);
     let f1 = f.diff(z).subs(z, &z0);
-    let f2 = doit_numerically(&crate::derivative::derivative(f, &[z.clone()]), &z0);
+    let f2 = doit_numerically(
+        &crate::derivative::derivative(f, std::slice::from_ref(z)),
+        &z0,
+    );
     comp(&evalf(&f1, 15), &evalf(&f2, 15), tol)
 }
 

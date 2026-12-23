@@ -343,7 +343,7 @@ pub(super) fn call_method(e: &Expr, name: &str, args: &mut Args) -> Obj {
             let i = i.map_or(1, |i| int(Some(i), "an argindex"));
             return match head_of(e).inverse(e, usize::try_from(i).unwrap_or(0)) {
                 FunctionClass::Undefined(f) => Obj::UndefFunction(f),
-                FunctionClass::Defined(c) => super::routes::class_object(c),
+                FunctionClass::Defined(c) => super::routes::class_named(c),
             };
         }
         _ => {
