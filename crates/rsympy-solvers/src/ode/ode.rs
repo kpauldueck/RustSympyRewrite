@@ -670,8 +670,8 @@ pub fn classify(
     #[cfg(not(test))]
     let mut user_map = solver_map();
     #[cfg(test)]
-    let mut user_map = if crate::recorded::active() {
-        Vec::new() // (the vectors are about the power series)
+    let mut user_map = if tests::solver_map_is_empty() {
+        Vec::new() // (as the generator of those vectors has it)
     } else {
         solver_map()
     };

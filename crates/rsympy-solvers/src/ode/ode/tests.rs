@@ -2,6 +2,7 @@
 //! the code of this module and of `subscheck` against SymPy, with SymPy's own
 //! answers for the functions that are not ported yet (see `recorded`).
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
@@ -18,6 +19,16 @@ use super::sysode::{self, SystemSolution};
 use super::*;
 use crate::ode::subscheck::{Check, Residual, checkodesol, checksysodesol};
 use crate::recorded::{self, Answer};
+
+thread_local! {
+    static EMPTY_SOLVER_MAP: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether the vector was made with `solver_map` empty: `gen_diff_ode_core.py`
+/// does that for the power series, so that nothing else classifies.
+pub(super) fn solver_map_is_empty() -> bool {
+    EMPTY_SOLVER_MAP.get()
+}
 
 fn kind(name: &str) -> ErrorKind {
     use ErrorKind::*;
@@ -266,9 +277,11 @@ fn ode_core_against_sympy() {
         }
         ctx::reset();
         recorded::set(Some(answers(v)));
+        EMPTY_SOLVER_MAP.set(matches!(op, "series" | "classify_ode"));
         let args = v["args"].as_array().expect("args");
         let got = catch_unwind(AssertUnwindSafe(|| catch(|| call(op, args))));
         recorded::set(None);
+        EMPTY_SOLVER_MAP.set(false);
         let got = match got {
             Ok(Ok(got)) => got,
             Ok(Err(err)) if err.kind == ErrorKind::NotPortedYet => {
