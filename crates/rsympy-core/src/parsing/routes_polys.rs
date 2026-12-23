@@ -13,6 +13,7 @@ use crate::polys::domains::{self, to_sympy};
 use crate::polys::options::{self, Keywords, Options};
 use crate::polys::partfrac::Apart;
 use crate::polys::poly::{Poly, PolyOr};
+use crate::polys::polyroots::{self, RootsOptions};
 use crate::polys::polytools::{self as pt, Method, Polified};
 use crate::polys::polyutils;
 use crate::polys::rationaltools::together;
@@ -711,12 +712,16 @@ fn cancel_pair(f: &Expr, gens: &[Obj], kw: &Keywords, signsimp: bool) -> Obj {
     Obj::tuple(vec![int(1), poly(p), poly(q)])
 }
 
+fn dict(v: Vec<(Obj, Obj)>) -> Obj {
+    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v)))
+}
+
 fn rep_obj(r: &polyutils::Rep) -> Obj {
     let v = r
         .iter()
         .map(|(m, c)| (monom_obj(m), Obj::Expr(c.clone())))
         .collect();
-    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v)))
+    dict(v)
 }
 
 fn gens_obj(v: &[Expr]) -> Obj {
@@ -751,7 +756,7 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                         .zip(v)
                         .map(|((m, _), c)| (m.clone(), elem(&k, c)))
                         .collect();
-                    let v = Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v)));
+                    let v = dict(v);
                     Obj::tuple(vec![Obj::Domain(k), v])
                 }
                 o => match items(o) {
@@ -799,6 +804,60 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::Expr(a.apart(&f))
         }
+        "polyroots.roots" => {
+            let multiple = flag(args.take("multiple"), false);
+            let mut on = |name: &str, default: bool| flag(args.take(name), default);
+            let mut o = RootsOptions {
+                auto: on("auto", true),
+                cubics: on("cubics", true),
+                trig: on("trig", false),
+                quartics: on("quartics", true),
+                quintics: on("quintics", false),
+                strict: on("strict", false),
+                multiple,
+                ..RootsOptions::default()
+            };
+            o.filter = filter(args.take("filter"));
+            if given(args.take("predicate")).is_some() {
+                not_ported("roots with a predicate");
+            }
+            let [f, gens @ ..] = args.pos.as_slice() else {
+                type_error("roots() missing 1 required positional argument: 'f'");
+            };
+            let v = if let Obj::List(_) = f {
+                if !gens.is_empty() {
+                    raise(ErrorKind::ValueError, "redundant generators given");
+                }
+                polyroots::roots_list(&list(f), &o)
+            } else {
+                o.flags = args.kw;
+                polyroots::roots(&sympify_expr(f), gens, &o)
+            };
+            if multiple {
+                Obj::list(polyroots::multiple(&v).into_iter().map(Obj::Expr).collect())
+            } else {
+                let v = v.iter();
+                dict(v.map(|(r, k)| (Obj::Expr(r.clone()), int(*k))).collect())
+            }
+        }
+        "polyroots.root_factors" => {
+            let filter = filter(args.take("filter"));
+            let [f, gens @ ..] = args.pos.as_slice() else {
+                type_error("root_factors() missing 1 required positional argument: 'f'");
+            };
+            let f = sympify_expr(f);
+            let p = Poly::from_basic(&f, &Options::build(gens, &args.kw));
+            let v = polyroots::root_factors(&p, filter);
+            let as_poly = Poly::of(&f).is_some();
+            let one = |p: Poly| {
+                if as_poly {
+                    node(p)
+                } else {
+                    Obj::Expr(p.as_expr())
+                }
+            };
+            Obj::list(v.into_iter().map(one).collect())
+        }
         "solvers.solve_lin_sys" => {
             let [eqs, ring, raw] = args.bind(["eqs", "ring", "_raw"], 2);
             let ring = match ring.expect("required") {
@@ -832,7 +891,7 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                     (Obj::Expr(to_sympy(&k, &g)), Obj::Expr(to_sympy(&v.0, &v.1)))
                 }
             });
-            Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(pairs.collect())))
+            dict(pairs.collect())
         }
         "rationaltools.together" => {
             let [e, deep, fraction] = args.bind(["expr", "deep", "fraction"], 1);
@@ -1135,6 +1194,14 @@ fn special(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// The option `filter` of `roots`.
+fn filter(o: Option<Obj>) -> Option<String> {
+    match given(o)? {
+        Obj::Str(s) => Some(s.to_string()),
+        _ => not_ported("this filter of roots"),
+    }
 }
 
 /// The methods of `Expr` that call a function of `sympy.polys`.

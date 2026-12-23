@@ -46,7 +46,7 @@ LOCALS["f"] = Function("f")
 LOCALS["b"] = Symbol("b")
 for _path in (
     "orthopolys.gegenbauer_poly", "orthopolys.spherical_bessel_fn", "appellseqs.bernoulli_poly", "appellseqs.bernoulli_c_poly", "appellseqs.genocchi_poly", "appellseqs.euler_poly", "appellseqs.andre_poly",
-    "solvers.solve_lin_sys",
+    "solvers.solve_lin_sys", "polyroots.root_factors",
 ):
     _module, _name = _path.split(".")
     LOCALS[_name] = getattr(importlib.import_module("sympy.polys." + _module), _name)
@@ -62,6 +62,17 @@ def _sorted(v, p):
 
 
 codec._structured = _sorted
+
+
+ROOTS = (
+    "1, x", "0, x", "x, x", "x**5, x", "x - 1, x", "x**2 - 2*x + 1, x", "x**2 + 1, x", "x**2 + a*x + b, x", "a*x**2 + b*x + c, x", "x**2 - y", "x**2 - y, x", "x**2 - y, y", "x*y, x",
+    "x**3 - 1, x", "x**3 + 3*x**2 + 3*x - 1, x", "x**3 + a*x + b, x", "x**3 - 3*x + 1, x, trig=True", "x**3 - 15*x - 4, x", "x**3 - x + 1, x", "2*x**3 - 3*x**2 - 3*x - 1, x",
+    "x**4 - 4*x**2 + 1, x", "x**4 + 1, x", "x**4 - 4, x", "x**4 + x + 1, x", "x**4 + 2*x**3 + 3*x**2 + 4*x + 5, x", "x**4 - x**2 + a, x", "x**4 + a*x**3 + a*x + 1, x", "x**4 + x**3 + x + 1, x", "x**4 - 10*x**2 + 1, x", "x**4 + 3*x + a, x",
+    "x**5 - x + 1, x", "x**5 - 5*x + 12, x", "x**5 + x**4 + x**3 + x**2 + x + 1, x", "x**6 + x**3 + 1, x", "x**6 - 3*x**3 + 2, x", "x**8 - 1, x", "x**10 + 1, x", "x**12 - 4096, x",
+    "x**2 + I*x + 1, x", "x**3 - I, x", "x**2 - sqrt(2), x", "sqrt(2)*x**2 + x, x", "x**2*(x - 1)**3*(x + 2), x", "(x - a)*(x - b)*x**2, x", "(x**2 - 4)*(x**2 + 9), x, filter='R'", "(x**2 - 4)*(x**2 + 9), x, filter='I'", "(x**2 - 2)*(2*x - 1), x, filter='Q'", "x**2 - 1, x, filter='W'",
+    "x**5 - x + 1, x, strict=True", "Poly(x**2 - 5*x + 6)", "Poly(x**3 + x**2 - 3, x)", "exp(2*x) - 1", "exp(2*x) - 1, exp(x)", "[1, 0, -4]", "[1, 2, 3, a]", "[1, 2], x", "x**2 + 2*a*x + a**2, x", "a**2*x**2 - b**2, x", "x**3 + (a + 1)**3, x", "x**4 - (a + 1)**2*b, x", "x**2 - 1.5, x", "5, x, multiple=True", "7", "x**6 - 4*x**4 + 4*x**3 - x**2, x", "x**16 - 1, x",
+    "x**4 + 6*x**3 + 11*x**2 + 6*x + 1, x", "36*x**4 - 60*x**3 + 13*x**2 + 1, x", "x**3 - 3*a*x**2 + 3*a**2*x - a**3, x", "x**4 - 2*a*x**2 + a**2 - b, x", "x**8 - 4*x**4 + 2, x", "x**9 - 2*x**3 + 5, x",
+)
 
 
 def show(v):
@@ -333,6 +344,19 @@ def codes():
         yield f"apart(({poly('x', 3, 3, 'a')})/({den.replace('x)', 'x + a)')}), x)"
         eqs = ", ".join(poly("xyz", 1, 4, "Q") for _ in range(rng.randint(1, 4)))
         yield f"solve_lin_sys([QQ[x, y, z](e) for e in [{eqs}]], QQ[x, y, z].ring)".replace("[QQ[x, y, z](e) for e in [" + eqs + "]]", "[" + ", ".join(f"QQ[x, y, z]({e})" for e in eqs.split(", ")) + "]")
+    if not OUT:
+        yield from (f"roots({f})" for f in ROOTS)
+        yield from (f"roots({f}, multiple=True)" for f in ROOTS[::3])
+        yield from (f"root_factors({f})" for f in ROOTS[::3])
+    for _ in range(12*n):
+        f = " * ".join(f"({poly('x', rng.choice([1, 2, 2, 3, 4]), rng.randint(2, 4), rng.choice('ZZZQa'))})" for _ in range(rng.choice([1, 1, 2])))
+        o = rng.choice(["", "", "", ", multiple=True", ", filter='R'", ", filter='Z'", ", filter='I'", ", cubics=False", ", quartics=False", ", trig=True", ", strict=True", ", extension=I", ", extension=sqrt(2)", ", auto=False"])
+        yield f"roots({f}, x{o})"
+        k, c, d = rng.randint(2, 12), rng.choice(["1", "-1", "2", "-3", "16", "-27", "a", "a*b**2", "sqrt(2)", "I", "a + 1", "(a + b)**2", "1/a", "Rational(1, 4)"]), rng.choice([1, 1, 2, -3])
+        yield f"roots({d}*x**{k} + {c}, x{o})"
+        yield f"roots(({f}).expand().subs(x, x**2), x{o})"
+        yield f"root_factors({f}, x)"
+        yield f"roots([{', '.join(rng.choice(['1', '0', '-1', '2', '3', 'a', '-5', 'Rational(1, 2)']) for _ in range(rng.randint(2, 5)))}])"
     for _ in range(12*n):
         a, b = (rng.choice(["A + x", "A + B", "A - B", "A*x + B", "A**2 + 1", "2*A", "x*A*B + A"]) for _ in range(2))
         yield f"factor_nc((({a})*({b})).expand())"

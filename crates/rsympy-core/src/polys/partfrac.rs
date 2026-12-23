@@ -124,6 +124,13 @@ fn undetermined_coeffs(p: &Poly, q: &Poly) -> Expr {
     if dom.is_rr() || dom.is_cc() || dom.is_ex() {
         not_ported("apart over an inexact domain");
     }
+    if matches!(dom, rsympy_poly::Dom::FF(..)) {
+        // Poly(P, dom[X]): GF(p)[X] takes no element of GF(p)
+        raise(
+            ErrorKind::CoercionFailed,
+            format!("Cannot convert from {dom:?} to {dom:?}[X]"),
+        );
+    }
     let field = &dom.get_field();
     let gen_ = std::slice::from_ref(&q.gens[0]);
     // (the factor, its power, the unknowns: the first of n)

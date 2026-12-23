@@ -40,6 +40,7 @@ fn locals() -> PyDict<String, Obj> {
         "appellseqs.euler_poly",
         "appellseqs.andre_poly",
         "solvers.solve_lin_sys",
+        "polyroots.root_factors",
     ] {
         let name = path.split_once('.').expect("a dot").1.to_string();
         d.insert(name, object(&format!("sympy.polys.{path}"), false));

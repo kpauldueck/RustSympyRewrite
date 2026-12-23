@@ -9,6 +9,7 @@ pub mod domains;
 pub mod options;
 pub mod partfrac;
 pub mod poly;
+pub mod polyroots;
 pub mod polytools;
 pub mod polyutils;
 pub mod rationaltools;
