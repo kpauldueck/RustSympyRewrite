@@ -298,3 +298,33 @@ pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
     let _ = (f, sol);
     not_ported("checksol")
 }
+
+/// `dsolve_system(eqs, funcs, t, ics, doit)`
+pub(crate) fn dsolve_system(
+    eqs: &[Expr],
+    funcs: Option<&[Expr]>,
+    t: Option<&Expr>,
+    ics: Option<&[(Expr, Expr)]>,
+    doit: bool,
+) -> Vec<Vec<Expr>> {
+    let _ = (eqs, funcs, t, ics, doit);
+    not_ported("dsolve_system")
+}
+
+/// `Poly(e, x).degree()`; `None` for `-oo`
+pub(crate) fn poly_degree(e: &Expr, x: &Expr) -> Option<i64> {
+    let _ = (e, x);
+    not_ported("Poly.degree")
+}
+
+/// `Poly(e, x).as_dict()`
+pub(crate) fn poly_as_dict(e: &Expr, x: &Expr) -> PyDict<i64, Expr> {
+    let _ = (e, x);
+    not_ported("Poly.as_dict")
+}
+
+/// `Poly([c1, c2, ...], x).as_dict()`
+pub(crate) fn poly_from_list_as_dict(coeffs: &[Expr], x: &Expr) -> PyDict<i64, Expr> {
+    let _ = (coeffs, x);
+    not_ported("Poly.as_dict")
+}
