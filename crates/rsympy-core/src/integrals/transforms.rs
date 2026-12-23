@@ -68,13 +68,50 @@ impl Answer {
 }
 
 /// The keywords of `doit`; `None` where the transform's default applies.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct TransformHints {
+#[derive(Clone, Copy, Default)]
+pub struct TransformHints<'a> {
     pub noconds: Option<bool>,
     pub simplify: Option<bool>,
     pub needeval: Option<bool>,
     /// (`inverse_mellin_transform` only)
     pub as_meijerg: Option<bool>,
+    /// (`mellin_transform` only) What integrates from 0 to oo.
+    pub integrator: Option<Integrator<'a>>,
+}
+
+/// `integrator(f, x)`.
+pub type Integrator<'a> = &'a dyn Fn(&Expr, &Expr) -> Expr;
+
+/// `F, strip, _ = mellin_transform(f, x, s, integrator=integrator,
+/// simplify=False, needeval=True)`: F and the strip.
+pub fn mellin_transform(
+    f: &Expr,
+    x: &Expr,
+    s: &Expr,
+    integrator: Integrator<'_>,
+) -> (Expr, (Expr, Expr)) {
+    let hints = TransformHints {
+        integrator: Some(integrator),
+        simplify: Some(false),
+        needeval: Some(true),
+        ..TransformHints::default()
+    };
+    let e = call(C::MellinTransform, vec![f.clone(), x.clone(), s.clone()]);
+    match doit(&e, hints) {
+        Answer::Strip(f, strip, _) => (f, strip),
+        _ => raise(ErrorKind::TypeError, "cannot unpack what is no tuple"),
+    }
+}
+
+/// `inverse_mellin_transform(F, s, x, strip, as_meijerg=True,
+/// needeval=True)`.
+pub fn inverse_mellin_transform(f: &Expr, s: &Expr, x: &Expr, strip: &(Expr, Expr)) -> Expr {
+    let hints = TransformHints {
+        as_meijerg: Some(true),
+        needeval: Some(true),
+        ..TransformHints::default()
+    };
+    doit(&inverse_mellin(f, s, x, (Some(&strip.0), Some(&strip.1))), hints).value()
 }
 
 /// `cls._name`.
@@ -249,7 +286,7 @@ fn sine_cosine_integrand(cls: C, f: &Expr, x: &Expr, k: &Expr) -> Expr {
 
 /// `f*besselj(nu, k*r)*r`.
 fn hankel_integrand(f: &Expr, r: &Expr, k: &Expr, nu: &Expr) -> Expr {
-    f * hooks::call_named("besselj", vec![nu.clone(), k * r]) * r
+    f * call(C::Besselj, vec![nu.clone(), k * r]) * r
 }
 
 /// An argument of a transform that may have been made with too few.
@@ -313,7 +350,7 @@ pub(crate) fn doit_hook(e: &Expr, hints: &Hints) -> Expr {
 }
 
 /// `e.doit(**hints)` of an `IntegralTransform`.
-pub fn doit(e: &Expr, hints: TransformHints) -> Answer {
+pub fn doit(e: &Expr, hints: TransformHints<'_>) -> Answer {
     match e.cls() {
         C::LaplaceTransform => laplace::laplace_doit(e, hints),
         C::InverseLaplaceTransform => laplace::inverse_laplace_doit(e, hints),
@@ -323,16 +360,20 @@ pub fn doit(e: &Expr, hints: TransformHints) -> Answer {
 }
 
 /// `self._compute_transform(f, x, s, **hints)`.
-fn compute_transform(e: &Expr, hints: TransformHints) -> Answer {
+fn compute_transform(e: &Expr, hints: TransformHints<'_>) -> Answer {
     let (f, x, k) = (e.arg(0), e.arg(1), e.arg(2));
     let cls = e.cls();
     let simplify = hints.simplify.unwrap_or(true);
     if hints.as_meijerg.is_some() && cls != C::InverseMellinTransform {
         raise(ErrorKind::TypeError, "unexpected keyword 'as_meijerg'");
     }
+    if hints.integrator.is_some() && cls != C::MellinTransform {
+        raise(ErrorKind::TypeError, "unexpected keyword 'integrator'");
+    }
     match cls {
         C::MellinTransform => {
-            mellin_transform_(f, x, k, simplify).noconds(hints.noconds.unwrap_or(false))
+            mellin_transform_(f, x, k, hints.integrator, simplify)
+                .noconds(hints.noconds.unwrap_or(false))
         }
         C::InverseMellinTransform => {
             // IntegralTransform's doit will cause the hint 'simplify' to
@@ -388,7 +429,7 @@ pub(super) fn has_undefined_of(f: &Expr, x: &Expr) -> bool {
 }
 
 /// `IntegralTransform.doit(**hints)`.
-fn integral_transform_doit(e: &Expr, hints: TransformHints) -> Answer {
+fn integral_transform_doit(e: &Expr, hints: TransformHints<'_>) -> Answer {
     let needeval = hints.needeval.unwrap_or(false);
     let simplify = hints.simplify.unwrap_or(true);
     let hints = TransformHints {
@@ -544,7 +585,7 @@ fn fourier_transform_(cls: C, f: &Expr, x: &Expr, k: &Expr, simplify: bool) -> A
 }
 
 /// `HankelTypeTransform.doit(**hints)`.
-fn hankel_doit(e: &Expr, hints: TransformHints) -> Answer {
+fn hankel_doit(e: &Expr, hints: TransformHints<'_>) -> Answer {
     if hints.needeval.is_some() || hints.as_meijerg.is_some() {
         raise(ErrorKind::TypeError, "unexpected keyword argument");
     }
@@ -579,16 +620,22 @@ pub(super) fn replace_re(d: &Expr, real: &dyn Fn(&Expr) -> Expr) -> Expr {
     )
 }
 
-/// `_mellin_transform(f, x, s_, simplify=simplify)`.
-fn mellin_transform_(f: &Expr, x: &Expr, s_: &Expr, simplify: bool) -> Answer {
+/// `_mellin_transform(f, x, s_, integrator, simplify)`.
+fn mellin_transform_(
+    f: &Expr,
+    x: &Expr,
+    s_: &Expr,
+    integrator: Option<Integrator<'_>>,
+    simplify: bool,
+) -> Answer {
     // We use a fresh dummy, because assumptions on s might drop conditions on
     // convergence of the integral.
     let sd = dummy(Some("s"), &[]);
-    let big_f = integrate(
-        &(x.pow(&(&sd - 1)) * f),
-        &zero_to_oo(x),
-        &IntegrateHints::default(),
-    );
+    let integrand = x.pow(&(&sd - 1)) * f;
+    let big_f = match integrator {
+        Some(integrator) => integrator(&integrand, x),
+        None => integrate(&integrand, &zero_to_oo(x), &IntegrateHints::default()),
+    };
     if !has_integral(&big_f) {
         return Answer::Strip(
             simplify_(&big_f.subs(&sd, s_), simplify),
@@ -674,7 +721,7 @@ fn inverse_mellin_transform_(
     // transform.
     let f = f.rewrite("gamma");
     let forms = [
-        hooks::factor(&f, None),
+        hooks::factor(&f),
         expand_mul(&f, true),
         f.expand(true, &Hints::default()),
     ];
@@ -689,8 +736,7 @@ fn inverse_mellin_transform_(
             }
             let mut res = add(ress);
             if !as_meijerg {
-                let gens = atoms(&res, &[Pattern::Class(C::Heaviside)]);
-                res = hooks::factor(&res, Some(&gens));
+                res = hooks::factor_heaviside(&res);
             }
             return (res.subs(&x, x_), and(conds));
         }
@@ -705,8 +751,8 @@ fn inverse_mellin_transform_(
         let (bm, bq) = r.b;
         let c = r.arg;
         let Some(big_g) = catch_kind(ErrorKind::ValueError, || {
-            hooks::call_named(
-                "meijerg",
+            call(
+                C::Meijerg,
                 vec![
                     tuple(vec![tuple(an), tuple(ap)]),
                     tuple(vec![tuple(bm), tuple(bq)]),

@@ -8,10 +8,12 @@ use crate::functions;
 use crate::generated::ClassId as C;
 use crate::integrals::laplace;
 use crate::integrals::transforms::{self, Answer, TransformHints, gammas, is_transform};
+use crate::matrices::Mat;
 use crate::parsing::eval::{Args, sympify_expr, type_name};
+use crate::parsing::matobj;
 use crate::parsing::namespace::NsKind;
 use crate::parsing::pyobj::Obj;
-use crate::parsing::routes::{basic, expr, expr_items, exprs, given, pair, sympified};
+use crate::parsing::routes::{basic, expr, expr_items, exprs, flag, given, pair, sympified};
 
 use super::Method;
 
@@ -27,13 +29,14 @@ fn answer(a: Answer) -> Obj {
 }
 
 /// The keyword arguments of `doit`, taken out.
-fn hints(args: &mut Args) -> TransformHints {
+fn hints(args: &mut Args) -> TransformHints<'static> {
     let mut take = |k| args.take(k).map(|v| v.truthy());
     TransformHints {
         noconds: take("noconds"),
         simplify: take("simplify"),
         needeval: take("needeval"),
         as_meijerg: take("as_meijerg"),
+        integrator: None,
     }
 }
 
@@ -51,6 +54,41 @@ fn laplace_hints(args: &mut Args, noconds: bool) -> (bool, bool) {
 fn is_matrix(o: &Option<Obj>) -> bool {
     matches!(o, Some(Obj::Matrix(_)))
         || matches!(o, Some(Obj::Expr(e)) if e.class_name().contains("Matrix"))
+}
+
+/// A transform as an entry of a matrix, which sympifies tuples.
+fn entry(a: Answer) -> Expr {
+    sympify_expr(&answer(a))
+}
+
+/// `laplace_transform` of a matrix, `each` being that of an entry.
+fn laplace_matrix(m: &Mat, noconds: bool, legacy: bool, each: &dyn Fn(&Expr) -> Answer) -> Obj {
+    if !noconds && legacy {
+        crate::ctx::warn_deprecated();
+        return matobj::wrap(m.applyfunc(&mut |f| entry(each(f))));
+    }
+    let (rows, cols) = m.shape();
+    let (mut elements, mut avals, mut conditions) = (Vec::new(), Vec::new(), Vec::new());
+    for f in m.flat() {
+        match each(&f) {
+            Answer::Plane(f, a, c) => {
+                elements.push(f);
+                avals.push(a);
+                conditions.push(c);
+            }
+            other => elements.push(other.value()),
+        }
+    }
+    if !noconds && elements.is_empty() {
+        raise(ErrorKind::ValueError, "not enough values to unpack");
+    }
+    let new = matobj::wrap(Mat::new(m.cls, rows, cols, elements));
+    if noconds {
+        return new;
+    }
+    let plane = crate::functions::minmax::max(avals);
+    let cond = crate::logic::boolalg::and(conditions);
+    Obj::tuple(vec![new, expr(plane), expr(cond)])
 }
 
 /// `cls(f, x, k, ...).doit(**hints)`.
@@ -112,29 +150,28 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "laplace_transform" => {
             let (noconds, simplify) = laplace_hints(&mut args, false);
-            let [f, t, s, _] = args.bind(["f", "t", "s", "legacy_matrix"], 3);
-            if is_matrix(&f) {
-                not_ported("laplace_transform of a matrix");
+            let [f, t, s, legacy] = args.bind(["f", "t", "s", "legacy_matrix"], 3);
+            let (t, s) = (sympified(t), sympified(s));
+            if let Some(m) = f.as_ref().and_then(matobj::matrix) {
+                let each = |f: &Expr| laplace::laplace_transform(f, &t, &s, noconds, simplify);
+                return Ok(laplace_matrix(&m, noconds, flag(legacy, true), &each));
             }
-            let (f, t, s) = (sympified(f), sympified(t), sympified(s));
+            let f = sympified(f);
             answer(laplace::laplace_transform(&f, &t, &s, noconds, simplify))
         }
         "inverse_laplace_transform" => {
             let (noconds, simplify) = laplace_hints(&mut args, true);
             let [f, s, t, plane] = args.bind(["F", "s", "t", "plane"], 3);
-            if is_matrix(&f) {
-                not_ported("inverse_laplace_transform of a matrix");
-            }
-            let (f, s, t) = (sympified(f), sympified(s), sympified(t));
+            let (s, t) = (sympified(s), sympified(t));
             let plane = optional(plane);
-            answer(laplace::inverse_laplace_transform(
-                &f,
-                &s,
-                &t,
-                plane.as_ref(),
-                noconds,
-                simplify,
-            ))
+            let transform = |f: &Expr| {
+                let plane = plane.as_ref();
+                laplace::inverse_laplace_transform(f, &s, &t, plane, noconds, simplify)
+            };
+            if let Some(m) = f.as_ref().and_then(matobj::matrix) {
+                return Ok(matobj::wrap(m.applyfunc(&mut |f| entry(transform(f)))));
+            }
+            answer(transform(&sympified(f)))
         }
         "InverseLaplaceTransform" => {
             let [f, s, t, plane] = args.bind(["F", "s", "x", "plane"], 3);

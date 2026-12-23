@@ -3,7 +3,7 @@
 
 use super::antecedents::{check_antecedents, check_antecedents_1, check_antecedents_inversion};
 use super::condsimp::{Cond, condsimp, is_false, my_unpolarify};
-use super::gfun::{G, has_named, meijerg};
+use super::gfun::{G, meijerg};
 use super::helpers::{
     DUMMIES, collect_exps, find_splitting_points, fresh_dummy, get_coeff_exp, has, has_free,
     is_analytic, rewrite_hyperbolics_as_exp, try_get_coeff_exp,
@@ -22,7 +22,8 @@ use crate::facts::Fact;
 use crate::functions::piecewise::{piecewise, piecewise_fold, piecewise_with};
 use crate::functions::{Hints, abs, arg, call, exp, im, log};
 use crate::generated::{ClassId as C, Tag};
-use crate::integrals::pending;
+use crate::integrals::hooks;
+use crate::integrals::transforms::inverse_laplace;
 use crate::logic::boolalg::and;
 use crate::mul::mul;
 use crate::numbers::s;
@@ -59,7 +60,7 @@ pub fn meijerint_indefinite(f: &Expr, x: &Expr) -> Option<Expr> {
             continue;
         };
         let res = res.subs(x, &(x - &a));
-        if has(&res, &["hyper", "meijerg"]) {
+        if has(&res, &[C::Hyper, C::Meijerg]) {
             results.push(res);
         } else {
             return Some(res);
@@ -137,7 +138,7 @@ pub fn meijerint_indefinite_1(f: &Expr, x: &Expr) -> Option<Expr> {
 
         // now substitute back
         // Note: we really do want the powers of x to combine.
-        res = res + pending::powdenest_polar(&(fac_ * r));
+        res = res + hooks::powdenest_polar(&(fac_ * r));
     }
 
     // _clean(res): multiplies out superfluous powers of x we created, and
@@ -145,7 +146,7 @@ pub fn meijerint_indefinite_1(f: &Expr, x: &Expr) -> Option<Expr> {
     // possible for an expression to have an additive constant that does not
     // become isolated with simple expansion.
     let clean = |res: &Expr| {
-        let res = expand_mul(&pending::cancel(res), false);
+        let res = expand_mul(&hooks::cancel(res), false);
         let (_, terms) = res.as_coeff_add_deps(&[Pattern::Expr(x.clone())]);
         my_unpolarify(&add::from_args(terms, None))
     };
@@ -169,7 +170,7 @@ pub type Definite = (Expr, Cond);
 
 /// Whether the value is `_has` a G-function.
 fn unevaluated(r: &Definite) -> bool {
-    has(&r.0, &["meijerg"])
+    has(&r.0, &[C::Meijerg])
 }
 
 /// `meijerint_definite(f, x, a, b)`: integrates `f` over the interval
@@ -182,7 +183,7 @@ fn unevaluated(r: &Definite) -> bool {
 /// usually several ways of doing this, and we want to try all. This
 /// function does (1), and calls [`meijerint_definite_2`] for step (2).
 pub fn meijerint_definite(f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Option<Definite> {
-    if f.has_cls(C::DiracDelta) || has_named(f, &["SingularityFunction"]) {
+    if f.has_cls(C::DiracDelta) || f.has_cls(C::SingularityFunction) {
         return None;
     }
 
@@ -324,7 +325,7 @@ fn guess_expansion<T>(orig: &Expr, each: &dyn Fn(&Expr) -> Option<T>) -> Option<
         }
     }
     if orig.has_cls(C::Cos) || orig.has_cls(C::Sin) {
-        let reduced = pending::sincos_to_sum(orig);
+        let reduced = crate::fu::sincos_to_sum(orig);
         if !saw.contains(&reduced) {
             return each(&reduced);
         }
@@ -544,7 +545,7 @@ pub fn meijerint_inversion(f_: &Expr, x: &Expr, t_: &Expr) -> Option<Expr> {
     };
     let mut pairs = vec![(res.subs(t, t_), cond.clone())];
     if !cond.is_cls(C::BooleanTrue) {
-        let object = pending::inverse_laplace_object(&f_.subs(t, t_), x, t_);
+        let object = inverse_laplace(&f_.subs(t, t_), x, t_, None);
         pairs.push((object, s::true_()));
     }
     Some(piecewise(pairs))

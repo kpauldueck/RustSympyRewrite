@@ -55,7 +55,7 @@ pub(super) fn laplace_doit(e: &Expr, hints: TransformHints) -> Answer {
     }
 }
 
-/// `laplace_transform(f, t, s, **hints)`. (Matrices are not ported.)
+/// `laplace_transform(f, t, s, **hints)` of an expression.
 pub fn laplace_transform(f: &Expr, t: &Expr, s: &Expr, noconds: bool, simplify: bool) -> Answer {
     let e = laplace(f, t, s);
     let hints = TransformHints {
@@ -79,7 +79,7 @@ pub(super) fn inverse_laplace_doit(e: &Expr, hints: TransformHints) -> Answer {
     }
 }
 
-/// `inverse_laplace_transform(F, s, t, plane, **hints)`. (Matrices are not
+/// `inverse_laplace_transform(F, s, t, plane, **hints)`.
 /// ported.)
 pub fn inverse_laplace_transform(
     f: &Expr,
