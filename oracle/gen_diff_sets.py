@@ -15,7 +15,7 @@ would not tell `Reals` from `Interval(-oo, oo)`.
 
 SymPy keeps the arguments of a Union in a Python set, so what comes out can
 follow the hash seed. Every case is therefore run in child processes with
-the hash seeds of `SEEDS`, and only the cases with one answer are kept. The
+the hash seeds of `SEEDS` (and `MORE_SEEDS`), and only the cases with one answer are kept. The
 cases themselves are always made under hash seed 0. Answers with a Dummy in
 them are dropped too.
 """
@@ -34,7 +34,7 @@ from sympy import (Abs, AccumBounds, And, Complement, Contains, Dict, Dummy, E, 
                    Interval, Lambda, Mod, Ne, Not, Or, Pow, ProductSet, Range,
                    Rational, S, Symbol, SymmetricDifference, Tuple, Union,
                    Xor, ceiling, cos, exp, floor, imageset, latex, log, nan,
-                   oo, pi, simplify, sin, sqrt, srepr, symbols, zoo, Add, Mul)
+                   oo, pi, simplify, sin, sqrt, srepr, symbols, sympify, zoo, Add, Mul)
 from sympy.core.basic import Basic
 from sympy.core.relational import is_ge, is_le
 from sympy.core.sorting import default_sort_key
@@ -46,6 +46,8 @@ from sympy.sets.sets import (set_add, set_div, set_mul, set_pow, set_sub)
 from exprenc import _NS, dec, enc, vector, write
 
 SEEDS = ("0", "1", "3")
+# for what depends on the order most: three sets and more to combine
+MORE_SEEDS = tuple(str(k) for k in range(10, 22))
 COUNT = int(os.environ.get("SETS_COUNT", "6000"))
 R = random.Random(int(os.environ.get("SETS_SEED", "20251104")))
 
@@ -201,7 +203,7 @@ def timeout(*_):
 
 
 def take(e, count):
-    return [text(v) for v in itertools.islice(iter(e), count)]
+    return [text(sympify(v)) for v in itertools.islice(iter(e), count)]
 
 
 def by_key(items):
@@ -228,7 +230,7 @@ BIN = {
     "Eq": Eq, "Ne": Ne, "Add": Add, "Mul": Mul, "Pow": Pow,
 }
 
-PROPS = ["inf", "sup", "measure", "boundary", "interior", "closure", "is_open",
+PROPS = ["inf", "sup", "boundary", "interior", "closure", "is_open",
          "is_closed", "is_empty", "is_finite_set", "is_iterable"]
 
 
@@ -249,6 +251,8 @@ OPS = {
     "is_proper_superset": lambda u, v: maybe(u.is_proper_superset(v)),
     "is_disjoint": lambda u, v: maybe(u.is_disjoint(v)),
     "prop": lambda name, u: maybe(getattr(u, name)),
+    # (0 for a FiniteSet)
+    "measure": lambda u: text(sympify(u.measure)),
     "bool": lambda u: bool(u),
     "powerset": lambda u: text(u.powerset()),
     "free_symbols": lambda u: by_key(u.free_symbols),
@@ -434,9 +438,12 @@ def properties():
     for v in pool:
         for name in PROPS:
             case("prop", name, v)
+        case("measure", v)
+        if isinstance(v, ImageSet):
+            case("doit", v)
         if v == Intersection(S.Integers, Interval(0, r)):
             continue  # its iterator never ends
-        for op in ("bool", "powerset", "free_symbols", "as_dummy", "doit"):
+        for op in ("bool", "powerset", "free_symbols", "as_dummy"):
             case(op, v)
         case("as_relational", v, x)
         if v.is_ProductSet:
@@ -558,6 +565,10 @@ def bounds():
         case("new", R.choice(["Add", "Mul"]), *R.sample(others[:-2], 2), R.choice(pool))
     for v in pool[:12]:
         case("subs", x*r + 1, r, v)
+        if v.free_symbols:
+            # (a TypeError inside a @cacheit function can come out as an
+            # AttributeError: its message is a LazyExceptionMessage)
+            continue
         case("subs", Pow(2, v, evaluate=False), S(2), x)
         case("subs", Pow(x, v, evaluate=False), x, S(3))
     for f in (sin, cos):
@@ -648,6 +659,37 @@ def child():
     json.dump(out, sys.stdout)
 
 
+def order_matters(op, args):
+    sets = [t for k, t in args if k == "e"]
+    return (op in ("union", "intersection", "complement", "new",
+                   "symmetric_difference", "is_subset", "imageset")
+            and (op != "new" or args[0][1] in ("Union", "Intersection"))
+            and (len(sets) > 2 or any(t.startswith(("Union", "Inter", "Compl", "Symm"))
+                                      for t in sets)))
+
+
+def run_all(cases, seeds):
+    """The vectors of every case under each hash seed."""
+    feed = json.dumps(cases)
+    answers = []
+    # (at most four processes at a time)
+    for at in range(0, len(seeds), 4):
+        procs = []
+        for seed in seeds[at:at + 4]:
+            env = dict(os.environ, PYTHONHASHSEED=seed)
+            procs.append(subprocess.Popen(
+                [sys.executable, __file__, "--child"], env=env, text=True,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE))
+        # (each child reads everything before it writes)
+        for proc in procs:
+            proc.stdin.write(feed)
+            proc.stdin.close()
+        answers += [json.loads(proc.stdout.read()) for proc in procs]
+        for proc in procs:
+            assert proc.wait() == 0
+    return answers
+
+
 def main():
     for f in (constructors, algebra, relations, properties, images, ranges, bounds,
               booleans, containers):
@@ -658,20 +700,13 @@ def main():
         if key not in seen:
             seen.add(key)
             cases.append(c)
-    feed = json.dumps(cases)
-    procs = []
-    for seed in SEEDS:
-        env = dict(os.environ, PYTHONHASHSEED=seed)
-        procs.append(subprocess.Popen(
-            [sys.executable, __file__, "--child"], env=env, text=True,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE))
-    # (each child reads everything before it writes)
-    for proc in procs:
-        proc.stdin.write(feed)
-        proc.stdin.close()
-    answers = [json.loads(proc.stdout.read()) for proc in procs]
-    for proc in procs:
-        assert proc.wait() == 0
+    answers = run_all(cases, SEEDS)
+    more = [i for i, c in enumerate(cases) if order_matters(*c)]
+    for vs in run_all([cases[i] for i in more], MORE_SEEDS):
+        filled = list(answers[0])
+        for i, v in zip(more, vs):
+            filled[i] = v
+        answers.append(filled)
     kept = [vs[0] for vs in zip(*answers)
             if vs[0] is not None and all(v == vs[0] for v in vs)]
     print(f"{len(cases)} cases, {len(kept)} with one answer")

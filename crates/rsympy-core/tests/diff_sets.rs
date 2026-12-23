@@ -8,6 +8,7 @@ use common::{Value, Vector, run_partial};
 use rsympy_core::accumbounds as ab;
 use rsympy_core::compare::{SortKey, default_sort_key, key_eq, key_lt, py_sort_by};
 use rsympy_core::containers;
+use rsympy_core::relational::CmpOp;
 use rsympy_core::sets::{self, arith, as_set, iter, range};
 use rsympy_core::{ClassId as C, Expr, Tag};
 use rsympy_core::{binding, construct, evalf, functions, ops, relational, testing};
@@ -69,7 +70,6 @@ fn prop(name: &str, e: &Expr) -> Value {
     match name {
         "inf" => text(&sets::inf(e)),
         "sup" => text(&sets::sup(e)),
-        "measure" => text(&sets::measure(e)),
         "boundary" => text(&sets::boundary(e)),
         "interior" => text(&sets::interior(e)),
         "closure" => text(&sets::closure(e)),
@@ -174,6 +174,7 @@ fn dispatch(v: &Vector) -> Value {
         "is_proper_superset" => Value::fuzzy(sets::is_proper_superset(&e(0), &e(1))),
         "is_disjoint" => Value::Bool(sets::is_disjoint(&e(0), &e(1))),
         "prop" => prop(v.str(0), &e(1)),
+        "measure" => text(&sets::measure(&e(0))),
         "bool" => Value::Bool(e(0).truthy()),
         "powerset" => text(&sets::powerset(&e(0))),
         "free_symbols" => by_key(e(0).free_symbols()),
@@ -200,7 +201,25 @@ fn dispatch(v: &Vector) -> Value {
         "set_mul" => text(&arith::set_mul(&e(0), &e(1))),
         "set_div" => text(&arith::set_div(&e(0), &e(1))),
         "set_pow" => text(&arith::set_pow(&e(0), &e(1))),
-        "bin" => text(&bin(v.str(0), &e(1), &e(2))),
+        "bin" => {
+            let (a, b) = (e(1), e(2));
+            let op = match v.str(0) {
+                "lt" => CmpOp::Lt,
+                "le" => CmpOp::Le,
+                "gt" => CmpOp::Gt,
+                "ge" => CmpOp::Ge,
+                name => return text(&bin(name, &a, &b)),
+            };
+            // FiniteSet's own comparisons, as they are or reflected, give a
+            // Python bool or None
+            if a.is_cls(C::FiniteSet) && b.is_a(Tag::Set) {
+                Value::fuzzy(sets::finite_set_compare(&a, &b, op))
+            } else if b.is_cls(C::FiniteSet) && a.is_a(Tag::Set) {
+                Value::fuzzy(sets::finite_set_compare(&b, &a, op.reflected()))
+            } else {
+                text(&bin(v.str(0), &a, &b))
+            }
+        }
         "py_eq" => Value::Bool(e(0) == e(1)),
         "str" => Value::Str(e(0).to_string()),
         "latex" => Value::Str(rsympy_core::printing::latex::latex(&e(0))),
@@ -263,21 +282,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn sets_match_sympy() {
-    run_partial("sets", 0, |v| {
-        let out = dispatch(v);
-        // `maybe()` in the generator: a comparison of FiniteSets is a
-        // Python bool there
-        match (&out, v.op.as_str()) {
-            (Value::Str(s), "bin")
-                if matches!(v.str(0), "lt" | "le" | "gt" | "ge") && (s == "true" || s == "false") =>
-            {
-                let a = ex(v, 1);
-                if a.is_a(Tag::Set) || ex(v, 2).is_a(Tag::Set) {
-                    return Value::Bool(s == "true");
-                }
-                out
-            }
-            _ => out,
-        }
-    });
+    run_partial("sets", 0, dispatch);
 }

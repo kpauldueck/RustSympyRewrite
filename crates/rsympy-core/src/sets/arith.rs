@@ -346,15 +346,21 @@ fn integers_image(f: &Expr) -> Option<Expr> {
     }
     let w = |name: &str| wild_with(name, vec![Pattern::Expr(n.clone())], vec![], &[]);
     let (wa, wb) = (w("a"), w("b"));
+    let get = |m: &crate::matching::Repl, w: &Expr| {
+        m.get(w)
+            .cloned()
+            .unwrap_or_else(|| raise(ErrorKind::KeyError, w.to_string()))
+    };
     let pattern = ops::add(&ops::mul(&wa, &n), &wb);
     if let Some(m) = expr.match_(&pattern)
-        && let (Some(a), Some(b)) = (m.get(&wa), m.get(&wb))
+        && !m.is_empty()
+        && let (a, b) = (get(&m, &wa), get(&m, &wb))
         && a.truthy()
         && !a.has_cls(C::Float)
         && !b.has_cls(C::Float)
     {
         // canonical shift
-        let (a, mut b) = (a.clone(), b.clone());
+        let mut b = b;
         let i = s::imaginary_unit();
         if a.is_cls(C::One) || a.is_cls(C::NegativeOne) {
             // drop integer addends in b

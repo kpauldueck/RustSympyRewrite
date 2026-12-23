@@ -150,6 +150,8 @@ def _raw(cls):
         return lambda b, e: sp.Pow(b, e, evaluate=False)
     if cls in (sp.Xor, sp.Equivalent, sp.Union, sp.Intersection):
         return _raw_argset(cls)
+    if cls.__name__ == "IdentityFunction":
+        return lambda: sp.S.IdentityFunction  # (tested with `is`)
     if cls in (sp.FiniteSet, sp.Dict):
         return _raw_with_elements(cls)
     if cls is sp.Subs:

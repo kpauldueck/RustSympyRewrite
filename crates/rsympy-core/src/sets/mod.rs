@@ -381,15 +381,25 @@ pub(crate) fn infimum_key(expr: &Expr) -> Expr {
     if expr.is_cls(C::FiniteSet) {
         // Min(*self) is comparable only if it is a number: the smallest of
         // the numbers there, unless another element may be smaller or is
-        // not real (ValueError).
-        let (nums, rest): (Vec<Expr>, Vec<Expr>) =
-            expr.args().iter().cloned().partition(Expr::is_comparable);
-        if !rest.is_empty() {
-            if nums.is_empty()
-                || rest
-                    .iter()
-                    .any(|a| !a.is_a(Tag::Expr) || a.is_extended_real() != Some(true))
+        // not real (ValueError; but -oo ends the search for either).
+        let mut nums = Vec::new();
+        let mut rest = Vec::new();
+        for a in expr.args() {
+            if a.is_cls(C::NegativeInfinity) {
+                return a.clone();
+            } else if a.is_comparable() {
+                nums.push(a.clone());
+            } else if !a.is_a(Tag::Expr)
+                || a.is_extended_real() == Some(false)
+                || a.is_number()
             {
+                return s::infinity();
+            } else {
+                rest.push(a);
+            }
+        }
+        if !rest.is_empty() {
+            if nums.is_empty() {
                 return s::infinity();
             }
             let least = min_max(nums, false);
@@ -1292,7 +1302,7 @@ pub fn is_disjoint(slf: &Expr, other: &Expr) -> bool {
 }
 
 /// `FiniteSet.__lt__` and the other three, or `None` for an undecided one.
-pub(crate) fn finite_set_compare(a: &Expr, b: &Expr, op: relational::CmpOp) -> Option<bool> {
+pub fn finite_set_compare(a: &Expr, b: &Expr, op: relational::CmpOp) -> Option<bool> {
     use relational::CmpOp;
     match op {
         CmpOp::Ge => is_subset(b, a),
