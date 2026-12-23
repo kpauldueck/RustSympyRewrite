@@ -5,6 +5,8 @@
 //! relational that is not solved for the symbol already), and the series
 //! and integration methods.
 
+mod series;
+
 use crate::basic::{Pattern, atoms, has};
 use crate::compare::ordered;
 use crate::ctx;
@@ -142,6 +144,11 @@ impl Head for PiecewiseHead {
 
     fn eval_power(&self, e: &Expr, exp: &Expr) -> Option<Expr> {
         Some(map_exprs(e, &|x| ops::pow(x, exp)))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::nseries(e, x, n, logx);
+        leading_term = |e, x, _, _| series::leading_term(e, x);
     }
 }
 

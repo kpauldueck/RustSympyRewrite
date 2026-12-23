@@ -5,6 +5,8 @@
 //! that gets that far raises `NotPortedYet` there. The code after the gcd
 //! is ported too, ready for when it lands.
 
+mod series;
+
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, fuzzy_not};
@@ -43,16 +45,9 @@ impl Head for ModHead {
         }
     }
 
-    /// `Mod._eval_as_leading_term`: `self.rewrite(floor)._eval_as_leading_term(...)`.
-    fn eval_as_leading_term(&self, e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, logx, cdir);
-        not_ported("Mod._eval_as_leading_term (needs rewrite(floor) and series)")
-    }
-
-    /// `Mod._eval_nseries`: `self.rewrite(floor)._eval_nseries(...)`.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-        let _ = (e, x, n, logx, cdir);
-        not_ported("Mod._eval_nseries (needs rewrite(floor) and series)")
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
     }
 }
 
