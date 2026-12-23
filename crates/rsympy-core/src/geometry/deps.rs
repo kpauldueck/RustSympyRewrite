@@ -35,7 +35,7 @@ fn monomial_symbols(e: &Expr, least: i64) -> Option<Vec<Expr>> {
     let mut vars = Vec::new();
     let mut surds = 0;
     for (i, a) in e.mul_args().iter().enumerate() {
-        let (b, x) = if a.is_Pow() && a.arg(0).is_Symbol() {
+        let (b, x) = if a.is_Pow() && (a.arg(0).is_Symbol() || a.arg(0).is_cls(C::Abs)) {
             (a.arg(0), a.arg(1).as_int()?.as_i64()?)
         } else {
             (a, 1)
@@ -44,7 +44,10 @@ fn monomial_symbols(e: &Expr, least: i64) -> Option<Vec<Expr>> {
             continue;
         } else if is_surd(a) {
             surds += 1;
-        } else if b.is_Symbol() && b.is_commutative() == Some(true) && x >= least {
+        } else if b.is_Symbol() && b.is_commutative() == Some(true) && x >= least
+            // Abs(y) in a product
+            || b.is_cls(C::Abs) && b.arg(0).is_Symbol() && least < 1
+        {
             vars.push(b.clone());
         } else {
             return None;
@@ -80,6 +83,13 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
     }
     if e.is_a(crate::generated::Tag::Relational) {
         return crate::relational::simplify(e);
+    }
+    if e.is_number() && !e.has_cls(C::Float) {
+        // (surds that cancel)
+        let v = e.expand(true, &crate::functions::Hints::default());
+        if v.is_Rational() {
+            return v;
+        }
     }
     not_ported("simplify: geometry")
 }
