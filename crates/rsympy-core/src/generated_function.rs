@@ -19387,11 +19387,68 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: false,
         unbranched: false,
     },
+    // GeometryEntity
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Basic, ClassId::GeometryEntity],
+        hooks: [
+            "GeometryEntity",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "GeometryEntity",
+            "EvalfMixin",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
     // Curve
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::SetBase, ClassId::Curve],
+        supers: &[
+            ClassId::Basic,
+            ClassId::SetBase,
+            ClassId::GeometryEntity,
+            ClassId::Curve,
+        ],
         hooks: [
             "Curve", "", "", "Basic", "", "", "Curve", "Curve", "", "", "", "", "", "", "", "", "",
             "", "", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "Curve", "Basic",
@@ -19408,7 +19465,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::SetBase, ClassId::Ellipse],
+        supers: &[
+            ClassId::Basic,
+            ClassId::SetBase,
+            ClassId::GeometryEntity,
+            ClassId::Ellipse,
+        ],
         hooks: [
             "Ellipse",
             "",
@@ -19463,6 +19525,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Ellipse,
             ClassId::Circle,
         ],
@@ -19517,7 +19580,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::SetBase, ClassId::Line],
+        supers: &[
+            ClassId::Basic,
+            ClassId::SetBase,
+            ClassId::GeometryEntity,
+            ClassId::Line,
+        ],
         hooks: [
             "Line",
             "",
@@ -19569,7 +19637,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::SetBase, ClassId::Ray],
+        supers: &[
+            ClassId::Basic,
+            ClassId::SetBase,
+            ClassId::GeometryEntity,
+            ClassId::Ray,
+        ],
         hooks: [
             "Ray",
             "",
@@ -19621,7 +19694,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::SetBase, ClassId::Segment],
+        supers: &[
+            ClassId::Basic,
+            ClassId::SetBase,
+            ClassId::GeometryEntity,
+            ClassId::Segment,
+        ],
         hooks: [
             "Segment",
             "",
@@ -19676,6 +19754,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Line,
             ClassId::Line2D,
         ],
@@ -19733,6 +19812,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Ray,
             ClassId::Ray2D,
         ],
@@ -19790,6 +19870,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Segment,
             ClassId::Segment2D,
         ],
@@ -19847,6 +19928,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Line,
             ClassId::Line3D,
         ],
@@ -19904,6 +19986,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Ray,
             ClassId::Ray3D,
         ],
@@ -19961,6 +20044,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Segment,
             ClassId::Segment3D,
         ],
@@ -20015,7 +20099,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::SetBase, ClassId::Parabola],
+        supers: &[
+            ClassId::Basic,
+            ClassId::SetBase,
+            ClassId::GeometryEntity,
+            ClassId::Parabola,
+        ],
         hooks: [
             "Parabola",
             "",
@@ -20067,7 +20156,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::Plane],
+        supers: &[ClassId::Basic, ClassId::GeometryEntity, ClassId::Plane],
         hooks: [
             "Plane",
             "",
@@ -20119,7 +20208,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::Point],
+        supers: &[ClassId::Basic, ClassId::GeometryEntity, ClassId::Point],
         hooks: [
             "Point",
             "",
@@ -20171,7 +20260,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::Point, ClassId::Point2D],
+        supers: &[
+            ClassId::Basic,
+            ClassId::GeometryEntity,
+            ClassId::Point,
+            ClassId::Point2D,
+        ],
         hooks: [
             "Point2D",
             "",
@@ -20223,7 +20317,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::Point, ClassId::Point3D],
+        supers: &[
+            ClassId::Basic,
+            ClassId::GeometryEntity,
+            ClassId::Point,
+            ClassId::Point3D,
+        ],
         hooks: [
             "Point3D",
             "",
@@ -20275,7 +20374,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::SetBase, ClassId::Polygon],
+        supers: &[
+            ClassId::Basic,
+            ClassId::SetBase,
+            ClassId::GeometryEntity,
+            ClassId::Polygon,
+        ],
         hooks: [
             "Polygon",
             "",
@@ -20330,6 +20434,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Polygon,
             ClassId::RegularPolygon,
         ],
@@ -20387,6 +20492,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         supers: &[
             ClassId::Basic,
             ClassId::SetBase,
+            ClassId::GeometryEntity,
             ClassId::Polygon,
             ClassId::Triangle,
         ],
@@ -26746,11 +26852,67 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: false,
         unbranched: false,
     },
+    // CircularEnsembleModel
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Basic, ClassId::CircularEnsembleModel],
+        hooks: [
+            "RandomMatrixEnsembleModel",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "RandomMatrixEnsembleModel",
+            "Basic",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
     // CircularUnitaryEnsembleModel
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::CircularUnitaryEnsembleModel],
+        supers: &[
+            ClassId::Basic,
+            ClassId::CircularEnsembleModel,
+            ClassId::CircularUnitaryEnsembleModel,
+        ],
         hooks: [
             "RandomMatrixEnsembleModel",
             "",
@@ -26802,7 +26964,11 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::CircularOrthogonalEnsembleModel],
+        supers: &[
+            ClassId::Basic,
+            ClassId::CircularEnsembleModel,
+            ClassId::CircularOrthogonalEnsembleModel,
+        ],
         hooks: [
             "RandomMatrixEnsembleModel",
             "",
@@ -26854,7 +27020,11 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Basic, ClassId::CircularSymplecticEnsembleModel],
+        supers: &[
+            ClassId::Basic,
+            ClassId::CircularEnsembleModel,
+            ClassId::CircularSymplecticEnsembleModel,
+        ],
         hooks: [
             "RandomMatrixEnsembleModel",
             "",

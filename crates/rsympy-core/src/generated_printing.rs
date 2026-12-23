@@ -2994,6 +2994,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // GeometryEntity
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // Curve
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -4059,6 +4067,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         traditional: None,
     },
     // GaussianSymplecticEnsembleModel
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CircularEnsembleModel
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",

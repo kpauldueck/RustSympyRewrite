@@ -82,6 +82,13 @@ pub fn kind(e: &Expr) -> Kind {
     if e.info().area && crate::stats::matrix::shape(e).is_some() {
         return Kind::Matrix(Box::new(Kind::Number));
     }
+    if e.is_cls(C::BaseScalar) {
+        return Kind::Number;
+    }
+    // (the class attribute of `Vector`)
+    if crate::vector::vector::is_vector(e) {
+        return Kind::Vector(Box::new(Kind::Number));
+    }
     e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));
     let args = || e.args().iter().map(kind);
@@ -100,11 +107,7 @@ pub fn kind(e: &Expr) -> Kind {
     if let Some(m) = e.as_mat() {
         return matrix_kind(m);
     }
-    if crate::vector::vector::is_vector(e) {
-        return Kind::Vector(Box::new(Kind::Number));
-    }
     match e.cls() {
-        C::BaseScalar => Kind::Number,
         C::ComplexInfinity | C::ImaginaryUnit | C::Mod | C::Rem => Kind::Number,
         _ if e.is_a(Tag::Symbol) => {
             if e.is_commutative() == Some(true) {

@@ -373,6 +373,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CompanionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CompanionMatrix
     &["DotProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DotProduct
     &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
+    &["GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // GeometryEntity
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
     &["Circle", "Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Circle
@@ -507,6 +508,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["GaussianUnitaryEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianUnitaryEnsembleModel
     &["GaussianOrthogonalEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianOrthogonalEnsembleModel
     &["GaussianSymplecticEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianSymplecticEnsembleModel
+    &["CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularEnsembleModel
     &["CircularUnitaryEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularUnitaryEnsembleModel
     &["CircularOrthogonalEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularOrthogonalEnsembleModel
     &["CircularSymplecticEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularSymplecticEnsembleModel

@@ -3363,6 +3363,13 @@ pub(crate) static PRINT_NAMES: [&[&str]; NUM_CLASSES] = [
         "object",
     ],
     &[
+        "GeometryEntity",
+        "Basic",
+        "Printable",
+        "EvalfMixin",
+        "object",
+    ],
+    &[
         "Curve",
         "GeometrySet",
         "GeometryEntity",
@@ -4619,6 +4626,13 @@ pub(crate) static PRINT_NAMES: [&[&str]; NUM_CLASSES] = [
         "object",
     ],
     &[
+        "CircularEnsembleModel",
+        "RandomMatrixEnsembleModel",
+        "Basic",
+        "Printable",
+        "object",
+    ],
+    &[
         "CircularUnitaryEnsembleModel",
         "CircularEnsembleModel",
         "RandomMatrixEnsembleModel",
@@ -5406,6 +5420,7 @@ pub(crate) static MODULES: [&str; NUM_CLASSES] = [
     "sympy.matrices.expressions.companion",
     "sympy.matrices.expressions.dotproduct",
     "sympy.matrices.expressions.applyfunc",
+    "sympy.geometry.entity",
     "sympy.geometry.curve",
     "sympy.geometry.ellipse",
     "sympy.geometry.ellipse",
@@ -5536,6 +5551,7 @@ pub(crate) static MODULES: [&str; NUM_CLASSES] = [
     "sympy.stats.matrix_distributions",
     "sympy.stats.matrix_distributions",
     "sympy.stats.random_matrix",
+    "sympy.stats.random_matrix_models",
     "sympy.stats.random_matrix_models",
     "sympy.stats.random_matrix_models",
     "sympy.stats.random_matrix_models",

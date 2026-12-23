@@ -198,6 +198,7 @@ fn ensemble_call(name: &str, mut args: Args) -> Result<Obj, Args> {
         "GaussianUnitaryEnsemble" => C::GaussianUnitaryEnsembleModel,
         "GaussianOrthogonalEnsemble" => C::GaussianOrthogonalEnsembleModel,
         "GaussianSymplecticEnsemble" => C::GaussianSymplecticEnsembleModel,
+        "CircularEnsemble" => C::CircularEnsembleModel,
         "CircularUnitaryEnsemble" => C::CircularUnitaryEnsembleModel,
         "CircularOrthogonalEnsemble" => C::CircularOrthogonalEnsembleModel,
         "CircularSymplecticEnsemble" => C::CircularSymplecticEnsembleModel,

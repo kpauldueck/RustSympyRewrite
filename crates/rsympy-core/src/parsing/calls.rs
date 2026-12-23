@@ -259,7 +259,10 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         "subs" => {
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
-                not_ported("subs called with other than (old, new) or (pairs)");
+                if args.kw.is_empty() {
+                    type_error("Basic.subs() takes from 2 to 3 positional arguments");
+                }
+                not_ported("subs with a keyword other than simultaneous");
             }
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {
@@ -290,6 +293,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
                 }
+                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Expr(d)] if d.is_cls(C::Dict) => SubsArgs::Unordered(
                     d.args()
                         .iter()

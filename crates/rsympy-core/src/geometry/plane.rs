@@ -480,11 +480,10 @@ pub fn projection(e: &Expr, pt: &Expr) -> Expr {
 }
 
 /// `self.random_point(seed)`.
-pub(crate) fn random_point(e: &Expr, seed: &rsympy_num::Int) -> Expr {
+pub(crate) fn random_point(e: &Expr, rng: &mut rsympy_num::PyRandom) -> Expr {
     use super::util;
-    let mut rng = rsympy_num::PyRandom::new(seed);
     let [x, y, _] = dummies();
-    let v = util::gauss(&mut rng);
+    let v = util::gauss(rng);
     let two = Expr::integer(2);
     let params = |v: f64| ops::sub(&ops::mul(&two, &util::exact(v)), &s::one());
     let items = vec![(x.clone(), params(v[0])), (y.clone(), params(v[1]))];

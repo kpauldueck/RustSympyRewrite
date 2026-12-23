@@ -152,6 +152,14 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }
             }
         }
+        "polygon._asa" => {
+            let v = args.bind(["d1", "l", "d2"], 3).map(argument);
+            // (`asa` simplifies, which leaves atoms alone)
+            if v.iter().any(|e| !e.args().is_empty()) {
+                not_ported("_asa of other than atoms");
+            }
+            expr(polygon::asa(&v))
+        }
         "polygon.RegularPolygon" => {
             let ev = evaluate(&mut args);
             let [c, r, n, rot] = args.bind(["c", "r", "n", "rot"], 3);
@@ -302,9 +310,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let random = match given(seed) {
                 Some(Obj::Int(i)) => rsympy_num::PyRandom::new(&i).random(),
                 Some(_) => not_ported("random_point with this seed"),
-                // (Python's own global generator, here the one of
-                // sympy.core.random)
-                None => crate::ctx::with_nt(|nt| nt.rng.random()),
+                None => crate::ctx::with_py_random(|r| r.random()),
             };
             expr(ellipse::random_point(e, random))
         }
