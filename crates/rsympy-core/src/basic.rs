@@ -586,6 +586,9 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         }
         "ConditionSet" => Some(crate::sets::conditionset::eval_subs(e, old, new)),
         _ if e.is_a(Tag::Application) => crate::functions::eval_subs_of(e, old, new),
+        _ if e.is_a(Tag::GeometryEntity) => {
+            crate::geometry::entity::class(e).eval_subs(e, old, new)
+        }
         o => not_ported(format!("{o}._eval_subs")),
     }
 }

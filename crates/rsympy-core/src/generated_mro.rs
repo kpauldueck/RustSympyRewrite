@@ -376,6 +376,9 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
     &["Circle", "Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Circle
+    &["Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line
+    &["Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray
+    &["Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment
     &["Line2D", "LinearEntity2D", "Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line2D
     &["Ray2D", "LinearEntity2D", "Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray2D
     &["Segment2D", "LinearEntity2D", "Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment2D

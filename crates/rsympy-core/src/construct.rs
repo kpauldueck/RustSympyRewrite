@@ -107,6 +107,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         {
             e.clone()
         }
+        _ if e.is_a(Tag::GeometryEntity) => crate::geometry::entity::class(e).rebuild(e, args),
         // Tuple.__new__: Basic.__new__ of the (sympified) args
         C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),

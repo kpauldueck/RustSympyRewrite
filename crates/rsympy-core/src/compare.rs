@@ -893,6 +893,10 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        "Polygon._hashable_content" => crate::geometry::polygon::hashable_content(e)
+            .into_iter()
+            .map(Hc::Basic)
+            .collect(),
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))

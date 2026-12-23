@@ -110,7 +110,9 @@ pub(crate) fn min_max(args: Vec<Expr>, max: bool) -> Expr {
 
 /// The implementation `dispatcher(a, b)` runs, by its signature.
 pub(crate) fn dispatch(d: &'static Dispatcher, a: &Expr, b: &Expr) -> &'static str {
-    if a.info().area || b.info().area {
+    // (the dispatchers' tables have the entities' classes)
+    let unknown = |e: &Expr| e.info().area && !e.is_a(Tag::GeometrySet);
+    if unknown(a) || unknown(b) {
         not_ported(format!(
             "{} of a {} and a {}",
             d.name,
@@ -145,7 +147,7 @@ fn no_attribute(e: &Expr, name: &str) -> ! {
 }
 
 fn not_implemented(e: &Expr, name: &str) -> ! {
-    if e.info().area {
+    if e.info().area && !e.is_a(Tag::GeometrySet) {
         not_ported(format!("{}.{name}", e.class_name()));
     }
     raise(
@@ -982,6 +984,9 @@ pub fn is_iterable(e: &Expr) -> Option<bool> {
 /// unevaluated.
 pub fn contains(slf: &Expr, other: &Expr) -> Expr {
     expect_set(slf, "contains");
+    if slf.is_a(Tag::GeometrySet) {
+        return boolean(crate::geometry::entity::class(slf).contains_method(slf, other));
+    }
     contains_(slf, other).unwrap_or_else(|| raw_contains(other, slf))
 }
 
@@ -992,6 +997,9 @@ fn raw_contains(x: &Expr, set: &Expr) -> Expr {
 /// `other in self` (`Set.__contains__`), `TypeError` if it is not decided.
 pub fn is_in(other: &Expr, slf: &Expr) -> bool {
     expect_set(slf, "_contains");
+    if slf.is_a(Tag::GeometrySet) {
+        return crate::geometry::entity::contains(slf, other);
+    }
     match contains_(slf, other) {
         Some(c) if is_true(&c) => true,
         Some(c) if is_false(&c) => false,
@@ -1033,6 +1041,9 @@ pub(crate) fn contains_(slf: &Expr, other: &Expr) -> Option<Expr> {
     let yes = |v: Option<bool>| v == Some(true);
     let no = |v: Option<bool>| v == Some(false);
     match slf.cls() {
+        _ if slf.is_a(Tag::GeometrySet) => {
+            Some(boolean(crate::geometry::entity::set_contains(slf, other)))
+        }
         C::EmptySet => Some(s::false_()),
         C::UniversalSet => Some(s::true_()),
         C::Rationals | C::Integers | C::Naturals | C::Naturals0 if !is_expr => Some(s::false_()),
