@@ -126,7 +126,7 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
                 let down = ops::sub(zero, &s::one());
                 ops::mul(&sqrt(zero, None), &construct(C::BosonFockKet, &[down]))
             } else {
-                ops::mul(&sqrt(&up, None), &construct(C::BosonFockKet, &[up.clone()]))
+                ops::mul(&sqrt(&up, None), &construct(C::BosonFockKet, std::slice::from_ref(&up)))
             }
         }
         ("BosonCoherentKet" | "BosonCoherentBra", "alpha") => zero.clone(),
