@@ -73,8 +73,6 @@ pub(super) enum Val {
     /// One of pegen's helper structs (`KeyValuePair`, `StarEtc`, ...), its
     /// members in their C order.
     Rec(Rc<Vec<Val>>),
-    /// `_PyPegen_dummy_name`.
-    Dummy,
 }
 
 #[derive(Debug)]
@@ -243,6 +241,8 @@ pub(super) struct Parser {
     pub(super) call_invalid_rules: bool,
     /// `flags & PyPARSE_BARRY_AS_BDFL`.
     barry_as_bdfl: bool,
+    /// `_PyRuntime.parser.dummy_name`: a `Name` with an empty `id`.
+    dummy_name: Val,
 }
 
 // ---------------------------------------------------------------------------
@@ -260,6 +260,10 @@ impl Parser {
             err: None,
             call_invalid_rules: false,
             barry_as_bdfl: false,
+            dummy_name: new_node(
+                Kind::Name,
+                vec![Val::Str(Arc::from("")), Val::Kind(Kind::Load)],
+            ),
         }
     }
 
@@ -751,7 +755,7 @@ impl Parser {
     }
 
     pub(super) fn dummy_name(&mut self) -> Val {
-        Val::Dummy
+        self.dummy_name.clone()
     }
 
     /// Only reached in interactive mode.
@@ -943,6 +947,11 @@ impl Parser {
 
     fn with_decorators(decorators: Val, def: &Val) -> Val {
         let n = def.node();
+        if n.kind == Kind::Name {
+            // The dummy name an `invalid_*` rule matched, in the error
+            // pass, whose tree is thrown away.
+            return def.clone();
+        }
         let mut fields = n.fields.clone();
         fields[n.kind.field_index("decorator_list")] = decorators;
         new_node(n.kind, fields)
@@ -987,7 +996,8 @@ impl Parser {
     pub(super) fn collect_call_seqs(&mut self, a: Val, b: Val) -> Val {
         let keywords = Self::select_keywords(&b, true);
         let args = self.join_sequences(a, Self::select_keywords(&b, false));
-        new_node(Kind::Call, vec![Val::Dummy, args, keywords])
+        let func = self.dummy_name();
+        new_node(Kind::Call, vec![func, args, keywords])
     }
 
     pub(super) fn ensure_imaginary(&mut self, exp: Val) -> Val {
