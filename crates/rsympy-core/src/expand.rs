@@ -409,23 +409,6 @@ pub(crate) fn pow_eval_expand_power_base(p: &Expr, hints: &Hints) -> Expr {
     crate::power::expand_power_base_with(p, hints.is_set("force"))
 }
 
-/// `(f(x) + O(x^n))^m -> f(x)^m + m*f(x)^{m-1} *O(x^n)` in
-/// `Pow._eval_expand_multinomial`.
-fn expand_with_order(base: &Expr, exp: &Expr) -> Expr {
-    let (orders, others): (Vec<Expr>, Vec<Expr>) =
-        base.args().iter().cloned().partition(Expr::is_Order);
-    let (f, o) = (add(others), add(orders));
-    if *exp == Expr::integer(2) {
-        let square = expand_multinomial(&pow(&f, exp), false);
-        return ops::add(&square, &ops::mul(&ops::mul(exp, &f), &o));
-    }
-    let g = expand_multinomial(&pow(&f, &ops::sub(exp, &s::one())), false);
-    ops::add(
-        &expand_mul(&ops::mul(&f, &g), false),
-        &ops::mul(&ops::mul(exp, &g), &o),
-    )
-}
-
 /// `Pow._eval_expand_multinomial(**hints)`:
 /// `(a + b + ..)**n -> a**n + n*a**(n-1)*b + ..` for a nonzero integer `n`.
 pub(crate) fn pow_eval_expand_multinomial(p: &Expr, hints: &Hints) -> Expr {
@@ -450,8 +433,19 @@ pub(crate) fn pow_eval_expand_multinomial(p: &Expr, hints: &Hints) -> Expr {
         }
         let n = exp.p();
         if base.is_commutative() == Some(true) {
-            if base.args().iter().any(Expr::is_Order) {
-                return expand_with_order(base, exp);
+            let (order_terms, other_terms): (Vec<Expr>, Vec<Expr>) =
+                base.args().iter().cloned().partition(Expr::is_Order);
+            if !order_terms.is_empty() {
+                // (f(x) + O(x^n))^m -> f(x)^m + m*f(x)^{m-1} *O(x^n)
+                let (f, o) = (add(other_terms), add(order_terms));
+                let times_o = |g: &Expr| ops::mul(&ops::mul(exp, g), &o);
+                if n == Int::small(2) {
+                    let square = expand_multinomial(&pow(&f, exp), false);
+                    return ops::add(&square, &times_o(&f));
+                }
+                let power = pow(&f, &ops::sub(exp, &s::one()));
+                let g = expand_multinomial(&power, false);
+                return ops::add(&expand_mul(&ops::mul(&f, &g), false), &times_o(&g));
             }
             if base.is_number() {
                 // Efficiently expand expressions of the form (a + b*I)**n

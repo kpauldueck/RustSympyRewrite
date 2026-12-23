@@ -84,6 +84,14 @@ fn fu_matches_sympy() {
                     ]),
                 };
             }
+            "hyper" => {
+                let (trig, back) = fu::hyper_as_trig(&e);
+                let name = v.param_str("rule");
+                match fu::FU.iter().find(|(n, _)| *n == name) {
+                    Some((_, rule)) => back.apply(&rule(&trig)),
+                    None => back.apply(&trig),
+                }
+            }
             "comp" => return comparison(comp(&e, &v.expr(1), None)),
             "comp_tol" => {
                 let tol = float_from_f64(1e-3);

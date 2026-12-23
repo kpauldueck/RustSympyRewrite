@@ -12,11 +12,14 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::add::add;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
+use crate::ops;
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -391,9 +394,26 @@ pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
 }
 
 /// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
-/// takes (`Order._eval_subs`).
-pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("solveset")
+/// takes (`Order._eval_subs`). Of `c + x` or `c - x` with a finite `c`, and
+/// of `c + a/x` with a Symbol `c` and a Rational `a`, there is just one.
+pub fn solveset_first(e: &Expr, x: &Expr) -> Expr {
+    let unknown = || -> ! { not_ported("solveset") };
+    let (with_x, rest): (Vec<Expr>, Vec<Expr>) = e
+        .add_args()
+        .into_iter()
+        .partition(|t| t.free_symbols().contains(x));
+    let [term] = with_x.as_slice() else {
+        unknown();
+    };
+    let (rest, one) = (add(rest), s::one());
+    let (a, power) = term.as_coeff_Mul(false);
+    if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
+        return ops::mul(&ops::neg(&a), &rest);
+    }
+    if power == ops::div(&one, x) && a.is_Rational() && rest.is_Symbol() {
+        return ops::div(&ops::neg(&a), &rest);
+    }
+    unknown()
 }
 
 /// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises

@@ -31426,6 +31426,1014 @@
    }
   },
   {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": ""
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "cosh(Mul(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), sinh(Add(Symbol('x'), Symbol('y')))), Mul(Rational(1, 2), sinh(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), sinh(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Mul(Rational(1, 2), sinh(Add(Symbol('y'), Mul(Integer(3), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "cosh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": "TR8"
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Mul(Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y')))), sinh(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10"
+   },
+   "out": {
+    "expr": "Mul(Add(Mul(cosh(Integer(1)), cosh(Mul(Integer(2), Symbol('x')))), Mul(sinh(Integer(1)), sinh(Mul(Integer(2), Symbol('x'))))), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "cosh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": "TR10i"
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Mul(Integer(2), cosh(Symbol('x')), cosh(Add(Symbol('x'), Symbol('y'))), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": "TR11"
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(tanh(Symbol('x')), tanh(Symbol('y')))), Integer(-1)), Add(tanh(Symbol('x')), tanh(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": "TR12"
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Mul(Pow(cosh(Add(Symbol('x'), Symbol('y'))), Integer(-1)), sinh(Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Add(Mul(Pow(sinh(Symbol('x')), Integer(-1)), cosh(Symbol('x'))), Mul(csch(Symbol('x')), sech(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Add(Mul(I, sinh(Symbol('x'))), Mul(Pow(cosh(Mul(Integer(2), Symbol('x'))), Integer(-2)), Pow(sinh(Mul(Integer(2), Symbol('x'))), Integer(2))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": "TR2"
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(2)), Pow(sinh(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Add(Integer(-1), Mul(Integer(2), Pow(cosh(Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "tanh(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Mul(cosh(Symbol('y')), sinh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Mul(cosh(Add(Symbol('x'), Symbol('y'))), sinh(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Add(Mul(csch(Symbol('x')), sech(Symbol('y'))), coth(Symbol('x')))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(sin(Symbol('x')), sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Add(Pow(tanh(Mul(Integer(2), Symbol('x'))), Integer(2)), Mul(I, sinh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "hyper",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+    }
+   ],
+   "params": {
+    "rule": "TR5"
+   },
+   "out": {
+    "expr": "Mul(cos(Symbol('x')), cosh(Add(Integer(1), Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
    "op": "select",
    "args": [
     {
