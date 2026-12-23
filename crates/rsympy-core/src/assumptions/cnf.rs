@@ -4,6 +4,8 @@
 //! The clauses are Python sets ([`crate::pyhash`]), so that the variables of
 //! an [`EncodedCNF`] get the numbers SymPy gives them.
 
+use std::cell::Cell;
+
 use super::relation::equality::binrelpred;
 use super::{P, apply, arguments, facts, function, is_applied, is_predicate};
 use crate::expr::Expr;
@@ -117,8 +119,8 @@ pub fn to_nnf(expr: &Expr, composite: bool) -> Nnf {
     match expr.cls() {
         // Strategy: negate the NNF of expr
         C::Not => return nnf(expr.arg(0)).invert(),
-        C::Or => return Nnf::Or(argset(expr).iter().map(nnf).collect()),
-        C::And => return Nnf::And(argset(expr).iter().map(nnf).collect()),
+        C::Or => return Nnf::Or(argset(expr.args()).iter().map(nnf).collect()),
+        C::And => return Nnf::And(argset(expr.args()).iter().map(nnf).collect()),
         C::Nand => return Nnf::And(all(expr.args())).invert(),
         C::Nor => return Nnf::Or(all(expr.args())).invert(),
         C::Xor | C::Xnor => {
@@ -182,9 +184,57 @@ pub fn to_nnf(expr: &Expr, composite: bool) -> Nnf {
     Nnf::Literal(Literal::new(expr, false))
 }
 
-/// `expr._argset` of an And or Or.
-fn argset(expr: &Expr) -> PySet<Expr> {
-    expr.args().iter().cloned().collect()
+thread_local! {
+    /// How [`argset`] orders the args it adds, and whether that mattered.
+    static INSERTION: Cell<(Insertion, bool)> = const { Cell::new((Insertion::Sorted, false)) };
+}
+
+/// An order to add the args of an `And` or `Or` to their set in.
+#[derive(Clone, Copy, PartialEq)]
+enum Insertion {
+    Sorted,
+    Reversed,
+    Rotated,
+}
+
+/// `expr._argset` of an And or Or with these args. SymPy's set was filled in
+/// the order the args came to the constructor, which only shows where hashes
+/// collide and is not known here: see [`in_any_order`].
+pub(crate) fn argset(args: &[Expr]) -> PySet<Expr> {
+    let (order, _) = INSERTION.get();
+    let set: PySet<Expr> = match order {
+        Insertion::Sorted => args.iter().cloned().collect(),
+        Insertion::Reversed => args.iter().rev().cloned().collect(),
+        Insertion::Rotated => {
+            let (a, b) = args.split_at(args.len() / 2);
+            b.iter().chain(a).cloned().collect()
+        }
+    };
+    if !set.is_settled() {
+        INSERTION.set((order, true));
+    }
+    set
+}
+
+/// What `f` gives for each order that [`argset`] may add args in: one result
+/// if the order cannot be seen, else three, to compare.
+pub(crate) fn in_any_order<T>(f: impl Fn() -> T) -> Vec<T> {
+    /// (`f` may unwind with a Python exception.)
+    struct Restore((Insertion, bool));
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            INSERTION.set(self.0);
+        }
+    }
+    let _restore = Restore(INSERTION.replace((Insertion::Sorted, false)));
+    let mut results = vec![f()];
+    if INSERTION.get().1 {
+        for order in [Insertion::Reversed, Insertion::Rotated] {
+            INSERTION.set((order, true));
+            results.push(f());
+        }
+    }
+    results
 }
 
 /// `distribute_AND_over_OR(expr)`.

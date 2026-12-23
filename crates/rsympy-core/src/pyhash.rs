@@ -38,7 +38,7 @@ pub fn str_hash(s: &str) -> i64 {
     let widest = s.chars().max().expect("not empty") as u32;
     let bytes: Vec<u8> = match widest {
         ..=0xff => s.chars().map(|c| c as u32 as u8).collect(),
-        ..=0xffff => s
+        0x100..=0xffff => s
             .chars()
             .flat_map(|c| (c as u32 as u16).to_le_bytes())
             .collect(),
@@ -312,35 +312,17 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
 
     /// The slot of `k`, or else the empty slot its search ends at.
     fn find(&self, k: &K, hash: i64) -> (usize, bool) {
-        let mask = self.mask();
-        let mut perturb = hash as u64;
-        let mut i = perturb as usize & mask;
-        loop {
-            let last = if i + LINEAR_PROBES <= mask {
-                i + LINEAR_PROBES
-            } else {
-                i
-            };
-            for j in i..=last {
-                match &self.table[j] {
-                    Slot::Empty => return (j, false),
-                    Slot::Used(key, h) if *h == hash && key == k => return (j, true),
-                    _ => {}
-                }
-            }
-            i = next_slot(i, &mut perturb, mask);
-        }
+        let (i, found, _) = self.search(k, hash);
+        (i, found)
     }
 
-    /// The last dummy on the way from the slot of `hash` to the slot `end`.
-    fn last_dummy(&self, hash: i64, end: usize) -> Option<usize> {
-        if self.fill == self.used {
-            return None;
-        }
+    /// What [`Self::find`] gives, and the last dummy the search passed, which
+    /// is where `set_add_entry` puts a new item.
+    fn search(&self, k: &K, hash: i64) -> (usize, bool, Option<usize>) {
+        let mut dummy = None;
         let mask = self.mask();
         let mut perturb = hash as u64;
         let mut i = perturb as usize & mask;
-        let mut dummy = None;
         loop {
             let last = if i + LINEAR_PROBES <= mask {
                 i + LINEAR_PROBES
@@ -349,9 +331,12 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
             };
             for j in i..=last {
                 match &self.table[j] {
+                    Slot::Empty => return (j, false, dummy),
+                    Slot::Used(key, h) if *h == hash && key == k => {
+                        return (j, true, dummy);
+                    }
                     Slot::Dummy => dummy = Some(j),
-                    _ if j == end => return dummy,
-                    _ => {}
+                    Slot::Used(..) => {}
                 }
             }
             i = next_slot(i, &mut perturb, mask);
@@ -370,18 +355,18 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
     }
 
     fn add_entry(&mut self, k: K, hash: i64) {
-        let (i, found) = self.find(&k, hash);
+        let (i, found, dummy) = self.search(&k, hash);
         if found {
             return;
         }
-        self.used += 1;
-        // The last dummy that the search passed is taken instead.
-        if let Some(i) = self.last_dummy(hash, i) {
+        if let Some(i) = dummy {
             self.table[i] = Slot::Used(k, hash);
+            self.used += 1;
             return;
         }
         self.table[i] = Slot::Used(k, hash);
         self.fill += 1;
+        self.used += 1;
         if self.fill * 5 >= self.mask() * 3 {
             self.resize(self.growth());
         }
@@ -396,6 +381,9 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
         let mut size = MINSIZE;
         while size <= minused {
             size <<= 1;
+        }
+        if size == MINSIZE && self.table.len() == MINSIZE && self.fill == self.used {
+            return; // no dummies, so no point doing anything
         }
         let table = (0..size).map(|_| Slot::Empty).collect();
         for s in std::mem::replace(&mut self.table, table) {
@@ -475,6 +463,16 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
                 self.add_entry(k.clone(), h);
             }
         }
+    }
+
+    /// Whether each item is in the first slot of its hash, so that the same
+    /// items added in any other order would iterate in this one too.
+    pub fn is_settled(&self) -> bool {
+        let home = |(i, s): (usize, &Slot<K>)| match s {
+            Slot::Used(_, h) => *h as usize & self.mask() == i,
+            _ => true,
+        };
+        self.table.iter().enumerate().all(home)
     }
 
     /// `s.copy()` or `set(s)`: the table is not always the same.
