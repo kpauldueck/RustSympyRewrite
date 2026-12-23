@@ -282,6 +282,14 @@ for g, h in [(sin(x)**2 + cos(x)**2, S.One), (sin(2*x), 2*sin(x)*cos(x)),
              (x + 1e-7, x), (x + 1e-5, x), (S.One, S.One), (pi, Float(3.1415926536)),
              (log(x*y), log(x) + log(y)), (x/1000, x/1000 + 1e-6)]:
     out.append(vector("verify_numerically", [g, h], verify_numerically))
+for g in [x, sin(x) + 1, log(x)/x, x*0 + 3, sqrt(2), pi - 3, S.One/3,
+          sin(1)**2 + cos(1)**2 - 1, 1/x - 1/x**2, (x + 1)**2 - x**2 - 2*x - 1,
+          f(x), f(1), x**y*0 + 5, gamma(x), S.Infinity, S.NaN, 2.5*I, E**x]:
+    for digits in (None, 2, 20):
+        out.append(vector("_random", [g], lambda g, n=digits: g._random(n),
+                          n=digits))
+    out.append(vector("_random_region", [g],
+                      lambda g: g._random(None, 0, -2, 4, 0.5)))
 
 
 write("cse", out, "cse, nsimplify, nc_simplify, identify, pslq, findpoly and "

@@ -14,8 +14,8 @@ use crate::basic::Pattern;
 use crate::basic::{SubsArgs, atoms, subs};
 use crate::ctx;
 use crate::derivative::{derivative, variables};
-use crate::error::{ErrorKind, not_ported, raise, raise_ctx};
-use crate::evalf::{EvalfOptions, evalf, from_mpmath, n_with, pure_complex};
+use crate::error::{ErrorKind, catch, not_ported, raise, raise_ctx, reraise};
+use crate::evalf::{EvalfOptions, evalf, evalf_with, from_mpmath, n_with, pure_complex};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::nsimplify::{NsimplifyOptions, Tolerance, mpmath_value, nsimplify};
@@ -193,21 +193,93 @@ pub fn verify_numerically(
         z
     });
     let points: Vec<Expr> = z.iter().map(|_| random_complex_number(region)).collect();
-    let check = |z: Vec<Expr>| {
-        let reps: Vec<(Expr, Expr)> = z.into_iter().zip(points.iter().cloned()).collect();
+    let check = |reps: Vec<(Expr, Expr)>| {
         let at_point = |e: &Expr| n(&subs(e, SubsArgs::Sequence(reps.clone()), false));
         comp(&at_point(f), &at_point(g), Some(tol))
     };
-    let answer = check(z.clone());
-    if unordered && z.len() > 1 {
+    if unordered {
+        at_any_order(&z, &points, check)
+    } else {
+        check(z.into_iter().zip(points).collect())
+    }
+}
+
+/// `f` of the pairs of a symbol of the set `z` and one of the `points`. Which
+/// symbol gets which point is up to Python's hashes, so this answers only if
+/// other orders of `z` give the same.
+fn at_any_order<T: PartialEq>(
+    z: &[Expr],
+    points: &[Expr],
+    f: impl Fn(Vec<(Expr, Expr)>) -> T,
+) -> T {
+    let at = |z: Vec<Expr>| f(z.into_iter().zip(points.iter().cloned()).collect());
+    let answer = at(z.to_vec());
+    if z.len() > 1 {
         let rotated = |by: usize| [&z[by..], &z[..by]].concat();
         let reversed = z.iter().rev().cloned().collect();
         let others = (1..z.len()).map(rotated).chain([reversed]);
-        if others.map(check).any(|other| other != answer) {
-            not_ported("verify_numerically: the order of a set of symbols matters");
+        if others.map(at).any(|other| other != answer) {
+            not_ported("a random point whose answer depends on the order of a set of symbols");
         }
     }
     answer
+}
+
+/// `e._random(n, re_min, im_min, re_max, im_max)`: the value of `e` at a
+/// random point of `region`, to `n` digits (at least 15 by default), if it
+/// is a number with more than one significant digit.
+pub fn random_value(e: &Expr, n: Option<i64>, region: Region) -> Option<Expr> {
+    let free = e.free_symbols();
+    let points: Vec<Expr> = free
+        .iter()
+        .map(|_| random_rational_complex_number(region, None))
+        .collect();
+    at_any_order(&free, &points, |reps| {
+        let options = EvalfOptions {
+            subs: (!reps.is_empty()).then_some(reps),
+            ..EvalfOptions::default()
+        };
+        let value = |digits: i64| evalf_with(e, digits, &options);
+        let magnitude = |digits: i64| ops::abs(&value(digits));
+        let first = match catch(|| magnitude(2)) {
+            Ok(m) => m,
+            // an out of range value resulted in evalf problems
+            Err(e)
+                if !free.is_empty()
+                    && (e.kind.is_subclass_of(ErrorKind::ValueError)
+                        || e.kind.is_subclass_of(ErrorKind::TypeError)) =>
+            {
+                return None;
+            }
+            Err(e) => reraise(e),
+        };
+        // e.g. exp_polar(2*I*pi) doesn't evaluate but is_number is True
+        let mut precision = precision_attribute(&first)?;
+        let mut digits = 1;
+        if precision == 1 {
+            // increase the precision up to the default maximum precision to
+            // see if we can get any significance
+            for step in rsympy_mpf::giant_steps(2, crate::evalf::DEFAULT_MAXPREC, 2) {
+                digits = step;
+                let magnitude = magnitude(step);
+                let Some(found) = precision_attribute(&magnitude) else {
+                    raise(
+                        ErrorKind::AttributeError,
+                        format!(
+                            "'{}' object has no attribute '_prec'",
+                            magnitude.class_name()
+                        ),
+                    );
+                };
+                precision = found;
+                if precision != 1 {
+                    break;
+                }
+            }
+        }
+        // (otherwise it never got any significance)
+        (precision != 1).then(|| value(n.unwrap_or(digits.max(15))))
+    })
 }
 
 /// `e.n()`.

@@ -40374,6 +40374,960 @@
    "out": {
     "expr": "false"
    }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Add(Float('0.68884370305009601', precision=53), Mul(Float('0.51590880588060495', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Add(Float('0.68848', precision=10), Mul(Float('0.51563', precision=10), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Add(Float('0.68884370305009599999991', precision=70), Mul(Float('0.51590880588060500000015', precision=70), I))"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('3.3776874061001898', precision=53), Mul(Float('-0.105113992649244', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(1), sin(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Add(Float('1.7221301971976049', precision=53), Mul(Float('0.41617615754403886', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(1), sin(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Add(Float('1.7227', precision=10), Mul(Float('0.41602', precision=10), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(1), sin(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Add(Float('1.7221301971976048750326', precision=70), Mul(Float('0.41617615754403888088443', precision=70), I))"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Add(Integer(1), sin(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.76479908512007655', precision=53), Mul(Float('0.10238631074984272', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Add(Float('0.30815995735891011', precision=53), Mul(Float('0.70240272897731093', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Add(Float('0.30811', precision=10), Mul(Float('0.70215', precision=10), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Add(Float('0.30815995735891011500112', precision=70), Mul(Float('0.70240272897731094785665', precision=70), I))"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.36044316940869314', precision=53), Mul(Float('0.0020065664651499602', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Float('3.0', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Float('3.0', precision=10)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Float('3.0', precision=70)"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('3.0', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Float('1.4142135623730951', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Float('1.4141', precision=10)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Float('1.4142135623730950488011', precision=70)"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Pow(Integer(2), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.4142135623730951', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), pi)"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Float('0.14159265358979323', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), pi)"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Float('0.1416', precision=10)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), pi)"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Float('0.14159265358979323846262', precision=70)"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Add(Integer(-3), pi)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.14159265358979323', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Float('0.33333333333333331', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Float('0.3335', precision=10)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Float('0.33333333333333333333347', precision=70)"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.33333333333333331', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(cos(Integer(1)), Integer(2)), Pow(sin(Integer(1)), Integer(2)))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(cos(Integer(1)), Integer(2)), Pow(sin(Integer(1)), Integer(2)))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(cos(Integer(1)), Integer(2)), Pow(sin(Integer(1)), Integer(2)))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(cos(Integer(1)), Integer(2)), Pow(sin(Integer(1)), Integer(2)))"
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-1), Pow(Symbol('x'), Integer(-2))))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Add(Float('0.55024936123934076', precision=53), Mul(Float('0.59907236654333917', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-1), Pow(Symbol('x'), Integer(-2))))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Add(Float('0.5498', precision=10), Mul(Float('0.59863', precision=10), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-1), Pow(Symbol('x'), Integer(-2))))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Add(Float('0.55024936123934079292047', precision=70), Mul(Float('0.59907236654333919332821', precision=70), I))"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(-1)), Mul(Integer(-1), Pow(Symbol('x'), Integer(-2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.20837650781338271', precision=53), Mul(Float('0.0037596033624607904', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(2)), Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Integer(-2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(2)), Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Integer(-2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(2)), Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Integer(-2), Symbol('x')))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Add(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(2)), Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Integer(-2), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Function('f')(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Function('f')(Integer(1))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Function('f')(Integer(1))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Function('f')(Integer(1))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Function('f')(Integer(1))"
+    }
+   ],
+   "out": {
+    "none": null
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Float('5.0', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Float('5.0', precision=10)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Float('5.0', precision=70)"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Integer(5)"
+    }
+   ],
+   "out": {
+    "expr": "Float('5.0', precision=53)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Add(Float('0.82092578912330338', precision=53), Mul(Float('-0.4769585544545793', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Add(Float('0.82129', precision=10), Mul(Float('-0.47705', precision=10), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Add(Float('0.82092578912330340168658', precision=70), Mul(Float('-0.47695855445457929763936', precision=70), I))"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('2.887532577905743', precision=53), Mul(Float('-0.32372522756205779', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "oo"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "oo"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "oo"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "oo"
+    }
+   ],
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "nan"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "nan"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "nan"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "nan"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "nan"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "nan"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "nan"
+    }
+   ],
+   "out": {
+    "expr": "nan"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Mul(Float('2.5', precision=53), I)"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Mul(Float('2.5', precision=53), I)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Mul(Float('2.5', precision=53), I)"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Mul(Float('2.5', precision=10), I)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "Mul(Float('2.5', precision=53), I)"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Mul(Float('2.5', precision=70), I)"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "Mul(Float('2.5', precision=53), I)"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Float('2.5', precision=53), I)"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": null
+   },
+   "out": {
+    "expr": "Add(Float('1.7322188605665283', precision=53), Mul(Float('0.98241423758735047', precision=53), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": 2
+   },
+   "out": {
+    "expr": "Add(Float('1.7324', precision=10), Mul(Float('0.98242', precision=10), I))"
+   }
+  },
+  {
+   "op": "_random",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "n": 20
+   },
+   "out": {
+    "expr": "Add(Float('1.7322188605665282177112', precision=70), Mul(Float('0.98241423758735052336486', precision=70), I))"
+   }
+  },
+  {
+   "op": "_random_region",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('29.141192615479234', precision=53), Mul(Float('-3.0744787111719765', precision=53), I))"
+   }
   }
  ]
 }

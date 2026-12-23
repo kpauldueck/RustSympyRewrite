@@ -11,6 +11,7 @@ use crate::nc_simplify::nc_simplify;
 use crate::nsimplify::{
     NsimplifyOptions, RationalConversion, Tolerance, nsimplify, real_to_rational,
 };
+use crate::random::{Region, random_value};
 
 use super::dispatch;
 use super::eval::{self, Args, sympify, sympify_expr, type_error, type_name};
@@ -454,10 +455,25 @@ impl PathValue for Obj {
 }
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &["nsimplify"];
+pub(super) const METHODS: &[&str] = &["_random", "nsimplify"];
 
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
+        "_random" => {
+            let [n, re_min, im_min, re_max, im_max] =
+                args.bind(["n", "re_min", "im_min", "re_max", "im_max"], 0);
+            let bound = |o: Option<Obj>, default: f64| {
+                o.map_or(default, |o| crate::rounding::py_float(&sympify_expr(&o)))
+            };
+            let region = Region {
+                a: bound(re_min, -1.0),
+                b: bound(im_min, -1.0),
+                c: bound(re_max, 1.0),
+                d: bound(im_max, 1.0),
+            };
+            let n = given(n).map(|n| small(&n, "a number of digits"));
+            random_value(e, n, region).map_or(Obj::None, expr)
+        }
         "nsimplify" => {
             args.pos.insert(0, expr(e.clone()));
             call_nsimplify(args)
