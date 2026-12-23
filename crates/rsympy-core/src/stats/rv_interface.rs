@@ -95,7 +95,7 @@ pub(crate) fn entropy(expr: &Expr, condition: Option<&Expr>, kwargs: &Kwargs) ->
             .reduce(|a, b| ops::add(&a, &b))
             .map_or_else(s::zero, |v| ops::reflected::add(&s::zero(), &v)),
         Answer::Expr(pdf) => {
-            let v = call_answer(&pdf, &[expr.clone()]);
+            let v = call_answer(&pdf, std::slice::from_ref(expr));
             e_of(&ops::neg(&log_base(&v, &base)), None, &Kwargs::default())
         }
     }

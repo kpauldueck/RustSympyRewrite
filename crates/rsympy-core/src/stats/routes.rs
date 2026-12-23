@@ -663,10 +663,7 @@ fn pspace_attribute(e: &Expr, name: &str) -> Option<Obj> {
         "symbol" if single => expr(e.arg(0).clone()),
         "value" => expr(ops.value(e)),
         "values" => not_ported("PSpace.values: a frozenset"),
-        "distribution" => match ops.distribution(e) {
-            Some(d) => expr(d),
-            None => return None,
-        },
+        "distribution" => expr(ops.distribution(e)?),
         "pdf" => expr(ops.pdf(e)),
         "is_Finite" => fuzzy(ops.is_finite(e)),
         "is_Continuous" => fuzzy(ops.is_continuous(e)),
