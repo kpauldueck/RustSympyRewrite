@@ -110,7 +110,7 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
             (10, type_name(o), args)
         }
         Obj::Inst(i) if i.is(PARTITION) => return partition_sort_key(i, order),
-        Obj::Inst(i) if is_basic(&i.path()) => {
+        Obj::Inst(i) if is_basic(i.path()) => {
             not_ported(format!("the sort key of a {}", i.class_name()))
         }
         Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Dict(_) => {
@@ -1791,7 +1791,7 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         (PRUFER, "next") => Some(prufer_step(i, &step(args))),
         (PRUFER, "prev") => Some(prufer_step(i, &-&step(args))),
         (PRUFER, "prufer_rank") => Some(prufer_rank(i)),
-        (PRUFER | PARTITION, _) => static_method(&i.path(), name, args),
+        (PRUFER | PARTITION, _) => static_method(i.path(), name, args),
         (SUBSET, _) => subset_method(i, name, args),
         (SCHUR, "lower_bound") => match &i.args()[0] {
             Obj::Expr(k) => Some(Obj::Expr(schur_bound(k))),

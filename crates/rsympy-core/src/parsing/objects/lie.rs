@@ -515,7 +515,7 @@ pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
         type_error("'str' object is not callable");
     }
     let t = Cartan::read(&Obj::Inst(Instance::new(
-        &i.path(),
+        i.path(),
         Obj::None,
         vec![("n", i.get("n")), ("series", i.get("series"))],
     )));

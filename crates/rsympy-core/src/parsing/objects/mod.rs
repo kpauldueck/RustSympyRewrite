@@ -511,7 +511,7 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         if Rc::ptr_eq(x, y) {
             return true;
         }
-        if x.path() != y.path() && is_basic(&x.path()) && is_basic(&y.path()) {
+        if x.path() != y.path() && is_basic(x.path()) && is_basic(y.path()) {
             return false;
         }
         if x.is("sympy.ntheory.ecm.Point") && y.is("sympy.ntheory.ecm.Point") {
@@ -529,16 +529,16 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
             return small::eq(x, y);
         }
         // (Basic.__eq__: these have no args)
-        if lie::ours(x) && lie::ours(y) && is_basic(&x.path()) {
+        if lie::ours(x) && lie::ours(y) && is_basic(x.path()) {
             return x.path() == y.path();
         }
-        if is_basic(&x.path()) && PLAIN.contains(&x.path()) {
+        if is_basic(x.path()) && PLAIN.contains(&x.path()) {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
         }
     }
     // Basic.__eq__ and PermutationGroup.__eq__ of a number, string or None
     if let (Obj::Inst(i), o) | (o, Obj::Inst(i)) = (a, b)
-        && is_basic(&i.path())
+        && is_basic(i.path())
         && matches!(
             o,
             Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Expr(_)
