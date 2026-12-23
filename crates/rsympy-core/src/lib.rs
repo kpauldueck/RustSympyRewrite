@@ -76,6 +76,7 @@ pub mod limit;
 pub mod linear;
 pub mod logic;
 pub mod matching;
+pub mod matrices;
 pub mod methods;
 pub mod mul;
 pub mod numbers;

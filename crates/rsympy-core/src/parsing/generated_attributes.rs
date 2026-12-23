@@ -2,8 +2,25 @@
 
 /// Attributes of the classes in the class table, sorted.
 pub(crate) static ATTRIBUTES: &[&str] = &[
+    "C",
+    "CL",
+    "D",
+    "H",
+    "I",
+    "LDLdecomposition",
+    "LDLsolve",
+    "LDUdecomposition",
+    "LUdecomposition",
+    "LUdecompositionFF",
+    "LUdecomposition_Simple",
+    "LUsolve",
     "Lopen",
+    "QRdecomposition",
+    "QRsolve",
+    "RL",
     "Ropen",
+    "T",
+    "UDLdecomposition",
     "ValidRelationOperator",
     "_Frel",
     "_Piecewise__eval_cond",
@@ -13,6 +30,8 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "__add__",
     "__and__",
     "__annotations__",
+    "__array__",
+    "__array_priority__",
     "__bool__",
     "__call__",
     "__ceil__",
@@ -48,6 +67,7 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "__len__",
     "__lshift__",
     "__lt__",
+    "__matmul__",
     "__mod__",
     "__module__",
     "__mul__",
@@ -65,6 +85,7 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "__repr__",
     "__rfloordiv__",
     "__rlshift__",
+    "__rmatmul__",
     "__rmod__",
     "__rmul__",
     "__ror__",
@@ -93,6 +114,7 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_acsc_table",
     "_add_handler",
     "_all_nonneg_or_nonppos",
+    "_all_square_blocks",
     "_args",
     "_args_type",
     "_as_mpf_op",
@@ -107,14 +129,18 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_bell",
     "_bell_incomplete_poly",
     "_bell_poly",
+    "_blockadd",
+    "_blockmul",
     "_boundary",
     "_cache",
     "_calc_bernoulli",
     "_calculate_reciprocal",
     "_call_reciprocal",
     "_canonical_assumptions",
+    "_check_dim",
     "_check_sig",
     "_check_signature",
+    "_class_priority",
     "_collapse_arguments",
     "_combine_inverse",
     "_complement",
@@ -125,44 +151,74 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_dir",
     "_dispatch_eval_derivative_n_times",
     "_do_eq_sympify",
+    "_dod_to_DomainMatrix",
+    "_entry",
     "_eval",
     "_eval_Abs",
     "_eval_Eq",
     "_eval_Mod",
+    "_eval_add",
     "_eval_adjoint",
+    "_eval_applyfunc",
     "_eval_as_leading_term",
+    "_eval_as_real_imag",
     "_eval_as_set",
     "_eval_aseries",
     "_eval_at_order",
+    "_eval_atoms",
+    "_eval_col_del",
+    "_eval_col_insert",
+    "_eval_col_join",
+    "_eval_col_op_add_multiple_to_other_col",
+    "_eval_col_op_multiply_col_by_const",
+    "_eval_col_op_swap",
     "_eval_conjugate",
     "_eval_const_number",
     "_eval_derivative",
     "_eval_derivative_matrix_lines",
     "_eval_derivative_n_times",
+    "_eval_det_bareiss",
+    "_eval_det_berkowitz",
+    "_eval_det_bird",
+    "_eval_det_laplace",
+    "_eval_det_lu",
+    "_eval_determinant",
+    "_eval_diag",
     "_eval_difference_delta",
     "_eval_evalf",
     "_eval_expand_basic",
     "_eval_expand_complex",
     "_eval_expand_diracdelta",
     "_eval_expand_func",
+    "_eval_expand_kroneckerproduct",
     "_eval_expand_log",
     "_eval_expand_mul",
     "_eval_expand_multinomial",
     "_eval_expand_power_base",
     "_eval_expand_power_exp",
     "_eval_expand_trig",
+    "_eval_extract",
+    "_eval_eye",
     "_eval_factor",
+    "_eval_free_symbols",
+    "_eval_from_dok",
     "_eval_fuzzy_relation",
+    "_eval_get_diag_blocks",
+    "_eval_has",
     "_eval_herm_antiherm",
     "_eval_integral",
     "_eval_interval",
+    "_eval_inverse",
+    "_eval_is_Identity",
     "_eval_is_algebraic",
     "_eval_is_algebraic_expr",
+    "_eval_is_anti_symmetric",
     "_eval_is_antihermitian",
     "_eval_is_commutative",
     "_eval_is_comparable",
     "_eval_is_complex",
     "_eval_is_composite",
+    "_eval_is_diagonal",
     "_eval_is_even",
     "_eval_is_extended_negative",
     "_eval_is_extended_nonnegative",
@@ -177,6 +233,9 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_eval_is_infinite",
     "_eval_is_integer",
     "_eval_is_irrational",
+    "_eval_is_lower",
+    "_eval_is_lower_hessenberg",
+    "_eval_is_matrix_hermitian",
     "_eval_is_meromorphic",
     "_eval_is_negative",
     "_eval_is_noninteger",
@@ -193,14 +252,33 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_eval_is_real",
     "_eval_is_subset",
     "_eval_is_superset",
+    "_eval_is_symbolic",
+    "_eval_is_symmetric",
     "_eval_is_transcendental",
+    "_eval_is_upper",
+    "_eval_is_upper_hessenberg",
     "_eval_is_zero",
     "_eval_is_zero_infinite_helper",
+    "_eval_is_zero_matrix",
+    "_eval_iter_items",
+    "_eval_iter_values",
+    "_eval_jordan_block",
     "_eval_lseries",
+    "_eval_matrix_exp_jblock",
+    "_eval_matrix_log_jblock",
+    "_eval_matrix_mul",
+    "_eval_matrix_mul_elementwise",
+    "_eval_matrix_rmul",
     "_eval_nseries",
     "_eval_number",
+    "_eval_ones",
     "_eval_order",
+    "_eval_permute_cols",
+    "_eval_permute_rows",
     "_eval_pos_neg",
+    "_eval_pow_by_cayley",
+    "_eval_pow_by_recursion",
+    "_eval_pow_by_recursion_dotprodsimp",
     "_eval_power",
     "_eval_power_exp_is_pow",
     "_eval_powerset",
@@ -213,12 +291,14 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_eval_rewrite_as_Abs",
     "_eval_rewrite_as_Add",
     "_eval_rewrite_as_And",
+    "_eval_rewrite_as_BlockDiagMatrix",
     "_eval_rewrite_as_FallingFactorial",
     "_eval_rewrite_as_FiniteSet",
     "_eval_rewrite_as_GoldenRatio",
     "_eval_rewrite_as_Heaviside",
     "_eval_rewrite_as_ITE",
     "_eval_rewrite_as_KroneckerDelta",
+    "_eval_rewrite_as_MatMul",
     "_eval_rewrite_as_Nand",
     "_eval_rewrite_as_Nor",
     "_eval_rewrite_as_Or",
@@ -289,12 +369,29 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_eval_rewrite_as_trigamma",
     "_eval_rewrite_as_uppergamma",
     "_eval_rewrite_as_zeta",
+    "_eval_row_del",
+    "_eval_row_insert",
+    "_eval_row_join",
+    "_eval_row_op_add_multiple_to_other_row",
+    "_eval_row_op_multiply_row_by_const",
+    "_eval_row_op_swap",
+    "_eval_scalar_mul",
+    "_eval_scalar_rmul",
     "_eval_simplify",
     "_eval_subs",
     "_eval_template_is_attr",
+    "_eval_todok",
+    "_eval_tolist",
+    "_eval_trace",
     "_eval_transpose",
     "_eval_trigsimp",
+    "_eval_values",
+    "_eval_vec",
+    "_eval_vech",
+    "_eval_wilkinson",
+    "_eval_zeros",
     "_evalf",
+    "_evaluate",
     "_exec_constructor_postprocessors",
     "_expand_hint",
     "_expandsums",
@@ -303,29 +400,44 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_fib",
     "_fibpoly",
     "_find_localzeros",
+    "_flat_list_to_DomainMatrix",
+    "_format_str",
     "_from_args",
     "_from_mpmath",
+    "_fromrep",
+    "_get_explicit_matrix",
+    "_get_function_fdiff",
     "_get_preferred_index",
     "_get_zero_with_shape_like",
     "_getunbranched",
+    "_handle_creation_inputs",
     "_handle_finite_sets",
     "_handle_irel",
+    "_handle_ndarray",
     "_has",
     "_has_matcher",
+    "_has_nonnegative_diagonals",
+    "_has_positive_diagonals",
     "_hashable_content",
     "_highest",
     "_inf",
     "_infimum_key",
     "_instance",
     "_intervals",
+    "_is_1x1",
     "_is_comparable",
     "_is_connected",
     "_is_even",
     "_is_multivariate",
     "_is_odd",
+    "_is_shape_symbolic",
+    "_iterable",
     "_kind",
     "_kind_dispatcher",
+    "_kronecker_add",
+    "_kronecker_mul",
     "_latex",
+    "_mat",
     "_match_signature",
     "_matches_add_wildcard",
     "_matches_commutative",
@@ -335,6 +447,7 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_matches_new_states",
     "_matches_noncomm",
     "_matches_simple",
+    "_matrix_pow_by_jordan_blocks",
     "_measure",
     "_merge",
     "_mhash",
@@ -349,6 +462,8 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_new_args_filter",
     "_new_rawargs",
     "_noop",
+    "_normalize",
+    "_normalize_op_args",
     "_op_priority",
     "_ortho_poly",
     "_parse_order",
@@ -371,10 +486,14 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_sage_",
     "_sanitize",
     "_set_assumptions",
+    "_setitem",
     "_should_evalf",
+    "_simplify",
     "_singularities",
     "_small_factorials",
     "_small_swing",
+    "_smat",
+    "_smat_to_DomainMatrix",
     "_sort_variable_count",
     "_sorted_args",
     "_subs",
@@ -382,6 +501,7 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_swing",
     "_symbol",
     "_symmetric_difference",
+    "_sympify",
     "_sympystr",
     "_taylor",
     "_taylor_term",
@@ -390,11 +510,16 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "_to_nnf",
     "_trib",
     "_tribpoly",
+    "_unify_element_sympy",
     "_wrt_variables",
     "_xreplace",
     "a_interval",
+    "add",
     "adjoint",
+    "adjugate",
+    "analytic_func",
     "apart",
+    "applyfunc",
     "approximation",
     "approximation_interval",
     "arg",
@@ -405,17 +530,22 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "as_coeff_Mul",
     "as_coeff_add",
     "as_coeff_exponent",
+    "as_coeff_matrices",
+    "as_coeff_mmul",
     "as_coeff_mul",
     "as_coefficient",
     "as_coefficients_dict",
     "as_content_primitive",
     "as_dummy",
+    "as_explicit",
     "as_expr",
     "as_expr_set_pairs",
     "as_expr_variables",
     "as_finite_difference",
+    "as_immutable",
     "as_independent",
     "as_leading_term",
+    "as_mutable",
     "as_numer_denom",
     "as_ordered_factors",
     "as_ordered_terms",
@@ -435,42 +565,88 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "base_pset",
     "base_set",
     "base_sets",
+    "berkowitz",
+    "berkowitz_charpoly",
+    "berkowitz_det",
+    "berkowitz_eigenvals",
+    "berkowitz_minors",
+    "bidiagonal_decomposition",
+    "bidiagonalize",
     "binary_check_and_simplify",
     "binary_symbols",
+    "blocks",
+    "blockshape",
     "bound_symbols",
     "boundary",
     "cancel",
     "canonical",
     "canonical_variables",
+    "canonicalize",
     "ceiling",
     "change_index",
+    "charpoly",
+    "cholesky",
+    "cholesky_solve",
     "class_key",
     "closure",
     "coeff",
+    "cofactor",
+    "cofactorMatrix",
+    "cofactor_matrix",
     "cofactors",
+    "col",
+    "col_del",
+    "col_insert",
+    "col_join",
+    "col_list",
+    "colblocksizes",
     "collect",
+    "cols",
+    "colslice",
+    "columnspace",
     "combsimp",
+    "companion",
     "compare",
     "complement",
     "cond",
     "condition",
+    "condition_number",
     "conjugate",
+    "connected_components",
+    "connected_components_decomposition",
     "contains",
     "copy",
     "could_extract_minus_sign",
     "count",
     "count_ops",
+    "cramer_solve",
+    "cross",
     "default_assumptions",
     "delta",
     "delta_range",
     "denominator",
     "derivative_count",
+    "det",
+    "det_LU_decomposition",
+    "det_bareis",
+    "diag",
+    "diagonal",
+    "diagonal_length",
+    "diagonal_solve",
+    "diagonalize",
     "diff",
     "dir",
     "doit",
     "doit_numerically",
+    "dot",
+    "dual",
     "dummy_eq",
     "dummy_index",
+    "echelon_form",
+    "eigenvals",
+    "eigenvects",
+    "elementary_col_op",
+    "elementary_row_op",
     "end",
     "epsilon_eq",
     "equals",
@@ -483,30 +659,37 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "expand",
     "expr",
     "expr_free_symbols",
+    "extract",
     "extract_additively",
     "extract_branch_factor",
     "extract_leading_order",
     "extract_multiplicatively",
+    "eye",
     "factor",
     "factors",
     "fdiff",
     "find",
     "find_first_n_motzkins",
     "find_motzkin_numbers_in_range",
+    "flat",
     "flatten",
     "floor",
     "fourier_series",
     "fps",
     "free_symbols",
     "from_coprime_ints",
+    "from_dok",
+    "from_index_summation",
     "from_real",
     "fromiter",
     "func",
     "function",
     "gammasimp",
+    "gauss_jordan_solve",
     "gcd",
     "get",
     "getO",
+    "get_diag_blocks",
     "getn",
     "gts",
     "harmonic_cache",
@@ -514,8 +697,12 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "has_empty_sequence",
     "has_finite_limits",
     "has_free",
+    "has_matching_shape",
     "has_reversed_limits",
     "has_xfree",
+    "hat",
+    "hstack",
+    "i",
     "identity",
     "include",
     "index",
@@ -526,9 +713,20 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "interior",
     "intersect",
     "intersection",
+    "inv",
+    "inv_mod",
     "inverse",
+    "inverse_ADJ",
+    "inverse_BLOCK",
+    "inverse_CH",
+    "inverse_GE",
+    "inverse_LDL",
+    "inverse_LU",
+    "inverse_QR",
     "invert",
+    "irregular",
     "is_Add",
+    "is_Adjoint",
     "is_AlgebraicNumber",
     "is_Atom",
     "is_Boolean",
@@ -541,13 +739,18 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "is_FiniteSet",
     "is_Float",
     "is_Function",
+    "is_HadamardProduct",
+    "is_Identity",
     "is_Indexed",
     "is_Integer",
     "is_Intersection",
     "is_Interval",
+    "is_Inverse",
+    "is_KroneckerProduct",
     "is_MatAdd",
     "is_MatMul",
     "is_Matrix",
+    "is_MatrixExpr",
     "is_Mul",
     "is_Not",
     "is_Number",
@@ -562,14 +765,18 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "is_Relational",
     "is_Symbol",
     "is_SymmetricDifference",
+    "is_Trace",
+    "is_Transpose",
     "is_Union",
     "is_UniversalSet",
     "is_Vector",
     "is_Wild",
+    "is_ZeroMatrix",
     "is_above_fermi",
     "is_absolutely_convergent",
     "is_algebraic",
     "is_algebraic_expr",
+    "is_anti_symmetric",
     "is_antihermitian",
     "is_below_fermi",
     "is_closed",
@@ -579,7 +786,10 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "is_composite",
     "is_constant",
     "is_convergent",
+    "is_diagonal",
+    "is_diagonalizable",
     "is_disjoint",
+    "is_echelon",
     "is_empty",
     "is_even",
     "is_extended_negative",
@@ -594,15 +804,21 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "is_hypergeometric",
     "is_identity",
     "is_imaginary",
+    "is_indefinite",
     "is_infinite",
     "is_integer",
     "is_interval",
     "is_irrational",
     "is_iterable",
     "is_left_unbounded",
+    "is_lower",
+    "is_lower_hessenberg",
     "is_meromorphic",
     "is_motzkin",
     "is_negative",
+    "is_negative_definite",
+    "is_negative_semidefinite",
+    "is_nilpotent",
     "is_noninteger",
     "is_nonnegative",
     "is_nonpositive",
@@ -615,6 +831,8 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "is_polar",
     "is_polynomial",
     "is_positive",
+    "is_positive_definite",
+    "is_positive_semidefinite",
     "is_prime",
     "is_proper_subset",
     "is_proper_superset",
@@ -626,15 +844,34 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "is_scalar",
     "is_simple",
     "is_singular",
+    "is_square",
+    "is_strongly_diagonally_dominant",
+    "is_structurally_symmetric",
     "is_subset",
     "is_superset",
     "is_symbol",
+    "is_symbolic",
+    "is_symmetric",
     "is_transcendental",
+    "is_upper",
+    "is_upper_hessenberg",
+    "is_weakly_diagonally_dominant",
     "is_zero",
+    "is_zero_matrix",
     "isdisjoint",
     "issubset",
     "issuperset",
     "items",
+    "iter_items",
+    "iter_values",
+    "j",
+    "jacobian",
+    "jordan_block",
+    "jordan_cell",
+    "jordan_cells",
+    "jordan_form",
+    "key2bounds",
+    "key2ij",
     "keys",
     "killable_index",
     "kind",
@@ -643,12 +880,19 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "lcm",
     "leadterm",
     "left",
+    "left_eigenvects",
     "left_open",
     "lhs",
     "limit",
     "limit_denominator",
     "limits",
+    "liupc",
+    "lll",
+    "lll_transform",
+    "log",
     "lower",
+    "lower_triangular",
+    "lower_triangular_solve",
     "lseries",
     "lts",
     "make_args",
@@ -658,35 +902,62 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "measure",
     "mid",
     "min",
+    "minor",
+    "minorEntry",
+    "minorMatrix",
+    "minor_submatrix",
+    "multiply",
+    "multiply_elementwise",
     "n",
     "name",
     "nargs",
     "negated",
+    "nnz",
+    "norm",
     "normal",
+    "normalized",
     "nseries",
     "nsimplify",
+    "nullspace",
     "num",
     "numerator",
     "offset",
+    "on_diag",
+    "one",
+    "ones",
     "open",
+    "orthogonalize",
     "p",
+    "parent",
     "pargs",
+    "per",
     "period",
+    "permute",
+    "permuteBkwd",
+    "permuteFwd",
+    "permute_cols",
+    "permute_rows",
     "piecewise_integrate",
+    "pinv",
+    "pinv_solve",
     "point",
     "polar",
+    "pow",
     "pow_heuristics",
     "powerset",
     "powsimp",
     "preferred_index",
     "primitive",
     "principal_value",
+    "print_nonzero",
+    "project",
     "properties",
     "psets",
     "q",
     "radsimp",
     "ranges",
     "rank",
+    "rank_decomposition",
     "ratsimp",
     "rcall",
     "reduce",
@@ -696,6 +967,7 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "reorder",
     "reorder_limit",
     "replace",
+    "reshape",
     "reverse_order",
     "reversed",
     "reversedsign",
@@ -703,30 +975,61 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "rhs",
     "right",
     "right_open",
+    "rmultiply",
+    "rot90",
     "round",
+    "row",
+    "row_del",
+    "row_insert",
+    "row_join",
+    "row_list",
+    "row_structure_symbolic_cholesky",
+    "rowblocksizes",
+    "rows",
+    "rowslice",
+    "rowspace",
+    "rref",
+    "rref_rhs",
+    "scalar_multiply",
+    "schur",
     "separate",
     "series",
+    "set",
     "sets",
     "shape",
     "signature",
     "simplify",
+    "singular_value_decomposition",
+    "singular_values",
     "size",
+    "solve",
+    "solve_least_squares",
     "sort_key",
     "start",
     "step",
     "stop",
     "strict",
     "strides",
+    "strongly_connected_components",
+    "strongly_connected_components_decomposition",
+    "structurally_equal",
     "subs",
     "sup",
     "sym",
+    "symbol",
     "symmetric_difference",
+    "table",
     "taylor_term",
     "term",
+    "to_DM",
     "to_anf",
     "to_mpi",
     "to_nnf",
+    "todod",
+    "todok",
     "together",
+    "tolist",
+    "trace",
     "transform",
     "transpose",
     "trigsimp",
@@ -734,190 +1037,234 @@ pub(crate) static ATTRIBUTES: &[&str] = &[
     "unbranched",
     "union",
     "upper",
+    "upper_hessenberg_decomposition",
+    "upper_triangular",
+    "upper_triangular_solve",
+    "valid_index",
     "values",
     "variable_count",
     "variables",
+    "vec",
+    "vech",
+    "vee",
+    "vstack",
     "weak",
+    "wilkinson",
     "xreplace",
     "zero",
+    "zeros",
 ];
 
 /// Per class, in the class table's order: a bit for each of `ATTRIBUTES`.
 #[rustfmt::skip]
-pub(crate) static CLASS_ATTRIBUTES: &[[u64; 12]] = &[
-    [0xfffff5febffae7a0, 0x849000026a9ffbff, 0xba080c54a0015d1, 0x80ad, 0x50417580000000, 0xc05f19a8588000, 0xf5a00e8ff1fff1a1, 0x936df177488ba7d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225662809710c98, 0x100d08828], // Integer
-    [0xfffff5febffaefa0, 0x849000026a9ffbff, 0xba080c54a0015d1, 0x80ad, 0x450417580000000, 0xc05f19a8588000, 0xf5a00e8ff1fff1a1, 0x936df177488ba7d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225662809710c98, 0x100d08828], // Zero
-    [0xfffff5febffae7a0, 0x849000026a9ffbff, 0xba080c54a0015d1, 0x80ad, 0x450417580000000, 0xc05f19a8588000, 0xf5a00e8ff1fff1a1, 0x936df177488ba7d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225662809710c98, 0x100d08828], // One
-    [0xfffff5febffae7a0, 0x849000026a9ffbff, 0xba080c54a0015d1, 0x80ad, 0x450417580000000, 0xc05f19a8588000, 0xf5a00e8ff1fff1a1, 0x936df177488ba7d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225662809710c98, 0x100d08828], // NegativeOne
-    [0xbeefe4eebffae5a0, 0x849000026a1ffacd, 0x98080c44a0015d1, 0x80ad, 0x50417580000000, 0xc05f19a8588000, 0xf5a00e8ff1fff1a1, 0x936df177488ba7d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225662809710c98, 0x100d08828], // Rational
-    [0xbeefe4eebffae5a0, 0x849000026a1ffacd, 0x98080c44a0015d1, 0x80ad, 0x450417580000000, 0xc05f19a8588000, 0xf5a00e8ff1fff1a1, 0x936df177488ba7d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225662809710c98, 0x100d08828], // Half
-    [0xbeefe4efbffaed88, 0x849000026a1ffacd, 0x981b2c44a0015d1, 0x80ad, 0x50417580000000, 0xc05f99a8548000, 0xf5a00e8ff1fff1a1, 0x936cf13748cb87d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225642800f10c88, 0x100d08828], // Float
-    [0xbeefe4eebffae580, 0x849000026a1ffacd, 0x88080c44a0015d1, 0x80ac, 0x450417580000000, 0xc05f19a8108008, 0xf5a00e8ff1fff1a1, 0x936cf137488b87d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Infinity
-    [0xbeefe4eebffae580, 0x849000026a1ffacd, 0x88080c44a0015d1, 0x80ac, 0x450417580000000, 0xc05f19a8108008, 0xf5a00e8ff1fff1a1, 0x936cf137488b87d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // NegativeInfinity
-    [0xbeefe4eebffae580, 0x849000026a1ffacd, 0x88080c44a0015d1, 0x80ac, 0x450417580000000, 0xc05f19a8108008, 0xf5a00e8ff1fff1a1, 0x936cf137488b87d1, 0xf9cc77ff9eb3e102, 0xc81c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // NaN
-    [0xbeefe4eebdfac580, 0x849000020a1ffacd, 0x88080c44a0015d1, 0x808c, 0x450417580000000, 0xc05f18a8108008, 0xd5a00e8ff1fff1a1, 0x932cf137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // ComplexInfinity
-    [0xbeefe4eebdfac580, 0x849000020a1ffacd, 0x88080c44a0015d1, 0x808c, 0x450417580000000, 0xc05f18a8128008, 0xd4a00e8ff1fff1a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // ImaginaryUnit
-    [0xbeefe4eebdfac580, 0x849000024a1ffacd, 0x88080c44a0015d1, 0x2000000000818c, 0x450417580100000, 0xc05f18a8108008, 0xd4a00e8ff1fff7a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Exp1
-    [0xbeefe4eebdfac580, 0x849000024a1ffacd, 0x88080c44a0015d1, 0x808c, 0x450417580000000, 0xc05f18a8108008, 0xd4a00e8ff1fff7a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Pi
-    [0xbeefe4eebdfac580, 0x849000024a1ffacd, 0x88080c44a0015d1, 0x808c, 0x450417580000000, 0xc05f18a8108008, 0xd4a00e8ff1fff7a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // EulerGamma
-    [0xbeefe4eebdfac580, 0x849000024a1ffacd, 0x88080c44a0015d1, 0x40000808c, 0x450417580000000, 0xc05f18a8108008, 0xd4a00e8ff1fff7a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Catalan
-    [0xbeefe4eebdfac580, 0x849000024a1ffacd, 0x88080c44a0055d1, 0x808c, 0x450417581000000, 0xc05f18a8108008, 0xd4a00e8ff1fff7a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // GoldenRatio
-    [0xbeefe4eebdfac580, 0x849000024a1ffacd, 0x88080c44a0055d1, 0x808c, 0x450417581000000, 0xc05f18a8108008, 0xd4a00e8ff1fff7a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // TribonacciConstant
-    [0xfffff5efbdfac7c0, 0x8490400e0adffbff, 0x88080c44a0015d1, 0xa08c, 0x50417580000000, 0xc0df18a810c000, 0xd4a40eaff1fff1a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800730c88, 0x100d88828], // Symbol
-    [0xfffff5efbdfac7c0, 0x84d0402e0adffbff, 0x88080c44a0015d1, 0xa08c, 0x50417580000000, 0xc0df1ca810c000, 0xd4a40eaff1fff1a1, 0x932ce137489b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800730c88, 0x100d88828], // Dummy
-    [0xfffff5efbdfac7c0, 0x8490400e0adffbff, 0x88080c44a0015d1, 0xa08c, 0x50417580000000, 0xc0df18a810c000, 0xd4a40eaff1fff1a1, 0x932ce137588b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe22564a800730c88, 0x100d88828], // Wild
-    [0xbeefe4eebdfac580, 0x849400021e1ffacd, 0x1ca0ffdcfe0017d1, 0x808d, 0x70617500000000, 0xc05f18aa129040, 0xd4a00f8ff1fff1a1, 0x932ce93f488b87d1, 0xf9cc77ff9eb3e106, 0x881c373c7f4bb7f8, 0xe225642800710e88, 0x100d08828], // Add
-    [0xbeefe4eebdfac580, 0x849400021a1ffacd, 0xce0fdc7fe8117d1, 0x90cf, 0x7061f500000000, 0xc05f18aa129fe4, 0xd4a00f8ff1fff1a1, 0x932ce937488b87d1, 0xf9cc77ff9eb3e106, 0x881c373c7f4bb7f8, 0xe225642800710e88, 0x100d08828], // Mul
-    [0xbeefe4eebdfac580, 0xc49000020a1ffacd, 0xee1abc7ce0e17d1, 0x202000000000a08d, 0x50417505100000, 0x40c05f18a8108000, 0xd4a02e8ff1fff1a1, 0x932ce137688b87d1, 0xf9cc77ff9eb3f102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Pow
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // AppliedUndef
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0xc8083c4ee0815d5, 0x2000002000a08d, 0x50417505100000, 0x20c65f18a8b08000, 0xd4a02e8ff1fff1a1, 0x932ce1b76a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Exp
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0xc8083ccee0095d5, 0x808d, 0x50417580000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Log
-    [0xbeefe4eebdfec580, 0x849000028a3ffacd, 0xc8083c4ee1015d5, 0x22a200002000808d, 0x50417503628000, 0xc65f18e8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642820710c88, 0x102d08828], // Sin
-    [0xbeefe4eebdfec580, 0x849000028a3ffacd, 0xc8083c4ee1015d5, 0x228200002000808d, 0x50417503528000, 0xc65f18e8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642820710c88, 0x102d08828], // Cos
-    [0xbeefe4eebdfec580, 0x849000028a3ffacd, 0x1c8083c4ee1015d5, 0x22a200002000808d, 0x50417501528000, 0xc65f18e8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642820710c88, 0x102d08828], // Tan
-    [0xbeefe4eebdfec580, 0x849000028a3ffacd, 0x1c8083c4ee1015d5, 0x222200002000808d, 0x50417503528000, 0xc65f18e8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642820710c88, 0x102d08828], // Cot
-    [0xbeefe4eebdfec580, 0x849030028a3ffacd, 0xc8083c4ee1015d5, 0x22a200002000808c, 0x4050417503508000, 0xc67f38e8b08001, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642820710c88, 0x102d08828], // Sec
-    [0xbeefe4eebdfec580, 0x849030028a3ffacd, 0xc8083c4ee1015d5, 0x20a200002000808c, 0x4050417503528000, 0xc67f38e8b08001, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642820710c88, 0x102d08828], // Csc
-    [0xbeefe4eebdfec580, 0x849000130b3ffacd, 0xd8181c46a0015d5, 0x24d00000808c, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Asin
-    [0xbeefe4eebdfec580, 0x849000130b3ffacd, 0xc8481c46a0015d5, 0x2cc00000808c, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Acos
-    [0xbeefe4eebdfec580, 0x849000130b3ffacd, 0x1d8480c46a0015d5, 0xcd00000808d, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Atan
-    [0xbeefe4eebdfec580, 0x849000130b3ffacd, 0xd8181c46a0015d5, 0x2c900000808c, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Acot
-    [0xbeefe4eebdfec580, 0x849000130b3ffacd, 0x88081c46a0015d5, 0x28d00000808c, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Asec
-    [0xbeefe4eebdfec580, 0x849000130b3ffacd, 0x88080c46a0015d5, 0x2c500000808c, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Acsc
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x188082c46a0015d5, 0x808d, 0x50417500100100, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Sinc
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x198183c46a1015d5, 0x274000000000808d, 0x5041750c100000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Sinh
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x198482c46a1015d5, 0x212000000000808d, 0x5041750c860000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Cosh
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x198183c46a1015d5, 0x21c000000000808d, 0x5041750a800000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Tanh
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x1ca0a0e66e0015d5, 0x1000001040808d, 0x50417500080000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Abs
-    [0xbeefe4eebdfec580, 0x949000020a3ffacd, 0x88ca8c46a0015d5, 0x1041808d, 0x50417580000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Sign
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88082c4ee0015d5, 0x808d, 0x50417500000040, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Re
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88082c4ee0015d5, 0x808d, 0x50417500010000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Im
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x40000000808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Arg
-    [0xbeefe4eebdfec580, 0x949000020a3ffacd, 0x88080c46e0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Conjugate
-    [0xbeefe4eebdfec580, 0x859000020a3ffacd, 0x1885a2c46a0015f5, 0x800000000809c, 0x50417500000002, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Floor
-    [0xbeefe4eebdfec580, 0x859000020a3ffacd, 0x1988a2c46a0015f5, 0x809c, 0x50417500000003, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Ceiling
-    [0xbeefe4eebdfec580, 0xc49000020a3ffacd, 0x1980a0c76a0015d5, 0x8000808c, 0x50437580000004, 0x2de5f58a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Factorial
-    [0xbeefe4eebdfec580, 0xcc9000020a3ffacd, 0x884a0c46a0055d5, 0x800000000008808c, 0x50417588000004, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Binomial
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88ca0c46a0015d5, 0x808c, 0x50417500000001, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Mod
-    [0xbeefe4eebdfec580, 0x849200021a3ffacd, 0x9fffffc7fe0015d1, 0x1041808d, 0x2070717500000000, 0xc05f18ab308040, 0xd4a00e8ff1fff1a1, 0x932ce9b74a8b87d1, 0xf9cc77ff9eb3e106, 0x881c373c7f4bb7f8, 0xe225642800710e88, 0x300d08828], // Min
-    [0xbeefe4eebdfec580, 0x849200021a3ffacd, 0x9fffffc7fe0015d1, 0x1041808d, 0x2070717500000000, 0xc05f18ab308040, 0xd4a00e8ff1fff1a1, 0x932ce9b74a8b87d1, 0xf9cc77ff9eb3e106, 0x881c373c7f4bb7f8, 0xe225642800710e88, 0x300d08828], // Max
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Rem
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88083c46a0015d5, 0x88300000808d, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Asinh
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88083c46a0015d5, 0x98100000808d, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Acosh
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x8808bc46a0015d5, 0x10000000808d, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Atanh
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x98180c46a1015d5, 0x204000000000808c, 0x5041750c800000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Coth
-    [0xbeefe4eebdfec580, 0x849000130b3ffacd, 0x88081c46a0015d5, 0x22000000808c, 0x50417500000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Atan2
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x198080c46a0055d5, 0x800000000000808c, 0x50417508000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Gamma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x880a0c46a0015d5, 0x800400000008808c, 0x50417588000004, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // RisingFactorial
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x880a0c46a0015d5, 0x800400010000808c, 0x50417588000004, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // FallingFactorial
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x1000808c, 0x50c17500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b97d1, 0xfbdc77ff9eb3e162, 0x8c1cb73dff4bb7f8, 0xe225643800710c88, 0x100d08828], // KroneckerDelta
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x21000808c, 0x50417500080000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642810710c88, 0x100d08828], // Heaviside
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0035d5, 0x21000808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cf73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // DiracDelta
-    [0xbeefe4eebdfec590, 0x849000020a3ffacd, 0x19fdebfeeb0015d5, 0x180808d, 0x858417780000000, 0xc65f18a8b08000, 0xd4a00e8ff3fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642840750c88, 0x100d08828], // Piecewise
-    [0x1c8bae6ef8ef4500, 0x41000020826fa01, 0x40000100, 0x8000, 0x50012180000000, 0xc05f0800008000, 0x4800c0000c01021, 0x900c8101800a07c5, 0x794c77ff9eb3c012, 0x81c15347f0bb7f8, 0x221400000000c00, 0x101000828], // ExprCondPair
-    [0xbeefe4eebdfed580, 0x849100020a3ffacd, 0x88080c44a001591, 0x808c, 0x50417500000000, 0xc05f18a8108010, 0xd4a80e8ff1fff1a1, 0x932ce137c88b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bf7f8, 0xe225642800750c88, 0x140d0882c], // Lambda
-    [0xbeefe4eebdfec580, 0x869000020a3ffacd, 0x88080c46a0015d1, 0x808c, 0x51417500000000, 0xe05f18a8108000, 0xd4e00e8ff9fff1b1, 0x932ce137c88fc7d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642800710c88, 0x160d08828], // Derivative
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d1, 0x808c, 0x50417500000000, 0xc05f18a8108000, 0xd4a80e8ff1fff1a1, 0x932ce137c88b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642880710c88, 0x140d08828], // Subs
-    [0xbeefe4eebdfac580, 0x849000020a1ffacd, 0x88080c44b201dd1, 0x808d, 0x50417580000000, 0xc05f18a8108000, 0xd4a80ecff1fff1a1, 0xd33ce137488b87d1, 0xf9cc77ff9eb3e103, 0x881c373c7f4bb7f8, 0xe225646800710ca8, 0x140f08828], // Integral
-    [0xbeefe4eebdfac580, 0x849000020a1ffacd, 0x98183c44a201fd1, 0x8000808d, 0x50417580000000, 0xc05f18a8108000, 0xd6a80e8ff1fff1a1, 0xf33ce1374d8b87d1, 0xf9ec77ff9eb3e113, 0x881c373c7f4bb7f9, 0xe27d642800710ca8, 0x140d08828], // Sum
-    [0xbeefe4eebdfac580, 0x849000020a1ffacd, 0x98483dc4a0015d1, 0x400008c8d, 0x50417580000000, 0xc05f18a8108000, 0xd6a80e8ff1fff1a1, 0xf33ce137488b87d1, 0xf9cc77ff9eb3e113, 0x881c373c7f4bb7f9, 0xe27d642800710ca8, 0x140d18828], // Product
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c44a001591, 0x808c, 0x50417500000000, 0xc05f18a8108000, 0xd4a00e8ff1fff1a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642a00710c88, 0x100d08828], // Limit
-    [0xbeefe4eebdfbc580, 0x849000020a1ffacd, 0x88080c44a0015d1, 0x808c, 0x50417500000000, 0xc05f18a8108000, 0xd4a00e8ff5fff1a1, 0x932ce137c88b87f1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bb7f8, 0xe225642880710c88, 0x140d08828], // Order
-    [0x5d1ab56eb8ea4e04, 0x41000020886fb32, 0x40000502, 0x2e000, 0x50013980000000, 0xc05f0800008000, 0x4c40c2200c01021, 0x900c8101488a07c1, 0x794c77ff9eb3c102, 0x81c15347f0bb7f8, 0x7a3400000090c04, 0x180080a28], // Equality
-    [0x5d1ab56eb8ea4e04, 0x41000020886fb32, 0x40000502, 0xe000, 0x50013980000000, 0xc05f0800008000, 0x4c40c2000c01021, 0x900c8101488a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x7a3400000090c04, 0x180080a28], // Unequality
-    [0x5d1ab56eb8ea4e04, 0x41000020886fb32, 0x40400502, 0xe000, 0x50013980000000, 0xc05f0800008000, 0x4c40c2000c01021, 0x940c8101488a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x7a3400000090d04, 0x180080a28], // StrictLessThan
-    [0x5d1ab56eb8ea4e04, 0x41000020886fb32, 0x40400502, 0xe000, 0x50013980000000, 0xc05f0800008000, 0x4c40c2000c01021, 0x940c8101488a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x7a3400000090d04, 0x180080a28], // LessThan
-    [0x5d1ab56eb8ea4e04, 0x41000020886fb32, 0x40400502, 0xe000, 0x50013980000000, 0xc05f0800008000, 0x4c40c2000c01021, 0x940c8101488a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x7a3400000090d04, 0x180080a28], // StrictGreaterThan
-    [0x5d1ab56eb8ea4e04, 0x41000020886fb32, 0x40400502, 0xe000, 0x50013980000000, 0xc05f0800008000, 0x4c40c2000c01021, 0x940c8101488a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x7a3400000090d04, 0x180080a28], // GreaterThan
-    [0xdddbf56eb8ee4f00, 0x410000208affbfb, 0x40000100, 0xa080, 0x450012180000000, 0xc05f080c008000, 0x4c40c2000c01020, 0x900c8101408a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000080c00, 0x100080828], // BooleanTrue
-    [0xdddbf56eb8ee4f00, 0x410000208affbfb, 0x40000100, 0xa080, 0x450012180000000, 0xc05f080c008000, 0x4c40c2000c01020, 0x900c8101408a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000080c00, 0x100080828], // BooleanFalse
-    [0x5d1ab56eb8ee4600, 0x410000218a6fb32, 0x40000542, 0x400a000, 0x70212180000000, 0x80c05f0803208040, 0x4860c2000c01022, 0x900c8901028a87c1, 0x794c77ff9eb3c006, 0x81c15347f0bb7f8, 0x221400000040e00, 0x3000a0828], // And
-    [0x5d1ab56eb8ee4600, 0x410000218a6fb32, 0x40000542, 0x200a000, 0x70212180000000, 0x80c05f0803208040, 0x4860c2000c01022, 0x900c8901028a87c1, 0x794c77ff9eb3c006, 0x81c15347f0bb7f8, 0x221400000000e00, 0x3000a0828], // Or
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000142, 0xa000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Not
-    [0x1c8bae6ef8ef4500, 0x41000020826fa01, 0x40000100, 0x8000, 0x50012100000000, 0xc05f0800008000, 0x4800c0000c01021, 0x900c8101000a07c1, 0x794c77ff9eb3c012, 0x81c15347f0bb7f8, 0x221400000000c00, 0x101000828], // Tuple
-    [0x1c0aa46eb8ea4400, 0x41000020806fa00, 0x40000100, 0x8000, 0x50012180000000, 0xc05f0800008000, 0x4800c0000c01020, 0x900c8101000a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000020c00, 0x100000828], // Str
-    [0x1c5ba46eb8ef4703, 0x2438020208a7fa00, 0x6000000040000500, 0x8200, 0x1350013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101082a07e3, 0x7d4f7fffffffce82, 0x8ff1df67f3fbffe, 0x1a21400404012c03, 0x104045868], // Interval
-    [0x1c5bae6eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x40008200, 0x350013180000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // FiniteSet
-    [0x1c5ba66eb8ef4700, 0x438020218a7fa00, 0x6000000040000500, 0x8200, 0x370213100000000, 0x9c05f080300a042, 0xc900c1000c01021, 0x900c8901080a07e3, 0x7d4f7fffffffce86, 0x8ff15f67f1fbffe, 0x221400400012e00, 0x304005828], // Union
-    [0x1c5ba66eb8ef4700, 0x438020218a7fa00, 0x6000000040000500, 0x8200, 0x374213100000000, 0x9c05f080300a042, 0xc900c1000c01021, 0x900c8901080a07e3, 0x7d4f7fffffffce86, 0x8ff15f67f1fbffe, 0x221400400012e00, 0x304005828], // Intersection
-    [0x1c5ba66eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x350013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221c00400012c00, 0x104005828], // Complement
-    [0x1c5bae6eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x750013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // EmptySet
-    [0x1c5bae6ef8ef4f00, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x350013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x2a1400400012c00, 0x1040059f8], // Range
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c44a0015d1, 0x808c, 0x50417500000000, 0x10c05f18a8108000, 0xd4a02e8ff1fff1a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e122, 0x881c373c7f4bb7f8, 0xe2257c2800730c88, 0x100d0882a], // Indexed
-    [0xbeefe4eefdfec580, 0x849000020a3ffacd, 0x88080c44a001591, 0x808c, 0x50417500000000, 0x10c15f18a8108000, 0xd4a00e8ff1fff1a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x981c373c7f4bb7f8, 0xe225642802730c88, 0x100d08c2a], // IndexedBase
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c44a001591, 0x808c, 0x50417500000000, 0x10c05f18a8108000, 0xd4a00e8ff1fff1a1, 0x932ce137488b87d1, 0xf9cc77ff9eb3e102, 0x981c373c7f4bb7f8, 0xe225642800730cc8, 0x108d08828], // Idx
-    [0xbeefe4eebdffc580, 0x849000020a3ffacd, 0x188080c44a001591, 0x808c, 0x50417500000000, 0xc05f18a8108000, 0xd4a00e8ff1fff1a1, 0x932ce137488b8fd1, 0xf9cc77ff9eb3e902, 0x881c373c7f4bb7f8, 0xe22564280071dc88, 0x104d08828], // AccumulationBounds
-    [0xbeefe4eebdfed580, 0x849100020a3ffacd, 0x88080c44a001591, 0x808c, 0x450417500000000, 0x4c05f18a8108010, 0xd4a80e8ff1fff1a1, 0x932ce137c88b87d1, 0xf9cc77ff9eb3e102, 0x881c373c7f4bf7f8, 0xe225642800750c88, 0x140d0882c], // IdentityFunction
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417580000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e10a, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // WildFunction
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000140, 0x804a000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Xor
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000140, 0xa000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Nand
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000140, 0xa000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Nor
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000140, 0xa000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Xnor
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000140, 0xa000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Implies
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000140, 0xa000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Equivalent
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000142, 0x1000a000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // ITE
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000140, 0xa000, 0x50012180000000, 0x80c05f0800208000, 0x4860c2000c01022, 0x900c8101028a87c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x1000a0828], // Exclusive
-    [0xbeefe4eebdfec580, 0x949000020a3ffacd, 0xc8083c46a0815d5, 0x808d, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b76a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // ExpPolar
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88083c46e0015d5, 0x808d, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // LambertW
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Transpose
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f1aa8b08008, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Adjoint
-    [0xbeefe4eebdfec580, 0x949000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // PolarLift
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x52417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // PeriodicArgument
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // PrincipalBranch
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88083c46a0015d5, 0x90000000808c, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Acoth
-    [0xbeefe4eebdfec580, 0x849030020a3ffacd, 0x98083c46a1015d5, 0x216000000000808c, 0x405041750c820000, 0xc67f38a8b08001, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Sech
-    [0xbeefe4eebdfec580, 0x849030020a3ffacd, 0x98183c46a1015d5, 0x234000000000808c, 0x405041750c900000, 0xc67f38a8b08001, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x102d08828], // Csch
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88083c46a0015d5, 0x91200000808c, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Asech
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88083c46a0015d5, 0x90200000808d, 0x50417508000400, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3f102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Acsch
-    [0xbeefe4eebdfec580, 0x8c9000020a3ffacd, 0x8a4a0c66a0015d5, 0x800000000000808c, 0x504175a0000004, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Subfactorial
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x9a0a0c66a0015d5, 0x808c, 0x50417580000004, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Factorial2
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x20808c, 0x504d7509000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Fibonacci
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417501000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Lucas
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x80000808c, 0x50417501000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1ad, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Tribonacci
-    [0xbeefe4eebdfec580, 0x84900c020a3ffacd, 0x88080c46a0015d5, 0x808c, 0xd0417540000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Bernoulli
-    [0xbeefe4eebdfec580, 0x849001c20a3ffacd, 0x88080c46a0015d5, 0x40000808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Bell
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0055d5, 0x80000040000808c, 0x50417558001000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x9b2ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Harmonic
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x40000808c, 0x50417500000008, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Euler
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x980a0c56a0015d5, 0x800400008000808c, 0x50417500000024, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // CatalanNumber
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0xba1a0c66a0015d5, 0x100100000000808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Genocchi
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x980a0c46a0015d5, 0x808c, 0x50417540002000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Andre
-    [0xbeefe4eebdfec580, 0xc49000020a3ffacd, 0x98080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Partition
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b18000, 0xd4a00e8ff1fff1a1, 0x932ce7b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7fcbb7f8, 0xe225642800710c88, 0x100d08828], // Motzkin
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // DivisorSigma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // LegendreSymbol
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // JacobiSymbol
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // KroneckerSymbol
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Mobius
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Primenu
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Primeomega
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Totient
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // ReducedTotient
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Primepi
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x188080c46a0055d5, 0x808c, 0x50417500000080, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Loggamma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x198180c4ea0055d5, 0x808c, 0x50417540000010, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Polygamma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x198180c46a0055d5, 0x808c, 0x50417500001010, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Digamma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x198180c46a0055d5, 0x808c, 0x50417540001010, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Trigamma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x400000000000808d, 0x50417520000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Lowergamma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x400000000000808c, 0x50417508000800, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Uppergamma
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88082c46a0055d5, 0x100100000000808c, 0x50417500000200, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Zeta
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015d5, 0x808c, 0x50417500000000, 0xc65f18a8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // LeviCivita
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015dd, 0x40000808c, 0x50417500004000, 0xc65f18b8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Chebyshevt
-    [0xbeefe4eebdfec580, 0x849000020a3ffacd, 0x88080c46a0015dd, 0x40000808c, 0x50417500004000, 0xc65f18b8b08000, 0xd4a00e8ff1fff1a1, 0x932ce1b74a8b87d1, 0xf9cc77ff9eb3e102, 0x881cb73c7f4bb7f8, 0xe225642800710c88, 0x100d08828], // Chebyshevu
-    [0x1c5ba46eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x750013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // UniversalSet
-    [0x1c5ba66eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x350013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4fffffffffce82, 0x8ff15f67f1fbffe, 0x221c00400012c00, 0x104005828], // SymmetricDifference
-    [0x1c5bae6eb8ef4f00, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x350013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8901080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005829], // ProductSet
-    [0x1c5ba66eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x750013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // Naturals
-    [0x1c5ba66eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x750013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // Naturals0
-    [0x1c5ba66eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x750013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // Integers
-    [0x1c5ba66eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x750013100000000, 0x9c05f080000a002, 0xc900c0000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // Rationals
-    [0x1c5ba46eb8ef4703, 0x2438020208a7fa00, 0x6000000040000500, 0x8200, 0x1750013100000000, 0x9c05f080000a002, 0xc900c1000c01021, 0x900c8101082a07e3, 0x7d4f7fffffffce82, 0x8ff1df67f3fbffe, 0x1a21400404012c03, 0x104045868], // Reals
-    [0x1c5ba46eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x750013100000000, 0x9c05f080000a002, 0xc901c0000c01061, 0x900e8101880a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221410500012c00, 0x144005829], // Complexes
-    [0x1c5ba46eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x350013100000000, 0x9c05f080000a002, 0xc901c0000c01061, 0x900e8101880a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221410500012c00, 0x144005829], // CartesianComplexRegion
-    [0x1c5ba66eb8ef4700, 0x438820208a7fa00, 0x6000000040000500, 0x8200, 0x8350013100000000, 0x9c05f080000a002, 0xc91cc0000c01021, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x28ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // ImageSet
-    [0x1c5ba46eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x8200, 0x350013100000000, 0x9c05f080000a002, 0xc988c1000c01021, 0x900c8101080a07eb, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104007828], // ConditionSet
-    [0x1c5bae6eb8ef4700, 0x438020208a7fa00, 0x6000000040000500, 0x108200, 0x350013100000000, 0x9c05f080000a002, 0xc900c0000c01821, 0x900c8101080a07e3, 0x7d4f7fffffffce82, 0x8ff15f67f1fbffe, 0x221400400012c00, 0x104005828], // PowerSet
-    [0x5d1ab56eb8ee4600, 0x410000208a6fb32, 0x40000100, 0xa000, 0x50012100000000, 0xc05f0800008000, 0x4840c2000c01020, 0x900c8101008a07c1, 0x794c77ff9eb3c002, 0x81c15347f0bb7f8, 0x221400000000c00, 0x100080828], // Contains
-    [0x1c0aae6ef8ef4400, 0x41000020826fe00, 0x40000100, 0x8000, 0x50012100000000, 0xc05f0800008000, 0x4800c0000c01020, 0x908c8101000a07c1, 0x794c77ff9eb3c002, 0xb1c15347f0bb7f8, 0x221400000000c00, 0x110000828], // Dict
+pub(crate) static CLASS_ATTRIBUTES: &[[u64; 17]] = &[
+    [0xaff5ffd70f400000, 0x9a53ff7ff7fffd, 0x280740050124000, 0x805d0400c4a22000, 0x20204820, 0x2180000000000000, 0x1100202d0, 0x41006002f8cd40b1, 0x3a3f617cfe12, 0x470049e214408a15, 0x249558f85ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8061900004480dc, 0xb1828000204d0400, 0x2080410c0008212, 0x1000062], // Integer
+    [0xaff5ffd74f400000, 0x9a53ff7ff7fffd, 0x280740050124000, 0x805d0400c4a22000, 0x20204820, 0x2180000000000000, 0x11100202d0, 0x41006002f8cd40b1, 0x3a3f617cfe12, 0x470049e214408a15, 0x249558f85ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8061900004480dc, 0xb1828000204d0400, 0x2080410c0008212, 0x1000062], // Zero
+    [0xaff5ffd70f400000, 0x9a53ff7ff7fffd, 0x280740050124000, 0x805d0400c4a22000, 0x20204820, 0x2180000000000000, 0x11100202d0, 0x41006002f8cd40b1, 0x3a3f617cfe12, 0x470049e214408a15, 0x249558f85ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8061900004480dc, 0xb1828000204d0400, 0x2080410c0008212, 0x1000062], // One
+    [0xaff5ffd70f400000, 0x9a53ff7ff7fffd, 0x280740050124000, 0x805d0400c4a22000, 0x20204820, 0x2180000000000000, 0x11100202d0, 0x41006002f8cd40b1, 0x3a3f617cfe12, 0x470049e214408a15, 0x249558f85ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8061900004480dc, 0xb1828000204d0400, 0x2080410c0008212, 0x1000062], // NegativeOne
+    [0x2775ffd70b400000, 0x9a43ff59b3eefd, 0x280740050124000, 0x804c0400c4222000, 0x20204820, 0x2180000000000000, 0x1100202d0, 0x41006002f8cd40b1, 0x3a3f617cfe12, 0x470049e214408a15, 0x249558f85ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8061900004480dc, 0xb1828000204d0400, 0x2080410c0008212, 0x1000062], // Rational
+    [0x2775ffd70b400000, 0x9a43ff59b3eefd, 0x280740050124000, 0x804c0400c4222000, 0x20204820, 0x2180000000000000, 0x11100202d0, 0x41006002f8cd40b1, 0x3a3f617cfe12, 0x470049e214408a15, 0x249558f85ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8061900004480dc, 0xb1828000204d0400, 0x2080410c0008212, 0x1000062], // Half
+    [0x277dffd74b100000, 0x9a43ff59b3eefd, 0x280740050124000, 0x804c0c32c4222000, 0x20204820, 0x2180000000000000, 0x1100202d0, 0x41006002fccd40a9, 0x3a3f617cfe12, 0x470009e214408a15, 0x249558784ad48c0, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021900004480dc, 0xb1028000002d0400, 0x2080410c0008212, 0x1000062], // Float
+    [0x2775ffd70b000000, 0x9a43ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20204820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8cd4021, 0x3a3f617cfe12, 0x470009e214408a15, 0x249558784ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021900004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Infinity
+    [0x2775ffd70b000000, 0x9a43ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20204820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8cd4021, 0x3a3f617cfe12, 0x470009e214408a15, 0x249558784ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021900004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // NegativeInfinity
+    [0x2775ffd70b000000, 0x9a43ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20204820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8cd4021, 0x3a3f617cfe12, 0x470009e214408a15, 0x249558784ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021900004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // NaN
+    [0x2775efd60b000000, 0x8243ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20200820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8c54021, 0x3a3f617cfe12, 0x470009e214400a15, 0x249458784ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // ComplexInfinity
+    [0x2775efd60b000000, 0x8243ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20200820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8c54025, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // ImaginaryUnit
+    [0x2775efd60b000000, 0x9243ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20600820, 0x2180001000000020, 0x40011100202d0, 0x41006002f8c54021, 0x3a3f617cfed2, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Exp1
+    [0x2775efd60b000000, 0x9243ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20200820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8c54021, 0x3a3f617cfed2, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Pi
+    [0x2775efd60b000000, 0x9243ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20200820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8c54021, 0x3a3f617cfed2, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // EulerGamma
+    [0x2775efd60b000000, 0x9243ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x4000020200820, 0x2180000000000000, 0x40011100202d0, 0x41006002f8c54021, 0x3a3f617cfed2, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Catalan
+    [0x2775efd60b000000, 0x9243ff59b3eefd, 0xa80740050124000, 0x440400c4222000, 0x20200820, 0x2180010000000000, 0x40011100202d0, 0x41006002f8c54021, 0x3a3f617cfed2, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // GoldenRatio
+    [0x2775efd60b000000, 0x9243ff59b3eefd, 0xa80740050124000, 0x440400c4222000, 0x20200820, 0x2180010000000000, 0x40011100202d0, 0x41006002f8c54021, 0x3a3f617cfed2, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // TribonacciConstant
+    [0xaf7defd60f800000, 0x3825bff7ff7fffd, 0x280740050124040, 0x440400c4222000, 0x28200820, 0x2180000000000000, 0x80000001100202d0, 0x41006006f8c54021, 0x8003abf617cfe12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0c00, 0x42080410c0008212, 0x1000062], // Symbol
+    [0xaf7defd60f800000, 0xb825bff7ff7fffd, 0x280740050134040, 0x440400c4222000, 0x28200820, 0x2180000000000000, 0x80000001100202d0, 0x41006006f8e54021, 0x8003abf617cfe12, 0xc70009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0c00, 0x42080410c0008212, 0x1000062], // Dummy
+    [0xaf7defd60f800000, 0x3825bff7ff7fffd, 0x280740050124040, 0x440400c4222000, 0x28200820, 0x2180000000000000, 0x80000001100202d0, 0x41006006f8c54021, 0x8003abf617cfe12, 0x470009e214400a05, 0x249458704ad5880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1228000000d0c00, 0x42080410c0008212, 0x1000062], // Wild
+    [0x2775efd60b000000, 0x86c3ff59b3eefd, 0x2c0740050125000, 0x80e5047fdc7b2000, 0x20200820, 0x2100000000000000, 0x10400001300302d0, 0x41006002f8c54425, 0x3e3f617cfe12, 0x470009e214400a05, 0x2249458744bd4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xe8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Add
+    [0x2775efd60b000000, 0x8643ff59b3eefd, 0x42c0740050125000, 0x8067047dc6fb2800, 0x24220821, 0x2100000000000000, 0x1fe08001300303d0, 0x41006002f8c54425, 0x3e3f617cfe12, 0x470009e214400a05, 0x2249458744ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xe8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Mul
+    [0x2775efd60b000000, 0x8243ff59b3eefd, 0x82c0740054124000, 0x80770c2bc6e32003, 0x28200820, 0x2100051000002020, 0x1100202d0, 0x41406002f8c54021, 0xba3f617cfe12, 0x470009e214400a05, 0x249458704ad6880, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Pow
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // AppliedUndef
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80640403c4732002, 0x200028200820, 0x2100051000000020, 0x1100202d0, 0x412060a2f8c54161, 0xba3f617cfe12, 0x470009e214400a05, 0x249458706ad6a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Exp
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x2280740250124000, 0x80640403cc732000, 0x20200820, 0x2180000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Log
+    [0x2775eff60b000000, 0xa247ff59b3eefd, 0x280740250124000, 0x80640403c4732004, 0x200020200820, 0x21000362800022a2, 0x1100202d0, 0x410060a2f8c74161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028002000d0400, 0x2080410c0008212, 0x1000162], // Sin
+    [0x2775eff60b000000, 0xa247ff59b3eefd, 0x280740250124000, 0x80640403c4732004, 0x200020200820, 0x2100035280002282, 0x1100202d0, 0x410060a2f8c74161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028002000d0400, 0x2080410c0008212, 0x1000162], // Cos
+    [0x2775eff60b000000, 0xa247ff59b3eefd, 0x280740250124000, 0x80e40403c4732004, 0x200020200820, 0x21000152800022a2, 0x1100202d0, 0x410060a2f8c74161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028002000d0400, 0x2080410c0008212, 0x1000162], // Tan
+    [0x2775eff60b000000, 0xa247ff59b3eefd, 0x280740250124000, 0x80e40403c4732004, 0x200020200820, 0x2100035280002222, 0x1100202d0, 0x410060a2f8c74161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028002000d0400, 0x2080410c0008212, 0x1000162], // Cot
+    [0x2775eff60b000000, 0xa247ff59b3eefd, 0x280740250124030, 0x640403c4732004, 0x200020200820, 0x21000350800022a2, 0xa01100202d0, 0x410060a3f9c74161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028002000d0400, 0x2080410c0008212, 0x1000162], // Sec
+    [0x2775eff60b000000, 0xa247ff59b3eefd, 0x280740250124030, 0x640403c4732004, 0x200020200820, 0x21000352800020a2, 0xa01100202d0, 0x410060a3f9c74161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028002000d0400, 0x2080410c0008212, 0x1000162], // Csc
+    [0x2775eff60b000000, 0x4c267ff59b3eefd, 0x280740250124000, 0x6c0c01c4322000, 0x24d0000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Asin
+    [0x2775eff60b000000, 0x4c267ff59b3eefd, 0x280740250124000, 0x642401c4322000, 0x2cc0000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Acos
+    [0x2775eff60b000000, 0x4c267ff59b3eefd, 0x280740250124000, 0x80ec2400c4322000, 0xcd0000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Atan
+    [0x2775eff60b000000, 0x4c267ff59b3eefd, 0x280740250124000, 0x6c0c01c4322000, 0x2c90000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Acot
+    [0x2775eff60b000000, 0x4c267ff59b3eefd, 0x280740250124000, 0x440401c4322000, 0x28d0000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Asec
+    [0x2775eff60b000000, 0x4c267ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x2c50000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Acsc
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80c40402c4322000, 0x20200820, 0x2100001001000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Sinc
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80cc0c03c4322004, 0x20200820, 0x21000c1000002740, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Sinh
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80cc2402c4322004, 0x20200820, 0x21000c8600002120, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Cosh
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80cc0c03c4322004, 0x20200820, 0x21000a80000021c0, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Tanh
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80e50420e6332000, 0x102020200820, 0x2100000800000010, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Abs
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740251124000, 0x80446428c4322000, 0x102060200820, 0x2180000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Sign
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80440402c4732000, 0x20200820, 0x2100000000400000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Re
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80440402c4732000, 0x20200820, 0x2100000100000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Im
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x4000000020200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Arg
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740251124000, 0x440400c4332000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Conjugate
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x2807c0250164000, 0xc42c22c4322000, 0x20201820, 0x2100000000020008, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Floor
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x2807c0250164000, 0xcc4422c4322000, 0x20201820, 0x2100000000030000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Ceiling
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740254124000, 0xcc0420c6b22000, 0x800020200820, 0x2180000000040000, 0x1100206d0, 0x410163a2fac54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Factorial
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740254924000, 0x442420c4322000, 0x420200820, 0x2180080000048000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Binomial
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x446420c4322000, 0x20200820, 0x2100000000010000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Mod
+    [0x2775eff60b000000, 0x8647ff59b3eefd, 0x280740050124800, 0x90fffc7fc6fb2000, 0x102060200820, 0x2100000000000000, 0x400101300322d0, 0x41006002f8c54661, 0x3a3f617cfe12, 0x470009e214400a05, 0x2249458746ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xe8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x3000062], // Min
+    [0x2775eff60b000000, 0x8647ff59b3eefd, 0x280740050124800, 0x90fffc7fc6fb2000, 0x102060200820, 0x2100000000000000, 0x400101300322d0, 0x41006002f8c54661, 0x3a3f617cfe12, 0x470009e214400a05, 0x2249458746ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xe8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x3000062], // Max
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Rem
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80440403c4322000, 0x8830000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Asinh
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80440403c4322000, 0x9810000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Acosh
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x8044040bc4322000, 0x1000000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Atanh
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x4c0c00c4322004, 0x20200820, 0x21000c8000002040, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Coth
+    [0x2775eff60b000000, 0x4c267ff59b3eefd, 0x280740250124000, 0x440401c4322000, 0x2200000020200820, 0x2100000004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Atan2
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740250124000, 0xcc0400c4322000, 0x20200820, 0x2100080000008000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Gamma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440420c4322000, 0x420200820, 0x2180080000048004, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // RisingFactorial
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440420c4322000, 0x1000020200820, 0x2180080000048004, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // FallingFactorial
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x100020200820, 0x2100000000000000, 0x1102202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470029e214400a05, 0x249458706ad4a80, 0x83bfee19acea000b, 0x9dfe285adfe07db5, 0xc8021180004482dc, 0xb1038000000d0400, 0x2080410c0008212, 0x1000062], // KroneckerDelta
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x2100020200820, 0x2100000800000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000800d0400, 0x2080410c0008212, 0x1000062], // Heaviside
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x680740250124000, 0x440400c4322000, 0x2100020200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004483dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // DiracDelta
+    [0x2775eff60b200000, 0x8247ff59b3eefd, 0x280740250124000, 0x80cfec6bfe723000, 0xc020200820, 0x2380000000000000, 0x21140202d0, 0x410060a2f8c54161, 0x3a3f637cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028080000d1400, 0x2080410c0008212, 0x1000062], // Piecewise
+    [0x7377c77a0a000000, 0x8204df4021c8b9, 0x400000104000, 0x200000, 0x20000000, 0x180000000000000, 0x110000240, 0x41006002f8400001, 0x300000600200, 0x440009e050000204, 0x8248018404018000, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x8041000000210, 0x1000080], // ExprCondPair
+    [0x2775eff68b000000, 0x8247ff59b3eefd, 0x280640050124200, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x100001100202d0, 0x41006002f8c54021, 0x40003a3f617cfe12, 0x470009e214400a05, 0x249458704adc880, 0x83bfee19acea0008, 0x9c7e285bdfe07cb1, 0xc8021100004480dc, 0xb1028000000d1400, 0x2080418c0008212, 0x1020062], // Lambda
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x2807400501a4000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1104202d0, 0x61007002f8c54021, 0x3a3f697cfe12, 0x4f0089e214400a07, 0x249458704adc880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1030062], // Derivative
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740050124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x40003a3f617cfe12, 0x470009e214400a05, 0x249458704adc880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028400000d0400, 0x2080410c0008212, 0x1020062], // Subs
+    [0x2775efd60b000000, 0x8243ff59b3eefd, 0x380740050124000, 0x80440400c4223020, 0x20200820, 0x2180000000000000, 0x1100202d0, 0x41006002f8c54021, 0x40003b3f617cfe12, 0x470009e214400a05, 0x369478704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc80a1100004480dc, 0xb1068000000d0400, 0x2080410c0008212, 0x1020072], // Integral
+    [0x2775efd60b000000, 0x8243ff59b3eefd, 0x3c0740050124000, 0x804c0c03c4222020, 0x800020200820, 0x2180000000000000, 0x1100202d0, 0x41006002f8c54021, 0x40003a3f617cfe12, 0x470009e214400a25, 0x8379478704ad4d80, 0x83bfee19acea0008, 0x9c7e285adfe0fcb9, 0xc80a1100004480dc, 0xb1028000000d0400, 0x2080410c000825e, 0x1020062], // Sum
+    [0x2775efd60b000000, 0x8243ff59b3eefd, 0x280740050124000, 0x804c2403dc222000, 0x4000023200820, 0x2180000000000000, 0x1100202d0, 0x41006002f8c54021, 0x40003a3f617cfe12, 0x470009e214400a25, 0x8379478704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe0fcb1, 0xc80a1100004480dc, 0xb1028000000d0400, 0x6080410c000825e, 0x1020062], // Product
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280640050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb102a000000d0400, 0x2080410c0008212, 0x1000062], // Limit
+    [0x2775efde0b000000, 0x8243ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x3a3f657cfe12, 0x470009f214400a05, 0x249458704adc880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028400000d0400, 0x2080410c0008212, 0x1020062], // Order
+    [0xab75c7524c080000, 0x8210df6645d1a9, 0x80400100104000, 0x200000, 0xb8000000, 0x4180000000000000, 0x110000250, 0x41006002f8400001, 0x800308800600200, 0x440009e010000206, 0x248018404014880, 0x83bfee19ace80008, 0x947e205adfe03c91, 0xc001010000448054, 0xa000000000002400, 0x4008441000000791, 0x1400000], // Equality
+    [0xab75c7524c080000, 0x8210df6645d1a9, 0x80400100104000, 0x200000, 0x38000000, 0x4180000000000000, 0x110000250, 0x41006002f8400001, 0x800308000600200, 0x440009e010000206, 0x248018404014880, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc001010000448054, 0xa000000000002400, 0x4008441000000791, 0x1400000], // Unequality
+    [0xab75c7524c080000, 0x8210df6645d1a9, 0x80400100104000, 0x200100, 0x38000000, 0x4180000000000000, 0x110000250, 0x41006002f8400001, 0x800308000600200, 0x440009e010000206, 0x24a018404014880, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xd001010000448054, 0xa000000000002400, 0x4008441000000791, 0x1400000], // StrictLessThan
+    [0xab75c7524c080000, 0x8210df6645d1a9, 0x80400100104000, 0x200100, 0x38000000, 0x4180000000000000, 0x110000250, 0x41006002f8400001, 0x800308000600200, 0x440009e010000206, 0x24a018404014880, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xd001010000448054, 0xa000000000002400, 0x4008441000000791, 0x1400000], // LessThan
+    [0xab75c7524c080000, 0x8210df6645d1a9, 0x80400100104000, 0x200100, 0x38000000, 0x4180000000000000, 0x110000250, 0x41006002f8400001, 0x800308000600200, 0x440009e010000206, 0x24a018404014880, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xd001010000448054, 0xa000000000002400, 0x4008441000000791, 0x1400000], // StrictGreaterThan
+    [0xab75c7524c080000, 0x8210df6645d1a9, 0x80400100104000, 0x200100, 0x38000000, 0x4180000000000000, 0x110000250, 0x41006002f8400001, 0x800308000600200, 0x440009e010000206, 0x24a018404014880, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xd001010000448054, 0xa000000000002400, 0x4008441000000791, 0x1400000], // GreaterThan
+    [0xab75c7724e000000, 0x8215ff7f75ddbd, 0x400000104000, 0x200000, 0x28200000, 0x180000000000000, 0x1110000240, 0x40006002f8404801, 0x800308000600200, 0x440009e010000206, 0x248018404014080, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000002000, 0x4008041000000210, 0x1000000], // BooleanTrue
+    [0xab75c7724e000000, 0x8215ff7f75ddbd, 0x400000104000, 0x200000, 0x28200000, 0x180000000000000, 0x1110000240, 0x40006002f8404801, 0x800308000600200, 0x440009e010000206, 0x248018404014080, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000002000, 0x4008041000000210, 0x1000000], // BooleanFalse
+    [0xab75c7720c000000, 0x8614df6645d1a9, 0x80500100104000, 0x200000, 0x40028000000, 0x180000000000000, 0x40000130010240, 0x42806002f8400641, 0xc00308000600200, 0x450009e010000204, 0x2248018444010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xe000010000448054, 0xa000000000001000, 0x5008041000000210, 0x3000000], // And
+    [0xab75c7720c000000, 0x8614df6645d1a9, 0x80500100104000, 0x200000, 0x20028000000, 0x180000000000000, 0x40000130010240, 0x42806002f8400641, 0xc00308000600200, 0x450009e010000204, 0x2248018444010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xe000010000448054, 0xa000000000000000, 0x5008041000000210, 0x3000000], // Or
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500100104000, 0x200000, 0x28000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Not
+    [0x7377c77a0a000000, 0x8204df4021c8b9, 0x400000104000, 0x200000, 0x20000000, 0x100000000000000, 0x110000240, 0x41006002f8400001, 0x300000600200, 0x440009e010000204, 0x8248018404010000, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x8041000000210, 0x1000080], // Tuple
+    [0x2375c75208000000, 0x8200df4001c0a9, 0x400000104000, 0x200000, 0x20000000, 0x180000000000000, 0x110000240, 0x40006002f8400001, 0x300000600200, 0x440009e010000204, 0x248018404010000, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000800, 0x8041000000210, 0x1000000], // Str
+    [0x2375c77a0e011000, 0x8214ff4001c5b9, 0x8040000210e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000408d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010820, 0xe3ffee79ffe80074, 0x967e21fafff43e91, 0xc000a1000744e077, 0xa000400008000402, 0x20980c1000001a10, 0x1000200], // Interval
+    [0x7375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x400020800000, 0x180000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // FiniteSet
+    [0x3375c77a0e000000, 0x8614ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4040400d30010250, 0x4104e002f8400601, 0x8000304000600200, 0x440009f030000604, 0x2248018444010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xe00001000744e057, 0xa000400000000402, 0x98041000000210, 0x3000200], // Union
+    [0x3375c77a0e000000, 0x8614ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4040400d32010250, 0x4104e002f8400601, 0x8000304000600200, 0x440009f030000604, 0x2248018444010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xe00001000744e057, 0xa000400000000402, 0x98041000000210, 0x3000200], // Intersection
+    [0x3375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xe000400000000402, 0x98041000000210, 0x1000200], // Complement
+    [0x7375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000401d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // EmptySet
+    [0x7377c77a4e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x983c9000000290, 0x1000200], // Range
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41106002f8c54021, 0xba3f617cfe12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0009, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb7028000000d0c00, 0x2080414c0008212, 0x1000062], // Indexed
+    [0x2777eff60b000000, 0x8247ff59b3eefd, 0x280640050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x4110600af8c54021, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021300004480dc, 0xb1028000008d0c00, 0x2088414c0008212, 0x1000062], // IndexedBase
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280640050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41106002f8c54021, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc9021300004480dc, 0xb1028000000d0c00, 0x2080410c0008212, 0x1000462], // Idx
+    [0x2775effe0b000000, 0x8247ff59b3eefd, 0x280640050124000, 0xc40400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x3a3f617cfe12, 0x470019e214400a05, 0x249458704ad4880, 0x83bfee19acea0048, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d040d, 0x2080410c0008212, 0x1000262], // AccumulationBounds
+    [0x2775eff68b000000, 0x8247ff59b3eefd, 0x280640050124200, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x100011100202d0, 0x41026002f8c54021, 0x40003a3f617cfe12, 0x470009e214400a05, 0x249458704adc880, 0x83bfee19acea0008, 0x9c7e285bdfe07cb1, 0xc8021100004480dc, 0xb1028000000d1400, 0x2080418c0008212, 0x1020062], // IdentityFunction
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2180000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x4249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // WildFunction
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500000104000, 0x200000, 0x80128000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Xor
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500000104000, 0x200000, 0x28000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Nand
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500000104000, 0x200000, 0x28000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Nor
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500000104000, 0x200000, 0x28000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Xnor
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500000104000, 0x200000, 0x28000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Implies
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500000104000, 0x200000, 0x28000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Equivalent
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500100104000, 0x200000, 0x100028000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // ITE
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x500000104000, 0x200000, 0x28000000, 0x180000000000000, 0x110000240, 0x42806002f8400041, 0xc00308000600200, 0x450009e010000204, 0x248018404010280, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x5008041000000210, 0x1000000], // Exclusive
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740251124000, 0x80640403c4322002, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad6a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // ExpPolar
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80440403c4332000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // LambertW
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Transpose
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x40001100202d0, 0x410060a2f8d54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Adjoint
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740251124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // PolarLift
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1108202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // PeriodicArgument
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // PrincipalBranch
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440403c4322000, 0x9000000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Acoth
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124030, 0x4c0403c4322004, 0x20200820, 0x21000c8200002160, 0xa01100202d0, 0x410060a3f9c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Sech
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124030, 0x4c0c03c4322004, 0x20200820, 0x21000c9000002340, 0xa01100202d0, 0x410060a3f9c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000162], // Csch
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440403c4322000, 0x9120000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Asech
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80440403c4322000, 0x9020000020200820, 0x2100080004000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0208, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Acsch
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250924000, 0x452420c6322000, 0x20200820, 0x2180200000048000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Subfactorial
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x4d0420c6322000, 0x20200820, 0x2180000000040000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Factorial2
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x1020200820, 0x2100090000000000, 0x110021ad0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Fibonacci
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100010000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Lucas
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x8000020200820, 0x2100010000000000, 0x1100202d0, 0x4d0060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Tribonacci
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x28074025012400c, 0x440400c4322000, 0x20200820, 0x2100400000000000, 0x3100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Bernoulli
+    [0x2775eff60b000000, 0x708247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x4000020200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Bell
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740250124000, 0x440400c4322000, 0x4000020200820, 0x2100580010000800, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x24d458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Harmonic
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x4000020200820, 0x2100000000080000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Euler
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x4c0420c4b22000, 0x800020200820, 0x2100000000248004, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // CatalanNumber
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x5d0c20c6322000, 0x20200820, 0x2100000000001001, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Genocchi
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x4c0420c4322000, 0x20200820, 0x2100400020000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Andre
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740254124000, 0x4c0400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Partition
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54163, 0x3a3f617cfe12, 0x470009e214400a05, 0x24945871ead4a80, 0x83bfee19acea0008, 0x9c7e385adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Motzkin
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // DivisorSigma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // LegendreSymbol
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // JacobiSymbol
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // KroneckerSymbol
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Mobius
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Primenu
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Primeomega
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Totient
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // ReducedTotient
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Primepi
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740250124000, 0xc40400c4322000, 0x20200820, 0x2100000000800000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Loggamma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740250124000, 0xcc0c00c4722000, 0x20200820, 0x2100400000100000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Polygamma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740250124000, 0xcc0c00c4322000, 0x20200820, 0x2100000010100000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Digamma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740250124000, 0xcc0c00c4322000, 0x20200820, 0x2100400010100000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Trigamma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x80440400c4322000, 0x20200820, 0x2100200000004000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Lowergamma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100080008004000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Uppergamma
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0xa80740250124000, 0x440402c4322000, 0x20200820, 0x2100000002001001, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Zeta
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740250124000, 0x440400c4322000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x410060a2f8c54161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // LeviCivita
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740650124000, 0x440400c4322000, 0x4000020200820, 0x2100000040000000, 0x1100202d0, 0x410060a2f8c5c161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Chebyshevt
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740650124000, 0x440400c4322000, 0x4000020200820, 0x2100000040000000, 0x1100202d0, 0x410060a2f8c5c161, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458706ad4a80, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004482dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // Chebyshevu
+    [0x2375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000401d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // UniversalSet
+    [0x3375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe7ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xe000400000000402, 0x98041000000210, 0x1000200], // SymmetricDifference
+    [0x7375c77a4e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018444010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041200000210, 0x1000200], // ProductSet
+    [0x3375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000401d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // Naturals
+    [0x3375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000401d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // Naturals0
+    [0x3375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000401d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // Integers
+    [0x3375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000401d10000250, 0x4104e002f8400001, 0x8000300000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // Rationals
+    [0x2375c77a0e011000, 0x8214ff4001c5b9, 0x8040000210e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000409d10000250, 0x4104e002f8400001, 0x8000304000600200, 0x440009f030000604, 0x248018404010820, 0xe3ffee79ffe80074, 0x967e21fafff43e91, 0xc000a1000744e077, 0xa000400008000402, 0x20980c1000001a10, 0x1000200], // Reals
+    [0x2375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000401d10000250, 0xc104e002f8400001, 0x8000700000600200, 0x440009f030000604, 0x24801c404018800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa040480000000402, 0x98041200000210, 0x1020200], // Complexes
+    [0x2375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000400d10000250, 0xc104e002f8400001, 0x8000700000600200, 0x440009f030000604, 0x24801c404018800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa040480000000402, 0x98041200000210, 0x1020200], // CartesianComplexRegion
+    [0x3375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e102, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000440d10000250, 0x4104e002f8400001, 0x8007300000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00005000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // ImageSet
+    [0x2375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0xc002304000600200, 0x440009f0b0000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0xb8041000000210, 0x1000200], // ConditionSet
+    [0x7375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e002, 0x300000000200000, 0x820800000, 0x100000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0x8000300000600300, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041000000210, 0x1000200], // PowerSet
+    [0xab75c7720c000000, 0x8214df6645d1a9, 0x400000104000, 0x200000, 0x28000000, 0x100000000000000, 0x110000240, 0x40006002f8400001, 0x800308000600200, 0x440009e010000204, 0x248018404010080, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000010000448054, 0xa000000000000000, 0x4008041000000210, 0x1000000], // Contains
+    [0x7377c77a08000000, 0x8204dfc001c0a9, 0x400000104000, 0x200000, 0x20000000, 0x100000000000000, 0x110000240, 0x40006002f8400001, 0x300000600200, 0x440009e010000204, 0x248218404010000, 0x83bfee19ace80000, 0x947e205adfe03c91, 0xc000014008448054, 0xa000000000000000, 0x8041000000210, 0x1008000], // Dict
+    [0x6777eff63b026f7d, 0x8247ffd9bbeeff, 0x2bff7f8fd724480, 0x6c440780c526e6d8, 0x203daffe, 0xfdff800000000000, 0x20083001d906c2df, 0x51086852f8c560a1, 0x3f83a3ff1fefe3f, 0x77df0fef1ecf7bcd, 0xe49cdb724ef689f, 0x93bffe9dacefff88, 0xfc7fee5edfeb7cf3, 0xcee2513fb0ff8cdc, 0xbd1a937d161f87f0, 0x8b0b0774ce8fe232, 0x7bcf86f], // ImmutableDenseMatrix
+    [0x6777eff63b02ef7f, 0x8247ffd9bbeeff, 0x2bff7f8fd724480, 0x6c440780c526e6d8, 0x203daffe, 0xfdff800000000000, 0x20003001d906c2df, 0x51086c52f8c560a1, 0x3f83a3ff1fefe3f, 0x77df0fef1edf7bcd, 0xe49cdb724ef689f, 0x93bffe9dacefff88, 0xfc7fee5edfeb7cf3, 0xcef2513fb0ff8cdc, 0xbd1a937d161fc7f0, 0x8b0b0774debfe232, 0x7bcf86f], // ImmutableSparseMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0c00, 0x2080414c0808212, 0x1004062], // MatrixSymbol
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x3a3f617cfe12, 0x470009e214400a05, 0x1249458704ad4880, 0x83bfee19acea0009, 0x9c7e285adfe07cb1, 0xc8021100404480dc, 0xb1028000400d0400, 0x2480410c0008212, 0x1000062], // MatrixElement
+    [0x2777eff61b020010, 0x86c7ff59bbeeff, 0x2d07400d0525080, 0x80e5047fdc7b6000, 0x20200820, 0x3180000000000000, 0x10403001300302f0, 0x41006002f8c54425, 0x3e3fe1fefe32, 0x470109e214c00a0d, 0x224945a744bd4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xe8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // MatAdd
+    [0x2777eff61b020010, 0x8647ff59bbeeff, 0x42d07400d0525080, 0x8067047dc6fb6800, 0x24220821, 0x3180000000000000, 0x1fe0b001300303f0, 0x41006002f8c54425, 0x3e3fe1fffe32, 0x470109e214c00a0d, 0x224945a744ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xe8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // MatMul
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100a02d0, 0x41006002f8c54021, 0xba3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad6880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // MatPow
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1feff32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // MatTranspose
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1feff32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacfa0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // MatAdjoint
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100a02d0, 0x41006002f8c54021, 0xba3fe1feff32, 0x470109e214c00a0d, 0x24945a704ad6880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // MatInverse
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280740050124000, 0x440400c4222000, 0x4000020200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c55021, 0x3a3f61fcff12, 0x470009e214400a05, 0x249458704ad4880, 0x8bbfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // MatTrace
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280640050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x3a3f617cff12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // MatDeterminant
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280640050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x3a3f617cff12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // MatPermanent
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // Identity
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // GenericIdentity
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // ZeroMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // GenericZeroMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3041100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // OneMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9facea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // HadamardProduct
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0xba3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad6880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // HadamardPower
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x12907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x33001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x2c945a704ad4880, 0x93bfff9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x20c0414c0808212, 0x1004062], // KroneckerProduct
+    [0x2777eff61b060190, 0x808247ff59bbeeff, 0x2907400d0524081, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x30003a3fe1fefe32, 0x470109e214e00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004494dc, 0xb1028000000d0400, 0x20c0414e0c08212, 0x1004062], // BlockMatrix
+    [0x2777eff61b060190, 0x808347ff59bbeeff, 0x2907400d0524081, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x30003a3fe1fefe32, 0x470909e214e00a0d, 0x249c5a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004494dc, 0xb1028000000d0400, 0x20c0414e0c08212, 0x1004062], // BlockDiagMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1feff32, 0x472109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // DiagonalMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1feff32, 0x472109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // DiagonalOf
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // DiagMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e215c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000410d0400, 0x2080414c1808212, 0x1004062], // MatrixSlice
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021500004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // FunctionMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x220200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // PermutationMatrix
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x10020200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // MatrixPermute
+    [0x2375c77a0e000000, 0x8214ff4001c5b9, 0x8040000010e082, 0x300000000200000, 0x20800000, 0x100000000000000, 0x4000400d10000250, 0x4104e002f8400001, 0x8000300000600200, 0x440009f030000604, 0x248018404010800, 0xe3ffee79ffe80074, 0x967e20fafff43e91, 0xc00001000744e057, 0xa000400000000402, 0x98041500000210, 0x1000200], // MatrixSet
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001100202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24945a704ad4880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // CompanionMatrix
+    [0x2775eff60b000000, 0x8247ff59b3eefd, 0x280640050124000, 0x440400c4222000, 0x20200820, 0x2100000000000000, 0x1100202d0, 0x41006002f8c54021, 0x3a3f617cfe12, 0x470009e214400a05, 0x249458704ad4880, 0x83bfee19acea0008, 0x9c7e285adfe07cb1, 0xc8021100004480dc, 0xb1028000000d0400, 0x2080410c0008212, 0x1000062], // DotProduct
+    [0x2777eff61b020010, 0x8247ff59bbeeff, 0x2907400d0524080, 0x440400c4226000, 0x20200820, 0x3180000000000000, 0x3001101202d0, 0x41006002f8c54021, 0x3a3fe1fefe32, 0x470109e214c00a0d, 0x24947a704adc880, 0x93bffe9dacea0288, 0x9c7e285adfe07cb3, 0xc8021100004484dc, 0xb1028000000d0400, 0x2080414c0808212, 0x1004062], // ElementwiseApplyFunction
 ];
 
 /// What `S.<name>` finds, sorted.

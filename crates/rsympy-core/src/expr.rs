@@ -58,6 +58,8 @@ pub(crate) enum Data {
     /// A `Subs` whose `_hashable_content()` needs unported code: comparing
     /// it with a `Subs` of other args raises `NotPortedYet`.
     SubsUnknown,
+    /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
+    Matrix(crate::matrices::MatData),
 }
 
 /// A `Symbol`, `Dummy` or `Wild`. Two are equal when their
@@ -209,6 +211,9 @@ impl Node {
         if cls == ClassId::Reals {
             // Reals.__hash__: hash(Interval(-oo, oo))
             return crate::sets::whole_interval().0.hash;
+        }
+        if let Data::Matrix(m) = data {
+            return m.node_hash();
         }
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
@@ -543,6 +548,9 @@ impl PartialEq for Expr {
         let (a, b) = (&*self.0, &*other.0);
         if a.hash != b.hash {
             return false;
+        }
+        if let (Data::Matrix(a), Data::Matrix(b)) = (&a.data, &b.data) {
+            return a == b;
         }
         if a.cls != b.cls && (a.cls == ClassId::Reals || b.cls == ClassId::Reals) {
             // Reals.__eq__: other == Interval(-oo, oo), whichever side

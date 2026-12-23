@@ -59,6 +59,16 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.matrices.exceptions.MatrixError`.
+    MatrixError,
+    /// `ShapeError` (a `ValueError` and `MatrixError`).
+    ShapeError,
+    /// `NonSquareMatrixError` (a `ShapeError`).
+    NonSquareMatrixError,
+    /// `NonInvertibleMatrixError` (a `ValueError` and `MatrixError`).
+    NonInvertibleMatrixError,
+    /// `NonPositiveDefiniteMatrixError` (a `ValueError` and `MatrixError`).
+    NonPositiveDefiniteMatrixError,
     NotPortedYet,
 }
 
@@ -94,6 +104,11 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::MatrixError => "MatrixError",
+            ErrorKind::ShapeError => "ShapeError",
+            ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
+            ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
+            ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -116,6 +131,14 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (
+                        ErrorKind::ShapeError
+                            | ErrorKind::NonSquareMatrixError
+                            | ErrorKind::NonInvertibleMatrixError
+                            | ErrorKind::NonPositiveDefiniteMatrixError,
+                        ErrorKind::ValueError | ErrorKind::MatrixError
+                    )
+                    | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
             )
     }
 }
