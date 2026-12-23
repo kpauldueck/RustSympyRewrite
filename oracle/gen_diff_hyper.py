@@ -41,7 +41,7 @@ INVERSE = (asinh, acosh, atanh, acoth, asech, acsch)
 CLASSES = DIRECT + INVERSE
 
 base.HEADS = {c.__name__: c for c in CLASSES}
-base.TEST_FILES = ["hyperbolic"]
+base.TEST_FILES = ["elementary.tests.test_hyperbolic"]
 base.EXPANDERS["expand_trig"] = sp.expand_trig
 base.OPS["evalf"] = lambda e, n: e.evalf(n)
 base.OPS["taylor_term"] = lambda x, *previous, cls, n: base.HEADS[cls].taylor_term(n, x, *previous)
@@ -275,14 +275,14 @@ def main():
     vs = Vectors()
     # (`sympy.core.assumptions` is a function: the module is shadowed)
     sys.modules["sympy.core.assumptions"].shuffle = facts_gen._visit_order
-    base.test_vectors(vs)
+    base.test_vectors(vs, base.traced_calls(base.HEADS, base.TEST_FILES, base.SLOW))
     print(f"{len(vs.out)} vectors from SymPy's tests")
     for part in (call_vectors, method_vectors, evalf_vectors, subs_vectors, taylor_vectors):
         part(vs)
         print(f"{len(vs.out)} after {part.__name__}")
-    base.fact_exprs = fact_exprs
+
     base._assume_defined = FACTS
-    base.fact_vectors(vs)
+    base.fact_vectors(vs, fact_exprs())
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
     write("hyper", vs.out, __doc__.split("\n\n")[0])
 

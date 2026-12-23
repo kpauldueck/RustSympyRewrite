@@ -44,7 +44,7 @@ ONE_ARG = DIRECT + INVERSE
 
 base.HEADS.clear()
 base.HEADS.update({c.__name__: c for c in ONE_ARG + [atan2]})
-base.TEST_FILES[:] = ["trigonometric"]
+base.TEST_FILES[:] = ["elementary.tests.test_trigonometric"]
 base.SLOW = ("series", "leading_term", "aseries", "integrals", "limits",
              "real_shifted_sinc", "issue_8653", "taylor", "sqrt_257",
              "tancot_rewrite_sqrt", "rewrite_slow", "atan2_expansion")
@@ -328,7 +328,7 @@ def main():
     # (oracle/gen_diff_elementary.py traces these classes' calls)
     for cls in (sin, cos, atan, atan2):
         del base.HEADS[cls.__name__]
-    base.test_vectors(vs)
+    base.test_vectors(vs, base.traced_calls(base.HEADS, base.TEST_FILES, base.SLOW))
     base.HEADS.update({c.__name__: c for c in (sin, cos, atan, atan2)})
     print(f"{len(vs.out)} vectors from SymPy's tests")
     for part in (call_vectors, expand_vectors, method_vectors, rewrite_vectors):
@@ -336,8 +336,8 @@ def main():
         part(vs)
         print(f"{len(vs.out) - before} from {part.__name__} "
               f"({time.process_time() - start:.0f} s)")
-    base.fact_exprs = fact_exprs
-    base.fact_vectors(vs)
+
+    base.fact_vectors(vs, fact_exprs())
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
     write("trig", vs.out, __doc__.split("\n\n")[0])
 
