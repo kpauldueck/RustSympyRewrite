@@ -88,8 +88,7 @@ fn three_exprs(o: &Obj) -> [Expr; 3] {
 
 /// `Quaternion(a, b, c, d, real_field, norm)`.
 fn call(mut args: Args) -> Obj {
-    let [a, b, c, d, real_field, norm] =
-        args.bind(["a", "b", "c", "d", "real_field", "norm"], 0);
+    let [a, b, c, d, real_field, norm] = args.bind(["a", "b", "c", "d", "real_field", "norm"], 0);
     let args = [a, b, c, d].map(|o| o.map_or_else(s::zero, |o| sympify_expr(&o)));
     let norm = norm
         .filter(|n| !matches!(n, Obj::None))
@@ -254,9 +253,7 @@ fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             match p.and_then(|p| q::pow(e, &p)) {
                 Some(v) => expr(v),
-                None => {
-                    Obj::from_entry(namespace::builtin("NotImplemented").expect("a builtin"))
-                }
+                None => Obj::from_entry(namespace::builtin("NotImplemented").expect("a builtin")),
             }
         }
         "pow_cos_sin" => {

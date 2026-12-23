@@ -75,9 +75,7 @@ fn check_norm(elements: &[Expr], norm: Option<&Expr>) {
         .iter()
         .all(|i| i.is_number() && i.is_real() == Some(true));
     if numerical {
-        let squares = elements
-            .iter()
-            .fold(s::zero(), |acc, i| add(&acc, &sq(i)));
+        let squares = elements.iter().fold(s::zero(), |acc, i| add(&acc, &sq(i)));
         if is_eq(&sq(norm), &squares) == Some(false) {
             value_error("Incompatible value for norm.");
         }
@@ -137,9 +135,7 @@ pub fn with_norm(q: &Expr, norm: Option<Expr>) -> Expr {
 fn trigsimp(e: &Expr) -> Expr {
     // futrig's rules, and the hyperbolic ones, leave alone whatever has none
     // of these functions in it.
-    let trig = |e: &Expr| {
-        e.is_a(Tag::TrigonometricFunction) || e.is_a(Tag::HyperbolicFunction)
-    };
+    let trig = |e: &Expr| e.is_a(Tag::TrigonometricFunction) || e.is_a(Tag::HyperbolicFunction);
     if crate::traversal::preorder_traversal(e, crate::traversal::Keys::None).any(|x| trig(&x)) {
         not_ported("sympy.simplify.trigsimp.trigsimp");
     }
@@ -512,18 +508,12 @@ pub fn generic_mul(q1: &Expr, q2: &Expr) -> Expr {
         &sub(&sub(&minus(b1, b2), &m(c1, c2)), &m(d1, d2)),
         &m(a1, a2),
     );
-    let b = add(
-        &sub(&add(&m(b1, a2), &m(c1, d2)), &m(d1, c2)),
-        &m(a1, b2),
-    );
+    let b = add(&sub(&add(&m(b1, a2), &m(c1, d2)), &m(d1, c2)), &m(a1, b2));
     let c = add(
         &add(&add(&minus(b1, d2), &m(c1, a2)), &m(d1, b2)),
         &m(a1, c2),
     );
-    let d = add(
-        &add(&sub(&m(b1, c2), &m(c1, b2)), &m(d1, a2)),
-        &m(a1, d2),
-    );
+    let d = add(&add(&sub(&m(b1, c2), &m(c1, b2)), &m(d1, a2)), &m(a1, d2));
     new([a, b, c, d], true, n)
 }
 
