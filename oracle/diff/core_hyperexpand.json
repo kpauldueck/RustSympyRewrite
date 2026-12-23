@@ -53165,6 +53165,446 @@
    }
   },
   {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "out": {
+    "expr": "Symbol('z')"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Integer(-1))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Integer(-1))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Integer(-3))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Integer(-3))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Integer(4))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Integer(4))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Rational(-3, 2))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Rational(-3, 2))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Symbol('x'))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Pow(Symbol('z'), Add(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Symbol('z'), Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Symbol('z'))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Integer(-3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Integer(-3)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Integer(4)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Integer(4)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Rational(-3, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Rational(-3, 2)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Pow(Symbol('z'), Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('z'), Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Symbol('z'))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Integer(-3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Integer(-3)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Integer(4)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Integer(4)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Rational(-3, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Rational(-3, 2)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 2), Pow(Symbol('z'), Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Symbol('z'))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Integer(-1)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Integer(-1)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Integer(-3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Integer(-3)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Integer(4)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Integer(4)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Rational(-3, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Rational(-3, 2)))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Symbol('x')))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Add(Integer(-3), Mul(Rational(1, 2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "simplify",
+   "args": [
+    {
+     "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-945, 32), Pow(Symbol('z'), Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
    "op": "hyperexpand",
    "args": [
     {

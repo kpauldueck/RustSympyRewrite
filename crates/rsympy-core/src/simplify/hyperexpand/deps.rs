@@ -71,9 +71,28 @@ pub(super) fn replace_class(e: &Expr, name: &str, f: &dyn Fn(&[Expr]) -> Option<
     }
 }
 
-/// `simplify(e)`.
-pub(super) fn simplify(e: &Expr) -> Expr {
-    if e.args().is_empty() {
+/// `c` or `c*x` for a rational `c` and a symbol `x`.
+fn is_linear_term(t: &Expr) -> bool {
+    let (c, r) = t.as_coeff_mul();
+    c.is_Rational() && matches!(&r[..], [] | [_]) && r.iter().all(Expr::is_Symbol)
+}
+
+/// A linear combination of symbols, or a number.
+fn is_linear(e: &Expr) -> bool {
+    e.add_args().iter().all(is_linear_term)
+}
+
+/// `c*x` or `c*x**n` for a rational `c`, a symbol `x` and a linear `n`:
+/// what `simplify` gives back as it is.
+fn is_monomial(e: &Expr) -> bool {
+    let (c, r) = e.as_coeff_mul();
+    let power = |f: &Expr| f.is_Pow() && f.arg(0).is_Symbol() && is_linear(f.arg(1));
+    c.is_Rational() && matches!(&r[..], [f] if f.is_Symbol() || power(f))
+}
+
+/// `simplify(e)`, for what it does not change.
+pub fn simplify(e: &Expr) -> Expr {
+    if e.args().is_empty() || is_monomial(e) {
         return e.clone();
     }
     not_ported("simplify")
@@ -83,11 +102,7 @@ pub(super) fn simplify(e: &Expr) -> Expr {
 /// linear combination of symbols comes back as it is, since `simplify`
 /// changes its form at most.
 pub(super) fn simplify_to_number(e: &Expr) -> Expr {
-    let linear = |t: &Expr| {
-        let (c, r) = t.as_coeff_mul();
-        c.is_Rational() && matches!(&r[..], [] | [_]) && r.iter().all(Expr::is_Symbol)
-    };
-    if e.add_args().iter().all(linear) {
+    if is_linear(e) {
         return e.clone();
     }
     simplify(e)

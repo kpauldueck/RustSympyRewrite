@@ -16,8 +16,8 @@ recorded while SymPy makes them. The module's own Dummies become Symbols.
 import itertools
 import sys
 
-from sympy import (Dummy, Float, I, Matrix, Rational, S, Symbol, cos, exp_polar, log, pi, sin,
-                   sqrt, symbols)
+from sympy import (Dummy, Float, I, Matrix, Rational, S, Symbol, cos, exp_polar, log, pi,
+                   simplify, sin, sqrt, symbols)
 from sympy.functions.special import hyper as special
 
 import exprenc
@@ -514,6 +514,10 @@ def main():
         f = tuple([S(e) for e in p] for p in f)
         add("closed_form", [f, z, res, [x, a]],
             lambda f, z, res, l: formula(H.Formula(F(f), z, res, l)))
+    # what the expansion simplifies, as far as that changes nothing
+    for c, e in itertools.product((S(1), S(-1), Rational(3, 2), Rational(-945, 32)), (
+            1, -1, -3, 4, half, Rational(-3, 2), x, 1 - x, x / 2 - 3, x + y)):
+        add("simplify", [c * z**e], simplify)
     whole(v)
     write("hyperexpand", v, __doc__.split("\n\n")[0])
 

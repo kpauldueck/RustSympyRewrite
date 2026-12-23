@@ -65,5 +65,5 @@ fn eval(v: &Vector) -> Value {
 
 #[test]
 fn inttransforms_match_sympy() {
-    run_partial("inttransforms", 56, eval);
+    run_partial("inttransforms", 55, eval);
 }
