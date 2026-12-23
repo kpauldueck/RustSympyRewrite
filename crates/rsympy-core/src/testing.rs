@@ -1232,6 +1232,11 @@ fn write_expr(out: &mut String, e: &Expr) {
                         attrs.iter().map(|(k, v)| (*k, v.to_obj())).collect();
                     instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
                 }
+                // (the recorder writes a node with its state if anything in it
+                // needs that)
+                _ if needs_state(e) => {
+                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+                }
                 _ => write_area_node(out, e),
             }
             return;
@@ -1287,9 +1292,19 @@ fn write_symbol_state(
     instance::write_expr_state(out, e.address(), path, &[], &attrs);
 }
 
-/// Whether a symbol with attributes of its own is somewhere in `e`.
-fn holds_state(e: &Expr) -> bool {
-    e.symbol_data().is_some_and(|d| d.extra.is_some()) || e.args().iter().any(holds_state)
+/// The recorder's `needs_state`: whether the args of `e`, or of something in
+/// it, do not rebuild it.
+fn needs_state(e: &Expr) -> bool {
+    let vector = matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D);
+    let attrs = e
+        .attrs()
+        .is_some_and(|a| a.iter().any(|x| x.0 != "hilbert_space"));
+    e.symbol_data().is_some_and(|d| d.extra.is_some())
+        || attrs && !vector
+        || matches!(e.cls(), C::CoordinateSym | C::Pauli)
+        // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
+        || e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one()
+        || e.args().iter().any(needs_state)
 }
 
 /// The inverse of `Parser::area_node`.
@@ -1297,7 +1312,7 @@ fn write_area_node(out: &mut String, e: &Expr) {
     let plain = e
         .attrs()
         .is_none_or(|a| a.iter().all(|x| x.0 == "hilbert_space"));
-    if plain && e.args().iter().any(holds_state) {
+    if plain && e.args().iter().any(needs_state) {
         // the recorder's rule: no constructor text gives an equal object
         instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
         return;

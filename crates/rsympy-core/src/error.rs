@@ -63,6 +63,8 @@ pub enum ErrorKind {
     /// `sympy.physics.quantum.qexpr.QuantumError`, a plain `Exception`
     /// subclass.
     QuantumError,
+    /// `sympy.matrices.exceptions.ShapeError` (a `ValueError` subclass).
+    ShapeError,
     /// `sympy.physics.secondquant.SecondQuantizationError`'s subclasses.
     ContractionAppliesOnlyToFermions,
     SubstitutionOfAmbigousOperatorFailed,
@@ -104,6 +106,7 @@ impl ErrorKind {
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
             ErrorKind::ImportError => "ImportError",
             ErrorKind::QuantumError => "QuantumError",
+            ErrorKind::ShapeError => "ShapeError",
             ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
             ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
                 "SubstitutionOfAmbigousOperatorFailed"
@@ -120,6 +123,7 @@ impl ErrorKind {
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
+                    | (ErrorKind::ShapeError, ErrorKind::ValueError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)

@@ -377,6 +377,8 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         Obj::Bool(f(&sympified(e)))
     };
     Ok(match target {
+        "sympy.core.numbers.comp" => crate::comp::comp(args),
+        "sympy.core.numbers.all_close" => crate::comp::all_close(args),
         // ---------------------------------------------- sympy.core.symbol
         "sympy.core.symbol.symbols" => symbols(args),
         "sympy.core.symbol.Dummy" => {

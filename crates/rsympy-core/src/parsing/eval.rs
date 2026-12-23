@@ -1337,7 +1337,9 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             Obj::str(&c.to_string())
         }
         // Tuple.__getitem__
-        Obj::Expr(e) if e.is_cls(C::Tuple) && !matches!(idx, Obj::Slice(_)) => {
+        Obj::Expr(e)
+            if matches!(e.cls(), C::Tuple | C::ExprCondPair) && !matches!(idx, Obj::Slice(_)) =>
+        {
             Obj::Expr(e.arg(pick(e.args().len())).clone())
         }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),

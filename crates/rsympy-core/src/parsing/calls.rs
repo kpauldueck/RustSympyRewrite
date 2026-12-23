@@ -83,7 +83,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             return Obj::Expr(e.arg(i).clone());
         }
     }
-    if name == "subs" && e.info().area {
+    if e.info().area && matches!(name, "subs" | "doit" | "rewrite" | "xreplace") {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
     if !is_plain(e) {
