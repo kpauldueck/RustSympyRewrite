@@ -1004,6 +1004,17 @@ pub fn eval_subs_of(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Hints(pub Vec<(String, HintValue)>);
 
+impl Hints {
+    /// Python's keyword arguments.
+    pub fn from_kwargs(kw: &[(String, crate::parsing::Obj)]) -> Hints {
+        let value = |k: &str, v| {
+            HintValue::from_obj(v)
+                .unwrap_or_else(|| not_ported(format!("the hint {k} with this value")))
+        };
+        Hints(kw.iter().map(|(k, v)| (k.clone(), value(k, v))).collect())
+    }
+}
+
 /// A hint's value.
 #[derive(Clone, Debug, PartialEq)]
 pub enum HintValue {
@@ -1035,6 +1046,18 @@ impl Hints {
 }
 
 impl HintValue {
+    /// The inverse of [`HintValue::to_obj`]: `None` for other objects.
+    pub fn from_obj(o: &crate::parsing::Obj) -> Option<HintValue> {
+        use crate::parsing::Obj;
+        Some(match o {
+            Obj::None => HintValue::None,
+            Obj::Bool(b) => HintValue::Bool(*b),
+            Obj::Int(i) => HintValue::Int(i.clone()),
+            Obj::Expr(e) => HintValue::Expr(e.clone()),
+            _ => return None,
+        })
+    }
+
     /// The Python object.
     pub fn to_obj(&self) -> crate::parsing::Obj {
         use crate::parsing::Obj;

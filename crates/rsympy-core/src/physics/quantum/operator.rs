@@ -93,7 +93,11 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
                     "Representation in format {format} not implemented."
                 ));
             }
-            super::represent_eye(&args[0])
+            super::call_path(
+                "sympy.matrices.dense.eye",
+                false,
+                vec![Obj::Expr(args[0].clone())],
+            )
         }
 
         ("OuterProduct", "ket") => Obj::Expr(args[0].clone()),

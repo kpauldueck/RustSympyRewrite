@@ -1219,7 +1219,11 @@ fn write_expr(out: &mut String, e: &Expr) {
             return;
         }
         c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
-            match e.attrs() {
+            // (a QExpr's hilbert_space is a slot, which the recordings leave out)
+            let attrs = e
+                .attrs()
+                .filter(|a| a.iter().any(|x| x.0 != "hilbert_space"));
+            match attrs {
                 Some(attrs)
                     if !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D) =>
                 {
@@ -1296,8 +1300,21 @@ fn write_symbol_state(
     instance::write_expr_state(out, e.address(), path, &[], &attrs);
 }
 
+/// Whether a symbol with attributes of its own is somewhere in `e`.
+fn holds_state(e: &Expr) -> bool {
+    e.symbol_data().is_some_and(|d| d.extra.is_some()) || e.args().iter().any(holds_state)
+}
+
 /// The inverse of `Parser::area_node`.
 fn write_area_node(out: &mut String, e: &Expr) {
+    let plain = e
+        .attrs()
+        .is_none_or(|a| a.iter().all(|x| x.0 == "hilbert_space"));
+    if plain && e.args().iter().any(holds_state) {
+        // the recorder's rule: no constructor text gives an equal object
+        instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+        return;
+    }
     out.push_str(e.info().path);
     out.push('(');
     let mut items: Vec<String> = e.args().iter().map(encode).collect();
