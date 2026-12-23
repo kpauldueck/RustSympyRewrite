@@ -13,7 +13,6 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify, sympify_expr, type_name};
-use crate::parsing::namespace::NsKind;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{dict, expr, exprs, flag, fuzzy, given, small, string};
 
@@ -43,7 +42,6 @@ pub(super) const METHODS: &[Method] = &[
     ("reorder", sum_or_product),
     ("reorder_limit", sum_or_product),
     ("reverse_order", sum_or_product),
-    ("rewrite", sum_or_product),
 ];
 
 /// A limit given to `Sum(f, *symbols)`: a Python list or tuple may hold
@@ -304,12 +302,6 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             expr(concrete::eval_factor(e))
         }
-        "rewrite" => match (args.pos.as_slice(), args.kw.is_empty()) {
-            ([Obj::Entry(rule)], true) if rule.kind == NsKind::Type => {
-                expr(e.rewrite(rule.target.rsplit('.').next().expect("a name")))
-            }
-            _ => not_ported("rewrite with these arguments"),
-        },
         "change_index" => {
             let [var, trafo, newvar] = args.bind(["var", "trafo", "newvar"], 2);
             let newvar = given(newvar).map(|v| sympify_expr(&v));

@@ -86,7 +86,14 @@ pub(crate) fn as_poly(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
     match poly(e, x) {
         InPoly::Error => None,
         InPoly::Coeffs(c) => Some(c),
-        InPoly::Unknown => not_ported("Expr.as_poly (sympy.polys)"),
+        InPoly::Unknown => {
+            use crate::error::{ErrorKind, catch_any};
+            let kinds = [ErrorKind::PolynomialError, ErrorKind::GeneratorsNeeded];
+            let new = || crate::polys::poly::Poly::with_gens(e, std::slice::from_ref(x));
+            let mut c = catch_any(&kinds, new).ok()?.all_coeffs();
+            c.reverse();
+            Some(c)
+        }
     }
 }
 
@@ -222,7 +229,11 @@ pub(crate) fn together(_e: &Expr) -> Expr {
 /// `check_assumptions(e, **like.assumptions0)`.
 fn check_assumptions(e: &Expr, like: &Expr) -> Option<bool> {
     let mut known = Some(true);
-    let wanted = &like.symbol_data().expect("a Symbol").assumptions0;
+    // (an Idx has the assumptions0 of Basic, which are empty)
+    let Some(data) = like.symbol_data() else {
+        return known;
+    };
+    let wanted = &data.assumptions0;
     for (fact, v) in wanted.items(false) {
         let Some(v) = v else { continue };
         match e.is(fact) {
