@@ -757,11 +757,12 @@ fn interpret_bounds(bounds: Option<&Obj>, cols: usize) -> Option<Vec<Bound>> {
     match bounds {
         Obj::Dict(d) if d.borrow().is_empty() => return None,
         Obj::Tuple(t)
-            if t.len() == 2 && matches!(t[1], Obj::None) && !matches!(t[0], Obj::None) =>
+            if t.len() == 2
+                && matches!(t[1], Obj::None)
+                && !matches!(t[0], Obj::None)
+                && obj_eq(&t[0], &Obj::Int(0.into())) =>
         {
-            if obj_eq(&t[0], &Obj::Int(0.into())) {
-                return None;
-            }
+            return None;
         }
         _ => {}
     }
@@ -901,7 +902,8 @@ pub fn show_linprog(
         .map(|(i, j)| ops::le(i, j))
         .collect();
     let Some((a_eq, b_eq)) = eqs else {
-        type_error("unsupported operand type(s) for *: 'NoneType' and 'MutableDenseMatrix'")
+        // None*x
+        raise(ErrorKind::SympifyError, "SympifyError: None")
     };
     constr.extend(
         a_eq.mul(&x)

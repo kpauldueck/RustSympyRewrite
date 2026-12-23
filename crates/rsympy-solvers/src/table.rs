@@ -2,9 +2,11 @@
 //! `Matrix`, until SymPy's dense matrices are ported.
 //!
 //! Only the constructor and the operators those modules call are here. They
-//! give the elements that SymPy's `DomainMatrix` gives: every falsy element
-//! is the Integer 0 (its rows are sparse), division by a scalar multiplies
-//! with its inverse, and `a - b` is `a + b*(-1)`, which matters for Floats.
+//! give the elements that SymPy's `DomainMatrix` gives. Its rows are sparse, so
+//! an element that is not stored is the Integer 0: the constructor stores what
+//! is `!= 0`, which the Float 0.0 is, and the operators and `self[i, j] = e`
+//! store what is truthy, which it is not. Division by a scalar multiplies with
+//! its inverse, and `a - b` is `a + b*(-1)`, which matters for Floats.
 
 use rsympy_core::add::add;
 use rsympy_core::error::{ErrorKind, not_ported, raise};
@@ -26,7 +28,13 @@ fn mismatched() -> ! {
     raise(ErrorKind::ValueError, "mismatched dimensions")
 }
 
-/// An element as the sparse representation gives it back.
+/// Whether the sparse representation has this element, given that a table
+/// never holds a falsy one except the Float 0.0 of a constructor.
+fn stored(e: &Expr) -> bool {
+    !py_eq(e, &s::zero())
+}
+
+/// An element that an operator or an assignment gives.
 fn element(e: Expr) -> Expr {
     if e.is_Number() && !e.truthy() {
         s::zero()
@@ -36,13 +44,18 @@ fn element(e: Expr) -> Expr {
 }
 
 impl Matrix {
+    /// The result of an operator on the elements.
+    fn result(rows: usize, cols: usize, flat: Vec<Expr>) -> Matrix {
+        Matrix::new(rows, cols, flat.into_iter().map(element).collect())
+    }
+
     /// `Matrix(rows, cols, flat)`
     pub(crate) fn new(rows: usize, cols: usize, flat: Vec<Expr>) -> Matrix {
         assert_eq!(flat.len(), rows * cols, "a full table");
         Matrix {
             rows,
             cols,
-            data: flat.into_iter().map(element).collect(),
+            data: flat,
         }
     }
 
@@ -81,7 +94,12 @@ impl Matrix {
         let sequence = |o: &Obj| match o {
             Obj::List(l) => Some(l.borrow().clone()),
             Obj::Tuple(t) => Some(t.to_vec()),
-            Obj::Expr(_) | Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Complex(..) => None,
+            Obj::None
+            | Obj::Expr(_)
+            | Obj::Int(_)
+            | Obj::Float(_)
+            | Obj::Bool(_)
+            | Obj::Complex(..) => None,
             o => not_ported(format!("Matrix of a {}", type_name(o))),
         };
         let Some(dat) = sequence(o) else {
@@ -198,13 +216,9 @@ impl Matrix {
     /// `self * b` for a number or expression `b`
     pub(crate) fn scale(&self, b: &Expr) -> Matrix {
         let one = |a: &Expr| {
-            if a.truthy() {
-                ops::mul(a, b)
-            } else {
-                s::zero()
-            }
+            if stored(a) { ops::mul(a, b) } else { s::zero() }
         };
-        Matrix::new(self.rows, self.cols, self.data.iter().map(one).collect())
+        Matrix::result(self.rows, self.cols, self.data.iter().map(one).collect())
     }
 
     /// `self / b`: `self * (1/b)`
@@ -222,13 +236,13 @@ impl Matrix {
         if (self.rows, self.cols) != (other.rows, other.cols) {
             raise(ErrorKind::ShapeError, "Matrix size mismatch");
         }
-        let one = |(a, b): (&Expr, &Expr)| match (a.truthy(), b.truthy()) {
+        let one = |(a, b): (&Expr, &Expr)| match (stored(a), stored(b)) {
             (true, true) => ops::add(a, b),
             (true, false) => a.clone(),
             (false, _) => b.clone(),
         };
         let flat = self.data.iter().zip(&other.data).map(one).collect();
-        Matrix::new(self.rows, self.cols, flat)
+        Matrix::result(self.rows, self.cols, flat)
     }
 
     /// `self - other`
@@ -242,21 +256,26 @@ impl Matrix {
             raise(ErrorKind::ShapeError, "Matrix size mismatch");
         }
         let zero = s::zero();
-        Matrix::from_fn(self.rows, other.cols, |i, j| {
+        // 0*oo is nan, so only a finite factor skips zeros
+        let finite = |e: &Expr| py_eq(&ops::mul(&zero, e), &zero);
+        let one = |i: usize, j: usize| {
             let mut terms = Vec::new();
             for k in 0..self.cols {
-                let a = self.get(i, k);
-                if !a.truthy() {
-                    continue;
-                }
-                let b = other.get(k, j);
-                // 0*oo is nan, so only a finite factor skips zeros
-                if b.truthy() || !py_eq(&ops::mul(&zero, a), &zero) {
+                let (a, b) = (self.get(i, k), other.get(k, j));
+                if stored(a) && (stored(b) || !finite(a)) {
                     terms.push(ops::mul(a, b));
                 }
             }
-            add(terms)
-        })
+            let mut sum = element(add(terms));
+            for k in 0..self.cols {
+                let (a, b) = (self.get(i, k), other.get(k, j));
+                if !stored(a) && stored(b) && !finite(b) {
+                    sum = ops::add(&sum, &ops::mul(a, b));
+                }
+            }
+            sum
+        };
+        Matrix::from_fn(self.rows, other.cols, one)
     }
 
     /// The rows of `self` above those of `other`.

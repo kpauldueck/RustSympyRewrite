@@ -578,9 +578,8 @@ pub fn solve_univariate_inequality(
             interval(&inf_, &sup_, !is_in(&inf_, &domain), !is_in(&sup_, &domain)),
         ]);
         let points = set_list(&critical_points);
-        let reals_;
-        if points.iter().all(Expr::is_number) {
-            reals_ = need::nsort_separated(&points).0;
+        let reals_ = if points.iter().all(Expr::is_number) {
+            need::nsort_separated(&points).0
         } else {
             if points.iter().any(|x| x.is_extended_real().is_none()) {
                 // there were some roots that weren't known
@@ -599,8 +598,8 @@ pub fn solve_univariate_inequality(
                     raise(ErrorKind::NotImplementedError, "");
                 }
             }
-            reals_ = r;
-        }
+            r
+        };
         (discontinuities, critical_points, reals_)
     });
     let Some((mut discontinuities, critical_points, reals_)) = points else {

@@ -460,14 +460,15 @@ pub fn rsolve_hyper(coeffs: &[Expr], f: &Expr, n: &Expr) -> Option<Solution> {
             let mut polys = coeffs.to_vec();
             let mut denoms = vec![s::one(); count];
 
-            let Some(ratio) = need::hypersimp(&g, n) else {
-                raise(
-                    ErrorKind::AttributeError,
-                    "'NoneType' object has no attribute 'subs'",
-                );
-            };
+            let ratio = need::hypersimp(&g, n);
 
             for j in 1..count {
+                let Some(ratio) = &ratio else {
+                    raise(
+                        ErrorKind::AttributeError,
+                        "'NoneType' object has no attribute 'subs'",
+                    );
+                };
                 // s.subs(n, n + j - 1)
                 let at = ops::sub(&shifted(n, j as i64), &s::one());
                 coeff = ops::mul(&coeff, &ratio.subs(n, &at));
@@ -496,19 +497,22 @@ pub fn rsolve_hyper(coeffs: &[Expr], f: &Expr, n: &Expr) -> Option<Solution> {
                 None => rsolve_poly(&polys, &all, n, 0).map(|(r, _)| r),
             };
 
-            match r.filter(Expr::truthy) {
-                Some(r) => inhomogeneous[i] = ops::mul(&inhomogeneous[i], &r),
-                None => return None,
-            }
+            let r = r.filter(Expr::truthy)?;
+            inhomogeneous[i] = ops::mul(&inhomogeneous[i], &r);
 
             result = Some(need::simplify(&add(inhomogeneous.clone())));
         }
-        // (f is not 0, so there was a term)
-        result = Some(result.expect("a term"));
     } else {
         result = Some(s::zero());
     }
-    let mut result = result.expect("set above");
+    // (None: the independent term expands to an atom; SymPy goes on until it
+    // reads `result`)
+    let mut result = result.unwrap_or_else(|| {
+        raise(
+            ErrorKind::UnboundLocalError,
+            "cannot access local variable 'result'",
+        )
+    });
 
     let z_ = dummy(Some("Z"), &[]);
 
