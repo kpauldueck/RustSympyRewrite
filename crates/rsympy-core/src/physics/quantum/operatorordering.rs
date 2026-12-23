@@ -177,14 +177,17 @@ fn order_factors(factors: &[Expr]) -> Vec<Expr> {
     let mut n = 0;
     while n + 1 < factors.len() {
         let (f, g) = (&factors[n], &factors[n + 1]);
-        let kinds: [(fn(&Expr) -> bool, bool); 2] = [(is_boson, false), (is_fermion, true)];
-        let swap = kinds
-            .iter()
-            .find(|(k, _)| k(f) && is_annihilation(f))
-            .filter(|(k, _)| k(g) && !is_annihilation(g));
+        // fermions pick up a sign
+        let swap = if is_boson(f) && is_annihilation(f) {
+            (is_boson(g) && !is_annihilation(g)).then_some(false)
+        } else if is_fermion(f) && is_annihilation(f) {
+            (is_fermion(g) && !is_annihilation(g)).then_some(true)
+        } else {
+            None
+        };
         match swap {
-            Some((_, negative)) => {
-                let left = if *negative { ops::neg(g) } else { g.clone() };
+            Some(negative) => {
+                let left = if negative { ops::neg(g) } else { g.clone() };
                 new.push(ops::mul(&left, f));
                 n += 1;
             }
