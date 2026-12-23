@@ -6,28 +6,22 @@
 
 An event is replayed the way the Rust build replays it: its arguments are
 read back from the recording and the operation runs from a fresh state,
-under hash seed 1 (the recording is made under seed 0). If SymPy then gives
-another answer than it gave inside the test, there is no single answer to
+under hash seeds 1 and 3 (the recording is made under seed 0). If SymPy then
+gives another answer than the recorded one, there is no single answer to
 copy, and the event is labelled `unstable`:
 
 - "hash order" if seed 0 gives the recorded answer again;
-- "history" if it does not: the answer depended on what the test did before
-  (caches, random numbers, Dummy counts) or on state of an object that the
-  recording does not hold.
-
-Two items of a set come out in the same order under two seeds half of the
-time. `--recheck` replays a verified file once more, under the hash seed of
-this run (PYTHONHASHSEED=3, say), and labels what then differs.
+- "history" if it does not, although record.py has asked the event from a
+  fresh state too: the recording does not hold all that the answer hangs on.
 
 So every event left without a label is one that SymPy, replayed from this
 recording, answers as recorded. That also proves that the recording itself
 loses nothing.
 
-Two hash seeds can agree by accident. `--recheck` replays a shard that is
-verified already under another seed, and labels what differs from the
-recording there too:
+`--recheck` replays a shard that is verified already under the hash seed of
+this run, and labels what differs from the recording there too:
 
-    PYTHONHASHSEED=3 SYMPY_GROUND_TYPES=python PYTHON oracle/suite/verify.py \
+    PYTHONHASHSEED=5 SYMPY_GROUND_TYPES=python PYTHON oracle/suite/verify.py \
         logic/tests/test_inference.py --recheck
 """
 

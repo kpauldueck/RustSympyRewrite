@@ -919,6 +919,9 @@ def record_file(path, root, limit):
                 r = file.run(i, fresh, strict)
                 if r[0] == file.ran[i][0]:  # (else it needs its history)
                     file.ran[i] = r
+    # (two items of a set come in the same order under two hash seeds half of
+    # the time, so a third seed is asked)
+    bad = {**check(file.rel, limit, lines, {lines[i] for i in bad}, "3"), **bad}
     for i, why in bad.items():
         ev = json.loads(lines[i])
         lines[i] = codec.dumps({"o": ev["o"], "n": ev["n"], "x": ["unstable", why]})
@@ -927,11 +930,11 @@ def record_file(path, root, limit):
     write_shard(file.rel, [codec.dumps(head), *lines[1:]])
 
 
-def check(rel, limit, lines, good):
+def check(rel, limit, lines, known, seed="1"):
     """{line number: reason} for the events that SymPy does not answer again
-    as recorded, but for the lines that are known to be `good`."""
-    known = [i for i, x in enumerate(lines) if x in good]
-    env = dict(os.environ, PYTHONHASHSEED="1")
+    as recorded under this hash seed, but for the lines in `known`."""
+    known = [i for i, x in enumerate(lines) if x in known]
+    env = dict(os.environ, PYTHONHASHSEED=seed)
     r = subprocess.run([sys.executable, str(HERE / "verify.py"), rel, "--list", "--limit",
                         str(min(limit, EVENT_LIMIT))], env=env, check=True, text=True,
                        input=json.dumps(known), stdout=subprocess.PIPE)
@@ -1039,12 +1042,18 @@ def main():
     if not args.force:
         todo = [r for r in todo if not finished(r)]
     print(f"{len(todo)} files to record", flush=True)
+    def shard(rel):
+        out = EVENTS / (rel[:-3] + ".jsonl.gz")
+        return out.read_bytes() if out.exists() else None
+
     running, start, failed = {}, time.time(), []
+    before = {}
     done = 0
     while todo or running:
         while todo and len(running) < args.j:
             rel = todo.pop(0)
             cmd = [sys.executable, __file__, "--one", rel, "--limit", str(args.limit)]
+            before[rel] = shard(rel)
             running[subprocess.Popen(cmd)] = rel
         time.sleep(0.05)
         for proc in [q for q in running if q.poll() is not None]:
@@ -1053,7 +1062,8 @@ def main():
             if proc.returncode:
                 failed.append(rel)
             print(f"[{time.time() - start:6.0f} s] {done} {rel}"
-                  + (" FAILED" if proc.returncode else ""), flush=True)
+                  + (" FAILED" if proc.returncode else
+                     "" if shard(rel) == before.pop(rel) else " (changed)"), flush=True)
     if failed:
         sys.exit("could not record: " + ", ".join(failed))
 
