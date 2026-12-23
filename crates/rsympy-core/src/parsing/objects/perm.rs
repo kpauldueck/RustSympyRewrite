@@ -228,7 +228,7 @@ fn is_sequence(o: &Obj) -> bool {
 }
 
 /// `int(i)`.
-fn to_int(o: &Obj) -> Int {
+pub(super) fn to_int(o: &Obj) -> Int {
     index(o).unwrap_or_else(|| match o {
         Obj::Float(x) => Int::from(*x as i64),
         o => not_ported(format!("int() of a {} in a permutation", type_name(o))),

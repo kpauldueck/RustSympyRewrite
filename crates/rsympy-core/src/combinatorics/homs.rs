@@ -842,6 +842,12 @@ pub fn strong_presentation(g: &Group) -> Gp {
     let mut rels: Vec<W> = Vec::new();
     let mut gens: Vec<P> = Vec::new();
     let mut new_rels: Option<Vec<W>> = None;
+    if stabs.is_empty() {
+        raise(
+            ErrorKind::UnboundLocalError,
+            "cannot access local variable 'rels' where it is not associated with a value",
+        );
+    }
     while let Some(next) = stabs.pop() {
         let alpha = base.pop().unwrap_or_else(|| {
             raise(ErrorKind::IndexError, "pop from empty list")

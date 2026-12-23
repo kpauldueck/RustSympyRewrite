@@ -341,6 +341,9 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("the convergents of other than a list")
             };
             let mut terms = l.borrow().clone();
+            if terms.is_empty() {
+                raise(ErrorKind::IndexError, "list index out of range");
+            }
             // enough of an endless list for any test
             if let Some(Obj::List(period)) = terms.last().cloned() {
                 terms.pop();

@@ -340,32 +340,6 @@ fn set_key(item: &Json) -> (String, String) {
     (key, text)
 }
 
-/// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
-/// the order they appear.
-fn number_objects(text: &str) -> String {
-    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
-    if !MARKS.iter().any(|m| text.contains(m)) {
-        return text.to_string();
-    }
-    let mut seen: std::collections::HashMap<u64, usize> = Default::default();
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(i) = rest.find("_(") {
-        let (head, tail) = rest.split_at(i + 2);
-        out.push_str(head);
-        rest = tail;
-        if MARKS.iter().any(|m| head.ends_with(m)) && tail.starts_with(|c: char| c.is_ascii_digit())
-        {
-            let (n, end) = leading_number(tail);
-            let next = seen.len() + 1;
-            out.push_str(&seen.entry(n).or_insert(next).to_string());
-            rest = &tail[end..];
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
 /// Whether two recorded values are the same: the same text, or the same
 /// objects (a Float has more than one spelling of its digits).
 fn same(got: &Json, want: &Json) -> bool {
@@ -506,9 +480,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let answer = encode(&answer);
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = number_objects(&encode(&args[0]).to_string());
+        let after = testing::number_objects(&encode(&args[0]).to_string());
         let after: Json = serde_json::from_str(&after).expect("JSON");
-        let m: Json = serde_json::from_str(&number_objects(&m.to_string())).expect("JSON");
+        let m: Json = serde_json::from_str(&testing::number_objects(&m.to_string())).expect("JSON");
         if !same(&after, &m) {
             return json!({"answer": answer, "object afterwards": after});
         }
@@ -556,7 +530,7 @@ fn replay(line: &str) -> Outcome {
     if got.get("set").is_some() && want.get("fset").is_some() {
         return Outcome::NotPorted("answers that are a frozenset".to_string());
     }
-    let got = number_objects(&number_dummies(&got.to_string(), &input_dummies(&ev)));
+    let got = testing::number_objects(&number_dummies(&got.to_string(), &input_dummies(&ev)));
     let got: Json = serde_json::from_str(&got).expect("JSON");
     match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
         Ok(true) => Outcome::Pass,

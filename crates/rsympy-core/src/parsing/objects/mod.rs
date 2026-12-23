@@ -10,6 +10,7 @@ mod discrete;
 mod fp;
 mod free;
 mod groups;
+mod lie;
 mod nt;
 mod perm;
 mod random;
@@ -65,7 +66,7 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path) || fp::OURS.contains(&path)
+    STATEFUL.contains(&path) || fp::OURS.contains(&path) || lie::OURS.contains(&path)
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -74,7 +75,7 @@ pub(super) fn forget() {
 }
 
 pub(super) fn is_basic(path: &str) -> bool {
-    PLAIN.contains(&path) || BASIC.contains(&path)
+    PLAIN.contains(&path) || BASIC.contains(&path) || lie::is_basic(path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.
@@ -225,6 +226,14 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         return small::call(name, args).or_else(|args| groups::call(name, args));
     }
+    if let Some(name) = target.strip_prefix("sympy.liealgebras.") {
+        let mut args = args;
+        if let Some(v) = lie::call(name, &mut args) {
+            args.no_more_keywords();
+            return Ok(v);
+        }
+        return Err(args);
+    }
     Err(args)
 }
 
@@ -235,6 +244,11 @@ pub(super) fn call(f: &Obj, args: Args) -> Obj {
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_call(i, &args),
         Obj::Inst(i) if fp::ours(i) => return fp::call_inst(i, &args),
         Obj::MadeClass(_) => return free::make(f, args),
+        Obj::Inst(i) if lie::ours(i) => {
+            if let Some(v) = lie::call_inst(i, &args) {
+                return v;
+            }
+        }
         _ => {}
     }
     not_ported(format!("calling a {}", type_name(f)))
@@ -265,6 +279,12 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if small::ours(i) => small::method(i, name, args),
         Obj::Inst(i) if free::ours(i) => free::method(i, name, args),
         Obj::Inst(i) if fp::ours(i) => fp::method(i, name, args),
+        Obj::Inst(i) if lie::ours(i) => {
+            let mut args = args;
+            let v = lie::method(i, name, &mut args);
+            args.no_more_keywords();
+            v
+        }
         _ => None,
     };
     r.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))))
@@ -416,6 +436,10 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         }
         if small::ours(x) && small::ours(y) {
             return small::eq(x, y);
+        }
+        // (Basic.__eq__: these have no args)
+        if lie::ours(x) && lie::ours(y) && is_basic(&x.path()) {
+            return x.path() == y.path();
         }
         if is_basic(&x.path()) && PLAIN.contains(&x.path().as_str()) {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());

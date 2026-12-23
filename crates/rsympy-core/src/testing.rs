@@ -836,6 +836,32 @@ fn py_bool(v: bool) -> &'static str {
     if v { "True" } else { "False" }
 }
 
+/// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
+/// the order they appear.
+pub fn number_objects(text: &str) -> String {
+    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
+    if !MARKS.iter().any(|m| text.contains(m)) {
+        return text.to_string();
+    }
+    let mut seen: std::collections::HashMap<&str, usize> = Default::default();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("_(") {
+        let (head, tail) = rest.split_at(i + 2);
+        out.push_str(head);
+        rest = tail;
+        if MARKS.iter().any(|m| head.ends_with(m)) && tail.starts_with(|c: char| c.is_ascii_digit())
+        {
+            let (n, after) = tail.split_at(tail.find(|c: char| !c.is_ascii_digit()).unwrap_or(tail.len()));
+            let next = seen.len() + 1;
+            out.push_str(&seen.entry(n).or_insert(next).to_string());
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
