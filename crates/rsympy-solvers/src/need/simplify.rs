@@ -175,7 +175,17 @@ pub(crate) fn simplify_opts(expr: &Expr, ratio: f64, doit: bool) -> Expr {
         not_ported("nc_simplify");
     }
 
-    expr = bottom_up(&expr, &normal, false);
+    expr = bottom_up(
+        &expr,
+        &|w| {
+            if w.is_a(Tag::Expr) {
+                normal(w)
+            } else {
+                w.clone()
+            }
+        },
+        false,
+    );
     let (c, p) = powsimp(&expr, Combine::All).as_content_primitive(false, true);
     expr = mul(vec![c, p]);
     let e = cancel(&expr);
