@@ -11,8 +11,8 @@
 //! class is kept), warnings, type comments and interactive input.
 //!
 //! The parser is as recursive as CPython's (its own limit is
-//! [`MAXSTACK`] rule calls), so it runs on a thread with a large stack
-//! and hands back an owned tree.
+//! [`MAXSTACK`] rule calls), so deeply nested code is parsed on a thread
+//! with a large stack, which hands back an owned tree.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -32,6 +32,12 @@ const MAXSTACK: usize = 6000;
 /// The parser thread's stack: room for [`MAXSTACK`] nested rule calls,
 /// also in an unoptimised build. Only the pages used are ever committed.
 const STACK_SIZE: usize = 512 << 20;
+
+/// Most code nests only a few brackets. It is parsed on the caller's
+/// stack, up to this many nested rule calls, because starting a thread
+/// costs more than parsing a short text; what needs more is parsed again
+/// on the parser thread. (500 calls take about 150 kB.)
+const INLINE_MAXSTACK: usize = 500;
 
 /// How deep a tree may be before it is handed over. CPython's limits
 /// (`Py_C_RECURSION_LIMIT` and the compiler's) are higher; deeper trees
@@ -235,6 +241,10 @@ pub(super) struct Parser {
     pub(super) toks: Vec<Tok>,
     pub(super) mark: usize,
     pub(super) level: usize,
+    /// [`MAXSTACK`] or [`INLINE_MAXSTACK`].
+    max_level: usize,
+    /// Whether `max_level` was reached.
+    overflowed: bool,
     pub(super) error_indicator: bool,
     /// The pending exception (`PyErr_Occurred()`).
     pub(super) err: Option<Fail>,
@@ -249,13 +259,15 @@ pub(super) struct Parser {
 // pegen.c
 
 impl Parser {
-    fn new(text: &str, start: Start) -> Parser {
+    fn new(text: &str, start: Start, max_level: usize) -> Parser {
         let exec_input = matches!(start, Start::File);
         Parser {
             lx: Lexer::new(text, Input::Str { exec_input }),
             toks: Vec::new(),
             mark: 0,
             level: 0,
+            max_level,
+            overflowed: false,
             error_indicator: false,
             err: None,
             call_invalid_rules: false,
@@ -274,7 +286,8 @@ impl Parser {
 
     /// `if (p->level++ == MAXSTACK) _Pypegen_stack_overflow(p);`
     pub(super) fn add_level(&mut self) {
-        if self.level == MAXSTACK {
+        if self.level == self.max_level {
+            self.overflowed = true;
             self.error_indicator = true;
             self.err = Some(Fail::Py(ErrorKind::MemoryError, "Parser stack overflowed"));
         }
@@ -1556,26 +1569,36 @@ fn to_owned_value(fk: FieldKind, v: &Val, depth: usize) -> Result<OV, Fail> {
     })
 }
 
-/// Runs the parser on its own thread and returns the tree's Python nodes,
-/// or raises.
+/// Runs the parser and returns the tree's Python nodes, or raises.
 fn parse(text: &str, start: Start) -> N {
-    let result = std::thread::scope(|scope| {
-        std::thread::Builder::new()
-            .name("python-parser".into())
-            .stack_size(STACK_SIZE)
-            .spawn_scoped(scope, || {
-                let mut p = Parser::new(text, start);
-                p.run(start).and_then(|v| to_owned_node(&v, 0))
-            })
-            .expect("cannot start the parser thread")
-            .join()
-    });
+    let mut p = Parser::new(text, start, INLINE_MAXSTACK);
+    let result = p.run(start);
+    let result = if p.overflowed {
+        parse_on_thread(text, start)
+    } else {
+        Ok(result.and_then(|v| to_owned_node(&v, 0)))
+    };
     match result {
         Ok(Ok(tree)) => from_owned(tree),
         Ok(Err(Fail::Py(kind, msg))) => raise(kind, msg),
         Ok(Err(Fail::NotPorted(what))) => crate::error::not_ported(what),
         Err(payload) => std::panic::resume_unwind(payload),
     }
+}
+
+/// Parses on a thread with room for [`MAXSTACK`] nested rule calls.
+fn parse_on_thread(text: &str, start: Start) -> std::thread::Result<Result<ONode, Fail>> {
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .name("python-parser".into())
+            .stack_size(STACK_SIZE)
+            .spawn_scoped(scope, || {
+                let mut p = Parser::new(text, start, MAXSTACK);
+                p.run(start).and_then(|v| to_owned_node(&v, 0))
+            })
+            .expect("cannot start the parser thread")
+            .join()
+    })
 }
 
 /// `_Py_SourceAsString`'s check.

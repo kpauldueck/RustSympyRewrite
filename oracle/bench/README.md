@@ -1,0 +1,41 @@
+# Benchmarks: SymPy against rsympy
+
+The same workloads, run on both, with the output compared.
+
+```
+python oracle/bench/run.py --seconds 2 --out results.json   # everything
+python oracle/bench/run.py --only 'expand|evalf'            # some
+```
+
+Use a Python that has the pinned SymPy (and set `SYMPY_GROUND_TYPES` as you
+want it measured), on an otherwise idle machine. `run.py` builds the Rust side
+in release mode. It exits with 1 if an output differs or a side raises, and
+names the workload; rsympy's `not_ported` means that code is still missing.
+
+| File | What |
+|---|---|
+| `workloads.json` | The workloads, shared by both sides |
+| `bench_sympy.py` | Runs one workload on SymPy, prints one JSON object |
+| `../../crates/rsympy/examples/bench.rs` | The same for rsympy |
+| `run.py` | Runs each workload in fresh processes and prints the table |
+
+## What is measured
+
+- **Time** is the median time of one run of the workload, divided by its
+  number of items (texts parsed, terms added, facts asked, ...).
+- **cold**: every run gets newly built inputs and, for SymPy, an empty cache
+  (`clear_cache()`). Neither is timed. This is the cost of a new expression.
+- **warm**: the same input objects again and again with SymPy's cache filled,
+  which is often one cache lookup. rsympy has no such cache, so its warm runs
+  only save what an expression object remembers (its assumptions). A warm
+  speed-up below 1 therefore compares a lookup with the real work.
+- **Peak memory** is the process's largest resident size (`ru_maxrss`),
+  interpreter and imports included. `--out` also records `base_kb`, the peak
+  before the workload. `keep_20000` holds 20000 expressions, so
+  `(peak_kb - base_kb) / 20000` is about the size of one.
+
+Python's garbage collector stays on. Building the first result and turning it
+into text for the comparison is not timed, but does count for the memory.
+
+To add a workload, add a line to `workloads.json`; a new `op` needs the same
+code in both runners.
