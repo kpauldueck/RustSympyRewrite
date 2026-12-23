@@ -828,6 +828,51 @@ fn float_mod(a: &Expr, b: &Expr) -> Option<Expr> {
     None
 }
 
+/// `Float.__rmod__(self, other)` under `evaluate`, for a Number `other`.
+pub(crate) fn float_rmod(f: &Expr, other: &Expr) -> Expr {
+    if other.is_Float() {
+        return float_mod(other, f).expect("Float % Float");
+    }
+    let (m, prec) = f.as_float().expect("Float");
+    let (rhs, prec) = as_mpf_op(other, prec);
+    let r = mlib::mpf_mod(&rhs, m, prec, RND).unwrap_or_else(|e| raise_mpf(e));
+    float_new(r, prec, true)
+}
+
+/// `Number.__divmod__(self, other)[0]` for an Integer `self` and a Number
+/// `other` that is not one, which is what `self // other` means.
+pub(crate) fn integer_floordiv(a: &Expr, b: &Expr) -> Expr {
+    if b.is_cls(C::NaN) {
+        return s::nan();
+    }
+    if matches!(b.cls(), C::Infinity | C::NegativeInfinity) {
+        let i = int(a);
+        let same = i.is_zero() || i.is_negative() == b.is_cls(C::NegativeInfinity);
+        return Expr::integer(if same { 0 } else { -1 });
+    }
+    let exact = if b.is_Float() {
+        float_to_rational(b)
+    } else {
+        b.clone()
+    };
+    if exact.p().is_zero() {
+        raise(ErrorKind::ZeroDivisionError, "modulo by zero");
+    }
+    if !evaluate() {
+        not_ported("Integer // Number without evaluation");
+    }
+    let rat = truediv(a, &exact);
+    let mut w = number_int(&rat).expect("int of a Rational");
+    if rat.p().is_negative() {
+        w = w - Int::ONE;
+    }
+    let r = sub(a, &mul(b, &Expr::integer(w.clone())));
+    if number_eq(&r, &float_of_number(b, 53)) {
+        w = w + Int::ONE;
+    }
+    Expr::integer(w)
+}
+
 /// `Rational(f)` for a Float: its exact value (`_as_integer_ratio`).
 pub(crate) fn float_to_rational(f: &Expr) -> Expr {
     let (m, _) = f.as_float().expect("Float");

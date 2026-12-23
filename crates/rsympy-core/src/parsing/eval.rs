@@ -1,25 +1,1823 @@
-//! `eval_expr` (placeholder).
+//! Python's `eval` of the code `parse_expr` makes: an evaluator for
+//! expression trees over the objects of [`super::pyobj`].
+//!
+//! It follows CPython's evaluation order (function, then arguments, then
+//! the call; left operand before right), so the first exception raised is
+//! the one Python raises. Whatever it does not model raises
+//! `NotPortedYet`: syntax it cannot run is reported before anything is
+//! evaluated ([`check`]), and so is every call, attribute or operator
+//! whose result it does not know.
 
-use crate::error::not_ported;
+use rsympy_num::Int;
 
-use super::namespace::Namespace;
+use crate::construct::raw;
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::facts::Fact;
+use crate::functions::{self, head};
+use crate::generated::{CLASSES, ClassId as C, Tag};
+use crate::logic::boolalg;
+use crate::numbers::{self, s};
+use crate::ops;
+use crate::relational::{self, CmpOp};
+use crate::sympify::sympify_str;
+
+use super::ast::{Const, Kind, N, V};
+use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
+use super::parser::parse_eval;
 use super::pyobj::Obj;
 
+/// A Python `lambda` object. The evaluator makes none yet: SymPy's
+/// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
 pub struct PyLambda;
 
-pub struct Compiled;
+/// `compile(..., 'eval')`'s code object: the checked `Expression` tree.
+pub struct Compiled(N);
 
+/// The compilation `eval(code)` starts with.
 pub fn compile_eval_str(code: &str) -> Compiled {
-    let _ = code;
-    not_ported("eval")
+    compile_expression(parse_eval(code))
 }
 
-pub fn compile_expression(e: super::ast::N) -> Compiled {
-    let _ = e;
-    not_ported("compile")
+/// `compile(expression, '<string>', 'eval')` for an `ast.Expression`.
+pub fn compile_expression(e: N) -> Compiled {
+    let body = e.borrow().get("body").clone();
+    let V::Node(body) = body else {
+        raise(
+            ErrorKind::ValueError,
+            "field 'body' is required for Expression",
+        )
+    };
+    if super::ast::kind(&body) == Kind::Starred {
+        raise(ErrorKind::SyntaxError, "can't use starred expression here");
+    }
+    let mut unported = None;
+    check(&body, &mut unported);
+    if let Some(what) = unported {
+        not_ported(format!("evaluating Python code with {what}"));
+    }
+    Compiled(body)
 }
 
+/// `eval(code, globals, locals)`.
 pub fn eval_expr(code: &Compiled, ns: &mut Namespace) -> Obj {
-    let _ = (code, ns);
-    not_ported("eval")
+    Evaluator { ns }.eval(&code.0)
+}
+
+/// The compiler's own errors, and the first construct the evaluator
+/// cannot run. An error anywhere in the code wins, as it does in Python,
+/// where nothing runs until everything compiles.
+fn check(n: &N, unported: &mut Option<&'static str>) {
+    let node = n.borrow();
+    let mut skip = |what| {
+        unported.get_or_insert(what);
+    };
+    match node.kind {
+        Kind::Await | Kind::Yield | Kind::YieldFrom => raise(
+            ErrorKind::SyntaxError,
+            format!("'{}' outside function", node.kind.name()),
+        ),
+        Kind::Lambda => {
+            // Its body is a function's, where other rules apply.
+            skip("a lambda");
+            return;
+        }
+        Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp => {
+            skip("a comprehension");
+            return;
+        }
+        Kind::NamedExpr => skip("an assignment expression"),
+        Kind::Starred => skip("a starred expression"),
+        Kind::JoinedStr => skip("an f-string"),
+        Kind::Set => skip("a set display"),
+        Kind::Dict => skip("a dict display"),
+        Kind::Slice => skip("a slice"),
+        Kind::Call => {
+            let keywords = node.children("keywords");
+            let mut seen: Vec<String> = Vec::new();
+            for k in &keywords {
+                let k = k.borrow();
+                let Some(arg) = k.get("arg").str() else {
+                    skip("**kwargs");
+                    continue;
+                };
+                if seen.iter().any(|s| s == arg) {
+                    raise(
+                        ErrorKind::SyntaxError,
+                        format!("keyword argument repeated: {arg}"),
+                    );
+                }
+                seen.push(arg.to_string());
+            }
+        }
+        _ => {}
+    }
+    for f in &node.fields {
+        match f {
+            V::Node(c) => check(c, unported),
+            V::List(items) => {
+                for c in items.iter().filter_map(V::node) {
+                    check(c, unported);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+struct Evaluator<'a> {
+    ns: &'a mut Namespace,
+}
+
+impl Evaluator<'_> {
+    fn eval(&mut self, n: &N) -> Obj {
+        let node = n.borrow();
+        match node.kind {
+            Kind::Constant => match node.get("value") {
+                V::Const(c) => constant(c),
+                _ => unreachable!("Constant.value"),
+            },
+            Kind::Name => self.name(node.get("id").str().expect("Name.id")),
+            Kind::BinOp => {
+                let op = super::ast::kind(&node.child("op"));
+                let a = self.eval(&node.child("left"));
+                let b = self.eval(&node.child("right"));
+                binop(op, &a, &b)
+            }
+            Kind::UnaryOp => {
+                let op = super::ast::kind(&node.child("op"));
+                unary(op, &self.eval(&node.child("operand")))
+            }
+            Kind::BoolOp => self.bool_op(n),
+            Kind::Compare => self.compare(n),
+            Kind::IfExp => {
+                let branch = if self.eval(&node.child("test")).truthy() {
+                    "body"
+                } else {
+                    "orelse"
+                };
+                self.eval(&node.child(branch))
+            }
+            Kind::Call => self.call(n),
+            Kind::Attribute => {
+                let obj = self.eval(&node.child("value"));
+                getattr(&obj, node.get("attr").str().expect("Attribute.attr"))
+            }
+            Kind::Subscript => {
+                let obj = self.eval(&node.child("value"));
+                let index = self.eval(&node.child("slice"));
+                subscript(&obj, &index)
+            }
+            Kind::Tuple => Obj::tuple(self.eval_all(&node.children("elts"))),
+            Kind::List => Obj::list(self.eval_all(&node.children("elts"))),
+            k => unreachable!("check() lets no {} through", k.name()),
+        }
+    }
+
+    fn eval_all(&mut self, nodes: &[N]) -> Vec<Obj> {
+        nodes.iter().map(|n| self.eval(n)).collect()
+    }
+
+    /// `LOAD_NAME`: locals, globals, builtins.
+    fn name(&mut self, id: &str) -> Obj {
+        if let Some(v) = self.ns.local_get(id) {
+            return v;
+        }
+        if id == "__builtins__" && matches!(self.ns.global, Globals::Custom(_)) {
+            not_ported("the name __builtins__ in evaluated code");
+        }
+        if let Some(v) = self.ns.global_get(id) {
+            return v;
+        }
+        match namespace::builtin(id) {
+            Some(e) => Obj::from_entry(e),
+            None => raise(ErrorKind::NameError, format!("name '{id}' is not defined")),
+        }
+    }
+
+    fn bool_op(&mut self, n: &N) -> Obj {
+        let node = n.borrow();
+        let is_and = super::ast::kind(&node.child("op")) == Kind::And;
+        let values = node.children("values");
+        let (last, init) = values.split_last().expect("a BoolOp has values");
+        for v in init {
+            let v = self.eval(v);
+            if v.truthy() != is_and {
+                return v;
+            }
+        }
+        self.eval(last)
+    }
+
+    fn compare(&mut self, n: &N) -> Obj {
+        let node = n.borrow();
+        let ops = node.children("ops");
+        let comparators = node.children("comparators");
+        let mut left = self.eval(&node.child("left"));
+        let last = ops.len() - 1;
+        for (i, (op, right)) in ops.iter().zip(&comparators).enumerate() {
+            let right = self.eval(right);
+            let r = compare_op(super::ast::kind(op), &left, &right);
+            if i == last || !r.truthy() {
+                return r;
+            }
+            left = right;
+        }
+        unreachable!("a Compare has operators")
+    }
+
+    fn call(&mut self, n: &N) -> Obj {
+        let node = n.borrow();
+        let func = self.eval(&node.child("func"));
+        let args = self.eval_all(&node.children("args"));
+        let mut kwargs = Vec::new();
+        for k in node.children("keywords") {
+            let k = k.borrow();
+            let name = k.get("arg").str().expect("checked").to_string();
+            kwargs.push((name, self.eval(&k.child("value"))));
+        }
+        call(&func, args, kwargs)
+    }
+}
+
+fn constant(c: &Const) -> Obj {
+    match c {
+        Const::None => Obj::None,
+        Const::True => Obj::Bool(true),
+        Const::False => Obj::Bool(false),
+        Const::Ellipsis => Obj::Ellipsis,
+        Const::Int(i) => Obj::Int(i.clone()),
+        Const::Float(x) => Obj::Float(*x),
+        Const::Complex(re, im) => Obj::Complex(*re, *im),
+        Const::Str(s) => Obj::str(s),
+        Const::Bytes(b) => Obj::Bytes(std::rc::Rc::from(&**b)),
+    }
+}
+
+/// `type(obj).__name__`, for messages.
+fn type_name(o: &Obj) -> String {
+    match o {
+        Obj::None => "NoneType".into(),
+        Obj::Bool(_) => "bool".into(),
+        Obj::Int(_) => "int".into(),
+        Obj::Float(_) => "float".into(),
+        Obj::Complex(..) => "complex".into(),
+        Obj::Str(_) => "str".into(),
+        Obj::Bytes(_) => "bytes".into(),
+        Obj::Ellipsis => "ellipsis".into(),
+        Obj::Tuple(_) => "tuple".into(),
+        Obj::List(_) => "list".into(),
+        Obj::Dict(_) => "dict".into(),
+        Obj::Slice(_) => "slice".into(),
+        Obj::Expr(e) => e.class_name().to_string(),
+        Obj::UndefFunction(_) => "UndefinedFunction".into(),
+        Obj::Entry(e) => e.target.to_string(),
+        Obj::Lambda(_) => "function".into(),
+        Obj::Method(_) => "method".into(),
+    }
+}
+
+fn type_error(msg: impl Into<String>) -> ! {
+    raise(ErrorKind::TypeError, msg)
+}
+
+// ---------------------------------------------------------------------------
+// sympify
+
+fn sympify_error(o: &Obj) -> ! {
+    raise(ErrorKind::SympifyError, format!("SympifyError: {o:?}"))
+}
+
+/// `sympify(a, strict)` for the objects SymPy has converters for and the
+/// ones every `strict` call rejects; `None` for the rest.
+fn convert(o: &Obj) -> Option<Expr> {
+    Some(match o {
+        Obj::Expr(e) => e.clone(),
+        Obj::Bool(true) => s::true_(),
+        Obj::Bool(false) => s::false_(),
+        Obj::Int(i) => Expr::integer(i.clone()),
+        Obj::Float(x) => numbers::float_from_f64(*x),
+        Obj::Complex(re, im) => {
+            // sympify_complex: real + S.ImaginaryUnit*imag
+            let (re, im) = (numbers::float_from_f64(*re), numbers::float_from_f64(*im));
+            ops::add(&re, &ops::mul(&s::imaginary_unit(), &im))
+        }
+        // Tuple(*tup), which sympifies its items (not strictly)
+        Obj::Tuple(t) => raw(C::Tuple, t.iter().map(sympify_expr).collect()),
+        Obj::Dict(_) => not_ported("sympify of a dict"),
+        _ => return None,
+    })
+}
+
+/// `_sympify(a)`.
+fn sympify_strict(o: &Obj) -> Expr {
+    convert(o).unwrap_or_else(|| sympify_error(o))
+}
+
+/// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay
+/// Python objects).
+fn sympify(o: &Obj) -> Obj {
+    if let Some(e) = convert(o) {
+        return Obj::Expr(e);
+    }
+    match o {
+        Obj::None | Obj::UndefFunction(_) => o.clone(),
+        Obj::Str(s) => Obj::Expr(sympify_str(s, crate::ctx::evaluate())),
+        Obj::List(l) => Obj::list(l.borrow().iter().map(sympify).collect()),
+        // A Basic class is returned as it is; other classes and functions
+        // cannot be sympified.
+        Obj::Entry(e) if e.kind == NsKind::Type => match basic_class(e) {
+            Some(_) => o.clone(),
+            None => not_ported(format!("sympify of the class {}", e.target)),
+        },
+        Obj::Entry(e) if e.kind == NsKind::Other => not_ported(format!("sympify of {}", e.target)),
+        _ => sympify_error(o),
+    }
+}
+
+/// [`sympify`] where only a SymPy object is handled.
+fn sympify_expr(o: &Obj) -> Expr {
+    match sympify(o) {
+        Obj::Expr(e) => e,
+        other => not_ported(format!("a {} as a SymPy argument", type_name(&other))),
+    }
+}
+
+/// The class table's row for a class of the namespace.
+fn basic_class(e: &NsEntry) -> Option<C> {
+    if e.kind != NsKind::Type {
+        return None;
+    }
+    let (module, name) = e.target.rsplit_once('.')?;
+    if !module.starts_with("sympy.") {
+        return None;
+    }
+    let i = CLASSES.iter().position(|c| c.name == name)?;
+    Some(ALL_CLASSES[i])
+}
+
+use crate::generated::ALL_CLASSES;
+
+// ---------------------------------------------------------------------------
+// operators
+
+/// A Python number, `bool` read as an `int`.
+#[derive(Clone)]
+enum Num {
+    I(Int),
+    F(f64),
+    C(f64, f64),
+}
+
+fn num(o: &Obj) -> Option<Num> {
+    Some(match o {
+        Obj::Bool(b) => Num::I(Int::from(i64::from(*b))),
+        Obj::Int(i) => Num::I(i.clone()),
+        Obj::Float(x) => Num::F(*x),
+        Obj::Complex(re, im) => Num::C(*re, *im),
+        _ => return None,
+    })
+}
+
+fn op_symbol(op: Kind) -> &'static str {
+    match op {
+        Kind::Add => "+",
+        Kind::Sub => "-",
+        Kind::Mult => "*",
+        Kind::MatMult => "@",
+        Kind::Div => "/",
+        Kind::Mod => "%",
+        Kind::Pow => "**",
+        Kind::LShift => "<<",
+        Kind::RShift => ">>",
+        Kind::BitOr => "|",
+        Kind::BitXor => "^",
+        Kind::BitAnd => "&",
+        Kind::FloorDiv => "//",
+        _ => unreachable!("not a binary operator"),
+    }
+}
+
+fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
+    type_error(format!(
+        "unsupported operand type(s) for {}: '{}' and '{}'",
+        op_symbol(op),
+        type_name(a),
+        type_name(b)
+    ))
+}
+
+/// `a op b`.
+fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
+        return Obj::Expr(expr_binop(op, x, y));
+    }
+    match (a, b) {
+        (Obj::Expr(e), o) | (o, Obj::Expr(e)) => {
+            return mixed_binop(op, a, b, e, o);
+        }
+        _ => {}
+    }
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        let bools = matches!((a, b), (Obj::Bool(_), Obj::Bool(_)));
+        return num_binop(op, x, y, bools, a, b);
+    }
+    match (op, a, b) {
+        (Kind::Add, Obj::Str(x), Obj::Str(y)) => return Obj::str(&format!("{x}{y}")),
+        (Kind::Add, Obj::Tuple(x), Obj::Tuple(y)) => {
+            return Obj::tuple(x.iter().chain(y.iter()).cloned().collect());
+        }
+        (Kind::Add, Obj::List(x), Obj::List(y)) => {
+            let (x, y) = (x.borrow(), y.borrow());
+            return Obj::list(x.iter().chain(y.iter()).cloned().collect());
+        }
+        (Kind::Add, Obj::Bytes(_), Obj::Bytes(_)) | (Kind::Mod, Obj::Str(_) | Obj::Bytes(_), _) => {
+            not_ported("Python string formatting and bytes concatenation")
+        }
+        (Kind::Mult, _, _) => {
+            if let Some(v) = repeat_sequence(a, b) {
+                return v;
+            }
+        }
+        (Kind::BitOr, _, _) if a.is_type() || b.is_type() => not_ported("a union of classes"),
+        _ => {}
+    }
+    for o in [a, b] {
+        match o {
+            Obj::Dict(_) => not_ported("operators on a dict"),
+            Obj::Entry(e) if !is_opaque(e) => not_ported(format!("operators on {}", e.target)),
+            _ => {}
+        }
+    }
+    unsupported(op, a, b)
+}
+
+/// `a op b` for two SymPy objects.
+fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
+    let f = match op {
+        Kind::Add => ops::add,
+        Kind::Sub => ops::sub,
+        Kind::Mult => ops::mul,
+        Kind::Div => ops::div,
+        Kind::Mod => ops::rem,
+        Kind::Pow => ops::pow,
+        Kind::FloorDiv => ops::floordiv,
+        Kind::BitAnd => ops::bitand,
+        Kind::BitOr => ops::bitor,
+        Kind::BitXor => ops::bitxor,
+        Kind::LShift => ops::shl,
+        Kind::RShift => ops::shr,
+        Kind::MatMult => {
+            if [a, b].iter().all(|e| is_plain(e)) {
+                unsupported(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()));
+            }
+            not_ported("the @ operator")
+        }
+        _ => unreachable!("not a binary operator"),
+    };
+    f(a, b)
+}
+
+/// An ordinary expression or Boolean: not a container, a set or another
+/// object with operators and methods of its own.
+fn is_plain(e: &Expr) -> bool {
+    (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
+        && !matches!(
+            e.cls(),
+            C::Order | C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
+        )
+}
+
+/// `a op b` where one is the SymPy object `e` and the other the Python
+/// object `o`.
+fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
+    if !is_plain(e) {
+        not_ported(format!("a Python operator on a {}", e.class_name()));
+    }
+    let left = matches!(a, Obj::Expr(_));
+    if e.is_Integer() {
+        // Integer.__rfloordiv__ is Integer(Integer(other).p // self.p).
+        if op == Kind::FloorDiv && !left {
+            return Obj::Expr(ops::floordiv(&new_integer(o), e));
+        }
+        // Integer's methods check isinstance(other, int), which a bool
+        // passes; those it inherits sympify a bool to true or false.
+        if let Obj::Bool(v) = o
+            && !matches!(op, Kind::Div | Kind::FloorDiv | Kind::Pow | Kind::MatMult)
+        {
+            let v = Obj::Int(Int::from(i64::from(*v)));
+            return if left {
+                binop(op, a, &v)
+            } else {
+                binop(op, &v, b)
+            };
+        }
+    }
+    if num(o).is_some() {
+        let o = sympify_strict(o);
+        return Obj::Expr(if left {
+            expr_binop(op, e, &o)
+        } else {
+            match op {
+                Kind::Add => ops::reflected::add(&o, e),
+                Kind::Sub => ops::reflected::sub(&o, e),
+                Kind::Mult => ops::reflected::mul(&o, e),
+                Kind::Div => ops::reflected::div(&o, e),
+                Kind::Mod => ops::reflected::rem(&o, e),
+                Kind::FloorDiv => ops::reflected::floordiv(&o, e),
+                _ => expr_binop(op, &o, e),
+            }
+        });
+    }
+    if matches!(o, Obj::Dict(_) | Obj::Lambda(_)) {
+        not_ported("operators on a SymPy object and a dict or function");
+    }
+    // NaN's own methods return it for whatever sympify(strict=True) takes
+    // and for what has an _op_priority (the Expr classes).
+    if e.is_cls(C::NaN) && left && matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div) {
+        match o {
+            Obj::Tuple(_) => {
+                sympify_strict(o);
+                return a.clone();
+            }
+            Obj::UndefFunction(_) => return a.clone(),
+            Obj::Entry(en) if en.kind == NsKind::Type => not_ported("operators on nan and a class"),
+            _ => {}
+        }
+    }
+    if e.is_a(Tag::BooleanAtom)
+        && !matches!(
+            op,
+            Kind::BitAnd | Kind::BitOr | Kind::BitXor | Kind::LShift | Kind::RShift | Kind::MatMult
+        )
+    {
+        type_error("BooleanAtom not allowed in this context.");
+    }
+    if op == Kind::Mult
+        && let Some(v) = repeat_sequence(a, b)
+    {
+        return v;
+    }
+    if op == Kind::Mod && matches!(a, Obj::Str(_) | Obj::Bytes(_)) {
+        not_ported("Python string formatting");
+    }
+    if let Obj::Entry(en) = o
+        && !is_opaque(en)
+    {
+        not_ported(format!("operators on {}", en.target));
+    }
+    unsupported(op, a, b)
+}
+
+/// A class, a function, or an object of a class that defines no operators:
+/// all Python can do with it is compare its identity.
+fn is_opaque(e: &NsEntry) -> bool {
+    matches!(
+        e.kind,
+        NsKind::Type | NsKind::Callable | NsKind::AssumptionKeys
+    ) || matches!(
+        e.target,
+        "object:SingletonRegistry" | "object:NotImplementedType"
+    )
+}
+
+/// `operator.index(o)` for the objects that have `__index__`.
+fn index(o: &Obj) -> Option<Int> {
+    match o {
+        Obj::Int(i) => Some(i.clone()),
+        Obj::Bool(b) => Some(Int::from(i64::from(*b))),
+        Obj::Expr(e) => e.as_int().cloned(),
+        _ => None,
+    }
+}
+
+/// `sequence * n` and `n * sequence`.
+fn repeat_sequence(a: &Obj, b: &Obj) -> Option<Obj> {
+    let is_seq = |o: &Obj| {
+        matches!(
+            o,
+            Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Bytes(_)
+        )
+    };
+    let (seq, n) = if is_seq(a) { (a, b) } else { (b, a) };
+    if !is_seq(seq) {
+        return None;
+    }
+    let n = index(n)?;
+    let n = if n.is_negative() {
+        0
+    } else {
+        match n.as_usize() {
+            Some(n) if n <= 1 << 20 => n,
+            _ => not_ported("a very long repeated sequence"),
+        }
+    };
+    let many = |v: &[Obj]| -> Vec<Obj> {
+        if v.len().saturating_mul(n) > 1 << 24 {
+            not_ported("a very long repeated sequence");
+        }
+        std::iter::repeat_n(v, n).flatten().cloned().collect()
+    };
+    Some(match seq {
+        Obj::Str(s) => {
+            if s.len().saturating_mul(n) > 1 << 26 {
+                not_ported("a very long repeated sequence");
+            }
+            Obj::str(&s.repeat(n))
+        }
+        Obj::Tuple(t) => Obj::tuple(many(t)),
+        Obj::List(l) => Obj::list(many(&l.borrow())),
+        _ => not_ported("repeating bytes"),
+    })
+}
+
+fn zero_division(msg: &str) -> ! {
+    raise(ErrorKind::ZeroDivisionError, msg)
+}
+
+/// `float(i)`.
+fn int_to_float(i: &Int) -> f64 {
+    match i.to_f64() {
+        Some(x) if x.is_finite() => x,
+        _ => raise(
+            ErrorKind::OverflowError,
+            "int too large to convert to float",
+        ),
+    }
+}
+
+/// `a op b` for two Python numbers.
+fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
+    use Num::{C as Cx, F, I};
+    match (x, y) {
+        (I(x), I(y)) => int_binop(op, &x, &y, bools, a, b),
+        (I(x), F(y)) => float_binop(op, int_to_float(&x), y, a, b),
+        (F(x), I(y)) => float_binop(op, x, int_to_float(&y), a, b),
+        (F(x), F(y)) => float_binop(op, x, y, a, b),
+        (x, y) => {
+            let complex = |v: Num| match v {
+                I(i) => (int_to_float(&i), 0.0),
+                F(x) => (x, 0.0),
+                Cx(re, im) => (re, im),
+            };
+            let ((ar, ai), (br, bi)) = (complex(x), complex(y));
+            match op {
+                Kind::Add => Obj::Complex(ar + br, ai + bi),
+                Kind::Sub => Obj::Complex(ar - br, ai - bi),
+                Kind::Mult => Obj::Complex(ar * br - ai * bi, ar * bi + ai * br),
+                Kind::Div | Kind::Pow => not_ported("complex division and powers in Python code"),
+                _ => unsupported(op, a, b),
+            }
+        }
+    }
+}
+
+fn int_binop(op: Kind, x: &Int, y: &Int, bools: bool, a: &Obj, b: &Obj) -> Obj {
+    let small = |i: &Int| i.as_i64().filter(|v| v.unsigned_abs() <= 1 << 53);
+    let bitwise = |f: fn(i64, i64) -> i64| match (x.as_i64(), y.as_i64()) {
+        (Some(p), Some(q)) if bools => Obj::Bool(f(p, q) != 0),
+        (Some(p), Some(q)) => Obj::Int(Int::from(f(p, q))),
+        _ => not_ported("bitwise operators on large Python ints"),
+    };
+    let shift = || {
+        if y.is_negative() {
+            raise(ErrorKind::ValueError, "negative shift count");
+        }
+        match y.as_u64() {
+            Some(n) if n <= 1 << 26 => n,
+            _ => not_ported("a very large shift"),
+        }
+    };
+    Obj::Int(match op {
+        Kind::Add => x + y,
+        Kind::Sub => x - y,
+        Kind::Mult => x * y,
+        Kind::FloorDiv => x
+            .floor_div(y)
+            .unwrap_or_else(|_| zero_division("integer division or modulo by zero")),
+        Kind::Mod => x
+            .py_mod(y)
+            .unwrap_or_else(|_| zero_division("integer modulo by zero")),
+        Kind::Div => {
+            if y.is_zero() {
+                zero_division("division by zero");
+            }
+            return match (small(x), small(y)) {
+                (Some(p), Some(q)) => Obj::Float(p as f64 / q as f64),
+                _ => not_ported("dividing large Python ints"),
+            };
+        }
+        Kind::Pow => {
+            if y.is_negative() {
+                return float_binop(op, int_to_float(x), int_to_float(y), a, b);
+            }
+            let result_bits = x
+                .bit_length()
+                .saturating_mul(y.as_u64().unwrap_or(u64::MAX));
+            if x.bit_length() > 1 && result_bits > 1 << 28 {
+                not_ported("a very large Python int power");
+            }
+            match y.as_u64() {
+                Some(n) => x.pow(n),
+                // 0, 1 or -1 to a huge power
+                None if x.is_negative() && y.is_even() => Int::from(1),
+                None => x.clone(),
+            }
+        }
+        Kind::LShift => x << shift(),
+        Kind::RShift => x >> shift(),
+        Kind::BitAnd => return bitwise(|p, q| p & q),
+        Kind::BitOr => return bitwise(|p, q| p | q),
+        Kind::BitXor => return bitwise(|p, q| p ^ q),
+        _ => unsupported(op, a, b),
+    })
+}
+
+fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
+    // float_divmod
+    let divmod = || {
+        if y == 0.0 {
+            zero_division("float modulo by zero");
+        }
+        let mut m = x % y;
+        let mut div = (x - m) / y;
+        if m != 0.0 {
+            if (y < 0.0) != (m < 0.0) {
+                m += y;
+                div -= 1.0;
+            }
+        } else {
+            m = 0f64.copysign(y);
+        }
+        let q = if div != 0.0 {
+            let f = div.floor();
+            if div - f > 0.5 { f + 1.0 } else { f }
+        } else {
+            0f64.copysign(x / y)
+        };
+        (q, m)
+    };
+    Obj::Float(match op {
+        Kind::Add => x + y,
+        Kind::Sub => x - y,
+        Kind::Mult => x * y,
+        Kind::Div => {
+            if y == 0.0 {
+                zero_division("float division by zero");
+            }
+            x / y
+        }
+        Kind::FloorDiv => divmod().0,
+        Kind::Mod => divmod().1,
+        Kind::Pow => {
+            if x == 0.0 && y < 0.0 {
+                zero_division("0.0 cannot be raised to a negative power");
+            }
+            if x < 0.0 && x.is_finite() && y.is_finite() && y != y.floor() {
+                not_ported("a complex result of a Python float power");
+            }
+            let r = x.powf(y);
+            if r.is_infinite() && x.is_finite() && y.is_finite() {
+                raise(ErrorKind::OverflowError, "Numerical result out of range");
+            }
+            r
+        }
+        _ => unsupported(op, a, b),
+    })
+}
+
+/// `op a`.
+fn unary(op: Kind, a: &Obj) -> Obj {
+    if op == Kind::Not {
+        return Obj::Bool(!a.truthy());
+    }
+    if let Obj::Expr(e) = a {
+        if !is_plain(e) {
+            not_ported(format!("a unary operator on a {}", e.class_name()));
+        }
+        return Obj::Expr(match op {
+            Kind::USub => ops::neg(e),
+            Kind::Invert => ops::invert(e),
+            // Expr.__pos__
+            _ if e.is_a(Tag::Expr) => e.clone(),
+            _ => type_error("bad operand type for unary +"),
+        });
+    }
+    match (op, num(a)) {
+        (Kind::USub, Some(Num::I(i))) => Obj::Int(-i),
+        (Kind::USub, Some(Num::F(x))) => Obj::Float(-x),
+        (Kind::USub, Some(Num::C(re, im))) => Obj::Complex(-re, -im),
+        (Kind::UAdd, Some(Num::I(i))) => Obj::Int(i),
+        (Kind::UAdd, Some(_)) => a.clone(),
+        (Kind::Invert, Some(Num::I(i))) => Obj::Int(-i - Int::from(1)),
+        _ => {
+            if let Obj::Entry(e) = a
+                && !is_opaque(e)
+            {
+                not_ported(format!("a unary operator on {}", e.target));
+            }
+            type_error(format!("bad operand type for unary: '{}'", type_name(a)))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// comparisons
+
+fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    match op {
+        Kind::Eq => Obj::Bool(py_eq(a, b)),
+        Kind::NotEq => Obj::Bool(!py_eq(a, b)),
+        Kind::Is => Obj::Bool(is_same_object(a, b)),
+        Kind::IsNot => Obj::Bool(!is_same_object(a, b)),
+        Kind::In => Obj::Bool(contains(b, a)),
+        Kind::NotIn => Obj::Bool(!contains(b, a)),
+        Kind::Lt => order(CmpOp::Lt, a, b),
+        Kind::LtE => order(CmpOp::Le, a, b),
+        Kind::Gt => order(CmpOp::Gt, a, b),
+        Kind::GtE => order(CmpOp::Ge, a, b),
+        _ => unreachable!("not a comparison operator"),
+    }
+}
+
+/// `a == b`, as a `bool`.
+fn py_eq(a: &Obj, b: &Obj) -> bool {
+    match (a, b) {
+        (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
+        (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
+            Obj::Bool(v) => boolalg::eq_py_bool(e, *v),
+            Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
+                if !is_plain(e) {
+                    not_ported(format!("{} == a Python number", e.class_name()));
+                }
+                numbers::py_eq(e, &sympify_strict(o))
+            }
+            // Equal to nothing that sympify makes no expression of.
+            Obj::None | Obj::Str(_) | Obj::List(_) | Obj::Ellipsis | Obj::UndefFunction(_)
+                if is_plain(e) =>
+            {
+                false
+            }
+            Obj::Entry(en) if is_plain(e) && is_opaque(en) => false,
+            Obj::Tuple(_) if is_plain(e) => {
+                sympify_strict(o);
+                false
+            }
+            _ => not_ported("comparing a SymPy object with another Python object"),
+        },
+        _ => match (num(a), num(b)) {
+            (Some(x), Some(y)) => num_eq(&x, &y),
+            _ => match (a, b) {
+                (Obj::Entry(x), Obj::Entry(y)) if is_opaque(x) && is_opaque(y) => {
+                    x.target == y.target
+                }
+                (Obj::Entry(x), _) | (_, Obj::Entry(x)) if !is_opaque(x) => {
+                    not_ported(format!("comparing {} with ==", x.target))
+                }
+                (Obj::None, Obj::None) | (Obj::Ellipsis, Obj::Ellipsis) => true,
+                (Obj::Str(x), Obj::Str(y)) => x == y,
+                (Obj::Bytes(x), Obj::Bytes(y)) => x == y,
+                (Obj::Tuple(x), Obj::Tuple(y)) => seq_eq(x, y),
+                (Obj::List(x), Obj::List(y)) => seq_eq(&x.borrow(), &y.borrow()),
+                (Obj::UndefFunction(x), Obj::UndefFunction(y)) => {
+                    if !std::sync::Arc::ptr_eq(x, y) && x.name == y.name {
+                        not_ported("comparing two undefined functions");
+                    }
+                    x.name == y.name
+                }
+                (Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_), _)
+                | (_, Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_)) => {
+                    not_ported("comparing these Python objects")
+                }
+                // objects of different types
+                _ => false,
+            },
+        },
+    }
+}
+
+/// `==` of two lists or tuples: their items may be identical or equal.
+fn seq_eq(x: &[Obj], y: &[Obj]) -> bool {
+    x.len() == y.len() && x.iter().zip(y).all(|(a, b)| py_eq(a, b))
+}
+
+fn num_eq(x: &Num, y: &Num) -> bool {
+    match (x, y) {
+        (Num::I(a), Num::I(b)) => a == b,
+        (Num::F(a), Num::F(b)) => a == b,
+        (Num::I(i), Num::F(f)) | (Num::F(f), Num::I(i)) => {
+            f.is_finite() && f.fract() == 0.0 && Int::from_f64_trunc(*f).as_ref() == Some(i)
+        }
+        (Num::C(re, im), Num::C(re2, im2)) => re == re2 && im == im2,
+        (Num::C(re, im), other) | (other, Num::C(re, im)) => {
+            *im == 0.0 && num_eq(&Num::F(*re), other)
+        }
+    }
+}
+
+/// `a is b`, where that can be told.
+fn is_same_object(a: &Obj, b: &Obj) -> bool {
+    match (a, b) {
+        (Obj::None, Obj::None) | (Obj::Ellipsis, Obj::Ellipsis) => true,
+        (Obj::Bool(x), Obj::Bool(y)) => x == y,
+        (Obj::Expr(x), Obj::Expr(y)) => {
+            // Equal singletons, and equal results of cached constructors,
+            // are the same object.
+            let cached = |e: &Expr| e.args().is_empty() && !e.is_Float();
+            if x == y && !x.ptr_eq(y) && !cached(x) {
+                not_ported("whether two equal SymPy objects are the same object");
+            }
+            x == y
+        }
+        (Obj::Entry(x), Obj::Entry(y)) => x.target == y.target,
+        (Obj::Int(x), Obj::Int(y)) if x != y => false,
+        (Obj::Str(x), Obj::Str(y)) if x != y => false,
+        (Obj::Int(x), Obj::Int(_)) if *x >= Int::from(-5) && *x <= Int::from(256) => true,
+        _ if std::mem::discriminant(a) != std::mem::discriminant(b) => false,
+        _ => not_ported("whether two equal Python objects are the same object"),
+    }
+}
+
+/// `item in container`.
+fn contains(container: &Obj, item: &Obj) -> bool {
+    match container {
+        Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
+        Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
+        Obj::Str(s) => match item {
+            Obj::Str(i) => s.contains(&**i),
+            _ => type_error("'in <string>' requires string as left operand"),
+        },
+        Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
+        Obj::Entry(e) if e.kind == NsKind::Type || !is_opaque(e) => {
+            not_ported(format!("membership in {}", e.target))
+        }
+        Obj::Bytes(_) | Obj::Dict(_) => {
+            not_ported(format!("membership in a {}", type_name(container)))
+        }
+        _ => type_error(format!(
+            "argument of type '{}' is not iterable",
+            type_name(container)
+        )),
+    }
+}
+
+/// `a < b` and the other orderings.
+fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    let fail = || -> ! {
+        type_error(format!(
+            "'{op:?}' not supported between instances of '{}' and '{}'",
+            type_name(a),
+            type_name(b)
+        ))
+    };
+    match (a, b) {
+        (Obj::Expr(x), Obj::Expr(y)) => return Obj::Expr(relational::richcmp(x, y, op)),
+        (Obj::Expr(e), o) | (o, Obj::Expr(e)) => {
+            // The SymPy object's method, reflected when it is on the right:
+            // Python's own types answer NotImplemented.
+            let op = if matches!(a, Obj::Expr(_)) {
+                op
+            } else {
+                op.reflected()
+            };
+            if num(o).is_some() && is_plain(e) {
+                return match relational::rich_method(e, &sympify_strict(o), op) {
+                    Some(r) => Obj::Expr(r),
+                    None => fail(),
+                };
+            }
+            if !is_plain(e)
+                || matches!(o, Obj::Dict(_))
+                || matches!(o, Obj::Entry(en) if !is_opaque(en))
+            {
+                not_ported("ordering a SymPy object and a Python object");
+            }
+            fail()
+        }
+        _ => {}
+    }
+    let decide = |o: Option<std::cmp::Ordering>| {
+        Obj::Bool(match (op, o) {
+            (_, None) => false,
+            (CmpOp::Lt, Some(o)) => o.is_lt(),
+            (CmpOp::Le, Some(o)) => o.is_le(),
+            (CmpOp::Gt, Some(o)) => o.is_gt(),
+            (CmpOp::Ge, Some(o)) => o.is_ge(),
+        })
+    };
+    match (num(a), num(b)) {
+        (Some(Num::I(x)), Some(Num::I(y))) => return decide(Some(x.cmp(&y))),
+        (Some(Num::F(x)), Some(Num::F(y))) => return decide(x.partial_cmp(&y)),
+        (Some(Num::C(..)), _) | (_, Some(Num::C(..))) => fail(),
+        (Some(x), Some(y)) => {
+            // An int with a float: exact while the int is.
+            let exact = |n: &Num| match n {
+                Num::I(i) => i
+                    .as_i64()
+                    .filter(|v| v.unsigned_abs() <= 1 << 53)
+                    .map(|v| v as f64),
+                Num::F(f) => Some(*f),
+                Num::C(..) => None,
+            };
+            let (Some(x), Some(y)) = (exact(&x), exact(&y)) else {
+                not_ported("ordering a large Python int and a float");
+            };
+            return decide(x.partial_cmp(&y));
+        }
+        _ => {}
+    }
+    match (a, b) {
+        (Obj::Str(x), Obj::Str(y)) => decide(Some(x.cmp(y))),
+        (Obj::Tuple(_), Obj::Tuple(_)) | (Obj::List(_), Obj::List(_)) => {
+            not_ported("ordering Python sequences")
+        }
+        (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
+            not_ported("ordering these Python objects")
+        }
+        (Obj::Bytes(_) | Obj::Dict(_), _) | (_, Obj::Bytes(_) | Obj::Dict(_)) => {
+            not_ported("ordering these Python objects")
+        }
+        _ => fail(),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// attributes and subscripts
+
+fn getattr(obj: &Obj, name: &str) -> Obj {
+    match obj {
+        Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
+        Obj::Expr(e)
+            if e.is_a(Tag::Expr) && is_plain(e) && matches!(name, "subs" | "is_polynomial") =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        _ => not_ported(format!("the attribute {name} of a {}", type_name(obj))),
+    }
+}
+
+/// `S.<name>`.
+fn singleton(name: &str) -> Obj {
+    Obj::Expr(match name {
+        "Zero" => s::zero(),
+        "One" => s::one(),
+        "NegativeOne" => s::negative_one(),
+        "Half" => s::half(),
+        "Infinity" => s::infinity(),
+        "NegativeInfinity" => s::negative_infinity(),
+        "NaN" => s::nan(),
+        "ComplexInfinity" => s::complex_infinity(),
+        "ImaginaryUnit" => s::imaginary_unit(),
+        "Exp1" => s::exp1(),
+        "Pi" => s::pi(),
+        "EulerGamma" => s::euler_gamma(),
+        "Catalan" => s::catalan(),
+        "GoldenRatio" => s::golden_ratio(),
+        "TribonacciConstant" => s::tribonacci_constant(),
+        "true" | "BooleanTrue" => s::true_(),
+        "false" | "BooleanFalse" => s::false_(),
+        "EmptySet" => s::empty_set(),
+        "IdentityFunction" => functions::misc::identity_function(),
+        _ => not_ported(format!("S.{name}")),
+    })
+}
+
+fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    let pick = |len: usize| -> usize {
+        let Some(i) = index(idx) else {
+            type_error("indices must be integers or slices")
+        };
+        let i = i.as_i64().map(|i| if i < 0 { i + len as i64 } else { i });
+        match i {
+            Some(i) if (0..len as i64).contains(&i) => i as usize,
+            _ => raise(ErrorKind::IndexError, "index out of range"),
+        }
+    };
+    match obj {
+        Obj::Tuple(t) => t[pick(t.len())].clone(),
+        Obj::List(l) => {
+            let l = l.borrow();
+            l[pick(l.len())].clone()
+        }
+        Obj::Str(s) => {
+            let c = s.chars().nth(pick(s.chars().count())).expect("in range");
+            Obj::str(&c.to_string())
+        }
+        Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
+        Obj::Bytes(_) | Obj::Dict(_) => not_ported("indexing bytes or a dict"),
+        Obj::Entry(e) if e.kind == NsKind::Type || !is_opaque(e) => {
+            not_ported(format!("indexing {}", e.target))
+        }
+        _ => type_error(format!("'{}' object is not subscriptable", type_name(obj))),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// calls
+
+/// The arguments of a call.
+struct Args {
+    /// What is called, for messages.
+    name: String,
+    pos: Vec<Obj>,
+    kw: Vec<(String, Obj)>,
+}
+
+impl Args {
+    /// Takes the keyword argument `key` out.
+    fn take(&mut self, key: &str) -> Option<Obj> {
+        let i = self.kw.iter().position(|(k, _)| k == key)?;
+        Some(self.kw.remove(i).1)
+    }
+
+    /// The `TypeError` for the keyword arguments left over.
+    fn no_more_keywords(&self) {
+        if let Some((k, _)) = self.kw.first() {
+            type_error(format!(
+                "{}() got an unexpected keyword argument '{k}'",
+                self.name
+            ));
+        }
+    }
+
+    /// Binds positional-or-keyword parameters: `required` of `names` must
+    /// be given. Raises Python's `TypeError`s.
+    fn bind<const K: usize>(&mut self, names: [&str; K], required: usize) -> [Option<Obj>; K] {
+        if self.pos.len() > K {
+            type_error(format!(
+                "{}() takes at most {K} arguments ({} given)",
+                self.name,
+                self.pos.len()
+            ));
+        }
+        let mut pos = std::mem::take(&mut self.pos).into_iter();
+        let bound = names.map(|n| {
+            let by_name = self.take(n);
+            match (pos.next(), by_name) {
+                (Some(_), Some(_)) => type_error(format!(
+                    "{}() got multiple values for argument '{n}'",
+                    self.name
+                )),
+                (p, k) => p.or(k),
+            }
+        });
+        self.no_more_keywords();
+        if bound[..required].iter().any(Option::is_none) {
+            type_error(format!(
+                "{}() missing a required positional argument",
+                self.name
+            ));
+        }
+        bound
+    }
+
+    fn sympify_strict(&self) -> Vec<Expr> {
+        self.pos.iter().map(sympify_strict).collect()
+    }
+
+    /// `list(map(sympify, args))` for a class whose nodes hold them.
+    fn sympify(&self) -> Vec<Expr> {
+        self.pos.iter().map(sympify_expr).collect()
+    }
+}
+
+fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+    let args = Args {
+        name: type_name(func),
+        pos,
+        kw,
+    };
+    match func {
+        Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
+            call_entry(e, args)
+        }
+        Obj::Entry(e) if e.kind == NsKind::Other => not_ported(format!("calling {}", e.target)),
+        Obj::UndefFunction(f) => {
+            let mut args = args;
+            let evaluate = args.take("evaluate");
+            // AppliedUndef.__new__: args = tuple(map(sympify, args))
+            let sympified: Vec<Obj> = args.pos.iter().map(sympify).collect();
+            if sympified.iter().any(|a| matches!(a, Obj::UndefFunction(_))) {
+                type_error("Invalid argument: expecting an expression, not UndefinedFunction");
+            }
+            args.pos = sympified;
+            let exprs = args.sympify();
+            if !args.kw.is_empty() {
+                raise(ErrorKind::ValueError, "Unknown options");
+            }
+            Obj::Expr(functions::call_undefined_with(
+                f,
+                exprs,
+                evaluate.map(|v| cached_truthy(&v)),
+            ))
+        }
+        Obj::Method(m) => call_method(&m.0, &m.1, args),
+        Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
+        Obj::Lambda(_) => not_ported("calling a Python lambda"),
+        _ => type_error(format!("'{}' object is not callable", args.name)),
+    }
+}
+
+fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
+    let e = obj.as_expr().expect("a method of a SymPy object");
+    match name {
+        "is_polynomial" => {
+            args.no_more_keywords();
+            match e.is_polynomial(&args.sympify()) {
+                Some(b) => Obj::Bool(b),
+                None => Obj::None,
+            }
+        }
+        "subs" => {
+            if args.pos.len() != 2 || !args.kw.is_empty() {
+                not_ported("subs called with other than (old, new)");
+            }
+            let new = args.pos.pop().expect("two arguments");
+            let old = match &args.pos[0] {
+                Obj::Str(s) => crate::basic::sympify_old_str(s),
+                o => sympify_strict_or_not_ported(o),
+            };
+            let new = match &new {
+                Obj::Str(s) => crate::basic::sympify_new_str(s),
+                o => sympify_strict_or_not_ported(o),
+            };
+            Obj::Expr(e.subs(&old, &new))
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
+}
+
+fn sympify_strict_or_not_ported(o: &Obj) -> Expr {
+    convert(o).unwrap_or_else(|| not_ported(format!("subs with a {}", type_name(o))))
+}
+
+/// Calls a class or function of the namespace.
+fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
+    Obj::Expr(match e.target {
+        "sympy.core.symbol.Symbol" => new_symbol(args),
+        "sympy.core.numbers.Integer" => {
+            let [i] = args.bind(["i"], 1);
+            new_integer(&i.expect("required"))
+        }
+        "sympy.core.numbers.Float" => {
+            let [num, dps, precision] = args.bind(["num", "dps", "precision"], 1);
+            new_float(&num.expect("required"), dps, precision)
+        }
+        "sympy.core.numbers.Rational" => {
+            let [p, q, gcd] = args.bind(["p", "q", "gcd"], 1);
+            if !matches!(gcd, None | Some(Obj::None)) {
+                not_ported("Rational(p, q, gcd)");
+            }
+            new_rational(&p.expect("required"), q.as_ref())
+        }
+        "sympy.core.numbers.Number" => {
+            args.no_more_keywords();
+            new_number(&args)
+        }
+        "sympy.core.function.Function" => return new_function(args),
+        "sympy.core.function.Lambda" => {
+            let [sig, body] = args.bind(["signature", "expr"], 2);
+            new_lambda(&sig.expect("required"), &body.expect("required"))
+        }
+        "sympy.core.add.Add" | "sympy.core.mul.Mul" => {
+            let evaluate = args.take("evaluate");
+            if args.take("_sympify").is_some() {
+                not_ported("the _sympify keyword");
+            }
+            args.no_more_keywords();
+            let a = args.sympify_strict();
+            let evaluate = cached_evaluate(evaluate);
+            if e.target.ends_with("Add") {
+                crate::add::add_with(a, evaluate)
+            } else {
+                crate::mul::mul_with(a, evaluate)
+            }
+        }
+        "sympy.core.power.Pow" => {
+            let [b, x, evaluate] = args.bind(["b", "e", "evaluate"], 2);
+            let b = sympify_strict(&b.expect("required"));
+            let x = sympify_strict(&x.expect("required"));
+            new_pow(&b, &x, evaluate)
+        }
+        "sympy.functions.elementary.miscellaneous.sqrt"
+        | "sympy.functions.elementary.miscellaneous.cbrt" => {
+            let [arg, evaluate] = args.bind(["arg", "evaluate"], 1);
+            let arg = sympify_strict(&arg.expect("required"));
+            let x = if e.target.ends_with("sqrt") {
+                s::half()
+            } else {
+                Expr::rational(1, 3)
+            };
+            new_pow(&arg, &x, evaluate)
+        }
+        "object:SingletonRegistry" | "sympy.core.sympify.sympify" => {
+            let [a, locals, convert_xor, strict, rational, evaluate] = args.bind(
+                [
+                    "a",
+                    "locals",
+                    "convert_xor",
+                    "strict",
+                    "rational",
+                    "evaluate",
+                ],
+                1,
+            );
+            let a = a.expect("required");
+            if convert(&a).is_some() {
+                return sympify(&a);
+            }
+            if strict.is_some_and(|v| v.truthy()) {
+                sympify_error(&a);
+            }
+            return match &a {
+                Obj::Str(_) | Obj::List(_)
+                    if !matches!(locals, None | Some(Obj::None))
+                        || !matches!(convert_xor, None | Some(Obj::Bool(true)))
+                        || rational.as_ref().is_some_and(Obj::truthy) =>
+                {
+                    not_ported("sympify of a string with other options")
+                }
+                Obj::Str(s) => Obj::Expr(sympify_str(s, optional_evaluate(evaluate))),
+                Obj::List(_) if !matches!(evaluate, None | Some(Obj::None)) => {
+                    not_ported("sympify of a list with other options")
+                }
+                a => sympify(a),
+            };
+        }
+        "builtins.abs" => {
+            let a = positional_only::<1>(args);
+            return match &a[0] {
+                Obj::Expr(e) if is_plain(e) => Obj::Expr(ops::abs(e)),
+                Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
+                o => match num(o) {
+                    Some(Num::I(i)) => Obj::Int(i.abs()),
+                    Some(Num::F(x)) => Obj::Float(x.abs()),
+                    _ => type_error("bad operand type for abs()"),
+                },
+            };
+        }
+        "builtins.pow" => {
+            let [base, exp, modulus] = args.bind(["base", "exp", "mod"], 2);
+            let (base, exp) = (base.expect("required"), exp.expect("required"));
+            return match modulus {
+                None | Some(Obj::None) => binop(Kind::Pow, &base, &exp),
+                Some(m) => pow_mod(&base, &exp, &m),
+            };
+        }
+        _ => match basic_class(e) {
+            // _Inequality.__new__ returns NotImplemented for what sympify
+            // rejects.
+            Some(C::StrictLessThan | C::LessThan | C::StrictGreaterThan | C::GreaterThan)
+                if args.pos.len() == 2 && args.pos.iter().any(|a| convert(a).is_none()) =>
+            {
+                return Obj::from_entry(namespace::builtin("NotImplemented").expect("a builtin"));
+            }
+            Some(cls) => new_node(cls, args),
+            None => not_ported(format!("calling {}", e.target)),
+        },
+    })
+}
+
+/// `Pow(b, e, evaluate)`.
+fn new_pow(b: &Expr, e: &Expr, evaluate: Option<Obj>) -> Expr {
+    // (it rejects a Relational before it looks at evaluate)
+    let evaluate = b.is_a(Tag::Relational) || e.is_a(Tag::Relational) || cached_evaluate(evaluate);
+    crate::power::pow_with(b, e, evaluate)
+}
+
+/// `Lambda(signature, expr)`.
+fn new_lambda(sig: &Obj, body: &Obj) -> Expr {
+    let sig = match sig {
+        // (deprecated) signature = tuple(signature)
+        Obj::List(l) => sympify_expr(&Obj::tuple(l.borrow().clone())),
+        sig => sympify_expr(sig),
+    };
+    match crate::error::catch(|| sympify_expr(body)) {
+        Ok(e) => {
+            let f = functions::lambda::lambda(&sig, &e);
+            // (the test for the identity compares the unsympified body)
+            if matches!(body, Obj::Str(_)) && f.is_cls(C::IdentityFunction) {
+                not_ported("Lambda(x, 'x')");
+            }
+            f
+        }
+        Err(err) => {
+            // The signature is checked first.
+            functions::lambda::lambda(&sig, &s::zero());
+            crate::error::reraise(err)
+        }
+    }
+}
+
+/// A Python function of exactly `K` positional-only arguments.
+fn positional_only<const K: usize>(args: Args) -> Vec<Obj> {
+    if args.pos.len() != K || !args.kw.is_empty() {
+        type_error(format!("{}() takes exactly {K} argument(s)", args.name));
+    }
+    args.pos
+}
+
+/// `bool(evaluate)` in a function decorated with `@cacheit`. The wrapper
+/// looks at the text of any `TypeError` for "unhashable type", and the
+/// one `bool()` of a Relational raises has a lazy message with no
+/// `startswith`, so an `AttributeError` comes out.
+fn cached_truthy(v: &Obj) -> bool {
+    if let Obj::Expr(e) = v
+        && e.is_a(Tag::Relational)
+    {
+        raise(
+            ErrorKind::AttributeError,
+            "'LazyExceptionMessage' object has no attribute 'startswith'",
+        );
+    }
+    v.truthy()
+}
+
+/// [`optional_evaluate`] in a function decorated with `@cacheit`.
+fn cached_evaluate(v: Option<Obj>) -> bool {
+    match v {
+        None | Some(Obj::None) => crate::ctx::evaluate(),
+        Some(v) => cached_truthy(&v),
+    }
+}
+
+/// An `evaluate=None` parameter: `None` means the global setting.
+fn optional_evaluate(v: Option<Obj>) -> bool {
+    match v {
+        None | Some(Obj::None) => crate::ctx::evaluate(),
+        Some(v) => v.truthy(),
+    }
+}
+
+/// `cls(*args, **options)` for the classes built through a table: the
+/// Relationals, the Boolean functions and the `Function`s.
+fn new_node(cls: C, mut args: Args) -> Expr {
+    let evaluate = args.take("evaluate");
+    if matches!(
+        cls,
+        C::Equality
+            | C::Unequality
+            | C::StrictLessThan
+            | C::LessThan
+            | C::StrictGreaterThan
+            | C::GreaterThan
+    ) {
+        if args.pos.len() != 2 {
+            type_error(format!("{} takes 2 positional arguments", args.name));
+        }
+        if !args.kw.is_empty() {
+            not_ported(format!("{} with other options", args.name));
+        }
+        let a = args.sympify_strict();
+        return relational::new_rel_args(cls, &a, evaluate.map(|v| v.truthy()));
+    }
+    let unknown = !args.kw.is_empty();
+    match cls {
+        // (LatticeOp ignores its options)
+        C::And | C::Or => return boolalg::new_boolfunc(cls, args.sympify_strict(), None),
+        C::Not => {
+            // Application.__new__ does not count the arguments; Not.eval
+            // takes one.
+            let a = args.sympify();
+            if unknown {
+                raise(ErrorKind::ValueError, "Unknown options");
+            }
+            let evaluate = evaluate.map(|v| cached_truthy(&v));
+            if a.len() == 1 {
+                return boolalg::new_boolfunc(cls, a, evaluate);
+            }
+            if evaluate.unwrap_or_else(crate::ctx::evaluate) {
+                type_error("Not.eval() takes one argument");
+            }
+            return raw(cls, a);
+        }
+        C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
+        _ => {}
+    }
+    let row = crate::generated_function::FUNCTION_INFO[cls as usize].supers;
+    if !row.contains(&cls) || crate::generated::ClassId::Not == cls {
+        not_ported(format!("calling the class {}", args.name));
+    }
+    // Function._new_ counts the arguments before sympifying them.
+    if !head(cls).valid_nargs(args.pos.len()) {
+        type_error(format!(
+            "{} takes another number of arguments ({} given)",
+            args.name,
+            args.pos.len()
+        ));
+    }
+    let a = args.sympify();
+    if unknown {
+        match functions::hook_owner(head(cls), crate::generated_function::Hook::New) {
+            "Function" | "DefinedFunction" | "Application" => {
+                raise(ErrorKind::ValueError, "Unknown options")
+            }
+            _ => not_ported(format!("{} with other options", args.name)),
+        }
+    }
+    functions::call_with(cls, a, evaluate.map(|v| cached_truthy(&v)))
+}
+
+/// `Symbol(name, **assumptions)`.
+fn new_symbol(mut args: Args) -> Expr {
+    let by_name = args.take("name");
+    let name = match (args.pos.len(), by_name) {
+        (1, None) => args.pos.remove(0),
+        (0, Some(n)) => n,
+        _ => type_error("Symbol.__new__() takes one positional argument"),
+    };
+    let assumptions = assumptions(&args.kw);
+    match name {
+        Obj::Str(n) => crate::symbol::symbol_with(&n, &assumptions),
+        other => type_error(format!(
+            "name should be a string, not {}",
+            type_name(&other)
+        )),
+    }
+}
+
+/// `Symbol._sanitize(assumptions)`.
+fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
+    let kw: Vec<(&str, Option<bool>)> = kw
+        .iter()
+        .map(|(k, v)| {
+            if Fact::from_name(k).is_none() {
+                not_ported(format!("a Symbol or Function with the keyword {k}"));
+            }
+            let v = match v {
+                Obj::None => None,
+                v => Some(v.truthy()),
+            };
+            (k.as_str(), v)
+        })
+        .collect();
+    crate::symbol::parse_assumptions(&kw)
+}
+
+/// `Function(name, **assumptions)`.
+fn new_function(args: Args) -> Obj {
+    let name = match &args.pos[..] {
+        [name] => name,
+        [] => not_ported("Function without a positional argument"),
+        [_, _, _, _, ..] => type_error("UndefinedFunction.__new__() takes from 2 to 4 arguments"),
+        [name, ..] => {
+            if !matches!(name, Obj::Str(_)) && !name.is_symbol_instance() {
+                type_error("expecting string or Symbol for name");
+            }
+            not_ported("Function with bases")
+        }
+    };
+    let assumptions = assumptions(&args.kw);
+    Obj::UndefFunction(match name {
+        Obj::Str(n) => functions::undefined_function(n, &assumptions),
+        Obj::Expr(e) if e.symbol_data().is_some() => {
+            functions::application::undefined_function_from_symbol(e, &assumptions, None)
+        }
+        _ => type_error("expecting string or Symbol for name"),
+    })
+}
+
+/// `Integer(i)`: `int(i)`.
+fn new_integer(i: &Obj) -> Expr {
+    let invalid = || -> ! { type_error("Argument of Integer should be of numeric type") };
+    match i {
+        Obj::Int(i) => Expr::integer(i.clone()),
+        Obj::Bool(b) => Expr::integer(i64::from(*b)),
+        Obj::Float(x) => match Int::from_f64_trunc(*x) {
+            Some(i) => Expr::integer(i),
+            None if x.is_nan() => {
+                raise(ErrorKind::ValueError, "cannot convert float NaN to integer")
+            }
+            None => raise(
+                ErrorKind::OverflowError,
+                "cannot convert float infinity to integer",
+            ),
+        },
+        Obj::Str(s) => {
+            let s = s.replace(' ', "");
+            if !s.is_ascii() || s.contains('_') || s.len() > 4300 {
+                not_ported("Integer of this string");
+            }
+            let digits = s.trim_matches(|c: char| c.is_ascii_whitespace());
+            let unsigned = digits.strip_prefix(['+', '-']).unwrap_or(digits);
+            if unsigned.is_empty() || !unsigned.bytes().all(|b| b.is_ascii_digit()) {
+                raise(ErrorKind::ValueError, "invalid literal for int()");
+            }
+            let v: Int = unsigned.parse().expect("digits");
+            Expr::integer(if digits.starts_with('-') { -v } else { v })
+        }
+        Obj::Expr(e) if e.is_Integer() => e.clone(),
+        Obj::Expr(e) => match numbers::number_int(e) {
+            Some(i) => Expr::integer(i),
+            // Expr.__int__: "Cannot convert symbols to int"
+            None if !e.is_a(Tag::Expr) && is_plain(e) => invalid(),
+            None if is_plain(e) && !e.free_symbols().is_empty() => invalid(),
+            None => not_ported("Integer of a SymPy expression"),
+        },
+        Obj::None
+        | Obj::Complex(..)
+        | Obj::Tuple(_)
+        | Obj::List(_)
+        | Obj::Dict(_)
+        | Obj::Ellipsis
+        | Obj::UndefFunction(_) => invalid(),
+        Obj::Entry(e) if is_opaque(e) => invalid(),
+        o => not_ported(format!("Integer of a {}", type_name(o))),
+    }
+}
+
+/// `Float(num, dps=None, precision=None)`.
+fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Expr {
+    let small = |o: Option<Obj>| match o {
+        None | Some(Obj::None) => None,
+        Some(o) => match index(&o).and_then(|i| i.as_i64()) {
+            Some(v) if (1..=1 << 20).contains(&v) => Some(v),
+            _ => not_ported("Float with this dps or precision"),
+        },
+    };
+    let (dps, precision) = (small(dps), small(precision));
+    let default = dps.is_none() && precision.is_none();
+    match n {
+        Obj::Str(s) => numbers::float_from_str(super::pyrepr::strip(s), dps, precision),
+        Obj::Int(i) => numbers::float_from_str(&i.to_string(), dps, precision),
+        Obj::Float(x) if default => numbers::float_from_f64(*x),
+        Obj::Expr(e) => match e.as_int() {
+            Some(i) => numbers::float_from_str(&i.to_string(), dps, precision),
+            None if e.is_Float() && default => e.clone(),
+            None if (e.is_Rational() || e.is_NumberSymbol()) && default => {
+                numbers::float_of_number(e, 53)
+            }
+            None => not_ported(format!("Float of a {}", e.class_name())),
+        },
+        o => not_ported(format!("Float of a {}", type_name(o))),
+    }
+}
+
+/// `Rational(p)`, a Rational; raises `TypeError` for anything else.
+fn to_rational(p: &Obj) -> Expr {
+    let invalid = || -> ! { type_error(format!("invalid input: {p:?}")) };
+    match p {
+        Obj::Int(i) => Expr::integer(i.clone()),
+        Obj::Bool(b) => Expr::integer(i64::from(*b)),
+        Obj::Expr(e) if e.is_Rational() => e.clone(),
+        Obj::Expr(e) if e.is_Float() => numbers::float_to_rational(e),
+        Obj::Float(x) if x.is_finite() => numbers::float_to_rational(&numbers::float_from_f64(*x)),
+        Obj::Float(_) => not_ported("Rational of an infinite float"),
+        Obj::Str(s) => {
+            if s.matches('/').count() > 1 {
+                invalid();
+            }
+            let s = s.replace(' ', "");
+            match s.rsplit_once('/') {
+                Some((p, q)) => {
+                    let (Some(fp), Some(fq)) = (fraction(p), fraction(q)) else {
+                        raise(ErrorKind::ValueError, "Invalid literal for Fraction");
+                    };
+                    if !fq.truthy() {
+                        zero_division("Fraction(1, 0)");
+                    }
+                    ops::div(&fp, &fq)
+                }
+                None => fraction(&s).unwrap_or_else(|| invalid()),
+            }
+        }
+        // sympify(p), then: not a Rational
+        Obj::Expr(_) | Obj::None | Obj::Complex(..) | Obj::Tuple(_) => invalid(),
+        o => not_ported(format!("Rational of a {}", type_name(o))),
+    }
+}
+
+/// `Rational(p, q=None)`.
+fn new_rational(p: &Obj, q: Option<&Obj>) -> Expr {
+    match q {
+        None | Some(Obj::None) => to_rational(p),
+        Some(q) => {
+            let p = to_rational(p);
+            let q = to_rational(q);
+            Expr::rational(p.p() * q.q(), p.q() * q.p())
+        }
+    }
+}
+
+/// `fractions.Fraction(s)` for a string without `/`; `None` for its
+/// `ValueError`.
+fn fraction(s: &str) -> Option<Expr> {
+    if !s.is_ascii() {
+        not_ported("a fraction string that is not ASCII");
+    }
+    let s = s.trim_matches(|c: char| c.is_ascii_whitespace());
+    let (neg, body) = match s.strip_prefix('-') {
+        Some(b) => (true, b),
+        None => (false, s.strip_prefix('+').unwrap_or(s)),
+    };
+    let (mantissa, exp) = match body.find(['e', 'E']) {
+        Some(i) => (&body[..i], Some(&body[i + 1..])),
+        None => (body, None),
+    };
+    // digits with single underscores between them
+    let digits = |t: &str| -> Option<String> {
+        let ok = t
+            .split('_')
+            .all(|g| !g.is_empty() && g.bytes().all(|b| b.is_ascii_digit()));
+        (t.is_empty() || ok).then(|| t.replace('_', ""))
+    };
+    let (ip, fp) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let (ip, fp) = (digits(ip)?, digits(fp)?);
+    if ip.is_empty() && fp.is_empty() {
+        return None;
+    }
+    let exp: i64 = match exp {
+        None => 0,
+        Some(e) => {
+            let unsigned = e.strip_prefix(['+', '-']).unwrap_or(e);
+            let v = digits(unsigned).filter(|v| !v.is_empty())?;
+            let v: i64 = match v.parse() {
+                Ok(v) if v <= 100_000 => v,
+                _ => not_ported("a fraction string with a huge exponent"),
+            };
+            if e.starts_with('-') { -v } else { v }
+        }
+    };
+    if ip.len() + fp.len() > 4300 {
+        not_ported("a fraction string over Python's digit limit");
+    }
+    let numerator: Int = format!("{ip}{fp}").parse().expect("digits");
+    let numerator = if neg { -numerator } else { numerator };
+    let exp = exp - fp.len() as i64;
+    let scale = Int::from(10).pow(exp.unsigned_abs());
+    Some(if exp >= 0 {
+        Expr::integer(numerator * scale)
+    } else {
+        Expr::rational(numerator, scale)
+    })
+}
+
+/// `Number(*obj)`.
+fn new_number(args: &Args) -> Expr {
+    let pair;
+    let obj = match &args.pos[..] {
+        [one] => one,
+        many => {
+            pair = Obj::tuple(many.to_vec());
+            &pair
+        }
+    };
+    match obj {
+        Obj::Expr(e) if e.is_Number() => e.clone(),
+        Obj::Int(_) | Obj::Bool(_) => new_integer(obj),
+        Obj::Tuple(t) if t.len() == 2 => new_rational(&t[0], Some(&t[1])),
+        Obj::Float(x) => numbers::float_from_f64(*x),
+        Obj::Str(text) => match text.to_lowercase().as_str() {
+            "nan" => s::nan(),
+            "inf" | "+inf" => s::infinity(),
+            "-inf" => s::negative_infinity(),
+            _ => {
+                let v = sympify_str(text, crate::ctx::evaluate());
+                if !v.is_Number() {
+                    raise(
+                        ErrorKind::ValueError,
+                        format!("String {text:?} does not denote a Number"),
+                    );
+                }
+                v
+            }
+        },
+        o => type_error(format!(
+            "expected str|int|long|float|Decimal|Number object but got {}",
+            type_name(o)
+        )),
+    }
+}
+
+/// `pow(base, exp, mod)`.
+fn pow_mod(base: &Obj, exp: &Obj, m: &Obj) -> Obj {
+    let (Some(b), Some(e), Some(md)) = (index(base), index(exp), index(m)) else {
+        not_ported("pow(base, exp, mod) of these objects");
+    };
+    // Expr.__pow__ (or __rpow__) gives a SymPy Integer.
+    let sympy = match base {
+        Obj::Expr(_) => true,
+        _ if matches!(exp, Obj::Expr(_)) || matches!(m, Obj::Expr(_)) => {
+            not_ported("pow(int, Integer, mod)")
+        }
+        _ => false,
+    };
+    if md.is_zero() {
+        raise(ErrorKind::ValueError, "pow() 3rd argument cannot be 0");
+    }
+    let power = |b: &Int, e: &Int| b.pow_mod(e, &md).expect("the modulus is not 0");
+    let r = if e.is_negative() {
+        // mod_inverse(pow(self, -exp, mod), mod)
+        match rsympy_ntheory::invert(&power(&b, &-e), &md) {
+            Ok(v) => v,
+            Err(_) => not_ported("pow() of a number with no inverse"),
+        }
+    } else {
+        power(&b, &e)
+    };
+    if sympy {
+        Obj::Expr(Expr::integer(r))
+    } else {
+        Obj::Int(r)
+    }
 }

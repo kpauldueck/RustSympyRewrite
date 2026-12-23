@@ -155,6 +155,15 @@ pub fn as_boolean(e: &Expr) -> Expr {
     if e.is_a(Tag::Boolean) {
         return e.clone();
     }
+    // The message prints `e`, and printing fails with other errors for a
+    // sum of what is not an Expr.
+    fn malformed(x: &Expr) -> bool {
+        ((x.is_Add() || x.is_Mul()) && x.args().iter().any(|a| !a.is_a(Tag::Expr)))
+            || x.args().iter().any(malformed)
+    }
+    if malformed(e) {
+        not_ported("printing an Add or Mul with a non-Expr argument");
+    }
     raise(
         ErrorKind::TypeError,
         format!("expecting bool or Boolean, not `{e:?}`."),

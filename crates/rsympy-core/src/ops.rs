@@ -27,14 +27,12 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) {
     }
     // Tuple's only arithmetic dunders are `__add__`/`__radd__` and
     // `__mul__`/`__rmul__`, so its other operators with an Expr or a Tuple
-    // raise TypeError (NaN.__sub__ and NaN.__truediv__ excepted: they
-    // return nan for anything).
+    // raise TypeError.
     if matches!(op, "sub" | "truediv" | "pow" | "mod")
         && (a.is_cls(C::Tuple) || b.is_cls(C::Tuple))
         && [a, b]
             .iter()
             .all(|x| x.is_a(Tag::Expr) || x.is_cls(C::Tuple))
-        && !(a.is_cls(C::NaN) && matches!(op, "sub" | "truediv"))
     {
         raise(
             ErrorKind::TypeError,
@@ -90,6 +88,10 @@ fn numeric(a: &Expr) -> bool {
 
 /// `a + b`.
 pub fn add(a: &Expr, b: &Expr) -> Expr {
+    if a.is_cls(C::NaN) {
+        // NaN.__add__ returns self for anything sympify takes.
+        return a.clone();
+    }
     check_operands(a, b, "add");
     if numeric(a) {
         return numbers::add(a, b);
@@ -99,6 +101,10 @@ pub fn add(a: &Expr, b: &Expr) -> Expr {
 
 /// `a - b`.
 pub fn sub(a: &Expr, b: &Expr) -> Expr {
+    if a.is_cls(C::NaN) {
+        // NaN.__sub__ returns self for anything sympify takes.
+        return a.clone();
+    }
     check_operands(a, b, "sub");
     if numeric(a) {
         return numbers::sub(a, b);
@@ -108,6 +114,10 @@ pub fn sub(a: &Expr, b: &Expr) -> Expr {
 
 /// `a * b`.
 pub fn mul(a: &Expr, b: &Expr) -> Expr {
+    if a.is_cls(C::NaN) {
+        // NaN.__mul__ returns self for anything sympify takes.
+        return a.clone();
+    }
     check_operands(a, b, "mul");
     if numeric(a) {
         return numbers::mul(a, b);
@@ -117,6 +127,10 @@ pub fn mul(a: &Expr, b: &Expr) -> Expr {
 
 /// `a / b`.
 pub fn div(a: &Expr, b: &Expr) -> Expr {
+    if a.is_cls(C::NaN) {
+        // NaN.__truediv__ returns self for anything sympify takes.
+        return a.clone();
+    }
     check_operands(a, b, "truediv");
     if numeric(a) {
         return numbers::truediv(a, b);
@@ -188,7 +202,112 @@ pub fn floordiv(a: &Expr, b: &Expr) -> Expr {
         });
         return Expr::integer(q);
     }
+    if a.is_Integer() && b.is_Number() {
+        return numbers::integer_floordiv(a, b);
+    }
     crate::functions::call(C::Floor, vec![div(a, b)])
+}
+
+/// The reflected operators Python tries when the left operand is a Python
+/// number: `e.__radd__(o)` and so on, with `o` already sympified. The
+/// Numbers define some of them on their own, not always as the mirror of
+/// the operator between two SymPy objects.
+pub mod reflected {
+    use super::*;
+    use crate::ctx::evaluate;
+
+    /// Where the two orders of the operands mean the same thing.
+    fn boolean(o: &Expr, e: &Expr) -> bool {
+        !o.is_a(Tag::Expr) || !e.is_a(Tag::Expr)
+    }
+
+    fn infinite(e: &Expr) -> bool {
+        matches!(e.cls(), C::Infinity | C::NegativeInfinity)
+    }
+
+    /// `e.__radd__(o)`.
+    pub fn add(o: &Expr, e: &Expr) -> Expr {
+        if boolean(o, e) {
+            return super::add(o, e);
+        }
+        // __radd__ = __add__ in Rational and the infinities
+        if e.is_Rational() && evaluate() || infinite(e) {
+            return numbers::add(e, o);
+        }
+        crate::add::add(vec![o.clone(), e.clone()])
+    }
+
+    /// `e.__rsub__(o)`.
+    pub fn sub(o: &Expr, e: &Expr) -> Expr {
+        if boolean(o, e) {
+            return super::sub(o, e);
+        }
+        if e.is_Rational() && evaluate() && o.is_Rational() {
+            return numbers::sub(o, e);
+        }
+        if e.is_Rational() && evaluate() && o.is_Float() || infinite(e) {
+            return numbers::add(&neg(e), o);
+        }
+        crate::add::add(vec![o.clone(), neg(e)])
+    }
+
+    /// `e.__rmul__(o)`.
+    pub fn mul(o: &Expr, e: &Expr) -> Expr {
+        if boolean(o, e) {
+            return super::mul(o, e);
+        }
+        // __rmul__ = __mul__ in Rational and the infinities
+        if e.is_Rational() && evaluate() || infinite(e) {
+            return numbers::mul(e, o);
+        }
+        crate::mul::mul(vec![o.clone(), e.clone()])
+    }
+
+    /// `e.__rtruediv__(o)`.
+    pub fn div(o: &Expr, e: &Expr) -> Expr {
+        if boolean(o, e) {
+            return super::div(o, e);
+        }
+        if e.is_Rational() && evaluate() {
+            if o.is_Rational() {
+                return numbers::truediv(o, e);
+            }
+            if o.is_Float() {
+                return super::mul(o, &super::div(&s::one(), e));
+            }
+        }
+        let denom = crate::power::pow(e, &s::negative_one());
+        if o.is_cls(C::One) {
+            return denom;
+        }
+        crate::mul::mul(vec![o.clone(), denom])
+    }
+
+    /// `e.__rmod__(o)`.
+    pub fn rem(o: &Expr, e: &Expr) -> Expr {
+        if boolean(o, e) {
+            return super::rem(o, e);
+        }
+        // __rmod__ = __mod__ in the infinities
+        if infinite(e) {
+            return super::rem(e, o);
+        }
+        if e.is_Rational() && o.is_Rational() {
+            return super::rem(o, e);
+        }
+        if e.is_Float() && o.is_Number() && evaluate() {
+            return numbers::float_rmod(e, o);
+        }
+        crate::functions::call(C::Mod, vec![o.clone(), e.clone()])
+    }
+
+    /// `Expr.__rfloordiv__(e, o)` (`Integer`'s takes any Python object).
+    pub fn floordiv(o: &Expr, e: &Expr) -> Expr {
+        if boolean(o, e) {
+            return super::floordiv(o, e);
+        }
+        crate::functions::call(C::Floor, vec![super::div(o, e)])
+    }
 }
 
 macro_rules! binop {
