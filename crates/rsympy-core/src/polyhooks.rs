@@ -16,6 +16,7 @@ use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
 use crate::generated::{ClassId as C, Tag};
+use crate::py::PyDict;
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -138,7 +139,6 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 // ---------------------------------------------------------------------------
 // the hooks
-use crate::py::PyDict;
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
@@ -476,7 +476,6 @@ pub fn lcm_list(seq: &[Expr]) -> Expr {
 
 /// `nsimplify(e)` with its defaults.
 pub fn nsimplify(e: &Expr) -> Expr {
-    crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
     crate::nsimplify::nsimplify(e, &Default::default())
 }
 
