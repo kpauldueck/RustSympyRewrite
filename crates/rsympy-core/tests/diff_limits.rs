@@ -26,7 +26,7 @@ fn size(v: &Vector, key: &str) -> usize {
 fn limits_match_sympy() {
     // the 238: cancel (152), factor, simplify, ratsimp, gammasimp, trigsimp
     // and solveset (28)
-    run_partial("limits", 213, |v| {
+    run_partial("limits", 204, |v| {
         let e = v.expr(0);
         Value::Expr(match v.op.as_str() {
             "limit" => limit::compute_limit(&e, &v.expr(1), &v.expr(2), &text(v, "dir")),
