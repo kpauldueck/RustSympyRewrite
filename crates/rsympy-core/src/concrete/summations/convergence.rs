@@ -425,7 +425,10 @@ pub fn euler_maclaurin(e: &Expr, m: i64, n: i64, eps: &Expr, eval_integral: bool
         g = crate::derivative::derivative_with(
             &g,
             &[crate::derivative::pair(i, &Expr::integer(2))],
-            crate::derivative::EVALUATED,
+            crate::derivative::Options {
+                simplify: false,
+                ..crate::derivative::EVALUATED
+            },
         );
         k += 1;
     }

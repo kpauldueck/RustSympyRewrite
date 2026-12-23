@@ -28,6 +28,8 @@ use crate::numbers::{self, float_new, s};
 use crate::ops;
 use crate::py::PyDict;
 
+mod sums;
+
 /// `LG10 = math.log2(10)`.
 const LG10: f64 = std::f64::consts::LOG2_10;
 /// `rnd = round_nearest`.
@@ -1270,7 +1272,9 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Floor => Some(get_integer_part(x.arg(0), -1, options)),
         C::Ceiling => Some(get_integer_part(x.arg(0), 1, options)),
         C::Piecewise => Some(evalf_piecewise(x, prec, options)),
-        // Integral, Sum, Product
+        C::Sum => Some(sums::evalf_sum(x, prec, options)),
+        C::Product => Some(sums::evalf_prod(x, prec, options)),
+        // Integral
         c if FUNCTION_INFO[c as usize].in_evalf_table => {
             not_ported(format!("evalf_table[{}]", x.class_name()))
         }
