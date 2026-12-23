@@ -48,12 +48,16 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// An object of a Python class that is no `Basic`, from a crate built
+    /// on this one.
+    Py(Rc<dyn super::ext::PyObject>),
 }
 
 impl fmt::Debug for Obj {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Obj::None => f.write_str("None"),
+            Obj::Py(o) => write!(f, "<{}>", o.class()),
             Obj::Bool(b) => write!(f, "{}", if *b { "True" } else { "False" }),
             Obj::Int(i) => write!(f, "{i}"),
             Obj::Float(x) => write!(f, "{}", super::pyrepr::float_repr(*x)),
@@ -122,6 +126,7 @@ impl Obj {
             Obj::Dict(d) => !d.borrow().is_empty(),
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
+            Obj::Py(o) => o.truthy(),
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
             Obj::Entry(e) => match e.truthy {

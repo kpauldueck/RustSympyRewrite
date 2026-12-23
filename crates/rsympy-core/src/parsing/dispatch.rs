@@ -157,6 +157,7 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
+        Obj::Py(o) => o.iterate(),
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),

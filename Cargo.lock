@@ -118,6 +118,7 @@ dependencies = [
  "rsympy-core",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-solvers",
  "serde",
  "serde_json",
 ]
@@ -153,6 +154,16 @@ name = "rsympy-num"
 version = "0.0.0"
 dependencies = [
  "dashu-int",
+ "serde_json",
+]
+
+[[package]]
+name = "rsympy-solvers"
+version = "0.0.0"
+dependencies = [
+ "rsympy-core",
+ "rsympy-ntheory",
+ "rsympy-num",
  "serde_json",
 ]
 

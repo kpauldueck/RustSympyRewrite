@@ -1,0 +1,63 @@
+//! SymPy's `solvers` package (1.14), ported to behave 1:1. One module for
+//! each of SymPy's, with the same name.
+//!
+//! [`install`] makes the functions known by their SymPy names (see
+//! `rsympy_core::parsing::ext`). Each module's `route` binds the Python
+//! arguments of its functions.
+
+#![allow(clippy::mutable_key_type)]
+#![allow(clippy::if_same_then_else)]
+
+use rsympy_core::parsing::Obj;
+use rsympy_core::parsing::eval::Args;
+use rsympy_core::parsing::ext;
+
+pub mod bivariate;
+pub mod decompogen;
+pub mod deutils;
+pub mod diophantine;
+pub mod inequalities;
+pub mod ode;
+pub mod pde;
+pub mod polysys;
+pub mod recurr;
+pub mod simplex;
+pub mod solvers;
+pub mod solveset;
+
+/// Adds this crate's functions to the names that `parse_expr` and the
+/// replay of SymPy's tests can call.
+pub fn install() {
+    ext::register(route);
+}
+
+fn route(target: &str, args: Args) -> Result<Obj, Args> {
+    let Some((module, name)) = target
+        .strip_prefix("sympy.")
+        .and_then(|t| t.rsplit_once('.'))
+    else {
+        return Err(args);
+    };
+    match module {
+        "solvers.bivariate" => bivariate::route(name, args),
+        "solvers.decompogen" => decompogen::route(name, args),
+        "solvers.deutils" => deutils::route(name, args),
+        "solvers.diophantine.diophantine" => diophantine::route(name, args),
+        "solvers.inequalities" => inequalities::route(name, args),
+        "solvers.pde" => pde::route(name, args),
+        "solvers.polysys" => polysys::route(name, args),
+        "solvers.recurr" => recurr::route(name, args),
+        "solvers.simplex" => simplex::route(name, args),
+        "solvers.solvers" => solvers::route(name, args),
+        "solvers.solveset" => solveset::route(name, args),
+        "solvers.ode.hypergeometric" => ode::hypergeometric::route(name, args),
+        "solvers.ode.lie_group" => ode::lie_group::route(name, args),
+        "solvers.ode.nonhomogeneous" => ode::nonhomogeneous::route(name, args),
+        "solvers.ode.ode" => ode::ode::route(name, args),
+        "solvers.ode.riccati" => ode::riccati::route(name, args),
+        "solvers.ode.single" => ode::single::route(name, args),
+        "solvers.ode.subscheck" => ode::subscheck::route(name, args),
+        "solvers.ode.systems" => ode::systems::route(name, args),
+        _ => Err(args),
+    }
+}

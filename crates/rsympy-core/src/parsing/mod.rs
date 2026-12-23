@@ -24,6 +24,7 @@ pub mod ast;
 pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
+pub mod ext;
 pub mod namespace;
 pub mod parser;
 pub mod pyobj;
