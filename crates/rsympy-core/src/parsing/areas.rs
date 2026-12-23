@@ -73,7 +73,7 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 16] = [
+static AREAS: &[&Area] = &[
     &crate::geometry::routes::AREA,
     &crate::physics::biomechanics::AREA,
     &crate::physics::continuum_mechanics::AREA,
@@ -83,6 +83,7 @@ static AREAS: [&Area; 16] = [
     &crate::physics::optics::AREA,
     &crate::physics::paulialgebra::AREA,
     &crate::physics::quantum::AREA,
+    &crate::physics::quantum::cg::AREA,
     &crate::physics::secondquant::AREA,
     &crate::physics::single::AREA,
     &crate::physics::units::AREA,

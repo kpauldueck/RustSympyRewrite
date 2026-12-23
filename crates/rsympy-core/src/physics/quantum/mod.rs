@@ -1,5 +1,7 @@
 //! `sympy.physics.quantum`: quantum mechanics.
 
+pub(crate) mod cg;
+
 use crate::parsing::areas::Area;
 use crate::parsing::objects::ObjectArea;
 
