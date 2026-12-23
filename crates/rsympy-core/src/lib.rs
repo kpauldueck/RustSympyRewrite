@@ -91,6 +91,7 @@ pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
+pub mod rcall;
 pub mod relational;
 pub mod rewrite;
 pub mod rounding;

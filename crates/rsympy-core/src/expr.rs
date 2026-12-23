@@ -78,6 +78,8 @@ pub struct SymbolData {
     pub dummy_index: Option<u64>,
     /// A `Wild`'s `exclude` and `properties` (`None` when both are empty).
     pub wild: Option<Arc<WildData>>,
+    /// The `coord_sys` and `index` a `CoordinateSymbol` was made for.
+    pub coordinate: Option<(Expr, i64)>,
 }
 
 impl PartialEq for SymbolData {
@@ -86,6 +88,10 @@ impl PartialEq for SymbolData {
             && self.assumptions0 == other.assumptions0
             && self.dummy_index == other.dummy_index
             && self.wild == other.wild
+            // Symbol.__new__ caches: symbols made with the same assumptions
+            // are one object, whatever their systems
+            && (self.coordinate == other.coordinate
+                || self.assumptions_orig == other.assumptions_orig)
     }
 }
 

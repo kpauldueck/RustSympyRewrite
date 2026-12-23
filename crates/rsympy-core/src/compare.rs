@@ -852,6 +852,13 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             vec![mpf, Hc::Int(Int::from(prec))]
         }
         "Symbol._hashable_content" => symbol_hashable_content(e),
+        // (self.coord_sys, self.index) + tuple(sorted(self.assumptions0.items()))
+        "CoordinateSymbol._hashable_content" => {
+            let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+            let mut out = vec![Hc::Basic(sys), Hc::Int(Int::from(index))];
+            out.extend(symbol_hashable_content(e).into_iter().skip(1));
+            out
+        }
         "Dummy._hashable_content" => {
             let mut out = symbol_hashable_content(e);
             let i = e.symbol_data().and_then(|d| d.dummy_index).expect("index");

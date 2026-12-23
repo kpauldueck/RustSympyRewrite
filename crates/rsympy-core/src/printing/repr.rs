@@ -69,6 +69,14 @@ impl ReprPrinter {
             | "_print_Reals"
             | "_print_Complexes" => e.class_name().to_string(),
             "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
+            "_print_CoordinateSymbol" => {
+                let (sys, index) = crate::diffgeom::coords::system_and_index(e);
+                let facts: String = crate::diffgeom::coords::generator(e)
+                    .iter()
+                    .map(|(f, v)| format!(", {}={}", f.name(), if *v { "True" } else { "False" }))
+                    .collect();
+                format!("CoordinateSymbol({}, {index}{facts})", self.print(&sys))
+            }
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Add" => {
                 let args = super::as_ordered_terms(self.settings.order.as_deref(), e, None);

@@ -267,6 +267,19 @@ impl StrPrinter {
                 let p = |i: usize| self.parenthesize(e.arg(i), PREC_MUL, true);
                 format!("{} + {}*i + {}*j + {}*k", p(0), p(1), p(2), p(3))
             }
+            "_print_Manifold" | "_print_Patch" | "_print_CoordSystem" => {
+                crate::diffgeom::name(e).to_string()
+            }
+            "_print_BaseScalarField" => coordinate_name(e).to_string(),
+            "_print_BaseVectorField" => format!("e_{}", coordinate_name(e)),
+            "_print_Differential" => {
+                let field = e.arg(0);
+                if crate::diffgeom::has_coord_sys(field) {
+                    format!("d{}", coordinate_name(field))
+                } else {
+                    format!("d({})", self.print(field))
+                }
+            }
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             // An object printing itself.
             "Indexed._sympystr" => {
@@ -852,6 +865,12 @@ impl StrPrinter {
 
 /// `format(e, "")`, which `str.format` prints `e` with: `str(e)`, but
 /// `str(Decimal(str(e)))` for a Float.
+/// The name of the coordinate that a field of `sympy.diffgeom` belongs to:
+/// `field._coord_sys.symbols[field._index].name`.
+fn coordinate_name(field: &Expr) -> &str {
+    crate::diffgeom::symbol_name(field.arg(0), field.arg(1))
+}
+
 fn format_of(e: &Expr) -> String {
     let s = str_of(e);
     if !e.is_Float() {

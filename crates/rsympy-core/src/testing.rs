@@ -41,6 +41,7 @@ pub fn parse(text: &str) -> Expr {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        objects: HashMap::new(),
     };
     let v = p.expr();
     p.skip_ws();
@@ -56,6 +57,7 @@ pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        objects: HashMap::new(),
     };
     match p.value() {
         Val::Class(Pattern::Undef(f)) => Some(f),
@@ -177,6 +179,8 @@ struct Arg {
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
+    /// The objects written `New_(id, ...)` so far.
+    objects: HashMap<Int, Expr>,
 }
 
 impl Parser<'_> {
@@ -460,16 +464,13 @@ impl Parser<'_> {
             not_ported(format!("the object {name} in an encoded expression"));
         }
         if name == "New_" {
-            // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
+            return self.new_object();
+        }
+        if name == "Ref_" {
             self.expect(b'(');
-            self.int();
-            self.expect(b',');
-            let class = match self.peek() {
-                Some(b'\'') => self.string(),
-                _ => "an object of a class made at run time".to_string(),
-            };
-            let class = class.rsplit('.').next().unwrap_or_default();
-            not_ported(format!("class {class} in an encoded expression"));
+            let id = self.int();
+            self.expect(b')');
+            return self.object(&id);
         }
         const BUILDERS: [&str; 9] = [
             "Integer",
@@ -570,6 +571,130 @@ impl Parser<'_> {
                     return crate::construct::assoc_from_args(cls, args, Some(Some(c)));
                 }
                 crate::construct::raw(cls, args)
+            }
+        }
+    }
+
+    /// What follows `New_`: `(7, 'sympy.physics.vector.frame.ReferenceFrame',
+    /// (arg, ...), {'attribute': value, ...})`, an object with attributes
+    /// that its args do not determine. Only those of `sympy.diffgeom` are
+    /// known.
+    fn new_object(&mut self) -> Expr {
+        self.expect(b'(');
+        let id = self.int();
+        self.expect(b',');
+        let class = match self.peek() {
+            Some(b'\'') => self.string(),
+            _ => "an object of a class made at run time".to_string(),
+        };
+        let name = class.rsplit('.').next().unwrap_or_default();
+        let cls = class_by_path(&class)
+            .filter(|_| class.starts_with("sympy.diffgeom."))
+            .unwrap_or_else(|| not_ported(format!("class {name} in an encoded expression")));
+        self.expect(b',');
+        let Val::Tuple(args) = self.value() else {
+            self.fail("expected the args of an object")
+        };
+        let args = args.into_iter().map(|val| Arg { key: None, val });
+        let args = self.exprs(args.collect());
+        let mut attributes = Vec::new();
+        if self.eat(b',') {
+            self.expect(b'{');
+            while !self.eat(b'}') {
+                let name = self.string();
+                self.expect(b':');
+                attributes.push((name, self.pos));
+                self.skip_value();
+                if !self.eat(b',') {
+                    self.expect(b'}');
+                    break;
+                }
+            }
+        }
+        self.expect(b')');
+        let e = if cls == C::CoordinateSymbol {
+            self.coordinate_symbol(&attributes)
+        } else {
+            let e = crate::construct::raw(cls, args);
+            // R2, its patch and the systems of sympy.diffgeom.rn
+            let vector = |(name, _): &(String, usize)| name.starts_with("e_");
+            match attributes.iter().any(vector) {
+                true => crate::diffgeom::rn::flag(&e),
+                false => e,
+            }
+        };
+        self.objects.insert(id, e.clone());
+        e
+    }
+
+    /// A `CoordinateSymbol` from where the values of its attributes are.
+    fn coordinate_symbol(&mut self, attributes: &[(String, usize)]) -> Expr {
+        let end = self.pos;
+        let place = |name: &str| match attributes.iter().find(|(n, _)| n == name) {
+            Some((_, at)) => *at,
+            None => not_ported(format!("a CoordinateSymbol without {name}")),
+        };
+        self.pos = place("coord_sys");
+        let sys = self.expr();
+        self.pos = place("index");
+        let index = self.int().as_i64().unwrap_or_else(|| self.fail("index"));
+        self.pos = place("_assumptions_orig");
+        self.expect(b'{');
+        let mut facts = Vec::new();
+        while !self.eat(b'}') {
+            let f = fact(&self.string());
+            self.expect(b':');
+            match self.value() {
+                Val::Bool(b) => facts.push((f, b)),
+                _ => self.fail("expected True or False"),
+            }
+            if !self.eat(b',') {
+                self.expect(b'}');
+                break;
+            }
+        }
+        self.pos = end;
+        let name = crate::diffgeom::symbol_name(&sys, &Expr::integer(index)).to_string();
+        symbol::coordinate_symbol(&name, &facts, (sys, index))
+    }
+
+    /// The object `Ref_(id)` stands for, wherever it is written.
+    fn object(&mut self, id: &Int) -> Expr {
+        if let Some(e) = self.objects.get(id) {
+            return e.clone();
+        }
+        let start = format!("New_({id},");
+        let Some(at) = self
+            .src
+            .windows(start.len())
+            .position(|w| w == start.as_bytes())
+        else {
+            not_ported("a reference to an object of another value")
+        };
+        let save = std::mem::replace(&mut self.pos, at + "New_".len());
+        let e = self.new_object();
+        self.pos = save;
+        e
+    }
+
+    /// Goes past a value without reading it.
+    fn skip_value(&mut self) {
+        let mut depth = 0;
+        loop {
+            match self.peek() {
+                None => self.fail("unterminated value"),
+                Some(b'\'' | b'"') => {
+                    self.string();
+                }
+                Some(b',' | b'}' | b')' | b']') if depth == 0 => return,
+                Some(c) => {
+                    match c {
+                        b'(' | b'[' | b'{' => depth += 1,
+                        b')' | b']' | b'}' => depth -= 1,
+                        _ => {}
+                    }
+                    self.pos += 1;
+                }
             }
         }
     }

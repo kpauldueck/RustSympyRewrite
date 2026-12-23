@@ -772,6 +772,55 @@ impl LatexPrinter {
                 let p = |i: usize| self.parenthesize(arg(e, i), PREC_MUL, true);
                 format!("{} + {} i + {} j + {} k", p(0), p(1), p(2), p(3))
             }
+            "_print_TensorProduct" => self.print_all(e.args()).join(r" \otimes "),
+            "_print_WedgeProduct" => self.print_all(e.args()).join(r" \wedge "),
+            "_print_Manifold" => {
+                let name = crate::diffgeom::name(e);
+                // _split_super_sub: a name with braces stays as it is
+                let (name, supers, subs) = if name.contains('{') {
+                    (name.to_string(), vec![], vec![])
+                } else if self.settings.disable_split_super_sub {
+                    let name = name.replace('_', "\\_").replace('^', "\\^");
+                    (translate(&name), vec![], vec![])
+                } else {
+                    let (name, supers, subs) = split_super_sub(name);
+                    let all = |v: Vec<String>| v.iter().map(|x| translate(x)).collect();
+                    (translate(&name), all(supers), all(subs))
+                };
+                let (supers, subs): (Vec<String>, Vec<String>) = (supers, subs);
+                let mut tex = format!(r"\text{{{name}}}");
+                if !supers.is_empty() {
+                    tex += &format!("^{{{}}}", supers.join(" "));
+                }
+                if !subs.is_empty() {
+                    tex += &format!("_{{{}}}", subs.join(" "));
+                }
+                tex
+            }
+            "_print_Patch" => format!(
+                r"\text{{{}}}_{{{}}}",
+                self.print(arg(e, 0)),
+                self.print(arg(e, 1))
+            ),
+            "_print_CoordSystem" => format!(
+                r"\text{{{}}}^{{\text{{{}}}}}_{{{}}}",
+                self.print(arg(e, 0)),
+                self.print(arg(arg(e, 1), 0)),
+                self.print(arg(arg(e, 1), 1))
+            ),
+            "_print_CovarDerivativeOp" => {
+                format!(r"\mathbb{{\nabla}}_{{{}}}", self.print(arg(e, 0)))
+            }
+            "_print_BaseScalarField" => format!(r"\mathbf{{{}}}", self.print_coordinate(e)),
+            "_print_BaseVectorField" => format!(r"\partial_{{{}}}", self.print_coordinate(e)),
+            "_print_Differential" => {
+                let field = arg(e, 0);
+                if crate::diffgeom::has_coord_sys(field) {
+                    format!(r"\operatorname{{d}}{}", self.print_coordinate(field))
+                } else {
+                    format!(r"\operatorname{{d}}\left({}\right)", self.print(field))
+                }
+            }
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Range" => self.print_Range(e),
             "_print_Indexed" => format!(
@@ -887,6 +936,15 @@ impl LatexPrinter {
             return name.clone();
         }
         self.deal_with_super_sub(e.name().expect("a Symbol"))
+    }
+
+    /// The coordinate that a field of `sympy.diffgeom` belongs to:
+    /// `self._print(Symbol(field._coord_sys.symbols[field._index].name))`.
+    fn print_coordinate(&self, field: &Expr) -> String {
+        self.print(&crate::symbol::symbol(crate::diffgeom::symbol_name(
+            field.arg(0),
+            field.arg(1),
+        )))
     }
 
     /// `self._deal_with_super_sub(string)`.

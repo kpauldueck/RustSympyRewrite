@@ -14,6 +14,12 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     let args = e.args();
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
+        // XXX Workaround for limitations on the content of args
+        "BaseScalarField" => {}
+        // self._coords.free_symbols
+        "Point" if e.is_cls(crate::generated::ClassId::DiffgeomPoint) => {
+            out = args[1].free_symbols();
+        }
         "Basic" => return None,
         "Symbol" | "Idx" => out.push(e.clone()),
         // self.expr.free_symbols - set(self.variables)

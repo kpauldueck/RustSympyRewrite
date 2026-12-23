@@ -157,6 +157,9 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         }
         C::Dict => crate::containers::dict(args),
         C::Quaternion => crate::algebras::quaternion::from_args(args),
+        _ if e.info().path.starts_with("sympy.diffgeom.") => {
+            crate::diffgeom::rebuild(e.cls(), args)
+        }
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }
