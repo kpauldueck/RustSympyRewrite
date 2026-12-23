@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{Value, Vector, run_partial};
+use common::{Value, Vector, run};
 use rsympy_core::integrals::laplace;
 use rsympy_core::integrals::transforms::{Answer, as_integral, gammas, none_sentinel};
 use rsympy_core::printing::latex::latex;
@@ -85,5 +85,5 @@ fn eval(v: &Vector) -> Value {
 /// functions, exponential integrals, `lowergamma`, or roots of a polynomial.
 #[test]
 fn transforms() {
-    run_partial("transforms", 45, eval);
+    run("transforms", eval);
 }
