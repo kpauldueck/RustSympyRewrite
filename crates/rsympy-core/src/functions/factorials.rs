@@ -8,6 +8,7 @@
 use rsympy_num::Int;
 
 use crate::assume::fuzzy_and;
+use crate::containers::tuple;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -18,6 +19,7 @@ use crate::functions::{Head, HintValue, Hints, call, default_eval_is, exp, rewri
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
 use crate::ops::{self, reflected};
+use crate::symbol::dummy;
 
 /// Python's `if x.is_foo:`.
 pub(crate) fn yes(v: Option<bool>) -> bool {
@@ -220,6 +222,17 @@ fn factorial_eval_mod(n: &Expr, q: &Expr) -> Option<Expr> {
         return Some(reflected::rem(&int(fc), q));
     }
     None
+}
+
+/// `factorial._eval_rewrite_as_Product(n)`.
+pub(crate) fn factorial_rewrite_product(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let n = &args[0];
+    if !(yes(n.is_nonnegative()) && yes(n.is_integer())) {
+        return None;
+    }
+    let i = dummy(Some("i"), &[(Fact::Integer, true)]);
+    let limit = tuple(vec![i.clone(), s::one(), n.clone()]);
+    Some(crate::concrete::with_limits(C::Product, &i, &[limit]))
 }
 
 /// `factorial._eval_rewrite_as_gamma(n)`: `gamma(n + 1)`.

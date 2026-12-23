@@ -15,6 +15,8 @@ use rsympy_num::{Int, Rational};
 
 use crate::add::add;
 use crate::assume::fuzzy_not;
+use crate::concrete::with_limits;
+use crate::containers::tuple;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expand::expand_mul;
 use crate::expr::Expr;
@@ -30,6 +32,7 @@ use crate::generated::ClassId as C;
 use crate::numbers::{float_from_f64, number_int, py_eq, s};
 use crate::ops::{self, reflected};
 use crate::relational::{equality, is_gt, is_le, is_lt};
+use crate::symbol::dummy;
 
 /// A zero-sized head for each class of this module.
 pub struct NumberHead(pub C);
@@ -849,6 +852,61 @@ pub(crate) fn catalan_rewrite_binomial(_e: &Expr, args: &[Expr], _h: &Hints) -> 
 pub(crate) fn catalan_rewrite_factorial(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let n = &args[0];
     Some(factorial(&(int(2) * n)) / (factorial(&(n + 1)) * factorial(n)))
+}
+
+/// `catalan._eval_rewrite_as_Product(n)`.
+pub(crate) fn catalan_rewrite_product(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let n = &args[0];
+    if !(yes(n.is_integer()) && yes(n.is_nonnegative())) {
+        return Some(e.clone());
+    }
+    let k = dummy(Some("k"), &[(Fact::Integer, true), (Fact::Positive, true)]);
+    let limit = tuple(vec![k.clone(), int(2), n.clone()]);
+    Some(with_limits(C::Product, &((n + &k) / &k), &[limit]))
+}
+
+/// `bell._eval_rewrite_as_Sum(n, k_sym=None, symbols=None)`: Dobinski's
+/// formula.
+pub(crate) fn bell_rewrite_sum(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let n = &args[0];
+    if args.len() > 1 || !yes(n.is_nonnegative()) {
+        return Some(e.clone());
+    }
+    let k = dummy(
+        Some("k"),
+        &[(Fact::Integer, true), (Fact::Nonnegative, true)],
+    );
+    let limit = tuple(vec![k.clone(), s::zero(), s::infinity()]);
+    let sum = with_limits(C::Sum, &(ops::pow(&k, n) / factorial(&k)), &[limit]);
+    Some(int(1) / s::exp1() * sum)
+}
+
+/// `euler._eval_rewrite_as_Sum(n, x=None)`.
+pub(crate) fn euler_rewrite_sum(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let n = &args[0];
+    let integer = |name| dummy(Some(name), &[(Fact::Integer, true)]);
+    let Some(x) = args.get(1) else {
+        if !yes(n.is_even()) {
+            return None;
+        }
+        let (k, j) = (integer("k"), integer("j"));
+        let i = s::imaginary_unit();
+        let last = int(2) * (n / 2) + 1;
+        let term = binomial(&k, &j) * (minus_one_to(&j) * ops::pow(&(&k - int(2) * &j), &last))
+            / (ops::pow(&int(2), &k) * ops::pow(&i, &k) * &k);
+        let inner = with_limits(C::Sum, &term, &[tuple(vec![j, s::zero(), k.clone()])]);
+        let outer = with_limits(C::Sum, &inner, &[tuple(vec![k, s::one(), last])]);
+        return Some(i * outer);
+    };
+    if !x.truthy() {
+        return None;
+    }
+    let k = integer("k");
+    let term = binomial(n, &k) * crate::functions::call(C::Euler, vec![k.clone()])
+        / ops::pow(&int(2), &k)
+        * ops::pow(&(x - s::half()), &(n - &k));
+    let limit = tuple(vec![k, s::zero(), n.clone()]);
+    Some(with_limits(C::Sum, &term, &[limit]))
 }
 
 /// `catalan._eval_rewrite_as_gamma(n)`.

@@ -99,6 +99,16 @@ impl Head for PiecewiseHead {
         C::Piecewise
     }
 
+    /// `self.func(*[(diff(e, x), c) for e, c in self.args])`.
+    fn eval_derivative(&self, e: &Expr, x: &Expr) -> Option<Expr> {
+        Some(piecewise(
+            e.args()
+                .iter()
+                .map(|ec| (ec.arg(0).diff(x), ec.arg(1).clone()))
+                .collect(),
+        ))
+    }
+
     /// `Piecewise.__new__(cls, *args, evaluate=evaluate)`; an argument is an
     /// `ExprCondPair` or a `Tuple` (any object with two `args` will do, as
     /// in SymPy).

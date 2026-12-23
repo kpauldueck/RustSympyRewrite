@@ -1073,6 +1073,14 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("ceiling", "floor", integers::rewrite_as_other),
     ("factorial", "gamma", factorials::factorial_rewrite_gamma),
     (
+        "factorial",
+        "Product",
+        factorials::factorial_rewrite_product,
+    ),
+    ("catalan", "Product", combnumbers::catalan_rewrite_product),
+    ("bell", "Sum", combnumbers::bell_rewrite_sum),
+    ("euler", "Sum", combnumbers::euler_rewrite_sum),
+    (
         "subfactorial",
         "gamma",
         factorials::subfactorial_rewrite_gamma,

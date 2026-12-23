@@ -785,3 +785,19 @@ pub(crate) fn atan2_rewrite_arg(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<
         &ops::mul(&i, &l),
     ))
 }
+
+/// `atan2._eval_rewrite_as_atan(y, x)`.
+pub(crate) fn atan2_rewrite_atan(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (y, x) = (&args[0], &args[1]);
+    let zero = s::zero();
+    let r = sqrt(&(ops::pow(x, &int(2)) + ops::pow(y, &int(2))));
+    Some(crate::functions::piecewise::piecewise(vec![
+        (
+            int(2) * atan(&(y / (x + r))),
+            crate::relational::unequality(y, &zero),
+        ),
+        (s::pi(), ops::lt(&crate::functions::re(x), &zero)),
+        (zero.clone(), crate::relational::unequality(x, &zero)),
+        (s::nan(), s::true_()),
+    ]))
+}

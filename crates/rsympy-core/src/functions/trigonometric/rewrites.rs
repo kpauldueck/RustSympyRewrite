@@ -1,13 +1,13 @@
 //! The `_eval_rewrite_as_<target>` and `_eval_expand_trig` methods of
 //! `trigonometric.py`, as registry entries.
 //!
-//! Not here, so `NotPortedYet`: the rewrites whose result is a `Piecewise`
-//! (`sin` and `cos` to `cot`, `sinc` to `sin`, `atan2` to `atan`, `cos` and
-//! `sec` to `besselj`) or holds a Bessel function (`besselj`, `jn`).
+//! Not here, so `NotPortedYet`: the rewrites whose result holds a Bessel
+//! function (`besselj`, `jn`).
 
 use super::reciprocal::{self, rewrite_reciprocal};
 use super::special::cos_rewrite_sqrt;
 use super::*;
+use crate::functions::piecewise::piecewise;
 use crate::functions::{ExpandFn, RewriteFn, call_with};
 use crate::rewrite::rewrite;
 
@@ -22,6 +22,15 @@ fn one() -> Expr {
 
 fn i() -> Expr {
     s::imaginary_unit()
+}
+
+/// `And(Eq(im(x), 0), Eq(Mod(x, period), 0))`.
+fn real_multiple(x: &Expr, period: &Expr) -> Expr {
+    let zero = s::zero();
+    crate::logic::boolalg::and(vec![
+        crate::relational::equality(&crate::functions::im(x), &zero),
+        crate::relational::equality(&crate::functions::mod_(x, period), &zero),
+    ])
 }
 
 fn half_pi() -> Expr {
@@ -112,7 +121,25 @@ pub(crate) static REWRITES: &[(&str, &str, RewriteFn)] = rewrites! {
     "sin" "csc" => |_, x, _| Some(one() / csc(x));
     "sin" "sec" => |_, x, _| Some(one() / unevaluated(C::Sec, x - half_pi()));
     "sin" "sinc" => |_, x, _| Some(x * one_arg(C::Sinc, x));
+    "sin" "cot" => |_, x, _| {
+        let cot_half = cot(&(s::half() * x));
+        Some(piecewise(vec![
+            (s::zero(), real_multiple(x, &s::pi())),
+            (int(2) * &cot_half / (one() + sq(&cot_half)), s::true_()),
+        ]))
+    };
+    "sinc" "sin" => |_, x, _| Some(piecewise(vec![
+        (sin(x) / x, crate::relational::unequality(x, &s::zero())),
+        (one(), s::true_()),
+    ]));
     // cos
+    "cos" "cot" => |_, x, _| {
+        let cot_half = sq(&cot(&(s::half() * x)));
+        Some(piecewise(vec![
+            (one(), real_multiple(x, &pi_times(2, 1))),
+            ((&cot_half - 1) / (&cot_half + 1), s::true_()),
+        ]))
+    };
     "cos" "exp" => |_, x, h| {
         let (n, p) = exponentials(x, h);
         Some((p + n) / 2)
