@@ -149,7 +149,7 @@ impl Entity for ParabolaClass {
         } else if o.is_cls(C::Point2D) {
             let at = vec![(x.clone(), o.arg(0).clone()), (y.clone(), o.arg(1).clone())];
             let v = subs(&parabola_eq, SubsArgs::Sequence(at), false);
-            if deps::simplify(&v).is_cls(C::Zero) {
+            if deps::simplifies_to_zero(&v) {
                 return vec![o.clone()];
             }
             return vec![];

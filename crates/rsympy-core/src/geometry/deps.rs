@@ -35,7 +35,7 @@ fn monomial_symbols(e: &Expr, least: i64) -> Option<Vec<Expr>> {
     let mut vars = Vec::new();
     let mut surds = 0;
     for (i, a) in e.mul_args().iter().enumerate() {
-        let (b, x) = if a.is_Pow() && a.arg(0).is_Symbol() {
+        let (b, x) = if a.is_Pow() && (a.arg(0).is_Symbol() || a.arg(0).is_cls(C::Abs)) {
             (a.arg(0), a.arg(1).as_int()?.as_i64()?)
         } else {
             (a, 1)
@@ -44,7 +44,10 @@ fn monomial_symbols(e: &Expr, least: i64) -> Option<Vec<Expr>> {
             continue;
         } else if is_surd(a) {
             surds += 1;
-        } else if b.is_Symbol() && b.is_commutative() == Some(true) && x >= least {
+        } else if b.is_Symbol() && b.is_commutative() == Some(true) && x >= least
+            // Abs(y) in a product
+            || b.is_cls(C::Abs) && b.arg(0).is_Symbol() && least < 1
+        {
             vars.push(b.clone());
         } else {
             return None;
@@ -108,6 +111,13 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
     }
     if e.is_a(Tag::Relational) {
         return crate::relational::simplify(e);
+    }
+    if e.is_number() && !e.has_cls(C::Float) {
+        // (surds that cancel)
+        let v = e.expand(true, &crate::functions::Hints::default());
+        if v.is_Rational() {
+            return v;
+        }
     }
     not_ported("simplify: geometry")
 }
@@ -470,6 +480,63 @@ pub(crate) fn cancel(e: &Expr) -> Expr {
     not_ported("cancel: geometry")
 }
 
+/// Whether `trigsimp(simplify(e))` is 0.
+pub(crate) fn simplifies_to_zero(e: &Expr) -> bool {
+    if e.is_zero() == Some(true) {
+        return true;
+    }
+    if let Some(zero) = is_zero_polynomial(e) {
+        return zero;
+    }
+    if e.is_number() && is_nonzero_number(e) {
+        return false;
+    }
+    if e.has_cls(C::Float) {
+        not_ported("simplify: geometry");
+    }
+    let expand = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
+    let v = expand(e);
+    if v.is_Rational() {
+        return !v.truthy();
+    }
+    // sin(t)**2 as 1 - cos(t)**2
+    let squares: Vec<(Expr, Expr)> = crate::basic::atoms(e, &[Pattern::Class(C::Sin)])
+        .into_iter()
+        .map(|s| {
+            let c = crate::functions::cos(s.arg(0));
+            (s.powi(2), Expr::integer(1) - c.powi(2))
+        })
+        .collect();
+    let v = expand(&v.xreplace(&squares.into_iter().collect()));
+    if v.is_cls(C::Zero) || !is_zero_at_a_point(&v) {
+        return v.is_cls(C::Zero);
+    }
+    not_ported("simplify: geometry")
+}
+
+/// Whether `e` could be zero for all values of its symbols: it is close to
+/// zero for some, or no values are known to be allowed.
+fn is_zero_at_a_point(e: &Expr) -> bool {
+    use crate::Fact;
+    let mut rule = Vec::new();
+    for (v, p) in e.free_symbols().into_iter().zip([7i64, 11, 17, 23, 31, 41]) {
+        let excluded = [
+            Fact::Negative,
+            Fact::Nonpositive,
+            Fact::Integer,
+            Fact::Irrational,
+            Fact::Imaginary,
+            Fact::Infinite,
+        ];
+        if excluded.iter().any(|f| v.is(*f) == Some(true)) || v.is(Fact::Rational) == Some(false) {
+            return true;
+        }
+        rule.push((v, Expr::rational(p, 10)));
+    }
+    let v = e.xreplace(&rule.into_iter().collect());
+    !(v.is_number() && is_nonzero_number(&v))
+}
+
 /// `trigsimp(e)`.
 pub(crate) fn trigsimp(e: &Expr) -> Expr {
     if e.args().is_empty() {
@@ -480,7 +547,12 @@ pub(crate) fn trigsimp(e: &Expr) -> Expr {
 
 /// `solve(eqs, symbols, set=True)[1]`: the solutions, a value for each symbol,
 /// in any order.
-pub(crate) fn solve_set(_eqs: &[Expr], _symbols: &[Expr]) -> Vec<Vec<Expr>> {
+pub(crate) fn solve_set(eqs: &[Expr], symbols: &[Expr]) -> Vec<Vec<Expr>> {
+    if let ([e, o], [x, y]) = (eqs, symbols)
+        && let Some(points) = super::conic::intersect(e, o, x, y)
+    {
+        return points;
+    }
     not_ported("solve: geometry")
 }
 

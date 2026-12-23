@@ -500,9 +500,11 @@ pub fn tangent_lines(e: &Expr, p: &Expr) -> Vec<Expr> {
     // the point is not inside the ellipse; if it is, nan will result.
     let [x, y] = xy();
     let eq = equation(e, &x, &y, None);
-    let dydx = util::idiff(&eq, &y, None, &x, 1).expect("n = 1");
-    let slope = line::slope(&line::line(&p, &point::point2(&x, &y)));
-    let tangent_points = deps::solve_tuples(&[slope - dydx, eq], &[x, y]);
+    let tangent_points = super::conic::tangent_points(&eq, &p, &x, &y).unwrap_or_else(|| {
+        let dydx = util::idiff(&eq, &y, None, &x, 1).expect("n = 1");
+        let slope = line::slope(&line::line(&p, &point::point2(&x, &y)));
+        deps::solve_tuples(&[slope - dydx, eq], &[x, y])
+    });
     let point_at = |i: usize| -> Expr {
         match tangent_points.get(i) {
             Some(t) => crate::containers::tuple(t.clone()),
@@ -624,7 +626,7 @@ impl Entity for EllipseClass {
             let res = equation(e, &x, &y, None);
             let at = vec![(x, o.arg(0).clone()), (y, o.arg(1).clone())];
             let res = subs(&res, SubsArgs::Unordered(at), false);
-            return deps::trigsimp(&deps::simplify(&res)).is_cls(C::Zero);
+            return deps::simplifies_to_zero(&res);
         }
         eq(e, o)
     }

@@ -113,6 +113,12 @@ fn int(i: i64) -> Obj {
 }
 
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if target == "builtins.abs"
+        && let [Obj::Expr(p)] = args.pos.as_slice()
+        && super::point::is_point(p)
+    {
+        return Ok(expr(super::point::abs(p)));
+    }
     let Some(name) = target.strip_prefix("sympy.geometry.") else {
         return Err(args);
     };
