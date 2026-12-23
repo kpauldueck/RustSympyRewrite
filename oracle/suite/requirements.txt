@@ -1,0 +1,6 @@
+# The environment SymPy's own tests are recorded in: the oracle's pins plus
+# what the test files import. numpy, matplotlib and the like are left out, so
+# the tests that need them end in the needs_dependency bucket.
+-r ../requirements.txt
+pytest==9.2.0
+hypothesis==6.177.3
