@@ -12,6 +12,7 @@ mod external;
 mod factor;
 mod generate;
 mod primetest;
+mod state;
 
 pub use binomial::binomial_mod;
 pub use external::{
@@ -26,6 +27,7 @@ pub use factor::{
 };
 pub use generate::{nextprime, nextprime_ith, primerange};
 pub use primetest::{isprime, mr};
+pub use state::{reset_nt, with_nt};
 
 use rsympy_num::Int;
 

@@ -10,11 +10,13 @@
 //! Modular integers live in `rsympy-poly`, floats in `rsympy-mpf`.
 
 mod int;
+mod multinomial;
 mod pydict;
 mod random;
 mod rational;
 
 pub use int::{Int, ZeroDivision};
+pub use multinomial::{binomial_coefficients, multinomial_coefficients};
 pub use pydict::PyDict;
 pub use random::{EmptyRange, PyRandom};
 pub use rational::Rational;

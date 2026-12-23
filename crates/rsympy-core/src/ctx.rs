@@ -2,21 +2,20 @@
 //!
 //! - `global_parameters` (`evaluate`, `distribute`, `exp_is_pow`);
 //! - `sympy.core.random.rng` and `factor_cache`, shared with ntheory as an
-//!   [`NtCtx`];
+//!   [`rsympy_ntheory::NtCtx`];
 //! - `Dummy._count`.
 //!
 //! [`reset`] puts everything back to the state the oracle records SymPy in
 //! (`fresh_state()`: caches cleared, random streams seeded with 0).
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 
-use rsympy_ntheory::NtCtx;
+pub use rsympy_ntheory::with_nt;
 
 thread_local! {
     static EVALUATE: Cell<bool> = const { Cell::new(true) };
     static DISTRIBUTE: Cell<bool> = const { Cell::new(true) };
     static EXP_IS_POW: Cell<bool> = const { Cell::new(false) };
-    static NT: RefCell<NtCtx> = RefCell::new(NtCtx::default());
     static DUMMY_COUNT: Cell<u64> = const { Cell::new(0) };
 }
 
@@ -73,11 +72,6 @@ pub fn with_exp_is_pow<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&EXP_IS_POW, value, f)
 }
 
-/// Runs `f` on this thread's ntheory state (`rng` and `factor_cache`).
-pub fn with_nt<T>(f: impl FnOnce(&mut NtCtx) -> T) -> T {
-    NT.with(|nt| f(&mut nt.borrow_mut()))
-}
-
 /// Sets `Dummy._count`, which names the next `Dummy()` (`Dummy_7`).
 pub fn set_dummy_count(n: u64) {
     DUMMY_COUNT.with(|c| c.set(n));
@@ -100,7 +94,7 @@ pub fn reset() {
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
-    NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
+    rsympy_ntheory::reset_nt();
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
 }
