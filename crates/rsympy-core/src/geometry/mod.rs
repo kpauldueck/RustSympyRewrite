@@ -9,6 +9,7 @@ pub mod curve;
 pub(crate) mod deps;
 pub mod ellipse;
 pub mod entity;
+pub(crate) mod helpers;
 pub mod line;
 pub mod parabola;
 pub mod plane;
