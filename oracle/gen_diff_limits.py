@@ -10,7 +10,8 @@ both infinities from every direction, `heuristics`, `gruntz` and its parts
 (`compare`, `sign`, `limitinf`, `mrv`), `Order` (construction at several
 points and in several variables, sums, products, powers, `contains`,
 `subs`), `residue`, `difference_delta`, `dominant`, `limit_seq`,
-`approximants`, `finite_diff`, `richardson` and `shanks`.
+`approximants`, `finite_diff`, `richardson` and `shanks`. The answers of
+`sympy.polys` and `solveset` are recorded with them (see polyrec.py).
 """
 
 import itertools
@@ -29,6 +30,8 @@ from sympy.series.limitseq import difference_delta, dominant, limit_seq
 from sympy.series.residues import residue
 
 from exprenc import vector, write
+from gen_diff_calculus import recording_solvers
+from polyrec import to_json
 
 x, y, z, a = symbols("x y z a")
 p = Symbol("p", positive=True)
@@ -38,13 +41,19 @@ half, third = Rational(1, 2), Rational(1, 3)
 
 def main():
     rng = random.Random(1914)
-    vectors, seen = [], set()
+    vectors, seen, answers = [], set(), {}
 
     def add(op, fn, *args, **params):
         key = (op, str(args), str(params))
-        if key not in seen:
-            seen.add(key)
-            vectors.append(vector(op, list(args), fn, **params))
+        if key in seen:
+            return
+        seen.add(key)
+        with recording_solvers(answers):
+            vec = vector(op, list(args), fn, **params)
+        if vec["out"] == {"error": "AssertionError"}:
+            # (polyrec's: an answer with a new Dummy)
+            vec = vector(op, list(args), fn, **params)
+        vectors.append(vec)
 
     def lim(e, v, at, dir="+"):
         add("limit", lambda e, v, at: limit(e, v, at, dir), e, v, at, dir=dir)
@@ -180,7 +189,8 @@ def main():
                 n=k, N=N)
             add("shanks", lambda e, n: shanks(e, n, k, 1), e, n, n=k, m=1)
     write("limits", vectors,
-          "limit, gruntz, Order, residue, limit_seq and approximants")
+          "limit, gruntz, Order, residue, limit_seq and approximants",
+          polys=to_json(answers))
 
 
 if __name__ == "__main__":

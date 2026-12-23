@@ -17,8 +17,8 @@ use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
-use crate::simplify::signsimp;
 use crate::py::PyDict;
+use crate::simplify::signsimp;
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -162,7 +162,6 @@ pub fn cancel(e: &Expr) -> Expr {
             return e;
         }
     }
-    not_ported("cancel (sympy.polys)")
     hook("cancel", std::slice::from_ref(e))
 }
 
@@ -626,12 +625,6 @@ pub fn decompogen(f: &Expr, symbol: &Expr) -> Vec<Expr> {
 pub fn compogen(g_s: &[Expr], symbol: &Expr) -> Expr {
     let args: Vec<Expr> = g_s.iter().chain([symbol]).cloned().collect();
     hook_of("sympy.solvers", "compogen", &args)
-}
-
-/// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
-/// takes (`Order._eval_subs`).
-pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("solveset")
 }
 
 #[cfg(test)]

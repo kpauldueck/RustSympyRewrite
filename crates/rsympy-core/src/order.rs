@@ -11,7 +11,7 @@ use crate::add::add;
 use crate::basic::{Pattern, SubsArgs, has, subs};
 use crate::compare::{default_sort_key, key_eq, key_lt, py_sort_by};
 use crate::derivative::{pair, unpack2};
-use crate::error::{ErrorKind, catch_kind, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expand::{expand_log, expand_power_base};
 use crate::expr::Expr;
 use crate::functions::{Hints, exp, log};
@@ -21,6 +21,7 @@ use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
 use crate::series::protocol;
+use crate::sets;
 use crate::symbol::dummy;
 
 /// `Order(expr, *args)`: each of `args` a Tuple `(variable, point)`, or all
@@ -616,7 +617,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
             let mut point = new.subs(&var, &vp[i].1);
             if point != vp[i].1 {
                 let d = dummy(None, &[]);
-                let sol = crate::polyhooks::solveset_first(&ops::sub(old, &new.subs(&var, &d)), &d);
+                let sol = first_solution(&ops::sub(old, &new.subs(&var, &d)), &d);
                 point = compute_limit(&sol, old, &vp[i].1, "+");
             }
             vp[i] = (var, point);
@@ -629,6 +630,26 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         return Some(order(&newexpr, &[]));
     }
     Some(order_at(&newexpr, vp))
+}
+
+/// `d.subs(dict(zip((d,), solveset(f, d))))`: the first solution of `f`, or
+/// `d` when there is none.
+fn first_solution(f: &Expr, d: &Expr) -> Expr {
+    let sol = crate::polyhooks::solveset(f, Some(d), &sets::complexes());
+    let mut items = if sol.is_cls(C::Complement) {
+        // set(e1) - set(e2)
+        let without: Vec<Expr> = sets::iter::iter(sol.arg(1)).collect();
+        let left: Vec<Expr> = sets::iter::iter(sol.arg(0))
+            .filter(|x| !without.contains(x))
+            .collect();
+        if left.len() > 1 {
+            not_ported("the first item of a Python set");
+        }
+        Box::new(left.into_iter())
+    } else {
+        sets::iter::iter(&sol)
+    };
+    items.next().unwrap_or_else(|| d.clone())
 }
 
 /// `Order._eval_derivative(x)`.
