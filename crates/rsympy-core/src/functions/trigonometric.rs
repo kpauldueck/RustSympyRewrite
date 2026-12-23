@@ -885,7 +885,12 @@ fn atan2_eval(y: &Expr, x: &Expr) -> Option<Expr> {
             return Some(ops::mul(&pi, &ops::sub(&s::one(), &h)));
         }
         if x.is_number() {
-            not_ported("atan2.eval: Piecewise");
+            // Piecewise((pi, re(x) < 0), (0, Ne(x, 0)), (S.NaN, True))
+            return Some(super::piecewise::piecewise(vec![
+                (pi, ops::lt(&super::re(&x), &s::zero())),
+                (s::zero(), crate::relational::unequality(&x, &s::zero())),
+                (s::nan(), s::true_()),
+            ]));
         }
     }
     if x.is_number() && y.is_number() {

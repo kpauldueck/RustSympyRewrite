@@ -344,7 +344,7 @@ pub(crate) fn piecewise_subs(p: &Expr, sub: &dyn Fn(&Expr) -> Expr) -> Expr {
 pub(crate) fn rewrite_ite(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let default = args.iter().any(|ec| is_true(ec.arg(1)));
     let mut end = None;
-    for (i, ec) in args.iter().enumerate() {
+    'pairs: for (i, ec) in args.iter().enumerate() {
         let (b, c) = (ec.arg(0), ec.arg(1));
         if !b.is_a(Tag::Boolean) && !is_true(b) {
             raise(
@@ -363,6 +363,15 @@ pub(crate) fn rewrite_ite(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> 
             vec![c.clone()]
         };
         for c in &parts {
+            // Symbol.as_set() is UniversalSet, which collapses the ith
+            // condition to True; its complement is empty
+            if c.is_Symbol() {
+                end = Some(i);
+                break 'pairs;
+            }
+            if c.is_cls(C::Not) && c.arg(0).is_Symbol() {
+                continue;
+            }
             match c.free_symbols().len() {
                 0 => raise(ErrorKind::KeyError, "pop from an empty set"),
                 1 => not_ported("Piecewise._eval_rewrite_as_ITE: Boolean.as_set"),
@@ -376,6 +385,13 @@ pub(crate) fn rewrite_ite(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> 
                 _ => {}
             }
         }
+    }
+    if args.is_empty() {
+        // the loop variable `c` is read after the loop
+        raise(
+            ErrorKind::UnboundLocalError,
+            "cannot access local variable 'c' where it is not associated with a value",
+        );
     }
     let Some(end) = end else {
         raise(

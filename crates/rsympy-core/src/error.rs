@@ -23,6 +23,8 @@ pub enum ErrorKind {
     NotImplementedError,
     AttributeError,
     NameError,
+    /// `UnboundLocalError` (a `NameError` subclass).
+    UnboundLocalError,
     SyntaxError,
     /// `IndentationError` (a `SyntaxError` subclass).
     IndentationError,
@@ -70,6 +72,7 @@ impl ErrorKind {
             ErrorKind::NotImplementedError => "NotImplementedError",
             ErrorKind::AttributeError => "AttributeError",
             ErrorKind::NameError => "NameError",
+            ErrorKind::UnboundLocalError => "UnboundLocalError",
             ErrorKind::SyntaxError => "SyntaxError",
             ErrorKind::IndentationError => "IndentationError",
             ErrorKind::TabError => "TabError",
@@ -102,6 +105,7 @@ impl ErrorKind {
             || matches!(
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
+                    | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
                     | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)

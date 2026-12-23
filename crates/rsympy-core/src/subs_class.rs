@@ -307,6 +307,14 @@ fn new_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) -> SubsItem {
             };
             return SubsItem::Expr(new.call(vec![arg]));
         }
+        "And" | "Or" => {
+            return SubsItem::Expr(crate::logic::subs::and_or_class(e, old, &|i| {
+                match new_class_subs(i, old, new) {
+                    SubsItem::Expr(i) => Some(i),
+                    SubsItem::Class(_) => None,
+                }
+            }));
+        }
         "Basic" | "Application" | "Infinity" | "NegativeInfinity" => {}
         _ => {
             // The other methods put `new` in an expression, if they use it

@@ -309,6 +309,16 @@ pub(crate) fn sign_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> Op
     None
 }
 
+/// `sign._eval_rewrite_as_Abs(arg)`.
+pub(crate) fn sign_rewrite_abs(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    // Piecewise((0, Eq(arg, 0)), (arg / Abs(arg), True))
+    let a = &args[0];
+    Some(super::piecewise::piecewise(vec![
+        (s::zero(), crate::relational::equality(a, &s::zero())),
+        (ops::div(a, &ops::abs(a)), s::true_()),
+    ]))
+}
+
 /// `sign._eval_rewrite_as_Heaviside(arg)`: `Heaviside(arg)*2 - 1`.
 pub(crate) fn sign_rewrite_heaviside(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     yes(args[0].is_extended_real()).then(|| {

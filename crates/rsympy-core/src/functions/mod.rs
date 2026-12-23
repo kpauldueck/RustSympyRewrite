@@ -970,6 +970,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("re", "im", complexes::re_rewrite_im),
     ("im", "re", complexes::im_rewrite_re),
     ("sign", "Piecewise", complexes::sign_rewrite_piecewise),
+    ("sign", "Abs", complexes::sign_rewrite_abs),
     ("sign", "Heaviside", complexes::sign_rewrite_heaviside),
     ("Abs", "Heaviside", complexes::abs_rewrite_heaviside),
     ("Abs", "Piecewise", complexes::abs_rewrite_piecewise),

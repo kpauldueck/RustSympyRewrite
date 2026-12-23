@@ -148,7 +148,8 @@ type Finger = ([i64; 4], Vec<(usize, usize, i64)>);
 /// `_finger(eq)`: the symbols of `eq` by fingerprint.
 fn finger(eq: &Expr) -> PyDict<Finger, Vec<Expr>> {
     // d: the counts, and those of inner functions by (size, Nots)
-    let mut d: PyDict<Expr, ([i64; 4], PyDict<(usize, usize), i64>)> = eq
+    type Counts = ([i64; 4], PyDict<(usize, usize), i64>);
+    let mut d: PyDict<Expr, Counts> = eq
         .free_symbols()
         .into_iter()
         .map(|f| (f, ([0; 4], PyDict::new())))

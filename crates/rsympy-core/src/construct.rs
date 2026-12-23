@@ -90,7 +90,12 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         _ if e.is_a(Tag::BooleanFunction) => {
             crate::logic::boolalg::new_boolfunc(e.cls(), args, None)
         }
-        _ if e.args().is_empty() && args.is_empty() => e.clone(),
+        _ if e.args().is_empty()
+            && args.is_empty()
+            && (e.is_Atom() || !e.is_a(Tag::Application)) =>
+        {
+            e.clone()
+        }
         // Tuple.__new__: Basic.__new__ of the (sympified) args
         C::Tuple => raw(C::Tuple, args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
