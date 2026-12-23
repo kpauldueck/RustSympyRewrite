@@ -118,6 +118,9 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
         } else if o.is_cls(C::AccumulationBounds) {
             coeff = crate::accumbounds::add(&o, &coeff);
             continue;
+        } else if crate::tensor::tensor::is_tens_expr(&o) {
+            coeff = crate::tensor::tensor::add_of(vec![o, coeff]);
+            continue;
         } else if o.is_cls(C::ComplexInfinity) {
             if coeff.is_finite() == Some(false) {
                 // we know for sure the result will be nan

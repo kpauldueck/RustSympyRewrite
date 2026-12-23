@@ -2617,7 +2617,7 @@ pub fn tensor_rewrite_indexed(t: &Expr, args: &[Expr], _: &Hints) -> Option<Expr
     let mut v = vec![base];
     v.extend_from_slice(&symbols);
     if symbols.is_empty() {
-        raise(ErrorKind::IndexError, "Indexed needs at least one index.");
+        not_ported("IndexException");
     }
     Some(check_add_sum(
         t,

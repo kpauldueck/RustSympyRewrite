@@ -1901,7 +1901,7 @@
   ],
   "tensor/array/expressions/tests/test_array_expressions.py": [
     0,
-    35
+    58
   ],
   "tensor/array/expressions/tests/test_arrayexpr_derivatives.py": [
     0,
@@ -1917,11 +1917,11 @@
   ],
   "tensor/array/expressions/tests/test_convert_array_to_matrix.py": [
     0,
-    20
+    28
   ],
   "tensor/array/expressions/tests/test_convert_indexed_to_array.py": [
     0,
-    12
+    13
   ],
   "tensor/array/expressions/tests/test_convert_matrix_to_array.py": [
     0,
@@ -1969,19 +1969,19 @@
   ],
   "tensor/tests/test_printing.py": [
     0,
-    1
+    14
   ],
   "tensor/tests/test_tensor.py": [
-    0,
-    322
+    30,
+    2416
   ],
   "tensor/tests/test_tensor_element.py": [
     0,
-    1
+    17
   ],
   "tensor/tests/test_tensor_operators.py": [
-    0,
-    45
+    11,
+    511
   ],
   "unify/tests/test_rewrite.py": [
     0,
