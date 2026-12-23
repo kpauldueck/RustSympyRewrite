@@ -395,6 +395,7 @@ pub fn as_mpf_val(e: &Expr, prec: i64) -> Mpf {
             let rv = crate::evalf::evalf_prec(&x, prec + 4);
             as_mpf_val(&rv, prec)
         }
+        C::HBar => mlib::from_float(crate::physics::quantum::constants::HBAR, prec, RND),
         _ => not_ported(format!("{}._as_mpf_val", e.class_name())),
     }
 }

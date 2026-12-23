@@ -56,13 +56,25 @@ use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
 
 pub(crate) mod anticommutator;
+pub(crate) mod boson;
+pub(crate) mod cartesian;
 pub(crate) mod commutator;
+pub(crate) mod constants;
 pub(crate) mod dagger;
+pub(crate) mod density;
+pub(crate) mod fermion;
 mod generated_members;
 pub(crate) mod hilbert;
 pub(crate) mod innerproduct;
 pub(crate) mod operator;
+pub(crate) mod operatorordering;
+pub(crate) mod operatorset;
+pub(crate) mod pauli;
+pub(crate) mod piab;
+pub(crate) mod qapply;
 pub(crate) mod qexpr;
+pub(crate) mod represent;
+pub(crate) mod sho1d;
 pub(crate) mod state;
 pub(crate) mod tensorproduct;
 pub(crate) mod trace;
@@ -102,11 +114,23 @@ impl Module {
 static MODULES: &[&Module] = &[
     &anticommutator::MODULE,
     &commutator::MODULE,
+    &boson::MODULE,
+    &cartesian::MODULE,
+    &constants::MODULE,
     &dagger::MODULE,
+    &density::MODULE,
+    &fermion::MODULE,
     &hilbert::MODULE,
     &innerproduct::MODULE,
     &operator::MODULE,
+    &operatorordering::MODULE,
+    &operatorset::MODULE,
+    &pauli::MODULE,
+    &piab::MODULE,
+    &qapply::MODULE,
     &qexpr::MODULE,
+    &represent::MODULE,
+    &sho1d::MODULE,
     &state::MODULE,
     &tensorproduct::MODULE,
     &trace::MODULE,
@@ -339,9 +363,40 @@ pub(crate) fn obj_mul(a: &Obj, b: &Obj) -> Obj {
     crate::parsing::eval::binop(Op::Mult, a, b)
 }
 
-/// `eye(n)`.
-pub(crate) fn represent_eye(_n: &Expr) -> Obj {
-    not_ported("matrices: eye")
+/// `isinstance(o, MatrixBase)`.
+pub(crate) fn is_matrix(o: &Obj) -> bool {
+    match o {
+        Obj::Inst(i) => i.is_instance("sympy.matrices.matrixbase.MatrixBase"),
+        Obj::Expr(e) => e.is_instance("sympy.matrices.matrixbase.MatrixBase"),
+        _ => false,
+    }
+}
+
+/// `matrix_zeros(m, n, **options)` of `matrixutils`.
+pub(crate) fn matrix_zeros(m: i64, n: i64, options: &Options) -> Obj {
+    let format = format_of(options);
+    if format != "sympy" {
+        not_ported(format!("the format {format}"));
+    }
+    let pos = vec![Obj::Int(m.into()), Obj::Int(n.into())];
+    call_path("sympy.matrices.dense.zeros", false, pos)
+}
+
+/// `matrix[i, j] = value`.
+pub(crate) fn set_item(matrix: &Obj, i: i64, j: i64, value: Expr) {
+    let at = Obj::tuple(vec![Obj::Int(i.into()), Obj::Int(j.into())]);
+    crate::parsing::objects::setitem(matrix, &at, Obj::Expr(value));
+}
+
+/// `Matrix(rows)`.
+pub(crate) fn matrix(rows: &[&[Expr]]) -> Obj {
+    let rows = rows.iter().map(|r| Obj::list(objs(r))).collect();
+    call_path("sympy.matrices.dense.MutableDenseMatrix", true, vec![Obj::list(rows)])
+}
+
+/// `path(*args)` for a class or function outside the package.
+pub(crate) fn call_path(path: &str, is_class: bool, pos: Vec<Obj>) -> Obj {
+    dispatch::call(&dispatch::object(path, is_class), pos, vec![])
 }
 
 /// The class as a Python object.
@@ -387,29 +442,9 @@ pub(crate) fn is_qexpr(e: &Expr) -> bool {
     is(e, "qexpr.QExpr")
 }
 
-/// `**options` as the hints of core functions.
-pub(crate) fn hints(options: &Options) -> Hints {
-    use crate::functions::HintValue as V;
-    Hints(
-        options
-            .iter()
-            .map(|(k, v)| {
-                let v = match v {
-                    Obj::None => V::None,
-                    Obj::Bool(b) => V::Bool(*b),
-                    Obj::Int(i) => V::Int(i.clone()),
-                    Obj::Expr(e) => V::Expr(e.clone()),
-                    _ => not_ported(format!("the hint {k} with this value")),
-                };
-                (k.clone(), v)
-            })
-            .collect(),
-    )
-}
-
 /// `e.doit(**options)`.
 pub(crate) fn doit(e: &Expr, options: &Options) -> Expr {
-    e.doit(&hints(options))
+    e.doit(&Hints::from_kwargs(options))
 }
 
 /// `e.args_cnc()`.
