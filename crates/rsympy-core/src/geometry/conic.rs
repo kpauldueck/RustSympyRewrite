@@ -57,6 +57,26 @@ fn combine(a: &Conic, c: &Rational, b: &Conic, d: &Rational) -> Conic {
     std::array::from_fn(|i| &(&a[i] * c) - &(&b[i] * d))
 }
 
+/// Whether `sqrt(n)` takes every square out of `n > 0`. It only looks for
+/// primes up to 2**15; with a greater one twice in `n`, what is left in the
+/// root would depend on how `solve` came to it.
+fn is_plain(n: &Int) -> bool {
+    let mut n = n.clone();
+    let limit = 1i64 << 15;
+    for p in std::iter::once(2).chain((3..=limit).step_by(2)) {
+        if n < limit * limit {
+            return true;
+        }
+        let p = Int::from(p);
+        while let Ok((q, r)) = n.div_mod(&p)
+            && r.is_zero()
+        {
+            n = q;
+        }
+    }
+    n < limit * limit || rsympy_ntheory::isprime(&n)
+}
+
 /// The real roots of `a*t**2 + b*t + c`, expanded, and whether they are
 /// rational; `None` if every number is one.
 fn roots(a: &Rational, b: &Rational, c: &Rational) -> Option<(Vec<Expr>, bool)> {
@@ -72,6 +92,9 @@ fn roots(a: &Rational, b: &Rational, c: &Rational) -> Option<(Vec<Expr>, bool)> 
     let d = &(b * b) - &(&(a * c) * &Rational::from(4));
     if d.is_negative() {
         return Some((vec![], true));
+    }
+    if !d.is_zero() && !(is_plain(d.numer()) && is_plain(d.denom())) {
+        return None;
     }
     let r = sqrt(&Expr::from_rational(&d)) / Expr::from_rational(&two_a);
     let rational = r.is_Rational();
