@@ -1206,6 +1206,19 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
     };
     Ok(match name {
+        "list" | "tuple" if args.kw.is_empty() && args.pos.len() == 1 => {
+            let items = match &args.pos[0] {
+                Obj::List(l) => l.borrow().clone(),
+                Obj::Tuple(t) => t.to_vec(),
+                Obj::Expr(e) if e.is_cls(C::Tuple) => exprs(e.args().to_vec()),
+                o => not_ported(format!("{name}() of a {}", type_name(o))),
+            };
+            if name == "list" {
+                Obj::list(items)
+            } else {
+                Obj::tuple(items)
+            }
+        }
         "isinstance" => match args.pos.as_slice() {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
