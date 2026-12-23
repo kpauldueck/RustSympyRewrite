@@ -147,7 +147,8 @@ def main():
 
     def table(name, ty, items):
         """A constant with these items; one constant for equal tables."""
-        key = (ty, tuple(items))
+        items = tuple(items)
+        key = (ty, items)
         if key not in tables:
             tables[key] = name
             out.append(f"static {name}: &[{ty}] = &[")

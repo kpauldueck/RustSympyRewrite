@@ -8,7 +8,7 @@ use crate::printing::obj_from_py;
 use crate::printing::pretty::{PrettySettings, pretty};
 use crate::printing::str::FullPrec;
 
-use super::eval::{Args, index, sympify_expr};
+use super::eval::{Args, index, sympify, sympify_expr};
 use super::pyobj::Obj;
 use super::routes::printed;
 
@@ -114,7 +114,11 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
         Obj::List(_) | Obj::Tuple(_) => {
-            let (Some(e), Some(to)) = (items(expr), items(assign_to)) else {
+            let to = match assign_to {
+                Obj::List(v) => Some(v.borrow().clone()),
+                to => items(to),
+            };
+            let (Some(e), Some(to)) = (items(expr), to) else {
                 not_ported("assigning the items of this object")
             };
             if e.len() != to.len() {
@@ -141,7 +145,8 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
 /// The items of a list, tuple or Tuple.
 fn items(o: &Obj) -> Option<Vec<Obj>> {
     match o {
-        Obj::List(v) => Some(v.borrow().clone()),
+        // _convert_python_lists: List(*items), which sympifies them
+        Obj::List(v) => Some(v.borrow().iter().map(sympify).collect()),
         Obj::Tuple(v) => Some(v.to_vec()),
         Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => Some(e.args().iter().cloned().map(Obj::Expr).collect()),
         _ => None,

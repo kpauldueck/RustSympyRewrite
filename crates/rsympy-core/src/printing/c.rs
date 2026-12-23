@@ -88,6 +88,11 @@ pub(super) fn flat_index(e: &Expr) -> Expr {
     elem
 }
 
+/// `expr.rewrite(Piecewise, deep=False)`.
+pub(super) fn ite_as_piecewise(e: &Expr) -> Expr {
+    crate::functions::rewrite(e, "Piecewise", false, &crate::functions::Hints::default())
+}
+
 #[allow(non_snake_case)]
 impl CodePrinter {
     /// The methods of the C and C++ printers.
@@ -117,7 +122,7 @@ impl CodePrinter {
             (_, "_print_NegativeInfinity") => "-INFINITY".to_string(),
             (_, "_print_NaN") => "NAN".to_string(),
             (_, "_print_Piecewise") => self.print_c_piecewise(e, Target::Expression),
-            (_, "_print_ITE") => self.print(&e.rewrite("Piecewise")),
+            (_, "_print_ITE") => self.print(&ite_as_piecewise(e)),
             (_, "_print_Symbol") => {
                 let name = self.print_Symbol(e);
                 match self.dereferenced(e) {

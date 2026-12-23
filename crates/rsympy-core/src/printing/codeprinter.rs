@@ -482,6 +482,10 @@ impl CodePrinter {
             "CodePrinter" => self.code_method(name, e),
             "C89CodePrinter" | "C99CodePrinter" | "C11CodePrinter" | "_CXXCodePrinterBase"
             | "CXX11CodePrinter" | "CXX17CodePrinter" => self.c_method(class, name, e),
+            "" | "AbstractPythonCodePrinter" | "PythonCodePrinter" | "CmathPrinter"
+            | "MpmathPrinter" | "SymPyPrinter" | "NumPyPrinter" | "SciPyPrinter"
+            | "JaxPrinter" | "LambdaPrinter" | "NumExprPrinter" | "IntervalPrinter"
+            | "TensorflowPrinter" | "TorchPrinter" => self.python_method(class, name, e),
             _ => not_ported(format!("printing with {function}")),
         }
     }
@@ -525,6 +529,13 @@ impl CodePrinter {
     /// `(name, value)` pairs, unsupported objects and the text.
     pub fn doprint(&self, e: &Expr) -> Obj {
         let e = handle_unevaluated_expr(e);
+        if self.info.name == "NumExprPrinter" {
+            // expr = NumExprEvaluate(expr)
+            return self.finish(|| {
+                let f = self.module_format("numexpr.evaluate");
+                format!("{f}('{}', truediv=True)", self.base.nested(|| self.print(&e)))
+            });
+        }
         self.finish(|| self.print(&e))
     }
 
@@ -618,6 +629,7 @@ impl CodePrinter {
             "Fortran" => format!("! {text}"),
             "Julia" | "maple" => format!("# {text}"),
             "Octave" => format!("% {text}"),
+            "Wolfram Language" => format!("(* {text} *)"),
             "JavaScript" | "Rust" | "R" | "GLSL" => format!("// {text}"),
             l if l.starts_with("Python") => format!("  # {text}"),
             _ => subclass_responsibility(),

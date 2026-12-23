@@ -21,6 +21,7 @@ pub mod latex;
 pub mod precedence;
 pub mod pretty;
 pub mod pretty_symbology;
+pub mod python;
 pub mod repr;
 pub mod str;
 pub mod stringpict;
