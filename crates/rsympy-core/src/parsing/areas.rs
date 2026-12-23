@@ -1,0 +1,263 @@
+//! The packages of SymPy that hang their names, methods and operators on
+//! the evaluator themselves (`sympy.geometry`, `sympy.stats`, ...).
+//!
+//! Each has an [`Area`]: functions that are asked before the evaluator's own
+//! tables. Every one answers "not mine" (`None`, or the arguments back) for
+//! what it does not know, and the evaluator goes on: with the core's own
+//! code, or with `NotPortedYet` if the object's class overrides what is asked
+//! for (`ClassInfo::own`). So a port of a package
+//! adds its routes in its own `routes` module, not in [`super::routes`].
+
+use super::ast::Kind;
+use super::eval::Args;
+use super::pyobj::Obj;
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::printing::latex::LatexPrinter;
+use crate::printing::repr::ReprPrinter;
+use crate::printing::str::StrPrinter;
+
+/// The hooks of one package. The defaults ([`Area::NONE`]) know nothing.
+pub(crate) struct Area {
+    /// `target(*args, **kwargs)`, `target` a class or function by its
+    /// `module.qualname`.
+    pub call: fn(&str, Args) -> Result<Obj, Args>,
+    /// `obj.name(*args, **kwargs)`.
+    pub method: fn(&Obj, &str, Args) -> Result<Obj, Args>,
+    /// `obj.name`, for what is no method.
+    pub attribute: fn(&Obj, &str) -> Option<Obj>,
+    /// `a <op> b` for the arithmetic and bitwise operators.
+    pub binop: fn(Kind, &Obj, &Obj) -> Option<Obj>,
+    /// `<op>a`.
+    pub unary: fn(Kind, &Obj) -> Option<Obj>,
+    /// `a == b`.
+    pub eq: fn(&Obj, &Obj) -> Option<bool>,
+    /// `obj[index]`.
+    pub subscript: fn(&Obj, &Obj) -> Option<Obj>,
+    /// `item in obj`: (obj, item).
+    pub contains: fn(&Obj, &Obj) -> Option<bool>,
+    /// `list(obj)`.
+    pub iterate: fn(&Obj) -> Option<Vec<Obj>>,
+    /// `obj(*args, **kwargs)` for an object that is no class or function.
+    pub call_object: fn(&Obj, Args) -> Result<Obj, Args>,
+    /// `len(obj)`.
+    pub len: fn(&Obj) -> Option<usize>,
+    /// `str(obj)` and `repr(obj)`, for a class with its own `__str__` or
+    /// `__repr__` (the name given).
+    pub text: fn(&Expr, &str) -> Option<String>,
+    /// `obj._sympystr(printer)`, or `printer._print_<Class>(obj)`.
+    pub sympystr: fn(&StrPrinter, &Expr) -> Option<String>,
+    /// `obj._sympyrepr(printer)`, or `printer._print_<Class>(obj)`.
+    pub sympyrepr: fn(&ReprPrinter, &Expr) -> Option<String>,
+    /// `obj._latex(printer, exp=exp)`, or `printer._print_<Class>(obj)`.
+    pub latex: fn(&LatexPrinter, &Expr, Option<&str>) -> Option<String>,
+}
+
+impl Area {
+    pub const NONE: Area = Area {
+        call: |_, args| Err(args),
+        method: |_, _, args| Err(args),
+        attribute: |_, _| None,
+        binop: |_, _, _| None,
+        unary: |_, _| None,
+        eq: |_, _| None,
+        subscript: |_, _| None,
+        contains: |_, _| None,
+        iterate: |_| None,
+        call_object: |_, args| Err(args),
+        len: |_| None,
+        text: |_, _| None,
+        sympystr: |_, _| None,
+        sympyrepr: |_, _| None,
+        latex: |_, _, _| None,
+    };
+}
+
+static AREAS: [&Area; 4] = [
+    &crate::geometry::routes::AREA,
+    &crate::physics::routes::AREA,
+    &crate::stats::routes::AREA,
+    &crate::vector::routes::AREA,
+];
+
+pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    AREAS
+        .iter()
+        .try_fold(args, |args, a| match (a.call)(target, args) {
+            Ok(v) => Err(v),
+            Err(args) => Ok(args),
+        })
+        .map_or_else(Ok, Err)
+}
+
+pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let args = AREAS
+        .iter()
+        .try_fold(args, |args, a| match (a.method)(obj, name, args) {
+            Ok(v) => Err(v),
+            Err(args) => Ok(args),
+        });
+    if args.is_ok() {
+        check(obj, name);
+    }
+    args.map_or_else(Ok, Err)
+}
+
+/// The core's answer for `name` would be wrong for a class that has its own:
+/// raises `NotPortedYet` if `obj` is an object of an area that does.
+fn check(obj: &Obj, name: &str) {
+    if let Obj::Expr(e) = obj {
+        check_expr(e, name);
+    }
+}
+
+fn check_expr(e: &Expr, name: &str) {
+    if e.info().area && e.info().own.binary_search(&name).is_ok() {
+        not_ported(format!("{}.{name}", e.class_name()));
+    }
+}
+
+pub(crate) fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
+    let args = AREAS
+        .iter()
+        .try_fold(args, |args, a| match (a.call_object)(obj, args) {
+            Ok(v) => Err(v),
+            Err(args) => Ok(args),
+        });
+    if args.is_ok() {
+        check(obj, "__call__");
+    }
+    args.map_or_else(Ok, Err)
+}
+
+pub(crate) fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    let v = AREAS.iter().find_map(|a| (a.attribute)(obj, name));
+    if v.is_none() {
+        check(obj, name);
+    }
+    v
+}
+
+pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let v = AREAS.iter().find_map(|r| (r.binop)(op, a, b));
+    if v.is_none() {
+        let name = match op {
+            Kind::Add => "add",
+            Kind::Sub => "sub",
+            Kind::Mult => "mul",
+            Kind::MatMult => "matmul",
+            Kind::Div => "truediv",
+            Kind::Mod => "mod",
+            Kind::Pow => "pow",
+            Kind::FloorDiv => "floordiv",
+            Kind::LShift => "lshift",
+            Kind::RShift => "rshift",
+            Kind::BitOr => "or",
+            Kind::BitXor => "xor",
+            Kind::BitAnd => "and",
+            _ => return None,
+        };
+        if [a, b].iter().any(|o| in_area(o)) {
+            check(a, &format!("__{name}__"));
+            check(b, &format!("__r{name}__"));
+        }
+    }
+    v
+}
+
+fn in_area(o: &Obj) -> bool {
+    matches!(o, Obj::Expr(e) if e.info().area)
+}
+
+pub(crate) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
+    let v = AREAS.iter().find_map(|r| (r.unary)(op, a));
+    if v.is_none() {
+        match op {
+            Kind::USub => check(a, "__neg__"),
+            Kind::UAdd => check(a, "__pos__"),
+            Kind::Invert => check(a, "__invert__"),
+            _ => {}
+        }
+    }
+    v
+}
+
+pub(crate) fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    let v = AREAS.iter().find_map(|r| (r.eq)(a, b));
+    if v.is_none() {
+        for name in ["__eq__", "_hashable_content"] {
+            check(a, name);
+            check(b, name);
+        }
+    }
+    v
+}
+
+pub(crate) fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
+    let v = AREAS.iter().find_map(|r| (r.subscript)(obj, index));
+    if v.is_none() {
+        check(obj, "__getitem__");
+    }
+    v
+}
+
+pub(crate) fn contains(obj: &Obj, item: &Obj) -> Option<bool> {
+    let v = AREAS.iter().find_map(|r| (r.contains)(obj, item));
+    if v.is_none() {
+        check(obj, "__contains__");
+    }
+    v
+}
+
+pub(crate) fn iterate(obj: &Obj) -> Option<Vec<Obj>> {
+    let v = AREAS.iter().find_map(|r| (r.iterate)(obj));
+    if v.is_none() {
+        check(obj, "__iter__");
+    }
+    v
+}
+
+pub(crate) fn len(obj: &Obj) -> Option<usize> {
+    let v = AREAS.iter().find_map(|r| (r.len)(obj));
+    if v.is_none() {
+        check(obj, "__len__");
+    }
+    v
+}
+
+/// `name` is `__str__` or `__repr__`; the class's `__repr__` is no answer
+/// for `str()`, since `Printable` has a `__str__`.
+pub(crate) fn text(e: &Expr, name: &str) -> Option<String> {
+    if !e.info().area {
+        return None;
+    }
+    let v = AREAS.iter().find_map(|r| (r.text)(e, name));
+    if v.is_none() {
+        check_expr(e, name);
+    }
+    v
+}
+
+pub(crate) fn sympystr(p: &StrPrinter, e: &Expr) -> Option<String> {
+    let v = AREAS.iter().find_map(|r| (r.sympystr)(p, e));
+    if v.is_none() {
+        check_expr(e, "_sympystr");
+    }
+    v
+}
+
+pub(crate) fn sympyrepr(p: &ReprPrinter, e: &Expr) -> Option<String> {
+    let v = AREAS.iter().find_map(|r| (r.sympyrepr)(p, e));
+    if v.is_none() {
+        check_expr(e, "_sympyrepr");
+    }
+    v
+}
+
+pub(crate) fn latex(p: &LatexPrinter, e: &Expr, exp: Option<&str>) -> Option<String> {
+    let v = AREAS.iter().find_map(|r| (r.latex)(p, e, exp));
+    if v.is_none() {
+        check_expr(e, "_latex");
+    }
+    v
+}

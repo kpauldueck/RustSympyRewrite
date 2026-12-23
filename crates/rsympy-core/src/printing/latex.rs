@@ -450,6 +450,11 @@ impl LatexPrinter {
 
     /// `self._print(expr, exp=exp)`.
     fn print_with_exp(&self, e: &Expr, exp: &str) -> String {
+        if e.info().area
+            && let Some(text) = crate::parsing::areas::latex(self, e, Some(exp))
+        {
+            return text;
+        }
         if !PRINT_INFO[e.cls() as usize].latex_exp {
             raise(
                 ErrorKind::TypeError,
@@ -463,6 +468,11 @@ impl LatexPrinter {
     }
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
+        if e.info().area
+            && let Some(text) = crate::parsing::areas::latex(self, e, exp)
+        {
+            return text;
+        }
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),

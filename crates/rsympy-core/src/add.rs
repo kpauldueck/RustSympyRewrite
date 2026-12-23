@@ -33,7 +33,7 @@ pub(crate) fn assoc_new(
         );
     }
     if !evaluate {
-        return crate::construct::assoc_from_args(cls, args, None);
+        return crate::postprocess::exec(crate::construct::assoc_from_args(cls, args, None));
     }
     let identity = if cls == C::Add { C::Zero } else { C::One };
     let mut args: Vec<Expr> = args.into_iter().filter(|a| !a.is_cls(identity)).collect();
@@ -45,7 +45,8 @@ pub(crate) fn assoc_new(
     let (mut c_part, nc_part) = flatten(args);
     let is_commutative = nc_part.is_empty();
     c_part.extend(nc_part);
-    crate::construct::assoc_from_args(cls, c_part, Some(Some(is_commutative)))
+    let obj = crate::construct::assoc_from_args(cls, c_part, Some(Some(is_commutative)));
+    crate::postprocess::exec(obj)
 }
 
 /// `Add(*args)` under the current `global_parameters.evaluate`.

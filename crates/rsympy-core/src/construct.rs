@@ -2,7 +2,7 @@
 
 use crate::assume::fuzzy_and;
 use crate::error::not_ported;
-use crate::expr::{Data, Expr, SymbolExtra};
+use crate::expr::{AttrValue, Data, Expr, SymbolExtra};
 use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::Obj;
@@ -219,6 +219,15 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             };
             symbol_subclass(C::Pauli, name, &assumptions(), extra)
         }
-        _ => unknown(),
+        _ => {
+            let Some(cls) = crate::testing::class_by_path(path) else {
+                unknown()
+            };
+            let attrs = attrs
+                .iter()
+                .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))
+                .collect();
+            Expr::make_with_attrs(cls, args, attrs)
+        }
     }
 }

@@ -15,6 +15,7 @@ use rsympy_num::{Int, Rational};
 
 use crate::facts::{Fact, FactCell, Kb};
 use crate::generated::{CLASSES, ClassId, ClassInfo, Flag, Method, NUM_CLASSES, Tag};
+use crate::parsing::Obj;
 
 /// A SymPy expression (any `Basic`).
 #[derive(Clone)]
@@ -55,6 +56,9 @@ pub(crate) enum Data {
     /// `Subs._hashable_content()`, by which `Subs` compare equal instead of
     /// by their args (see `subs_node`).
     Subs(Arc<Vec<Expr>>),
+    /// Python attributes of the object that are neither in its `args` nor in
+    /// its `_hashable_content`: how a BaseVector prints, ...
+    Attrs(Arc<Attrs>),
     /// A `Subs` whose `_hashable_content()` needs unported code: comparing
     /// it with a `Subs` of other args raises `NotPortedYet`.
     SubsUnknown,
@@ -187,6 +191,77 @@ pub struct UndefData {
     pub nargs: Option<crate::functions::NargsArg>,
 }
 
+/// The value of one of the [`Attrs`].
+#[derive(Clone, Debug, PartialEq)]
+pub enum AttrValue {
+    None,
+    Bool(bool),
+    Int(Int),
+    Str(Arc<str>),
+    Expr(Expr),
+    Tuple(Vec<AttrValue>),
+    List(Vec<AttrValue>),
+    /// A `dict`, in insertion order.
+    Dict(Vec<(AttrValue, AttrValue)>),
+}
+
+impl AttrValue {
+    /// The Python object.
+    pub fn to_obj(&self) -> Obj {
+        let all = |v: &[AttrValue]| v.iter().map(AttrValue::to_obj).collect();
+        match self {
+            AttrValue::None => Obj::None,
+            AttrValue::Bool(b) => Obj::Bool(*b),
+            AttrValue::Int(i) => Obj::Int(i.clone()),
+            AttrValue::Str(s) => Obj::str(s),
+            AttrValue::Expr(e) => Obj::Expr(e.clone()),
+            AttrValue::Tuple(v) => Obj::tuple(all(v)),
+            AttrValue::List(v) => Obj::list(all(v)),
+            AttrValue::Dict(v) => {
+                Obj::dict(v.iter().map(|(k, v)| (k.to_obj(), v.to_obj())).collect())
+            }
+        }
+    }
+
+    /// The inverse of [`AttrValue::to_obj`], for the values an expression
+    /// can hold.
+    pub fn from_obj(o: &Obj) -> AttrValue {
+        match o {
+            Obj::None => AttrValue::None,
+            Obj::Bool(b) => AttrValue::Bool(*b),
+            Obj::Int(i) => AttrValue::Int(i.clone()),
+            Obj::Str(s) => AttrValue::Str(Arc::from(&**s)),
+            Obj::Expr(e) => AttrValue::Expr(e.clone()),
+            Obj::Tuple(v) => AttrValue::Tuple(v.iter().map(AttrValue::from_obj).collect()),
+            Obj::List(v) => AttrValue::List(v.borrow().iter().map(AttrValue::from_obj).collect()),
+            Obj::Dict(v) => AttrValue::Dict(
+                v.borrow()
+                    .iter()
+                    .map(|(k, v)| (AttrValue::from_obj(k), AttrValue::from_obj(v)))
+                    .collect(),
+            ),
+            o => crate::error::not_ported(format!("{o:?} as an attribute of an expression")),
+        }
+    }
+}
+
+/// Attributes set on an object, by name, in the order they were set. They
+/// never make two objects unequal: `Basic.__eq__` does not see them.
+#[derive(Clone, Debug, Default)]
+pub struct Attrs(pub Vec<(&'static str, AttrValue)>);
+
+impl PartialEq for Attrs {
+    fn eq(&self, _: &Attrs) -> bool {
+        true
+    }
+}
+
+impl Eq for Attrs {}
+
+impl Hash for Attrs {
+    fn hash<H: Hasher>(&self, _: &mut H) {}
+}
+
 /// The attributes `WildFunction.__init__` sets on an instance: `name` (the
 /// string given) and `nargs` (`None`: not set, for a node built with
 /// `Basic.__new__`). Neither is part of `_hashable_content`, so they never
@@ -227,7 +302,11 @@ impl Node {
         }
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
-        data.hash(&mut h);
+        // the Attrs are no part of the hash
+        match &data {
+            Data::Attrs(_) => Data::None.hash(&mut h),
+            data => data.hash(&mut h),
+        }
         if !matches!(data, Data::Subs(_) | Data::SubsUnknown) {
             for a in args {
                 h.write_u64(a.0.hash);
@@ -341,6 +420,12 @@ impl Expr {
         self.info().tags >> tag as u8 & 1 == 1
     }
 
+    /// `isinstance(self, cls)` for the SymPy class whose `module.qualname` is
+    /// `path`. For classes that have no [`Tag`].
+    pub fn is_instance(&self, path: &str) -> bool {
+        self.info().mro.contains(&path)
+    }
+
     /// The class-level `is_<Flag>` attribute.
     pub fn flag(&self, flag: Flag) -> bool {
         self.info().flags >> flag as u8 & 1 == 1
@@ -410,6 +495,39 @@ impl Expr {
     pub fn as_float(&self) -> Option<(&Mpf, i64)> {
         match &self.0.data {
             Data::Float(m, p) => Some((m, *p)),
+            _ => None,
+        }
+    }
+
+    /// A node with [`Attrs`].
+    pub(crate) fn make_with_attrs(
+        cls: ClassId,
+        args: Vec<Expr>,
+        attrs: Vec<(&'static str, AttrValue)>,
+    ) -> Expr {
+        Expr::make(cls, Data::Attrs(Arc::new(Attrs(attrs))), args)
+    }
+
+    /// All the [`Attrs`], if it is a node that can have them.
+    pub(crate) fn attrs(&self) -> Option<&[(&'static str, AttrValue)]> {
+        match &self.0.data {
+            Data::Attrs(a) => Some(&a.0),
+            _ => None,
+        }
+    }
+
+    /// The [`Attrs`] entry `name`, if the object has it.
+    pub fn attr(&self, name: &str) -> Option<&AttrValue> {
+        match &self.0.data {
+            Data::Attrs(a) => a.0.iter().find(|(n, _)| *n == name).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+
+    /// The [`Attrs`] entry `name`, if it is a string.
+    pub fn attr_str(&self, name: &str) -> Option<&str> {
+        match self.attr(name)? {
+            AttrValue::Str(s) => Some(s),
             _ => None,
         }
     }
@@ -571,7 +689,11 @@ impl PartialEq for Expr {
             return *other == crate::sets::whole_interval();
         }
         a.cls == b.cls
-            && a.data == b.data
+            && (a.data == b.data
+                || matches!(
+                    (&a.data, &b.data),
+                    (Data::None, Data::Attrs(_)) | (Data::Attrs(_), Data::None)
+                ))
             && (matches!(a.data, Data::Subs(_))
                 || a.args == b.args
                 || matches!(a.data, Data::SubsUnknown)

@@ -2,7 +2,7 @@
 //! and the other protocols, looked up along the class's `__mro__` as
 //! CPython does, ending in the Rust functions of the ported classes.
 //!
-//! A package that ports such classes provides an [`Area`]: functions that
+//! A package that ports such classes provides an [`ObjectArea`]: functions that
 //! run a member given the class that defines it (`"sympy...Point"`) and its
 //! name (`"set_pos"`). They return `None` for what is not ported, which
 //! then raises `NotPortedYet`. Everything Python itself does is here:
@@ -20,7 +20,7 @@ use super::instance::{Inst, Member, class_row, int, keep};
 use super::pyobj::Obj;
 
 /// The ported members of one package's classes.
-pub(crate) struct Area {
+pub(crate) struct ObjectArea {
     /// The dotted path the package's classes and functions start with.
     pub prefix: &'static str,
     /// `owner.name(obj, *args, **kwargs)`: a method (`__init__`,
@@ -40,9 +40,9 @@ pub(crate) struct Area {
 }
 
 /// The areas; the first whose `prefix` fits is asked.
-const AREAS: &[&Area] = &[&crate::physics::AREA];
+const AREAS: &[&ObjectArea] = &[&crate::physics::AREA];
 
-fn area(path: &str) -> Option<&'static Area> {
+fn area(path: &str) -> Option<&'static ObjectArea> {
     AREAS.iter().find(|a| path.starts_with(a.prefix)).copied()
 }
 
@@ -238,10 +238,11 @@ pub(crate) fn getattr(obj: &Rc<Inst>, name: &str) -> Obj {
         }
         Some((owner, m)) => value(owner, name, m),
         None => {
-            if obj
-                .class
-                .mro()
-                .any(|p| class_row(p).is_none() && p != "abc.ABC")
+            if name.starts_with("__") && name.ends_with("__")
+                || obj
+                    .class
+                    .mro()
+                    .any(|p| class_row(p).is_none() && p != "abc.ABC")
             {
                 not_ported(format!("the attribute {name} of a {}", obj.class.name()));
             }

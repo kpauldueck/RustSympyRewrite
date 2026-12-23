@@ -22,6 +22,7 @@ use crate::ops;
 use crate::relational::{self, CmpOp};
 use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
+use super::areas;
 use super::ast::{Const, Kind, N, V};
 use super::calls;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
@@ -253,7 +254,7 @@ impl Evaluator<'_> {
 }
 
 /// Raises the `TypeError` of `hash(o)` for an unhashable object.
-pub(super) fn check_hashable(o: &Obj) {
+pub(crate) fn check_hashable(o: &Obj) {
     match o {
         Obj::List(_) | Obj::Dict(_) | Obj::Set(_) => {
             type_error(format!("unhashable type: '{}'", type_name(o)))
@@ -265,7 +266,7 @@ pub(super) fn check_hashable(o: &Obj) {
 }
 
 /// `{a, b, ...}`.
-pub(super) fn new_set(items: Vec<Obj>) -> Obj {
+pub(crate) fn new_set(items: Vec<Obj>) -> Obj {
     let mut set: Vec<Obj> = Vec::new();
     for o in items {
         check_hashable(&o);
@@ -337,13 +338,13 @@ pub(crate) fn type_error(msg: impl Into<String>) -> ! {
 // ---------------------------------------------------------------------------
 // sympify
 
-pub(super) fn sympify_error(o: &Obj) -> ! {
+pub(crate) fn sympify_error(o: &Obj) -> ! {
     raise(ErrorKind::SympifyError, format!("SympifyError: {o:?}"))
 }
 
 /// `sympify(a, strict)` for the objects SymPy has converters for and the
 /// ones every `strict` call rejects; `None` for the rest.
-pub(super) fn convert(o: &Obj) -> Option<Expr> {
+pub(crate) fn convert(o: &Obj) -> Option<Expr> {
     Some(match o {
         Obj::Expr(e) => e.clone(),
         Obj::Bool(true) => s::true_(),
@@ -428,13 +429,16 @@ pub(crate) fn sympify_expr(o: &Obj) -> Expr {
 }
 
 /// The class table's row for a class of the namespace.
-pub(super) fn basic_class(e: &NsEntry) -> Option<C> {
+pub(crate) fn basic_class(e: &NsEntry) -> Option<C> {
     if e.kind != NsKind::Type {
         return None;
     }
     let (module, name) = e.target.rsplit_once('.')?;
     if !module.starts_with("sympy.") {
         return None;
+    }
+    if let Some(c) = crate::testing::class_by_path(e.target) {
+        return Some(c);
     }
     // another class of the same name (sympy.core.logic.And)
     if let Some(own) = super::namespace::default_global(name)
@@ -443,11 +447,9 @@ pub(super) fn basic_class(e: &NsEntry) -> Option<C> {
     {
         return None;
     }
-    let i = CLASSES.iter().position(|c| c.name == name)?;
-    Some(ALL_CLASSES[i])
+    // (a class that a module gives under another path than its own)
+    crate::testing::class_by_name(name)
 }
-
-use crate::generated::ALL_CLASSES;
 
 // ---------------------------------------------------------------------------
 // operators
@@ -499,9 +501,12 @@ fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 }
 
 /// `a op b`.
-pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if matches!(a, Obj::Inst(_)) || matches!(b, Obj::Inst(_)) {
         return objects::binop(op_symbol(op), a, b);
+    }
+    if let Some(v) = areas::binop(op, a, b) {
+        return v;
     }
     if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
         return Obj::Expr(expr_binop(op, x, y));
@@ -586,7 +591,7 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
 
 /// An ordinary expression or Boolean: not a container, a set or another
 /// object with operators and methods of its own.
-pub(super) fn is_plain(e: &Expr) -> bool {
+pub(crate) fn is_plain(e: &Expr) -> bool {
     (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
         && !matches!(
             e.cls(),
@@ -696,7 +701,7 @@ fn maybe_container(e: &NsEntry) -> bool {
 
 /// A class, a function, or an object of a class that defines no operators:
 /// all Python can do with it is compare its identity.
-pub(super) fn is_opaque(e: &NsEntry) -> bool {
+pub(crate) fn is_opaque(e: &NsEntry) -> bool {
     matches!(
         e.kind,
         NsKind::Type | NsKind::Callable | NsKind::AssumptionKeys
@@ -913,7 +918,7 @@ fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
 }
 
 /// `op a`.
-pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
+pub(crate) fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
@@ -926,6 +931,9 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
             },
             i,
         );
+    }
+    if let Some(v) = areas::unary(op, a) {
+        return v;
     }
     if let Obj::Expr(e) = a {
         if !is_plain(e) {
@@ -960,7 +968,7 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
 // ---------------------------------------------------------------------------
 // comparisons
 
-pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
         Kind::Eq => Obj::Bool(py_eq(a, b)),
         Kind::NotEq if matches!(a, Obj::Inst(_)) || matches!(b, Obj::Inst(_)) => {
@@ -981,6 +989,9 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 
 /// `a == b`, as a `bool`.
 pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
+    if let Some(v) = areas::eq(a, b) {
+        return v;
+    }
     match (a, b) {
         (Obj::Inst(_), _) | (_, Obj::Inst(_)) => objects::eq(a, b),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
@@ -1100,6 +1111,9 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
 
 /// `item in container`.
 fn contains(container: &Obj, item: &Obj) -> bool {
+    if let Some(v) = areas::contains(container, item) {
+        return v;
+    }
     match container {
         Obj::Inst(i) => objects::contains(i, item),
         Obj::Dict(d) => {
@@ -1245,6 +1259,9 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 // attributes and subscripts
 
 pub(crate) fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(v) = areas::attribute(obj, name) {
+        return v;
+    }
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
@@ -1294,7 +1311,10 @@ fn singleton(name: &str) -> Obj {
     })
 }
 
-pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    if let Some(v) = areas::subscript(obj, idx) {
+        return v;
+    }
     let pick = |len: usize| -> usize {
         let Some(i) = index(idx) else {
             type_error("indices must be integers or slices")
@@ -1406,11 +1426,15 @@ impl Args {
     }
 }
 
-pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let args = Args {
         name: type_name(func),
         pos,
         kw,
+    };
+    let args = match areas::call_object(func, args) {
+        Ok(v) => return v,
+        Err(args) => args,
     };
     match func {
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
@@ -1501,7 +1525,11 @@ pub(crate) fn application_class(o: &Obj) -> Option<C> {
 }
 
 /// Calls a class or function of the namespace.
-fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
+fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
+    let mut args = match areas::call(e.target, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
     Obj::Expr(match e.target {
         "sympy.core.symbol.Symbol" => new_symbol(args),
         "sympy.core.numbers.Integer" => {
@@ -1843,7 +1871,7 @@ fn new_symbol(mut args: Args) -> Expr {
 }
 
 /// `Symbol._sanitize(assumptions)`.
-pub(super) fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
+pub(crate) fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
     let kw: Vec<(&str, Option<bool>)> = kw
         .iter()
         .map(|(k, v)| {
@@ -1888,7 +1916,7 @@ fn new_function(args: Args) -> Obj {
 }
 
 /// `Integer(i)`: `int(i)`.
-pub(super) fn new_integer(i: &Obj) -> Expr {
+pub(crate) fn new_integer(i: &Obj) -> Expr {
     let invalid = || -> ! { type_error("Argument of Integer should be of numeric type") };
     match i {
         Obj::Int(i) => Expr::integer(i.clone()),

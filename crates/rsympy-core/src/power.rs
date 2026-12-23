@@ -89,7 +89,7 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
             }
         }
     }
-    from_args(&base, &exp)
+    crate::postprocess::exec(from_args(&base, &exp))
 }
 
 /// The `factor_terms`/`fraction` test in `Pow.__new__` that turns

@@ -4,12 +4,14 @@
 //! `Basic` (`ReferenceFrame`, `Point`, `RigidBody`, `UnitSystem`, ...) are
 //! [`crate::parsing::instance::Inst`]s; [`AREA`] connects their members.
 
+pub(crate) mod routes;
+
 use std::rc::Rc;
 
 use crate::parsing::Obj;
 use crate::parsing::eval::Args;
 use crate::parsing::instance::Inst;
-use crate::parsing::objects::Area;
+use crate::parsing::objects::ObjectArea;
 
 /// The first submodule that knows the member answers.
 macro_rules! first {
@@ -19,7 +21,7 @@ macro_rules! first {
     }};
 }
 
-pub(crate) static AREA: Area = Area {
+pub(crate) static AREA: ObjectArea = ObjectArea {
     prefix: "sympy.physics.",
     method,
     property,

@@ -89,6 +89,54 @@ reasoning about it.
 - `cargo fmt`, and `cargo clippy --workspace --all-targets -- -D warnings`
   must be clean.
 
+## Areas: packages outside the core
+
+`sympy.geometry`, `sympy.stats`, `sympy.vector`, ... each have:
+
+- `oracle/core_classes/<area>.py`: their classes (`CLASSES`) and, for the
+  abstract ones code often asks about, `TAGS`. Rerun `gen_core_tables.py` and
+  every `gen_tables_*.py` after a change. Two classes of one name need two
+  `ClassId` names (`Point`, `VectorPoint`). For other abstract classes use
+  `e.is_instance("sympy.stats.rv.PSpace")`, which reads the class's MRO.
+- `crates/rsympy-core/src/<area>/routes.rs`: an `AREA` with the hooks of
+  `parsing/areas.rs` (calls, methods, attributes, operators, `==`, `in`,
+  indexing, iteration), listed in `AREAS` there.
+
+What a hook declines goes to the core, unless the class overrides that method
+in SymPy (`ClassInfo::own`): then it is `NotPortedYet`, never the core's
+answer. Classes outside `from sympy import *` are written with their module in
+the recordings (`sympy.vector.point.Point(...)`) and found by that path.
+Python attributes that are neither args nor part of the hash are `Data::Attrs`
+(`Expr::make_with_attrs`, `Expr::attr`).
+
+The printers ask the hooks `sympystr`, `sympyrepr` and `latex` first;
+`text` answers `str()`/`repr()` for a class with its own `__str__`. What SymPy
+registers in `Basic._constructor_postprocessor_mapping` goes in `MAPPING` of
+`postprocess.rs`.
+
+## Objects: classes that are not `Basic`
+
+`ReferenceFrame`, `FreeGroup`, `TransferFunction`'s helpers, ... are Python
+objects with state. In rsympy each is an `Rc<Inst>`
+(`crates/rsympy-core/src/parsing/instance.rs`): a class, the value of a
+builtin base (`tuple`, `list`, `dict`) and attributes by name (`i.attr("x")`,
+`i.set("x", v)`).
+
+- `oracle/gen_tables_objects.py` writes `parsing/generated_objects.rs`: every
+  such class with its MRO and what kind each member is (method, property,
+  static, class attribute).
+- `parsing/objects.rs` runs Python's protocols on them: `C(...)` finds
+  `__new__` and `__init__`, `a + b` tries `__add__` then `__radd__`, and so
+  on. The code of a method comes from the package's `ObjectArea`
+  (`physics::AREA` is one): `method(owner, name, self, args)` where `owner` is
+  the class that defines it, `property`, `class_method`, `function`, ....
+  Anything not matched there is `NotPortedYet`.
+- In the recordings such an object is `New_(number, 'class', base, {attributes})`,
+  and `Ref_(number)` where it comes again. A `Basic` with attributes its args
+  do not give (`Quantity`, `CoordinateSym`) is written the same way.
+  `suite --round-trip <area>` checks that all the texts of an area read and
+  write back the same.
+
 ## The oracle environment
 
 ```
