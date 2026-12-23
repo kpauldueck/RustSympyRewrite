@@ -473,7 +473,7 @@ impl std::hash::Hash for TensState {
     fn hash<H: std::hash::Hasher>(&self, _: &mut H) {}
 }
 
-fn node(cls: C, args: Vec<Expr>, state: TensState) -> Expr {
+pub(crate) fn node(cls: C, args: Vec<Expr>, state: TensState) -> Expr {
     Expr::make(cls, Data::Tens(Arc::new(state)), args)
 }
 
@@ -1066,7 +1066,7 @@ pub fn free_args(t: &Expr) -> Vec<Expr> {
 }
 
 /// `t.components`, or `None` where that raises `AttributeError`.
-fn try_components(t: &Expr) -> Option<Vec<Expr>> {
+pub(crate) fn try_components(t: &Expr) -> Option<Vec<Expr>> {
     match t.cls() {
         C::Tensor | C::WildTensor => Some(vec![t.arg(0).clone()]),
         C::TensMul => {
@@ -1137,7 +1137,7 @@ pub fn replace_indices(t: &Expr, repl: &Repl) -> Expr {
                 tens_add(args)
             }
         }
-        C::PartialDerivative => super::toperators::replace_indices(t, repl),
+        C::PartialDerivative => super::toperators::replace_indices_of(t, repl),
         C::TensorElement => t.xreplace(repl),
         _ => t.clone(),
     }
