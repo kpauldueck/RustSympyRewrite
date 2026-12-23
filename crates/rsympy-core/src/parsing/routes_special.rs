@@ -11,6 +11,7 @@ use crate::expr::Expr;
 use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical};
 use crate::functions::{self, FunctionClass, HintValue, Hints, head_of};
 use crate::generated::{ClassId as C, Tag};
+use crate::numerically::{self, Answer, Rect, Tol};
 
 use super::eval::{Args, index, is_plain, sympify_expr, type_error, type_name};
 use super::pyobj::Obj;
@@ -83,10 +84,97 @@ fn int(o: Option<Obj>, what: &str) -> i64 {
         .unwrap_or_else(|| not_ported(format!("{what} of this type or size")))
 }
 
+/// The tolerance argument of `comp` and the functions with one.
+fn tolerance(o: Option<&Obj>, default: Tol) -> Tol {
+    match o {
+        None => default,
+        Some(Obj::None) => Tol::Precision,
+        Some(Obj::Str(t)) if t.is_empty() => Tol::Text,
+        Some(o) if o.truthy() => Tol::Number(sympify_expr(o)),
+        Some(_) => not_ported("a tolerance of zero"),
+    }
+}
+
+/// The number checks of `sympy.core.random`, and `comp`.
+fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
+    /// `a=2, b=-1, c=3, d=1`.
+    fn rect(v: [Option<Obj>; 4]) -> Rect {
+        let [a, b, c, d] = v;
+        let side = |o: Option<Obj>, default: f64| match o {
+            None => default,
+            Some(Obj::Float(x)) => x,
+            Some(o) => index(&o)
+                .and_then(|i| i.as_i64())
+                .and_then(|i| i32::try_from(i).ok())
+                .map_or_else(|| not_ported("this side of the rectangle"), f64::from),
+        };
+        Rect {
+            a: side(a, 2.0),
+            b: side(b, -1.0),
+            c: side(c, 3.0),
+            d: side(d, 1.0),
+        }
+    }
+    let answer = |a: Answer| match a {
+        Answer::Python(b) => Obj::Bool(b),
+        a => Obj::Expr(a.into()),
+    };
+    let default = || Tol::Number(sympify_expr(&Obj::Float(1.0e-6)));
+    let sym = |o: Option<Obj>| sympify_expr(&o.expect("required"));
+    Ok(match target {
+        "sympy.core.random.random_complex_number" => {
+            let [a, b, c, d, rational, _tolerance] =
+                args.bind(["a", "b", "c", "d", "rational", "tolerance"], 0);
+            if rational.is_some_and(|r| r.truthy()) {
+                not_ported("nsimplify");
+            }
+            Obj::Expr(numerically::random_complex_number(rect([a, b, c, d])))
+        }
+        "sympy.core.random.verify_numerically" => {
+            let [f, g, z, tol, a, b, c, d] =
+                args.bind(["f", "g", "z", "tol", "a", "b", "c", "d"], 2);
+            let z = match z {
+                None | Some(Obj::None) => None,
+                Some(Obj::Expr(z)) if z.is_a(Tag::Symbol) => Some(vec![z]),
+                Some(z) => Some(items(&z).iter().map(sympify_expr).collect()),
+            };
+            answer(numerically::verify_numerically(
+                &sym(f),
+                &sym(g),
+                z.as_deref(),
+                &tolerance(tol.as_ref(), default()),
+                rect([a, b, c, d]),
+            ))
+        }
+        "sympy.core.random.test_derivative_numerically" => {
+            let [f, z, tol, a, b, c, d] = args.bind(["f", "z", "tol", "a", "b", "c", "d"], 2);
+            answer(numerically::test_derivative_numerically(
+                &sym(f),
+                &sym(z),
+                &tolerance(tol.as_ref(), default()),
+                rect([a, b, c, d]),
+            ))
+        }
+        "sympy.core.numbers.comp" => {
+            let [z1, z2, tol] = args.bind(["z1", "z2", "tol"], 2);
+            let z1 = sym(z1);
+            if let Some(Obj::Str(z2)) = &z2 {
+                if crate::evalf::pure_complex(&z1, true).is_none() {
+                    raise(ErrorKind::ValueError, "when z2 is a str z1 must be a Number");
+                }
+                return Ok(Obj::Bool(z1.to_string() == **z2));
+            }
+            let tol = tolerance(tol.as_ref(), Tol::Precision);
+            answer(numerically::comp(&z1, &sym(z2), &tol))
+        }
+        _ => return Err(args),
+    })
+}
+
 /// Calls the function or class called `target`, if it is one of these.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     let Some(name) = target.strip_prefix("sympy.functions.special.") else {
-        return Err(args);
+        return call_numerical(target, args);
     };
     let required = |o: Option<Obj>| sympify_expr(&o.expect("required"));
     Ok(match name {

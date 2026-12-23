@@ -80,6 +80,7 @@ pub mod methods;
 pub mod mul;
 pub mod numbers;
 pub mod ops;
+pub mod numerically;
 pub mod order;
 pub mod parsing;
 pub mod power;

@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::add::add;
+use crate::error::not_ported;
 use crate::facts::Fact;
 use crate::functions::piecewise::piecewise;
 use crate::functions::zeta::{zeta, zeta1};
@@ -220,6 +221,11 @@ fn dilogtable(z: &Expr) -> Option<Expr> {
 
 /// `z.equals(S.One)` as `polylog.eval` needs it.
 fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
+    if let Some((re, im)) = crate::evalf::pure_complex(z, false)
+        && (no(re.is_finite()) || no(im.is_finite()))
+    {
+        return None;
+    }
     let explicit = yes(s_.is_zero()) || s_.is_cls(C::NegativeOne);
     if !explicit && z.has_a(Tag::AppliedUndef) {
         // Only `True` matters here, which it is not where some values of
@@ -335,9 +341,25 @@ fn polylog_expand_func(e: &Expr, _h: &Hints) -> Expr {
 // ---------------------------------------------------------------------------
 // zeta: the rewrites
 
+/// The argument `a` of a rewrite `(self, s, a=1, **kwargs)`: the second
+/// argument of the function, or the hint of this name.
+fn rewrite_a(args: &[Expr], hints: &Hints) -> Option<Expr> {
+    match (args.get(1), hints.get("a")) {
+        (Some(_), Some(_)) => raise(
+            ErrorKind::TypeError,
+            "_eval_rewrite_as() got multiple values for argument 'a'",
+        ),
+        (Some(a), None) => Some(a.clone()),
+        (None, Some(HintValue::Int(a))) => Some(Expr::integer(a.clone())),
+        (None, Some(HintValue::Expr(a))) => Some(a.clone()),
+        (None, Some(HintValue::Bool(true))) | (None, None) => None,
+        (None, Some(_)) => not_ported("a rewrite with this value of a"),
+    }
+}
+
 /// `zeta._eval_rewrite_as_dirichlet_eta(s, a=1)`.
-fn zeta_rewrite_dirichlet_eta(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    if args.get(1).is_some_and(|a| !py_eq(a, &s::one())) {
+fn zeta_rewrite_dirichlet_eta(e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
+    if rewrite_a(args, h).is_some_and(|a| !py_eq(&a, &s::one())) {
         return Some(e.clone());
     }
     let s_ = e.arg(0);
@@ -399,26 +421,26 @@ impl Head for DirichletEtaHead {
 }
 
 /// `dirichlet_eta._eval_rewrite_as_zeta(s, a=1)`.
-fn dirichlet_eta_rewrite_zeta(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+fn dirichlet_eta_rewrite_zeta(_e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
     let s_ = &args[0];
     let factor = pow(&int(2), &(s::one() - s_));
     let at_one = crate::relational::equality(s_, &s::one());
-    Some(match args.get(1).filter(|a| !py_eq(a, &s::one())) {
+    Some(match rewrite_a(args, h).filter(|a| !py_eq(a, &s::one())) {
         None => piecewise(vec![
             (log(&int(2)), at_one),
             ((s::one() - factor) * zeta1(s_), s::true_()),
         ]),
         Some(a) => piecewise(vec![
-            (eta_at_one(a), at_one),
-            (zeta(s_, a) - factor * zeta(s_, &((a + 1) / 2)), s::true_()),
+            (eta_at_one(&a), at_one),
+            (zeta(s_, &a) - factor * zeta(s_, &((a + 1) / 2)), s::true_()),
         ]),
     })
 }
 
 /// `dirichlet_eta._eval_rewrite_as_genocchi(s, a=S.One)`.
-fn dirichlet_eta_rewrite_genocchi(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+fn dirichlet_eta_rewrite_genocchi(_e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
     let s_ = &args[0];
-    let a = args.get(1).cloned().unwrap_or_else(s::one);
+    let a = rewrite_a(args, h).unwrap_or_else(s::one);
     let g = call(C::Genocchi, vec![s::one() - s_, a.clone()]);
     Some(piecewise(vec![
         (eta_at_one(&a), crate::relational::equality(s_, &s::one())),

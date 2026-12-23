@@ -276,8 +276,9 @@ def text(e):
     """`e`, or its encoding with the Dummies numbered by appearance."""
     if isinstance(e, tuple):
         return tuple(map(text, e))
-    if e in (sp.true, sp.false):  # some properties are Python bools
-        return bool(e)
+    if isinstance(e, int) or e in (sp.true, sp.false):
+        # some properties are Python bools or ints
+        return bool(e) if isinstance(e, (bool, sp.Basic)) else Integer(e)
     if not isinstance(e, sp.Basic) or not e.atoms(sp.Dummy):
         return e
     seen = {}
@@ -309,6 +310,11 @@ OPS = {
     "integrand": lambda e, v: e.integrand(v),
     "bspline": lambda t, v, d, n: bsplines.bspline_basis(d, tuple(t), n, v),
     "spline": lambda xs, ys, v, d: bsplines.interpolating_spline(d, v, tuple(xs), tuple(ys)),
+    "random_complex_number": lambda _: sp.core.random.random_complex_number(),
+    "verify_numerically": sp.core.random.verify_numerically,
+    "test_derivative_numerically": sp.core.random.test_derivative_numerically,
+    "doit_numerically": lambda e, v, z0: sp.Derivative(e, v).doit_numerically(z0),
+    "comp": sp.core.numbers.comp,
     "jn_zeros": lambda e, n: sp.Tuple(*sp.jn_zeros(e, n)),
 }
 # SymPy's methods that return None where there is nothing to expand or
@@ -503,6 +509,55 @@ def fact_exprs(rng):
     return [e for i, e in enumerate(out) if e not in out[:i]]
 
 
+def numerical_vectors(vs):
+    """The number checks of `sympy.core.random`, and `comp`."""
+    x, y = sp.symbols("x y")
+    vs.add("random_complex_number", Integer(0))
+    same = [
+        (sp.sin(x) ** 2 + sp.cos(x) ** 2, Integer(1)),
+        (sp.gamma(x + 1), x * sp.gamma(x)),
+        (sp.erf(x), 1 - sp.erfc(x)),
+        (sp.besselj(Rational(1, 2), x), sp.sqrt(2 / (sp.pi * x)) * sp.sin(x)),
+        (sp.zeta(x), sp.dirichlet_eta(x)),
+        (sp.hyper([1, 2], [3], x), sp.exp(x)),
+        (sp.exp(x + y), sp.exp(x) * sp.exp(y)),
+        (sp.sqrt(x**2), x),
+    ]
+    for f, g in same:
+        vs.add("verify_numerically", f, g)
+        vs.add("comp", f.subs(x, 2).subs(y, 1), g.subs(x, 2).subs(y, 1).n())
+    for f in (
+        sp.sin(x),
+        x**x,
+        sp.log(x) / x,
+        sp.erf(x),
+        sp.gamma(x),
+        sp.besselj(2, x),
+        sp.fresnels(x),
+        sp.polylog(2, x / 4),
+        sp.Ei(x),
+        sp.elliptic_k(x / 9),
+    ):
+        vs.add("test_derivative_numerically", f, x)
+        for z0 in (Rational(1, 3), Float(0.7), sp.pi / 4 + sp.I / 5):
+            vs.add("doit_numerically", f, x, z0)
+    vs.add("doit_numerically", x * y, x, Integer(1))
+    for a, b in (
+        (Float("0.1"), Rational(1, 10)),
+        (Float("0.1"), Float("0.1000001")),
+        (sp.pi, Float("3.14159265358979")),
+        (sp.pi, Float("3.1415")),
+        (sp.pi, sp.pi),
+        (sp.pi, Rational(22, 7)),
+        (1 + sp.I * Float(2), 1 + 2 * sp.I),
+        (Integer(0), Float(0)),
+        (x, Float(1)),
+        (sp.sqrt(2) + sp.I, Float(1.4142135623730951) + sp.I),
+    ):
+        vs.add("comp", a, b)
+        vs.add("comp", b, a)
+
+
 # The random draws that take SymPy more than a second
 CORE_SLOW = {135, 1595}
 
@@ -535,6 +590,7 @@ def core_vectors(find_slow=False):
     for e in (Integer(0), Integer(2), Rational(7, 2)):
         vs.add("jn_zeros", e, 3)
     print(f"{len(vs.out)} with the random draws")
+    numerical_vectors(vs)
     el.fact_vectors(vs, fact_exprs(draw.rng))
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
     exprenc.write("special", vs.out, "Differential vectors of sympy/functions/special.")

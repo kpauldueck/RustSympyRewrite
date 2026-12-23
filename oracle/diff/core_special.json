@@ -2236,7 +2236,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('k', dummy_index=8062073)"
+     "expr": "Dummy('k', dummy_index=3620178)"
     },
     {
      "expr": "Symbol('alpha')"
@@ -11090,7 +11090,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('k', dummy_index=8062046)"
+     "expr": "Dummy('k', dummy_index=3620151)"
     },
     {
      "expr": "Symbol('a')"
@@ -11824,7 +11824,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('Dummy_2737', positive=True, integer=True, dummy_index=8062043)"
+     "expr": "Dummy('Dummy_2738', positive=True, integer=True, dummy_index=3620148)"
     },
     {
      "expr": "Integer(1)"
@@ -11847,7 +11847,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('k', dummy_index=8062040)"
+     "expr": "Dummy('k', dummy_index=3620145)"
     },
     {
      "expr": "Symbol('a')"
@@ -17045,7 +17045,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060380)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618485)"
     }
    ],
    "params": {
@@ -17059,7 +17059,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060413)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618518)"
     }
    ],
    "params": {
@@ -17101,7 +17101,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=8060380), Integer(5)), Add(Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2)))))"
+     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=3618485), Integer(5)), Add(Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2)))))"
     }
    ],
    "params": {
@@ -17115,7 +17115,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=8060413), Integer(5)), Add(Mul(Integer(-8), Symbol('n')), Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2))), Mul(Integer(24), Pow(Symbol('n'), Integer(2))), Mul(Integer(12), Symbol('m'), Symbol('n'))))"
+     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=3618518), Integer(5)), Add(Mul(Integer(-8), Symbol('n')), Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2))), Mul(Integer(24), Pow(Symbol('n'), Integer(2))), Mul(Integer(12), Symbol('m'), Symbol('n'))))"
     }
    ],
    "params": {
@@ -17129,7 +17129,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 6), Pow(Dummy('x', positive=True, dummy_index=8060413), Integer(3)), Add(Symbol('m'), Mul(Integer(2), Symbol('n'))))"
+     "expr": "Mul(Rational(1, 6), Pow(Dummy('x', positive=True, dummy_index=3618518), Integer(3)), Add(Symbol('m'), Mul(Integer(2), Symbol('n'))))"
     }
    ],
    "params": {
@@ -17143,7 +17143,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 6), Symbol('m'), Pow(Dummy('x', positive=True, dummy_index=8060380), Integer(3)))"
+     "expr": "Mul(Rational(1, 6), Symbol('m'), Pow(Dummy('x', positive=True, dummy_index=3618485), Integer(3)))"
     }
    ],
    "params": {
@@ -17157,7 +17157,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=8060380), Symbol('m'))"
+     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=3618485), Symbol('m'))"
     }
    ],
    "params": {
@@ -17171,7 +17171,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=8060413), Symbol('m'))"
+     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=3618518), Symbol('m'))"
     }
    ],
    "params": {
@@ -17213,10 +17213,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "Add(Mul(Integer(-1), li(Integer(2))), Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=8061591)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=8061591)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=8061591)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=8061591)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=8061591)), log(log(Dummy('x', positive=True, dummy_index=8061591))))"
+     "expr": "Add(Mul(Integer(-1), li(Integer(2))), Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=3619696)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=3619696)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=3619696)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=3619696)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=3619696)), log(log(Dummy('x', positive=True, dummy_index=3619696))))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061591)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619696)"
     },
     {
      "expr": "Symbol('z')"
@@ -17332,10 +17332,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "Add(Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=8061448)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=8061448)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=8061448)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=8061448)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=8061448)), log(log(Dummy('x', positive=True, dummy_index=8061448))))"
+     "expr": "Add(Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=3619553)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=3619553)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=3619553)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=3619553)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=3619553)), log(log(Dummy('x', positive=True, dummy_index=3619553))))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061448)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619553)"
     },
     {
      "expr": "Symbol('z')"
@@ -17406,11 +17406,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061878)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619983)"
     }
    ],
    "out": {
-    "expr": "Ci(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=8061878), Integer(-1))))"
+    "expr": "Ci(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=3619983), Integer(-1))))"
    }
   },
   {
@@ -17423,11 +17423,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061866)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619971)"
     }
    ],
    "out": {
-    "expr": "Ci(Pow(Dummy('x', positive=True, dummy_index=8061866), Integer(-1)))"
+    "expr": "Ci(Pow(Dummy('x', positive=True, dummy_index=3619971), Integer(-1)))"
    }
   },
   {
@@ -17474,11 +17474,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061141)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619246)"
     }
    ],
    "out": {
-    "expr": "Ei(Add(Integer(1), Dummy('x', positive=True, dummy_index=8061141)))"
+    "expr": "Ei(Add(Integer(1), Dummy('x', positive=True, dummy_index=3619246)))"
    }
   },
   {
@@ -17491,11 +17491,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061176)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619281)"
     }
    ],
    "out": {
-    "expr": "Ei(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=8061176), Integer(-1))))"
+    "expr": "Ei(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=3619281), Integer(-1))))"
    }
   },
   {
@@ -17508,11 +17508,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061191)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619296)"
     }
    ],
    "out": {
-    "expr": "Ei(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=8061191), Integer(-1))))"
+    "expr": "Ei(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=3619296), Integer(-1))))"
    }
   },
   {
@@ -17542,11 +17542,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061161)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619266)"
     }
    ],
    "out": {
-    "expr": "Ei(Pow(Dummy('x', positive=True, dummy_index=8061161), Integer(-1)))"
+    "expr": "Ei(Pow(Dummy('x', positive=True, dummy_index=3619266), Integer(-1)))"
    }
   },
   {
@@ -17559,11 +17559,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061075)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619180)"
     }
    ],
    "out": {
-    "expr": "Ei(Dummy('x', positive=True, dummy_index=8061075))"
+    "expr": "Ei(Dummy('x', positive=True, dummy_index=3619180))"
    }
   },
   {
@@ -17610,11 +17610,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061591)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619696)"
     }
    ],
    "out": {
-    "expr": "Li(Dummy('x', positive=True, dummy_index=8061591))"
+    "expr": "Li(Dummy('x', positive=True, dummy_index=3619696))"
    }
   },
   {
@@ -17859,17 +17859,17 @@
    "op": "subs",
    "args": [
     {
-     "expr": "Pow(Dummy('x', positive=True, dummy_index=8061216), Integer(3))"
+     "expr": "Pow(Dummy('x', positive=True, dummy_index=3619321), Integer(3))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061216)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619321)"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061303)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619408)"
     }
    ],
    "out": {
-    "expr": "Pow(Dummy('x', positive=True, dummy_index=8061303), Integer(3))"
+    "expr": "Pow(Dummy('x', positive=True, dummy_index=3619408), Integer(3))"
    }
   },
   {
@@ -17899,11 +17899,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061755)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619860)"
     }
    ],
    "out": {
-    "expr": "Si(Add(Integer(1), Dummy('x', positive=True, dummy_index=8061755)))"
+    "expr": "Si(Add(Integer(1), Dummy('x', positive=True, dummy_index=3619860)))"
    }
   },
   {
@@ -17916,11 +17916,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061774)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619879)"
     }
    ],
    "out": {
-    "expr": "Si(Pow(Dummy('x', positive=True, dummy_index=8061774), Integer(-1)))"
+    "expr": "Si(Pow(Dummy('x', positive=True, dummy_index=3619879), Integer(-1)))"
    }
   },
   {
@@ -17950,11 +17950,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061197)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619302)"
     }
    ],
    "out": {
-    "expr": "_eis(Pow(Dummy('x', positive=True, dummy_index=8061197), Integer(-1)))"
+    "expr": "_eis(Pow(Dummy('x', positive=True, dummy_index=3619302), Integer(-1)))"
    }
   },
   {
@@ -17967,11 +17967,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061216)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619321)"
     }
    ],
    "out": {
-    "expr": "_eis(Dummy('x', positive=True, dummy_index=8061216))"
+    "expr": "_eis(Dummy('x', positive=True, dummy_index=3619321))"
    }
   },
   {
@@ -17984,11 +17984,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060983)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619088)"
     }
    ],
    "out": {
-    "expr": "_erfs(Pow(Dummy('x', positive=True, dummy_index=8060983), Integer(-1)))"
+    "expr": "_erfs(Pow(Dummy('x', positive=True, dummy_index=3619088), Integer(-1)))"
    }
   },
   {
@@ -18001,11 +18001,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060396)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618501)"
     }
    ],
    "out": {
-    "expr": "elliptic_e(Mul(Integer(4), Pow(Add(Integer(1), Dummy('x', positive=True, dummy_index=8060396)), Integer(-1)), Dummy('x', positive=True, dummy_index=8060396)))"
+    "expr": "elliptic_e(Mul(Integer(4), Pow(Add(Integer(1), Dummy('x', positive=True, dummy_index=3618501)), Integer(-1)), Dummy('x', positive=True, dummy_index=3618501)))"
    }
   },
   {
@@ -18018,11 +18018,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060388)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618493)"
     }
    ],
    "out": {
-    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=8060388))"
+    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=3618493))"
    }
   },
   {
@@ -18035,21 +18035,21 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060385)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618490)"
     }
    ],
    "out": {
-    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=8060385), Symbol('m'))"
+    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=3618490), Symbol('m'))"
    }
   },
   {
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=8060380), Symbol('m'))"
+     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=3618485), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060380)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618485)"
     },
     {
      "expr": "Symbol('xi')"
@@ -18063,10 +18063,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=8060380), Symbol('m'))"
+     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=3618485), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060380)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618485)"
     },
     {
      "expr": "Integer(0)"
@@ -18086,11 +18086,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060380)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618485)"
     }
    ],
    "out": {
-    "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=8060380), Symbol('m'))"
+    "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=3618485), Symbol('m'))"
    }
   },
   {
@@ -18103,21 +18103,21 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060369)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618474)"
     }
    ],
    "out": {
-    "expr": "elliptic_k(Dummy('x', positive=True, dummy_index=8060369))"
+    "expr": "elliptic_k(Dummy('x', positive=True, dummy_index=3618474))"
    }
   },
   {
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=8060413), Symbol('m'))"
+     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=3618518), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060413)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618518)"
     },
     {
      "expr": "Symbol('xi')"
@@ -18131,10 +18131,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=8060413), Symbol('m'))"
+     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=3618518), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060413)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618518)"
     },
     {
      "expr": "Integer(0)"
@@ -18154,11 +18154,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8060413)"
+     "expr": "Dummy('x', positive=True, dummy_index=3618518)"
     }
    ],
    "out": {
-    "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=8060413), Symbol('m'))"
+    "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=3618518), Symbol('m'))"
    }
   },
   {
@@ -18171,11 +18171,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061893)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619998)"
     }
    ],
    "out": {
-    "expr": "fresnels(Dummy('x', positive=True, dummy_index=8061893))"
+    "expr": "fresnels(Dummy('x', positive=True, dummy_index=3619998))"
    }
   },
   {
@@ -18205,11 +18205,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=8061448)"
+     "expr": "Dummy('x', positive=True, dummy_index=3619553)"
     }
    ],
    "out": {
-    "expr": "li(Dummy('x', positive=True, dummy_index=8061448))"
+    "expr": "li(Dummy('x', positive=True, dummy_index=3619553))"
    }
   },
   {
@@ -76721,6 +76721,1160 @@
    ],
    "out": {
     "expr": "Tuple(Float('7.5883424345038044', precision=53), Float('11.064709488501185', precision=53), Float('14.37253667161759', precision=53))"
+   }
+  },
+  {
+   "op": "random_complex_number",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('2.8444218515250483', precision=53), Mul(Float('0.51590880588060495', precision=53), I))"
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Integer(2)), Integer(2)), Pow(sin(Integer(2)), Integer(2)))"
+    },
+    {
+     "expr": "Float('1.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "gamma(Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Mul(Symbol('x'), gamma(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(2)"
+    },
+    {
+     "expr": "Float('2.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "erf(Symbol('x'))"
+    },
+    {
+     "expr": "Add(Integer(1), Mul(Integer(-1), erfc(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "erf(Integer(2))"
+    },
+    {
+     "expr": "Float('0.99532226501895271', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "besselj(Rational(1, 2), Symbol('x'))"
+    },
+    {
+     "expr": "Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), sin(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "besselj(Rational(1, 2), Integer(2))"
+    },
+    {
+     "expr": "Float('0.51301613656182776', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "zeta(Symbol('x'))"
+    },
+    {
+     "expr": "dirichlet_eta(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 6), Pow(pi, Integer(2)))"
+    },
+    {
+     "expr": "Float('0.8224670334241132', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "hyper(TupleArg(Integer(1), Integer(2)), TupleArg(Integer(3)), Symbol('x'))"
+    },
+    {
+     "expr": "exp(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "false"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "hyper(TupleArg(Integer(1), Integer(2)), TupleArg(Integer(3)), Integer(2))"
+    },
+    {
+     "expr": "Float('7.3890560989306504', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "exp(Add(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "expr": "Mul(exp(Symbol('x')), exp(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "exp(Integer(3))"
+    },
+    {
+     "expr": "Float('20.085536923187668', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "verify_numerically",
+   "args": [
+    {
+     "expr": "Pow(Pow(Symbol('x'), Integer(2)), Rational(1, 2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "sin(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "sin(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.9449569463147377', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "sin(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.7648421872844885', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "sin(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.72129612016120936', precision=53), Mul(Float('-0.14236605269379951', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('-0.068373942137553226', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.50118618869357856', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.59876366185592367', precision=53), Mul(Float('0.29635609369676597', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('18.887510598012991', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('2.7687243753851685', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('1.4364045556753935', precision=53), Mul(Float('-1.2145407383185438', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "erf(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "erf(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('1.0097180429913162', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "erf(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.69127486041053865', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "erf(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.60275176881249204', precision=53), Mul(Float('-0.19584592162640188', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('-8.390525985304107', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('-1.5836580798332283', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "gamma(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('-0.90972965291716079', precision=53), Mul(Float('0.69848252509582764', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "besselj(Integer(2), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "besselj(Integer(2), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.081798141191109203', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "besselj(Integer(2), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.16103304335665405', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "besselj(Integer(2), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.18030929654025935', precision=53), Mul(Float('0.035549740133557106', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "fresnels(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "fresnels(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.17364817766693033', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "fresnels(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.69591279659231431', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "fresnels(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.88491368604379606', precision=53), Mul(Float('0.31688831465120515', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "polylog(Integer(2), Mul(Rational(1, 4), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "polylog(Integer(2), Mul(Rational(1, 4), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.26103413096888928', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "polylog(Integer(2), Mul(Rational(1, 4), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.27481698949636579', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "polylog(Integer(2), Mul(Rational(1, 4), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.27797951008131672', precision=53), Mul(Float('0.0083271279084517116', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "Ei(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Ei(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('4.1868372752582683', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Ei(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('2.8767895821006806', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Ei(Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('2.7029117767488344', precision=53), Mul(Float('-0.133492641452016', precision=53), I))"
+   }
+  },
+  {
+   "op": "test_derivative_numerically",
+   "args": [
+    {
+     "expr": "elliptic_k(Mul(Rational(1, 9), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "true"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "elliptic_k(Mul(Rational(1, 9), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Rational(1, 3)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.04552417870827017', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "elliptic_k(Mul(Rational(1, 9), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('0.69999999999999996', precision=53)"
+    }
+   ],
+   "out": {
+    "expr": "Float('0.047787118417333574', precision=53)"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "elliptic_k(Mul(Rational(1, 9), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Add(Mul(Rational(1, 4), pi), Mul(Rational(1, 5), I))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Float('0.048310989210779302', precision=53), Mul(Float('0.0013183273011608311', precision=53), I))"
+   }
+  },
+  {
+   "op": "doit_numerically",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Symbol('y'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.10000000000000001', precision=53)"
+    },
+    {
+     "expr": "Rational(1, 10)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(1, 10)"
+    },
+    {
+     "expr": "Float('0.10000000000000001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.10000000000000001', precision=53)"
+    },
+    {
+     "expr": "Float('0.10000009999999999', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.10000009999999999', precision=53)"
+    },
+    {
+     "expr": "Float('0.10000000000000001', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('3.14159265358979', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.14159265358979', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Float('3.1415000000000002', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('3.1415000000000002', precision=53)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "pi"
+    },
+    {
+     "expr": "Rational(22, 7)"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Rational(22, 7)"
+    },
+    {
+     "expr": "pi"
+    }
+   ],
+   "out": {
+    "bool": false
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Mul(Float('2.0', precision=53), I))"
+    },
+    {
+     "expr": "Add(Integer(1), Mul(Integer(2), I))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Mul(Integer(2), I))"
+    },
+    {
+     "expr": "Add(Integer(1), Mul(Float('2.0', precision=53), I))"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    },
+    {
+     "expr": "Float('0.0', precision=53)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('0.0', precision=53)"
+    },
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "bool": true
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Float('1.0', precision=53)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Float('1.0', precision=53)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(I, Pow(Integer(2), Rational(1, 2)))"
+    },
+    {
+     "expr": "Add(Float('1.4142135623730951', precision=53), I)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "comp",
+   "args": [
+    {
+     "expr": "Add(Float('1.4142135623730951', precision=53), I)"
+    },
+    {
+     "expr": "Add(I, Pow(Integer(2), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
    }
   },
   {
