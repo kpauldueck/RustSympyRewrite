@@ -312,6 +312,14 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
 
     /// The slot of `k`, or else the empty slot its search ends at.
     fn find(&self, k: &K, hash: i64) -> (usize, bool) {
+        let (i, found, _) = self.search(k, hash);
+        (i, found)
+    }
+
+    /// What [`Self::find`] gives, and the last dummy the search passed, which
+    /// is where `set_add_entry` puts a new item.
+    fn search(&self, k: &K, hash: i64) -> (usize, bool, Option<usize>) {
+        let mut dummy = None;
         let mask = self.mask();
         let mut perturb = hash as u64;
         let mut i = perturb as usize & mask;
@@ -323,9 +331,12 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
             };
             for j in i..=last {
                 match &self.table[j] {
-                    Slot::Empty => return (j, false),
-                    Slot::Used(key, h) if *h == hash && key == k => return (j, true),
-                    _ => {}
+                    Slot::Empty => return (j, false, dummy),
+                    Slot::Used(key, h) if *h == hash && key == k => {
+                        return (j, true, dummy);
+                    }
+                    Slot::Dummy => dummy = Some(j),
+                    Slot::Used(..) => {}
                 }
             }
             i = next_slot(i, &mut perturb, mask);
@@ -344,8 +355,13 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
     }
 
     fn add_entry(&mut self, k: K, hash: i64) {
-        let (i, found) = self.find(&k, hash);
+        let (i, found, dummy) = self.search(&k, hash);
         if found {
+            return;
+        }
+        if let Some(i) = dummy {
+            self.table[i] = Slot::Used(k, hash);
+            self.used += 1;
             return;
         }
         self.table[i] = Slot::Used(k, hash);
@@ -365,6 +381,9 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
         let mut size = MINSIZE;
         while size <= minused {
             size <<= 1;
+        }
+        if size == MINSIZE && self.table.len() == MINSIZE && self.fill == self.used {
+            return; // no dummies, so no point doing anything
         }
         let table = (0..size).map(|_| Slot::Empty).collect();
         for s in std::mem::replace(&mut self.table, table) {

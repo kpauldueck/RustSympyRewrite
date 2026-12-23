@@ -106,7 +106,8 @@ fn matches_sympy() {
             },
             "set" => text(set_trace(&serde_json::from_str(v.str(0)).expect("a trace"))),
             "int_models" => {
-                let clauses = clause_sets(v).iter().map(|c| c.iter().copied().collect());
+                let clauses = clause_sets(v);
+                let clauses = clauses.iter().map(|c| c.iter().copied().collect());
                 let solver = SATSolver::new(clauses.collect(), variables() as usize, None);
                 text(json!(solver.take(40).collect::<Vec<_>>()))
             }
