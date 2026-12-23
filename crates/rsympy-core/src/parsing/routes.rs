@@ -26,7 +26,6 @@ use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
 use crate::logic::boolalg;
 use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
 use crate::numbers::{self, s};
-use crate::powsimp;
 use crate::printing::latex::{LatexSettings, latex_obj};
 use crate::printing::repr::{ReprSettings, srepr_obj};
 use crate::printing::str::{FullPrec, StrSettings, sstr_obj, sstrrepr};
@@ -767,27 +766,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::list(exprs(compare::ordered(items)))
         }
         // --------------------------------------------- sympy.simplify
-        "sympy.simplify.powsimp.powsimp" => {
-            let [e, deep, combine, force, measure] =
-                args.bind(["expr", "deep", "combine", "force", "measure"], 1);
-            if flag(deep, false) || flag(force, false) || measure.is_some() {
-                not_ported("powsimp with deep, force or a measure");
-            }
-            let combine = match given(combine).as_ref() {
-                None => powsimp::Combine::All,
-                Some(Obj::Str(t)) if &**t == "all" => powsimp::Combine::All,
-                Some(Obj::Str(t)) if &**t == "base" => powsimp::Combine::Base,
-                Some(_) => not_ported("powsimp with this combine"),
-            };
-            expr(powsimp::powsimp(&sympified(e), combine))
-        }
-        "sympy.simplify.powsimp.powdenest" => {
-            let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
-            if flag(force, false) || flag(polar, false) {
-                not_ported("powdenest with force or polar");
-            }
-            expr(powsimp::powdenest(&sympified(e)))
-        }
         "sympy.simplify.simplify.signsimp" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = given(evaluate).map(|v| v.truthy());
@@ -802,55 +780,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let rhs = rhs.map_or_else(s::zero, |r| basic(Some(r), "clear_coefficients"));
             let (a, b) = simplify::clear_coefficients(&basic(e, "clear_coefficients"), &rhs);
             pair(a, b)
-        }
-        "sympy.simplify.radsimp.fraction" => {
-            let [e, exact] = args.bind(["expr", "exact"], 1);
-            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
-            pair(n, d)
-        }
-        "sympy.simplify.radsimp.numer" | "sympy.simplify.radsimp.denom" => {
-            let [e, exact] = args.bind(["expr", "exact"], 1);
-            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
-            expr(if target.ends_with("numer") { n } else { d })
-        }
-        "sympy.simplify.radsimp.collect" => {
-            let [e, syms, func, evaluate, exact, order] = args.bind(
-                [
-                    "expr",
-                    "syms",
-                    "func",
-                    "evaluate",
-                    "exact",
-                    "distribute_order_term",
-                ],
-                2,
-            );
-            if given(func).is_some() || !flag(order, true) {
-                not_ported("collect with func or distribute_order_term");
-            }
-            if matches!(exact, Some(Obj::None)) {
-                not_ported("collect with exact=None");
-            }
-            // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
-            let syms = match syms.expect("required") {
-                o @ (Obj::List(_) | Obj::Tuple(_)) => expr_items(&o, "collect"),
-                o @ (Obj::Set(_) | Obj::Dict(_)) => {
-                    not_ported(format!("collect with a {}", type_name(&o)))
-                }
-                o => vec![sympify_expr(&o)],
-            };
-            let e = sympified(e);
-            let exact = flag(exact, false);
-            let evaluate = given(evaluate).map(|v| v.truthy());
-            if !evaluate.unwrap_or_else(ctx::evaluate) {
-                let d = simptools::collect_dict(&e, &syms, exact);
-                dict(
-                    d.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
-                    Obj::Expr,
-                )
-            } else {
-                expr(simptools::collect(&e, &syms, evaluate, exact))
-            }
         }
         // ---------------------------------------------- sympy.core.evalf
         "sympy.core.evalf.N" => {
