@@ -103,7 +103,14 @@ pub fn new(o: &Options) -> Expr {
                     transformation = Some(lambda::lambda(first, second));
                 }
             }
-            C::Str | C::Lambda | C::IdentityFunction => {}
+            // (a Lambda is a Callable)
+            C::Lambda | C::IdentityFunction => {
+                let x = ["x1", "x2", "x3"].map(|n| crate::symbol::dummy(Some(n), &[]));
+                let body = lambda::call(t, &x);
+                let signature = crate::construct::raw(C::Tuple, x.to_vec());
+                transformation = Some(lambda::lambda(&signature, &body));
+            }
+            C::Str => {}
             _ => raise(
                 ErrorKind::TypeError,
                 format!("transformation: wrong type {}", t.class_name()),
@@ -408,7 +415,7 @@ fn equations_at(l: &Expr, x: &[Expr; 3]) -> [Expr; 3] {
 }
 
 /// `CoordSys3D._check_orthogonality(equations)`.
-fn check_orthogonality(equations: &Expr) -> bool {
+pub fn check_orthogonality(equations: &Expr) -> bool {
     let x = ["x1", "x2", "x3"].map(|n| crate::symbol::dummy(Some(n), &[]));
     let equations = equations_at(equations, &x);
     let v = x.each_ref().map(|x| {

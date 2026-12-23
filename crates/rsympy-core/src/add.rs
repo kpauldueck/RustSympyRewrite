@@ -287,6 +287,10 @@ pub fn neg(a: &Expr) -> Expr {
 /// commutativity, recomputed when `self` is non-commutative.
 pub(crate) fn assoc_new_rawargs(e: &Expr, args: Vec<Expr>) -> Expr {
     if e.info().area {
+        if e.is_Mul() {
+            // BasisDependentMul._new_rawargs
+            return e.func(args);
+        }
         crate::error::not_ported(format!("{}._new_rawargs", e.class_name()));
     }
     let c = e.is_commutative();
