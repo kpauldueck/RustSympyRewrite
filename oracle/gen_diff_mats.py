@@ -1,4 +1,4 @@
-"""Differential vectors for the derivatives of matrix expressions, the array expressions they go through, and the rarer classes and functions of `sympy.matrices`.
+"""Differential vectors for the derivatives of matrix expressions, the array expressions they go through, and the rarer classes and functions of `sympy.matrices` and `sympy.ntheory`.
 
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_mats.py
 
@@ -46,6 +46,11 @@ NAMES = [(path.rsplit(".", 1)[1], path) for path in [
     f"{ARRAYS}from_indexed_to_array.convert_indexed_to_array",
     "sympy.tensor.array.array_derivatives.ArrayDerivative",
     "sympy.combinatorics.permutations.Permutation",
+    "sympy.ntheory.elliptic_curve.EllipticCurve",
+    *(f"sympy.ntheory.primetest.{n}" for n in (
+        "is_fermat_pseudoprime", "is_euler_jacobi_pseudoprime", "_lucas_extrastrong_params",
+        "_lucas_lehmer_primality_test", "is_gaussian_prime")),
+    "sympy.ntheory.residue_ntheory.sqrt_mod_iter",
     "sympy.matrices.dense.randMatrix",
     "sympy.matrices.matrixbase.DeferredVector",
     "sympy.matrices.expressions.companion.CompanionMatrix",
@@ -338,6 +343,38 @@ FILL = {
 }
 
 
+def number_theory():
+    for _ in range(12):
+        a, b = R.choice([(0, 1), (-1, 9), (-2, 1), (-43, 166), (4, 4), (0, 4), (-1, 0), (R.randint(-9, 9), R.randint(-9, 9))])
+        c = R.choice([f"EllipticCurve({a}, {b})"] * 3 + [f"EllipticCurve({a}, {b}, {R.randint(-2, 2)}, {R.randint(-2, 2)}, {R.randint(-2, 2)})"])
+        for t in ("discriminant", "j_invariant", "is_singular", "characteristic", "order", "rank", "points()", "minimal().discriminant", "minimal().x"):
+            case(f"{c}.{t}")
+        case(f"len({c}.torsion_points())")
+        case(f"{c}.torsion_points()[-1].order()")
+        case(f"(0, 1) in {c}")
+        m = R.choice([2, 3, 5, 7, 11, 13, 15, 23])
+        c = f"EllipticCurve({a}, {b}, {R.choice([0, 0, 1, 2])}, 0, {R.choice([0, 0, 1])}, modulus={m})"
+        for t in ("discriminant", "j_invariant", "points()", "order", "rank", "points_x(1)", "minimal().points()", "torsion_points()"):
+            case(f"{c}.{t}")
+        case(f"({R.randrange(m)}, {R.randrange(m)}) in {c}")
+        case(f"{c}(*list({c}.points())[0]).order()")
+    for k in ("p + p", "p + q", "2*p + q", "-p + q", "p - q", "3*p - 2*q", "p*0", "p*-3", "4*q"):
+        k = re.sub(r"\b[pq]\b", lambda m: {"p": "EllipticCurve(-1, 9)(0, 3)", "q": "EllipticCurve(-1, 9)(-1, 3)"}[m[0]], k)
+        for x in "xy":
+            case(f"QQ.to_sympy(({k}).{x})")
+        case(f"({k}).order()")
+    case("EllipticCurve(-1, 9)(0, 4)")
+    for _ in range(40):
+        n, a = R.randint(-3, 700), R.choice([0, 1, 2, 3, 5, 7, 10, -2])
+        case(f"is_fermat_pseudoprime({n}, {a})")
+        case(f"is_euler_jacobi_pseudoprime({n}, {a})")
+        case(f"_lucas_extrastrong_params({2*R.randint(1, 3000) + 1})")
+        case(f"is_gaussian_prime({R.randint(-9, 9)} + {R.randint(-9, 9)}*I)")
+        case(f"list(sqrt_mod_iter({R.randint(-20, 90)}, {R.randint(2, 300)}, {R.choice(['Integer', 'int', 'ZZ'])}))")
+    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 89, 107):
+        case(f"_lucas_lehmer_primality_test({p})")
+
+
 def fill(template):
     code = template
     for k, v in FILL.items():
@@ -352,6 +389,7 @@ def cases():
         for t in templates:
             for _ in range(1 if "{" not in t else 4):
                 case(fill(t))
+    number_theory()
     for _ in range(COUNT * 45 // 100):
         derivative_case()
     for _ in range(COUNT * 40 // 100):

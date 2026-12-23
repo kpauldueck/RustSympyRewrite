@@ -387,6 +387,23 @@ fn one_or_more(o: &Obj) -> Vec<Expr> {
     }
 }
 
+/// The names that [`method`] answers.
+const METHODS: [&str; 13] = [
+    "_canonicalize",
+    "_contraction_tuples_to_contraction_indices",
+    "_get_contraction_links",
+    "_get_contraction_tuples",
+    "_push_indices_down",
+    "_push_indices_up",
+    "as_explicit",
+    "doit",
+    "flatten_contraction_of_diagonal",
+    "nest_permutation",
+    "sort_args_by_name",
+    "split_multiple_contractions",
+    "subrank",
+];
+
 fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     if name == "from_index_summation"
         && (matches!(obj, Obj::Entry(e) if e.target.starts_with("sympy.matrices.expressions."))
@@ -434,7 +451,7 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         }
         "doit" => {
             let hints = crate::parsing::calls::hints(&args, name);
-            Obj::Expr(e.doit(&hints))
+            Obj::Expr(if is_codegen(e) { doit(e, &hints) } else { e.doit(&hints) })
         }
         "as_explicit" => not_ported("as_explicit of an array expression"),
         _ => return Err(args),
@@ -452,6 +469,9 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     }
     if !is_ours(e) {
         return None;
+    }
+    if METHODS.contains(&name) && e.has_own(name) {
+        return Some(Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))));
     }
     let arg = |i: usize| Some(Obj::Expr(e.arg(i).clone()));
     let rest = || {

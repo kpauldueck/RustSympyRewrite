@@ -820,6 +820,9 @@ impl Position {
 
 /// `ArrayDiagonal._get_positions_shape(shape, diagonal_indices)[0]`.
 fn positions(rank: usize, groups: &Groups) -> Vec<Position> {
+    if groups.iter().any(|g| g.first().is_some_and(|i| *i >= rank)) {
+        raise(ErrorKind::IndexError, "range object index out of range");
+    }
     let single = (0..rank).filter(|i| !groups.iter().any(|g| g.contains(i)));
     let mut out: Vec<Position> = single.map(Position::One).collect();
     out.extend(groups.iter().cloned().map(Position::Many));
