@@ -35,7 +35,11 @@ impl Mat {
             let rows = (0..shape.0).map(|_| items.by_ref().take(shape.1).collect());
             return DomainMatrix::new(rows.collect(), shape, &k);
         }
-        let (at, items): (Vec<_>, Vec<_>) = self.todok().into_iter().unzip();
+        // (`todod` goes by rows and leaves out what is false, as 0.0)
+        let mut dok = self.todok();
+        dok.retain(|(_, e)| super::sdm::nonzero(e));
+        dok.sort_by_key(|(at, _)| *at);
+        let (at, items): (Vec<_>, Vec<_>) = dok.into_iter().unzip();
         let (k, items) = construct_domain(&items, opts);
         let mut map = Rows::new();
         for ((i, j), e) in at.into_iter().zip(items) {
@@ -58,7 +62,11 @@ impl Mat {
                 Dom::EXRAW => {}
             }
         }
-        let found = self.domain_matrix(false, opts.unwrap_or(&Options::default()));
+        // self._rep.choose_domain(**opts)
+        let (at, items): (Vec<_>, Vec<_>) = self.todok().into_iter().unzip();
+        let (k, items) = construct_domain(&items, opts.unwrap_or(&Options::default()));
+        let dok: Vec<_> = at.into_iter().zip(items).collect();
+        let found = DomainMatrix::sparse(SDM::from_dok(dok, self.shape(), &k));
         if found.domain().is_ex() {
             return rep.to_sympy();
         }

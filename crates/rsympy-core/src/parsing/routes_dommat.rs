@@ -75,6 +75,7 @@ impl DomObj {
 
 pub(crate) static AREA: Area = Area {
     call,
+    call_object,
     method,
     attribute,
     binop,
@@ -502,6 +503,14 @@ fn from_matrix(m: &Mat, dense: bool, opts: &Keywords) -> DomainMatrix {
 
 fn first_is_ours(args: &Args) -> bool {
     matches!(args.pos.first(), Some(Obj::DomMat(_)))
+}
+
+/// A method that was taken as an attribute first, as Python code does.
+fn call_object(func: &Obj, args: Args) -> Result<Obj, Args> {
+    match func {
+        Obj::Method(m) if matches!(m.0, Obj::DomMat(_) | Obj::Entry(_)) => method(&m.0, &m.1, args),
+        _ => Err(args),
+    }
 }
 
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -1191,6 +1200,18 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     {
         let state = crate::matrices::simp::state();
         return Some(state.map_or(Obj::None, Obj::Bool));
+    }
+    if let Obj::Entry(e) = obj {
+        let class = e.target.strip_prefix("sympy.polys.matrices.")?;
+        let known = match class {
+            "domainmatrix.DomainMatrix" => MATRIX_METHODS,
+            "ddm.DDM" => DENSE_METHODS,
+            "sdm.SDM" => SPARSE_METHODS,
+            _ => return None,
+        };
+        return known
+            .contains(&name)
+            .then(|| Obj::Method(Rc::new((obj.clone(), name.to_string()))));
     }
     let o = ours(obj)?;
     if let Some(v) = attribute_of(&o, name) {

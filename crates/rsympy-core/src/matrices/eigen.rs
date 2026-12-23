@@ -384,6 +384,31 @@ impl Mat {
         vals
     }
 
+    /// `self.singular_value_decomposition()`: `U, S, V`.
+    pub fn singular_value_decomposition(&self) -> (Mat, Mat, Mat) {
+        let h = self.adjoint();
+        let tall = self.rows() >= self.cols();
+        let square = if tall {
+            h.matmul(self)
+        } else {
+            self.matmul(&h)
+        };
+        let (v, d) = square.diagonalize(false, false, false);
+        let n = d.rows();
+        let ranked: Vec<usize> = (0..n)
+            .filter(|i| d.get(*i, *i).is_zero() != Some(true))
+            .collect();
+        let v = v.extract(&(0..n).collect::<Vec<_>>(), &ranked);
+        let roots: Vec<Mat> = (ranked.iter())
+            .map(|i| Mat::new(d.cls, 1, 1, vec![sqrt(&d.get(*i, *i))]))
+            .collect();
+        let d = super::special::block_diag(d.cls, &roots);
+        let (v, _) = v.qr(true);
+        let left = if tall { self } else { &h };
+        let u = left.matmul(&v).matmul(&d.inv(None, false));
+        if tall { (u, d, v) } else { (v, d, u) }
+    }
+
     /// `self.condition_number()`.
     pub fn condition_number(&self) -> Expr {
         if self.is_empty() {

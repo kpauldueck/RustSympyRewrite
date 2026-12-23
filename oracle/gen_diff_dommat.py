@@ -209,7 +209,7 @@ M.berkowitz_det() | M.berkowitz_charpoly(x) | M.upper_hessenberg_decomposition()
 SHAPED = """M.rref() | M.rref(pivots=False) | M.rref(normalize_last=False) | M.rank() | M.nullspace() | M.columnspace() | M.rowspace()
 M.echelon_form() | M.is_echelon | M.LUdecomposition() | M.LUdecomposition_Simple() | M.LUdecompositionFF() | M.QRdecomposition()
 M.rank_decomposition() | M.pinv() | M.pinv(method='ED') | M.singular_values() | M.to_DM() | M.to_DM(field=True)
-M.to_DM(extension=True) | M.T*M | M*M.T | M.singular_value_decomposition() | M.orthogonalize(*M.columnspace())"""
+M.to_DM(extension=True) | M.T*M | M*M.T | M.singular_value_decomposition() | GramSchmidt(M.columnspace())"""
 MZZ = """msnf(M) | msnf(M, domain=ZZ) | msnd(M, domain=ZZ) | minvf(M) | minvf(M, domain=ZZ) | mhnf(M) | mhnf(M, D=12)
 M.inv_mod(5) | M.inv_mod(6)"""
 MSOLVE = """M.solve(b) | M.LUsolve(b) | M.gauss_jordan_solve(b) | M.LDLsolve(b) | M.QRsolve(b) | M.solve_least_squares(b)

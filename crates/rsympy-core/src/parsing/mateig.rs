@@ -19,7 +19,7 @@ use rsympy_num::Rational;
 use rsympy_poly::Dom as K;
 
 /// The methods.
-const METHODS: [&str; 24] = [
+const METHODS: [&str; 27] = [
     "analytic_func",
     "bidiagonal_decomposition",
     "bidiagonalize",
@@ -44,6 +44,9 @@ const METHODS: [&str; 24] = [
     "jordan_cells",
     "lll",
     "lll_transform",
+    "berkowitz_charpoly",
+    "berkowitz_eigenvals",
+    "singular_value_decomposition",
 ];
 
 pub(super) fn is_method(name: &str) -> bool {
@@ -136,6 +139,19 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
         Some(_) => not_ported(format!("{name} with an iszerofunc")),
     };
     match name {
+        "berkowitz_charpoly" => {
+            // (without `x`: a Dummy made when SymPy was imported)
+            let [x, _] = args.bind(["x", "simplify"], 0);
+            let Some(x) = x else {
+                not_ported("the Dummy of berkowitz_charpoly");
+            };
+            Obj::Expr(m.charpoly(&sympify_expr(&x), None).expr())
+        }
+        "singular_value_decomposition" => {
+            none(&mut args);
+            let (u, d, v) = m.singular_value_decomposition();
+            Obj::tuple(vec![wrap(u), wrap(d), wrap(v)])
+        }
         "charpoly" => {
             let [x, simplify] = args.bind(["x", "simplify"], 0);
             let x = match x {
@@ -147,7 +163,7 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
             let f = f.as_ref().map(|f| f as &dyn Fn(&Expr) -> Expr);
             Obj::Expr(m.charpoly(&x, f).expr())
         }
-        "eigenvals" => {
+        "eigenvals" | "berkowitz_eigenvals" => {
             let multiple = flag(args.take("multiple"), false);
             with_options(&mut args, |args, o| {
                 let [complete] = args.bind(["error_when_incomplete"], 0);
