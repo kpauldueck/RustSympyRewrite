@@ -116,6 +116,8 @@ pub enum ErrorKind {
     FlagError,
     /// `sympy.polys.solvers.PolyNonlinearError`.
     PolyNonlinearError,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
     /// `sympy.matrices.exceptions.MatrixError`.
     MatrixError,
     /// `DMShapeError` of `sympy.polys.matrices`.
@@ -208,6 +210,7 @@ impl ErrorKind {
             ErrorKind::OptionError => "OptionError",
             ErrorKind::FlagError => "FlagError",
             ErrorKind::PolyNonlinearError => "PolyNonlinearError",
+            ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::MatrixError => "MatrixError",
             ErrorKind::DMShapeError => "DMShapeError",
             ErrorKind::ShapeError => "ShapeError",
@@ -228,6 +231,7 @@ impl ErrorKind {
                 (self, base),
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
                     | (ErrorKind::ShapeError, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::ReorderError, ErrorKind::NotImplementedError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)

@@ -10,8 +10,11 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_error};
-use crate::parsing::instance::int;
+use crate::parsing::eval::{
+    Args, convert, new_set, py_eq, sympify_expr, type_error, type_name,
+};
+use crate::parsing::matobj::{self, wrap};
+use crate::parsing::instance::{Inst, int};
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::inertia::DYADIC;
@@ -19,9 +22,11 @@ use crate::physics::mechanics::loads::{FRAME, POINT, VECTOR};
 use crate::physics::mechanics::particle::PARTICLE;
 use crate::physics::mechanics::rigidbody::RIGID_BODY;
 use crate::physics::py::{self, V};
+use crate::physics::pyval::{self, args};
 use crate::physics::vector::functions::time;
 
 const MODULE: &str = "sympy.physics.mechanics.functions.";
+const INERTIA_MODULE: &str = "sympy.physics.mechanics.inertia.";
 
 /// The functions of the module.
 pub(crate) fn function(path: &str, args: &mut Args) -> Option<Obj> {
@@ -83,8 +88,88 @@ pub(crate) fn function(path: &str, args: &mut Args) -> Option<Obj> {
             );
             Obj::None
         }
+        "inertia" | "inertia_of_point_mass" => {
+            // (moved; the old name warns)
+            let name = path.strip_prefix(MODULE).expect("matched above");
+            return super::inertia::function(&format!("{INERTIA_MODULE}{name}"), args);
+        }
+        "gravity" => {
+            return super::loads::function("sympy.physics.mechanics.loads.gravity", args);
+        }
+        "mechanics_printing" => dispatch::call(
+            &dispatch::object("sympy.physics.vector.printing.init_vprinting", false),
+            std::mem::take(&mut args.pos),
+            std::mem::take(&mut args.kw),
+        ),
+        "_parse_linear_solver" => {
+            let [solver] = args.bind(["linear_solver"], 1);
+            parse_linear_solver(&solver.expect("required"))
+        }
+        "_f_list_parser" => {
+            let [fl, frame] = args
+                .bind(["fl", "ref_frame"], 2)
+                .map(|o| pyval::V(o.expect("required")));
+            let (velocities, forces) = f_list_parser(&fl, &frame);
+            let tuple = |l: Vec<pyval::V>| Obj::tuple(l.into_iter().map(|x| x.0).collect());
+            Obj::tuple(vec![tuple(velocities), tuple(forces)])
+        }
         _ => return None,
     })
+}
+
+// ---------------------------------------------------------------------------
+// for KanesMethod and LagrangesMethod
+
+/// The function that `_parse_linear_solver` makes for a method's name, as an
+/// object that holds the name.
+const SOLVER: &str = "sympy.physics.mechanics.functions._parse_linear_solver.<locals>.<lambda>";
+
+/// `_parse_linear_solver(linear_solver)`.
+pub(super) fn parse_linear_solver(linear_solver: &Obj) -> Obj {
+    if linear_solver.callable() || isinstance(linear_solver, SOLVER) {
+        linear_solver.clone()
+    } else {
+        Obj::Inst(Inst::with_base(
+            SOLVER,
+            Obj::tuple(vec![linear_solver.clone()]),
+        ))
+    }
+}
+
+/// `_parse_linear_solver(linear_solver)(a, b)`.
+pub(super) fn linear_solve(linear_solver: &pyval::V, a: &pyval::V, b: &pyval::V) -> pyval::V {
+    let args = args![a, b];
+    match parse_linear_solver(&linear_solver.0) {
+        Obj::Inst(i) if i.is_instance(SOLVER) => {
+            a.mk("solve", args![b], vec![("method", i.args().remove(0))])
+        }
+        f => pyval::V(dispatch::call(&f, args, vec![])),
+    }
+}
+
+/// `_f_list_parser(fl, ref_frame)`: the velocities in the frame of the points
+/// and frames that the loads act on, and the loads.
+pub(super) fn f_list_parser(
+    fl: &pyval::V,
+    ref_frame: &pyval::V,
+) -> (Vec<pyval::V>, Vec<pyval::V>) {
+    if !fl.truthy() {
+        return (vec![], vec![]);
+    }
+    let one = |pair: &pyval::V| {
+        let Ok([obj, force]) = <[pyval::V; 2]>::try_from(pair.items()) else {
+            raise(ErrorKind::ValueError, "expected two values to unpack")
+        };
+        let velocity = if obj.is_a(FRAME) {
+            "ang_vel_in"
+        } else if obj.is_a(POINT) {
+            "vel"
+        } else {
+            type_error("First entry in each forcelist pair must be a point or frame.")
+        };
+        (obj.m(velocity, args![ref_frame]), force)
+    };
+    fl.items().iter().map(one).unzip()
 }
 
 // ---------------------------------------------------------------------------
@@ -251,7 +336,7 @@ pub(crate) fn find_dynamicsymbols(
 }
 
 /// `iterable(o)`, for the objects that come here.
-fn is_iterable(o: &Obj) -> bool {
+pub(super) fn is_iterable(o: &Obj) -> bool {
     match o {
         Obj::Expr(e) => e.is_cls(C::Tuple) || !e.is_a(Tag::Expr),
         Obj::None
@@ -320,7 +405,7 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
     let mut merged: Vec<(Obj, Obj)> = Vec::new();
     for d in sub_dicts {
         let Obj::Dict(d) = d else {
-            not_ported("msubs with other than dicts")
+            type_error(format!("'{}' object is not iterable", type_name(d)))
         };
         for (k, v) in d.borrow().iter() {
             match merged.iter_mut().find(|(x, _)| py_eq(x, k)) {
@@ -328,10 +413,6 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
                 None => merged.push((k.clone(), v.clone())),
             }
         }
-    }
-    let is_vector = isinstance(expr, VECTOR) || isinstance(expr, DYADIC);
-    if is_vector {
-        not_ported("Vector.applyfunc");
     }
     let sub_dict: SubDict = merged
         .into_iter()
@@ -347,7 +428,36 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
     };
     match expr {
         Obj::Expr(e) => one(e),
-        _ => not_ported("msubs of this object"),
+        _ => measures(expr, &mut |e| sympify_expr(&one(e))),
+    }
+}
+
+/// `expr.applyfunc(f)` for a mutable matrix, a vector or a dyadic.
+fn measures(expr: &Obj, f: &mut dyn FnMut(&Expr) -> Expr) -> Obj {
+    match expr {
+        Obj::Matrix(m) => wrap(m.borrow().applyfunc(f)),
+        Obj::Inst(i) if i.is_instance(VECTOR) => {
+            // Vector.applyfunc: `Vector({frame: measures})`
+            let terms = Obj::dict(vec![]);
+            for part in dispatch::iterate(&i.attr("args")) {
+                let at = |n: i64| dispatch::subscript(&part, &int(n));
+                let m = matobj::matrix(&at(0)).expect("the measures are a matrix");
+                pyval::V(terms.clone()).put(at(1), wrap(m.applyfunc(f)));
+            }
+            py::new(VECTOR, [&terms])
+        }
+        Obj::Inst(i) if i.is_instance(DYADIC) => {
+            // Dyadic.applyfunc: `out += f(a) * (b.outer(c))`
+            let zero = V(py::new(DYADIC, [&int(0)]));
+            let terms = dispatch::iterate(&i.attr("args"));
+            let sum = terms.iter().fold(zero, |out, part| {
+                let at = |n: i64| dispatch::subscript(part, &int(n));
+                let measure = f(&sympify_expr(&at(0)));
+                out + V(Obj::Expr(measure)) * V(py::method(&at(1), "outer", [&at(2)]))
+            });
+            sum.0
+        }
+        o => not_ported(format!("msubs of a {}", type_name(o))),
     }
 }
 
