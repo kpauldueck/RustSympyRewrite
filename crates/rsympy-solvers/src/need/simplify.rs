@@ -3,16 +3,17 @@
 //! `rsympy-core` has its own.
 //!
 //! Not here, and raised as `NotPortedYet` where the function gets to them:
-//! `trigsimp`, `combsimp` other than through `gammasimp`, `besselsimp`,
+//! `trigsimp`, `besselsimp`,
 //! `kroneckersimp`, `nc_simplify`, `piecewise_simplify`, `sum_simplify`,
 //! `product_simplify`.
 
+use super::combsimp::combsimp;
 use rsympy_core::basic::{Pattern, Transform, atoms, has, xreplace_with};
 use rsympy_core::error::not_ported;
 use rsympy_core::expand::{expand_log, expand_mul, expand_power_exp, mexpand};
 use rsympy_core::exprtools::{Exponent, factor_terms, fraction};
 use rsympy_core::functions::piecewise::piecewise_fold;
-use rsympy_core::functions::{HintValue, Hints, call, exp};
+use rsympy_core::functions::{Hints, call, exp};
 use rsympy_core::matching::replace_filter;
 use rsympy_core::mul::mul;
 use rsympy_core::nsimplify::{NsimplifyOptions, nsimplify};
@@ -30,7 +31,7 @@ use rsympy_core::symbol::dummy;
 use rsympy_core::traversal::{Keys, bottom_up, preorder_traversal};
 use rsympy_core::{ClassId as C, Expr, Tag, fu, ops, relational};
 
-/// `ratio`
+/// The default of `ratio`.
 const RATIO: f64 = 1.7;
 
 /// `shorter(*choices)`: the choice that has the fewest ops, the first of
@@ -68,7 +69,7 @@ fn is_handled(x: &Expr) -> bool {
 }
 
 /// `expr._eval_simplify()`, if its class has the method.
-fn eval_simplify(expr: &Expr) -> Option<Expr> {
+fn eval_simplify(expr: &Expr, ratio: f64) -> Option<Expr> {
     let e = expr;
     if e.is_Relational()
         || e.is_a(Tag::BooleanFunction)
@@ -81,9 +82,9 @@ fn eval_simplify(expr: &Expr) -> Option<Expr> {
         C::Log => {
             if e.args().len() == 2 {
                 // it's unevaluated
-                return Some(simplify(&e.func(e.args().to_vec())));
+                return Some(simplify_with(&e.func(e.args().to_vec()), ratio));
             }
-            let expr = e.func(vec![simplify(e.arg(0))]);
+            let expr = e.func(vec![simplify_with(e.arg(0), ratio)]);
             let expr = expand_log(&expr, true, false, false);
             [expr, e.clone()].into_iter().min_by_key(count_ops)?
         }
@@ -92,7 +93,7 @@ fn eval_simplify(expr: &Expr) -> Option<Expr> {
             // combinatorial function with non-integer arguments is
             // automatically passed to gammasimp
             let expr = combsimp(e);
-            if count_ops(&expr) as f64 <= RATIO * count_ops(e) as f64 {
+            if count_ops(&expr) as f64 <= ratio * count_ops(e) as f64 {
                 expr
             } else {
                 e.clone()
@@ -109,20 +110,13 @@ fn eval_simplify(expr: &Expr) -> Option<Expr> {
     })
 }
 
-/// `combsimp(expr)`
-fn combsimp(expr: &Expr) -> Expr {
-    let mut hints = Hints::default();
-    hints.0.push(("piecewise".into(), HintValue::Bool(false)));
-    let expr = rsympy_core::rewrite::rewrite(expr, &[], "gamma", true, &hints);
-    let bad = |n: &Expr| n.is_cls(C::Gamma) && n.arg(0).is_integer() != Some(true);
-    if preorder_traversal(&expr, Keys::None).any(|n| bad(&n)) {
-        return rsympy_core::simplify::gammasimp::gammasimp(&expr);
-    }
-    not_ported("combsimp")
-}
-
 /// `simplify(expr)`
 pub(crate) fn simplify(expr: &Expr) -> Expr {
+    simplify_with(expr, RATIO)
+}
+
+/// `simplify(expr, ratio=ratio)`
+pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
     // no routine for Expr needs to check for is_zero
     if expr.is_a(Tag::Expr) && expr.is_zero() == Some(true) {
         return if expr.is_Number() {
@@ -134,7 +128,7 @@ pub(crate) fn simplify(expr: &Expr) -> Expr {
     if expr.is_Atom() && expr.is_a(Tag::Expr) {
         return expr.clone();
     }
-    if let Some(e) = eval_simplify(expr) {
+    if let Some(e) = eval_simplify(expr, ratio) {
         return e;
     }
 
@@ -148,7 +142,7 @@ pub(crate) fn simplify(expr: &Expr) -> Expr {
     expr = replace_filter(
         &expr,
         &|x| x.is_a(Tag::Expr) && !x.args().is_empty() && !is_handled(x),
-        &|x| x.func(x.args().iter().map(simplify).collect()),
+        &|x| x.func(x.args().iter().map(|a| simplify_with(a, ratio)).collect()),
         false,
     );
     if !is_handled(&expr) {
@@ -282,7 +276,7 @@ pub(crate) fn simplify(expr: &Expr) -> Expr {
         }
     }
 
-    if count_ops(&expr) as f64 > RATIO * count_ops(&original_expr) as f64 {
+    if count_ops(&expr) as f64 > ratio * count_ops(&original_expr) as f64 {
         expr = original_expr;
     }
     done(&expr)

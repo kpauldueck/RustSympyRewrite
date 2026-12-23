@@ -3,6 +3,7 @@
 use rsympy_core::parsing::Obj;
 use rsympy_core::parsing::dispatch::iterate;
 use rsympy_core::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_error};
+use rsympy_core::parsing::matobj;
 
 use super::*;
 
@@ -26,6 +27,8 @@ fn list(v: Vec<Expr>) -> Obj {
 fn has_iter(o: &Obj) -> bool {
     match o {
         Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Str(_) => true,
+        // (matrices have none)
+        Obj::Expr(e) if e.is_Matrix() || e.is_a(Tag::MatrixExpr) => false,
         Obj::Expr(e) => {
             e.is_cls(C::Tuple)
                 || e.is_a(Tag::Set)
@@ -294,6 +297,7 @@ fn call_linear_eq_to_matrix(mut args: Args) -> Obj {
         )
     };
     let equations = match &equations {
+        o if matobj::matrix(o).is_some() => matobj::matrix(o).expect("a matrix").flat(),
         Obj::List(_) | Obj::Tuple(_) => items(&equations),
         Obj::Set(_) | Obj::Dict(_) => bad(),
         o => match sympify_expr(o) {
@@ -326,12 +330,65 @@ fn call_linsolve(mut args: Args) -> Obj {
     if !system.truthy() {
         return Obj::Expr(s::empty_set());
     }
-    let symbols = unpacked(&args.pos);
-    if !has_iter(&system) {
-        raise(ErrorKind::ValueError, "Invalid arguments");
-    }
-    check_indexed(&system);
-    Obj::Expr(linsolve_eqs(&items(&system), &symbols))
+    let invalid = || -> ! { raise(ErrorKind::ValueError, "Invalid arguments") };
+    let generator = match args.pos.first() {
+        Some(Obj::Iter(i)) => Some(i.clone()),
+        _ => None,
+    };
+    // unpack system
+    let (a, b) = if has_iter(&system) {
+        check_indexed(&system);
+        let parts = iterate(&system);
+        let Some(a) = parts.first().and_then(matobj::matrix) else {
+            // 2). (eq1, eq2, ...)
+            if generator.is_some() {
+                raise(
+                    ErrorKind::ValueError,
+                    "When passing a system of equations, the explicit symbols for which a \
+                     solution is being sought must be given as a sequence, too.",
+                );
+            }
+            return Obj::Expr(linsolve_eqs(&items(&system), &unpacked(&args.pos)));
+        };
+        // 1). (A, b)
+        let [_, b] = parts.as_slice() else { invalid() };
+        let b = match matobj::matrix(b) {
+            Some(b) => b.flat(),
+            None => iterate(b).iter().map(sympify_expr).collect(),
+        };
+        (a, b)
+    } else {
+        // 3). A augmented with b
+        let Some(m) = matobj::matrix(&system) else {
+            invalid()
+        };
+        if args
+            .pos
+            .first()
+            .is_some_and(|o| matobj::matrix(o).is_some())
+        {
+            invalid();
+        }
+        let (rows, cols) = m.shape();
+        (m.block(0..rows, 0..cols - 1), m.col(cols - 1).flat())
+    };
+    let given;
+    let mut next;
+    let symbols = match generator {
+        Some(g) => {
+            next = std::iter::from_fn(move || g.next().map(|x| sympify_expr(&x)));
+            Symbols::Generator(&mut next)
+        }
+        None => {
+            given = unpacked(&args.pos);
+            if given.is_empty() {
+                Symbols::Default
+            } else {
+                Symbols::Given(given)
+            }
+        }
+    };
+    Obj::Expr(linear::linsolve_matrix(&a.tolist(), a.cols(), &b, symbols))
 }
 
 fn call_nonlinsolve(mut args: Args) -> Obj {

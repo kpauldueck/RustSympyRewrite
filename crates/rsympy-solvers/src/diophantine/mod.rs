@@ -24,7 +24,6 @@ use crate::need_dioph as need;
 
 pub mod equation;
 #[doc(hidden)]
-pub mod given;
 pub mod pell;
 mod route;
 pub mod solution_set;
@@ -106,19 +105,13 @@ fn poly_as_expr(eq: &Expr) -> (Expr, bool) {
 
 /// `factor_list(eq)`
 fn factor_list(eq: &Expr) -> (Expr, Vec<Expr>) {
-    if let Some(t) = given::get("factor_list", eq) {
-        return (t.arg(0).clone(), t.arg(1).args().to_vec());
-    }
     let (c, factors) = need::factor_list(eq, &[]);
     (c, factors.into_iter().map(|(b, _)| b).collect())
 }
 
 /// `list(solveset_real(eq, x).intersect(S.Integers))`
 fn integer_roots(eq: &Expr, x: &Expr) -> Vec<Expr> {
-    let real = match given::get("solveset_real", eq) {
-        Some(s) => s,
-        None => need::solveset_real(eq, x),
-    };
+    let real = need::solveset_real(eq, x);
     sets::iter::list(&sets::intersection(vec![real, sets::integers()]))
 }
 

@@ -176,6 +176,7 @@ dependencies = [
  "rsympy-mpf",
  "rsympy-ntheory",
  "rsympy-num",
+ "rsympy-poly",
  "serde_json",
 ]
 
