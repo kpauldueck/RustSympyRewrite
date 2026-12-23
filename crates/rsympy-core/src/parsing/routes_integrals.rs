@@ -122,8 +122,8 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
             Ok((group.call_method)(e, name, args))
         }
         _ => manual::object_method(obj, name, args)
-            .or_else(|args| rde::object_method(obj, name, args))
-            .or_else(|args| risch::object_method(obj, name, args)),
+            .or_else(|args| risch::object_method(obj, name, args))
+            .or_else(|args| rde::object_method(obj, name, args)),
     }
 }
 
@@ -132,7 +132,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         Obj::Expr(e) => e,
         Obj::Entry(c) => return hyper::class_method(c.target, name),
         _ => {
-            return rde::object_attribute(obj, name).or_else(|| risch::object_attribute(obj, name));
+            return risch::object_attribute(obj, name).or_else(|| rde::object_attribute(obj, name));
         }
     };
     if area_of(e, name).is_some() {
@@ -150,8 +150,8 @@ fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
 
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
     manual::object_eq(a, b)
-        .or_else(|| rde::object_eq(a, b))
         .or_else(|| risch::object_eq(a, b))
+        .or_else(|| rde::object_eq(a, b))
 }
 
 /// The hooks of these packages, for [`super::areas`].
@@ -159,9 +159,9 @@ pub(crate) const AREA: Area = Area {
     call: call_function,
     method: call_method,
     attribute,
+    eq,
     binop: rde::object_binop,
     unary: rde::object_unary,
-    eq,
     subscript: rde::object_subscript,
     call_object,
     ..Area::NONE

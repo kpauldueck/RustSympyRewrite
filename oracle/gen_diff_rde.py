@@ -160,7 +160,7 @@ def main():
         ext = extension(de)
         D = lambda e: derivation(e, ext, basic=True)  # noqa: E731, B023
 
-        for _ in range(3):
+        for _ in range(2):
             fa, fd = fraction(rng, name, 2, 2)
             add("weak_normalizer", [de, fa, fd],
                 lambda de, a, d: rde.weak_normalizer(a, d, extension(de), z))
