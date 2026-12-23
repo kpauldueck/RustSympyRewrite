@@ -12,7 +12,7 @@ use rsympy_core::{catch, containers, testing};
 use rsympy_ntheory::NtCtx;
 use rsympy_solvers::diophantine::solution_set::SolutionSet;
 use rsympy_solvers::diophantine::value::nt;
-use rsympy_solvers::diophantine::{given, transform};
+use rsympy_solvers::diophantine::transform;
 
 fn obj(v: &Value) -> Obj {
     match v {
@@ -141,15 +141,6 @@ fn replay(v: &Vector) -> Value {
         }
         return Value::List(got);
     }
-    let answers = v.params["given"].as_array().expect("a list").iter();
-    given::set(
-        answers
-            .map(|a| {
-                let part = |i: usize| a[i].as_str().expect("text").to_string();
-                (part(0), testing::encode(&testing::parse(&part(1))), part(2))
-            })
-            .collect(),
-    );
     if v.op == "transform" {
         let entries =
             |m: &transform::Mat| Value::List(m.entries.iter().cloned().map(Value::Expr).collect());

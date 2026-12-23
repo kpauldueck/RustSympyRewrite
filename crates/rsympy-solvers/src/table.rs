@@ -1,5 +1,6 @@
 //! A small table of expressions: what `simplex` and `recurr` need of
-//! `Matrix`, until SymPy's dense matrices are ported.
+//! `Matrix`, without the domains and the sparse rows of
+//! [`rsympy_core::matrices`], to and from which it converts at the ends.
 //!
 //! Only the constructor and the operators those modules call are here. They
 //! give the elements that SymPy's `DomainMatrix` gives. Its rows are sparse, so
@@ -12,7 +13,8 @@ use rsympy_core::add::add;
 use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;
 use rsympy_core::numbers::py_eq;
-use rsympy_core::parsing::Obj;
+use rsympy_core::matrices::{Mat, MatClass};
+use rsympy_core::parsing::{Obj, matobj};
 use rsympy_core::parsing::eval::{sympify_strict, type_name};
 use rsympy_core::{ops, s};
 
@@ -89,8 +91,18 @@ impl Matrix {
         Matrix::new(rows, cols, lists.into_iter().flatten().collect())
     }
 
-    /// `Matrix(obj)` for a list or tuple of numbers, or of lists of them.
+    /// The Python object: a `MutableDenseMatrix`.
+    pub(crate) fn to_obj(&self) -> Obj {
+        let m = Mat::new(MatClass::Dense, self.rows, self.cols, self.data.clone());
+        matobj::wrap(m)
+    }
+
+    /// `Matrix(obj)`: a copy of a matrix, or the matrix of a list or tuple
+    /// of numbers, or of lists of them.
     pub(crate) fn from_obj(o: &Obj) -> Matrix {
+        if let Some(m) = matobj::matrix(o) {
+            return Matrix::new(m.rows(), m.cols(), m.flat());
+        }
         let sequence = |o: &Obj| match o {
             Obj::List(l) => Some(l.borrow().clone()),
             Obj::Tuple(t) => Some(t.to_vec()),

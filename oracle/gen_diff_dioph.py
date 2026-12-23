@@ -7,10 +7,7 @@ crates/rsympy-solvers/tests/diff_dioph.rs.
 
 - `grid` calls one integer function on a list of argument tuples; an
   exception is the string of its class name.
-- `call` calls a function on an equation. What `factor_list` and
-  `solveset_real` answered on the way is recorded in `given`: they belong to
-  polys and solveset, and the test hands these answers to the port, so that
-  the code around them is checked before they are ported.
+- `call` calls a function on an equation.
 - `transform` is the same for the functions that return matrices, whose
   entries are written as lists.
 
@@ -164,34 +161,13 @@ def _solves(a, b):
 # equations
 
 def call(name, *args, op="call", **kwargs):
-    given = []
-    real = dio.factor_list, dio.solveset_real
-
-    def factor_list(f):
-        c, factors = real[0](f)
-        given.append(["factor_list", enc(f), enc(Tuple(c, Tuple(*[b for b, _ in factors])))])
-        return c, factors
-
-    def solveset_real(f, s):
-        r = real[1](f, s)
-        given.append(["solveset_real", enc(f), enc(r)])
-        return r
-
     def run(_name, *args):
         r = getattr(dio, name)(*args, **kwargs)
         # (permute=True makes sets of permutations in between)
         return in_order(r, False) if "permute" in kwargs else plain(r)
 
-    dio.factor_list, dio.solveset_real = factor_list, solveset_real
-    try:
-        v = vector(op, [name, *args], run)
-    finally:
-        dio.factor_list, dio.solveset_real = real
-    unique = []
-    for g in given:
-        if g not in unique:
-            unique.append(g)
-    v["params"] = {"given": unique, "kwargs": kwargs}
+    v = vector(op, [name, *args], run)
+    v["params"] = {"kwargs": kwargs}
     VECTORS.append(v)
 
 

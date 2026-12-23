@@ -973,11 +973,6 @@ fn given(o: &Option<Obj>) -> Option<&Obj> {
     o.as_ref().filter(|o| !matches!(o, Obj::None))
 }
 
-/// `Matrix` and lists of them, as Python objects: not until `Matrix` is.
-fn matrix_obj(_: &Matrix) -> Obj {
-    not_ported("a Matrix as a Python object")
-}
-
 /// `_m(a, b, c, d)`
 pub(crate) fn m_(a: &Obj, b: &Obj, c: &Obj, d: Option<&Obj>) -> Matrix {
     let [a, b, c] = [a, b, c].map(Matrix::from_obj);
@@ -996,7 +991,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let m = Matrix::from_obj(&m);
             match ij.map(|i| i.and_then(|i| i.as_i64()).map(usize::try_from)) {
                 [Some(Ok(i)), Some(Ok(j))] if i < m.rows && j < m.cols => {
-                    matrix_obj(&pivot(&m, i, j))
+                    pivot(&m, i, j).to_obj()
                 }
                 _ => not_ported("_pivot at this index"),
             }
@@ -1018,7 +1013,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let parts = abcd(&m);
             if !list.is_some_and(|l| l.truthy()) {
-                return Ok(Obj::tuple(parts.iter().map(matrix_obj).collect()));
+                return Ok(Obj::tuple(parts.iter().map(Matrix::to_obj).collect()));
             }
             let aslist = |i: &Matrix| {
                 let l = i.tolist();
@@ -1035,7 +1030,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         "_m" => {
             let [a, b, c, d] = args.bind(["a", "b", "c", "d"], 3);
             let [a, b, c] = [a, b, c].map(|o| o.expect("required"));
-            matrix_obj(&m_(&a, &b, &c, given(&d)))
+            m_(&a, &b, &c, given(&d)).to_obj()
         }
         "_primal_dual" => {
             let [m, factor] = args.bind(["M", "factor"], 1);
