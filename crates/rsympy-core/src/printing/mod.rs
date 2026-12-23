@@ -1,8 +1,10 @@
-//! `sympy.printing`: the str, repr and LaTeX printers.
+//! `sympy.printing`: the str, repr, LaTeX and pretty printers.
 //!
 //! - [`str`]: `StrPrinter` (`sstr`, `str(expr)`), `StrReprPrinter`;
 //! - [`repr`]: `ReprPrinter` (`srepr`);
 //! - [`latex`]: `LatexPrinter` (`latex`), `translate`, `latex_escape`;
+//! - [`pretty`]: `PrettyPrinter` (`pretty`), with [`stringpict`] and
+//!   [`pretty_symbology`];
 //! - [`precedence`], [`conventions`]: their helpers.
 //!
 //! `Printer._print` picks the first `_print_<Class>` method along a class's
@@ -15,8 +17,11 @@
 pub mod conventions;
 pub mod latex;
 pub mod precedence;
+pub mod pretty;
+pub mod pretty_symbology;
 pub mod repr;
 pub mod str;
+pub mod stringpict;
 
 use std::cmp::Ordering;
 use std::sync::Arc;

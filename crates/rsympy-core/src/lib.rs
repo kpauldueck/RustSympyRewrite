@@ -68,6 +68,7 @@ mod generated;
 mod generated_boolalg;
 mod generated_compare;
 mod generated_function;
+mod generated_pretty;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;

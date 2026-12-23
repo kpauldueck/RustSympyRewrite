@@ -19,6 +19,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod routes;
+mod routes_printing;
 
 pub mod ast;
 pub mod dispatch;
