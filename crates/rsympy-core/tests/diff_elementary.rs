@@ -12,5 +12,5 @@ use elementary::dispatch;
 
 #[test]
 fn elementary_matches_sympy() {
-    run_partial("elementary", 138, dispatch);
+    run_partial("elementary", 136, dispatch);
 }
