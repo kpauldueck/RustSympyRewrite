@@ -18,6 +18,7 @@
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
 //! | [`cse`](mod@cse) | `simplify.cse_main`, `simplify.cse_opts` |
+//! | [`nsimplify`](mod@nsimplify), [`nc_simplify`](mod@nc_simplify) | `simplify.simplify`: these two functions |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
 //! | [`trigsimp`] | `simplify.trigsimp` |
@@ -86,6 +87,8 @@ pub mod logic;
 pub mod matching;
 pub mod methods;
 pub mod mul;
+pub mod nc_simplify;
+pub mod nsimplify;
 pub mod numbers;
 pub mod ops;
 pub mod order;
