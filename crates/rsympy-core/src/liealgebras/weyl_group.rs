@@ -87,7 +87,7 @@ pub fn group_order(t: &CartanType) -> GroupOrder {
     let n = t.rank();
     // fac(n) * 2**e, at mpmath's default precision
     let fac = |n: i64, e: i64| {
-        let x = rsympy_mpf::from_int(&Int::from(n));
+        let x = rsympy_mpf::from_int(&Int::from(n), 0, Rnd::Floor);
         let f = rsympy_mpf::mpf_gamma(&x, 53, Rnd::Nearest, GammaType::Factorial)
             .unwrap_or_else(|e| crate::error::raise_mpf(e));
         GroupOrder::Mpf(rsympy_mpf::mpf_shift(&f, e))

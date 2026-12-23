@@ -21,6 +21,7 @@ pub(crate) static AREA: Area = Area {
     method,
     attribute,
     binop,
+    eq,
     ..Area::NONE
 };
 
@@ -240,6 +241,16 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         (Kind::Mult, Obj::Expr(e)) if is_morphism(e) => {
             Some(Obj::Expr(composite(vec![b.clone(), a.clone()])))
         }
+        _ => None,
+    }
+}
+
+/// `Basic.__eq__`: by the class and the args. (An Object's
+/// `_hashable_content` is its name.)
+fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    let ours = |e: &Expr| e.info().path.starts_with(BASE);
+    match (a, b) {
+        (Obj::Expr(x), Obj::Expr(y)) if ours(x) || ours(y) => Some(x == y),
         _ => None,
     }
 }

@@ -1,6 +1,6 @@
 //! `sympy.liealgebras.cartan_type` and `type_a` ... `type_g`.
 
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
 
@@ -84,14 +84,22 @@ pub fn cartan_type_str(text: &str) -> Option<CartanType> {
 
 /// `int(text)`.
 pub(crate) fn python_int(text: &str) -> i64 {
-    let bad = || -> ! {
+    if !text.is_ascii() {
+        not_ported("int() of this string");
+    }
+    let t = text.trim_matches(|c: char| c.is_ascii_whitespace() || c == '\x0b');
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+    // digits, with single underscores between them
+    let mut groups = digits.split('_');
+    if groups.any(|g| g.is_empty() || !g.bytes().all(|b| b.is_ascii_digit())) {
         raise(
             ErrorKind::ValueError,
             format!("invalid literal for int() with base 10: '{text}'"),
-        )
-    };
-    let i = crate::parsing::int_of_str(text);
-    i.as_i64().unwrap_or_else(|| bad())
+        );
+    }
+    let n = digits.replace('_', "").parse::<i64>();
+    let n = n.unwrap_or_else(|_| not_ported("a rank this large"));
+    if t.starts_with('-') { -n } else { n }
 }
 
 fn ints(v: &[i64]) -> Root {
