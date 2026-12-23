@@ -120,7 +120,6 @@
 //!   `transpose`, `adjoint`, the polar numbers;
 //! - `trigonometric`: the trigonometric functions and their inverses;
 //! - `hyperbolic`: the hyperbolic functions and their inverses;
-//! - `small_gcd`: the easy cases of the polys `gcd` that `Mod` calls;
 //! - `integers`: `floor`, `ceiling`;
 //! - `factorials`: `functions.combinatorial.factorials`;
 //! - `combnumbers`: `functions.combinatorial.numbers`;
@@ -145,7 +144,6 @@ pub mod minmax;
 pub mod misc;
 pub mod named_polys;
 pub mod piecewise;
-mod small_gcd;
 pub mod tensor;
 pub mod trigonometric;
 pub mod zeta;

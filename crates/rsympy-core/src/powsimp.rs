@@ -14,7 +14,7 @@ use std::sync::LazyLock;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expand::expand_log;
 use crate::expr::Expr;
 use crate::exprtools::py_lt;
@@ -750,11 +750,7 @@ fn denest_pow(eq: &Expr) -> Expr {
 /// `nc_gcd(aa, bb)` in `_denest_pow`: the common factors of two terms.
 fn nc_gcd(aa: &Expr, bb: &Expr) -> Expr {
     let ((ca, ra), (cb, rb)) = (aa.as_coeff_Mul(false), bb.as_coeff_Mul(false));
-    if !(ca.is_Rational() && cb.is_Rational()) {
-        not_ported("_denest_pow: gcd (sympy.polys) of numbers that are not Rationals");
-    }
-    // gcd(p1/q1, p2/q2).as_numer_denom()[0]
-    let c = Expr::integer(ca.p().gcd(&cb.p()));
+    let c = crate::exprtools::polys_gcd(&ca, &cb).as_numer_denom().0;
     // args_cnc(cset=True)[0]
     let cset = |x: &Expr| {
         let c = x.args_cnc(true).0;

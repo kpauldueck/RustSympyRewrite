@@ -314,7 +314,7 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
 
     // extract gcd; any further simplification should be done by the user
     let mut g = match crate::error::catch_kind(ErrorKind::PolynomialError, || {
-        let g = crate::functions::small_gcd::polys_gcd(&p, &q);
+        let g = crate::exprtools::polys_gcd(&p, &q);
         let pq = if !equal_valued(&g, &s::one()) {
             Some(
                 [&p, &q]

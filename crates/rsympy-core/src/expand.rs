@@ -172,6 +172,15 @@ fn only(expr: &Expr, deep: bool, hint: &str) -> Expr {
     expr.expand(deep, &h)
 }
 
+/// `_pemexpand(expr)` in `factor_nc`: the minimal set of hints.
+pub(crate) fn pemexpand(expr: &Expr) -> Expr {
+    let mut h = Hints::flags(&OFF);
+    for hint in ["mul", "power_exp", "multinomial"] {
+        h.set(hint, HintValue::Bool(true));
+    }
+    expr.expand(true, &h)
+}
+
 /// `expand_mul(expr, deep)`.
 pub fn expand_mul(expr: &Expr, deep: bool) -> Expr {
     only(expr, deep, "mul")

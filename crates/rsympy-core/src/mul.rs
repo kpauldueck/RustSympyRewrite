@@ -90,17 +90,6 @@ fn divmod(p: &Int, q: &Int) -> (Int, Int) {
     p.div_mod(q).expect("q != 0")
 }
 
-/// `Rational.gcd(other)` (`Number.gcd` for anything else goes to polys).
-fn number_gcd(a: &Expr, b: &Expr) -> Expr {
-    if !(a.is_Rational() && b.is_Rational()) {
-        not_ported("Number.gcd (polys gcd) of a non-Rational");
-    }
-    if b.is_cls(C::Zero) {
-        return b.clone();
-    }
-    Expr::rational(a.p().gcd(&b.p()), a.q().lcm(&b.q()))
-}
-
 /// `Mul.flatten(seq)`. The third value it returns, the `(variable, point)`
 /// pairs of the Orders among the factors, goes to `order_symbols`.
 fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) -> Flattened {
@@ -451,7 +440,7 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
         let mut grow = Vec::new();
         for slot in num_rat.iter_mut().skip(i + 1) {
             let (bj, ej) = slot.clone();
-            let g = number_gcd(&bi, &bj);
+            let g = crate::numbers::number_gcd(&bi, &bj);
             if !g.is_cls(C::One) {
                 // 4**r1*6**r2 -> 2**(r1+r2)  *  2**r1 *  3**r2
                 // this might have a gcd with something else

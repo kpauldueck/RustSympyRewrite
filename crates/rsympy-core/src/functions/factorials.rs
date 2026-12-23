@@ -17,6 +17,7 @@ use crate::functions::gamma::{digamma_of, gamma, lowergamma, uppergamma};
 use crate::functions::piecewise::piecewise;
 use crate::functions::{Head, HintValue, Hints, call, default_eval_is, exp, rewrite};
 use crate::generated::ClassId as C;
+use crate::polys::poly::Poly;
 use crate::numbers::{py_eq, s};
 use crate::ops::{self, reflected};
 use crate::symbol::dummy;
@@ -439,6 +440,20 @@ pub struct FallingFactorialHead;
 
 /// `reduce(lambda r, i: r*(x + sign*i), range(start, stop), 1)`.
 fn product(x: &Expr, sign: i64, start: i64, stop: i64) -> Expr {
+    if let Some(p) = Poly::of(x) {
+        if p.gens.len() != 1 {
+            raise(
+                ErrorKind::ValueError,
+                "rf only defined for polynomials on one generator",
+            );
+        }
+        let shift = |i: i64| p.per(p.rep.shift(&p.dom().from_i64(sign * i)));
+        let mut r = shift(start);
+        for i in start + 1..stop {
+            r = r.mul(&shift(i));
+        }
+        return r.expr();
+    }
     let mut r = s::one();
     for i in start..stop {
         let t = if sign > 0 { x + i } else { x - i };
@@ -470,6 +485,7 @@ fn eval_integer_k(x: &Expr, k: &Expr, sign: i64) -> Expr {
         product(x, sign, 0, small(&k, "RisingFactorial"))
     } else {
         let p = product(x, -sign, 1, small(&k, "RisingFactorial").abs() + 1);
+        let p = Poly::of(&p).map_or_else(|| p.clone(), Poly::as_expr);
         reflected::div(&s::one(), &p)
     }
 }

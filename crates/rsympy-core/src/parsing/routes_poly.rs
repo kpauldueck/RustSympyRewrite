@@ -695,6 +695,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 ..Poly::new(p.rep.homogenize(i), gens)
             })
         }
+        "homogeneous_order" if p.rep.is_zero() => x(crate::numbers::s::negative_infinity()),
         "homogeneous_order" => p.rep.homogeneous_order().map_or(Obj::None, int),
         "TC" => {
             none();

@@ -1581,11 +1581,7 @@ pub fn number_gcd(a: &Expr, b: &Expr) -> Expr {
         }
         return Expr::rational(igcd(&a.p(), &b.p()), a.q().lcm(&b.q()));
     }
-    not_ported(format!(
-        "Number.gcd (the polys gcd) of {} and {}",
-        a.class_name(),
-        b.class_name()
-    ))
+    crate::exprtools::polys_gcd(a, b)
 }
 
 /// `self.lcm(other)` for a Number `self`: `Rational.lcm`, or `Number.lcm`
@@ -1601,11 +1597,9 @@ pub fn number_lcm(a: &Expr, b: &Expr) -> Expr {
         });
         return Expr::rational(&p * &b.p(), igcd(&a.q(), &b.q()));
     }
-    not_ported(format!(
-        "Number.lcm (the polys lcm) of {} and {}",
-        a.class_name(),
-        b.class_name()
-    ))
+    crate::polys::polytools::lcm(a, b, &Default::default())
+        .0
+        .as_expr()
 }
 
 /// `equal_valued(x, y)`: `x == y`, except that a Float equals a Rational
