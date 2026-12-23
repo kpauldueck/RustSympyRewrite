@@ -9,7 +9,7 @@ use common::{Value, Vector, run_partial};
 use rsympy_core::ClassId as C;
 use rsympy_core::logic::boolalg::{self as b, BitOp};
 use rsympy_core::relational::{self as r, Fuzzy};
-use rsympy_core::{Expr, compare, ctx, ops};
+use rsympy_core::{Expr, compare, ctx, ops, simplify};
 
 fn ex(e: Expr) -> Value {
     Value::Expr(e)
@@ -267,7 +267,7 @@ fn qm(op: &str, v: &Vector) -> Option<Value> {
 //      1 `Expr.as_real_imag` under evaluate(False)
 #[test]
 fn relational_matches_sympy() {
-    run_partial("relational", 2635, |v| {
+    run_partial("relational", 1379, |v| {
         let p = || v.expr(0);
         let q = || v.expr(1);
         match v.op.as_str() {
@@ -326,6 +326,15 @@ fn relational_matches_sympy() {
             "arith" => ex(arith_op(v.param_str("sym"), &p(), &q())),
             "neg" => ex(ops::neg(&p())),
             "abs" => ex(ops::abs(&p())),
+            "subs" => ex(p().subs(&q(), &v.expr(2))),
+            "signsimp" => ex(simplify::signsimp(
+                &p(),
+                v.params["evaluate"].as_bool().unwrap(),
+            )),
+            "clear_coefficients" => {
+                let (a, b) = simplify::clear_coefficients(&p(), &q());
+                Value::Tuple(vec![ex(a), ex(b)])
+            }
             op => form(op, v).unwrap_or_else(|| v.unknown_op()),
         }
     });

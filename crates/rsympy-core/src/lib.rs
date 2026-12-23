@@ -60,10 +60,12 @@ pub mod power;
 pub mod printing;
 pub mod py;
 pub mod relational;
+pub mod simplify;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;
 pub mod traversal;
+pub mod univariate;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};
 pub use expr::Expr;

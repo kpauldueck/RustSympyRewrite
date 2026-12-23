@@ -826,13 +826,21 @@ pub fn binary_symbols(e: &Expr) -> Vec<Expr> {
     }
 }
 
-/// `Relational.equals(self, other)` (`failing_expression=False`): True if
-/// the sides are mathematically identical and the relation is the same,
-/// None if that cannot be decided (or `other` is not a Relational).
+/// `self.equals(other)` (`failing_expression=False`): for a Relational,
+/// True if the sides are mathematically identical and the relation is the
+/// same, None if that cannot be decided (or `other` is not a Relational).
 pub fn equals(e: &Expr, other: &Expr) -> Option<bool> {
+    if e.is_a(Tag::Expr) {
+        return expr_equals(e, other);
+    }
+    if !e.is_a(Tag::Boolean) {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'equals'", e.class_name()),
+        );
+    }
     if !e.is_a(Tag::Relational) {
-        // Expr.equals, Boolean.equals (satisfiable)
-        not_ported(format!("{}.equals", e.class_name()));
+        return Some(crate::logic::boolalg::boolean_equals(e, other));
     }
     if !other.is_a(Tag::Relational) {
         return None;
@@ -840,22 +848,88 @@ pub fn equals(e: &Expr, other: &Expr) -> Option<bool> {
     if other == e || *other == reversed(e) {
         return Some(true);
     }
-    let (a, mut b) = (e.clone(), other.clone());
+    let (a, mut b) = (e, other.clone());
     let eq_ne = |c: C| matches!(c, C::Equality | C::Unequality);
+    let (t, f) = (Some(true), Some(false));
     if eq_ne(a.cls()) || eq_ne(b.cls()) {
         if a.cls() != b.cls() {
-            return Some(false);
+            return f;
         }
-        not_ported("Relational.equals: equals of the sides (Expr.equals)")
+        let left = side_equals(a.arg(0), b.arg(0));
+        let right = side_equals(a.arg(1), b.arg(1));
+        if left == t {
+            return right;
+        }
+        if right == t {
+            return left;
+        }
+        let lr = side_equals(a.arg(0), b.arg(1));
+        let rl = side_equals(a.arg(1), b.arg(0));
+        if lr == t {
+            return rl;
+        }
+        if rl == t {
+            return lr;
+        }
+        if [left, right, lr, rl].iter().all(|i| *i == f) {
+            return f;
+        }
+        None
     } else {
         if b.cls() != a.cls() {
             b = reversed(&b);
         }
         if a.cls() != b.cls() {
-            return Some(false);
+            return f;
         }
-        not_ported("Relational.equals: equals of the sides (Expr.equals)")
+        let left = side_equals(a.arg(0), b.arg(0));
+        if left == f {
+            return f;
+        }
+        let right = side_equals(a.arg(1), b.arg(1));
+        if right == f {
+            return f;
+        }
+        if left == t { right } else { left }
     }
+}
+
+/// `side.equals(other, failing_expression=False)`: `Boolean.equals` does
+/// not take that argument.
+fn side_equals(side: &Expr, other: &Expr) -> Option<bool> {
+    if side.is_a(Tag::Boolean) && !side.is_a(Tag::Expr) && !side.is_a(Tag::Relational) {
+        raise(
+            ErrorKind::TypeError,
+            "Boolean.equals() got an unexpected keyword argument 'failing_expression'",
+        );
+    }
+    equals(side, other)
+}
+
+/// `Expr.equals(self, other)`, as far as the difference simplifies to
+/// itself: an atom or a rational multiple of a symbol.
+fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
+    if !other.is_a(Tag::Expr) {
+        return Some(false);
+    }
+    if e == other {
+        return Some(true);
+    }
+    let diff = ops::sub(e, other);
+    if diff.is_zero() == Some(true) {
+        return Some(true);
+    }
+    let simple = diff.is_Atom()
+        || (diff.is_Mul()
+            && diff.args().len() == 2
+            && diff.arg(0).is_Rational()
+            && diff.arg(1).is_Symbol());
+    if !simple {
+        not_ported("Expr.equals: simplify of the difference");
+    }
+    // if there is no expanding to be done after simplifying
+    // then this can't be a zero
+    Some(false)
 }
 
 /// `self._eval_simplify()` / `simplify(self)`.
@@ -1219,7 +1293,14 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     // if the condition that makes the denominator
                     // infinite does not make the original expression
                     // True then False can be returned
-                    not_ported("is_eq: clear_coefficients(d, oo) and subs");
+                    let (l, r) = crate::simplify::clear_coefficients(&d, &s::infinity());
+                    let (a, b) = (lhs.subs(&l, &r), rhs.subs(&l, &r));
+                    if a != *lhs || b != *rhs {
+                        rv = is_eq_exact(&a, &b).fuzzy_bool();
+                        if rv == Some(true) {
+                            rv = None;
+                        }
+                    }
                 }
             }
         } else if n.add_args().iter().any(|a| a.is_infinite() == Some(true)) {

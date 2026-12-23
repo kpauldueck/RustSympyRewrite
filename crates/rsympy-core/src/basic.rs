@@ -542,6 +542,7 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // itself and `new` a callable (`f(x).subs(f, g)`): `old == self.func`
         // is false for every SymPy object `old`, so here it is always None.
         "Application" => None,
+        "And" | "Or" | "Xor" => crate::logic::boolalg::eval_subs(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
     }
 }
