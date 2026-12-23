@@ -17,6 +17,8 @@ pub mod decompogen;
 pub mod deutils;
 pub mod diophantine;
 pub mod inequalities;
+#[allow(dead_code)]
+mod need;
 pub mod ode;
 pub mod pde;
 pub mod polysys;
