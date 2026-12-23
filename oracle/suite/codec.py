@@ -26,16 +26,29 @@ where `base` is what it holds as a Basic (args), tuple, list, dict, str, ...,
 the braces hold its attributes, and 7 is its number in the event: the same
 number is the same object, and `Ref_(7)` stands for it inside its own text.
 
+Functions and classes of a test file are written by their source, with the
+values of the names they use (pysource.py), and run by whoever reads them:
+
+    {"obj": ["builtins.function", "PyFunc_(1, 'lambda i, j: i + a*j', {'a': Symbol('a')})"]}
+    {"obj": ["builtins.type", "PyClass_(1, 'class f(Function): ...', {'Function': Function}, {})"]}
+
+and an object of such a class is `New_(2, PyClass_(1, ...), args, {...})`.
+A generator (or `zip`, `map`, an itertools object) that a test passes is
+`{"obj": ["builtins.generator", "Gen_([...])"]}`, the items it gives.
+
 `encode(v)` raises `Unencodable(reason)` for anything else, and for objects
 that do not come back equal from their text. Nothing is ever approximated.
 """
 
+import array
 import ast
 import builtins
 import collections
 import enum
 import fractions
+import io
 import json
+import random
 import re
 import sys
 import types
@@ -59,10 +72,12 @@ from sympy.polys.matrices.ddm import DDM
 from sympy.polys.matrices.sdm import SDM
 from sympy.polys.orderings import build_product_order
 from sympy.polys.polyclasses import ANP, DMF, DMP
+from sympy.polys.puiseux import PuiseuxRing
 from sympy.polys.rings import PolyElement, PolyRing
 from sympy.tensor.array import NDimArray
 
 import exprenc
+import pysource
 
 MAX_TEXT = 200_000
 
@@ -161,6 +176,7 @@ from sympy.physics.secondquant import (  # noqa: E402
     FermionState, FockStateFermionBra, FockStateFermionKet)
 from sympy.physics.units.quantities import Quantity  # noqa: E402
 from sympy.printing.printer import Printer  # noqa: E402
+from sympy.utilities.iterables import numbered_symbols  # noqa: E402
 from sympy.vector.coordsysrect import CoordSys3D  # noqa: E402
 from sympy.vector.scalar import BaseScalar  # noqa: E402
 from sympy.vector.vector import BaseVector  # noqa: E402
@@ -177,8 +193,10 @@ class _Text(exprenc._Encoder):
             return self._container(expr)
         ref = self.codec.refs.get(id(expr))
         if ref is None and isinstance(expr, Basic) and (
-                exprenc._NS.get(type(expr).__name__) is type(expr)
-                or isinstance(expr, (AppliedUndef, Singleton_, sp.core.symbol.Str))
+                (exprenc._NS.get(type(expr).__name__) is type(expr)
+                 or isinstance(expr, (AppliedUndef, Singleton_, sp.core.symbol.Str)))
+                and not self.codec.strict
+                or isinstance(expr, (Singleton_, UndefinedFunction))
                 or not self.codec.needs_state(expr)):
             return self._constructor(expr, **kwargs)
         if ref is None and not isinstance(expr, Basic):
@@ -187,6 +205,24 @@ class _Text(exprenc._Encoder):
             except Unencodable as exc:
                 return self._state(expr, exc)
         return self._state(expr, Unencodable(f"a {type_path(type(expr))}"))
+
+    def _print_Wild(self, expr):
+        known = exprenc._PROPERTY_NAMES
+        if all(id(f) in known for f in expr.properties):
+            return super()._print_Wild(expr)
+        if self.codec is None:
+            raise Unencodable("a Wild with a Python function as a property")
+        text = self._print_Symbol(expr)
+        head = f"Wild({expr.name!r}"
+        extra = f", exclude={_tuple(map(self._print, expr.exclude))}" if expr.exclude else ""
+        items = _tuple(known.get(id(f)) or self._print(f) for f in expr.properties)
+        return f"{head}{extra}, properties={items}{text[len(head):]}"
+
+    def _print_UndefinedFunction(self, expr):
+        if all(isinstance(v, (bool, int, str, type(None))) for v in expr._kwargs.values()):
+            return super()._print_UndefinedFunction(expr)
+        kw = "".join(f", {k}={self._print(v)}" for k, v in sorted(expr._kwargs.items()))
+        return f"Function({expr.__name__!r}{kw})"
 
     def __init__(self, codec=None, shared=()):
         super().__init__({"order": "none"})
@@ -237,17 +273,109 @@ class _Text(exprenc._Encoder):
         self.written.add(id(v))
         return self.codec.number(v), old
 
+    def _function(self, v, why):
+        """A function of a test file, or one that SymPy's code made."""
+        if self.codec is None or v.__dict__:
+            raise why
+        source = pysource.FUNCTIONS.get(v.__code__)
+        place = None if source else pysource.inner_place(v)
+        if source is None and place is None:
+            raise why
+        if self.blank:
+            return source or f"{place[0]}.{place[1]}"
+        n, old = self._number(v)
+        if old:
+            return f"Ref_({n})"
+        if source:
+            text = f"PyFunc_({n}, {source!r}, {self._print(pysource.captured(v, source))}"
+        else:
+            cells = {name: c.cell_contents for name, c in zip(
+                v.__code__.co_freevars, v.__closure__ or ())}
+            text = f"Closure_({n}, {place[0]!r}, {place[1]!r}, {place[2]}, {self._print(cells)}"
+        if v.__defaults__ or v.__kwdefaults__:
+            text += ", " + self._print(tuple(v.__defaults__ or ()))
+        if v.__kwdefaults__:
+            text += ", " + self._print(dict(v.__kwdefaults__))
+        return text + ")"
+
+    def _simple(self, v):
+        """Python's own objects that a short text rebuilds, or None."""
+        t = type(v)
+        if isinstance(v, enum.Enum):
+            if global_name(t):
+                return f"{type_path(t)}.{v.name}"
+        elif t in (staticmethod, classmethod):
+            return f"{'Static_' if t is staticmethod else 'ClassMethod_'}({self._print(v.__func__)})"
+        elif t is re.Pattern:
+            return f"Pattern_({v.pattern!r}, {v.flags})"
+        elif t is array.array:
+            return f"Array_({v.typecode!r}, {v.tolist()!r})"
+        elif t is random.Random:
+            return f"Random_({v.getstate()!r})"
+        elif t in _VIEWS:
+            return f"{_VIEWS[t]}({self._print(list(v))})"
+        elif t is io.StringIO:
+            return f"StringIO_({v.getvalue()!r}, {v.tell()})"
+        elif self.codec and id(v) in self.codec.given:
+            return f"Gen_({self._print(self.codec.given[id(v)][1].items)})"
+        elif t is types.GeneratorType and v.gi_code is numbered_symbols.__code__:
+            return self._numbered(v)
+        elif t.__module__ == "xml.dom.minidom" or t.__name__ == "RawText":
+            return self._xml(v)
+        elif t.__module__ == "mpmath.ctx_mp_python" and t.__name__ == "constant" \
+                and getattr(mpmath.mp, v.name, None) is v:
+            return f"mpmath_({v.name!r})"
+        elif t is mpmath.matrix:
+            return f"mpmatrix_({self._print(v.tolist())})"
+        return None
+
+    def _numbered(self, v):
+        """`numbered_symbols(...)`, at the number it has come to."""
+        import inspect
+        state = inspect.getgeneratorstate(v)
+        if state not in (inspect.GEN_CREATED, inspect.GEN_SUSPENDED):
+            raise Unencodable("a running generator")
+        at = v.gi_frame.f_locals
+        start = at["start"] + (state == inspect.GEN_SUSPENDED)
+        cls = at["cls"]
+        items = [at["prefix"], cls, start, set(at["exclude"] or ()), tuple(at["args"]),
+                 dict(at["assumptions"])]
+        return f"numbered_symbols_({', '.join(map(self._print, items))})"
+
+    def _xml(self, v):
+        """What printing/mathml.py builds with xml.dom.minidom"""
+        name = type(v).__name__
+        if name == "Document":
+            # (a printer's writes text without escaping it)
+            own = "'MathML'" if "createTextNode" in vars(v) else None
+            return f"Xml_('Document', {own}, {{}}, {self._nodes(v)})"
+        if name == "Element":
+            attributes = {k: a.value for k, a in v._attrs.items()} if v._attrs else {}
+            return f"Xml_('Element', {v.tagName!r}, {attributes!r}, {self._nodes(v)})"
+        if name in ("Text", "RawText"):
+            return f"Xml_({name!r}, {v.data!r}, {{}}, [])"
+        raise Unencodable(f"a {type_path(type(v))}")
+
+    def _nodes(self, v):
+        return "[" + ", ".join(map(self._xml, v.childNodes)) + "]"
+
     def _state(self, v, why):
         """`New_(...)`; raises `why` if the object cannot be written so."""
         t = type(v)
         path = type_path(t)
+        if isinstance(v, types.FunctionType):
+            return self._function(v, why)
+        text = self._simple(v)
+        if text is not None:
+            return text
         if isinstance(v, types.MethodType) and not is_test_module(
                 type(v.__self__).__module__):
             return f"Method_({self._print(v.__self__)}, {v.__name__!r})"
         if isinstance(v, type):
             return self._class(v, why)
-        if (t.__module__ or "").split(".")[0] not in ("sympy", "collections") \
-                or is_test_module(t.__module__) or isinstance(v, enum.Enum):
+        if not (t is object or isinstance(v, Exception) or t in pysource.CLASSES
+                or (t.__module__ or "").split(".")[0] in ("sympy", "collections")
+                and not is_test_module(t.__module__)) or isinstance(v, enum.Enum):
             raise why
         if self.blank:
             return f"{path}({self._print(_base(v))}, {getattr(v, 'name', None)!s})"
@@ -266,6 +394,15 @@ class _Text(exprenc._Encoder):
     def _class(self, t, why):
         """A class that SymPy makes as it runs: each FreeGroup has its own
         subclass of FreeGroupElement, whose `group` is that group."""
+        if t in pysource.CLASSES:
+            if self.blank:
+                return t.__name__
+            n, old = self._number(t)
+            if old:
+                return f"Ref_({n})"
+            first, second = pysource.class_names(t)
+            return (f"PyClass_({n}, {pysource.CLASSES[t][0]!r}, {self._print(first)}, "
+                    f"{self._print(second)})")
         if not (t.__module__ or "").startswith("sympy.") or is_test_module(t.__module__) \
                 or issubclass(t, Basic) or type(t) is not type \
                 or any(global_name(b) is None for b in t.__bases__):
@@ -349,6 +486,14 @@ def _bad(v):
     raise Unencodable(f"a {type_path(type(v))}")
 
 
+class _Items:
+    """The items of an iterator that a test hands to SymPy."""
+
+    def __init__(self, items):
+        self.items = items
+
+
+_VIEWS = {type({}.keys()): "Keys_", type({}.values()): "Values_", type({}.items()): "ItemsView_"}
 AppliedUndef = sp.core.function.AppliedUndef
 _PLAIN = (int, bool, str, bytes, float, complex, type(None))
 _CONTAINERS = (tuple, list, dict, set, frozenset)
@@ -367,6 +512,8 @@ def _base(v):
     """What an object holds besides its attributes."""
     if isinstance(v, Basic):
         return tuple(v._args)
+    if isinstance(v, BaseException):
+        return tuple(v.args)
     if type(v) is collections.deque:
         return list(v)
     for t in (*_CONTAINERS, *_PLAIN[:-1]):
@@ -506,6 +653,8 @@ def _structured(v, p):
         return _ring_text(v, p)
     if isinstance(v, FracField) or t.__name__ == "FracField":
         return _field_text(v, p)
+    if t.__name__ == "PuiseuxRing":
+        return f"PuiseuxRing_({p(tuple(v.symbols))}, {_domain_text(v.domain, p)})"
     if isinstance(v, DMP):
         return f"DMP_({_nested(v.to_list(), p)}, {_domain_text(v.dom, p)}, {v.lev})"
     if isinstance(v, DMF):
@@ -643,11 +792,22 @@ def _namespace():
             return v
         return build
 
-    def array(cls):
+    def nd_array(cls):
         return lambda flat, shape: cls(list(flat), shape)
 
     def algfield(dom, ext, alias):
         return AlgebraicField(dom, *ext, alias=alias)
+
+    def algebraic_number(root, coeffs, *alias):
+        # (__new__ works out what the args leave out: the minimal polynomial)
+        cls = sp.AlgebraicNumber
+        try:
+            v = cls((sp.minimal_polynomial(root, polys=True), root), list(coeffs), *alias)
+            if v.args[0] is root and list(v.native_coeffs()) == list(coeffs):
+                return v
+        except Exception:  # noqa: BLE001, S110
+            pass
+        return exprenc._RAW_NS["AlgebraicNumber"](root, coeffs, *alias)
 
     def poly_element(ring, terms):
         out = ring.zero
@@ -687,7 +847,7 @@ def _namespace():
         ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
     for name in ("ImmutableDenseNDimArray", "MutableDenseNDimArray",
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
-        ns[name] = array(getattr(sp, name))
+        ns[name] = nd_array(getattr(sp, name))
     ns.update(
         sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
         EXRAW=EXRAW, GF_=lambda p, sym: GF(p, symmetric=sym),
@@ -697,6 +857,7 @@ def _namespace():
         AlgField_=algfield,
         PolyRing_=lambda syms, dom, o: PolyRing(syms, dom, resolve(o)),
         FracField_=lambda syms, dom, o: FracField(syms, dom, resolve(o)),
+        PuiseuxRing_=lambda syms, dom: PuiseuxRing(syms, dom), AlgebraicNumber=algebraic_number,
         MPQ_=PythonMPQ, PolyElement_=poly_element,
         FracElement_=lambda f, n, d: f.raw_new(n, d),
         DMP_=DMP, DMF_=lambda n, d, dom, lev: DMF.new((n, d), dom, lev),
@@ -719,6 +880,12 @@ def _namespace():
         mpf_=mpmath.mp.make_mpf, mpc_=mpmath.mp.make_mpc,
         mpi_=lambda v: mpmath.iv.make_mpf(v), Fraction_=fractions.Fraction,
         Decimal_=__import__("decimal").Decimal, range=range,
+        PyFunc_=_py_func, PyClass_=_py_class, Closure_=_closure, Class_ref_=_class_ref,
+        Static_=staticmethod, ClassMethod_=classmethod, Pattern_=re.compile, Array_=array.array, Random_=_random,
+        Keys_=lambda v: dict.fromkeys(v).keys(), Values_=lambda v: dict(enumerate(v)).values(),
+        ItemsView_=lambda v: dict(v).items(), StringIO_=_string_io, Gen_=_generator,
+        numbered_symbols_=_numbered_symbols, Xml_=_xml,
+        mpmath_=lambda name: getattr(mpmath.mp, name), mpmatrix_=mpmath.matrix,
         Permutation=lambda af, size: Permutation(af, size=size),
         Cycle_=make_cycle, New_=_new, Class_=_new_class, Ref_=_ref, Shared_=_shared, Count_=int, Holding_=_holding,
         Method_=getattr, Set_=lambda v: _later_set(v) if callable(v) else set(v),
@@ -727,7 +894,10 @@ def _namespace():
 
 
 # texts that hold numbered objects
-_HELD = re.compile(r"(New_|Class_)\(")
+_HELD = re.compile(r"\b(New_|Class_|PyFunc_|PyClass_|Closure_|Method_|Static_|ClassMethod_|Gen_|Keys_|"
+                   r"Values_|ItemsView_|numbered_symbols_)\(")
+# a class as a value: a name that is not called
+_VALUE = re.compile(r"(?<![\w.'\"])[A-Z]\w*(?![\w(.'\"=])")
 # number -> object, for the New_ objects of the event being read
 OBJECTS = {}
 # What to do once every object has its attributes: dicts and sets are filled
@@ -737,13 +907,13 @@ _LATER = []
 
 def _later_dict(pairs):
     d = {}
-    _LATER.append(lambda: d.update(pairs()))
+    _LATER.append(lambda: d.update(map(_undot_all, pairs())))
     return d
 
 
 def _later_set(items):
     v = set()
-    _LATER.append(lambda: v.update(items()))
+    _LATER.append(lambda: v.update(_undot_all(items())))
     return v
 
 
@@ -755,7 +925,10 @@ def _new(n, path, base, attributes):
     cls = resolve(path) if isinstance(path, str) else path
     if n in OBJECTS:  # (made while its class was)
         return OBJECTS[n]
-    if issubclass(cls, Basic):
+    if issubclass(cls, BaseException):
+        v = cls.__new__(cls, *base())
+        v.args = base()
+    elif issubclass(cls, Basic):
         v = Basic.__new__(cls, *base())
     elif cls is collections.deque:
         v = cls(base(), attributes()["maxlen"])
@@ -776,16 +949,97 @@ def _new(n, path, base, attributes):
     if cls is collections.deque:
         return v
     for name, x in attributes().items():
+        x = _undot_all(x)
         if isinstance(v, collections.defaultdict) and name == "default_factory":
-            v.default_factory = _undot(x)
+            v.default_factory = x
         elif hasattr(v, "__dict__") and not _slot(cls, name):
-            v.__dict__[name] = _undot(x)
+            v.__dict__[name] = x
         else:
-            object.__setattr__(v, name, _undot(x))
+            object.__setattr__(v, name, x)
     if isinstance(v, sp.Symbol):
         v._assumptions = StdFactKB(dict(v._assumptions0))
     if path == "sympy.combinatorics.free_groups.FreeGroup":
         v._hash = hash((cls.__name__, v.symbols, v._rank))
+    return v
+
+
+def _py_func(n, source, names, defaults=tuple, kwdefaults=dict):
+    if n not in OBJECTS:
+        # the default values come first, as they do in Python
+        f, ns = pysource.make_function(source, _undot_all(defaults()), _undot_all(kwdefaults()))
+        OBJECTS[n] = f
+        ns.update(_undot_all(names()))
+    return OBJECTS[n]
+
+
+def _py_class(n, source, first, second):
+    if n not in OBJECTS:
+        names = _undot_all(first())
+        if n not in OBJECTS:
+            OBJECTS[n], ns = pysource.make_class(source, names)
+            ns.update(_undot_all(second()))
+    return OBJECTS[n]
+
+
+def _closure(n, module, qualname, i, names, defaults=tuple, kwdefaults=dict):  # noqa: PLR0913
+    if n not in OBJECTS:
+        code = pysource._codes(module)[qualname][i]
+        cells = tuple(types.CellType() for _ in code.co_freevars)
+        OBJECTS[n] = pysource.make_inner(module, qualname, i, cells, _undot_all(defaults()),
+                                         _undot_all(kwdefaults()))
+        values = _undot_all(names())
+        for name, cell in zip(code.co_freevars, cells):
+            cell.cell_contents = values[name]
+    return OBJECTS[n]
+
+
+def _class_ref(name):
+    return exprenc._NS[name]
+
+
+def _random(state):
+    r = random.Random()
+    r.setstate(state)
+    return r
+
+
+def _string_io(text, at):
+    f = io.StringIO(text)
+    f.seek(at)
+    return f
+
+
+def _generator(items):
+    return (x for x in _undot_all(items))
+
+
+def _numbered_symbols(prefix, cls, start, exclude, args, assumptions):  # noqa: PLR0913
+    return numbered_symbols(prefix, _undot(cls), start, exclude, *args, **assumptions)
+
+
+def mathml_document():
+    return resolve("sympy.printing.mathml.MathMLContentPrinter")().dom
+
+
+def _xml(kind, name, attributes, nodes):
+    from xml.dom import minidom
+    if kind == "Document":
+        v = minidom.Document() if name is None else mathml_document()
+    elif kind == "Element":
+        v = minidom.Element(name)
+        for k, x in attributes.items():
+            v.setAttribute(k, x)
+    else:
+        v = minidom.Text() if kind == "Text" else mathml_document().createTextNode("")
+        v.data = name
+    for x in nodes:
+        v.appendChild(x)
+    if kind == "Document":
+        own = [v]
+        while own:
+            for x in own.pop().childNodes:
+                x.ownerDocument = v
+                own.append(x)
     return v
 
 
@@ -813,7 +1067,7 @@ def _new_class(n, name, bases, attributes):
         OBJECTS[n] = t = type(name, tuple(map(resolve, bases)),
                               {"__module__": bases[0].rsplit(".", 1)[0]})
         for k, x in attributes().items():
-            setattr(t, k, _undot(x))
+            setattr(t, k, _undot_all(x))
     return OBJECTS[n]
 
 
@@ -828,6 +1082,10 @@ def _thunk(node):
 
 
 class _Lazy(ast.NodeTransformer):
+    @staticmethod
+    def refers(node):
+        return any(isinstance(n, ast.Name) and n.id == "Ref_" for n in ast.walk(node))
+
     """New_(7, path, base, {...})  ->  Ref_(7), and in `objects`
                            7: lambda: New_(7, path, lambda: base, lambda: {...})
     {k: v}  ->  LaterDict_(lambda: [(k, v)])        Set_([...]) likewise"""
@@ -835,27 +1093,50 @@ class _Lazy(ast.NodeTransformer):
     def __init__(self):
         self.objects = {}
 
+    def visit_Name(self, node):
+        if isinstance(exprenc._NS.get(node.id), type) and _NS.get(node.id) \
+                is not exprenc._NS[node.id]:
+            return ast.Call(ast.Name("Class_ref_", ast.Load()), [ast.Constant(node.id)], [])
+        return node
+
+    # the first argument that is only evaluated once the object exists
+    FIRST = {"New_": 2, "Class_": 3, "PyFunc_": 2, "PyClass_": 2, "Closure_": 4}
+
+    def names(self, node):
+        """{attribute: value}, filled at once"""
+        if isinstance(node, ast.Dict):
+            node.values = list(map(self.visit, node.values))
+            return node
+        return self.visit(node)
+
     def visit_Call(self, node):
         name = getattr(node.func, "id", None)
-        if name in ("New_", "Class_"):
-            last = node.args[-1]  # {attribute: value}
-            last.values = list(map(self.visit, last.values))
-            node.args[:-1] = map(self.visit, node.args[:-1])
-            first = 2 if name == "New_" else 3
+        if name is None:
+            node.func = self.visit(node.func)
+        node.keywords = [ast.keyword(k.arg, self.visit(k.value)) for k in node.keywords]
+        if name in self.FIRST:
+            first = self.FIRST[name]
+            plain = slice(first, None) if name != "New_" else slice(-1, None)
+            node.args[:plain.start] = map(self.visit, node.args[:plain.start])
+            node.args[plain] = map(self.names, node.args[plain])
             node.args[first:] = map(_thunk, node.args[first:])
             self.objects[node.args[0].value] = node
             return ast.Call(ast.Name("Ref_", ast.Load()), [node.args[0]], [])
-        self.generic_visit(node)
+        node.args = list(map(self.visit, node.args))
         if name == "Shared_":
             node.args[1:] = map(_thunk, node.args[1:])
             self.objects[node.args[0].value] = node
             return ast.Call(ast.Name("Ref_", ast.Load()), [node.args[0]], [])
-        if name == "Set_":
+        if name == "Set_" and self.refers(node):
             node.args = list(map(_thunk, node.args))
         return node
 
     def visit_Dict(self, node):
-        self.generic_visit(node)
+        before = len(self.objects)
+        node.keys = list(map(self.visit, node.keys))
+        node.values = list(map(self.visit, node.values))
+        if len(self.objects) == before and not self.refers(node):
+            return node
         pairs = [ast.Tuple([k, v], ast.Load()) for k, v in zip(node.keys, node.values)]
         return ast.Call(ast.Name("LaterDict_", ast.Load()),
                         [_thunk(ast.List(pairs, ast.Load()))], [])
@@ -869,24 +1150,31 @@ def dec_text(text):
     if _NS is None:
         _NS = _namespace()
     code = text
-    if _HELD.search(text):
+    held = _HELD.search(text) or any(
+        isinstance(exprenc._NS.get(m[0]), type) for m in _VALUE.finditer(text))
+    if held:
         lazy = _Lazy()
         body = lazy.visit(ast.parse(text, mode="eval")).body
-        held = ast.Dict([ast.Constant(n) for n in lazy.objects],
+        table = ast.Dict([ast.Constant(n) for n in lazy.objects],
                         list(map(_thunk, lazy.objects.values())))
         tree = ast.Expression(ast.Call(ast.Name("Holding_", ast.Load()),
-                                       [held, _thunk(body)], []))
+                                       [table, _thunk(body)], []))
         code = compile(ast.fix_missing_locations(tree), "<recording>", "eval")
     _LATER.clear()
     v = _undot(eval(code, dict(_NS)))  # noqa: S307: our own text
     while _LATER:
         _LATER.pop(0)()
-    return _undot_all(v) if _HELD.search(text) else v
+    return _undot_all(v) if held else v
 
 
 def _undot_all(v):
-    if type(v) in (tuple, list):
-        return type(v)(map(_undot_all, v))
+    if type(v) is tuple:
+        return tuple(map(_undot_all, v))
+    if type(v) is list:
+        v[:] = map(_undot_all, v)
+    elif type(v) is dict:
+        for k in v:
+            v[k] = _undot_all(v[k])
     return _undot(v)
 
 
@@ -905,13 +1193,18 @@ def _same(a, b):
 class Codec:
     """Encodes values, remembering the objects of one test (by identity)."""
 
-    def __init__(self, objects=None):
+    def __init__(self, objects=None, strict=False):
+        self.strict = strict  # write every attribute that the text would lose
+        self.given = {}  # id of a generator -> (generator, its _Items)
         self.memo = {}
         self.simple = {}  # id -> (object, whether it needs its state)
         # id -> (object, number) of the objects written with their state;
         # `objects` (number -> object) are known from the inputs
         self.refs = {id(v): (v, n) for n, v in (objects or {}).items()}
         self.next = NEW_DUMMY if objects is not None else 1
+
+    has_numbers = staticmethod(re.compile(
+        r"\b(New_|Class_|PyFunc_|PyClass_|Closure_)\(").search)
 
     def number(self, v):
         if id(v) not in self.refs:
@@ -923,12 +1216,23 @@ class Codec:
         hit = self.simple.get(id(v))
         if hit is None:
             try:
-                self._checked(_Text(), v)
-                hit = v, False
+                text = self._checked(_Text(), v)
+                hit = v, self.strict and self._loses(v, dec_text(text))
             except Unencodable:
                 hit = v, True
             self.simple[id(v)] = hit
         return hit[1]
+
+    @staticmethod
+    def _loses(v, back):
+        """Whether some attribute of `v` is another one in `back`."""
+        a, b = _attributes(v), _attributes(back)
+        try:
+            return a.keys() != b.keys() or any(
+                x is not b[k] and _Text(Codec())._print(x) != _Text(Codec())._print(b[k])
+                for k, x in a.items())
+        except (Exception, RecursionError):  # noqa: BLE001
+            return True
 
     def text(self, v):
         mutable = not isinstance(v, Basic) or isinstance(v, MatrixBase)
@@ -953,13 +1257,15 @@ class Codec:
             set_class_state(held)
             sys.setrecursionlimit(old)
             sys.set_int_max_str_digits(digits)
-        if not mutable and not _HELD.search(out):
+        if not mutable and not self.has_numbers(out):
             self.memo[id(v)] = (v, out)
         return out
 
     def _text(self, v):
         if id(v) not in self.refs:
             try:
+                if self.strict:
+                    raise Unencodable("its state")
                 return self._checked(_Text(), v)
             except Unencodable as exc:
                 why = exc
@@ -974,7 +1280,7 @@ class Codec:
                 text = self._guard(_Text(self, shared), v)
         except Unencodable as exc:
             raise (exc if why is None or str(why).startswith("a sympy.") else why) from None
-        if not _HELD.search(text):
+        if not self.has_numbers(text):
             try:
                 if _Text(self)._print(dec_text(text)) == text:
                     return text
@@ -1081,17 +1387,20 @@ class Codec:
         if isinstance(v, Basic) and not isinstance(v, type):
             return {"expr": self.text(v)}
         if isinstance(v, UndefinedFunction):
-            if is_test_module(v.__module__) and v.__bases__ != (
-                    sp.core.function.AppliedUndef,):
-                raise Unencodable("a class defined in the test file")
             return {"expr": self.text(v)}
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
             name = global_name(v)
             if name is not None:
                 return {"class" if isinstance(v, type) else "global": name}
-            if isinstance(v, type) and not is_test_module(v.__module__) \
-                    and not issubclass(v, Basic):
+            if isinstance(v, type) and (v in pysource.CLASSES or not is_test_module(
+                    v.__module__) and not issubclass(v, Basic)):
                 return {"obj": ["builtins.type", self.text(v)]}
+            if isinstance(v, types.FunctionType):
+                try:
+                    return {"obj": ["builtins.function", self.text(v)]}
+                except Unencodable as exc:
+                    if str(exc) != "a builtins.function":
+                        raise
             if isinstance(v, type):
                 raise Unencodable("a class defined in the test file"
                                   if is_test_module(v.__module__)
@@ -1105,14 +1414,33 @@ class Codec:
         if isinstance(v, types.ModuleType):
             return {"global": v.__name__}
         if isinstance(v, types.MethodType):
-            raise Unencodable("a bound method as a value")
+            try:
+                return {"obj": ["builtins.method", self.text(v)]}
+            except Unencodable:
+                raise Unencodable("a bound method as a value") from None
         if callable(v) and (name := global_name(v)):
             return {"global": name}
-        if is_test_module(t.__module__):
+        if is_test_module(t.__module__) and t not in pysource.CLASSES:
             raise Unencodable("an object of a class defined in the test file")
         if isinstance(v, StdFactKB):
             raise Unencodable("a StdFactKB")
-        return {"obj": [type_path(t), self.text(v)]}
+        return {"obj": [f"test.{t.__name__}" if t in pysource.CLASSES else type_path(t),
+                        self.text(v)]}
+
+
+def changed_arguments(c, ev, args):
+    """{position: what it is afterwards} for the lists, dicts, sets and
+    files given to a function that changed them."""
+    out = {}
+    first = 1 if ev["o"] in ("method", "setitem", "op") else 0
+    if ev["o"] not in ("call", "method"):
+        return out
+    for i, v in enumerate(args[first:], first):
+        if type(v) in (list, dict, set, io.StringIO):
+            after = c.encode(v)
+            if after != ev["a"][i]:
+                out[str(i)] = after
+    return out
 
 
 def _set_key(j):
@@ -1158,6 +1486,14 @@ def settings():
         out["polys"] = changed
     if numbers._errdict["divide"]:
         out["seterr"] = True  # 0/0 raises
+    data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
+    if data._substitutions_dict or data._substitutions_dict_tensmul:
+        # the (deprecated) components set with `A.data = ...`
+        try:
+            out["tensor_data"] = [Codec().encode(dict(d)) for d in (
+                data._substitutions_dict, data._substitutions_dict_tensmul)]
+        except Unencodable:
+            pass
     changed = {f"{c.__name__}.{name}": v for (c, name, usual), v in zip(
         CLASS_STATE, class_state()) if v != usual}
     if changed:
@@ -1181,6 +1517,11 @@ def apply_settings(ctx):
     if isinstance(facts := ctx.get("assuming"), dict):
         global_assumptions.update(decode(facts))
     numbers._errdict["divide"] = ctx.get("seterr", False)
+    data = resolve("sympy.tensor.tensor._tensor_data_substitution_dict")
+    for d, v in zip((data._substitutions_dict, data._substitutions_dict_tensmul),
+                    ctx.get("tensor_data", ({"dict": []}, {"dict": []}))):
+        d.clear()
+        d.update(decode(v))
     from sympy.matrices.utilities import _dotprodsimp_state as dps
     from sympy.polys import polyconfig
     dps.state = ctx.get("dotprodsimp")
@@ -1244,7 +1585,8 @@ def decode(j):  # noqa: C901, PLR0911, PLR0912
 
 BASE_DUMMY = 7_310_000
 # (`Dummy.as_dummy` and others make indices from hashes: they can be negative)
-_INDEX = re.compile(r"(dummy_index=|New_\(|Class_\(|Shared_\(|Ref_\(|Count_\()(-?\d+)")
+_INDEX = re.compile(r"(dummy_index=|New_\(|Class_\(|Shared_\(|Ref_\(|Count_\(|PyFunc_\(|PyClass_\(|Closure_\()"
+                    r"(-?\d+)")
 NEW_DUMMY = 1_000_000
 
 

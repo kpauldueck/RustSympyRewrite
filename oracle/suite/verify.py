@@ -131,6 +131,10 @@ def perform(ev):
         after = c.encode(watch)
         if after != before:
             out["m"] = after
+    if "error" not in out.get("r", {}):
+        changed = codec.changed_arguments(c, ev, args)
+        if changed:
+            out["ma"] = changed
     if warned:
         out["w"] = True
     if printed.text:
@@ -186,7 +190,7 @@ def take(c, r, want):
 def matches(line):
     """(does SymPy give the recorded outcome, what it gave)"""
     ev = json.loads(line)
-    recorded = {k: ev[k] for k in ("r", "m", "w", "p") if k in ev}
+    recorded = {k: ev[k] for k in ("r", "m", "ma", "w", "p") if k in ev}
     try:
         got = perform(ev)
     except codec.Unencodable as exc:
@@ -254,39 +258,46 @@ def main():
                    help="list the differences instead of labelling them")
     p.add_argument("--recheck", action="store_true",
                    help="label the differences of a shard that is verified already")
+    p.add_argument("--list", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--again", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args()
     warnings.simplefilter("ignore")
     codec._global_names()
     lines = read(args.rel)
     head = json.loads(lines[0])
-    if head.get("verified") and not (args.explain or args.recheck or args.again):
-        return
     todo = [i for i in range(1, head["events"] + 1)
-            if not lines[i].startswith('{"o"') or '"x":["' not in lines[i][:4000]
-            or "x" not in json.loads(lines[i])]
+            if '"x":["' not in lines[i][:4000] or "x" not in json.loads(lines[i])]
     if args.again:
-        first = {int(k): v for k, v in json.loads(sys.stdin.read()).items()}
-        print(json.dumps(replay(lines, sorted(first), args.limit)))
+        first = json.loads(sys.stdin.read())
+        print(json.dumps(replay(lines, first, args.limit)))
         return
+    if args.list:  # for record.py: the lines on stdin are known to be good
+        known = set(json.loads(sys.stdin.read()))
+        todo = [i for i in todo if i not in known]
     bad = replay(lines, todo, args.limit)
     if args.explain:
         for i, got in bad.items():
             print(lines[i], "\n   GAVE", got, "\n")
         print(f"{len(bad)} of {len(todo)} events differ")
         return
+    reasons = {}
     if bad:
         env = dict(os.environ, PYTHONHASHSEED="0")
         r = subprocess.run(
             [sys.executable, __file__, args.rel, "--again", "--limit", str(args.limit)],
-            input=json.dumps(bad), capture_output=True, text=True, env=env, check=True)
+            input=json.dumps(sorted(bad)), capture_output=True, text=True, env=env, check=True)
         again = json.loads(r.stdout)
-        for i in bad:
-            ev = json.loads(lines[i])
+        for i in sorted(bad):
             why = "history" if str(i) in again else "hash order"
             if "timeout" in (bad[i], again.get(str(i))):
                 why = "too slow on its own"
-            lines[i] = codec.dumps({"o": ev["o"], "n": ev["n"], "x": ["unstable", why]})
+            reasons[i] = why
+    if args.list:
+        print(json.dumps(reasons))
+        return
+    for i, why in reasons.items():
+        ev = json.loads(lines[i])
+        lines[i] = codec.dumps({"o": ev["o"], "n": ev["n"], "x": ["unstable", why]})
     head["verified"] = True
     lines[0] = codec.dumps(head)
     from record import write_shard
