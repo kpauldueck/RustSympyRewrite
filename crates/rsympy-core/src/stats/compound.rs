@@ -7,12 +7,12 @@ use super::drv;
 use super::rv::{self, Answer, DistributionOps, DomainOps, Kwargs, PSpaceOps};
 use super::value::{V, v};
 use crate::construct::raw;
+use crate::containers;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::lambda;
 use crate::generated::ClassId as C;
-use crate::py::PyDict;
 use crate::sets;
 use crate::symbol;
 
@@ -149,14 +149,15 @@ fn new_pspace(ps: &Expr, evaluate: bool) -> Expr {
             rv::single_pspace(C::SingleDiscretePSpace, sym, &dist)
         }
         Some(Kind::Finite) => {
-            let density = sets::iter::list(&set)
+            let items = sets::iter::list(&set)
                 .into_iter()
                 .map(|k| {
                     let p = lambda::call(&pdf, std::slice::from_ref(&k));
-                    (k, p)
+                    containers::tuple(vec![k, p])
                 })
                 .collect();
-            let dist = finite_handmade(&density);
+            let density = containers::dict(items);
+            let dist = raw(C::FiniteDistributionHandmade, vec![density]);
             rv::single_pspace(C::SingleFinitePSpace, sym, &dist)
         }
         None => raise(
@@ -164,11 +165,6 @@ fn new_pspace(ps: &Expr, evaluate: bool) -> Expr {
             format!("Compound Distribution for {dist} is not implemented yet"),
         ),
     }
-}
-
-/// `FiniteDistributionHandmade(density)`.
-fn finite_handmade(_density: &PyDict<Expr, Expr>) -> Expr {
-    not_ported("FiniteDistributionHandmade.__new__")
 }
 
 /// The space without random parameters, and `expr` with its value for the

@@ -3,11 +3,12 @@
 
 use super::crv::{self, Transform};
 use super::distribution::{checked, head_of};
-use super::rv::{self, Kwargs};
+use super::routes::{kwargs, symbol_arg};
+use super::rv;
 use super::value::{V, one, piecewise, v};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::{HintValue, lambda};
+use crate::functions::lambda;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::areas::Area;
 use crate::parsing::eval::{Args, sympify_expr, sympify_strict, type_error, type_name};
@@ -32,12 +33,7 @@ pub(crate) enum Default {
 
 /// A function `def Name(name, *parameters): return rv(name, cls, parameters)`:
 /// its name, `cls`, the parameters, and the defaults of the last ones.
-pub(crate) type Constructor = (
-    &'static str,
-    C,
-    &'static [&'static str],
-    &'static [Default],
-);
+pub(crate) type Constructor = (&'static str, C, &'static [&'static str], &'static [Default]);
 
 /// The constructors of `crv_types` (`Wald` is `GaussianInverse`).
 #[rustfmt::skip]
@@ -96,20 +92,11 @@ const CONSTRUCTORS: &[Constructor] = &[
     ("WignerSemicircle", C::WignerSemicircleDistribution, &["R"], &[]),
 ];
 
-/// The Symbol `rv` makes of the name: `_symbol_converter(name)`.
-fn name_symbol(name: &Obj) -> Expr {
-    match name {
-        Obj::Str(s) => symbol(s),
-        Obj::Expr(e) => rv::symbol_converter(e),
-        o => type_error(format!("{o:?} is neither a Symbol nor a string")),
-    }
-}
-
 /// `rv(name, cls, args)`.
 pub(crate) fn make(space: C, name: &Obj, cls: C, args: &[Obj]) -> Expr {
     let args = args.iter().map(sympify_expr).collect();
     let dist = checked(cls, args);
-    rv::single_rv(space, &name_symbol(name), &dist)
+    rv::single_rv(space, &symbol_arg(name), &dist)
 }
 
 /// The arguments of `Name(name, *parameters)` bound to these names.
@@ -242,7 +229,7 @@ pub(crate) fn new_object(module: &str, target: &str, mut args: Args) -> Result<O
     let mut items: Vec<Expr> = Vec::with_capacity(args.pos.len());
     for (i, o) in args.pos.iter().enumerate() {
         items.push(match o {
-            Obj::Str(_) if space && i == 0 => name_symbol(o),
+            Obj::Str(_) if space && i == 0 => symbol_arg(o),
             o => sympify_expr(o),
         });
     }
@@ -274,22 +261,6 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     new_object("sympy.stats.crv", target, args)
 }
 
-/// The keyword arguments a method passes on.
-pub(crate) fn kwargs(args: &mut Args) -> Kwargs {
-    let mut kw = Kwargs::default();
-    for (k, o) in std::mem::take(&mut args.kw) {
-        let value = match o {
-            Obj::Bool(b) => HintValue::Bool(b),
-            Obj::Int(i) => HintValue::Int(i),
-            Obj::Expr(e) => HintValue::Expr(e),
-            Obj::None => HintValue::None,
-            o => not_ported(format!("the keyword {k}={o:?}")),
-        };
-        kw.set(&k, value);
-    }
-    kw
-}
-
 /// `isinstance(e, (SingleContinuousDistribution,
 /// SingleDiscreteDistribution))`.
 fn single_distribution(obj: &Obj) -> Option<&Expr> {
@@ -313,7 +284,11 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             let [] = args.pos.as_slice() else {
                 type_error(format!("{name}() takes 1 positional argument"))
             };
-            return Ok(expr(crv::compute_transform_of(d, which, &kwargs(&mut args))));
+            return Ok(expr(crv::compute_transform_of(
+                d,
+                which,
+                &kwargs(&mut args),
+            )));
         }
         let parameter = match which {
             Transform::Cdf | Transform::Quantile => "x",

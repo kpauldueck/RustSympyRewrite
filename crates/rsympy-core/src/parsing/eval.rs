@@ -1427,7 +1427,8 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
 /// them when it is rebuilt.
 fn call_lambda(l: &Expr, args: Args) -> Obj {
     args.no_more_keywords();
-    let plain = |o: &Obj| matches!(o, Obj::Expr(_)) || num(o).is_some() && !matches!(o, Obj::Bool(_));
+    let plain =
+        |o: &Obj| matches!(o, Obj::Expr(_)) || num(o).is_some() && !matches!(o, Obj::Bool(_));
     if !args.pos.iter().all(plain) {
         not_ported("calling a Lambda with these Python objects");
     }

@@ -54,3 +54,8 @@ pub(crate) fn poly_coefficients(_expr: &Expr, _var: &Expr) -> Option<Vec<Expr>> 
 pub(crate) fn series_coefficients(_f: &Expr, _t: &Expr, _n: usize) -> Option<Vec<Expr>> {
     not_ported("series: series")
 }
+
+/// `beta(x, y)` (`sympy.functions.special.beta_functions`).
+pub(crate) fn beta(_x: &Expr, _y: &Expr) -> Expr {
+    not_ported("functions: beta")
+}

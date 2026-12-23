@@ -53,7 +53,11 @@ fn answer(v: &Vector) -> Value {
     let mut args: Vec<Obj> = v.args.iter().map(object).collect();
     let target = v.param_str("name");
     if v.op == "make" {
-        let rv = exprs(dispatch::call(&dispatch::object(target, false), args, vec![]));
+        let rv = exprs(dispatch::call(
+            &dispatch::object(target, false),
+            args,
+            vec![],
+        ));
         let dist = rv.arg(1).arg(1);
         return Value::List(dist.args().iter().cloned().map(Value::Expr).collect());
     }
