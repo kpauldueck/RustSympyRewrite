@@ -111,7 +111,12 @@ fn func_item(f: &FuncItem) -> Obj {
 
 fn sysode_match(m: SysodeMatch) -> Obj {
     let int = |i: i64| Obj::Int(Int::from(i));
-    let order = m.order.iter();
+    // SymPy fills this dict from `list(set(funcs))`: its order follows the hash
+    // seed, and every order is one of SymPy's. The recorded runs have the last
+    // function first, so this does too; nothing reads the order.
+    let mut order: Vec<_> = m.order.iter().collect();
+    order.reverse();
+    let order = order.into_iter();
     let coeffs = m.func_coeff.iter().map(|((j, f, k), v)| {
         let key = vec![int(*j as i64), Obj::Expr(f.clone()), int(*k)];
         (Obj::tuple(key), Obj::Expr(v.clone()))
