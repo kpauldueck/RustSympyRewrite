@@ -52,7 +52,8 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 3] = [
+static AREAS: [&Area; 4] = [
+    &super::pyrun::AREA,
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,

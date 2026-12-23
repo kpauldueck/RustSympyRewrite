@@ -52,6 +52,7 @@ pub mod namespace;
 pub mod parser;
 pub mod pyobj;
 pub mod pyrepr;
+pub mod pyrun;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;

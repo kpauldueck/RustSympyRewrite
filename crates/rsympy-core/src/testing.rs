@@ -760,6 +760,7 @@ impl Parser<'_> {
                     let f = fact(k);
                     facts.push((f, *b));
                 }
+                (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
@@ -1047,7 +1048,15 @@ fn py_bool(v: bool) -> &'static str {
 /// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
 /// the order they appear.
 pub fn number_objects(text: &str) -> String {
-    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
+    const MARKS: [&str; 7] = [
+        "New_(",
+        "Class_(",
+        "Shared_(",
+        "Ref_(",
+        "PyFunc_(",
+        "PyClass_(",
+        "Closure_(",
+    ];
     if !MARKS.iter().any(|m| text.contains(m)) {
         return text.to_string();
     }

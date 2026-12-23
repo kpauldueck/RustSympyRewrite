@@ -37,10 +37,6 @@ use super::routes_gaps;
 use super::routes_matrices;
 use crate::matrices::operators;
 
-/// A Python `lambda` object. The evaluator makes none yet: SymPy's
-/// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
-pub struct PyLambda;
-
 /// `compile(..., 'eval')`'s code object: the checked `Expression` tree.
 pub struct Compiled(N);
 
@@ -71,7 +67,45 @@ pub fn compile_expression(e: N) -> Compiled {
 
 /// `eval(code, globals, locals)`.
 pub fn eval_expr(code: &Compiled, ns: &mut Namespace) -> Obj {
-    Evaluator { ns }.eval(&code.0)
+    Evaluator { names: ns }.eval(&code.0)
+}
+
+/// Where the evaluated code runs: what its names mean, and the syntax that
+/// only code inside a function has.
+pub(super) trait Names: Sized {
+    /// `LOAD_NAME`.
+    fn name(&mut self, id: &str) -> Obj;
+
+    /// The value of a node that the evaluator leaves to its place.
+    fn other(ev: &mut Evaluator<'_, Self>, n: &N) -> Obj;
+
+    /// `super()`, which looks at the function that calls it.
+    fn call_super(&mut self) -> Option<Obj> {
+        None
+    }
+}
+
+impl Names for Namespace {
+    /// Locals, globals, builtins.
+    fn name(&mut self, id: &str) -> Obj {
+        if let Some(v) = self.local_get(id) {
+            return v;
+        }
+        if id == "__builtins__" && matches!(self.global, Globals::Custom(_)) {
+            not_ported("the name __builtins__ in evaluated code");
+        }
+        if let Some(v) = self.global_get(id) {
+            return v;
+        }
+        match namespace::builtin(id) {
+            Some(e) => Obj::from_entry(e),
+            None => raise(ErrorKind::NameError, format!("name '{id}' is not defined")),
+        }
+    }
+
+    fn other(_: &mut Evaluator<'_, Self>, n: &N) -> Obj {
+        unreachable!("check() lets no {} through", super::ast::kind(n).name())
+    }
 }
 
 /// The compiler's own errors, and the first construct the evaluator
@@ -135,19 +169,19 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
     }
 }
 
-struct Evaluator<'a> {
-    ns: &'a mut Namespace,
+pub(super) struct Evaluator<'a, T: Names> {
+    pub(super) names: &'a mut T,
 }
 
-impl Evaluator<'_> {
-    fn eval(&mut self, n: &N) -> Obj {
+impl<T: Names> Evaluator<'_, T> {
+    pub(super) fn eval(&mut self, n: &N) -> Obj {
         let node = n.borrow();
         match node.kind {
             Kind::Constant => match node.get("value") {
                 V::Const(c) => constant(c),
                 _ => unreachable!("Constant.value"),
             },
-            Kind::Name => self.name(node.get("id").str().expect("Name.id")),
+            Kind::Name => self.names.name(node.get("id").str().expect("Name.id")),
             Kind::BinOp => {
                 let op = super::ast::kind(&node.child("op"));
                 let a = self.eval(&node.child("left"));
@@ -191,34 +225,33 @@ impl Evaluator<'_> {
             Kind::Set => new_set(self.eval_all(&node.children("elts"))),
             Kind::Dict => {
                 let mut pairs = Vec::new();
-                for (k, v) in node.children("keys").iter().zip(&node.children("values")) {
-                    pairs.push((self.eval(k), self.eval(v)));
+                for (k, v) in node.get("keys").list().iter().zip(node.children("values")) {
+                    match k.node() {
+                        Some(k) => pairs.push((self.eval(k), self.eval(&v))),
+                        None => pairs.extend(mapping(&self.eval(&v))),
+                    }
                 }
                 new_dict(pairs)
             }
-            k => unreachable!("check() lets no {} through", k.name()),
+            _ => {
+                drop(node);
+                T::other(self, n)
+            }
         }
     }
 
+    /// The items of a display or of a call's arguments.
     fn eval_all(&mut self, nodes: &[N]) -> Vec<Obj> {
-        nodes.iter().map(|n| self.eval(n)).collect()
-    }
-
-    /// `LOAD_NAME`: locals, globals, builtins.
-    fn name(&mut self, id: &str) -> Obj {
-        if let Some(v) = self.ns.local_get(id) {
-            return v;
+        let mut out = Vec::with_capacity(nodes.len());
+        for n in nodes {
+            if super::ast::kind(n) == Kind::Starred {
+                let v = self.eval(&n.borrow().child("value"));
+                out.extend(super::dispatch::iterate(&v));
+            } else {
+                out.push(self.eval(n));
+            }
         }
-        if id == "__builtins__" && matches!(self.ns.global, Globals::Custom(_)) {
-            not_ported("the name __builtins__ in evaluated code");
-        }
-        if let Some(v) = self.ns.global_get(id) {
-            return v;
-        }
-        match namespace::builtin(id) {
-            Some(e) => Obj::from_entry(e),
-            None => raise(ErrorKind::NameError, format!("name '{id}' is not defined")),
-        }
+        out
     }
 
     fn bool_op(&mut self, n: &N) -> Obj {
@@ -256,13 +289,43 @@ impl Evaluator<'_> {
         let node = n.borrow();
         let func = self.eval(&node.child("func"));
         let args = self.eval_all(&node.children("args"));
-        let mut kwargs = Vec::new();
+        let mut kwargs: Vec<(String, Obj)> = Vec::new();
         for k in node.children("keywords") {
             let k = k.borrow();
-            let name = k.get("arg").str().expect("checked").to_string();
-            kwargs.push((name, self.eval(&k.child("value"))));
+            let v = self.eval(&k.child("value"));
+            let Some(name) = k.get("arg").str() else {
+                for (k, v) in mapping(&v) {
+                    match k {
+                        Obj::Str(k) if kwargs.iter().all(|(n, _)| *n != *k) => {
+                            kwargs.push((k.to_string(), v));
+                        }
+                        Obj::Str(_) => type_error("got multiple values for keyword argument"),
+                        _ => type_error("keywords must be strings"),
+                    }
+                }
+                continue;
+            };
+            if kwargs.iter().any(|(n, _)| n == name) {
+                type_error(format!("got multiple values for keyword argument '{name}'"));
+            }
+            kwargs.push((name.to_string(), v));
+        }
+        if args.is_empty()
+            && kwargs.is_empty()
+            && matches!(&func, Obj::Entry(e) if e.target == "builtins.super")
+            && let Some(v) = self.names.call_super()
+        {
+            return v;
         }
         call(&func, args, kwargs)
+    }
+}
+
+/// The items of the operand of `**`.
+fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
+    match o {
+        Obj::Dict(d) => d.borrow().clone(),
+        o => not_ported(format!("** of a {}", type_name(o))),
     }
 }
 
@@ -292,7 +355,7 @@ pub(crate) fn new_set(items: Vec<Obj>) -> Obj {
 
 /// `{key: value, ...}`: an equal key given again keeps the first key and
 /// takes the new value.
-fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
+pub(super) fn new_dict(items: Vec<(Obj, Obj)>) -> Obj {
     let mut dict: Vec<(Obj, Obj)> = Vec::new();
     for (k, v) in items {
         check_hashable(&k);
@@ -342,6 +405,7 @@ pub(crate) fn type_name(o: &Obj) -> String {
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
+        Obj::Py(p) => p.type_name(),
         Obj::Method(_) => "method".into(),
         Obj::Iter(_) => "generator".into(),
         Obj::Inst(i) => i.class_name(),
@@ -399,13 +463,24 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
     })
 }
 
+/// The end of `sympify` for what it has no converter for.
+fn instance_as_expr<T>(o: &Obj, sympify: impl Fn(&Obj) -> T) -> T {
+    match o {
+        Obj::Inst(i) if i.is("collections.defaultdict") => sympify(&i.base()),
+        Obj::Inst(i) if !matches!(i.class(), Obj::Py(_)) => {
+            not_ported(format!("a {} in an expression", type_name(o)))
+        }
+        o => match super::pyrun::classes::converted(o) {
+            Some(v) => sympify(&v),
+            None => sympify_error(o),
+        },
+    }
+}
+
 /// `_sympify(a)`.
 pub(crate) fn sympify_strict(o: &Obj) -> Expr {
     convert(o).unwrap_or_else(|| {
-        if matches!(o, Obj::Inst(i) if super::instance::is_basic(i)) {
-            not_ported(format!("a {} in an expression", type_name(o)));
-        }
-        sympify_error(o)
+        instance_as_expr(o, sympify_strict)
     })
 }
 
@@ -427,7 +502,7 @@ pub(crate) fn sympify(o: &Obj) -> Obj {
             None => not_ported(format!("sympify of the class {}", e.target)),
         },
         Obj::Entry(e) if e.kind == NsKind::Other => not_ported(format!("sympify of {}", e.target)),
-        _ => sympify_error(o),
+        _ => instance_as_expr(o, sympify),
     }
 }
 
@@ -515,6 +590,9 @@ pub(super) fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
+    }
+    if let Some(v) = super::pyrun::classes::binop(op, a, b) {
+        return v;
     }
     if let Some(v) = areas::binop(op, a, b) {
         return v;
@@ -1171,7 +1249,7 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 }
 
 /// `a is b`, where that can be told.
-fn is_same_object(a: &Obj, b: &Obj) -> bool {
+pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
@@ -1261,6 +1339,9 @@ fn symbolic_order(e: &Expr, op: CmpOp, r: Expr) -> Obj {
 }
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = super::pyrun::classes::order(op, a, b) {
+        return v;
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::order(op, a, b);
     }
@@ -1782,7 +1863,7 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             Obj::Expr(functions::lambda::call(e, &args.sympify()))
         }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
-        Obj::Lambda(_) => not_ported("calling a Python lambda"),
+        Obj::Lambda(f) => super::pyrun::call(f, args.pos, args.kw),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
 }

@@ -30,8 +30,9 @@ use crate::error::{ErrorKind, not_ported, raise};
 
 use super::dispatch;
 use super::namespace::{NsKind, default_global};
-use super::pyobj::Obj;
+use super::pyobj::{Obj, PyIter};
 use super::pyrepr;
+use super::pyrun;
 
 /// An object by its class, contents and attributes.
 pub struct Instance {
@@ -165,6 +166,9 @@ impl Instance {
 
 /// Whether the object is a `Basic`, which the recordings mark as `expr`.
 pub fn is_basic(i: &Instance) -> bool {
+    if let Obj::Py(p) = &*i.cls.borrow() {
+        return p.class().is_some_and(|c| c.is_basic());
+    }
     super::objects::is_basic(&i.path())
 }
 
@@ -173,6 +177,10 @@ pub fn class_path(cls: &Obj) -> String {
     match cls {
         Obj::Entry(e) => e.target.to_string(),
         Obj::MadeClass(c) => c.bases[0].clone(),
+        Obj::Py(p) => match p.class() {
+            Some(c) => format!("test.{}", c.name),
+            None => not_ported("an object of a class of this kind"),
+        },
         _ => not_ported("an object of a class of this kind"),
     }
 }
@@ -201,12 +209,24 @@ pub fn forget() {
 /// Whether [`parse`] is for this text; the others are expressions
 /// ([`crate::testing::parse`]).
 pub fn is_instance(text: &str) -> bool {
-    text.contains("New_(")
-        || text.starts_with("Cycle_(")
+    ["New_(", "PyFunc_(", "PyClass_(", "Closure_("]
+        .iter()
+        .any(|m| text.contains(m))
+        || constructor(text).is_some()
         || super::objects::PLAIN.iter().any(|p| {
             text.strip_prefix(p)
                 .is_some_and(|rest| rest.starts_with('('))
         })
+}
+
+/// The name that a text starts with if it is one of the notation's own
+/// constructors: `Gen_` of `Gen_([1])`.
+fn constructor(text: &str) -> Option<&str> {
+    let name = &text[..text.find('(')?];
+    let ours = name.ends_with('_')
+        && name.starts_with(|c: char| c.is_ascii_uppercase())
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    ours.then_some(name)
 }
 
 /// Reads the text of an object.
@@ -431,6 +451,56 @@ impl Reader<'_> {
             self.expect(")");
             return Obj::MadeClass(c);
         }
+        if self.eat("PyFunc_(") {
+            let start = self.pos - "PyFunc_(".len();
+            let n = self.number();
+            if let Some(v) = self.read_before(n, start) {
+                return v;
+            }
+            self.expect(", ");
+            let source = self.string();
+            self.expect(", ");
+            let f = pyrun::function(&source, vec![]);
+            self.objects.insert(n, Obj::Lambda(f.clone()));
+            let captured = self.attributes();
+            f.capture(captured);
+            if self.eat(", ") {
+                let Obj::Tuple(defaults) = self.value() else {
+                    self.fail("expected the default values")
+                };
+                *f.defaults.borrow_mut() = defaults.to_vec();
+            }
+            if self.eat(", ") {
+                let defaults = self.attributes();
+                *f.keyword_defaults.borrow_mut() = defaults;
+            }
+            self.expect(")");
+            return Obj::Lambda(f);
+        }
+        if self.eat("PyClass_(") {
+            let start = self.pos - "PyClass_(".len();
+            let n = self.number();
+            if let Some(v) = self.read_before(n, start) {
+                return v;
+            }
+            self.expect(", ");
+            let source = self.string();
+            self.expect(", ");
+            let early = self.attributes();
+            let c = pyrun::classes::class(&source, early);
+            let v = pyrun::classes::object(&c);
+            self.objects.insert(n, v.clone());
+            self.expect(", ");
+            let later = self.attributes();
+            c.add_later(later);
+            self.expect(")");
+            return v;
+        }
+        if self.eat("Gen_([") {
+            let v = self.items("]");
+            self.expect(")");
+            return Obj::Iter(Rc::new(PyIter::new(v.into_iter())));
+        }
         if self.eat("Cycle_(") {
             let d = self.value();
             self.expect(")");
@@ -438,6 +508,11 @@ impl Reader<'_> {
         }
         let end = self.end();
         let text = &self.src[self.pos..end];
+        if let Some(name) = constructor(text)
+            && name != "Count_"
+        {
+            not_ported(format!("the encoding {name}"));
+        }
         if let Some(rest) = text.strip_prefix("ImmutableDenseNDimArray(") {
             self.pos = end - rest.len();
             let args = self.items(")");
@@ -469,9 +544,33 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
-            _ => Obj::Expr(crate::testing::parse(text)),
+            _ if text.starts_with("builtins.") && !text.contains('(') => {
+                let class = default_builtin(text).is_some_and(|e| e.kind == NsKind::Type);
+                dispatch::object(text, class)
+            }
+            _ if default_global(text).is_some_and(|e| e.kind == NsKind::Type) => {
+                Obj::Entry(default_global(text).expect("checked"))
+            }
+            _ => {
+                if let Some(x) = text.strip_prefix("float('").and_then(|t| t.strip_suffix("')"))
+                    && let Ok(x) = x.parse()
+                {
+                    return Obj::Float(x);
+                }
+                if let Some(f) = (text.starts_with("Function(") && text.ends_with(')'))
+                    .then(|| crate::testing::parse_function(text))
+                    .flatten()
+                {
+                    return Obj::UndefFunction(f);
+                }
+                Obj::Expr(crate::testing::parse(text))
+            }
         }
     }
+}
+
+fn default_builtin(target: &str) -> Option<&'static super::namespace::NsEntry> {
+    super::namespace::builtin(target.strip_prefix("builtins.")?)
 }
 
 /// The value of a Python string literal.
@@ -601,6 +700,46 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
+            Obj::Lambda(f) => {
+                let Some(source) = &f.source else {
+                    not_ported("writing a function made as Python code ran")
+                };
+                let source = pyrepr::str_repr(source);
+                if self.blank {
+                    return source;
+                }
+                let at = address(f);
+                if let Some(t) = self.seen(at) {
+                    return t;
+                }
+                let mut t = format!("PyFunc_({at}, {source}, {}", self.attributes(&f.captured()));
+                let (defaults, keyword) = (f.defaults.borrow(), f.keyword_defaults.borrow());
+                if !defaults.is_empty() || !keyword.is_empty() {
+                    t += &format!(", {}", self.tuple(&defaults));
+                }
+                if !keyword.is_empty() {
+                    t += &format!(", {}", self.attributes(&keyword));
+                }
+                t + ")"
+            }
+            Obj::Py(p) => {
+                let Some(c) = p.class() else {
+                    not_ported(format!("writing {v:?}"))
+                };
+                let Some((source, early)) = &c.source else {
+                    not_ported("writing a class made as Python code ran")
+                };
+                let source = pyrepr::str_repr(source);
+                if self.blank {
+                    return source;
+                }
+                let at = address(c);
+                if let Some(t) = self.seen(at) {
+                    return t;
+                }
+                let (early, late) = (self.attributes(early), self.attributes(&c.later()));
+                format!("PyClass_({at}, {source}, {early}, {late})")
+            }
             _ => not_ported(format!("writing {v:?}")),
         }
     }

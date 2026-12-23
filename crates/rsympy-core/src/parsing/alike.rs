@@ -34,8 +34,30 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
         }
         (Obj::Inst(x), Obj::Inst(y)) => instances(x, y),
         (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
+        (Obj::Lambda(x), Obj::Lambda(y)) => {
+            x.source.is_some()
+                && x.source == y.source
+                && named(&x.captured(), &y.captured())
+                && all(&x.defaults.borrow(), &y.defaults.borrow())
+                && named(&x.keyword_defaults.borrow(), &y.keyword_defaults.borrow())
+        }
+        (Obj::Py(x), Obj::Py(y)) => match (x.class(), y.class()) {
+            (Some(x), Some(y)) => match (&x.source, &y.source) {
+                (Some((s, names)), Some((t, more))) => s == t && named(names, more),
+                _ => false,
+            },
+            _ => false,
+        },
         _ => false,
     }
+}
+
+/// The same names with values that are alike.
+fn named(x: &[(String, Obj)], y: &[(String, Obj)]) -> bool {
+    x.len() == y.len()
+        && x.iter()
+            .zip(y)
+            .all(|((k, v), (l, w))| k == l && alike(v, w))
 }
 
 fn instances(a: &Instance, b: &Instance) -> bool {

@@ -398,7 +398,8 @@ fn encode(o: &Obj) -> Json {
         Obj::Expr(e) => json!({"expr": testing::encode(e)}),
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::text(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::text(o)]}),
-        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::text(o)]}),
+        Obj::MadeClass(_) | Obj::Py(_) => json!({"obj": ["builtins.type", instance::text(o)]}),
+        Obj::Lambda(_) => json!({"obj": ["builtins.function", instance::text(o)]}),
         Obj::Matrix(m) => {
             let m = m.borrow();
             let module = if m.cls.is_sparse() { "sparse" } else { "dense" };
@@ -483,13 +484,16 @@ fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
 /// The key that sorts the items of a set: the text without the numbers of its
 /// objects (`_set_key` in oracle/suite/codec.py).
 fn set_key(item: &Json) -> (String, String) {
-    const MARKS: [&str; 6] = [
+    const MARKS: [&str; 9] = [
         "dummy_index=",
         "New_(",
         "Class_(",
         "Shared_(",
         "Ref_(",
         "Count_(",
+        "PyFunc_(",
+        "PyClass_(",
+        "Closure_(",
     ];
     let text = item.to_string();
     let mut key = String::with_capacity(text.len());
@@ -666,6 +670,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         ("seterr", "seterr(divide=True)"),
         ("class", "attributes set on a class"),
         ("printer", "global settings of the printers"),
+        ("tensor_data", "component data of tensors"),
     ] {
         if ev["c"].get(k).is_some() {
             unported(what);
@@ -718,6 +723,21 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         let m: Json = serde_json::from_str(&testing::number_objects(&m.to_string())).expect("JSON");
         if !same(&after, &m) {
             return json!({"answer": answer, "object afterwards": after});
+        }
+    }
+    // `ma`: the lists and dicts among the arguments that it changes.
+    for (at, want) in ev.get("ma").and_then(Json::as_object).into_iter().flatten() {
+        let i: usize = at.parse().expect("a position");
+        let after = testing::number_objects(&encode(&args[i]).to_string());
+        let after = number_dummies(&after, &input_dummies(ev));
+        let after: Json = serde_json::from_str(&after).expect("JSON");
+        let want = testing::number_objects(&want.to_string());
+        let want: Json = serde_json::from_str(&want).expect("JSON");
+        if !same(&after, &want) {
+            if same(&after, &encode(&decode(&ev["a"][i]))) {
+                unported(format!("changing the argument {at} of {name}"));
+            }
+            return json!({"answer": answer, "argument afterwards": after});
         }
     }
     // What the test took from a generator, against rsympy's list.
@@ -989,7 +1009,7 @@ fn event_id(line: &str) -> String {
         .as_object()
         .expect("an object")
         .iter()
-        .filter(|(k, _)| !matches!(k.as_str(), "r" | "m" | "w" | "p"))
+        .filter(|(k, _)| !matches!(k.as_str(), "r" | "m" | "ma" | "w" | "p"))
         .collect();
     let text = serde_json::to_string(&input).expect("JSON");
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;

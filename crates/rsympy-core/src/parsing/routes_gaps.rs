@@ -1064,6 +1064,34 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// The `Lambda` that `imageset` makes of a Python function with these
+/// parameters.
+fn of_function(f: &Obj, parameters: &[String]) -> Expr {
+    let call = |vars: &[Expr]| {
+        let vars = vars.iter().cloned().map(Obj::Expr).collect();
+        sympify_strict(&eval::call(f, vars, vec![]))
+    };
+    let dummies: Vec<Expr> = parameters
+        .iter()
+        .map(|_| crate::symbol::dummy(None, &[]))
+        .collect();
+    let at_dummies = call(&dummies);
+    let vars: Vec<Expr> = parameters
+        .iter()
+        .map(|p| {
+            // (the name changes only if the expression has a symbol of that
+            // name, which it can if the function captured one)
+            let symbols = crate::basic::atoms(&at_dummies, &[Pattern::Tag(Tag::Symbol)]);
+            if symbols.iter().any(|s| s.to_string() == *p) {
+                not_ported("imageset of a function that names its parameter like a symbol");
+            }
+            crate::symbol::symbol(p)
+        })
+        .collect();
+    let body = call(&vars);
+    lambda::lambda(&containers::tuple(vars), &body)
+}
+
 /// `imageset(*args)`.
 fn imageset(args: Args) -> Result<Obj, Args> {
     if args.pos.len() < 2 {
@@ -1083,7 +1111,8 @@ fn imageset(args: Args) -> Result<Obj, Args> {
     } else {
         let f = match &args.pos[0] {
             Obj::Expr(e) if e.is_cls(C::Lambda) || e.is_cls(C::IdentityFunction) => e.clone(),
-            Obj::Entry(_) | Obj::Lambda(_) | Obj::UndefFunction(_) => return Err(args),
+            Obj::Lambda(l) => of_function(&args.pos[0], &l.parameters()),
+            Obj::Entry(_) | Obj::UndefFunction(_) => return Err(args),
             o => type_error(format!(
                 "expecting lambda, Lambda, or FunctionClass, not '{}'.",
                 type_name(o)
@@ -1300,7 +1329,8 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
                     crate::logic::boolalg::and(v.iter().map(zero).collect())
                 }
                 o => match o {
-                    Obj::Lambda(_) | Obj::Entry(_) => not_ported("ConditionSet of a function"),
+                    Obj::Lambda(_) => super::eval::sympify_error(&o),
+                    Obj::Entry(_) => not_ported("ConditionSet of a function"),
                     o => type_error(format!("expecting bool or Boolean, not `{o:?}`.")),
                 },
             };

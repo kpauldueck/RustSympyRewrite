@@ -196,8 +196,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             mex::check_dim(&c);
             let f = f.expect("a function");
             let f = match &f {
-                Obj::Lambda(_) => not_ported("FunctionMatrix of a Python function"),
-                Obj::Str(_) => sympify_expr(&f),
+                // (sympify does not take a Python function)
+                Obj::Lambda(_) | Obj::Str(_) => sympify_expr(&f),
                 f => function(f, &["i", "j"]),
             };
             others::function_matrix(&r, &c, &f)

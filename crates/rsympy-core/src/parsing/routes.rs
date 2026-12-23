@@ -1763,11 +1763,13 @@ fn repl(r: Option<Repl>) -> Obj {
     }
 }
 
-/// `query` of `replace`, `find` and `count`.
-fn query(o: &Obj) -> ReplaceQuery<'static> {
+/// `query` of `replace`, `find` and `count`; `filter` is `|e| query(e)`.
+fn query<'a>(o: &Obj, filter: &'a dyn Fn(&Expr) -> bool) -> ReplaceQuery<'a> {
     match o {
-        Obj::Lambda(_) => not_ported("a query that is a Python function"),
-        Obj::Entry(e) if e.kind != NsKind::Type => not_ported("a query that is a Python function"),
+        Obj::Lambda(_) | Obj::Method(_) => ReplaceQuery::Callable(filter),
+        Obj::Py(p) if p.class().is_none() && o.callable() => ReplaceQuery::Callable(filter),
+        Obj::Entry(e) if e.kind == NsKind::Callable => ReplaceQuery::Callable(filter),
+        Obj::Py(_) => not_ported("a query that is a class of Python code"),
         o => match pattern(o) {
             Pattern::Expr(e) => ReplaceQuery::Expr(e),
             class => ReplaceQuery::Type(class),
@@ -1932,7 +1934,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "count" => {
             let [q] = args.bind(["query"], 1);
-            int(e.count(&query(&q.expect("required"))) as i64)
+            let q = q.expect("required");
+            let filter = |x: &Expr| eval::call(&q, vec![expr(x.clone())], vec![]).truthy();
+            int(e.count(&query(&q, &filter)) as i64)
         }
         "count_ops" => {
             let [visual] = args.bind(["visual"], 0);
@@ -1973,7 +1977,10 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if flag(group, false) {
                 not_ported("find with group");
             }
-            Obj::Set(Rc::new(exprs(e.find(&query(&q.expect("required"))))))
+            let q = q.expect("required");
+            let filter =
+                |x: &Expr| eval::call(&q, vec![expr(x.clone())], vec![]).truthy();
+            Obj::Set(Rc::new(exprs(e.find(&query(&q, &filter)))))
         }
         "has_free" => {
             args.no_more_keywords();
@@ -2031,20 +2038,53 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
                 type_error("an argument to replace() must be a type, an expression or a callable");
             }
+            // What a Python function returns. (`last` tells whether the last
+            // value, that of the whole expression, is a SymPy object: only
+            // for an arg does `func(*args)` sympify it.)
+            let last = std::cell::Cell::new(true);
+            let returned = |r: Obj| {
+                last.set(matches!(r, Obj::Expr(_) | Obj::None));
+                match r {
+                    Obj::None => None,
+                    r => Some(sympify_expr(&r)),
+                }
+            };
+            let filter = |e: &Expr| {
+                last.set(true);
+                eval::call(&q, vec![expr(e.clone())], vec![]).truthy()
+            };
+            let of_expr = |e: &Expr| returned(eval::call(&v, vec![expr(e.clone())], vec![]));
+            let of_args = |a: &[Expr]| returned(eval::call(&v, exprs(a.to_vec()), vec![]));
+            let of_match = |m: &crate::matching::Kwargs| {
+                let kw = m.iter().map(|(k, x)| (k.to_string(), expr(x.clone())));
+                returned(eval::call(&v, vec![], kw.collect()))
+            };
+            let query = query(&q, &filter);
             let value = match &v {
                 Obj::UndefFunction(f) => {
                     ReplaceValue::Type(functions::application::FunctionClass::Undefined(f.clone()))
                 }
-                Obj::Entry(en) if en.kind == NsKind::Type => match basic_class(en) {
-                    Some(c) if CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1 => {
-                        ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
-                    }
-                    _ => not_ported("replace with this class"),
+                Obj::Entry(en)
+                    if matches!(query, ReplaceQuery::Type(_))
+                        && basic_class(en).is_some_and(|c| {
+                            CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1
+                        }) =>
+                {
+                    let c = basic_class(en).expect("checked");
+                    ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
+                }
+                v if v.as_expr().is_none() && v.callable() => match query {
+                    ReplaceQuery::Type(_) => ReplaceValue::Args(&of_args),
+                    ReplaceQuery::Expr(_) => ReplaceValue::Keywords(&of_match),
+                    ReplaceQuery::Callable(_) => ReplaceValue::Callable(&of_expr),
                 },
-                Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            expr(e.replace(&query(&q), &value))
+            let new = e.replace(&query, &value);
+            if !last.get() {
+                not_ported("replace() that gives a Python object");
+            }
+            expr(new)
         }
         "round" => {
             let [n] = args.bind(["n"], 0);
