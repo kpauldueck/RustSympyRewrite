@@ -5,6 +5,7 @@ use rsympy_core::parsing::dispatch::iterate;
 use rsympy_core::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_error};
 use rsympy_core::parsing::matobj;
 
+use super::transolve::{solve_exponential, solve_logarithm, term_factors};
 use super::*;
 
 fn given(o: Option<Obj>) -> Option<Obj> {
@@ -215,6 +216,20 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                 &sym(n),
                 &sym(symbol),
             ))
+        }
+        "_term_factors" => {
+            let [f] = args.bind(["f"], 1);
+            let v = term_factors(&sympify_expr(&f.expect("required")));
+            Obj::list(v.into_iter().map(Obj::Expr).collect())
+        }
+        "_solve_exponential" | "_solve_logarithm" => {
+            let v = args.bind(["lhs", "rhs", "symbol", "domain"], 4);
+            let [lhs, rhs, symbol, domain] = v.map(|o| sympify_expr(&o.expect("required")));
+            Obj::Expr(if name == "_solve_exponential" {
+                solve_exponential(&lhs, &rhs, &symbol, &domain)
+            } else {
+                solve_logarithm(&lhs, &rhs, &symbol, &domain)
+            })
         }
         "_transolve" | "_solve_modular" | "_solve_trig" => {
             let f: fn(&Expr, &Expr, &Expr) -> Expr = match name {

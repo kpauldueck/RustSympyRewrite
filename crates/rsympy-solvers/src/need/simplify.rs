@@ -22,6 +22,7 @@ use rsympy_core::polys::rationaltools::together;
 use rsympy_core::powsimp::{Combine, powsimp, powsimp_deep_exp};
 use rsympy_core::py::PyDict;
 use rsympy_core::radsimp::{collect_abs, normal, radsimp};
+use rsympy_core::sets::finite_set;
 use rsympy_core::simplify::{logcombine, signsimp};
 use rsympy_core::simptools::{collect, count_ops};
 use rsympy_core::symbol::dummy;
@@ -99,7 +100,10 @@ fn eval_simplify(expr: &Expr, ratio: f64) -> Option<Expr> {
         C::Piecewise | C::Sum | C::Product | C::Hyper | C::Meijerg | C::Sign => {
             not_ported(format!("{}._eval_simplify", e.class_name()))
         }
-        _ if is_bessel(e) || e.is_a(Tag::Set) || e.is_Matrix() || !e.is_a(Tag::Expr) => {
+        C::FiniteSet => finite_set(e.args().iter().map(|a| simplify_with(a, ratio)).collect()),
+        C::Tuple => return None,
+        _ if e.is_a(Tag::Set) => return None,
+        _ if is_bessel(e) || e.is_Matrix() || !e.is_a(Tag::Expr) => {
             not_ported(format!("simplify of a {}", e.class_name()))
         }
         _ if e.has_own("_eval_simplify") => not_ported(format!("simplify of a {}", e.class_name())),
