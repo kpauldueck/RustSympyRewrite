@@ -189,6 +189,11 @@ thread_local! {
     static STATE: Cell<Option<bool>> = const { Cell::new(None) };
 }
 
+/// `_dotprodsimp_state.state`.
+pub(crate) fn dotprodsimp_state() -> Option<bool> {
+    STATE.get()
+}
+
 /// `with dotprodsimp(x): f()`.
 pub fn with_dotprodsimp<T>(x: Option<bool>, f: impl FnOnce() -> T) -> T {
     struct Restore(Option<bool>);

@@ -848,6 +848,9 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             _ => return None,
         }));
     }
+    if entry.target == "sympy.matrices.utilities._dotprodsimp_state" && name == "state" {
+        return Some(crate::matrices::simp::dotprodsimp_state().map_or(Obj::None, Obj::Bool));
+    }
     if name == "from_index_summation" && entry.target.starts_with("sympy.matrices.expressions.") {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
     }

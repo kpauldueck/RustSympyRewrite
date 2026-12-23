@@ -124,6 +124,7 @@ fn first(args: &Args) -> Expr {
 
 fn permute(mut args: Args, canonicalize: bool) -> Expr {
     let canonicalize = flag(&mut args, "canonicalize") || canonicalize;
+    args.take("nest_permutation"); // (nothing reads it)
     let [e, p, old, new] = args.bind(
         ["expr", "permutation", "index_order_old", "index_order_new"],
         1,
@@ -158,8 +159,54 @@ fn order(o: &Obj) -> Vec<Expr> {
             .chars()
             .map(|c| crate::symbol::symbol(&c.to_string()))
             .collect(),
-        o => expressions(o),
+        o => {
+            let letter = |o: &Obj| match o {
+                Obj::Str(t) => crate::symbol::symbol(t),
+                o => sympify_strict(o),
+            };
+            items(o).unwrap_or_default().iter().map(letter).collect()
+        }
     }
+}
+
+/// `e.shape` as Python has it: the tuple or `Tuple` it was made of, with
+/// `int`s from explicit matrices.
+fn shape_of(e: &Expr) -> Obj {
+    match e.cls() {
+        _ if e.as_mat().is_some() => dispatch::attribute(&Obj::Expr(e.clone()), "shape"),
+        C::ArraySymbol => Obj::Expr(e.arg(1).clone()),
+        C::ArrayAdd if get_shape(e).is_some() => shape_of(e.arg(0)),
+        C::ArrayElementwiseApplyFunc => shape_of(e.arg(1)),
+        C::ArrayTensorProduct if get_shape(e).is_some() => {
+            let parts = e.args().iter().filter(|a| has_shape(a).is_some());
+            Obj::tuple(parts.flat_map(|a| dispatch::iterate(&shape_of(a))).collect())
+        }
+        C::ArrayDerivative => {
+            let mut shape = Vec::new();
+            for (v, count) in crate::derivative::variable_count(e) {
+                if has_shape(&v).is_some() {
+                    let count = count.as_int().and_then(|n| n.as_usize());
+                    let v = dispatch::iterate(&shape_of(&v));
+                    // (a symbolic order was refused by known_shape)
+                    shape.extend(std::iter::repeat_n(v, count.unwrap_or(0)).flatten());
+                }
+            }
+            if has_shape(e.arg(0)).is_some() {
+                shape.extend(dispatch::iterate(&shape_of(e.arg(0))));
+            }
+            Obj::tuple(shape)
+        }
+        _ => {
+            if is_codegen(e) && explicit_inside(e) {
+                not_ported("the shape of an array expression of explicit matrices");
+            }
+            get_shape(e).map_or(Obj::None, sizes)
+        }
+    }
+}
+
+fn explicit_inside(e: &Expr) -> bool {
+    e.as_mat().is_some() || is_codegen(e) && e.args().iter().any(explicit_inside)
 }
 
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -313,8 +360,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "_get_subrank" => return Ok(int(get_subrank(&first(&args)))),
         "_get_subranks" => return Ok(list(get_subranks(&first(&args)))),
         "get_shape" => {
-            let shape = get_shape(&first(&args));
-            return Ok(shape.map_or(Obj::None, sizes));
+            return Ok(shape_of(&first(&args)));
         }
         _ => {
             let Some((class, name)) = name.split_once('.') else {
@@ -411,6 +457,9 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     {
         return Ok(from_index_summation(args));
     }
+    if let Some(class) = class_with(obj, name) {
+        return class_method(class, name, args);
+    }
     let Obj::Expr(e) = obj else {
         return Err(args);
     };
@@ -460,12 +509,30 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
     Ok(found)
 }
 
+/// The class of this package that `obj` is, for its static methods.
+fn class_with(obj: &Obj, name: &str) -> Option<&'static str> {
+    let Obj::Entry(e) = obj else {
+        return None;
+    };
+    let class = e.target.strip_prefix(PACKAGE)?.split_once('.')?.1;
+    let known = matches!(class, "ArrayContraction" | "ArrayDiagonal")
+        && matches!(
+            name,
+            "_push_indices_down" | "_push_indices_up" | "_contraction_tuples_to_contraction_indices"
+        );
+    known.then_some(class)
+}
+
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    if class_with(obj, name).is_some() {
+        return Some(Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))));
+    }
     let Obj::Expr(e) = obj else {
         return None;
     };
     if e.is_cls(C::ArrayDerivative) && name == "shape" {
-        return Some(sizes(known_shape(e)));
+        known_shape(e);
+        return Some(shape_of(e));
     }
     if !is_ours(e) {
         return None;
@@ -483,7 +550,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::ArrayElement, "indices") => arg(1),
         (C::ArraySymbol | C::ArrayElement, "name") => arg(0),
         (C::ArrayElement, "shape") => None,
-        (_, "shape") => Some(get_shape(e).map_or(Obj::None, sizes)),
+        (_, "shape") => Some(shape_of(e)),
         (C::ArrayElementwiseApplyFunc, "function") => arg(0),
         (C::ArrayElementwiseApplyFunc, "expr") => arg(1),
         (C::PermuteDims, "permutation") => arg(1),
