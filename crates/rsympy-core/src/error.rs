@@ -35,6 +35,9 @@ pub enum ErrorKind {
     /// `UnicodeDecodeError` (a `ValueError` subclass, through `UnicodeError`).
     UnicodeDecodeError,
     SympifyError,
+    /// `sympy.integrals.meijerint._CoeffExpValueError` (a `ValueError`
+    /// subclass).
+    CoeffExpValueError,
     PrecisionExhausted,
     /// `InconsistentAssumptions` (a `ValueError` subclass in SymPy).
     InconsistentAssumptions,
@@ -59,6 +62,12 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.integrals.transforms.IntegralTransformError` (a
+    /// `NotImplementedError` subclass).
+    IntegralTransformError,
+    /// `sympy.integrals.transforms.MellinTransformStripError` (a
+    /// `ValueError` subclass).
+    MellinTransformStripError,
     NotPortedYet,
 }
 
@@ -79,6 +88,7 @@ impl ErrorKind {
             ErrorKind::TokenError => "TokenError",
             ErrorKind::UnicodeDecodeError => "UnicodeDecodeError",
             ErrorKind::SympifyError => "SympifyError",
+            ErrorKind::CoeffExpValueError => "_CoeffExpValueError",
             ErrorKind::PrecisionExhausted => "PrecisionExhausted",
             ErrorKind::InconsistentAssumptions => "InconsistentAssumptions",
             ErrorKind::ComplexResult => "ComplexResult",
@@ -94,6 +104,8 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::IntegralTransformError => "IntegralTransformError",
+            ErrorKind::MellinTransformStripError => "MellinTransformStripError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -107,6 +119,7 @@ impl ErrorKind {
                 (ErrorKind::InconsistentAssumptions, ErrorKind::ValueError)
                     | (ErrorKind::UnboundLocalError, ErrorKind::NameError)
                     | (ErrorKind::ComplexResult, ErrorKind::ValueError)
+                    | (ErrorKind::CoeffExpValueError, ErrorKind::ValueError)
                     | (ErrorKind::SympifyError, ErrorKind::ValueError)
                     | (ErrorKind::UnicodeDecodeError, ErrorKind::ValueError)
                     | (ErrorKind::IndentationError, ErrorKind::SyntaxError)
@@ -116,6 +129,14 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (
+                        ErrorKind::IntegralTransformError,
+                        ErrorKind::NotImplementedError
+                    )
+                    | (
+                        ErrorKind::MellinTransformStripError,
+                        ErrorKind::ValueError
+                    )
             )
     }
 }
