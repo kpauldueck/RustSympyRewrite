@@ -129,6 +129,12 @@ fn bind(mut args: Args, names: &[&str], defaults: &[Default]) -> (Obj, Vec<Obj>)
     (name, values)
 }
 
+/// `MultivariateNormal(name, mean, std)` and `MultivariateLaplace`.
+fn multivariate(cls: C, name: &Obj, values: &[Obj]) -> Obj {
+    let symbol = super::stochastic::symbol_converter(name);
+    expr(super::joint::multivariate_rv(cls, &symbol, values))
+}
+
 /// Calls the constructor `name` of a table.
 pub(crate) fn construct(
     table: &[Constructor],
@@ -150,10 +156,10 @@ pub(crate) fn construct(
         let any = |o: &Obj| list(o) || matrix(o);
         match cls {
             C::NormalDistribution if list(a) || matrix(a) && list(b) || matrix(b) => {
-                not_ported("joint_rv_types: MultivariateNormal")
+                return Ok(multivariate(C::MultivariateNormalDistribution, &name, &values));
             }
             C::LaplaceDistribution if any(a) && any(b) => {
-                not_ported("joint_rv_types: MultivariateLaplace")
+                return Ok(multivariate(C::MultivariateLaplaceDistribution, &name, &values));
             }
             _ => {}
         }
