@@ -775,7 +775,7 @@ fn parts_rule(integrand: &Expr, symbol: &Expr) -> Option<RuleRef> {
     };
 
     let first = parts_rule_step(integrand, symbol)?;
-    if first.v.is_cls(C::Integral) {
+    if first.v.is_integral() {
         return None;
     }
 

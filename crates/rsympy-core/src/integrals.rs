@@ -100,7 +100,7 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
     let mut f = e.arg(0).clone();
     if !inner.is_empty() {
         // f is the argument to an integral
-        f = with_limits(C::Integral, &f, inner);
+        f = with_limits(e.cls(), &f, inner);
     }
 
     // assemble the pieces
@@ -110,7 +110,7 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
             return s::zero();
         }
         let mut f = f.clone();
-        if f.is_cls(C::Integral) {
+        if f.is_integral() {
             let lims: Vec<Expr> = limits(&f)
                 .iter()
                 .map(|l| {
@@ -121,7 +121,7 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
                     }
                 })
                 .collect();
-            f = with_limits(C::Integral, f.arg(0), &lims);
+            f = with_limits(e.cls(), f.arg(0), &lims);
         }
         ops::mul(&f.subs(x, ab), &dab_dsym)
     };
@@ -145,7 +145,7 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
         let arg = f.subs(x, &u).diff(sym).subs(&u, x);
         if arg.truthy() {
             let lim = crate::concrete::Limit::Seq(vec![Some(x.clone()), a.cloned(), b.cloned()]);
-            return ops::add(&rv, &crate::concrete::integral(&arg, &[lim]));
+            return ops::add(&rv, &crate::concrete::new(e.cls(), &arg, &[lim]));
         }
         rv
     }

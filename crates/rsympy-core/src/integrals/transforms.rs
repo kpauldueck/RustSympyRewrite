@@ -508,7 +508,7 @@ pub(super) fn simplify_(expr: &Expr, doit: bool) -> Expr {
 }
 
 fn has_integral(e: &Expr) -> bool {
-    e.has_cls(C::Integral)
+    e.has_integral()
 }
 
 /// The end of `_sine_cosine_transform` and `_hankel_transform`: the integral

@@ -99,7 +99,7 @@ fn transform_integration(f: &Expr, sv: &Expr, t_: &Expr, simplify: bool) -> Opti
             let f = meijerint_inversion(&big_f, sv, &t)?;
             let (f, cond) = if f.is_Piecewise() {
                 let first = f.arg(0);
-                if first.arg(0).has_cls(C::Integral) {
+                if first.arg(0).has_integral() {
                     return None;
                 }
                 (first.arg(0).clone(), first.arg(1).clone())

@@ -193,7 +193,7 @@ fn apart_nc(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
 /// `factor(e)`, which is also `e.factor()`.
 pub fn factor(e: &Expr) -> Expr {
     // _symbolic_factor: hasattr(expr, '_eval_factor')
-    if matches!(e.cls(), C::Sum | C::Integral) {
+    if e.is_cls(C::Sum) || e.is_integral() {
         return super::eval_factor(e);
     }
     if e.is_Atom() {

@@ -709,7 +709,7 @@ pub(crate) fn handler(e: &Expr, fact: Fact) -> Option<bool> {
         C::Lambda | C::IdentityFunction => lambda::eval_is(e, fact),
         // Derivative._eval_is_commutative
         C::Derivative if fact == Fact::Commutative => e.arg(0).is_commutative(),
-        C::Integral if fact == Fact::Zero => crate::integrals::eval_is_zero(e),
+        C::Integral | C::NonElementaryIntegral if fact == Fact::Zero => crate::integrals::eval_is_zero(e),
         C::Sum | C::Product => match e.handler_owner(fact) {
             Some(o) if !o.starts_with("Expr.") => crate::concrete::eval_is(e, fact, o),
             _ => default_eval_is(e, fact),
