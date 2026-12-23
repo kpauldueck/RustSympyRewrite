@@ -3,12 +3,16 @@
 //! Each class of SymPy is a unit struct with its formulas, written as SymPy
 //! writes them, on Python values (see [`super::value`]).
 
-use super::distribution::{SingleDistribution, args, parameters};
+use super::distribution::{SingleDistribution, args, checked, parameters};
+use super::rv::{self, Kwargs};
 use super::value::*;
+use crate::basic::{self, SubsArgs};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
+use crate::functions::{lambda, minmax};
 use crate::generated::ClassId as C;
+use crate::symbol;
 
 /// `log(x/(1 - x))`: `LogitNormalDistribution._logit`.
 fn logit(x: &V) -> V {
@@ -17,11 +21,37 @@ fn logit(x: &V) -> V {
 
 /// `cdf(Normal('x', mean, std))(at)`.
 fn normal_cdf(mean: impl Into<V>, std: impl Into<V>, at: impl Into<V>) -> V {
-    super::rv::cdf_of_new(
-        C::NormalDistribution,
-        vec![mean.into(), std.into()],
-        at.into(),
-    )
+    let x = rv::single_rv(
+        C::SingleContinuousPSpace,
+        &symbol::symbol("x"),
+        &checked(C::NormalDistribution, vec![mean.into().expr(), std.into().expr()]),
+    );
+    let cdf = rv::cdf(&x, None, true, &Kwargs::default()).expr("a cdf");
+    lambda::call(&cdf, &[at.into().expr()]).into()
+}
+
+/// `ContinuousDistributionHandmade`: `pdf` is what is called, usually a
+/// Lambda.
+struct Handmade;
+
+impl SingleDistribution for Handmade {
+    fn argnames(&self) -> &'static [&'static str] {
+        &["pdf"]
+    }
+    fn set(&self, d: &Expr) -> V {
+        v(d.arg(1))
+    }
+    fn check(&self, args: &[V]) {
+        let [pdf, set] = parameters(args);
+        let x = symbol::dummy(Some("x"), &[]);
+        let f = super::crv::call_density(&pdf.expr(), &[v(&x)]);
+        let val = super::deps::integrate(&f.expr(), &[&x, &set.expr()], &Kwargs::default());
+        let one = Some(truth(equality(val, 1)) != Some(false));
+        value_check(&[one], "The pdf on the given set is incorrect.");
+    }
+    fn pdf(&self, d: &Expr, x: &V) -> V {
+        super::crv::call_density(d.arg(0), &[v(x)])
+    }
 }
 
 /// `ArcsinDistribution`.
@@ -1781,12 +1811,13 @@ impl SingleDistribution for Uniform {
 
     fn expectation(&self, d: &Expr, expr: &Expr, var: &Expr, _evaluate: bool) -> Option<V> {
         let [left, right] = &args(d);
-        let result = super::crv::base_expectation(d, expr, var, true, &[]);
+        let result = super::crv::base_expectation(d, expr, var, true, &Kwargs::default());
         let ends = vec![left.expr(), right.expr()];
-        let mut rule = crate::py::PyDict::new();
-        rule.insert(minmax::max(ends.clone()), right.expr());
-        rule.insert(minmax::min(ends), left.expr());
-        Some(basic::subs(&result, SubsArgs::Dict(rule), false).into())
+        let rule = SubsArgs::Unordered(vec![
+            (minmax::max(ends.clone()), right.expr()),
+            (minmax::min(ends), left.expr()),
+        ]);
+        Some(basic::subs(&result, rule, false).into())
     }
 }
 
@@ -1921,6 +1952,7 @@ impl SingleDistribution for WignerSemicircle {
 
 /// The formulas of each class.
 pub(crate) static HEADS: &[(C, &dyn SingleDistribution)] = &[
+    (C::ContinuousDistributionHandmade, &Handmade),
     (C::ArcsinDistribution, &Arcsin),
     (C::BeniniDistribution, &Benini),
     (C::BetaDistribution, &Beta),

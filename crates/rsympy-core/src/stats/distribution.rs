@@ -93,3 +93,11 @@ pub(crate) fn head(cls: C) -> Option<&'static dyn SingleDistribution> {
 pub(crate) fn head_of(d: &Expr) -> &'static dyn SingleDistribution {
     head(d.cls()).unwrap_or_else(|| not_ported(format!("{} as a distribution", d.class_name())))
 }
+
+/// `cls(*args)` after `cls.check(*args)`, for sympified arguments.
+pub(crate) fn checked(cls: C, args: Vec<Expr>) -> Expr {
+    let dist = crate::construct::raw(cls, args);
+    let args: Vec<V> = dist.args().iter().map(V::from).collect();
+    head_of(&dist).check(&args);
+    dist
+}

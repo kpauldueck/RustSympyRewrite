@@ -6,6 +6,31 @@ use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::ClassId as C;
+use crate::sets;
+
+/// `DiscreteDistributionHandmade`.
+struct Handmade;
+
+impl SingleDistribution for Handmade {
+    fn argnames(&self) -> &'static [&'static str] {
+        &["pdf"]
+    }
+    fn set(&self, d: &Expr) -> V {
+        v(d.arg(1))
+    }
+    fn check(&self, args: &[V]) {
+        let [pdf, set] = parameters(args);
+        let x = &dummy("x");
+        let set = set.expr();
+        let f = super::crv::call_density(&pdf.expr(), &[v(x)]);
+        let val = sum(f, (x, sets::inf(&set), sets::sup(&set))).doit();
+        let one = Some(truth(equality(val, 1)) != Some(false));
+        value_check(&[one], "The pdf is incorrect on the given set.");
+    }
+    fn pdf(&self, d: &Expr, x: &V) -> V {
+        super::crv::call_density(d.arg(0), &[v(x)])
+    }
+}
 
 /// `FlorySchulzDistribution`.
 struct FlorySchulz;
@@ -320,6 +345,7 @@ impl SingleDistribution for Zeta {
 
 /// The formulas of each class.
 pub(crate) static HEADS: &[(C, &dyn SingleDistribution)] = &[
+    (C::DiscreteDistributionHandmade, &Handmade),
     (C::FlorySchulzDistribution, &FlorySchulz),
     (C::GeometricDistribution, &Geometric),
     (C::HermiteDistribution, &Hermite),
