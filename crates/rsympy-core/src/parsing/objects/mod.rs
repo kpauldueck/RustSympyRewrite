@@ -221,11 +221,11 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.utilities.codegen.") {
         return codegen::call(name, args);
     }
-    if target.starts_with("sympy.discrete.") {
-        return routes_discrete::call(&target["sympy.discrete.".len()..], args);
+    if let Some(name) = target.strip_prefix("sympy.discrete.") {
+        return routes_discrete::call(name, args);
     }
-    if target.starts_with("sympy.crypto.crypto.") {
-        return routes_crypto::call(&target["sympy.crypto.crypto.".len()..], args);
+    if let Some(name) = target.strip_prefix("sympy.crypto.crypto.") {
+        return routes_crypto::call(name, args);
     }
     if let Some(name) = target.strip_prefix("sympy.combinatorics.permutations.") {
         return perm::call(name, args);
