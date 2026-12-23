@@ -13,6 +13,7 @@
 //!    the default namespace's objects by identity ([`namespace`]) and
 //!    builds rsympy objects where SymPy builds SymPy objects.
 
+mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 

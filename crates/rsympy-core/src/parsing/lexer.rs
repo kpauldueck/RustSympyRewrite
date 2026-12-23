@@ -78,6 +78,7 @@ pub const ELLIPSIS: i32 = 52;
 pub const COLONEQUAL: i32 = 53;
 pub const EXCLAMATION: i32 = 54;
 pub const OP: i32 = 55;
+pub const TYPE_COMMENT: i32 = 57;
 pub const FSTRING_START: i32 = 59;
 pub const FSTRING_MIDDLE: i32 = 60;
 pub const FSTRING_END: i32 = 61;

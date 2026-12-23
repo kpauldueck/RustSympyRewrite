@@ -14,7 +14,7 @@ pub fn compile_eval_str(code: &str) -> Compiled {
     not_ported("eval")
 }
 
-pub fn compile_expression(e: super::evaluate_false::Expression) -> Compiled {
+pub fn compile_expression(e: super::ast::N) -> Compiled {
     let _ = e;
     not_ported("compile")
 }
