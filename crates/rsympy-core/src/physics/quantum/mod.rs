@@ -56,38 +56,38 @@ use crate::printing::repr::ReprPrinter;
 use crate::printing::str::StrPrinter;
 
 pub(crate) mod anticommutator;
-mod cg;
 pub(crate) mod boson;
 pub(crate) mod cartesian;
+pub(crate) mod cg;
+pub(crate) mod circuitutils;
 pub(crate) mod commutator;
 pub(crate) mod constants;
 pub(crate) mod dagger;
-mod circuitutils;
-mod gate;
-mod grover;
-mod identitysearch;
-mod matrixcache;
-mod matrixutils;
-mod qasm;
-mod qft;
-mod qubit;
-mod shor;
-mod spin;
-mod matstub;
 pub(crate) mod density;
 pub(crate) mod fermion;
+pub(crate) mod gate;
 mod generated_members;
+pub(crate) mod grover;
 pub(crate) mod hilbert;
+pub(crate) mod identitysearch;
 pub(crate) mod innerproduct;
+pub(crate) mod matrixcache;
+pub(crate) mod matrixutils;
+pub(crate) mod matstub;
 pub(crate) mod operator;
 pub(crate) mod operatorordering;
 pub(crate) mod operatorset;
 pub(crate) mod pauli;
 pub(crate) mod piab;
 pub(crate) mod qapply;
+pub(crate) mod qasm;
 pub(crate) mod qexpr;
+pub(crate) mod qft;
+pub(crate) mod qubit;
 pub(crate) mod represent;
 pub(crate) mod sho1d;
+pub(crate) mod shor;
+pub(crate) mod spin;
 pub(crate) mod state;
 pub(crate) mod tensorproduct;
 pub(crate) mod trace;
@@ -414,7 +414,11 @@ pub(crate) fn set_item(matrix: &Obj, i: i64, j: i64, value: Expr) {
 /// `Matrix(rows)`.
 pub(crate) fn matrix(rows: &[&[Expr]]) -> Obj {
     let rows = rows.iter().map(|r| Obj::list(objs(r))).collect();
-    call_path("sympy.matrices.dense.MutableDenseMatrix", true, vec![Obj::list(rows)])
+    call_path(
+        "sympy.matrices.dense.MutableDenseMatrix",
+        true,
+        vec![Obj::list(rows)],
+    )
 }
 
 /// `path(*args)` for a class or function outside the package.
@@ -547,6 +551,9 @@ fn hook_method(obj: &Obj, name: &str, a: Args) -> Result<Obj, Args> {
         if !is_quantum(e) {
             return Err(a);
         }
+        if name == "kind" && e.is_cls(C::HBar) {
+            return Ok(Kind::Number.to_obj());
+        }
         return match lookup(e.cls(), name) {
             Some((owner, m)) => Ok(call_member(owner, m, name, e, &a)),
             None => Err(a),
@@ -567,6 +574,14 @@ fn hook_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     };
     if !is_quantum(e) {
         return None;
+    }
+    // (NumberSymbol's, which the class table counts as HBar's own)
+    if e.is_cls(C::HBar) {
+        match name {
+            "kind" => return Some(Kind::Number.to_obj()),
+            "is_number" => return Some(Obj::Bool(true)),
+            _ => {}
+        }
     }
     let (owner, m) = lookup(e.cls(), name)?;
     match m {
@@ -601,6 +616,10 @@ fn hook_binop(op: Op, a: &Obj, b: &Obj) -> Option<Obj> {
 fn hook_eq(a: &Obj, b: &Obj) -> Option<bool> {
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) if x.is_cls(C::Tr) || y.is_cls(C::Tr) => Some(x == y),
+        // NumberSymbol.__eq__: HBar is no other number
+        (Obj::Expr(h), o) | (o, Obj::Expr(h)) if h.is_cls(C::HBar) => {
+            Some(matches!(o, Obj::Expr(x) if x.is_cls(C::HBar)))
+        }
         (Obj::Inst(_), Obj::Inst(_)) => Some(Kind::from_obj(a)? == Kind::from_obj(b)?),
         _ => None,
     }

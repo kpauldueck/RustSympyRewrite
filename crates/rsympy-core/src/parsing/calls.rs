@@ -76,6 +76,16 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
+    if e.is_cls(C::Interval) {
+        // (the args are start, end, left_open, right_open)
+        let names = ["start", "end", "left_open", "right_open"];
+        if let Some(i) = names.iter().position(|n| *n == name) {
+            return Obj::Expr(e.arg(i).clone());
+        }
+    }
+    if name == "subs" && e.info().area {
+        return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+    }
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }

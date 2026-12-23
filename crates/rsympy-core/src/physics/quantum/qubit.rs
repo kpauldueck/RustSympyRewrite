@@ -2,6 +2,8 @@
 
 use super::gate::{attribute, quantum_error, qubit_space, run};
 use super::matrixutils::{dense, to_mat, zeros};
+use super::matstub::Mat;
+use super::matstub::wrap;
 use super::{
     Module, Options, Printer, args, call, class_obj, construct, expr, format_of, is, items, objs,
     option,
@@ -10,13 +12,11 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::Hints;
 use crate::generated::ClassId as C;
-use super::matstub::Mat;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, sympify_strict, type_error, type_name};
-use super::matstub::wrap;
 
 pub(super) static MODULE: Module = Module {
     name: "qubit",
@@ -116,7 +116,10 @@ fn int_eval_args(v: &[Obj], nqubits: Option<&Obj>) -> Vec<Expr> {
     // use nqubits if specified
     if let Some(n) = nqubits.filter(|n| !matches!(n, Obj::None)) {
         let Some(n) = small(n) else {
-            value_error(format!("nqubits must be an integer, got ({})", type_name(n)));
+            value_error(format!(
+                "nqubits must be an integer, got ({})",
+                type_name(n)
+            ));
         };
         let [number] = numbers[..] else {
             value_error("too many positional arguments. should be (number, nqubits=n)");
@@ -194,7 +197,11 @@ pub(crate) fn flip(e: &Expr, bits: &[Expr]) -> Expr {
     let mut newargs = e.args().to_vec();
     for i in bits {
         let slot = &mut newargs[position(e, i)];
-        *slot = if *slot == s::one() { s::zero() } else { s::one() };
+        *slot = if *slot == s::one() {
+            s::zero()
+        } else {
+            s::one()
+        };
     }
     construct(e.cls(), &newargs)
 }
@@ -219,7 +226,8 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
             let bits: Vec<Expr> = a.pos.iter().cloned().map(expr).collect();
             Obj::Expr(flip(e, &bits))
         }
-        ("Qubit", "_eval_innerproduct_QubitBra") | ("IntQubit", "_eval_innerproduct_IntQubitBra") => {
+        ("Qubit", "_eval_innerproduct_QubitBra")
+        | ("IntQubit", "_eval_innerproduct_IntQubitBra") => {
             let same = e.args() == first().args();
             Obj::Expr(if same { s::one() } else { s::zero() })
         }
@@ -401,7 +409,11 @@ fn measure_partial(m: Mat, bits: &Obj, normalize: bool) -> Obj {
         // If the output has a chance, append it to output with found
         // probability.
         if probability != s::zero() {
-            let next = if normalize { outcome.normalized() } else { outcome };
+            let next = if normalize {
+                outcome.normalized()
+            } else {
+                outcome
+            };
             output.push(Obj::tuple(vec![
                 Obj::Expr(matrix_to_qubit(&next)),
                 Obj::Expr(probability),
@@ -440,9 +452,7 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
     let as_matrix = |qubit: &Obj, format: &Obj| {
         let m = qubit_to_matrix(qubit, format);
         if !matches!(format, Obj::Str(f) if &**f == "sympy") {
-            super::not_implemented(
-                "This function cannot handle non-SymPy matrix formats yet",
-            );
+            super::not_implemented("This function cannot handle non-SymPy matrix formats yet");
         }
         to_mat(&m)
     };
@@ -462,7 +472,10 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
         }
         "measure_all" => {
             let [qubit, format, normalize] = a.bind(["qubit", "format", "normalize"], 1);
-            measure_all(as_matrix(&qubit?, &format.unwrap_or(sympy)), truthy(normalize))
+            measure_all(
+                as_matrix(&qubit?, &format.unwrap_or(sympy)),
+                truthy(normalize),
+            )
         }
         "measure_partial" => {
             let [qubit, bits, format, normalize] =

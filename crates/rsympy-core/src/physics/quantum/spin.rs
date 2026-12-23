@@ -4,6 +4,8 @@
 use super::cg::cg;
 use super::gate::{qapply, run, to_i64};
 use super::matrixutils::{dense, to_mat, zeros};
+use super::matstub::Mat;
+use super::matstub::wrap;
 use super::{
     Module, Options, Printer, call, class_id, class_obj, construct, construct_with, expr, is,
     items, not_implemented, objs, option, plain_args, qexpr, set_option, text_value,
@@ -13,14 +15,12 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{self, Hints, misc::sqrt};
 use crate::generated::ClassId as C;
-use super::matstub::Mat;
 use crate::mul::mul;
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr, type_error, type_name};
-use super::matstub::wrap;
 use crate::relational::{gt, lt};
 use crate::symbol::{dummy, symbol};
 
@@ -303,12 +303,8 @@ fn operator_method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         ("JzOp", "_eval_commutator_JminusOp") => ops::mul(&ops::neg(&h), &op(C::JminusOp)),
         ("J2Op", name) if name.starts_with("_eval_commutator_") => s::zero(),
         // rewriting
-        ("JplusOp", "_eval_rewrite_as_xyz") => {
-            ops::add(&op(C::JxOp), &ops::mul(&i, &op(C::JyOp)))
-        }
-        ("JminusOp", "_eval_rewrite_as_xyz") => {
-            ops::sub(&op(C::JxOp), &ops::mul(&i, &op(C::JyOp)))
-        }
+        ("JplusOp", "_eval_rewrite_as_xyz") => ops::add(&op(C::JxOp), &ops::mul(&i, &op(C::JyOp))),
+        ("JminusOp", "_eval_rewrite_as_xyz") => ops::sub(&op(C::JxOp), &ops::mul(&i, &op(C::JyOp))),
         ("JxOp", "_eval_rewrite_as_plusminus") => {
             ops::div(&ops::add(&op(C::JplusOp), &op(C::JminusOp)), &two)
         }
@@ -573,9 +569,7 @@ fn eval_wignerd(e: &Expr) -> Expr {
 /// and `p/q*sqrt(n)`, which is all that angles of whole quarter turns give,
 /// is never changed (checked on SymPy for 34 `n` with 132 fractions each).
 fn simplify(r: &Expr) -> Expr {
-    let root = |e: &Expr| {
-        e.is_Pow() && e.arg(0).is_Integer() && *e.arg(1) == s::half()
-    };
+    let root = |e: &Expr| e.is_Pow() && e.arg(0).is_Integer() && *e.arg(1) == s::half();
     let known = r.args().is_empty()
         || root(r)
         || r.is_Mul() && r.args().len() == 2 && r.arg(0).is_Rational() && root(r.arg(1));
@@ -688,7 +682,10 @@ fn coupled_args(a: &Args) -> Vec<Expr> {
     // Build and check coupling scheme from arguments
     let jn = &a.pos[2];
     if !is_sequence(jn) {
-        type_error(format!("jn must be Tuple, list or tuple, got {}", type_name(jn)));
+        type_error(format!(
+            "jn must be Tuple, list or tuple, got {}",
+            type_name(jn)
+        ));
     }
     let jn: Vec<Expr> = items(jn).iter().map(sympify_expr).collect();
     let len = jn.len() as i64;
@@ -733,20 +730,24 @@ fn coupled_args(a: &Args) -> Vec<Expr> {
     if !jn.iter().all(half_integer) {
         value_error("All elements of jn must be integer or half-integer");
     }
-    if jcoupling.iter().any(|[n1, n2, _]| !is_whole(n1) || !is_whole(n2)) {
+    if jcoupling
+        .iter()
+        .any(|[n1, n2, _]| !is_whole(n1) || !is_whole(n2))
+    {
         value_error("Indices in jcoupling must be integers");
     }
     let numbers: Vec<(i64, i64, Expr)> = jcoupling
         .iter()
         .map(|[n1, n2, ji]| (to_i64(n1), to_i64(n2), ji.clone()))
         .collect();
-    if numbers.iter().any(|(n1, n2, _)| [n1, n2].iter().any(|n| **n < 1 || **n > len)) {
+    if numbers
+        .iter()
+        .any(|(n1, n2, _)| [n1, n2].iter().any(|n| **n < 1 || **n > len))
+    {
         value_error("Indices must be between 1 and the number of coupled spin spaces");
     }
     if !numbers.iter().all(|(_, _, ji)| half_integer(ji)) {
-        value_error(
-            "All coupled j values in coupling scheme must be integer or half-integer",
-        );
+        value_error("All coupled j values in coupling scheme must be integer or half-integer");
     }
     let (coupled_n, coupled_jn) = build_coupled(&numbers, jn.len());
     let mut jvals = jn.clone();
@@ -852,7 +853,10 @@ fn rewrite_basis(e: &Expr, basis: &str, evect: C, options: &Options) -> Expr {
         let vect = represent_in(e, basis, options);
         let terms = (0..to_i64(&ops::add(&twice(j), &s::one()))).map(|i| {
             let i = int(i);
-            ops::mul(&entry(&vect, &ops::add(&start, &i)), &state(ops::sub(j, &i)))
+            ops::mul(
+                &entry(&vect, &ops::add(&start, &i)),
+                &state(ops::sub(j, &i)),
+            )
         });
         let result = total(terms.collect());
         if is_coupled(e) && matches!(option(options, "coupled"), Some(Obj::Bool(false))) {
@@ -928,7 +932,11 @@ fn coupled_method(name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         "coupled_jn" => Obj::list(objs(&couplings(e).1)),
         "coupled_n" => {
             let v = couplings(e).0;
-            Obj::list(v.iter().map(|(x, y)| Obj::tuple(vec![ints(x), ints(y)])).collect())
+            Obj::list(
+                v.iter()
+                    .map(|(x, y)| Obj::tuple(vec![ints(x), ints(y)]))
+                    .collect(),
+            )
         }
         "_represent_coupled_base" => {
             let j = j_of(e);
@@ -974,7 +982,9 @@ fn class_method(owner: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
             Obj::tuple(objs(&v))
         }
         ("Rotation", "D") => {
-            let v = a.clone().bind(["j", "m", "mp", "alpha", "beta", "gamma"], 6);
+            let v = a
+                .clone()
+                .bind(["j", "m", "mp", "alpha", "beta", "gamma"], 6);
             let v = v.map(|x| sympify_expr(&x.expect("required")));
             Obj::Expr(crate::construct::raw(C::WignerD, v.to_vec()))
         }
@@ -1170,7 +1180,9 @@ fn couple_state(tp: &Expr, jcoupling_list: Option<&Obj>) -> Expr {
             if list.iter().any(|c| c.len() != 2) {
                 value_error("Each coupling must define 2 spaces");
             }
-            list.iter().map(|c| (number(&c[0]), number(&c[1]))).collect()
+            list.iter()
+                .map(|c| (number(&c[0]), number(&c[1])))
+                .collect()
         }
     };
     if pairs.iter().any(|(n1, n2)| n1 == n2) {
@@ -1264,7 +1276,9 @@ fn couple_state(tp: &Expr, jcoupling_list: Option<&Obj>) -> Expr {
         .iter()
         .map(|(n1, n2)| {
             let n = [&n1[..], &n2[..]].concat();
-            let v = n.iter().map(|n| ops::sub(&jn[at(&jn, *n)], &mn[at(&mn, *n)]));
+            let v = n
+                .iter()
+                .map(|n| ops::sub(&jn[at(&jn, *n)], &mn[at(&mn, *n)]));
             to_i64(&total(v.collect()))
         })
         .collect();
@@ -1391,7 +1405,11 @@ fn uncouple_state(state: &Expr, jn: Option<&Obj>, jcoupling_list: Option<&Obj>) 
         let mut result = vec![];
         for config_num in 0..choose(diff + n - 1, diff) {
             let diff_list = confignum_to_difflist(config_num, diff, n);
-            if diff_list.iter().zip(&jn).any(|(d, x)| greater(&int(*d), &twice(x))) {
+            if diff_list
+                .iter()
+                .zip(&jn)
+                .any(|(d, x)| greater(&int(*d), &twice(x)))
+            {
                 continue;
             }
             let mvals: Vec<Expr> = jn
@@ -1413,7 +1431,11 @@ fn uncouple_state(state: &Expr, jn: Option<&Obj>, jcoupling_list: Option<&Obj>) 
     last[4] = j.clone();
     last[5] = m.clone();
     let coeff = cg_product(&terms, false);
-    let sum_terms: Vec<Limit> = jn.iter().zip(&mvals).map(|(j, m)| symmetric(m, j)).collect();
+    let sum_terms: Vec<Limit> = jn
+        .iter()
+        .zip(&mvals)
+        .map(|(j, m)| symmetric(m, j))
+        .collect();
     sum(&ops::mul(&coeff, &tensor(&mvals)), &sum_terms)
 }
 

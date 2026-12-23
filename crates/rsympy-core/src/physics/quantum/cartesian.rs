@@ -56,7 +56,9 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
     };
     // the operator that is the derivative in the other basis
     let derivative = |sign: &Expr, coordinate: &str| {
-        let index = option(&a.kw, "index").cloned().unwrap_or(Obj::Int(1.into()));
+        let index = option(&a.kw, "index")
+            .cloned()
+            .unwrap_or(Obj::Int(1.into()));
         let states = call(
             &arg(),
             "_enumerate_state",
@@ -99,10 +101,10 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         ("XKet" | "PxKet", "_enumerate_state") => {
             return Some(Obj::list(enumerate(e, &a.pos[0], &a.kw)));
         }
-        ("XKet", "_eval_innerproduct_XBra") => delta(&ops::sub(&label(0), &get(&arg(), "position"))),
-        ("XKet", "_eval_innerproduct_PxBra") => {
-            plane_wave(-1, &label(0), &get(&arg(), "momentum"))
+        ("XKet", "_eval_innerproduct_XBra") => {
+            delta(&ops::sub(&label(0), &get(&arg(), "position")))
         }
+        ("XKet", "_eval_innerproduct_PxBra") => plane_wave(-1, &label(0), &get(&arg(), "momentum")),
         ("PxKet", "_eval_innerproduct_XBra") => plane_wave(1, &label(0), &get(&arg(), "position")),
         ("PxKet", "_eval_innerproduct_PxBra") => {
             delta(&ops::sub(&label(0), &get(&arg(), "momentum")))

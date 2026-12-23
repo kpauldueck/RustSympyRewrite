@@ -1,16 +1,16 @@
 //! `sympy.physics.quantum.matrixutils`: matrices for `represent`. NumPy and
 //! SciPy are not there, as in the recordings: only the `sympy` format works.
 
+use super::matstub::matrix_kronecker_product;
+use super::matstub::{Mat, MatClass, special};
+use super::matstub::{matrix, wrap};
 use super::{Module, Options, format_of, not_implemented};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::Tag;
-use super::matstub::matrix_kronecker_product;
-use super::matstub::{Mat, MatClass, special};
 use crate::numbers::s;
 use crate::parsing::Obj;
 use crate::parsing::eval::{Args, index, type_error, type_name};
-use super::matstub::{matrix, wrap};
 
 pub(super) static MODULE: Module = Module {
     name: "matrixutils",
@@ -92,9 +92,9 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
             Some(m) => wrap(m.adjoint()),
             None => bad(e),
         },
-        ("matrix_tensor_product", product) => {
-            wrap(tensor_product(&product.iter().map(to_mat).collect::<Vec<_>>()))
-        }
+        ("matrix_tensor_product", product) => wrap(tensor_product(
+            &product.iter().map(to_mat).collect::<Vec<_>>(),
+        )),
         ("matrix_eye", [n]) => {
             check_format(&format_of(options));
             wrap(eye(size(n)))

@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::dagger::dagger;
 use super::gate::{min_qubits, run};
+use super::matstub::matrix;
 use super::{Module, expr, objs};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
@@ -15,7 +16,6 @@ use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, type_error};
-use super::matstub::matrix;
 
 pub(super) static MODULE: Module = Module {
     name: "identitysearch",
@@ -253,7 +253,11 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
     Some(match name {
         "is_scalar_nonsparse_matrix" => {
             let [c, nqubits, only, _] = a.bind(["circuit", "nqubits", "identity_only", "eps"], 3);
-            Obj::Bool(is_scalar_matrix(&circuit(&c?), &expr(nqubits?), truthy(only)))
+            Obj::Bool(is_scalar_matrix(
+                &circuit(&c?),
+                &expr(nqubits?),
+                truthy(only),
+            ))
         }
         "generate_gate_rules" => {
             let [seq, muls] = a.bind(["gate_seq", "return_as_muls"], 1);
@@ -279,7 +283,13 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
             let muls = truthy(muls);
             set(equivalent_ids(&v)
                 .iter()
-                .map(|c| if muls { Obj::Expr(mul(c.clone())) } else { tuple(c) })
+                .map(|c| {
+                    if muls {
+                        Obj::Expr(mul(c.clone()))
+                    } else {
+                        tuple(c)
+                    }
+                })
                 .collect())
         }
         "is_degenerate" => {

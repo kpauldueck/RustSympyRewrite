@@ -1221,7 +1221,9 @@ fn write_expr(out: &mut String, e: &Expr) {
         }
         c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
             // (a QExpr's hilbert_space is a slot, which the recordings leave out)
-            let attrs = e.attrs().filter(|a| a.iter().any(|x| x.0 != "hilbert_space"));
+            let attrs = e
+                .attrs()
+                .filter(|a| a.iter().any(|x| x.0 != "hilbert_space"));
             match attrs {
                 Some(attrs)
                     if !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D) =>

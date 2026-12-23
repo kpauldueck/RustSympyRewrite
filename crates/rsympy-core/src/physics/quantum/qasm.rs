@@ -100,7 +100,10 @@ pub(super) fn function(path: &str, a: &mut Args) -> Option<Obj> {
         "get_indices" => {
             let [targets, labels] = a.bind(["targets", "labels"], 2);
             let labels = items(&labels?);
-            let v = items(&targets?).iter().map(|t| get_index(t, &labels)).collect();
+            let v = items(&targets?)
+                .iter()
+                .map(|t| get_index(t, &labels))
+                .collect();
             Obj::list(v)
         }
         "fullsplit" => {
@@ -193,7 +196,10 @@ pub(super) fn method(owner: &str, name: &str, q: &Rc<Inst>, a: &mut Args) -> Opt
             // prod(reversed(self.circuit))
             let gates = items(&q.attr("circuit"));
             let one = Obj::Int(1i64.into());
-            gates.iter().rev().fold(one, |p, g| dispatch::binary("*", &p, g))
+            gates
+                .iter()
+                .rev()
+                .fold(one, |p, g| dispatch::binary("*", &p, g))
         }
         "qdef" => {
             let [name, ncontrols, symbol] = a.bind(["name", "ncontrols", "symbol"], 3);

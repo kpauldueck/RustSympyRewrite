@@ -169,9 +169,8 @@ pub(crate) fn state_to_operators(state: &Obj, options: &Options) -> Obj {
             Err(e) => reraise(e),
         }
     };
-    let dual = |cls: C| {
-        class_id(&class_call(cls, "dual_class", &args(vec![], &vec![]))).expect("a class")
-    };
+    let dual =
+        |cls: C| class_id(&class_call(cls, "dual_class", &args(vec![], &vec![]))).expect("a class");
     match state {
         Obj::Expr(e) => {
             if let Some(ops) = operators_of(e.cls()) {

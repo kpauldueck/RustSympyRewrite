@@ -4,22 +4,22 @@ use std::cell::Cell;
 
 use super::matrixcache::get_matrix;
 use super::matrixutils::{check_format, eye, tensor_product, to_mat};
+use super::matstub::Mat;
+use super::matstub::{matrix, wrap};
 use super::{
-    Module, Options, Printer, args, call, call_owner, construct, doit, expr, format_of, hilbert, is,
-    items, not_implemented, objs, option, print, qexpr, text_value,
+    Module, Options, Printer, args, call, call_owner, construct, doit, expr, format_of, hilbert,
+    is, items, not_implemented, objs, option, print, qexpr, text_value,
 };
 use crate::compare::{default_sort_key, key_lt};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::misc::sqrt;
 use crate::generated::{ClassId as C, Tag};
-use super::matstub::Mat;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, new_integer, type_error, type_name};
-use super::matstub::{matrix, wrap};
 
 pub(super) static MODULE: Module = Module {
     name: "gate",
@@ -95,7 +95,9 @@ fn extreme(v: &[Expr], min: bool) -> Expr {
 /// `int(e)` for a number that has to be a small one.
 pub(crate) fn to_i64(e: &Expr) -> i64 {
     match e.as_int() {
-        Some(i) => i.as_i64().unwrap_or_else(|| not_ported("a number this large")),
+        Some(i) => i
+            .as_i64()
+            .unwrap_or_else(|| not_ported("a number this large")),
         None if e.is_Symbol() => type_error("Cannot convert symbols to int"),
         None => not_ported(format!("int() of a {}", e.class_name())),
     }
@@ -152,7 +154,12 @@ fn sequence(o: &Obj) -> Vec<Obj> {
 
 /// `e.get_target_matrix(format)`.
 fn target_matrix(e: &Expr, format: &str) -> Mat {
-    to_mat(&call(e, "get_target_matrix", vec![Obj::str(format)], &vec![]))
+    to_mat(&call(
+        e,
+        "get_target_matrix",
+        vec![Obj::str(format)],
+        &vec![],
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -293,7 +300,9 @@ fn gate_method(name: &str, e: &Expr, a: &Args) -> Option<Obj> {
 fn apply_operator_qubit(e: &Expr, qubits: &Expr) -> Expr {
     use super::qubit::{bit, flip};
     check_size(e, qubits);
-    if is(e, "gate.CGate") && !call(e, "eval_controls", vec![Obj::Expr(qubits.clone())], &vec![]).truthy() {
+    if is(e, "gate.CGate")
+        && !call(e, "eval_controls", vec![Obj::Expr(qubits.clone())], &vec![]).truthy()
+    {
         return qubits.clone();
     }
     let targets = targets(e);
@@ -419,7 +428,14 @@ fn cgate_method(name: &str, e: &Expr, a: &Args) -> Option<Obj> {
     let gate = || expr(attribute(e, "gate"));
     let controls = || tuple_of(e, "controls");
     let hermitian = || is(&gate(), "operator.HermitianOperator");
-    let inverse = || call_owner("operator.Operator", "_eval_inverse", e, &args(vec![], &vec![]));
+    let inverse = || {
+        call_owner(
+            "operator.Operator",
+            "_eval_inverse",
+            e,
+            &args(vec![], &vec![]),
+        )
+    };
     let this = Obj::Expr(e.clone());
     Some(match name {
         "control_value" => Obj::Expr(s::one()),
@@ -435,7 +451,11 @@ fn cgate_method(name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         "eval_controls" => {
             let qubit = expr(a.pos[0].clone());
             let one = s::one();
-            Obj::Bool(controls().iter().all(|b| super::qubit::bit(&qubit, b) == one))
+            Obj::Bool(
+                controls()
+                    .iter()
+                    .all(|b| super::qubit::bit(&qubit, b) == one),
+            )
         }
         "decompose" => {
             let controls = controls();
@@ -622,7 +642,11 @@ fn printing(class: &str, name: &str, e: &Expr, p: &Printer) -> Option<String> {
     let gate = || p.print(&expr(attribute(e, "gate")));
     Some(match (class, name) {
         ("Gate", "_sympystr") => {
-            format!("{}({})", text_value(e, "gate_name"), print(e, "_print_label", p))
+            format!(
+                "{}({})",
+                text_value(e, "gate_name"),
+                print(e, "_print_label", p)
+            )
         }
         ("Gate" | "CNotGate", "_latex") => subscript(&print(e, "_print_label", p)),
         ("CNotGate", "_print_label") => {
@@ -664,7 +688,11 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
             Obj::Expr(cphase(&c?, &t?))
         }
         "zx_basis_transform" | "zy_basis_transform" => {
-            let m = if name == "zx_basis_transform" { "ZX" } else { "ZY" };
+            let m = if name == "zx_basis_transform" {
+                "ZX"
+            } else {
+                "ZY"
+            };
             wrap(get_matrix(m, &format_of(&a.kw)))
         }
         _ => return None,

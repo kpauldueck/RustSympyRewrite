@@ -194,7 +194,10 @@ fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
             Obj::Expr(new_rawargs(cls, &v[0], v[1..].to_vec()))
         }
         "default_args" => not_implemented("No default arguments for this class!"),
-        "_eval_args" => Obj::tuple(objs(&qsympify_sequence(&super::items(&a.pos[0])))),
+        "_eval_args" => {
+            a.no_more_keywords();
+            Obj::tuple(objs(&qsympify_sequence(&super::items(&a.pos[0]))))
+        }
         "_eval_hilbert_space" => Obj::Expr(super::hilbert::space()),
         _ => return None,
     })

@@ -2,6 +2,7 @@
 
 use super::gate::{gate_eval_args, nqubits_option, qapply, quantum_error, to_i64};
 use super::matrixutils::{check_format, dense, eye, tensor_product};
+use super::matstub::wrap;
 use super::{Module, Options, construct, format_of, items, objs, option, qexpr, text_value};
 use crate::expr::Expr;
 use crate::functions::misc::sqrt;
@@ -10,7 +11,6 @@ use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::eval::{Args, sympify_expr};
-use super::matstub::wrap;
 
 pub(super) static MODULE: Module = Module {
     name: "qft",

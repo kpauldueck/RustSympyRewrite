@@ -105,9 +105,7 @@ fn rewrite(class: &str, target: &str) -> Option<Expr> {
         ("NumberOp", "H") => ops::sub(&ops::div(&op(C::Hamiltonian, "H"), &quantum()), &half),
         ("Hamiltonian", "a") => ops::mul(&quantum(), &ops::add(&number(), &half)),
         ("Hamiltonian", "xp") => ops::mul(&ops::div(&one, &two_m()), &energy()),
-        ("Hamiltonian", "N") => {
-            ops::mul(&quantum(), &ops::add(&op(C::NumberOp, "N"), &half))
-        }
+        ("Hamiltonian", "N") => ops::mul(&quantum(), &ops::add(&op(C::NumberOp, "N"), &half)),
         _ => return None,
     })
 }
@@ -155,12 +153,8 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
             })
         }
         ("SHOState", "n") => Obj::Expr(e.arg(0).clone()),
-        ("SHOKet", "_eval_innerproduct_SHOBra") => {
-            Obj::Expr(kronecker(e.arg(0), arg().arg(0)))
-        }
-        (_, "_represent_default_basis") => {
-            call(e, "_represent_NumberOp", vec![Obj::None], &a.kw)
-        }
+        ("SHOKet", "_eval_innerproduct_SHOBra") => Obj::Expr(kronecker(e.arg(0), arg().arg(0))),
+        (_, "_represent_default_basis") => call(e, "_represent_NumberOp", vec![Obj::None], &a.kw),
         (_, "_represent_XOp") => not_implemented("Position representation is not implemented"),
         (_, "_represent_NumberOp") => represent(class, e, a)?,
         _ => return None,

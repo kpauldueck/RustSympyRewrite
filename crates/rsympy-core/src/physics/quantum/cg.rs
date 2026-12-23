@@ -390,11 +390,7 @@ fn check_cg_simp(r: &Rule<'_>, term_list: &mut Vec<Expr>) -> Expr {
             if !at.is_number() {
                 continue;
             }
-            let bare = subs(
-                &r.expr,
-                SubsArgs::Pair(r.lt.clone(), s::one()),
-                false,
-            );
+            let bare = subs(&r.expr, SubsArgs::Pair(r.lt.clone(), s::one()), false);
             let entry = (
                 j,
                 subs_dict(&subs_list(&bare, &sub_dep), &sub_2),
@@ -490,9 +486,7 @@ fn check_varsh_sum_871_1(e: &Expr) -> Expr {
     let (alpha, zero) = (symbol("alpha"), s::zero());
     let f = cg([&a, &alpha, &b, &zero, &a, &alpha]);
     match e.match_(&symmetric_sum(&f, &[(&alpha, &a)])) {
-        Some(m) if m.len() == 2 => {
-            subs_dict(&ops::mul(&multiplicity(&a), &delta(&b, &zero)), &m)
-        }
+        Some(m) if m.len() == 2 => subs_dict(&ops::mul(&multiplicity(&a), &delta(&b, &zero)), &m),
         _ => e.clone(),
     }
 }
@@ -506,10 +500,9 @@ fn check_varsh_sum_871_2(e: &Expr) -> Expr {
         &cg([&a, &alpha, &a, &ops::neg(&alpha), &c, &zero]),
     );
     match e.match_(&symmetric_sum(&f, &[(&alpha, &a)])) {
-        Some(m) if m.len() == 2 => subs_dict(
-            &ops::mul(&sqrt(&multiplicity(&a)), &delta(&c, &zero)),
-            &m,
-        ),
+        Some(m) if m.len() == 2 => {
+            subs_dict(&ops::mul(&sqrt(&multiplicity(&a)), &delta(&c, &zero)), &m)
+        }
         _ => e.clone(),
     }
 }

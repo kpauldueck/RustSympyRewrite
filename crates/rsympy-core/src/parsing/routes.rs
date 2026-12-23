@@ -468,6 +468,16 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos.clear();
             calls::call_method(&expr(sympify_expr(&e)), "expand", args)
         }
+        "sympy.core.function.diff" => {
+            args.no_more_keywords();
+            let v: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            match v.split_first() {
+                Some((f, symbols)) if !symbols.is_empty() => expr(
+                    crate::derivative::diff_function(f, symbols, crate::derivative::EVALUATED),
+                ),
+                _ => not_ported("diff with these arguments"),
+            }
+        }
         "sympy.functions.elementary.miscellaneous.root" => {
             let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
             if given(evaluate).is_some() || k.is_some_and(|k| k.truthy()) {

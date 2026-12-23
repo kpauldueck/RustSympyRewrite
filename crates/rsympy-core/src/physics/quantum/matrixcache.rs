@@ -1,10 +1,10 @@
 //! `sympy.physics.quantum.matrixcache`: the matrices of the common gates.
 
 use super::matrixutils::dense;
+use super::matstub::Mat;
 use super::not_implemented;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
-use super::matstub::Mat;
 use crate::numbers::s;
 use crate::ops;
 
@@ -16,9 +16,7 @@ pub(crate) fn get_matrix(name: &str, format: &str) -> Mat {
             "Matrix with name {name} and format {format} is not available."
         ));
     }
-    let numbers = |n: usize, v: &[i64]| {
-        dense(n, n, v.iter().map(|i| Expr::integer(*i)).collect())
-    };
+    let numbers = |n: usize, v: &[i64]| dense(n, n, v.iter().map(|i| Expr::integer(*i)).collect());
     let (one, zero, i) = (s::one(), s::zero(), s::imaginary_unit());
     match name {
         "eye2" => numbers(2, &[1, 0, 0, 1]),
@@ -32,7 +30,11 @@ pub(crate) fn get_matrix(name: &str, format: &str) -> Mat {
         "S" => dense(2, 2, vec![one, zero.clone(), zero, i]),
         "T" => {
             let angle = ops::div(&ops::mul(&i, &s::pi()), &Expr::integer(4));
-            dense(2, 2, vec![one, zero.clone(), zero, crate::functions::exp(&angle)])
+            dense(
+                2,
+                2,
+                vec![one, zero.clone(), zero, crate::functions::exp(&angle)],
+            )
         }
         "H" | "ZX" => {
             // sqrt2_inv = Pow(2, Rational(-1, 2), evaluate=False)

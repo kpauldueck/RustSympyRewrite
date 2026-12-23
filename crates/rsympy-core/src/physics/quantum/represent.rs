@@ -139,7 +139,9 @@ pub(crate) fn represent(o: &Obj, options: &Options) -> Obj {
         set_option(&mut options, "unities", Obj::list(vec![]));
     }
     let unity = |options: &Options| match option(options, "unities") {
-        Some(Obj::List(v)) => v.borrow_mut().push(Obj::Int(count(options, "index").into())),
+        Some(Obj::List(v)) => v
+            .borrow_mut()
+            .push(Obj::Int(count(options, "index").into())),
         _ => not_ported("unities that are no list"),
     };
     let (last, rest) = e.args().split_last().expect("not empty");
@@ -189,7 +191,11 @@ fn rep_innerproduct(o: &Obj, options: &Options) -> Obj {
     let kets = basis_kets(&basis, options);
     // Once we have the basis kets, we take the one that is not expr
     let (bra, ket) = if is_bra(e) {
-        let k = if dual(&kets(0)) == *e { kets(1) } else { kets(0) };
+        let k = if dual(&kets(0)) == *e {
+            kets(1)
+        } else {
+            kets(0)
+        };
         (e.clone(), k)
     } else {
         let k = if kets(0) == *e { kets(1) } else { kets(0) };
@@ -197,14 +203,26 @@ fn rep_innerproduct(o: &Obj, options: &Options) -> Obj {
     };
     let result = super::doit(&inner(&bra, &ket), &vec![]);
     let format = Obj::str(&super::format_of(options));
-    call(e, "_format_represent", vec![Obj::Expr(result), format], &vec![])
+    call(
+        e,
+        "_format_represent",
+        vec![Obj::Expr(result), format],
+        &vec![],
+    )
 }
 
 /// `enumerate_states(basis, options['index'], 2)`, by index: an
 /// `IndexError` if there are none.
 fn basis_kets(basis: &Obj, options: &Options) -> impl Fn(usize) -> Expr + use<> {
-    let start = option(options, "index").cloned().unwrap_or(Obj::Int(1.into()));
-    let kets = items(&enumerate_states(basis, &start, Some(&Obj::Int(2.into())), &vec![]));
+    let start = option(options, "index")
+        .cloned()
+        .unwrap_or(Obj::Int(1.into()));
+    let kets = items(&enumerate_states(
+        basis,
+        &start,
+        Some(&Obj::Int(2.into())),
+        &vec![],
+    ));
     move |i| match kets.get(i) {
         Some(k) => expr(k.clone()),
         None => crate::error::raise(ErrorKind::IndexError, "list index out of range"),
