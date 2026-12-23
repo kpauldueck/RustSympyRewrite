@@ -2090,7 +2090,9 @@ fn new_node(cls: C, args: Args) -> Expr {
             let limits: Vec<_> = args.pos[1..].iter().map(limit_arg).collect();
             return crate::concrete::new(cls, &sympify_expr(&args.pos[0]), &limits);
         }
-        C::Derivative | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product | C::Order if !unknown => {
+        C::Derivative | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product | C::Order
+            if !unknown =>
+        {
             // (a None or a list among the args is NotPortedYet)
             let a = args.sympify();
             let Some((first, rest)) = a.split_first() else {

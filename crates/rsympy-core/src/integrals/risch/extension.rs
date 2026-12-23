@@ -445,10 +445,8 @@ pub fn derivation_with<P: PolyLike>(
             let term = ops::mul(&d.as_expr(), &dp);
             r = r.add(
                 &as_poly(&term, std::slice::from_ref(&t)).unwrap_or_else(|| {
-                    raise(
-                        ErrorKind::TypeError,
-                        "unsupported operand type(s) for +: 'Poly' and 'NoneType'",
-                    )
+                    // (`Poly.__add__` sympifies the `None`)
+                    raise(ErrorKind::SympifyError, "SympifyError: None")
                 }),
             );
         }

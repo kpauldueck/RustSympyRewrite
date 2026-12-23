@@ -616,7 +616,14 @@ pub fn dmp_qq_heu_gcd(f: &[El], g: &[El], u: usize, k0: &Dom) -> Cofactors {
 
 /// `_dmp_inner_gcd(f, g, u, K)`, and `dup_inner_gcd`.
 fn inner_gcd(f: &[El], g: &[El], u: usize, k: &Dom) -> Cofactors {
-    if !k.is_exact() {
+    // (in one variable SymPy converts only from RR and CC themselves: over
+    // RR[z] the detour would leave huge factors in the cofactors)
+    let inexact = if u == 0 {
+        k.is_rr() || k.is_cc()
+    } else {
+        !k.is_exact()
+    };
+    if inexact {
         let Ok(exact) = catch(&[Kind::DomainError], || k.get_exact()) else {
             return (dmp_one(u, k), f.to_vec(), g.to_vec());
         };

@@ -43,6 +43,11 @@ fn element(p: &Poly, ring: &Arc<PolyRing>) -> PolyElem {
     let gens = unwrap_all(&ring.symbols);
     let zero = Poly::new(DMP::zero(gens.len() - 1, &ring.domain), gens);
     let (p, _) = p.unify(&zero);
+    if p.rep.is_zero() && p.gens.len() == ring.symbols.len() {
+        // (`ZZ(x)[t]` may be the ring of a zero from `QQ`: to unify `ZZ(x)`,
+        // `QQ` and `ZZ[x]` one by one leads to a smaller domain than `QQ(x)`)
+        return ring.zero();
+    }
     if p.gens.len() != ring.symbols.len() || *p.dom() != ring.domain {
         not_ported("PolyMatrix: an entry outside the ring");
     }
@@ -486,8 +491,10 @@ impl PolyMatrix {
         match crate::error::catch_any(&kinds, || domains::ring_from_expr(&self.ring, e)) {
             Ok(c) => self.map(|x| x.mul(&c)),
             Err(_) => {
-                let (k, v) =
-                    crate::polys::constructor::construct_domain(&[e.clone()], &Options::default());
+                let (k, v) = crate::polys::constructor::construct_domain(
+                    std::slice::from_ref(e),
+                    &Options::default(),
+                );
                 let both = ring.unify(&k);
                 let a = self.converted(&both);
                 let c = both.convert_from(&v[0], &k);

@@ -214,7 +214,7 @@ fn as_extension(o: &Obj) -> Option<&Rc<Instance>> {
 }
 
 /// The extension that `o` is, at its level.
-fn extension_of(o: &Obj) -> DifferentialExtension {
+pub(super) fn extension_of(o: &Obj) -> DifferentialExtension {
     let Some(i) = as_extension(o) else {
         raise(
             ErrorKind::AttributeError,
@@ -332,10 +332,7 @@ fn quotient(f: &Obj) -> Expr {
     use crate::integrals::risch::Fraction;
     match f {
         Obj::Tuple(t) => match t.as_slice() {
-            [a, b] => crate::ops::div(
-                &sympify_expr(a).quotient(),
-                &sympify_expr(b).quotient(),
-            ),
+            [a, b] => crate::ops::div(&sympify_expr(a).quotient(), &sympify_expr(b).quotient()),
             _ => raise(ErrorKind::ValueError, "not enough values to unpack"),
         },
         _ => sympify_expr(f).quotient(),
@@ -422,7 +419,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [f, t] = args.bind(["f", "t"], 2);
             let f = quotient(&f.expect("required"));
             let options = Options::build(&[], &options);
-            frac(risch::frac_in_with(&f, &e(t), flag(cancel, false), &options))
+            frac(risch::frac_in_with(
+                &f,
+                &e(t),
+                flag(cancel, false),
+                &options,
+            ))
         }
         "as_poly_1t" => {
             let [f, t, z] = args.bind(["p", "t", "z"], 3);
@@ -430,8 +432,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             poly(risch::as_poly_1t(&f, &e(t), &e(z)))
         }
         "derivation" => {
-            let [f, de, coefficient_d, basic] =
-                args.bind(["p", "DE", "coefficientD", "basic"], 2);
+            let [f, de, coefficient_d, basic] = args.bind(["p", "DE", "coefficientD", "basic"], 2);
             let (f, de, coefficient_d) = (e(f), ext(de), flag(coefficient_d, false));
             if !flag(basic, false) {
                 return Ok(poly(risch::derivation_with(&f, &de, coefficient_d)));
@@ -503,13 +504,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "residue_reduce" => {
             let [a, d, de, z, invert] = args.bind(["a", "d", "DE", "z", "invert"], 3);
-            let (h, b) = risch::residue_reduce(
-                &p(a),
-                &p(d),
-                &ext(de),
-                opt(z).as_ref(),
-                flag(invert, true),
-            );
+            let (h, b) =
+                risch::residue_reduce(&p(a), &p(d), &ext(de), opt(z).as_ref(), flag(invert, true));
             Obj::tuple(vec![list(h, frac), Obj::Bool(b)])
         }
         "residue_reduce_to_basic" | "residue_reduce_derivation" => {
@@ -544,8 +540,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "integrate_hyperexponential_polynomial" => {
             let [f, de, z] = args.bind(["p", "DE", "z"], 3);
-            let (qa, qd, b) =
-                risch::integrate_hyperexponential_polynomial(&p(f), &ext(de), &e(z));
+            let (qa, qd, b) = risch::integrate_hyperexponential_polynomial(&p(f), &ext(de), &e(z));
             Obj::tuple(vec![poly(qa), poly(qd), Obj::Bool(b)])
         }
         "integrate_hyperexponential" => {
@@ -566,8 +561,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "integrate_nonlinear_no_specials" => {
             let [a, d, de, z] = args.bind(["a", "d", "DE", "z"], 3);
             let z = opt(z);
-            let (g, b) =
-                risch::integrate_nonlinear_no_specials(&p(a), &p(d), &ext(de), z.as_ref());
+            let (g, b) = risch::integrate_nonlinear_no_specials(&p(a), &p(d), &ext(de), z.as_ref());
             Obj::tuple(vec![expr(g), Obj::Bool(b)])
         }
         "risch_integrate" => risch_integrate(args),

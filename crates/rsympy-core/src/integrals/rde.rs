@@ -18,10 +18,9 @@ use crate::polys::polytools::cancel;
 use crate::symbol::dummy;
 
 use super::prde;
-use super::prde::pending::recognize_log_derivative;
 use super::risch::{
     DifferentialExtension, as_poly, derivation, frac_in, gcdex_diophantine, must_poly, poly_has,
-    poly_int, poly_of, splitfactor,
+    poly_int, poly_of, recognize_log_derivative, splitfactor,
 };
 
 /// A numerator and a denominator.
