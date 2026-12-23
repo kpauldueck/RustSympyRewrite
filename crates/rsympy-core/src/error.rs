@@ -59,6 +59,12 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.integrals.transforms.IntegralTransformError` (a
+    /// `NotImplementedError` subclass).
+    IntegralTransformError,
+    /// `sympy.integrals.transforms.MellinTransformStripError` (a
+    /// `ValueError` subclass).
+    MellinTransformStripError,
     NotPortedYet,
 }
 
@@ -94,6 +100,8 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::IntegralTransformError => "IntegralTransformError",
+            ErrorKind::MellinTransformStripError => "MellinTransformStripError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -116,6 +124,11 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (
+                        ErrorKind::IntegralTransformError,
+                        ErrorKind::NotImplementedError
+                    )
+                    | (ErrorKind::MellinTransformStripError, ErrorKind::ValueError)
             )
     }
 }

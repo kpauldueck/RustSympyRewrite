@@ -5,11 +5,13 @@
 pub mod deltafunctions;
 pub mod engine;
 pub mod heurisch;
+pub mod hooks;
 pub mod intpoly;
 pub mod laplace;
 pub mod manual;
 pub mod meijerint;
 pub mod prde;
+pub mod pyexpr;
 pub mod quadrature;
 pub mod rationaltools;
 pub mod rde;
