@@ -10,6 +10,8 @@ use rsympy_core::error::not_ported;
 use rsympy_core::expr::Expr;
 use rsympy_core::py::PyDict;
 
+pub(crate) mod matrix;
+
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
 
@@ -178,6 +180,37 @@ pub(crate) enum DsolveResult {
 pub(crate) fn dsolve(eq: &Expr, func: Option<&Expr>, hint: &str) -> DsolveResult {
     let _ = (eq, func, hint);
     not_ported("dsolve")
+}
+
+/// `solve_ics(sols, funcs, constants, ics)` (`ode/ode.py`)
+pub(crate) fn solve_ics(
+    sols: &[Expr],
+    funcs: &[Expr],
+    constants: &[Expr],
+    ics: &[(Expr, Expr)],
+) -> PyDict<Expr, Expr> {
+    let _ = (sols, funcs, constants, ics);
+    not_ported("solve_ics")
+}
+
+/// `solveset(f, symbol)` over the complex numbers
+pub(crate) fn solveset(f: &Expr, symbol: &Expr) -> Expr {
+    let _ = (f, symbol);
+    not_ported("solveset")
+}
+
+/// What the systems of ODEs read of a `Poly`: `coeffs()`, `monoms()` and
+/// `gens`.
+pub(crate) struct PolyTerms {
+    pub(crate) coeffs: Vec<Expr>,
+    pub(crate) monoms: Vec<Vec<i64>>,
+    pub(crate) gens: Vec<Expr>,
+}
+
+/// `Poly(f, *gens, expand=expand)`
+pub(crate) fn poly_terms(f: &Expr, gens: &[Expr], expand: bool) -> PolyTerms {
+    let _ = (f, gens, expand);
+    not_ported("Poly")
 }
 
 /// `integrate(f, x)`
