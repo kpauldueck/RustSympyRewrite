@@ -12,6 +12,7 @@ use crate::ops;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_error};
 use crate::parsing::instance::int;
+use crate::parsing::matobj;
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::inertia::DYADIC;
@@ -20,6 +21,7 @@ use crate::physics::mechanics::particle::PARTICLE;
 use crate::physics::mechanics::rigidbody::RIGID_BODY;
 use crate::physics::py::{self, V};
 use crate::physics::vector::functions::time;
+use crate::physics::vector::{dyadic, vector};
 
 const MODULE: &str = "sympy.physics.mechanics.functions.";
 
@@ -329,10 +331,6 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
             }
         }
     }
-    let is_vector = isinstance(expr, VECTOR) || isinstance(expr, DYADIC);
-    if is_vector {
-        not_ported("Vector.applyfunc");
-    }
     let sub_dict: SubDict = merged
         .into_iter()
         // (what cannot be sympified equals no expression)
@@ -345,8 +343,13 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
             crawl(e, &|e| sub_func(e, &sub_dict))
         }
     };
+    let entry = |e: &Expr| sympify_expr(&one(e));
+    // `isinstance(expr, (Matrix, Vector, Dyadic))`; an immutable matrix is none
     match expr {
         Obj::Expr(e) => one(e),
+        Obj::Matrix(m) => matobj::wrap(m.borrow().applyfunc(&mut |e| entry(e))),
+        o if isinstance(o, VECTOR) => vector::applyfunc(o, &entry).0,
+        o if isinstance(o, DYADIC) => dyadic::map_exprs(o, &entry).0,
         _ => not_ported("msubs of this object"),
     }
 }
