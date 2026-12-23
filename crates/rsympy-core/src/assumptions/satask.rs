@@ -142,10 +142,13 @@ pub fn get_relevant_clsfacts(exprs: &PySet<Expr>, relevant_facts: CNF) -> (PySet
     (newexprs.difference(exprs), relevant_facts)
 }
 
+/// Clauses of predicates, each with whether it is negated.
+type FactClauses = Vec<&'static [(P, bool)]>;
+
 /// The clauses of [`ALL_KNOWN_FACTS`] about numbers
 /// (`get_all_known_number_facts()`) and those about matrices
 /// (`get_all_known_matrix_facts()`).
-static KNOWN_FACTS: LazyLock<[Vec<&'static [(P, bool)]>; 2]> = LazyLock::new(|| {
+static KNOWN_FACTS: LazyLock<[FactClauses; 2]> = LazyLock::new(|| {
     let about_matrices = crate::basic::atoms(&facts::get_matrix_facts(&P::Real.expr()), &[]);
     let (matrix, number) = ALL_KNOWN_FACTS
         .iter()

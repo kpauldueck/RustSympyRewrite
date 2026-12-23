@@ -38,7 +38,7 @@ pub fn str_hash(s: &str) -> i64 {
     let widest = s.chars().max().expect("not empty") as u32;
     let bytes: Vec<u8> = match widest {
         ..=0xff => s.chars().map(|c| c as u32 as u8).collect(),
-        ..=0xffff => s
+        0x100..=0xffff => s
             .chars()
             .flat_map(|c| (c as u32 as u16).to_le_bytes())
             .collect(),
