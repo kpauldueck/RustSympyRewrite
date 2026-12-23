@@ -2,11 +2,11 @@
 //! need no polynomial algorithms: polynomials with rational coefficients
 //! in symbols, constants and applied functions, where one is a monomial,
 //! where one is linear, or where they share no generator. Anything else
-//! raises `NotPortedYet` (the polys module is not ported).
+//! goes to [`crate::polyhooks::gcd`].
 
 use rsympy_num::{Int, Rational};
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
@@ -109,9 +109,15 @@ fn does_not_divide(linear: &Terms, v: usize, p: &Terms, n: usize) -> bool {
     })
 }
 
+/// `gcd(p, q)`.
+pub(crate) fn polys_gcd(p: &Expr, q: &Expr) -> Expr {
+    catch_kind(ErrorKind::NotPortedYet, || small_gcd(p, q))
+        .unwrap_or_else(|| crate::polyhooks::gcd(p, q))
+}
+
 /// `gcd(p, q)`, or `NotPortedYet` (see the module docs). A
 /// noncommutative argument is a `PolynomialError`.
-pub(crate) fn polys_gcd(p: &Expr, q: &Expr) -> Expr {
+fn small_gcd(p: &Expr, q: &Expr) -> Expr {
     let both = [p, q].map(|e| e.expand(true, &Hints::default()));
     if both.iter().any(|e| e.is_commutative() == Some(false)) {
         raise(
