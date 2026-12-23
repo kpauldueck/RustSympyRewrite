@@ -16,7 +16,7 @@ pub mod bivariate;
 pub mod decompogen;
 pub mod deutils;
 pub mod diophantine;
-mod exprs;
+pub mod exprs;
 pub mod inequalities;
 #[allow(dead_code)]
 mod need;

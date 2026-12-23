@@ -57,20 +57,6 @@ pub(crate) fn check_assumptions(expr: &Expr, assume: &[(Fact, Option<bool>)]) ->
     known
 }
 
-/// `failing_assumptions(expr, **assume)`.
-pub(crate) fn failing_assumptions(
-    expr: &Expr,
-    assume: &[(Fact, Option<bool>)],
-) -> Vec<(Fact, Option<bool>)> {
-    assume
-        .iter()
-        .filter_map(|(k, v)| {
-            let test = expr.is(*k);
-            (test != *v).then_some((*k, test))
-        })
-        .collect()
-}
-
 /// `default_sort_key(items)` for a tuple of expressions.
 pub(crate) fn sort_key_tuple(items: &[&Expr]) -> SortKey {
     let keys = items.iter().map(|e| default_sort_key(e, None)).collect();
@@ -110,7 +96,7 @@ pub(crate) enum Constant {
 }
 
 /// `e.is_constant(*wrt, simplify=simplify)`.
-pub(crate) fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
+pub fn is_constant(e: &Expr, wrt: &[Expr], simplify: bool) -> Option<bool> {
     match is_constant_with(e, wrt, simplify, false) {
         Constant::Known(b) => b,
         Constant::Failing(_) => unreachable!("failing_number is False"),
@@ -261,7 +247,7 @@ fn giant_steps(start: i64, target: i64) -> Vec<i64> {
 }
 
 /// `self.equals(other)` for two `Expr`s.
-pub(crate) fn equals(this: &Expr, other: &Expr) -> Option<bool> {
+pub fn equals(this: &Expr, other: &Expr) -> Option<bool> {
     let (t, f) = (Some(true), Some(false));
     if !other.is_a(Tag::Expr) {
         return f;
@@ -482,7 +468,7 @@ fn to_float(x: &Expr, n: i64) -> Expr {
         x.cls(),
         C::NaN | C::Infinity | C::NegativeInfinity | C::ComplexInfinity
     ) {
-        not_ported("nfloat of an infinity");
+        return x.clone();
     }
-    float_new(as_mpf_val(x, prec), prec, true)
+    float_new(as_mpf_val(x, prec), prec, false)
 }

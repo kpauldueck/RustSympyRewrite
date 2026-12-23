@@ -959,13 +959,13 @@ pub fn inv_quick(m: &Rows) -> Vec<Vec<Expr>> {
     if d.is_cls(C::Zero) {
         raise(NonInvertibleMatrixError, "Matrix det == 0; not invertible");
     }
-    let mut ret = vec![vec![s::zero(); n]; n];
-    for i in 0..n {
-        for j in 0..n {
-            let di = det(&minor_submatrix(m, i, j));
-            let di = if (i + j) % 2 == 0 { di } else { di * -1 };
-            ret[j][i] = di / &d;
-        }
-    }
-    ret
+    // ret[j, i] = s*di/d
+    let element = |j: usize, i: usize| {
+        let di = det(&minor_submatrix(m, i, j));
+        let di = if (i + j) % 2 == 0 { di } else { di * -1 };
+        di / &d
+    };
+    (0..n)
+        .map(|j| (0..n).map(|i| element(j, i)).collect())
+        .collect()
 }

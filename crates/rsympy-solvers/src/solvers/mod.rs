@@ -1083,7 +1083,7 @@ pub(crate) fn value_of(sol: &Sol, k: &Expr) -> Expr {
 /// will allow more roots to be found but this is not a great solution to not
 /// returning a parametric solution, otherwise many values can be returned
 /// that have a simple relationship between values.
-fn expand_angles(f: &mut Vec<Expr>, symbols: &[Expr]) {
+fn expand_angles(f: &mut [Expr], symbols: &[Expr]) {
     let targs = unique(
         f.iter()
             .flat_map(|fi| atoms(fi, &[Pattern::Tag(Tag::TrigonometricFunction)])),

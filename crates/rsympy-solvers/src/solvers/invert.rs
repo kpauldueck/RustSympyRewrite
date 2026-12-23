@@ -102,9 +102,8 @@ pub fn invert(eq: &Expr, symbols: &[Expr], integer_power: bool) -> (Expr, Expr) 
                     }
                 }
             } else if ai == -&bi && ad.is_Function() && same_func(&ad, &bd) {
-                lhs = match single_args(&ad, &bd) {
-                    (x, y) => x - y,
-                };
+                let (x, y) = single_args(&ad, &bd);
+                lhs = x - y;
             }
         } else if lhs.is_Mul() && lhs.args().iter().any(ispow) {
             lhs = powsimp(&powdenest(&lhs), Combine::All);

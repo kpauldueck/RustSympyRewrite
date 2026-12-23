@@ -484,6 +484,12 @@ fn convert(x: &Obj) -> Value {
             } else if e.is_Rational() {
                 return Value::Mpf(as_mpf_val(e, ctx::prec()));
             }
+            // Add._mpc_, Mul._mpc_ and ImaginaryUnit._mpc_
+            let (re, rest) = e.as_coeff_Add(false);
+            let (im, unit) = rest.as_coeff_Mul(false);
+            if unit.is_cls(C::ImaginaryUnit) && re.is_Number() && im.is_Number() {
+                return Value::Mpc((as_mpf_val(&re, 53), as_mpf_val(&im, 53)));
+            }
             raise(TypeError, format!("cannot create mpf from {e}"))
         }
         _ => not_ported("nsolve: this starting point"),

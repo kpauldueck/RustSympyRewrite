@@ -199,8 +199,7 @@ pub(crate) fn route_nfloat(mut args: Args) -> Obj {
     let [expr, n, exponent, dkeys] = args.bind(["expr", "n", "exponent", "dkeys"], 1);
     let n = match n {
         None => 15,
-        Some(Obj::Int(n)) => n.as_i64().unwrap_or(i64::MAX),
-        Some(_) => not_ported("nfloat: this n"),
+        Some(n) => small_int(&n).unwrap_or_else(|| not_ported("nfloat: this n")),
     };
     let exponent = exponent.is_some_and(|e| e.truthy());
     let dkeys = dkeys.is_some_and(|e| e.truthy());
@@ -402,11 +401,21 @@ fn take_flags(args: &mut Args) -> Flags {
     flags
 }
 
+/// A Python int or an Integer.
+fn small_int(o: &Obj) -> Option<i64> {
+    match o {
+        Obj::Int(n) => n.as_i64(),
+        Obj::Expr(e) => e.as_int().and_then(|n| n.as_i64()),
+        _ => None,
+    }
+}
+
 /// A float or an int for mpmath.
 fn number(o: &Obj) -> Num {
     match o {
         Obj::Int(i) => Num::Int(i.clone()),
         Obj::Float(x) => Num::Float(*x),
+        Obj::Expr(e) if e.is_Integer() => Num::Int(e.p().clone()),
         Obj::Expr(e) if e.is_cls(C::Float) => {
             Num::Val(Value::Mpf(e.as_float().expect("Float").0.clone()))
         }
@@ -425,10 +434,8 @@ fn route_nsolve(mut args: Args) -> Obj {
              nsolve (and findroot) the keyword to use is \"solver\".",
         );
     }
-    let small = |o: Option<Obj>, what: &str| match o {
-        None => None,
-        Some(Obj::Int(n)) => n.as_i64(),
-        Some(_) => not_ported(format!("nsolve: this {what}")),
+    let small = |o: Option<Obj>, what: &str| {
+        o.map(|n| small_int(&n).unwrap_or_else(|| not_ported(format!("nsolve: this {what}"))))
     };
     let prec = small(args.take("prec"), "prec");
     let maxsteps = small(args.take("maxsteps"), "maxsteps");
