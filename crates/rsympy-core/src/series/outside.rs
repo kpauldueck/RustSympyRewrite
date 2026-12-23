@@ -21,14 +21,8 @@ pub(crate) fn limit_at_zero(e: &Expr, x: &Expr) -> Expr {
     limit(e, x, &s::zero(), "+")
 }
 
-/// `e.trigsimp()`: nothing to do without trigonometric or hyperbolic
-/// functions.
-pub(crate) fn trigsimp(e: &Expr) -> Expr {
-    if e.has_a(Tag::TrigonometricFunction) || e.has_a(Tag::HyperbolicFunction) {
-        not_ported("trigsimp");
-    }
-    e.clone()
-}
+/// `e.trigsimp()`.
+pub(crate) use crate::trigsimp::trigsimp;
 
 /// `e.simplify()`.
 pub(crate) fn simplify(e: &Expr) -> Expr {

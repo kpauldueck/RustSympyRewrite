@@ -520,7 +520,7 @@ fn calc_part(mut re_im: Expr, mut nexpr: Mpf, no: i32, prec: i64, options: &mut 
             check_target(&re_im, &quad(q.re.clone(), None, q.re_acc, None), 3);
         });
         if checked.is_none() {
-            if crate::rounding::expr_equals(&re_im, &s::zero()) != Some(true) {
+            if crate::simplify::constant::equals(&re_im, &s::zero()) != Some(true) {
                 raise(ErrorKind::PrecisionExhausted, "");
             }
             x = Some(FZERO);

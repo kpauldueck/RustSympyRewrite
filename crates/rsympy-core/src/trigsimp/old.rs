@@ -19,6 +19,7 @@ use crate::ops;
 use crate::polyhooks::factor;
 use crate::py::PyDict;
 use crate::rewrite::rewrite;
+use crate::simplify::separate::{SeparateBy, separatevars, separatevars_dict};
 use crate::simptools::count_ops;
 use crate::symbol::{wild, wild_with};
 
@@ -90,9 +91,9 @@ pub fn trigsimp_old(expr: &Expr, options: &OldOptions) -> Expr {
             }
         }
         if trigsyms.len() > 1 {
-            let d = separatevars(&expr);
+            let d = separatevars(&expr, false);
             let parts = if d.is_Mul() {
-                separatevars_dict(&d)
+                separatevars_dict(&d, &SeparateBy::All, false)
             } else {
                 None
             };
@@ -690,14 +691,4 @@ fn reduce_artifacts(
         m = Some(next);
     }
     expr
-}
-
-/// `separatevars(expr)`.
-fn separatevars(_expr: &Expr) -> Expr {
-    not_ported("separatevars")
-}
-
-/// `separatevars(expr, dict=True)`.
-fn separatevars_dict(_expr: &Expr) -> Option<PyDict<Expr, Expr>> {
-    not_ported("separatevars")
 }

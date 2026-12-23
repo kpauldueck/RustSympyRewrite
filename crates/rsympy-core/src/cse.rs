@@ -462,7 +462,7 @@ pub fn match_common_args(func_class: C, funcs: &[Expr], opt_subs: &mut OptSubs) 
     let mut arg_tracker = FuncArgTracker::new(&funcs);
     let mut changed = HashSet::new();
 
-    for i in 0..funcs.len() {
+    for (i, func) in funcs.iter().enumerate() {
         let counts = arg_tracker.get_common_arg_candidates(&arg_tracker.func_to_argset[i], i + 1);
         // Sort the candidates in order of match size. This makes us try
         // combining smaller matches first.
@@ -507,7 +507,7 @@ pub fn match_common_args(func_class: C, funcs: &[Expr], opt_subs: &mut OptSubs) 
                 // to_eliminate only contains expressions that are seen more
                 // than once, and unevaluated expressions do not compare
                 // equal to the evaluated equivalent.)
-                arg_tracker.get_or_add_value_number(CseNode::Basic(funcs[i].clone()))
+                arg_tracker.get_or_add_value_number(CseNode::Basic(func.clone()))
             };
             replaced(&mut arg_tracker, j, com_func_number);
             changed.insert(j);

@@ -252,6 +252,24 @@ pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
     })
 }
 
+/// `reduced(f, g, field=True, expand=False)`: the quotients and the
+/// remainder; `None` for ComputationFailed.
+pub fn reduced(_f: &Expr, _g: &[Expr]) -> Option<(Vec<Expr>, Expr)> {
+    not_ported("reduced (sympy.polys)")
+}
+
+/// `minimal_polynomial(e)` is a Symbol, so `e` is 0; `None` for
+/// NotAlgebraic and NotImplementedError.
+pub fn minimal_polynomial_is_symbol(_e: &Expr) -> Option<bool> {
+    not_ported("minimal_polynomial (sympy.polys)")
+}
+
+/// `solve(e, s, simplify=False)` for an expression linear or polynomial in
+/// a surd `s`; `None` for NotImplementedError.
+pub fn solve_unsimplified(_e: &Expr, _s: &Expr) -> Option<Vec<Expr>> {
+    not_ported("solve (sympy.solvers)")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
