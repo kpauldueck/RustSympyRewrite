@@ -11,7 +11,7 @@ use std::sync::Arc;
 use crate::basic::{self, _subs, Pattern, SubsArgs, has, xreplace};
 use crate::compare::ordered;
 use crate::derivative::{is_atomic, is_deep, sorted_set, unpack2, variable_count};
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, catch_kind, raise};
 use crate::expr::{Data, Expr};
 use crate::functions::Hints;
 use crate::generated::ClassId as C;
@@ -79,8 +79,11 @@ pub(crate) fn raw(args: Vec<Expr>) -> Expr {
     if !ok {
         return Expr::make(C::Subs, Data::None, args);
     }
-    let content = hashable_content(&args);
-    Expr::make(C::Subs, Data::Subs(Arc::new(content)), args)
+    let data = match catch_kind(ErrorKind::NotPortedYet, || hashable_content(&args)) {
+        Some(content) => Data::Subs(Arc::new(content)),
+        None => Data::SubsUnknown,
+    };
+    Expr::make(C::Subs, data, args)
 }
 
 /// `Subs._hashable_content()`: the expression without its variables, then

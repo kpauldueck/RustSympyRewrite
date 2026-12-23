@@ -192199,6 +192199,589 @@
    }
   },
   {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(f(x), x)"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(f(x), x, 2)"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(f(x), (x, 2))"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(x**2, x, evaluate=True)"
+    }
+   ],
+   "out": {
+    "str": "Mul(Integer(2), Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(x**2, x, evaluate=False)"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(f(x, y), x, y, x)"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Function('f')(Symbol('x'), Symbol('y')), Tuple(Symbol('x'), Integer(1)), Tuple(Symbol('y'), Integer(1)), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(2, x)"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Integer(2), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(x + y)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative()"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(f(x), 2)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(x**2)"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(f(x), (x, n))"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Symbol('n')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(f(x), (x, 0))"
+    }
+   ],
+   "out": {
+    "str": "Function('f')(Symbol('x'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x, x)"
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('x'), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x, (x, 0, 1))"
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(0), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x, (x, 1))"
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('x'), Tuple(Symbol('x'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x)"
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('x'), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x*y)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(f(x), (x, a, b), (y, 0, x))"
+    }
+   ],
+   "out": {
+    "str": "Integral(Function('f')(Symbol('x')), Tuple(Symbol('x'), Symbol('a'), Symbol('b')), Tuple(Symbol('y'), Integer(0), Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x, 2)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral()"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x, (x,))"
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('x'), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(x, x, y)"
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('x'), Tuple(Symbol('x')), Tuple(Symbol('y')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Integral(Integral(x, x), y)"
+    }
+   ],
+   "out": {
+    "str": "Integral(Symbol('x'), Tuple(Symbol('x')), Tuple(Symbol('y')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Sum(k, (k, 1, 3))"
+    }
+   ],
+   "out": {
+    "str": "Sum(Symbol('k'), Tuple(Symbol('k'), Integer(1), Integer(3)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Sum(k**2, (k, 1, n))"
+    }
+   ],
+   "out": {
+    "str": "Sum(Pow(Symbol('k'), Integer(2)), Tuple(Symbol('k'), Integer(1), Symbol('n')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Sum(k, k)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Sum(k)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Sum(1/k, (k, 1, oo))"
+    }
+   ],
+   "out": {
+    "str": "Sum(Pow(Symbol('k'), Integer(-1)), Tuple(Symbol('k'), Integer(1), oo))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Product(k, (k, 1, n))"
+    }
+   ],
+   "out": {
+    "str": "Product(Symbol('k'), Tuple(Symbol('k'), Integer(1), Symbol('n')))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Product(k, k)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Product(x, (k, 1, 3)) + 1"
+    }
+   ],
+   "out": {
+    "str": "Add(Integer(1), Product(Symbol('x'), Tuple(Symbol('k'), Integer(1), Integer(3))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(sin(x)/x, x, 0)"
+    }
+   ],
+   "out": {
+    "str": "Limit(Mul(Pow(Symbol('x'), Integer(-1)), sin(Symbol('x'))), Symbol('x'), Integer(0), Symbol('+'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, 0, '-')"
+    }
+   ],
+   "out": {
+    "str": "Limit(Pow(Symbol('x'), Integer(-1)), Symbol('x'), Integer(0), Symbol('-'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, 0, dir='-')"
+    }
+   ],
+   "out": {
+    "str": "Limit(Pow(Symbol('x'), Integer(-1)), Symbol('x'), Integer(0), Symbol('-'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, oo)"
+    }
+   ],
+   "out": {
+    "str": "Limit(Pow(Symbol('x'), Integer(-1)), Symbol('x'), oo, Symbol('-'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, 0, dir='z')"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(x, x)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, x)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, 0, '+-')"
+    }
+   ],
+   "out": {
+    "str": "Limit(Pow(Symbol('x'), Integer(-1)), Symbol('x'), Integer(0), Symbol('+-'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, 0, dir=Symbol('-'))"
+    }
+   ],
+   "out": {
+    "str": "Limit(Pow(Symbol('x'), Integer(-1)), Symbol('x'), Integer(0), Symbol('-'))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Limit(1/x, x, 0, foo=1)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Order(x)"
+    }
+   ],
+   "out": {
+    "str": "Order(Symbol('x'), Tuple(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Order(x**2, x)"
+    }
+   ],
+   "out": {
+    "str": "Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Order(x**2, (x, oo))"
+    }
+   ],
+   "out": {
+    "str": "Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), oo))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "O(x**2)"
+    }
+   ],
+   "out": {
+    "str": "Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x + O(x**2)"
+    }
+   ],
+   "out": {
+    "str": "Add(Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "x**3 + O(x**2)"
+    }
+   ],
+   "out": {
+    "str": "Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "O(x)*x"
+    }
+   ],
+   "out": {
+    "str": "Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "O(1)"
+    }
+   ],
+   "out": {
+    "str": "Order(Integer(1))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "2*O(x**2)"
+    }
+   ],
+   "out": {
+    "str": "Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Derivative(Integral(f(x), x), y)"
+    }
+   ],
+   "out": {
+    "str": "Derivative(Integral(Function('f')(Symbol('x')), Tuple(Symbol('x'))), Tuple(Symbol('y'), Integer(1)))"
+   }
+  },
+  {
+   "op": "parse",
+   "args": [
+    {
+     "str": "Order(x, 2)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
    "op": "diff",
    "args": [
     {

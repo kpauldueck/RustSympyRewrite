@@ -424,12 +424,6 @@ fn contains_node(e: &Expr, v: &Expr) -> bool {
     has(&xreplace(e, &rule(v, &d)), &[Pattern::Expr(d)])
 }
 
-/// `D in e.xreplace({v: D}).free_symbols` for a new Dummy `D`.
-pub(crate) fn contains_free_node(e: &Expr, v: &Expr) -> bool {
-    let d = dummy(None, &[]);
-    xreplace(e, &rule(v, &d)).free_symbols().contains(&d)
-}
-
 /// `(variable, count)` of each of `d.variable_count`.
 pub(crate) fn variable_count(d: &Expr) -> Vec<(Expr, Expr)> {
     d.args()[1..].iter().map(unpack2).collect()

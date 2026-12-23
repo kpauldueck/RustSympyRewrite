@@ -15,6 +15,7 @@ use rsympy_core::compare::sorted_default;
 use rsympy_core::concrete::{self, Limit};
 use rsympy_core::derivative::{self, Options, Points};
 use rsympy_core::functions::{HintValue, Hints, head_of};
+use rsympy_core::parsing::{self, STANDARD_TRANSFORMATIONS};
 use rsympy_core::{
     ClassId as C, Expr, Fact, binding, construct, limit, ops, order, subs_node, testing,
 };
@@ -196,6 +197,11 @@ fn dispatch(v: &Vector) -> Value {
                 wrt.as_ref(),
             ))
         }
+        "parse" => text(&parsing::parse_expr(
+            v.str(0),
+            &STANDARD_TRANSFORMATIONS,
+            true,
+        )),
         _ => v.unknown_op(),
     }
 }

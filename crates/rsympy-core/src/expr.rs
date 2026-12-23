@@ -55,6 +55,9 @@ pub(crate) enum Data {
     /// `Subs._hashable_content()`, by which `Subs` compare equal instead of
     /// by their args (see `subs_node`).
     Subs(Arc<Vec<Expr>>),
+    /// A `Subs` whose `_hashable_content()` needs unported code: comparing
+    /// it with a `Subs` of other args raises `NotPortedYet`.
+    SubsUnknown,
 }
 
 /// A `Symbol`, `Dummy` or `Wild`.
@@ -183,7 +186,7 @@ impl Node {
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
         data.hash(&mut h);
-        if !matches!(data, Data::Subs(_)) {
+        if !matches!(data, Data::Subs(_) | Data::SubsUnknown) {
             for a in args {
                 h.write_u64(a.0.hash);
             }
@@ -514,7 +517,10 @@ impl PartialEq for Expr {
         a.hash == b.hash
             && a.cls == b.cls
             && a.data == b.data
-            && (matches!(a.data, Data::Subs(_)) || a.args == b.args)
+            && (matches!(a.data, Data::Subs(_))
+                || a.args == b.args
+                || matches!(a.data, Data::SubsUnknown)
+                    && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }
 }
 

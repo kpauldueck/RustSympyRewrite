@@ -35,6 +35,7 @@ from sympy import (Abs, Add, Derivative, DiracDelta, Dummy, E, Eq, Float,
                    Union, atan2, Idx, Indexed, IndexedBase)
 from sympy.core.function import AppliedUndef, diff
 from sympy.core.sorting import default_sort_key
+from sympy.parsing.sympy_parser import parse_expr
 
 import exprenc
 from exprenc import dec, enc, vector, write
@@ -547,6 +548,26 @@ for e in [Derivative(f(x), x), Derivative(f(x), (x, 2)), Derivative(f(x), (x, 3)
                     "sympy.calculus.finite_diff", fromlist=["_"])._as_finite_diff(e_, p_, x_, w_))
 
 # ---------------------------------------------------------------------------
+# the constructors in parsed code
+
+for text in [
+        "Derivative(f(x), x)", "Derivative(f(x), x, 2)", "Derivative(f(x), (x, 2))",
+        "Derivative(x**2, x, evaluate=True)", "Derivative(x**2, x, evaluate=False)",
+        "Derivative(f(x, y), x, y, x)", "Derivative(2, x)", "Derivative(x + y)", "Derivative()",
+        "Derivative(f(x), 2)", "Derivative(x**2)", "Derivative(f(x), (x, n))", "Derivative(f(x), (x, 0))",
+        "Integral(x, x)", "Integral(x, (x, 0, 1))", "Integral(x, (x, 1))", "Integral(x)",
+        "Integral(x*y)", "Integral(f(x), (x, a, b), (y, 0, x))", "Integral(x, 2)", "Integral()",
+        "Integral(x, (x,))", "Integral(x, x, y)", "Integral(Integral(x, x), y)",
+        "Sum(k, (k, 1, 3))", "Sum(k**2, (k, 1, n))", "Sum(k, k)", "Sum(k)", "Sum(1/k, (k, 1, oo))",
+        "Product(k, (k, 1, n))", "Product(k, k)", "Product(x, (k, 1, 3)) + 1",
+        "Limit(sin(x)/x, x, 0)", "Limit(1/x, x, 0, '-')", "Limit(1/x, x, 0, dir='-')",
+        "Limit(1/x, x, oo)", "Limit(1/x, x, 0, dir='z')", "Limit(x, x)", "Limit(1/x, x, x)",
+        "Limit(1/x, x, 0, '+-')", "Limit(1/x, x, 0, dir=Symbol('-'))", "Limit(1/x, x, 0, foo=1)",
+        "Order(x)", "Order(x**2, x)", "Order(x**2, (x, oo))", "O(x**2)", "x + O(x**2)", "x**3 + O(x**2)",
+        "O(x)*x", "O(1)", "2*O(x**2)", "Derivative(Integral(f(x), x), y)", "Order(x, 2)"]:
+    V.append(vector("parse", [text], lambda s_: out(parse_expr(s_))))
+
+# ---------------------------------------------------------------------------
 # random expressions
 
 LEAVES = [x, x, y, r, a, Integer(2), half, Integer(-1), fx, gx, f(x, y), n]
@@ -585,7 +606,9 @@ while count < 1400:
         d_subs(Derivative(e, R.choice([x, y])), S(o), S(w))
     if len(str(e)) < 40 and not e.has(Integral):
         d_doit(Derivative(e, x))
-        d_doit(Subs(e, x, y))
+        inner = tryit(lambda: Subs(e, x, y))
+        if inner is not None:
+            d_doit(inner)
 
 write("deriv", V, "Derivative, diff, fdiff, Subs, and the unevaluated Integral, Sum, "
       "Product, Limit and Order; see oracle/gen_diff_deriv.py")
