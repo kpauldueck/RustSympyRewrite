@@ -792,6 +792,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             if given(func).is_some() || !flag(order, true) {
                 not_ported("collect with func or distribute_order_term");
             }
+            if matches!(exact, Some(Obj::None)) {
+                not_ported("collect with exact=None");
+            }
             // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
             let syms = match syms.expect("required") {
                 o @ (Obj::List(_) | Obj::Tuple(_)) => expr_items(&o, "collect"),

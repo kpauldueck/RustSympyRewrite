@@ -425,6 +425,8 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         ("dotprodsimp", "with dotprodsimp(True)"),
         ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
+        ("class", "attributes set on a class"),
+        ("printer", "global settings of the printers"),
     ] {
         if ev["c"].get(k).is_some() {
             unported(what);

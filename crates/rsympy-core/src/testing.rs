@@ -531,6 +531,13 @@ impl Parser<'_> {
                     key: None,
                     val: Val::Expr(e),
                 } => e,
+                Arg {
+                    key: None,
+                    val: Val::Str(_),
+                } => not_ported("a Python string among the args of an object"),
+                Arg { key: Some(k), .. } => {
+                    not_ported(format!("an object written with {k}="))
+                }
                 _ => self.fail("expected an expression argument"),
             })
             .collect()

@@ -156,6 +156,15 @@ def global_name(v):
 _KNOWN = {v for v in exprenc._NS.values() if isinstance(v, type)}
 
 
+from sympy.physics.secondquant import (  # noqa: E402
+    FermionState, FockStateFermionBra, FockStateFermionKet)
+from sympy.physics.units.quantities import Quantity  # noqa: E402
+from sympy.printing.printer import Printer  # noqa: E402
+from sympy.vector.coordsysrect import CoordSys3D  # noqa: E402
+from sympy.vector.scalar import BaseScalar  # noqa: E402
+from sympy.vector.vector import BaseVector  # noqa: E402
+
+
 class _Text(exprenc._Encoder):
     """exprenc's encoder, plus the classes outside its namespace. With
     `codec`, objects may also be written with their state (`New_`)."""
@@ -311,7 +320,28 @@ class _Text(exprenc._Encoder):
         return super()._print(expr, **kwargs)
 
     def _generic(self, expr):
-        return f"{type_path(type(expr))}({', '.join(map(self._print, expr.args))})"
+        items = [*map(self._print, expr.args)]
+        # What the args of these leave out: the names of a coordinate system,
+        # and how its vectors and scalars print.
+        if type(expr) in (BaseVector, BaseScalar):
+            items += [repr(expr._pretty_form), repr(expr._latex_form)]
+        elif type(expr) is Quantity:
+            for key, name in (("latex_repr", "_latex_repr"),
+                              ("pretty_unicode_repr", "_unicode_repr"),
+                              ("pretty_ascii_repr", "_ascii_repr"),
+                              ("mathml_presentation_repr", "_mathml_repr"),
+                              ("is_prefixed", "_is_prefixed")):
+                if getattr(expr, name):
+                    items.append(f"{key}={getattr(expr, name)!r}")
+        elif type(expr) is CoordSys3D:
+            if expr._vector_names != ["i", "j", "k"]:
+                items.append(f"vector_names={expr._vector_names!r}")
+            if expr._variable_names not in _VARIABLES:
+                items.append(f"variable_names={expr._variable_names!r}")
+        return f"{type_path(type(expr))}({', '.join(items)})"
+
+
+_VARIABLES = (["x", "y", "z"], ["r", "theta", "phi"], ["r", "theta", "z"], ["x1", "x2", "x3"])
 
 
 def _bad(v):
@@ -911,6 +941,7 @@ class Codec:
         digits = sys.get_int_max_str_digits()
         sys.setrecursionlimit(max(old, 20_000))
         sys.set_int_max_str_digits(0)
+        held = class_state()
         try:
             out = self._text(v)
         except Unencodable as exc:
@@ -918,6 +949,7 @@ class Codec:
                 self.memo[id(v)] = (v, exc)
             raise
         finally:
+            set_class_state(held)
             sys.setrecursionlimit(old)
             sys.set_int_max_str_digits(digits)
         if not mutable and not _HELD.search(out):
@@ -998,6 +1030,8 @@ class Codec:
     def _check_state(v, back):
         if type(v).__name__ in ("Polyhedron", "GrayCode"):  # (their methods change them)
             raise Unencodable(f"a {type_path(type(v))}")
+        if type(v) is CoordSys3D and v._variable_names != back._variable_names:
+            raise Unencodable("a CoordSys3D that its args do not rebuild")
         missing = {k for k in _attributes(v) if not k.startswith("_")} - set(_attributes(back))
         if missing:
             raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")
@@ -1094,6 +1128,21 @@ def _int_text(v):
         sys.set_int_max_str_digits(old)
 
 
+# Attributes that SymPy's constructors set on the class, for all its objects.
+CLASS_STATE = [(FockStateFermionKet, "fermi_level", 0), (FockStateFermionBra, "fermi_level", 0),
+               (FermionState, "fermi_level", 0)]
+
+
+def class_state():
+    return [getattr(c, name) for c, name, _ in CLASS_STATE]
+
+
+def set_class_state(values):
+    for (c, name, _), v in zip(CLASS_STATE, values):
+        if getattr(c, name) is not v:
+            setattr(c, name, v)
+
+
 def settings():
     """SymPy's other global settings, where they are not the usual ones:
     `with dotprodsimp(True)` and the polys configuration."""
@@ -1108,6 +1157,13 @@ def settings():
         out["polys"] = changed
     if numbers._errdict["divide"]:
         out["seterr"] = True  # 0/0 raises
+    changed = {f"{c.__name__}.{name}": v for (c, name, usual), v in zip(
+        CLASS_STATE, class_state()) if v != usual}
+    if changed:
+        out["class"] = {k: str(v) for k, v in changed.items()}
+    if Printer._global_settings:
+        out["printer"] = {k: v if isinstance(v, (bool, str, int, type(None))) else repr(v)
+                          for k, v in sorted(Printer._global_settings.items())}
     return out
 
 
@@ -1118,6 +1174,12 @@ def apply_settings(ctx):
     dps.state = ctx.get("dotprodsimp")
     polyconfig._current_config.update(polyconfig._default_config)
     polyconfig._current_config.update(ctx.get("polys", {}))
+    changed = ctx.get("class", {})
+    set_class_state([
+        usual if (v := changed.get(f"{c.__name__}.{name}")) is None else int(v)
+        for c, name, usual in CLASS_STATE])
+    Printer._global_settings.clear()
+    Printer._global_settings.update(ctx.get("printer", {}))
 
 
 def dumps(v):

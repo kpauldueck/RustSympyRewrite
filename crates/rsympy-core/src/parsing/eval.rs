@@ -1624,6 +1624,13 @@ fn new_node(cls: C, mut args: Args) -> Expr {
             args.pos.len()
         ));
     }
+    // (`Limit(e, z, z0, '-')`, `IndexedBase('A')`: the constructors of classes
+    // that are not functions give strings a meaning of their own)
+    if CLASSES[cls as usize].tags >> Tag::Application as u8 & 1 == 0
+        && args.pos.iter().any(|a| matches!(a, Obj::Str(_)))
+    {
+        not_ported(format!("{} of a string", args.name));
+    }
     let a = args.sympify();
     if unknown {
         match functions::hook_owner(head(cls), crate::generated_function::Hook::New) {
