@@ -154,9 +154,11 @@ pub fn cancel(e: &Expr) -> Expr {
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
 /// factorization.
 pub fn factor(e: &Expr) -> Expr {
-    let (c, g) = e.as_coeff_Mul(true);
-    if c.is_Rational() && g.is_NumberSymbol() {
-        return e.clone();
+    if e.is_a(Tag::Expr) {
+        let (c, g) = e.as_coeff_Mul(true);
+        if c.is_Rational() && g.is_NumberSymbol() {
+            return e.clone();
+        }
     }
     hook("factor", std::slice::from_ref(e))
 }
