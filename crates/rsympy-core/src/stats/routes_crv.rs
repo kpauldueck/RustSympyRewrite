@@ -156,10 +156,18 @@ pub(crate) fn construct(
         let any = |o: &Obj| list(o) || matrix(o);
         match cls {
             C::NormalDistribution if list(a) || matrix(a) && list(b) || matrix(b) => {
-                return Ok(multivariate(C::MultivariateNormalDistribution, &name, &values));
+                return Ok(multivariate(
+                    C::MultivariateNormalDistribution,
+                    &name,
+                    &values,
+                ));
             }
             C::LaplaceDistribution if any(a) && any(b) => {
-                return Ok(multivariate(C::MultivariateLaplaceDistribution, &name, &values));
+                return Ok(multivariate(
+                    C::MultivariateLaplaceDistribution,
+                    &name,
+                    &values,
+                ));
             }
             _ => {}
         }

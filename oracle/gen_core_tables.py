@@ -372,13 +372,12 @@ CLASSES = [
 ]
 
 
-def outer_path(cls):
-    """How the test encodings write a class that is not in
-    `from sympy import *` (oracle/suite/codec.py), or ""."""
-    if exprenc._NS.get(cls.__name__) is cls or isinstance(cls, Singleton) \
-            or cls in (sp.core.function.AppliedUndef, sp.core.symbol.Str):
-        return ""
-    return f"{cls.__module__}.{cls.__qualname__}"
+def bare_name(cls):
+    """Whether the test encodings (oracle/suite/codec.py) write the class
+    without its module: `from sympy import *` gives it, or it is a singleton."""
+    return (exprenc._NS.get(cls.__name__) is cls or isinstance(cls, Singleton)
+            or cls in (sp.core.function.AppliedUndef, sp.core.symbol.Str))
+
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit
 # for every one of these in its MRO.
@@ -612,8 +611,6 @@ def lines():
     out.append("    pub own: &'static [&'static str],")
     out.append("    /// Whether `from sympy import *` gives this class by its name.")
     out.append("    pub in_namespace: bool,")
-    out.append("    /// Whether the test encodings write the class with its path.")
-    out.append("    pub outer: bool,")
     out.append("    /// `cls.class_key()[:2]` (the third entry is the name).")
     out.append("    pub class_key: (i32, i32),")
     out.append("    /// Bit `Tag as u8` is set when the class is a subclass of that tag.")
@@ -673,8 +670,7 @@ def lines():
         own = own_names(cls) if area else []
         out.append(f"        area: {str(area).lower()},")
         out.append(f"        own: &[{', '.join(map(json.dumps, own))}],")
-        out.append(f"        in_namespace: {str(NAMESPACE.get(cls.__name__) is cls).lower()},")
-        out.append(f"        outer: {str(bool(outer_path(cls))).lower()},")
+        out.append(f"        in_namespace: {str(bare_name(cls)).lower()},")
         out.append(f"        class_key: ({ck[0]}, {ck[1]}),")
         out.append(f"        tags: {tags:#x},")
         out.append(f"        flags: {flags:#x},")
@@ -710,11 +706,14 @@ def own_names(cls):
     """The names of `cls` that a class other than Basic, Expr, ... defines."""
     found = {}
     for klass in reversed(cls.__mro__):
-        for m in vars(klass):
+        for m, v in vars(klass).items():
+            # (`is_foo` are facts and flags, which are in the tables, unless
+            # the class writes the property itself)
+            if m in _FLAGS_AND_FACTS and not (
+                    isinstance(v, property) and v.fget.__name__ == m):
+                continue
             found[m] = klass.__name__ not in COMMON
-    # (`is_foo` are facts and flags, which are in the tables)
-    return sorted(m for m, own in found.items() if own and m not in PYTHON
-                  and m not in _FLAGS_AND_FACTS)
+    return sorted(m for m, own in found.items() if own and m not in PYTHON)
 
 
 def method_owner(cls, m):

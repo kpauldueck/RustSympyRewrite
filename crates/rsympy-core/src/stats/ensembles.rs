@@ -139,10 +139,7 @@ fn gaussian_constant(beta: &Expr, n: &Expr) -> Expr {
     let bn = ops::mul(beta, n);
     // (2/(beta*n))**(beta*n*(n - 1)/4 + n/2)
     let power = ops::div(&ops::mul(&bn, &ops::sub(n, &int(1))), &int(4));
-    let term2 = ops::pow(
-        &ops::div(&int(2), &bn),
-        &ops::add(&power, &half(n)),
-    );
+    let term2 = ops::pow(&ops::div(&int(2), &bn), &ops::add(&power, &half(n)));
     let term3 = ops::pow(&ops::mul(&int(2), &s::pi()), &half(n));
     ops::mul(&ops::mul(&term1, &term2), &term3)
 }
@@ -213,10 +210,7 @@ fn model_of(mat: &Expr) -> Expr {
 /// `joint_eigen_distribution(mat)`.
 pub(crate) fn joint_eigen_distribution(mat: &Expr) -> Expr {
     if !mat.is_cls(C::RandomMatrixSymbol) {
-        raise(
-            ErrorKind::ValueError,
-            "is not of type, RandomMatrixSymbol.",
-        );
+        raise(ErrorKind::ValueError, "is not of type, RandomMatrixSymbol.");
     }
     let m = model_of(mat);
     match m.cls() {
@@ -244,19 +238,12 @@ pub(crate) fn level_spacing_distribution(mat: &Expr) -> Expr {
         ops::mul(&e, &exp(&ops::mul(&rate, &square)))
     };
     let f = match model_of(mat).cls() {
-        C::GaussianUnitaryEnsembleModel => body(
-            ops::div(&int(32), &pi.powi(2)),
-            2,
-            ops::div(&int(-4), &pi),
-        ),
-        C::GaussianOrthogonalEnsembleModel => {
-            body(half(&pi), 1, ops::div(&ops::neg(&pi), &int(4)))
+        C::GaussianUnitaryEnsembleModel => {
+            body(ops::div(&int(32), &pi.powi(2)), 2, ops::div(&int(-4), &pi))
         }
+        C::GaussianOrthogonalEnsembleModel => body(half(&pi), 1, ops::div(&ops::neg(&pi), &int(4))),
         C::GaussianSymplecticEnsembleModel => body(
-            ops::div(
-                &int(2).powi(18),
-                &ops::mul(&int(3).powi(6), &pi.powi(3)),
-            ),
+            ops::div(&int(2).powi(18), &ops::mul(&int(3).powi(6), &pi.powi(3))),
             4,
             ops::div(&int(-64), &ops::mul(&int(9), &pi)),
         ),

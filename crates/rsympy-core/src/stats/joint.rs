@@ -259,7 +259,11 @@ pub(crate) fn marginal_distribution(ps: &Expr, indices: &[Expr]) -> Expr {
         .collect();
     let dist = ps.arg(1);
     let set = distribution_set(dist);
-    let limits: Vec<Expr> = all_syms.iter().filter(|i| !sym.contains(i)).cloned().collect();
+    let limits: Vec<Expr> = all_syms
+        .iter()
+        .filter(|i| !sym.contains(i))
+        .cloned()
+        .collect();
     let out: Vec<Expr> = (0..count)
         .map(int)
         .filter(|i| !indices.contains(i))

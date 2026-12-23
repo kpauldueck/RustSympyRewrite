@@ -48,9 +48,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         let (cls, params, n): (C, [&str; 3], usize) = match name {
             "ExpectationMatrix" => (C::ExpectationMatrix, ["expr", "condition", ""], 1),
             "VarianceMatrix" => (C::VarianceMatrix, ["arg", "condition", ""], 1),
-            "CrossCovarianceMatrix" => {
-                (C::CrossCovarianceMatrix, ["arg1", "arg2", "condition"], 2)
-            }
+            "CrossCovarianceMatrix" => (C::CrossCovarianceMatrix, ["arg1", "arg2", "condition"], 2),
             _ => return Err(args),
         };
         let bound = args.bind(params, n);

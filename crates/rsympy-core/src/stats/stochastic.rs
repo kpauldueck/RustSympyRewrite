@@ -601,10 +601,7 @@ pub(crate) fn density(p: &Expr, x: &Expr) -> Expr {
                 &ops::mul(&int(2), &key(x)),
             ));
             let two_pi = ops::mul(&int(2), &s::pi());
-            ops::div(
-                &num,
-                &ops::mul(&sqrt(&two_pi), &sqrt(&key(x))),
-            )
+            ops::div(&num, &ops::mul(&sqrt(&two_pi), &sqrt(&key(x))))
         }
         C::GammaProcess => {
             let k = ops::mul(p.arg(2), &key(x));
@@ -1159,7 +1156,10 @@ fn two_times(
             ops::sub(&one, &total)
         };
     }
-    let upper = i64::from(matches!(condition.cls(), C::GreaterThan | C::StrictLessThan));
+    let upper = i64::from(matches!(
+        condition.cls(),
+        C::GreaterThan | C::StrictLessThan
+    ));
     let greater = matches!(condition.cls(), C::GreaterThan | C::StrictGreaterThan);
     for i in 0..n {
         if i <= n / 2 {
@@ -1297,7 +1297,10 @@ fn symbolic_probability(
             ops::sub(&int(1), &item)
         });
     }
-    let upper = i64::from(!matches!(condition.cls(), C::GreaterThan | C::StrictLessThan));
+    let upper = i64::from(!matches!(
+        condition.cls(),
+        C::GreaterThan | C::StrictLessThan
+    ));
     let greater = matches!(condition.cls(), C::GreaterThan | C::StrictGreaterThan);
     let k = dummy(Some("k"), &[]);
     let at_k = if is_indexed_symbol(&lhs(condition)) {
@@ -1349,7 +1352,10 @@ fn markov_expectation(p: &Expr, expr: &Expr, condition: Option<&Expr>, evaluate:
             std::mem::swap(&mut l, &mut r);
         }
         if !sets::is_in(&r, &state_index) {
-            raise(ErrorKind::ValueError, "the state is not in the state space.");
+            raise(
+                ErrorKind::ValueError,
+                "the state is not in the state space.",
+            );
         }
         if ops::lt(&key(rv), &key(&l)).truthy() {
             raise(ErrorKind::ValueError, "Incorrect given condition is given");
@@ -1503,7 +1509,10 @@ pub(crate) fn timerv_swaps(expr: &Expr, condition: &Expr) -> (Vec<Expr>, Vec<(Ex
             let intv = set_converter(&Obj::Expr(arg.arg(1).clone()));
             let mut diff = ops::sub(&sets::sup(&intv), &sets::inf(&intv));
             if diff.is_cls(C::Infinity) {
-                raise(ErrorKind::ValueError, "the variable should have finite bounds");
+                raise(
+                    ErrorKind::ValueError,
+                    "the variable should have finite bounds",
+                );
             } else if diff == s::zero() {
                 diff = sets::sup(&intv);
             }
@@ -1513,7 +1522,10 @@ pub(crate) fn timerv_swaps(expr: &Expr, condition: &Expr) -> (Vec<Expr>, Vec<(Ex
     }
     (
         intervals,
-        rv_swap.iter().map(|(a, b)| (a.clone(), b.clone())).collect(),
+        rv_swap
+            .iter()
+            .map(|(a, b)| (a.clone(), b.clone()))
+            .collect(),
     )
 }
 
@@ -1523,9 +1535,9 @@ fn independent_intervals(intervals: &[Expr]) -> bool {
         return true;
     }
     intervals.iter().enumerate().all(|(i, a)| {
-        intervals[i + 1..].iter().all(|b| {
-            sets::intersection(vec![a.clone(), b.clone()]) == s::empty_set()
-        })
+        intervals[i + 1..]
+            .iter()
+            .all(|b| sets::intersection(vec![a.clone(), b.clone()]) == s::empty_set())
     })
 }
 
@@ -1628,9 +1640,7 @@ fn solve_numerical(condition: &Expr, given_cond: Option<&Expr>) -> Expr {
                 (true, true) => result.push(prob(&eq(&at(), &int(n)))),
                 (false, false) => result.push(add_from(
                     (0..n)
-                        .map(|x| {
-                            ops::reflected::mul(&int(n - x), &prob(&eq(&at(), &int(x))))
-                        })
+                        .map(|x| ops::reflected::mul(&int(n - x), &prob(&eq(&at(), &int(x)))))
                         .collect(),
                 )),
                 _ => result.push(add_from(
@@ -1661,9 +1671,10 @@ fn counting_probability(
         }
     };
     let check_numeric = split(&condition).iter().all(|a| {
-        let first = a.args().first().unwrap_or_else(|| {
-            raise(ErrorKind::IndexError, "tuple index out of range")
-        });
+        let first = a
+            .args()
+            .first()
+            .unwrap_or_else(|| raise(ErrorKind::IndexError, "tuple index out of range"));
         key(first).is_number()
     });
     if let Some(g) = given_cond {
@@ -2031,10 +2042,7 @@ pub(crate) fn stationary_distribution(p: &Expr, condition_set: bool) -> Expr {
         return if condition_set {
             sets::conditionset::new(&wm, &relation, &sets::universal_set())
         } else {
-            functions::lambda::lambda(
-                &crate::containers::tuple(vec![wm, t.clone()]),
-                &relation,
-            )
+            functions::lambda::lambda(&crate::containers::tuple(vec![wm, t.clone()]), &relation)
         };
     }
     // a = (T - I).T with its first row replaced by ones; b = (1, 0, ...)
@@ -2140,9 +2148,7 @@ pub(crate) fn new_from(cls: C, args: &[Obj]) -> Option<Expr> {
             &sympify_expr(process),
             d.first().map(sympify_expr),
         ),
-        (C::DiscreteMarkovChain | C::ContinuousMarkovChain, [sym, rest @ ..])
-            if rest.len() < 3 =>
-        {
+        (C::DiscreteMarkovChain | C::ContinuousMarkovChain, [sym, rest @ ..]) if rest.len() < 3 => {
             markov_chain(cls, sym, rest.first(), rest.get(1))
         }
         (C::BernoulliProcess, [sym, p, rest @ ..]) if rest.len() < 3 => {

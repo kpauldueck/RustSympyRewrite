@@ -142,8 +142,13 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 let (states, m) = st::canonical_form(p);
                 return Ok(states_and(states, vec![m]));
             }
-            "is_regular" | "is_ergodic" | "is_absorbing_chain" | "fundamental_matrix"
-            | "absorbing_probabilities" | "absorbing_probabilites" | "fixed_row_vector" => {
+            "is_regular"
+            | "is_ergodic"
+            | "is_absorbing_chain"
+            | "fundamental_matrix"
+            | "absorbing_probabilities"
+            | "absorbing_probabilites"
+            | "fixed_row_vector" => {
                 nothing(&mut args);
                 return Ok(expr(match name {
                     "is_regular" => st::is_regular(p),

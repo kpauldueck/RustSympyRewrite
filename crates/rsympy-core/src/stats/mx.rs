@@ -13,9 +13,9 @@ use crate::generated::ClassId as C;
 use crate::matrices::expressions as mex;
 use crate::matrices::reductions::{ISZERO, SIMPLIFY};
 use crate::matrices::{self, Mat, MatClass, determinant};
+use crate::numbers::s;
 use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
-use crate::numbers::s;
 use crate::symbol::str_;
 use crate::{ops, sets};
 
@@ -31,10 +31,7 @@ fn mat(e: &Expr) -> &Mat {
 
 /// Raises `NonSquareMatrixError`.
 pub(crate) fn non_square() -> ! {
-    raise(
-        ErrorKind::NonSquareMatrixError,
-        "The matrix is not square.",
-    )
+    raise(ErrorKind::NonSquareMatrixError, "The matrix is not square.")
 }
 
 /// Raises `ShapeError`.
@@ -226,7 +223,11 @@ pub(crate) fn multigamma(x: &Expr, p: &Expr) -> Expr {
     let factor = functions::call(C::Gamma, vec![ops::add(x, &half)]);
     let product = crate::concrete::product(
         &factor,
-        &[Limit::Seq(vec![Some(k), Some(one.clone()), Some(p.clone())])],
+        &[Limit::Seq(vec![
+            Some(k),
+            Some(one.clone()),
+            Some(p.clone()),
+        ])],
     );
     let quarter = ops::div(&ops::mul(p, &ops::sub(p, &one)), &Expr::integer(4));
     ops::mul(&ops::pow(&s::pi(), &quarter), &product).doit(&functions::Hints::default())

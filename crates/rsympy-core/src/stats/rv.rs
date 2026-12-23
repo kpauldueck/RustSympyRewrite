@@ -786,7 +786,8 @@ fn symbol_name(rv: &Expr) -> String {
 /// Python set.
 pub(crate) fn check_order(rvs: &[Expr]) {
     let tied = |w: &[Expr]| {
-        w.iter().all(|r| r.arg(0).undef_data().is_some()) && symbol_name(&w[0]) == symbol_name(&w[1])
+        w.iter().all(|r| r.arg(0).undef_data().is_some())
+            && symbol_name(&w[0]) == symbol_name(&w[1])
     };
     if rvs.windows(2).any(tied) {
         not_ported("random_symbols: the order of X(t) and X(d)");

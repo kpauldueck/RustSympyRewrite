@@ -72,6 +72,7 @@ fn elements(entries: &[Expr]) -> Kind {
 
 /// `e.kind`.
 pub fn kind(e: &Expr) -> Kind {
+    e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));
     let args = || e.args().iter().map(kind);
     if e.is_a(Tag::Number) || e.is_a(Tag::NumberSymbol) {

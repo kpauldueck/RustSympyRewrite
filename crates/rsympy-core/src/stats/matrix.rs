@@ -164,10 +164,7 @@ pub(crate) fn dimension(d: &Expr) -> (Expr, Expr) {
 /// `dist.set`.
 pub(crate) fn distribution_set(d: &Expr) -> Expr {
     let (n, m) = dimension(d);
-    if matches!(
-        d.cls(),
-        C::MatrixGammaDistribution | C::WishartDistribution
-    ) {
+    if matches!(d.cls(), C::MatrixGammaDistribution | C::WishartDistribution) {
         return mx::matrix_set(&n, &n);
     }
     mx::matrix_set(&n, &m)
@@ -329,11 +326,7 @@ pub(crate) fn pdf(d: &Expr, x: &Expr) -> Expr {
             let explicit = mx::is_explicit(m);
             // -n/2 of Python's ints is a float
             let halved = |a: &Expr| {
-                if explicit {
-                    python_half(a)
-                } else {
-                    half(a)
-                }
+                if explicit { python_half(a) } else { half(a) }
             };
             let sum = ops::sub(&ops::add(&ops::add(nu, &n), &p), &int(1));
             let num = ops::mul(

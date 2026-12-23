@@ -67,7 +67,10 @@ pub(crate) fn call_pdf(f: &Expr, args: &[Expr]) -> Expr {
     if f.is_cls(C::Lambda) {
         return lambda::call(f, args);
     }
-    not_ported(format!("calling the {} of a JointDistribution", f.class_name()))
+    not_ported(format!(
+        "calling the {} of a JointDistribution",
+        f.class_name()
+    ))
 }
 
 /// `set_**k` with the size of a vector.
@@ -75,10 +78,7 @@ fn set_power(set: &Expr, k: &Expr) -> Expr {
     let n = k.as_int().and_then(rsympy_num::Int::as_i64);
     match n.and_then(|n| usize::try_from(n).ok()) {
         Some(n) => sets::product_set(vec![set.clone(); n]),
-        None => raise(
-            ErrorKind::ValueError,
-            "Exponent must be a positive Integer",
-        ),
+        None => raise(ErrorKind::ValueError, "Exponent must be a positive Integer"),
     }
 }
 
@@ -215,10 +215,9 @@ pub(crate) fn set(d: &Expr) -> Expr {
                 &count("p"),
             )
         }
-        C::NegativeMultinomialDistribution => set_power(
-            &sets::range::new(&[s::zero(), s::infinity()]),
-            &count("p"),
-        ),
+        C::NegativeMultinomialDistribution => {
+            set_power(&sets::range::new(&[s::zero(), s::infinity()]), &count("p"))
+        }
         _ => raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute 'set'", d.class_name()),
@@ -263,11 +262,7 @@ fn wrong_arguments(d: &Expr) -> ! {
 }
 
 /// `Mul.fromiter(f(a, b) for a, b in zip(...))`.
-fn product_of<'a>(
-    a: &'a [Expr],
-    b: &'a [Expr],
-    f: impl Fn(&Expr, &Expr) -> Expr + 'a,
-) -> Expr {
+fn product_of<'a>(a: &'a [Expr], b: &'a [Expr], f: impl Fn(&Expr, &Expr) -> Expr + 'a) -> Expr {
     mul_from(a.iter().zip(b).map(|(a, b)| f(a, b)).collect())
 }
 
@@ -462,9 +457,7 @@ fn ewens_pdf(n: &Expr, theta: &Expr, syms: &[Expr]) -> Expr {
             "Please use IndexedBase object for syms as the dimension is symbolic",
         );
     }
-    let index = |name: &str| {
-        symbol_with(name, &[(Fact::Positive, true), (Fact::Integer, true)])
-    };
+    let index = |name: &str| symbol_with(name, &[(Fact::Positive, true), (Fact::Integer, true)]);
     let (j, k) = (index("j"), index("k"));
     let end = ops::sub(n, &int(1));
     let limits = |i: &Expr| {
@@ -476,10 +469,7 @@ fn ewens_pdf(n: &Expr, theta: &Expr, syms: &[Expr]) -> Expr {
     };
     let at = |i: &Expr| indexed(first, i);
     let term_2 = product(&term(&ops::add(&j, &int(1)), &at(&j)), &limits(&j));
-    let total = sum(
-        &ops::mul(&ops::add(&k, &int(1)), &at(&k)),
-        &limits(&k),
-    );
+    let total = sum(&ops::mul(&ops::add(&k, &int(1)), &at(&k)), &limits(&k));
     answer(&term_2, equality(&total, n))
 }
 
@@ -539,9 +529,8 @@ pub(crate) fn marginal_distribution(x: &Expr, indices: &[Expr]) -> Expr {
         );
     }
     let ps = rv::pspace_of(x);
-    let dist = rv::distribution(ps).unwrap_or_else(|| {
-        raise(ErrorKind::AttributeError, "no attribute 'distribution'")
-    });
+    let dist = rv::distribution(ps)
+        .unwrap_or_else(|| raise(ErrorKind::AttributeError, "no attribute 'distribution'"));
     match dist.cls() {
         C::MultivariateNormalDistribution => normal_marginal(&dist, &indices, x.arg(0)),
         C::NormalGammaDistribution => normal_gamma_marginal(&dist, &indices, x.arg(0)),
@@ -650,10 +639,7 @@ pub(crate) fn joint_rv(sym: &Obj, pdf: &Expr) -> Expr {
     crate::compare::py_sort_by(&mut syms, |a, b| ops::lt(a.arg(1), b.arg(1)).truthy());
     let set = set_power(&sets::reals(), &int(syms.len() as i64));
     let pdf = lambda::lambda(&tuple(syms), pdf);
-    let dist = joint::joint_distribution(
-        C::JointDistributionHandmade,
-        vec![pdf.clone(), set],
-    );
+    let dist = joint::joint_distribution(C::JointDistributionHandmade, vec![pdf.clone(), set]);
     let jrv = rv::value(&joint::joint_pspace(&sym, &dist));
     if rv::random_symbols(&pdf).is_empty() {
         return jrv;

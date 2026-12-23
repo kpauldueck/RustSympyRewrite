@@ -5,7 +5,7 @@
 
 use super::mx;
 use super::rv::{is_random, is_random_symbol};
-use super::symbolic_probability::{covariance, expectation, expanded, variance};
+use super::symbolic_probability::{covariance, expanded, expectation, variance};
 use crate::add::add;
 use crate::construct::raw;
 use crate::error::{ErrorKind, raise};

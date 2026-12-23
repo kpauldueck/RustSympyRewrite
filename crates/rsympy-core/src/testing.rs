@@ -494,28 +494,26 @@ impl Parser<'_> {
         if self.src.get(self.pos) == Some(&b'.') {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
-            const PORTED: [&str; 5] = ["core", "sets", "functions", "concrete", "logic"];
             let mut path = name;
             while self.eat(b'.') {
                 path = format!("{path}.{}", self.ident());
             }
-            name = path.rsplit('.').next().unwrap_or_default().to_string();
-            let cls = class_by_path(&path);
-            if let Some(c) = cls.filter(|c| CLASSES[*c as usize].area) {
-                if self.peek() != Some(b'(') {
-                    not_ported(format!("the class {name} in an encoded expression"));
+            name = path.rsplit('.').next().expect("a name").to_string();
+            match class_by_path(&path) {
+                Some(c) if c != C::AppliedUndef => {
+                    if self.peek() != Some(b'(') {
+                        not_ported(format!("the class {name} in an encoded expression"));
+                    }
+                    if CLASSES[c as usize].area {
+                        let args = self.args();
+                        return self.area_node(c, args);
+                    }
+                    if class_by_name(&name) != Some(c) {
+                        let args = self.args();
+                        return crate::construct::raw(c, self.exprs(args));
+                    }
                 }
-                let args = self.args();
-                return self.area_node(c, args);
-            }
-            let ported = path.split('.').nth(1).is_some_and(|p| PORTED.contains(&p))
-                && name != "AppliedUndef";
-            if !ported {
-                let Some(c) = cls else {
-                    not_ported(format!("class {name} in an encoded expression"));
-                };
-                let args = self.args();
-                return crate::construct::raw(c, self.exprs(args));
+                _ => not_ported(format!("class {name} in an encoded expression")),
             }
         }
         if self.peek() != Some(b'(') {
@@ -648,6 +646,29 @@ impl Parser<'_> {
         }
     }
 
+    /// The matrix `name(rows, cols, (entries, ))`.
+    fn matrix(&self, name: &str, args: Vec<Arg>) -> crate::matrices::Mat {
+        let cls = crate::matrices::MatClass::from_name(name)
+            .unwrap_or_else(|| not_ported(format!("class {name} in an encoded expression")));
+        let vals: Vec<Val> = args.into_iter().map(|a| a.val).collect();
+        let Ok([Val::Int(r), Val::Int(c), Val::Tuple(items)]) = <[Val; 3]>::try_from(vals) else {
+            self.fail("Matrix(rows, cols, (entries))")
+        };
+        let size = |n: Int| n.as_usize().unwrap_or_else(|| self.fail("a size"));
+        let (r, c) = (size(r), size(c));
+        let flat: Vec<Expr> = items
+            .into_iter()
+            .map(|v| match v {
+                Val::Expr(e) => e,
+                _ => not_ported("a matrix entry that is no SymPy object"),
+            })
+            .collect();
+        if flat.len() != r * c {
+            self.fail("rows*cols entries");
+        }
+        crate::matrices::Mat::new(cls, r, c, flat)
+    }
+
     /// A node of a class written with its module: args, then what
     /// `_Printer._generic` of `oracle/suite/codec.py` adds.
     fn area_node(&self, cls: C, args: Vec<Arg>) -> Expr {
@@ -689,29 +710,6 @@ impl Parser<'_> {
             });
         }
         Expr::make_with_attrs(cls, exprs, attrs)
-    }
-
-    /// The matrix `name(rows, cols, (entries, ))`.
-    fn matrix(&self, name: &str, args: Vec<Arg>) -> crate::matrices::Mat {
-        let cls = crate::matrices::MatClass::from_name(name)
-            .unwrap_or_else(|| not_ported(format!("class {name} in an encoded expression")));
-        let vals: Vec<Val> = args.into_iter().map(|a| a.val).collect();
-        let Ok([Val::Int(r), Val::Int(c), Val::Tuple(items)]) = <[Val; 3]>::try_from(vals) else {
-            self.fail("Matrix(rows, cols, (entries))")
-        };
-        let size = |n: Int| n.as_usize().unwrap_or_else(|| self.fail("a size"));
-        let (r, c) = (size(r), size(c));
-        let flat: Vec<Expr> = items
-            .into_iter()
-            .map(|v| match v {
-                Val::Expr(e) => e,
-                _ => not_ported("a matrix entry that is no SymPy object"),
-            })
-            .collect();
-        if flat.len() != r * c {
-            self.fail("rows*cols entries");
-        }
-        crate::matrices::Mat::new(cls, r, c, flat)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -916,7 +914,7 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
-        c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
+        c if by_path_only(c) => {
             write_area_node(out, e);
             return;
         }
@@ -928,7 +926,7 @@ fn write_expr(out: &mut String, e: &Expr) {
             polys::write_poly(out, e);
             return;
         }
-        _ if e.info().outer => {
+        _ if !e.info().in_namespace => {
             out.push_str(e.info().path);
             write_args(out, e.args());
             return;

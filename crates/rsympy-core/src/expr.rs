@@ -375,6 +375,21 @@ impl Expr {
         self.info().mro.contains(&path)
     }
 
+    /// Whether the node's class is one of an area (`oracle/core_classes`)
+    /// that has its own version of the method or attribute `name`.
+    pub fn has_own(&self, name: &str) -> bool {
+        let info = self.info();
+        info.area && info.own.binary_search(&name).is_ok()
+    }
+
+    /// Raises `NotPortedYet` if [`Expr::has_own`]: for core code about to
+    /// answer `name` the way the core's classes do.
+    pub fn check_own(&self, name: &str) {
+        if self.has_own(name) {
+            crate::error::not_ported(format!("{}.{name}", self.class_name()));
+        }
+    }
+
     /// The class-level `is_<Flag>` attribute.
     pub fn flag(&self, flag: Flag) -> bool {
         self.info().flags >> flag as u8 & 1 == 1

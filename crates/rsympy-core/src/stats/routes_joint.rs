@@ -195,9 +195,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         "pdf" if matches!(d.cls(), C::JointDistribution | C::JointDistributionHandmade) => {
             Some(expr(d.arg(0).clone()))
         }
-        _ => rv::named_arg(d, name)
-            .filter(|_| name != "pdf")
-            .map(expr),
+        _ => rv::named_arg(d, name).filter(|_| name != "pdf").map(expr),
     }
 }
 

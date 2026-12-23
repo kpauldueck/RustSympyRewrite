@@ -108,8 +108,7 @@ pub(crate) fn summation(f: &Expr, limit: [&Expr; 3], kwargs: &Kwargs) -> Expr {
 /// Here for one relation that is linear in `gen` with Rational coefficients.
 pub(crate) fn reduce_rational_inequalities(condition: &Expr, generator: &Expr) -> Expr {
     let unported = || -> ! { not_ported("solvers: reduce_rational_inequalities") };
-    if !condition.is_a(Tag::Relational)
-        || !atoms(condition, &[Pattern::Class(C::Float)]).is_empty()
+    if !condition.is_a(Tag::Relational) || !atoms(condition, &[Pattern::Class(C::Float)]).is_empty()
     {
         unported();
     }
@@ -121,7 +120,14 @@ pub(crate) fn reduce_rational_inequalities(condition: &Expr, generator: &Expr) -
     let (a, b) = (Expr::from_rational(a), Expr::from_rational(b));
     let root = ops::neg(&ops::div(&b, &a));
     let up = a.is_positive() == Some(true);
-    let below = |open| sets::interval(&s::negative_infinity(), &root, &boolean(true), &boolean(open));
+    let below = |open| {
+        sets::interval(
+            &s::negative_infinity(),
+            &root,
+            &boolean(true),
+            &boolean(open),
+        )
+    };
     let above = |open| sets::interval(&root, &s::infinity(), &boolean(open), &boolean(true));
     match condition.cls() {
         C::Equality => sets::finite_set(vec![root]),

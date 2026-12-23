@@ -514,11 +514,11 @@ pub(super) fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 
 /// `a op b`.
 pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
-    if let Some(v) = areas::binop(op, a, b) {
-        return v;
-    }
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
+    }
+    if let Some(v) = areas::binop(op, a, b) {
+        return v;
     }
     if matobj::is_matrix(a) || matobj::is_matrix(b) {
         return matobj::binop(op, a, b);
