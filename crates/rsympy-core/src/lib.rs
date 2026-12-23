@@ -82,6 +82,7 @@ pub mod numbers;
 pub mod ops;
 pub mod order;
 pub mod parsing;
+pub mod polyhooks;
 pub mod power;
 pub mod powsimp;
 pub mod printing;
