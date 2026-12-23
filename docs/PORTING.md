@@ -139,7 +139,7 @@ call, method call, operator, comparison, attribute and subscript. One such
 question is an *event*. What SymPy does inside is not recorded, and neither
 is plain Python around it. `crates/rsympy/tests/suite.rs` then asks rsympy
 the same questions and compares the answers. The recordings hold inputs and
-answers only, no SymPy source.
+answers only, no SymPy source (`LICENSE-SYMPY` is the notice for them).
 
 Every event stands alone: its inputs are written in full, so it can be
 tested before the functions that made those inputs are ported, and one
@@ -210,7 +210,24 @@ the number of events.
   by module path, methods, attributes). When you port a function, add it
   there.
 
-@@STORAGE@@
+**The recordings.** One gzipped file of JSON lines for each test file, in
+`oracle/suite/events/`: about 19 MB, in git. Two more are 19 MB between
+them, loops over hundreds of thousands of numbers
+(`external/tests/test_ntheory.py`, `ntheory/tests/test_primetest.py`), and
+stay out of git. The run says so when they are missing, and does not count
+them. To make them (about 15 minutes):
+
+```
+./ci.sh suite-record external/tests/test_ntheory.py ntheory/tests/test_primetest.py
+```
+
+`./ci.sh suite-record --force` makes all of them again, in about an hour and
+a half with two processes (`-j 4` uses four). It saves file by file; run it
+without `--force` to go on after a stop. A test gets 60 seconds of CPU time
+on SymPy, else it is in the bucket `timeout`.
+
+`./ci.sh suite` takes about a minute and a build. The default `./ci.sh` and
+`cargo test` replay `core/` only, against the same baseline.
 
 ## Reporting
 

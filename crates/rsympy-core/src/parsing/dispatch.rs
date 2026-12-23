@@ -54,6 +54,8 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         name: name.rsplit('.').next().expect("a name"),
         kind: if is_class {
             NsKind::Type
+        } else if enum_member(name) {
+            NsKind::Other
         } else {
             NsKind::Callable
         },
@@ -65,6 +67,15 @@ pub fn object(target: &str, is_class: bool) -> Obj {
     }));
     others.insert(target.to_string(), entry);
     Obj::Entry(entry)
+}
+
+/// `module.Class.MEMBER`: an IntEnum's members are numbers, unlike the
+/// functions of a module.
+fn enum_member(target: &str) -> bool {
+    let mut parts = target.rsplit('.');
+    let upper = |s: &str| s.starts_with(|c: char| c.is_ascii_uppercase());
+    let member = parts.next().is_some_and(|m| m == m.to_uppercase());
+    member && parts.next().is_some_and(upper)
 }
 
 /// `f(*args, **kwargs)`.
