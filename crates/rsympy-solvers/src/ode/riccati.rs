@@ -773,14 +773,14 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match name {
         "riccati_normal" => {
             let [w, x, b1, b2] = args.bind(["w", "x", "b1", "b2"], 4);
-            let [x, b1, b2] = [x, b1, b2].map(|o| expr_arg(o, name));
-            let w = number(w);
+            let x = expr_arg(x, name);
+            let [w, b1, b2] = [w, b1, b2].map(number);
             Obj::Expr(riccati_normal(&w, &x, &b1, &b2))
         }
         "riccati_inverse_normal" => {
             let [y, x, b1, b2, bp] = args.bind(["y", "x", "b1", "b2", "bp"], 4);
-            let [x, b1, b2] = [x, b1, b2].map(|o| expr_arg(o, name));
-            let y = number(y);
+            let x = expr_arg(x, name);
+            let [y, b1, b2] = [y, b1, b2].map(number);
             let bp = crate::deutils::optional_expr(bp);
             Obj::Expr(riccati_inverse_normal(&y, &x, &b1, &b2, bp.as_ref()))
         }
@@ -830,7 +830,12 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "limit_at_inf" => {
             let [num, den, _x] = args.bind(["num", "den", "x"], 3);
-            Obj::Expr(limit_at_inf(&poly_arg(num), &poly_arg(den)))
+            let (num, den) = (poly_arg(num), poly_arg(den));
+            match val_at_inf(&num, &den) {
+                // (the int 0)
+                1.. => Obj::Int(0.into()),
+                _ => Obj::Expr(limit_at_inf(&num, &den)),
+            }
         }
         "construct_c_case_1" => {
             let [num, den, x, pole] = args.bind(["num", "den", "x", "pole"], 4);
