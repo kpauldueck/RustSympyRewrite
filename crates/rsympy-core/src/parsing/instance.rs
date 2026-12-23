@@ -278,6 +278,8 @@ impl Reader<'_> {
         while !self.eat(close) {
             out.push(self.value());
             if !self.eat(", ") {
+                // (Python's own `(3,)`)
+                self.eat(",");
                 self.expect(close);
                 break;
             }
@@ -412,6 +414,11 @@ impl Reader<'_> {
         }
         let end = self.end();
         let text = &self.src[self.pos..end];
+        if let Some(rest) = text.strip_prefix("ImmutableDenseNDimArray(") {
+            self.pos = end - rest.len();
+            let args = self.items(")");
+            return Obj::Inst(Instance::plain(super::objects::NDARRAY, args));
+        }
         if let Some(path) = super::objects::PLAIN
             .iter()
             .find(|p| text.strip_prefix(**p).is_some_and(|r| r.starts_with('(')))
@@ -584,6 +591,15 @@ impl Writer {
         if path == super::objects::CYCLE {
             let base = self.value(&i.base());
             return format!("Cycle_({base})");
+        }
+        if path == super::objects::NDARRAY {
+            let args = i.args();
+            let shape = self.all(&dispatch::iterate(&args[1]));
+            let shape = match &shape[..] {
+                [n] => format!("({n},)"),
+                v => format!("({})", v.join(", ")),
+            };
+            return format!("ImmutableDenseNDimArray({}, {shape})", self.value(&args[0]));
         }
         if i.plain {
             return format!("{path}({})", self.all(&i.args()).join(", "));

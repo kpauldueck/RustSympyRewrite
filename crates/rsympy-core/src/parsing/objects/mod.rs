@@ -11,6 +11,7 @@ mod groups;
 mod nt;
 mod perm;
 mod random;
+mod small;
 
 pub(super) use nt::{factor_product, visual_factors};
 
@@ -29,7 +30,18 @@ use super::namespace::NsKind;
 use super::pyobj::Obj;
 
 /// The classes whose objects are written as `path(*args)`.
-pub(super) const PLAIN: &[&str] = &[groups::GROUP, groups::COSET, groups::SYMMETRIC];
+pub(super) const PLAIN: &[&str] = &[
+    groups::GROUP,
+    groups::COSET,
+    groups::SYMMETRIC,
+    small::INTEGER_PARTITION,
+    small::PARTITION,
+    small::PRUFER,
+    small::SCHUR,
+];
+
+/// Arrays, which only `Prufer` holds here: their items and shape.
+pub(super) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray";
 
 pub(super) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
@@ -39,10 +51,13 @@ const STATEFUL: &[&str] = &[
     "sympy.ntheory.ecm.Point",
     "sympy.ntheory.qs.FactorBaseElem",
     "sympy.ntheory.qs.SievePolynomial",
+    small::GRAY,
+    small::POLYHEDRON,
+    small::SUBSET,
 ];
 
 /// Those of them that are `Basic`.
-const BASIC: &[&str] = &[];
+const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
@@ -148,9 +163,24 @@ fn small(o: &Obj) -> i64 {
 // ---------------------------------------------------------------------------
 // dispatch
 
+/// `default_sort_key(o, order)`.
+pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
+    small::default_sort_key(o, order)
+}
+
 /// Calls the function or class `target`; gives the arguments back if no
 /// submodule has it.
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
+    if target == "sympy.core.sorting.default_sort_key" {
+        let mut args = args;
+        let [item, order] = args.bind(["item", "order"], 1);
+        let order = match order {
+            Some(Obj::Str(s)) => Some(s.to_string()),
+            None | Some(Obj::None) => None,
+            Some(_) => not_ported("default_sort_key with this order"),
+        };
+        return Ok(default_sort_key(&required(item), order.as_deref()));
+    }
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
@@ -164,7 +194,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         return perm::call(name, args);
     }
     if let Some(name) = target.strip_prefix("sympy.combinatorics.") {
-        return groups::call(name, args);
+        return small::call(name, args).or_else(|args| groups::call(name, args));
     }
     Err(args)
 }
@@ -197,6 +227,7 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if i.path().starts_with("sympy.combinatorics.perm_groups.") => {
             groups::method(i, name, args)
         }
+        Obj::Inst(i) if small::ours(i) => small::method(i, name, args),
         _ => None,
     };
     r.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))))
@@ -219,6 +250,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     if let Obj::Inst(i) = o
         && i.path().starts_with("sympy.combinatorics.perm_groups.")
         && let Some(v) = groups::attribute(i, name)
+    {
+        return Some(v);
+    }
+    if let Obj::Inst(i) = o
+        && small::ours(i)
+        && let Some(v) = small::attribute(i, name)
     {
         return Some(v);
     }
@@ -264,6 +301,9 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return perm::binop(op, a, b);
     }
+    if let Some(v) = small::binop(op, a, b) {
+        return Some(v);
+    }
     if op == Kind::Mult && (groups::is_group(a) || groups::is_group(b)) {
         return Some(groups::mul(a, b));
     }
@@ -299,6 +339,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         if x.is(CYCLE) && y.is(CYCLE) {
             return super::eval::py_eq(&x.base(), &y.base());
         }
+        if small::ours(x) && small::ours(y) {
+            return small::eq(x, y);
+        }
         if is_basic(&x.path()) && PLAIN.contains(&x.path().as_str()) {
             return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
         }
@@ -311,6 +354,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
 }
 
 pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if let Some(v) = small::order(op, a, b) {
+        return v;
+    }
     not_ported(format!(
         "{op:?} of a {} and a {}",
         type_name(a),
@@ -394,6 +440,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         o if groups::is_group(o) => {
             let gens: Vec<String> = items(o).iter().map(|g| format!("    {}", py_str(g, false))).collect();
             return format!("PermutationGroup([\n{}])", gens.join(",\n"));
+        }
+        Obj::Inst(i) if small::py_str(i).is_some() && !repr => {
+            return small::py_str(i).unwrap_or_default();
         }
         _ => {}
     }

@@ -10,3 +10,4 @@ pub mod perm;
 pub mod group;
 pub mod pyset;
 pub mod named;
+pub mod tensor_can;

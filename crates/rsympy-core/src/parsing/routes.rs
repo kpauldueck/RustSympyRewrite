@@ -1232,6 +1232,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             let reverse = args.take("reverse").is_some_and(|v| v.truthy());
             args.no_more_keywords();
             let items = match args.pos.as_slice() {
+                [Obj::Set(v)] if v.iter().all(|x| matches!(x, Obj::Int(_))) => v.to_vec(),
                 [Obj::Set(_)] => not_ported("sorted() of a set"),
                 [o] => dispatch::iterate(o),
                 _ => type_error("sorted expected 1 argument"),
@@ -1250,15 +1251,25 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(Obj::Entry(e))
                     if e.target == "sympy.core.sorting.default_sort_key" && !reverse =>
                 {
-                    let mut v = items
-                        .iter()
+                    let all: Option<Vec<Expr>> = (items.iter())
                         .map(|o| match o {
-                            Obj::Expr(e) => e.clone(),
-                            o => not_ported(format!("sorting a {}", type_name(o))),
+                            Obj::Expr(e) => Some(e.clone()),
+                            _ => None,
                         })
+                        .collect();
+                    if let Some(mut v) = all {
+                        compare::sorted_default(&mut v);
+                        return Ok(Obj::list(exprs(v)));
+                    }
+                    let mut v = items
+                        .into_iter()
+                        .map(|o| (super::objects::default_sort_key(&o, None), o))
                         .collect::<Vec<_>>();
-                    compare::sorted_default(&mut v);
-                    Obj::list(exprs(v))
+                    let lt = |a: &(Obj, Obj), b: &(Obj, Obj)| {
+                        dispatch::binary("<", &a.0, &b.0).truthy()
+                    };
+                    compare::py_sort_by(&mut v, lt);
+                    Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
                 Some(_) => not_ported("sorted() with this key"),
             }

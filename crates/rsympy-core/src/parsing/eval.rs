@@ -369,7 +369,12 @@ pub(super) fn convert(o: &Obj) -> Option<Expr> {
 
 /// `_sympify(a)`.
 pub(super) fn sympify_strict(o: &Obj) -> Expr {
-    convert(o).unwrap_or_else(|| sympify_error(o))
+    convert(o).unwrap_or_else(|| {
+        if matches!(o, Obj::Inst(i) if super::instance::is_basic(i)) {
+            not_ported(format!("a {} in an expression", type_name(o)));
+        }
+        sympify_error(o)
+    })
 }
 
 /// `sympify(a)`: not always a SymPy object (`None`, classes and lists stay
@@ -380,6 +385,7 @@ pub(super) fn sympify(o: &Obj) -> Obj {
     }
     match o {
         Obj::None | Obj::UndefFunction(_) => o.clone(),
+        Obj::Inst(i) if super::instance::is_basic(i) => o.clone(),
         Obj::Str(s) => sympify_str_with(s, SympifyOptions::default()),
         Obj::List(l) => calls::sympify_items(o, &l.borrow(), &sympify),
         // A Basic class is returned as it is; other classes and functions
@@ -1186,7 +1192,12 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
     match (a, b) {
         (Obj::Str(x), Obj::Str(y)) => decide(Some(x.cmp(y))),
         (Obj::Tuple(_), Obj::Tuple(_)) | (Obj::List(_), Obj::List(_)) => {
-            not_ported("ordering Python sequences")
+            // the first items that differ decide
+            let (x, y) = (super::dispatch::iterate(a), super::dispatch::iterate(b));
+            match x.iter().zip(&y).find(|(p, q)| !py_eq(p, q)) {
+                Some((p, q)) => order(op, p, q),
+                None => decide(Some(x.len().cmp(&y.len()))),
+            }
         }
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
