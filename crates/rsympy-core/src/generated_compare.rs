@@ -23,7 +23,7 @@ pub(crate) struct CompareInfo {
 }
 
 /// Indexed by `ClassId`.
-pub(crate) const COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
+pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // Integer
     CompareInfo {
         class_key: (1, 0, "Number"),

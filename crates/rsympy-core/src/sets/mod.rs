@@ -1068,7 +1068,7 @@ pub(crate) fn contains_(slf: &Expr, other: &Expr) -> Option<Expr> {
                 return Some(boolean(r));
             }
             let d = dummy(None, &[]);
-            Some(as_relational(slf, &[d.clone()]).subs(&d, other))
+            Some(as_relational(slf, std::slice::from_ref(&d)).subs(&d, other))
         }
         C::ProductSet => {
             if other.is_Symbol() {

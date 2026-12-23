@@ -610,7 +610,7 @@ pub(crate) fn intersect(a: &Expr, b: &Expr) -> Option<Expr> {
     if !rem.is_zero() {
         return Some(s::empty_set());
     }
-    let step = (&(&d1 * &d2).abs()).floor_div(&g).expect("g > 0");
+    let step = (&d1 * &d2).abs().floor_div(&g).expect("g > 0");
     let c = &a1 + &(&(&u * &q) * &d1);
     // find the first point, if possible, in each range since c may not be
     // that point: from its start, the first one in its direction
