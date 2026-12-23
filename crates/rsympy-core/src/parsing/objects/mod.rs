@@ -5,7 +5,10 @@
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
+mod crypto;
+mod discrete;
 mod nt;
+mod random;
 
 pub(super) use nt::{factor_product, visual_factors};
 
@@ -148,6 +151,12 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
+    if target.starts_with("sympy.discrete.") {
+        return discrete::call(target, args);
+    }
+    if target.starts_with("sympy.crypto.crypto.") {
+        return crypto::call(target, args);
+    }
     Err(args)
 }
 
@@ -244,6 +253,13 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
 }
 
 pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
+    if global(o) == Some("Sieve") {
+        // (it never ends)
+        return ints(rsympy_ntheory::primerange(
+            &Int::from(2),
+            &Int::from(10_000),
+        ));
+    }
     not_ported(format!("iterating over a {}", type_name(o)))
 }
 

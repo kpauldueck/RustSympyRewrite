@@ -660,8 +660,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported("mr with these bases"),
             };
             let n = as_int(&n.expect("required"));
-            if n < Int::from(2) || bases.iter().any(|b| *b < Int::from(2)) {
-                not_ported("mr with small numbers");
+            if n < Int::from(2) {
+                return Ok(Obj::Bool(false));
             }
             Obj::Bool(rsympy_ntheory::mr(&n, &bases))
         }

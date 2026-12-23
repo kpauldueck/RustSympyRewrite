@@ -1419,8 +1419,8 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Bool(ok(with_nt(|c| residue::is_quad_residue(c, &a, &p))))
         }
         "is_nthpow_residue" => {
-            let [a, n, m] = args.bind(["a", "n", "m"], 3).map(need);
-            nonzero(&m);
+            let [a, n, m] = args.bind(["a", "n", "m"], 3);
+            let (a, n, m) = (residue_of(a, &m), need(n), need(m));
             Obj::Bool(ok(with_nt(|c| residue::is_nthpow_residue(c, &a, &n, &m))))
         }
         "_nthroot_mod_prime_power" => {
@@ -1432,8 +1432,8 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "nthroot_mod" => {
             let [a, n, p, all] = args.bind(["a", "n", "p", "all_roots"], 3);
-            let ([a, n, p], all) = ([a, n, p].map(need), flag(all, false));
-            nonzero(&p);
+            let (a, n, p) = (residue_of(a, &p), need(n), need(p));
+            let all = flag(all, false);
             ok(with_nt(|c| nthroot_mod(c, &a, &n, &p, all)))
         }
         "quadratic_residues" => {
@@ -1545,6 +1545,15 @@ fn nthroot_mod(c: &mut NtCtx, a: &Int, n: &Int, p: &Int, all: bool) -> nt::NtRes
     } else {
         Obj::Int(v.swap_remove(0))
     })
+}
+
+/// `as_int(a % p)`, where `a` may be an expression.
+fn residue_of(a: Option<Obj>, p: &Option<Obj>) -> Int {
+    let (a, p) = (required(a), required(p.clone()));
+    if let (Some(a), Some(p)) = (index(&a), index(&p)) {
+        return rem(&a, &p);
+    }
+    as_int(&super::super::eval::binop(Kind::Mod, &a, &p))
 }
 
 /// `_valid_expr(expr)`: the coefficients, highest power first.
@@ -1931,7 +1940,11 @@ fn surd(u: Int, v: Int, n: Int, den: Int) -> Obj {
     let g = u.gcd(&v).gcd(&den);
     let [u, v, den] = [u, v, den].map(|x| x.div_exact(&g));
     let sum = ops::add(&Expr::integer(u), &ops::mul(&Expr::integer(v), &root));
-    let rv = ops::div(&sum, &Expr::integer(den));
+    let rv = if den.is_one() {
+        sum
+    } else {
+        mul_with(vec![Expr::rational(Int::ONE, den), sum], false)
+    };
     if !rv.is_Add() {
         return expr(rv);
     }
