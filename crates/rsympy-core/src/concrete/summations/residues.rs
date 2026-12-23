@@ -78,8 +78,8 @@ pub fn eval_sum_residue(f: &Expr, i_a_b: &Expr) -> Option<Expr> {
     let (i, a, b) = (i_a_b.arg(0), i_a_b.arg(1), i_a_b.arg(2));
 
     // If lower limit > upper limit: Karr Summation Convention
-    if super::reversed(a, b) {
-        return eval_sum_residue(f, &limit3(i, &(b + 1), &(a - 1)));
+    if let Some((a, b)) = super::swapped(a, b) {
+        return eval_sum_residue(f, &limit3(i, &a, &b));
     }
 
     // We don't know how to deal with symbolic constants in summand

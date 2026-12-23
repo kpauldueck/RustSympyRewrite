@@ -7,6 +7,7 @@ use rsympy_num::Rational;
 use super::*;
 use crate::concrete::{hooks, products, summations};
 use crate::numbers::py_eq;
+use crate::univariate::{Coeffs, div_rem, gcd};
 
 /// `prec` where Python has `float('inf')`.
 fn is_inf_prec(prec: Acc) -> bool {
@@ -16,43 +17,8 @@ fn is_inf_prec(prec: Acc) -> bool {
 // ---------------------------------------------------------------------------
 // Polynomials with rational coefficients, constant term first
 
-type Coeffs = Vec<Rational>;
-
-fn trim(p: &mut Coeffs) {
-    while p.last().is_some_and(Rational::is_zero) {
-        p.pop();
-    }
-}
-
 fn quotient(a: &Rational, b: &Rational) -> Rational {
     a.div(b).expect("a nonzero divisor")
-}
-
-/// The quotient and the remainder of `a` by `b`, which is not zero.
-fn poly_div(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
-    let mut r = a.clone();
-    trim(&mut r);
-    let mut q = vec![Rational::from(0); (r.len() + 1).saturating_sub(b.len())];
-    while r.len() >= b.len() {
-        let shift = r.len() - b.len();
-        let c = quotient(&r[r.len() - 1], &b[b.len() - 1]);
-        for (i, k) in b.iter().enumerate() {
-            r[i + shift] = &r[i + shift] - &(&c * k);
-        }
-        q[shift] = c;
-        trim(&mut r);
-    }
-    (q, r)
-}
-
-/// `a/b` in lowest terms.
-fn reduced(a: Coeffs, b: Coeffs) -> (Coeffs, Coeffs) {
-    let (mut g, mut h) = (a.clone(), b.clone());
-    while !h.is_empty() {
-        let r = poly_div(&g, &h).1;
-        (g, h) = (h, r);
-    }
-    (poly_div(&a, &g).0, poly_div(&b, &g).0)
 }
 
 /// The value at the integer `n`, for integer coefficients.
@@ -149,7 +115,9 @@ fn hypsum(expr: &Expr, n: &Expr, start: &Int, prec: Acc) -> Mpf {
             .filter(|p| !p.is_empty())
             .unwrap_or_else(|| not_ported("hypsum: hypersimp (sympy.simplify)"))
     };
-    let (num, den) = reduced(coeffs(&num), coeffs(&den));
+    let (num, den) = (coeffs(&num), coeffs(&den));
+    let common = gcd(&num, &den);
+    let (num, den) = (div_rem(&num, &common).0, div_rem(&den, &common).0);
     let ratio = Quotient::new(&num, &den);
     let (h, g, p) = check_convergence(&num, &den);
     let diverges = |how: String| -> ! {

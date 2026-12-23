@@ -203,6 +203,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             optional(gosper::gosper_sum(&expression(f), &k))
         }
+        "gosper.gosper_normal" => {
+            let [f, g, n, polys] = args.bind(["f", "g", "n", "polys"], 3);
+            if flag(polys, true) {
+                not_ported("gosper_normal answering with Poly (sympy.polys)");
+            }
+            let [f, g, n] = [f, g, n].map(expression);
+            let (a, b, c) = gosper::gosper_normal(&f, &g, &n);
+            Obj::tuple(exprs(vec![a, b, c]))
+        }
         "gosper.gosper_term" => {
             let [f, n] = args.bind(["f", "n"], 2);
             optional(gosper::gosper_term(&expression(f), &expression(n)))

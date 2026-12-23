@@ -82,8 +82,13 @@ pub fn eval_product(term: &Expr, k: &Expr, a: &Expr, n: &Expr) -> Option<Expr> {
     {
         return Some(eval_product_direct(term, k, a, n));
     } else if term.is_polynomial(std::slice::from_ref(k)) == Some(true) {
-        // (is_polynomial, so as_poly answers)
-        let poly = hooks::as_poly(term, k).expect("a polynomial");
+        // (a term that is not commutative is no Poly, and roots(None) raises)
+        let poly = hooks::as_poly(term, k).unwrap_or_else(|| {
+            raise(
+                ErrorKind::AttributeError,
+                "'NoneType' object has no attribute 'is_Poly'",
+            )
+        });
         let lc = poly.last().expect("k is in it");
         let mut big_a = s::one();
         let mut found = 0;
@@ -95,7 +100,7 @@ pub fn eval_product(term: &Expr, k: &Expr, a: &Expr, n: &Expr) -> Option<Expr> {
             // (arg = quo(poly, Q.as_poly(k)), when roots misses some)
             crate::error::not_ported("Product._eval_product: quo (sympy.polys)");
         }
-        return Some(lc.pow(&count()) * big_a * s::one());
+        return Some(lc.pow(&count()) * big_a);
     } else if term.is_Add() {
         let factored = factor_terms(term, false, false, true, true);
         if factored.is_Mul() {

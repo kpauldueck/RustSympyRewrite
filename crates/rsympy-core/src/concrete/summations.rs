@@ -62,6 +62,23 @@ fn reversed(a: &Expr, b: &Expr) -> bool {
     a.is_comparable() && b.is_comparable() && py_gt(a, b)
 }
 
+/// `(b + 1, a - 1)` when the limits are `reversed`, which the callers then
+/// use instead, as if from the start: limits still reversed go back and
+/// forth until Python gives up.
+fn swapped(a: &Expr, b: &Expr) -> Option<(Expr, Expr)> {
+    if !reversed(a, b) {
+        return None;
+    }
+    let (a, b) = (b + 1, a - 1);
+    if reversed(&a, &b) {
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
+    }
+    Some((a, b))
+}
+
 /// `_dummy_with_inherited_properties_concrete(limits)`: a Dummy that has
 /// the properties the limits imply and the variable does not have.
 pub(crate) fn dummy_with_inherited_properties(limit: &Expr) -> Option<Expr> {
@@ -164,8 +181,8 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
 
 /// `self.eval_zeta_function(f, (i, a, b))`.
 pub fn eval_zeta_function(e: &Expr, f: &Expr, i: &Expr, a: &Expr, b: &Expr) -> Option<Expr> {
-    if reversed(a, b) {
-        return eval_zeta_function(e, f, i, &(b + 1), &(a - 1));
+    if let Some((a, b)) = swapped(a, b) {
+        return eval_zeta_function(e, f, i, &a, &b);
     }
     if !b.is_cls(C::Infinity) {
         return None;
@@ -313,8 +330,8 @@ pub fn eval_sum(f: &Expr, limits: &Expr) -> Option<Expr> {
     if a == b {
         return Some(f.subs(i, a));
     }
-    if reversed(a, b) {
-        return eval_sum(f, &limit3(i, &(b + 1), &(a - 1)));
+    if let Some((a, b)) = swapped(a, b) {
+        return eval_sum(f, &limit3(i, &a, &b));
     }
     if f.is_cls(C::Piecewise)
         && !f

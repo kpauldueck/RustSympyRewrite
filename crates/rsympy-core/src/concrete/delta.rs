@@ -47,7 +47,7 @@ fn expand_delta(expr: &Expr, index: &Expr) -> Expr {
 
 /// `_extract_delta(expr, index)`: a simple KroneckerDelta from `expr`, and
 /// the rest of it.
-pub(crate) fn extract_delta(expr: &Expr, index: &Expr) -> (Option<Expr>, Expr) {
+pub fn extract_delta(expr: &Expr, index: &Expr) -> (Option<Expr>, Expr) {
     if !has_simple_delta(expr, index) {
         return (None, expr.clone());
     }

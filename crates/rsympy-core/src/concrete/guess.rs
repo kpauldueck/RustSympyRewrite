@@ -2,7 +2,7 @@
 
 use rsympy_num::{Int, Rational};
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::{denom, py_lt};
 use crate::functions::exp;
@@ -21,6 +21,12 @@ fn div(a: &Rational, b: &Rational) -> Rational {
     a.div(b).expect("a nonzero divisor")
 }
 
+/// `l[i]`.
+fn at(l: &[Rational], i: usize) -> &Rational {
+    l.get(i)
+        .unwrap_or_else(|| raise(ErrorKind::IndexError, "list index out of range"))
+}
+
 /// `find_simple_recurrence_vector(l)`: the coefficients of a linear
 /// recurrence of the numbers `l`; `[0]` when there is none that is short
 /// enough.
@@ -30,7 +36,7 @@ pub fn find_simple_recurrence_vector(l: &[Rational]) -> Vec<Int> {
     let mut b = 0;
     let z = l.len() >> 1;
     while q2.len() <= z {
-        while l[b].is_zero() {
+        while at(&l, b).is_zero() {
             b += 1;
             if b == l.len() {
                 let mut c = q2.iter().fold(Int::ONE, |c, x| Int::lcm(&c, x.denom()));
@@ -220,7 +226,7 @@ pub fn guess_generating_function(
     // of exponential generating Function (lgdegf)
     for (name, of) in [("lgdogf", "ogf"), ("lgdegf", "egf")] {
         let missing = |r: &PyDict<String, Expr>| r.get(of).is_none();
-        if v[0].is_zero() || !(wanted(name) || wanted(of) && missing(&result)) {
+        if at(v, 0).is_zero() || !(wanted(name) || wanted(of) && missing(&result)) {
             continue;
         }
         // Transform sequence by computing f'(x)/f(x)
