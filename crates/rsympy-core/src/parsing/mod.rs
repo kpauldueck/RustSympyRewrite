@@ -19,6 +19,14 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 mod routes;
+mod routes_calculus;
+mod routes_cse;
+mod routes_limits;
+mod routes_powrad;
+mod routes_sequences;
+mod routes_series;
+mod routes_simp;
+mod routes_trig;
 
 pub mod ast;
 pub mod dispatch;

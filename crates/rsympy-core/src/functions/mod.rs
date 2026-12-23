@@ -400,6 +400,31 @@ pub trait Head: Send + Sync {
         ))
     }
 
+    /// `e._eval_aseries(n, args0, x, logx)`; the default is `Function`'s.
+    fn eval_aseries(
+        &self,
+        e: &Expr,
+        n: i64,
+        args0: &[Expr],
+        x: &Expr,
+        logx: Option<&Expr>,
+    ) -> Expr {
+        let _ = (e, n, args0, x, logx);
+        not_ported(format!(
+            "{}._eval_aseries",
+            hook_owner(self, Hook::EvalAseries)
+        ))
+    }
+
+    /// `cls.taylor_term(n, x, *previous_terms)`.
+    fn taylor_term(&self, n: i64, x: &Expr, previous_terms: &[Expr]) -> Expr {
+        let _ = (n, x, previous_terms);
+        not_ported(format!(
+            "{}.taylor_term",
+            hook_owner(self, Hook::TaylorTerm)
+        ))
+    }
+
     /// `e._eval_simplify(**kwargs)`.
     fn eval_simplify(&self, e: &Expr) -> Expr {
         let owner = hook_owner(self, Hook::EvalSimplify);

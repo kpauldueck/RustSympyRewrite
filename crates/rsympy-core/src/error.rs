@@ -59,6 +59,8 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
+    PoleError,
     NotPortedYet,
 }
 
@@ -94,6 +96,7 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::PoleError => "PoleError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

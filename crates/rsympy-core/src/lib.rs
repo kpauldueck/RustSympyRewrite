@@ -91,6 +91,7 @@ pub mod rewrite;
 pub mod rounding;
 pub mod sets;
 
+pub mod series;
 pub mod simplify;
 pub mod simptools;
 pub mod specialpolys;
