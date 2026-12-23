@@ -118,11 +118,22 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
-    let Obj::Expr(e) = obj else { return None };
+    let e = match obj {
+        Obj::Expr(e) => e,
+        Obj::Entry(c) => return hyper::class_method(c.target, name),
+        _ => return None,
+    };
     if area_of(e, name).is_some() {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
     }
     GROUPS.iter().find_map(|a| (a.attribute)(e, name))
+}
+
+fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
+    match obj {
+        Obj::Expr(e) => hyper::call_object(e, &args).ok_or(args),
+        _ => Err(args),
+    }
 }
 
 /// The hooks of these packages, for [`super::areas`].
@@ -131,5 +142,6 @@ pub(crate) const AREA: Area = Area {
     method: call_method,
     attribute,
     eq: manual::object_eq,
+    call_object,
     ..Area::NONE
 };

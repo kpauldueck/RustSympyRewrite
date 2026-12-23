@@ -80,6 +80,7 @@ mod generated_compare;
 mod generated_function;
 mod generated_mathml;
 mod generated_pretty;
+mod generated_hyperexpand;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
