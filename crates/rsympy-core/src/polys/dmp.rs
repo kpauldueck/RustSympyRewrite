@@ -260,10 +260,7 @@ impl DMP {
         if self.is_zero() {
             return Some(NINF);
         }
-        let mut sums = self
-            .monoms(None)
-            .into_iter()
-            .map(|m| m.iter().sum::<i64>());
+        let mut sums = self.monoms(None).into_iter().map(|m| m.iter().sum::<i64>());
         let first = sums.next().expect("a term");
         sums.all(|s| s == first).then_some(first)
     }
@@ -619,5 +616,4 @@ impl DMP {
     pub fn content(&self) -> El {
         dmp_ground_content(&self.rep, self.lev, &self.dom)
     }
-
 }

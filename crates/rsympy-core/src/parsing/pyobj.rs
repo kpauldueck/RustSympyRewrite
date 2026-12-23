@@ -13,8 +13,8 @@ use rsympy_poly::{Dom, El, Order, PolyRing};
 use crate::error::not_ported;
 use crate::expr::{Expr, UndefData};
 use crate::generated::Tag;
-use crate::polys::DMP;
 use crate::polys::options::Options;
+use crate::polys::{DMP, Poly};
 
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::namespace::{NsEntry, NsKind, Truth};
@@ -122,6 +122,9 @@ impl Obj {
         if let Some(text) = e.target.strip_prefix("basic:") {
             return Obj::Expr(crate::testing::parse(text));
         }
+        if let Some(o) = super::routes_polys::entry(e.name, e.target) {
+            return o;
+        }
         Obj::Entry(e)
     }
 
@@ -147,7 +150,10 @@ impl Obj {
             Obj::Dict(d) => !d.borrow().is_empty(),
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
-            Obj::Expr(e) => e.truthy(),
+            Obj::Expr(e) => match Poly::of(e) {
+                Some(p) => !p.rep.is_zero(),
+                None => e.truthy(),
+            },
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Options(_) => true,
             Obj::Elem(e) => !e.0.is_zero(&e.1),
@@ -166,6 +172,8 @@ impl Obj {
             Obj::Entry(e) => e.callable,
             Obj::Expr(e) => CALLABLE_CLASSES.contains(&e.info().name),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) => true,
+            Obj::Elem(e) => e.0.is_composite(),
             _ => false,
         }
     }

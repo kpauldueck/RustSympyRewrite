@@ -27,9 +27,7 @@ use super::constructor::construct_domain;
 use super::domains::{self, convert_expr, mul_args, poly_as_expr, to_sympy, wrap_all};
 use super::options::Options;
 use super::poly::{Poly, PolyFactors, PolyOr};
-use super::polyutils::{
-    Rep, dict_from_expr, expand, parallel_dict_from_expr, polynomial_error,
-};
+use super::polyutils::{Rep, dict_from_expr, expand, parallel_dict_from_expr, polynomial_error};
 use super::rationaltools::together;
 
 /// `PolificationFailed`: there are no generators; it carries the
@@ -365,7 +363,12 @@ pub fn gcd_or_lcm_list(seq: &[Expr], opt: &Options, bare: bool, is_gcd: bool) ->
 /// `terms_gcd(f, *gens, **args)`.
 pub fn terms_gcd(f: &Expr, opt: &Options, deep: bool, clear: bool) -> Expr {
     if f.is_cls(C::Equality) {
-        return f.func(f.args().iter().map(|a| terms_gcd(a, opt, deep, clear)).collect());
+        return f.func(
+            f.args()
+                .iter()
+                .map(|a| terms_gcd(a, opt, deep, clear))
+                .collect(),
+        );
     }
     if f.is_a(Tag::Relational) {
         raise(
@@ -377,7 +380,12 @@ pub fn terms_gcd(f: &Expr, opt: &Options, deep: bool, clear: bool) -> Expr {
         return f.clone();
     }
     if deep {
-        let new = f.func(f.args().iter().map(|a| terms_gcd(a, opt, true, clear)).collect());
+        let new = f.func(
+            f.args()
+                .iter()
+                .map(|a| terms_gcd(a, opt, true, clear))
+                .collect(),
+        );
         let opt = Options {
             expand: Some(false),
             ..opt.clone()
@@ -776,10 +784,11 @@ pub fn cancel_with(f: &Expr, opt: &Options, signsimp: bool) -> Expr {
             }
             // Handling of noncommutative and/or piecewise expressions
             if f.is_Add() || f.is_Mul() {
-                let (c, nc): (Vec<Expr>, Vec<Expr>) =
-                    f.args().iter().cloned().partition(|x| {
-                        x.is_commutative() == Some(true) && !has_piecewise(x)
-                    });
+                let (c, nc): (Vec<Expr>, Vec<Expr>) = f
+                    .args()
+                    .iter()
+                    .cloned()
+                    .partition(|x| x.is_commutative() == Some(true) && !has_piecewise(x));
                 let mut args = vec![cancel(&f.func(c))];
                 args.extend(nc.iter().map(cancel));
                 return f.func(args);

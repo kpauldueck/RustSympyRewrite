@@ -85,6 +85,14 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if super::polyobj::is_ours(obj) || super::routes_polys::is_class(obj) {
+        let args = eval::Args {
+            name: name.to_string(),
+            pos: args,
+            kw: kwargs,
+        };
+        return super::routes_polys::call_method(obj, name, args);
+    }
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
     {
@@ -157,6 +165,7 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
+        o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),

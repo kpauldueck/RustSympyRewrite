@@ -18,8 +18,12 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+mod poly_dense;
 mod polyobj;
 mod routes;
+mod routes_domains;
+mod routes_poly;
+mod routes_polys;
 
 pub mod ast;
 pub mod dispatch;

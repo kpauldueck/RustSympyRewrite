@@ -8,9 +8,7 @@ use crate::evalf::pure_complex;
 use crate::expr::Expr;
 use crate::ops;
 
-use super::domains::{
-    algebraic_field, ex_domain, ex_el, frac_field, from_sympy, poly_ring,
-};
+use super::domains::{algebraic_field, ex_domain, ex_el, frac_field, from_sympy, poly_ring};
 use super::options::{Extension, Options};
 use super::polyutils::{Rep, parallel_dict_from_expr};
 
@@ -141,8 +139,7 @@ fn construct_algebraic(coeffs: &[Expr]) -> (Dom, Vec<El>) {
 
 /// `_construct_composite(coeffs, opt)`.
 fn construct_composite(coeffs: &[Expr], opt: &Options) -> Option<(Dom, Vec<El>)> {
-    let (numers, denoms): (Vec<Expr>, Vec<Expr>) =
-        coeffs.iter().map(Expr::as_numer_denom).unzip();
+    let (numers, denoms): (Vec<Expr>, Vec<Expr>) = coeffs.iter().map(Expr::as_numer_denom).unzip();
     let k = numers.len();
     let all: Vec<Expr> = numers.into_iter().chain(denoms).collect();
     let (mut polys, popt) = parallel_dict_from_expr(&all, &Options::default());
@@ -172,7 +169,9 @@ fn construct_composite(coeffs: &[Expr], opt: &Options) -> Option<(Dom, Vec<El>)>
     let denoms = polys.split_off(k);
     let mut numers = polys;
     let fractions = opt.field == Some(true)
-        || denoms.iter().any(|d| d.len() > 1 || d.get(&zeros).is_none());
+        || denoms
+            .iter()
+            .any(|d| d.len() > 1 || d.get(&zeros).is_none());
     if !fractions {
         for (n, d) in numers.iter_mut().zip(&denoms) {
             let d = d.get(&zeros).expect("a constant");
@@ -185,7 +184,11 @@ fn construct_composite(coeffs: &[Expr], opt: &Options) -> Option<(Dom, Vec<El>)>
     }
     let mut kinds = Kinds::default();
     let used: &[Rep] = if fractions { &denoms } else { &[] };
-    for c in numers.iter().chain(used).flat_map(|p| p.iter().map(|(_, c)| c)) {
+    for c in numers
+        .iter()
+        .chain(used)
+        .flat_map(|p| p.iter().map(|(_, c)| c))
+    {
         if c.is_Rational() {
             kinds.rationals |= !c.is_Integer();
         } else if c.is_Float() {
@@ -203,12 +206,8 @@ fn construct_composite(coeffs: &[Expr], opt: &Options) -> Option<(Dom, Vec<El>)>
     let (Dom::Poly(ring) | Dom::Frac(ring)) = &domain else {
         unreachable!("a composite domain")
     };
-    let poly = |rep: &Rep| {
-        ring.from_terms(
-            rep.iter()
-                .map(|(m, c)| (m.clone(), from_sympy(&ground, c))),
-        )
-    };
+    let poly =
+        |rep: &Rep| ring.from_terms(rep.iter().map(|(m, c)| (m.clone(), from_sympy(&ground, c))));
     let v = numers
         .iter()
         .zip(&denoms)

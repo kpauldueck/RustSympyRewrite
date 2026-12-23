@@ -46,13 +46,14 @@ use super::eval::{
     sympify_strict, type_error, type_name,
 };
 use super::namespace::{NsEntry, NsKind};
+use super::polyobj;
 use super::pyobj::Obj;
 
 fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
 }
 
-fn fuzzy(b: Option<bool>) -> Obj {
+pub(super) fn fuzzy(b: Option<bool>) -> Obj {
     b.map_or(Obj::None, Obj::Bool)
 }
 
@@ -64,16 +65,16 @@ fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
-fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
+pub(super) fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
     Obj::Dict(Rc::new(RefCell::new(d.map(|(k, v)| (key(k), v)).collect())))
 }
 
 /// A flag parameter with its default.
-fn flag(o: Option<Obj>, default: bool) -> bool {
+pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
@@ -87,7 +88,7 @@ fn as_int(o: &Obj) -> Int {
     }
 }
 
-fn small(o: &Obj, what: &str) -> i64 {
+pub(super) fn small(o: &Obj, what: &str) -> i64 {
     match index(o).and_then(|i| i.as_i64()) {
         Some(i) if i.unsigned_abs() < 1 << 31 => i,
         _ => not_ported(format!("{what} of this type or size")),
@@ -117,7 +118,7 @@ fn basic(o: Option<Obj>, what: &str) -> Expr {
 }
 
 /// The items of a list, tuple or set of SymPy objects.
-fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
+pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
     let items: Vec<Obj> = match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
@@ -247,6 +248,9 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
         };
     }
     match o {
+        Obj::Expr(x) if polyobj::is_poly(x) && e.target.starts_with("sympy.polys.") => {
+            super::routes_polys::isinstance(o, e.target).expect("known for a Poly")
+        }
         Obj::Expr(x) => class_pattern(e).isinstance(x),
         Obj::Entry(_) | Obj::UndefFunction(_) => {
             // (a class is an instance of its metaclass)
@@ -256,6 +260,8 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of a class and {}", e.target))
             }
         }
+        o if polyobj::is_ours(o) => super::routes_polys::isinstance(o, e.target)
+            .unwrap_or_else(|| not_ported(format!("isinstance with {}", e.target))),
         // A Python value is no instance of a SymPy class.
         _ if e.target.starts_with("sympy.") => false,
         _ => not_ported(format!("isinstance with {}", e.target)),

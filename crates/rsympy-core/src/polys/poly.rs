@@ -374,9 +374,10 @@ impl Poly {
 
     /// `f._gen_to_level(gen)` for a generator.
     pub fn level_of(&self, g: &Expr) -> usize {
-        self.gens.iter().position(|h| h == g).unwrap_or_else(|| {
-            polynomial_error(format!("a valid generator expected, got {g}"))
-        })
+        self.gens
+            .iter()
+            .position(|h| h == g)
+            .unwrap_or_else(|| polynomial_error(format!("a valid generator expected, got {g}")))
     }
 
     /// `f._gen_to_level(gen)` for a Python int.
@@ -500,9 +501,11 @@ impl Poly {
                 })
             })
             .collect();
-        self.monoms(None)
-            .iter()
-            .all(|m| m.iter().enumerate().all(|(i, e)| *e == 0 || index.contains(&i)))
+        self.monoms(None).iter().all(|m| {
+            m.iter()
+                .enumerate()
+                .all(|(i, e)| *e == 0 || index.contains(&i))
+        })
     }
 
     pub fn inject(&self, front: bool) -> Poly {
@@ -761,10 +764,7 @@ impl Poly {
     pub fn resultant_prs(&self, g: &Poly) -> (PolyOr, Vec<Poly>) {
         let u = self.unify_rep(g);
         let (r, prs) = u.f.resultant_prs(&u.g);
-        (
-            u.per_value(r),
-            prs.into_iter().map(|r| u.per(r)).collect(),
-        )
+        (u.per_value(r), prs.into_iter().map(|r| u.per(r)).collect())
     }
 
     pub fn discriminant(&self) -> PolyOr {
@@ -873,9 +873,7 @@ impl Poly {
     ) -> PolyOr {
         let f = self;
         let run = |f: &Poly, a: &El| f.per_value(f.rep.eval(a, j), j);
-        match catch_any(&[ErrorKind::CoercionFailed], || {
-            run(f, &convert(f.dom()))
-        }) {
+        match catch_any(&[ErrorKind::CoercionFailed], || run(f, &convert(f.dom()))) {
             Ok(r) => r,
             Err(_) if !auto => raise(
                 ErrorKind::DomainError,
@@ -883,9 +881,7 @@ impl Poly {
             ),
             Err(_) => {
                 let (d, v) = construct_domain(&[a()], &Options::default());
-                let new = f
-                    .dom()
-                    .unify_with_symbols(&d, &domains::wrap_all(&f.gens));
+                let new = f.dom().unify_with_symbols(&d, &domains::wrap_all(&f.gens));
                 let f = f.set_domain(&new);
                 let a = new.convert(&v[0], &d);
                 run(&f, &a)
@@ -1018,10 +1014,7 @@ fn same_set(a: &[Expr], b: &[Expr]) -> bool {
 }
 
 /// The coefficients in `opt.domain`, or in the domain they need.
-pub fn coefficients<'a>(
-    coeffs: impl Iterator<Item = &'a Expr>,
-    opt: &Options,
-) -> (Dom, Vec<El>) {
+pub fn coefficients<'a>(coeffs: impl Iterator<Item = &'a Expr>, opt: &Options) -> (Dom, Vec<El>) {
     match &opt.domain {
         Some(d) => (d.clone(), coeffs.map(|c| convert_expr(d, c)).collect()),
         None => construct_domain(&coeffs.cloned().collect::<Vec<_>>(), opt),
@@ -1055,7 +1048,9 @@ pub fn binary(op: char, f: &Poly, g: &Expr, reflected: bool) -> Expr {
             &made
         }
         None if g.is_a(Tag::Expr) => {
-            match catch_any(&[ErrorKind::PolynomialError], || Poly::with_gens(g, &f.gens)) {
+            match catch_any(&[ErrorKind::PolynomialError], || {
+                Poly::with_gens(g, &f.gens)
+            }) {
                 Ok(p) => {
                     made = own(p);
                     &made
@@ -1065,7 +1060,10 @@ pub fn binary(op: char, f: &Poly, g: &Expr, reflected: bool) -> Expr {
         }
         None => raise(
             ErrorKind::TypeError,
-            format!("unsupported operand type(s) for {op}: 'Poly' and '{}'", g.class_name()),
+            format!(
+                "unsupported operand type(s) for {op}: 'Poly' and '{}'",
+                g.class_name()
+            ),
         ),
     };
     let (a, b) = if reflected { (g, f) } else { (f, g) };

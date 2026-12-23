@@ -107,7 +107,7 @@ pub fn exraw_domain() -> Dom {
 }
 
 /// `Expression.simplify(ex)`: `ex.cancel().expand(**eflags)`.
-fn simplify(e: &Expr) -> Expr {
+pub fn ex_simplify(e: &Expr) -> Expr {
     super::polytools::cancel(e).expand(
         false,
         &Hints::flags(&[
@@ -141,14 +141,14 @@ impl ExOps for CoreOps {
         wrap(&match op {
             ExBin::Add if b == zero => a,
             ExBin::Add if a == zero => b,
-            ExBin::Add => simplify(&ops::add(&a, &b)),
+            ExBin::Add => ex_simplify(&ops::add(&a, &b)),
             ExBin::Sub if b == zero => a,
             ExBin::Sub if a == zero => ops::neg(&b),
-            ExBin::Sub => simplify(&ops::sub(&a, &b)),
+            ExBin::Sub => ex_simplify(&ops::sub(&a, &b)),
             ExBin::Mul if a == zero || b == zero => zero,
             ExBin::Mul if a.is_Number() && b.is_Number() => ops::mul(&a, &b),
-            ExBin::Mul => simplify(&ops::mul(&a, &b)),
-            ExBin::Div => simplify(&ops::div(&a, &b)),
+            ExBin::Mul => ex_simplify(&ops::mul(&a, &b)),
+            ExBin::Div => ex_simplify(&ops::div(&a, &b)),
             ExBin::Gcd => super::polytools::gcd_expr(&a, &b),
             ExBin::Lcm => super::polytools::lcm_expr(&a, &b),
         })
@@ -164,7 +164,7 @@ impl ExOps for CoreOps {
 
     fn pow(&self, raw: bool, a: &Obj, n: i64) -> Obj {
         let p = unwrap(a).powi(n);
-        wrap(&if raw { p } else { simplify(&p) })
+        wrap(&if raw { p } else { ex_simplify(&p) })
     }
 
     fn sign(&self, raw: bool, which: Sign, a: &Obj) -> bool {

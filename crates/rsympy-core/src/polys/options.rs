@@ -268,11 +268,8 @@ pub fn domain(v: &Obj) -> Dom {
         Obj::Str(t) => t.to_string(),
         v => option_error(format!("expected a valid domain specification, got {v:?}")),
     };
-    let bad = || -> ! {
-        option_error(format!(
-            "expected a valid domain specification, got {text}"
-        ))
-    };
+    let bad =
+        || -> ! { option_error(format!("expected a valid domain specification, got {text}")) };
     match text.as_str() {
         "Z" | "ZZ" => return Dom::ZZ,
         "Q" | "QQ" => return Dom::QQ,

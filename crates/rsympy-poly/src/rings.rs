@@ -198,6 +198,33 @@ impl PolyRing {
     }
 }
 
+/// `polys[0].deflate(*polys[1:])`.
+pub fn deflate(polys: &[PolyElem]) -> (Monom, Vec<PolyElem>) {
+    let gcd = |a: i64, b: i64| Int::from(a).gcd(&Int::from(b)).as_i64().expect("small");
+    let ring = &polys[0].ring;
+    let mut j = ring.zero_monom();
+    for m in polys.iter().flat_map(|p| p.d.keys()) {
+        for (j, e) in j.iter_mut().zip(m) {
+            *j = gcd(*j, *e);
+        }
+    }
+    for j in &mut j {
+        *j = (*j).max(1);
+    }
+    if j.iter().all(|j| *j == 1) {
+        return (j, polys.to_vec());
+    }
+    let down = |p: &PolyElem| {
+        let terms = p.d.iter().map(|(m, c)| {
+            let m = m.iter().zip(&j).map(|(e, j)| e.div_euclid(*j));
+            (m.collect(), c.clone())
+        });
+        ring.raw(terms.collect())
+    };
+    let v = polys.iter().map(down).collect();
+    (j, v)
+}
+
 /// The result of an evaluation: an element of the ground domain once no
 /// generator is left.
 #[derive(Debug, Clone)]
@@ -771,32 +798,6 @@ impl PolyElem {
 
     // ----- gcd -----
 
-    /// `deflate(*G)`.
-    fn deflate(&self, g: &PolyElem) -> (Monom, PolyElem, PolyElem) {
-        let gcd = |a: i64, b: i64| Int::from(a).gcd(&Int::from(b)).as_i64().expect("small");
-        let mut j = self.ring.zero_monom();
-        for m in self.d.keys().chain(g.d.keys()) {
-            for (j, e) in j.iter_mut().zip(m) {
-                *j = gcd(*j, *e);
-            }
-        }
-        for j in &mut j {
-            *j = (*j).max(1);
-        }
-        if j.iter().all(|j| *j == 1) {
-            return (j, self.clone(), g.clone());
-        }
-        let down = |p: &PolyElem| {
-            let terms = p.d.iter().map(|(m, c)| {
-                let m = m.iter().zip(&j).map(|(e, j)| e.div_euclid(*j));
-                (m.collect(), c.clone())
-            });
-            self.ring.raw(terms.collect())
-        };
-        let (f, g) = (down(self), down(g));
-        (j, f, g)
-    }
-
     /// `inflate(J)`.
     pub fn inflate(&self, j: &[i64]) -> PolyElem {
         let terms = self
@@ -840,7 +841,8 @@ impl PolyElem {
             let (h, cg, cf) = g.gcd_monom(self);
             return (h, cf, cg);
         }
-        let (j, f, g) = self.deflate(g);
+        let (j, mut fg) = deflate(&[self.clone(), g.clone()]);
+        let (g, f) = (fg.pop().expect("two"), fg.pop().expect("two"));
         let (h, cf, cg) = f.gcd_main(&g);
         (h.inflate(&j), cf.inflate(&j), cg.inflate(&j))
     }

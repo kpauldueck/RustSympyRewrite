@@ -1,0 +1,924 @@
+//! Calls of `sympy.polys`: the functions of `polytools`, `constructor`,
+//! `polyutils` and their neighbours here; classes with methods in
+//! `routes_poly` (Poly, DMP) and `routes_domains` (domains, rings).
+
+use rsympy_num::Int;
+use rsympy_poly::{Dom, El, Order};
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::generated::{ClassId as C, Tag};
+use crate::polys::constructor::construct_domain;
+use crate::polys::domains::{self, to_sympy};
+use crate::polys::options::{self, Keywords, Options};
+use crate::polys::poly::{Poly, PolyOr};
+use crate::polys::polytools::{self as pt, Method, Polified};
+use crate::polys::polyutils;
+use crate::polys::rationaltools::together;
+
+use super::eval::{Args, sympify_expr, type_error, type_name};
+use super::namespace::NsKind;
+use super::polyobj::{convert, elem, monom, monom_obj};
+use super::pyobj::Obj;
+use super::routes::{flag, given};
+use super::routes_domains::{self as rd, items};
+use super::routes_poly::{self as rp, either, int, node, small};
+
+/// The class of an entry that has class methods here.
+fn poly_class(o: &Obj) -> Option<bool> {
+    match o {
+        Obj::Entry(e) if e.kind == NsKind::Type => match e.target {
+            "sympy.polys.polytools.Poly" => Some(false),
+            "sympy.polys.polytools.PurePoly" => Some(true),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// A class whose methods are called on it.
+pub(super) fn is_class(o: &Obj) -> bool {
+    poly_class(o).is_some()
+}
+
+/// `obj.name`.
+pub(super) fn getattr(o: &Obj, name: &str) -> Obj {
+    let found = match o {
+        Obj::Expr(e) => rp::getattr(e, name),
+        Obj::Dmp(p) => rp::dmp_getattr(p, name),
+        o => rd::getattr(o, name),
+    };
+    found.unwrap_or_else(|| Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))))
+}
+
+/// `obj[index]`.
+pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
+    rd::subscript(o, i)
+}
+
+/// `obj(*args)`.
+pub(super) fn call_object(o: &Obj, args: Args) -> Obj {
+    match o {
+        Obj::Expr(e) => {
+            args.no_more_keywords();
+            let eval = Args {
+                name: "eval".into(),
+                pos: vec![Obj::tuple(args.pos)],
+                kw: vec![],
+            };
+            rp::method(e, "eval", eval)
+        }
+        o => rd::call_object(o, args),
+    }
+}
+
+/// `obj.name(*args)`.
+pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
+    if let Some(pure) = poly_class(o) {
+        return rp::class_method(pure, name, args);
+    }
+    match o {
+        Obj::Expr(e) => rp::method(e, name, args),
+        Obj::Dmp(p) => rp::dmp_method(p, name, args),
+        o => rd::call_method(o, name, args),
+    }
+}
+
+/// One or two polynomials (`N` of them), the generators and the options.
+struct Call {
+    f: Vec<Expr>,
+    opt: Options,
+    name: &'static str,
+}
+
+impl Call {
+    fn new(name: &'static str, n: usize, args: Args, flags: &[&str]) -> Call {
+        options::allowed_flags(&args.kw, flags);
+        if args.pos.len() < n {
+            type_error(format!("{name}() missing a required positional argument"));
+        }
+        let opt = Options::build(&args.pos[n..], &args.kw);
+        Call {
+            f: args.pos[..n].iter().map(sympify_expr).collect(),
+            opt,
+            name,
+        }
+    }
+
+    fn done<T>(&self, r: Polified<T>) -> T {
+        match r {
+            Ok(v) => v,
+            Err(e) => e.computation_failed(self.name),
+        }
+    }
+
+    fn one(&self) -> (Poly, Options) {
+        self.done(pt::poly_from_expr(&self.f[0], &self.opt))
+    }
+
+    fn two(&self) -> (Poly, Poly, Options) {
+        self.done(pt::pair_from_expr(&self.f[0], &self.f[1], &self.opt))
+    }
+}
+
+/// A result: the polynomial, or its expression without `opt.polys`.
+fn out(p: Poly, opt: &Options) -> Obj {
+    if opt.polys() {
+        node(p)
+    } else {
+        Obj::Expr(p.as_expr())
+    }
+}
+
+fn out_or(p: &PolyOr, opt: &Options) -> Obj {
+    if opt.polys() {
+        either(p)
+    } else {
+        Obj::Expr(p.as_expr())
+    }
+}
+
+fn outs(v: Vec<Poly>, opt: &Options) -> Obj {
+    Obj::list(v.into_iter().map(|p| out(p, opt)).collect())
+}
+
+fn tuple(v: impl IntoIterator<Item = Poly>, opt: &Options) -> Obj {
+    Obj::tuple(v.into_iter().map(|p| out(p, opt)).collect())
+}
+
+fn take(kw: &mut Keywords, name: &str) -> Option<Obj> {
+    let i = kw.iter().position(|(k, _)| k == name)?;
+    Some(kw.remove(i).1)
+}
+
+fn on_two(name: &str, args: Args) -> Obj {
+    let auto = matches!(
+        name,
+        "div" | "rem" | "quo" | "exquo" | "half_gcdex" | "gcdex" | "invert"
+    );
+    let flags: &[&str] = if auto { &["auto", "polys"] } else { &["polys"] };
+    let name: &'static str = NAMES
+        .iter()
+        .find(|n| **n == name)
+        .expect("a function of two polynomials");
+    let mut args = args;
+    let prs = take(&mut args.kw, "includePRS");
+    if prs.is_some() && name != "resultant" {
+        options::allowed_flags(&vec![("includePRS".into(), Obj::None)], &[]);
+    }
+    let call = Call::new(name, 2, args, flags);
+    let found = pt::pair_from_expr(&call.f[0], &call.f[1], &call.opt);
+    if let Err(e) = &found {
+        let sym = |d: &Dom, v: Vec<El>| {
+            let v = v.iter().map(|a| Obj::Expr(to_sympy(d, a))).collect();
+            Obj::tuple(v)
+        };
+        match name {
+            "half_gcdex" => {
+                return pt::in_domain(name, e, |d, a, b| {
+                    let (s, h) = d.half_gcdex(a, b);
+                    sym(d, vec![s, h])
+                });
+            }
+            "gcdex" => {
+                return pt::in_domain(name, e, |d, a, b| {
+                    let (s, t, h) = d.gcdex(a, b);
+                    sym(d, vec![s, t, h])
+                });
+            }
+            "cofactors" => {
+                return pt::in_domain(name, e, |d, a, b| {
+                    let (h, p, q) = d.cofactors(a, b);
+                    sym(d, vec![h, p, q])
+                });
+            }
+            "invert" => {
+                return pt::in_domain(name, e, |d, a, b| Obj::Expr(to_sympy(d, &d.invert(a, b))));
+            }
+            _ => {}
+        }
+    }
+    let (f, g, opt) = call.done(found);
+    let auto = opt.auto();
+    match name {
+        "pdiv" => {
+            let (q, r) = f.pdiv(&g);
+            tuple([q, r], &opt)
+        }
+        "prem" => out(f.prem(&g), &opt),
+        "pquo" => out(f.pquo(&g), &opt),
+        "pexquo" => out(f.pexquo(&g), &opt),
+        "div" => {
+            let (q, r) = f.div(&g, auto);
+            tuple([q, r], &opt)
+        }
+        "rem" => out(f.rem(&g, auto), &opt),
+        "quo" => out(f.quo(&g, auto), &opt),
+        "exquo" => out(f.exquo(&g, auto), &opt),
+        "half_gcdex" => {
+            let (s, h) = f.half_gcdex(&g, auto);
+            tuple([s, h], &opt)
+        }
+        "gcdex" => {
+            let (s, t, h) = f.gcdex(&g, auto);
+            tuple([s, t, h], &opt)
+        }
+        "invert" => out(f.invert(&g, auto), &opt),
+        "subresultants" => outs(f.subresultants(&g), &opt),
+        "resultant" if prs.is_some_and(|o| o.truthy()) => {
+            let (r, v) = f.resultant_prs(&g);
+            Obj::tuple(vec![out_or(&r, &opt), outs(v, &opt)])
+        }
+        "resultant" => out_or(&f.resultant(&g), &opt),
+        "cofactors" => {
+            let (h, a, b) = f.cofactors(&g);
+            tuple([h, a, b], &opt)
+        }
+        "compose" => out(f.compose(&g), &opt),
+        _ => unreachable!("listed above"),
+    }
+}
+
+/// The functions of two polynomials.
+const NAMES: [&str; 15] = [
+    "pdiv",
+    "prem",
+    "pquo",
+    "pexquo",
+    "div",
+    "rem",
+    "quo",
+    "exquo",
+    "half_gcdex",
+    "gcdex",
+    "invert",
+    "subresultants",
+    "resultant",
+    "cofactors",
+    "compose",
+];
+
+/// `gcd(f, g=None, *gens, **args)` and `lcm`; also the `_list` forms.
+fn gcd_or_lcm(name: &str, mut args: Args) -> Obj {
+    let is_gcd = name.starts_with("gcd");
+    let list = name.ends_with("_list");
+    let Some(f) = args.pos.first() else {
+        type_error(format!("{name}() missing 1 required positional argument"));
+    };
+    let seq = match f {
+        Obj::Set(_) | Obj::Dict(_) => not_ported("the gcd of a set"),
+        Obj::Expr(e) if e.is_a(Tag::Set) => not_ported("the gcd of a set"),
+        o => items(o),
+    };
+    if let Some(seq) = seq {
+        args.pos.remove(0);
+        if !list && matches!(args.pos.first(), Some(Obj::None)) {
+            args.pos.remove(0);
+        }
+        let seq: Vec<Expr> = seq.iter().map(sympify_expr).collect();
+        let bare = args.pos.is_empty() && args.kw.is_empty();
+        if !bare {
+            options::allowed_flags(&args.kw, &["polys"]);
+        }
+        let opt = Options::build(&args.pos, &args.kw);
+        if seq.is_empty() && !bare {
+            not_ported("the gcd of an empty list with generators");
+        }
+        if seq.is_empty() && is_gcd {
+            // domain.zero, an int
+            return int(0);
+        }
+        let (r, opt) = pt::gcd_or_lcm_list(&seq, &opt, bare, is_gcd);
+        return out_or(&r, &opt);
+    }
+    if list {
+        not_ported(format!("{name} of this object"));
+    }
+    if matches!(args.pos.get(1), None | Some(Obj::None)) {
+        type_error(format!(
+            "{name}() takes 2 arguments or a sequence of arguments"
+        ));
+    }
+    let call = Call::new(if is_gcd { "gcd" } else { "lcm" }, 2, args, &["polys"]);
+    let (r, opt) = if is_gcd {
+        pt::gcd(&call.f[0], &call.f[1], &call.opt)
+    } else {
+        pt::lcm(&call.f[0], &call.f[1], &call.opt)
+    };
+    match &r {
+        PolyOr::Expr(e) => Obj::Expr(e.clone()),
+        p => out_or(p, &opt),
+    }
+}
+
+fn factors(v: Vec<(Poly, Expr)>, opt: &Options) -> Obj {
+    Obj::list(
+        v.into_iter()
+            .map(|(p, k)| {
+                let k = match k.is_Integer() {
+                    true => Obj::Int(k.p().clone()),
+                    false => Obj::Expr(k),
+                };
+                Obj::tuple(vec![out(p, opt), k])
+            })
+            .collect(),
+    )
+}
+
+fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let x = Obj::Expr;
+    Ok(match name {
+        "Poly" | "PurePoly" => rp::new(name == "PurePoly", &args),
+        n if NAMES.contains(&n) => on_two(n, args),
+        "gcd" | "lcm" | "gcd_list" | "lcm_list" => gcd_or_lcm(name, args),
+        "degree" => {
+            let [f, g] = args.bind(["f", "gen"], 1);
+            let g = g.map_or_else(|| Expr::integer(0), |g| sympify_expr(&g));
+            x(pt::degree(&sympify_expr(&f.expect("required")), &g))
+        }
+        "total_degree" => {
+            args.no_more_keywords();
+            let v: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+            let Some((f, gens)) = v.split_first() else {
+                type_error("total_degree() missing 1 required positional argument: 'f'");
+            };
+            x(Expr::integer(pt::total_degree(f, gens)))
+        }
+        "degree_list" => {
+            let (f, _) = Call::new("degree_list", 1, args, &["polys"]).one();
+            Obj::tuple(
+                f.rep
+                    .degree_list()
+                    .into_iter()
+                    .map(|d| {
+                        if d < 0 {
+                            not_ported("the degree list of zero");
+                        }
+                        x(Expr::integer(d))
+                    })
+                    .collect(),
+            )
+        }
+        "LC" | "LM" | "LT" => {
+            let name = match name {
+                "LC" => "LC",
+                "LM" => "LM",
+                _ => "LT",
+            };
+            let (f, opt) = Call::new(name, 1, args, &["polys"]).one();
+            let (m, c) = f.terms(Some(&opt.order())).swap_remove(0);
+            x(match name {
+                "LC" => c,
+                "LM" => pt::monomial_expr(&m, &f.gens),
+                _ => crate::ops::mul(&c, &pt::monomial_expr(&m, &f.gens)),
+            })
+        }
+        "discriminant" => {
+            let (f, opt) = Call::new("discriminant", 1, args, &["polys"]).one();
+            out_or(&f.discriminant(), &opt)
+        }
+        "trunc" => {
+            if args.pos.len() < 2 {
+                type_error("trunc() missing 1 required positional argument");
+            }
+            let p = x(sympify_expr(&args.pos.remove(1)));
+            let (f, opt) = Call::new("trunc", 1, args, &["auto", "polys"]).one();
+            out(f.per(f.rep.trunc(&convert(f.dom(), &p))), &opt)
+        }
+        "monic" => {
+            let (f, opt) = Call::new("monic", 1, args, &["auto", "polys"]).one();
+            out(f.monic(opt.auto()), &opt)
+        }
+        "content" => {
+            let (f, _) = Call::new("content", 1, args, &["polys"]).one();
+            x(f.content())
+        }
+        "primitive" => {
+            let (f, opt) = Call::new("primitive", 1, args, &["polys"]).one();
+            let (c, f) = f.primitive();
+            Obj::tuple(vec![x(c), out(f, &opt)])
+        }
+        "decompose" => {
+            let (f, opt) = Call::new("decompose", 1, args, &["polys"]).one();
+            outs(f.decompose(), &opt)
+        }
+        "gff_list" => {
+            let (f, opt) = Call::new("gff_list", 1, args, &["polys"]).one();
+            Obj::list(
+                f.gff_list()
+                    .into_iter()
+                    .map(|(g, k)| Obj::tuple(vec![out(g, &opt), int(k)]))
+                    .collect(),
+            )
+        }
+        "gff" => raise(ErrorKind::NotImplementedError, "symbolic falling factorial"),
+        "sqf_norm" => {
+            let (f, opt) = Call::new("sqf_norm", 1, args, &["polys"]).one();
+            let (s, g, r) = f.sqf_norm();
+            let s = s.into_iter().map(|i| x(Expr::integer(i))).collect();
+            Obj::tuple(vec![Obj::list(s), out(g, &opt), out(r, &opt)])
+        }
+        "sqf_part" => {
+            let (f, opt) = Call::new("sqf_part", 1, args, &["polys"]).one();
+            out(f.sqf_part(), &opt)
+        }
+        "sqf_list" | "factor_list" => {
+            options::allowed_flags(&args.kw, &["frac", "polys"]);
+            let Some((f, gens)) = args.pos.split_first() else {
+                type_error(format!(
+                    "{name}() missing 1 required positional argument: 'f'"
+                ));
+            };
+            let opt = Options::build(gens, &args.kw);
+            let method = if name == "sqf_list" {
+                Method::Sqf
+            } else {
+                Method::Factor
+            };
+            let v = pt::generic_factor_list(&sympify_expr(f), &opt, method);
+            let mut r = vec![x(v.coeff), factors(v.numer, &v.opt)];
+            if v.opt.frac == Some(true) {
+                r.push(factors(v.denom, &v.opt));
+            }
+            Obj::tuple(r)
+        }
+        "sqf" | "factor" => {
+            let deep = name == "factor" && flag(args.take("deep"), false);
+            let fraction = flag(args.take("fraction"), true);
+            options::allowed_flags(&args.kw, &[]);
+            let Some((f, gens)) = args.pos.split_first() else {
+                type_error(format!(
+                    "{name}() missing 1 required positional argument: 'f'"
+                ));
+            };
+            let f = match f {
+                Obj::List(_) | Obj::Dict(_) => return Err(args),
+                f => sympify_expr(f),
+            };
+            let mut opt = Options::build(gens, &args.kw);
+            opt.fraction = Some(fraction);
+            x(if name == "sqf" {
+                pt::generic_factor(&f, &opt, Method::Sqf)
+            } else if deep {
+                pt::factor_deep(&f, &opt)
+            } else {
+                pt::factor_with(&f, &opt)
+            })
+        }
+        "terms_gcd" => {
+            let deep = flag(args.take("deep"), false);
+            let clear = flag(args.take("clear"), true);
+            let Some((f, gens)) = args.pos.split_first() else {
+                type_error("terms_gcd() missing 1 required positional argument: 'f'");
+            };
+            let f = sympify_expr(f);
+            let opt = || {
+                options::allowed_flags(&args.kw, &["polys"]);
+                Options::build(gens, &args.kw)
+            };
+            if f.is_a(Tag::Relational) || (f.is_a(Tag::Expr) && !f.is_Atom()) {
+                x(pt::terms_gcd(&f, &opt(), deep, clear))
+            } else {
+                x(f)
+            }
+        }
+        "cancel" => {
+            let signsimp = flag(args.take("_signsimp"), true);
+            options::allowed_flags(&args.kw, &["polys"]);
+            let Some((f, gens)) = args.pos.split_first() else {
+                type_error("cancel() missing 1 required positional argument: 'f'");
+            };
+            let f = sympify_expr(f);
+            let opt = Options::build(gens, &args.kw);
+            if !f.is_cls(C::Tuple) {
+                return Ok(x(pt::cancel_with(&f, &opt, signsimp)));
+            }
+            cancel_pair(&f, gens, &args.kw, signsimp)
+        }
+        "reduced" => {
+            options::allowed_flags(&args.kw, &["polys", "auto"]);
+            if args.pos.len() < 2 {
+                type_error("reduced() missing 1 required positional argument");
+            }
+            let f = sympify_expr(&args.pos[0]);
+            let g: Vec<Expr> = items(&args.pos[1])
+                .unwrap_or_else(|| not_ported("reduced by this object"))
+                .iter()
+                .map(sympify_expr)
+                .collect();
+            let opt = Options::build(&args.pos[2..], &args.kw);
+            match pt::reduced(&f, &g, &opt) {
+                Ok((q, r, opt)) => Obj::tuple(vec![outs(q, &opt), out(r, &opt)]),
+                Err(e) => e.computation_failed("reduced"),
+            }
+        }
+        "poly_from_expr" | "parallel_poly_from_expr" => {
+            let Some((f, gens)) = args.pos.split_first() else {
+                type_error(format!("{name}() missing 1 required positional argument"));
+            };
+            let opt = Options::build(gens, &args.kw);
+            if name == "poly_from_expr" {
+                match pt::poly_from_expr(&sympify_expr(f), &opt) {
+                    Ok((p, opt)) => Obj::tuple(vec![node(p), Obj::Options(opt.into())]),
+                    Err(e) => e.raise(),
+                }
+            } else {
+                let v: Vec<Expr> = items(f)
+                    .unwrap_or_else(|| not_ported("expressions of this type"))
+                    .iter()
+                    .map(sympify_expr)
+                    .collect();
+                match pt::parallel_poly_from_expr(&v, &opt) {
+                    Ok((v, opt)) => {
+                        let v = v.into_iter().map(node).collect();
+                        Obj::tuple(vec![Obj::list(v), Obj::Options(opt.into())])
+                    }
+                    Err(e) => e.raise(),
+                }
+            }
+        }
+        "poly" => {
+            options::allowed_flags(&args.kw, &[]);
+            let Some((f, gens)) = args.pos.split_first() else {
+                type_error("poly() missing 1 required positional argument: 'expr'");
+            };
+            let mut kw = args.kw.clone();
+            let expand = flag(take(&mut kw, "expand"), true);
+            let opt = Options::build(gens, &args.kw);
+            let f = sympify_expr(f);
+            if let Some(p) = Poly::of(&f) {
+                return Ok(node(Poly::from_poly(p, &opt)));
+            }
+            if !expand {
+                return Ok(node(Poly::from_expr(&f, &opt)));
+            }
+            node(pt::poly(&crate::polys::polyutils::expand(&f), &opt))
+        }
+        "ground_roots" | "nth_power_roots_poly" => {
+            let n = (name == "nth_power_roots_poly").then(|| {
+                if args.pos.len() < 2 {
+                    type_error("nth_power_roots_poly() missing 1 required positional argument");
+                }
+                args.pos.remove(1)
+            });
+            let short = if n.is_some() {
+                "nth_power_roots_poly"
+            } else {
+                "ground_roots"
+            };
+            let call = Call::new(short, 1, args, &[]);
+            let (f, opt) = call.one();
+            if Poly::of(&call.f[0]).is_none() && !f.gens[0].is_Symbol() {
+                polyutils::polynomial_error("generator must be a Symbol");
+            }
+            match n {
+                None => rp::ground_roots(&f),
+                Some(n) => out(rp::nth_power_roots_poly(&f, &n), &opt),
+            }
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `cancel((p, q), *gens, **args)`.
+fn cancel_pair(f: &Expr, gens: &[Obj], kw: &Keywords, signsimp: bool) -> Obj {
+    let f = if signsimp {
+        crate::simplify::signsimp(f, None)
+    } else {
+        f.clone()
+    };
+    let [p, q] = f.args() else {
+        raise(ErrorKind::ValueError, format!("unexpected argument: {f}"))
+    };
+    let opt = Options::build(gens, kw);
+    let mut polys = opt.polys;
+    let mut own: Keywords = vec![];
+    if let (Some(a), Some(_)) = (Poly::of(p), Poly::of(q)) {
+        let gens = a.gens.iter().cloned().map(Obj::Expr).collect();
+        own.push(("gens".into(), Obj::tuple(gens)));
+        own.push(("domain".into(), Obj::Domain(a.dom().clone())));
+        polys = Some(polys.unwrap_or(true));
+    }
+    let (c, p, q, symbols) = pt::cancel_pair(p, q, &opt);
+    let x = Obj::Expr;
+    if symbols.is_empty() || polys != Some(true) {
+        return Obj::tuple(vec![x(c), x(p), x(q)]);
+    }
+    if own.is_empty() {
+        let gens = symbols.into_iter().map(Obj::Expr).collect();
+        own.push(("gens".into(), Obj::tuple(gens)));
+    }
+    own.push(("polys".into(), Obj::Bool(true)));
+    let poly = |e: Expr| {
+        let mut pos = vec![x(e)];
+        pos.extend(gens.iter().cloned());
+        rp::new(
+            false,
+            &Args {
+                name: "Poly".into(),
+                pos,
+                kw: own.clone(),
+            },
+        )
+    };
+    Obj::tuple(vec![x(c), poly(p), poly(q)])
+}
+
+fn rep_obj(r: &polyutils::Rep) -> Obj {
+    let v = r
+        .iter()
+        .map(|(m, c)| (monom_obj(m), Obj::Expr(c.clone())))
+        .collect();
+    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v)))
+}
+
+fn gens_obj(v: &[Expr]) -> Obj {
+    Obj::tuple(v.iter().cloned().map(Obj::Expr).collect())
+}
+
+/// The other functions around `polytools`.
+fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
+    let list = |o: &Obj| -> Vec<Expr> {
+        items(o)
+            .unwrap_or_else(|| not_ported(format!("a {} here", type_name(o))))
+            .iter()
+            .map(sympify_expr)
+            .collect()
+    };
+    Ok(match target {
+        "constructor.construct_domain" => {
+            let Some(obj) = args.pos.first().cloned() else {
+                type_error("construct_domain() missing 1 required positional argument: 'obj'");
+            };
+            if args.pos.len() > 1 {
+                type_error("construct_domain() takes 1 positional argument");
+            }
+            let opt = Options::build(&[], &args.kw);
+            match &obj {
+                Obj::Dict(d) => {
+                    let d = d.borrow();
+                    let v: Vec<Expr> = d.iter().map(|(_, c)| sympify_expr(c)).collect();
+                    let (k, v) = construct_domain(&v, &opt);
+                    let v = d
+                        .iter()
+                        .zip(v)
+                        .map(|((m, _), c)| (m.clone(), elem(&k, c)))
+                        .collect();
+                    let v = Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(v)));
+                    Obj::tuple(vec![Obj::Domain(k), v])
+                }
+                o => match items(o) {
+                    Some(_) => {
+                        let (k, v) = construct_domain(&list(o), &opt);
+                        let v = v.into_iter().map(|c| elem(&k, c)).collect();
+                        Obj::tuple(vec![Obj::Domain(k), Obj::list(v)])
+                    }
+                    None => {
+                        let (k, mut v) = construct_domain(&[sympify_expr(o)], &opt);
+                        let c = elem(&k, v.remove(0));
+                        Obj::tuple(vec![Obj::Domain(k), c])
+                    }
+                },
+            }
+        }
+        "rationaltools.together" => {
+            let [e, deep, fraction] = args.bind(["expr", "deep", "fraction"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            Obj::Expr(together(&e, flag(deep, false), flag(fraction, true)))
+        }
+        "polyutils.dict_from_expr" => {
+            let Some(e) = args.pos.first() else {
+                return Err(args);
+            };
+            let e = sympify_expr(e);
+            let opt = Options::build(&args.pos[1..], &args.kw);
+            let (r, opt) = polyutils::dict_from_expr(&e, &opt);
+            Obj::tuple(vec![rep_obj(&r), gens_obj(&opt.gens)])
+        }
+        "polyutils.parallel_dict_from_expr" => {
+            let Some(e) = args.pos.first() else {
+                return Err(args);
+            };
+            let e = list(e);
+            let opt = Options::build(&args.pos[1..], &args.kw);
+            let (r, opt) = polyutils::parallel_dict_from_expr(&e, &opt);
+            Obj::tuple(vec![
+                Obj::list(r.iter().map(rep_obj).collect()),
+                gens_obj(&opt.gens),
+            ])
+        }
+        "polyutils._sort_gens" => {
+            let Some(g) = args.pos.first() else {
+                return Err(args);
+            };
+            let g = match g {
+                Obj::Set(v) => v.iter().map(sympify_expr).collect(),
+                g => list(g),
+            };
+            let opt = Options::build(&[], &args.kw);
+            gens_obj(&polyutils::sort_gens(&g, &opt))
+        }
+        "polyutils._unify_gens" => {
+            let [f, g] = args.bind(["f_gens", "g_gens"], 2);
+            gens_obj(&polyutils::unify_gens(
+                &list(&f.expect("required")),
+                &list(&g.expect("required")),
+            ))
+        }
+        "rings.sring" => {
+            let Some(e) = args.pos.first() else {
+                return Err(args);
+            };
+            let (v, single) = match items(e) {
+                Some(_) => (list(e), false),
+                None => (vec![sympify_expr(e)], true),
+            };
+            let opt = Options::build(&args.pos[1..], &args.kw);
+            let (r, polys, _) = pt::sring(&v, &opt);
+            let mut polys: Vec<Obj> = polys.into_iter().map(super::polyobj::poly_elem).collect();
+            let polys = if single {
+                polys.remove(0)
+            } else {
+                Obj::list(polys)
+            };
+            Obj::tuple(vec![Obj::Ring(r), polys])
+        }
+        "fields.sfield" => {
+            let Some(e) = args.pos.first() else {
+                return Err(args);
+            };
+            let (v, single) = match items(e) {
+                Some(_) => (list(e), false),
+                None => (vec![sympify_expr(e)], true),
+            };
+            let opt = Options::build(&args.pos[1..], &args.kw);
+            let parts: Vec<Expr> = v
+                .iter()
+                .flat_map(|e| {
+                    let (p, q) = e.as_numer_denom();
+                    [p, q]
+                })
+                .collect();
+            let (r, polys, _) = pt::sring(&parts, &opt);
+            let mut v: Vec<Obj> = polys
+                .chunks(2)
+                .map(|c| super::polyobj::frac_elem(rsympy_poly::FracElem::new(&c[0], &c[1])))
+                .collect();
+            let v = if single { v.remove(0) } else { Obj::list(v) };
+            Obj::tuple(vec![Obj::Field(r), v])
+        }
+        "polyclasses.DMP" | "polyclasses.DMP_Python" => rp::dmp_new(args),
+        "orderings.monomial_key" => {
+            let [order, gens] = args.bind(["order", "gens"], 0);
+            if given(gens).is_some() {
+                not_ported("monomial_key with generators");
+            }
+            Obj::Order(given(order).map_or(Order::Lex, |o| options::monomial_key(&o)))
+        }
+        "orderings.LexOrder" => Obj::Order(Order::Lex),
+        "orderings.GradedLexOrder" => Obj::Order(Order::Grlex),
+        "orderings.ReversedGradedLexOrder" => Obj::Order(Order::Grevlex),
+        "orderings.InverseOrder" => match args.pos.first() {
+            Some(Obj::Order(o)) => Obj::Order(Order::Inverse(Box::new(o.clone()))),
+            _ => return Err(args),
+        },
+        t if t.starts_with("monomials.monomial_") => return monomials(&t[19..], args),
+        _ => return Err(args),
+    })
+}
+
+/// `monomials.monomial_*`.
+fn monomials(name: &str, args: Args) -> Result<Obj, Args> {
+    if !args.kw.is_empty() {
+        return Err(args);
+    }
+    let pos = &args.pos;
+    if pos.iter().any(|o| matches!(o, Obj::Expr(_))) {
+        return Err(args);
+    }
+    let zip = |h: &dyn Fn(i64, i64) -> i64| -> Vec<i64> {
+        let (a, b) = (monom(&pos[0]), monom(&pos[1]));
+        a.iter().zip(&b).map(|(a, b)| h(*a, *b)).collect()
+    };
+    Ok(match (name, pos.len()) {
+        ("mul", 2) => monom_obj(&zip(&|a, b| a + b)),
+        ("ldiv", 2) => monom_obj(&zip(&|a, b| a - b)),
+        ("gcd", 2) => monom_obj(&zip(&i64::min)),
+        ("lcm", 2) => monom_obj(&zip(&i64::max)),
+        ("div", 2) => {
+            let c = zip(&|a, b| a - b);
+            if c.iter().all(|c| *c >= 0) {
+                monom_obj(&c)
+            } else {
+                Obj::None
+            }
+        }
+        ("divides", 2) => Obj::Bool(zip(&|a, b| i64::from(a <= b)).iter().all(|b| *b == 1)),
+        ("pow", 2) => {
+            let n = small(&pos[1]);
+            monom_obj(&monom(&pos[0]).iter().map(|a| a * n).collect::<Vec<_>>())
+        }
+        ("max" | "min", n) if n > 0 => {
+            let v: Vec<Vec<i64>> = pos.iter().map(monom).collect();
+            let pick = |i: usize| {
+                let column = v.iter().map(|m| m[i]);
+                if name == "max" {
+                    column.max()
+                } else {
+                    column.min()
+                }
+            };
+            let m: Vec<i64> = (0..v[0].len()).filter_map(pick).collect();
+            monom_obj(&m)
+        }
+        ("count", 2) => {
+            // binomial(V + N, V)
+            let (v, n) = (small(&pos[0]), small(&pos[1]));
+            let mut c = Int::from(1);
+            for i in 1..=v {
+                c = (c * Int::from(n + i))
+                    .div_rem_trunc(&Int::from(i))
+                    .expect("not zero")
+                    .0;
+            }
+            Obj::Expr(Expr::integer(c))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// A function or class of `sympy.polys` (and `PythonMPQ`).
+pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("sympy.polys.polytools.") {
+        return polytools(name, args);
+    }
+    if !target.starts_with("sympy.polys.") && target != "sympy.external.pythonmpq.PythonMPQ" {
+        return Err(args);
+    }
+    let args = match rd::call_function(target, args) {
+        Err(args) => args,
+        done => return done,
+    };
+    let args = match super::poly_dense::call_function(target, args) {
+        Err(args) => args,
+        done => return done,
+    };
+    match target.strip_prefix("sympy.polys.") {
+        Some(rest) => others(rest, args),
+        None => Err(args),
+    }
+}
+
+/// `isinstance(o, class)` for the objects of `sympy.polys`; `None` for a
+/// class nobody here knows.
+pub(super) fn isinstance(o: &Obj, class: &str) -> Option<bool> {
+    let name = class.strip_prefix("sympy.polys.")?;
+    let last = name.rsplit('.').next().expect("a name");
+    let numerical = |k: &Dom| !k.is_composite();
+    Some(match (o, last) {
+        (Obj::Domain(_), "Domain") => true,
+        (Obj::Domain(k), "PolynomialRing") => k.is_poly(),
+        (Obj::Domain(k), "FractionField") => k.is_frac(),
+        (Obj::Domain(k), "AlgebraicField") => k.is_alg(),
+        (Obj::Domain(k), "FiniteField") => k.is_ff(),
+        (Obj::Domain(k), "IntegerRing") => k.is_zz(),
+        (Obj::Domain(k), "RationalField") => k.is_qq(),
+        (Obj::Domain(k), "RealField") => k.is_rr(),
+        (Obj::Domain(k), "ComplexField") => k.is_cc(),
+        (Obj::Domain(k), "ExpressionDomain") => k.is_ex(),
+        (Obj::Domain(k), "CompositeDomain") => !numerical(k),
+        (Obj::Elem(e), "PolyElement") => e.0.is_poly(),
+        (Obj::Elem(e), "FracElement") => e.0.is_frac(),
+        (Obj::Elem(e), "ANP") => e.0.is_alg(),
+        (Obj::Elem(e), "DomainElement") => !matches!(e.0, Dom::QQ | Dom::RR(_) | Dom::CC(_)),
+        (Obj::Ring(_), "PolyRing") => true,
+        (Obj::Field(_), "FracField") => true,
+        (Obj::Dmp(_), "DMP" | "DMP_Python") => true,
+        (Obj::Expr(e), "Poly") => Poly::of(e).is_some(),
+        (Obj::Expr(e), "PurePoly") => Poly::of(e).is_some_and(|p| p.pure),
+        (Obj::Domain(_) | Obj::Elem(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Dmp(_), _) => {
+            return None;
+        }
+        _ => false,
+    })
+}
+
+/// `Obj::from_entry` for the domains and orders of the namespace.
+pub(super) fn entry(name: &str, target: &str) -> Option<Obj> {
+    let k = match target {
+        "object:IntegerRing" => Dom::ZZ,
+        "object:RationalField" => Dom::QQ,
+        "object:GaussianIntegerRing" => Dom::ZZI,
+        "object:GaussianRationalField" => Dom::QQI,
+        "object:RealField" => Dom::RR(53),
+        "object:ComplexField" => Dom::CC(53),
+        "object:ExpressionDomain" => domains::ex_domain(),
+        "object:ExpressionRawDomain" => domains::exraw_domain(),
+        "object:LexOrder"
+        | "object:GradedLexOrder"
+        | "object:ReversedGradedLexOrder"
+        | "object:InverseOrder" => return Some(Obj::Order(Order::from_name(name))),
+        _ => return None,
+    };
+    Some(Obj::Domain(k))
+}
