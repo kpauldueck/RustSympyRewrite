@@ -3,6 +3,7 @@
 use rsympy_mpf as mlib;
 
 use super::{Obj, str_of, wild_function_name};
+use crate::codegen::printing::Printer;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
@@ -28,12 +29,17 @@ impl Default for ReprSettings {
 /// A `ReprPrinter(settings)`.
 pub struct ReprPrinter {
     pub settings: ReprSettings,
+    /// `_context['indent_level']`, which the nodes of `sympy.codegen` set.
+    pub(crate) indent_level: std::cell::Cell<i64>,
 }
 
 #[allow(non_snake_case)]
 impl ReprPrinter {
     pub fn new(settings: ReprSettings) -> ReprPrinter {
-        ReprPrinter { settings }
+        ReprPrinter {
+            settings,
+            indent_level: std::cell::Cell::new(0),
+        }
     }
 
     /// `self.doprint(expr)`.
@@ -93,6 +99,8 @@ impl ReprPrinter {
             "_print_WildFunction" => {
                 format!("WildFunction('{}')", wild_function_name(e, false))
             }
+            "Token._sympyrepr" => Printer::Repr(self).token(e, ", "),
+            "CodeBlock._sympyrepr" => Printer::Repr(self).code_block(e),
             m => not_ported(format!("ReprPrinter.{m}")),
         }
     }

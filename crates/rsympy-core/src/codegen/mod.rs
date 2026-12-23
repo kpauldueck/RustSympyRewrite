@@ -3,10 +3,17 @@
 //!
 //! Submodules mirror SymPy's files.
 
+pub mod algorithms;
 pub mod approximations;
+pub mod ast;
 pub mod cfunctions;
+pub mod cnodes;
+pub mod fnodes;
+mod generated_tokens;
 pub mod numpy_nodes;
+pub(crate) mod printing;
 pub mod rewriting;
+pub(crate) mod routes;
 pub mod scipy_nodes;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -19,21 +26,7 @@ pub(crate) fn head(cls: C) -> Option<&'static dyn Head> {
     cfunctions::head(cls)
         .or_else(|| numpy_nodes::head(cls))
         .or_else(|| scipy_nodes::head(cls))
-}
-
-/// `module.qualname` of a class of this package.
-pub(crate) fn path(cls: C) -> Option<String> {
-    let module = if cfunctions::head(cls).is_some() {
-        "cfunctions"
-    } else if numpy_nodes::head(cls).is_some() || matches!(cls, C::Maximum | C::Minimum) {
-        "numpy_nodes"
-    } else if scipy_nodes::head(cls).is_some() {
-        "scipy_nodes"
-    } else {
-        return None;
-    };
-    let name = crate::generated::CLASSES[cls as usize].name;
-    Some(format!("sympy.codegen.{module}.{name}"))
+        .or_else(|| fnodes::head(cls))
 }
 
 /// `e.simplify()` for the expressions `simplify` returns as they are.

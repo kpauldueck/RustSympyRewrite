@@ -1554,6 +1554,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // Token
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // BreakToken
     PrintInfo {
         repr_print: "Token._sympyrepr",
@@ -1683,6 +1691,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         traditional: None,
     },
     // IntBaseType
+    PrintInfo {
+        repr_print: "Token._sympyrepr",
+        latex_print: "Type._latex",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SizedIntType
     PrintInfo {
         repr_print: "Token._sympyrepr",
         latex_print: "Type._latex",
@@ -2042,6 +2058,22 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // FFunction
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // F95Function
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
     // Isign
     PrintInfo {
         repr_print: "_print_Function",
@@ -2080,6 +2112,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         latex_print: "_print_Function",
         latex_exp: true,
         precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FortranLiteral
+    PrintInfo {
+        repr_print: "_print_Float",
+        latex_print: "_print_Float",
+        latex_exp: false,
+        precedence: Precedence::Float,
         traditional: None,
     },
     // LiteralSp

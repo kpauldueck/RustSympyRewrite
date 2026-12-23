@@ -9710,11 +9710,28 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: false,
         unbranched: false,
     },
+    // Token
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Token],
+        hooks: [
+            "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
+            "Basic", "", "", "Basic", "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
     // BreakToken
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::BreakToken],
+        supers: &[ClassId::Token, ClassId::BreakToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -9731,7 +9748,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::ContinueToken],
+        supers: &[ClassId::Token, ClassId::ContinueToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -9748,7 +9765,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NoneToken],
+        supers: &[ClassId::Token, ClassId::NoneToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10129,7 +10146,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::ForLoop],
+        supers: &[ClassId::Token, ClassId::ForLoop],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10146,7 +10163,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::StringToken],
+        supers: &[ClassId::Token, ClassId::StringToken],
         hooks: [
             "Token", "", "", "Atom", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "Atom", "", "Basic", "", "", "Atom", "", "", "String", "Token", "String", "", "",
@@ -10163,7 +10180,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::StringToken, ClassId::QuotedString],
+        supers: &[ClassId::Token, ClassId::StringToken, ClassId::QuotedString],
         hooks: [
             "Token", "", "", "Atom", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "Atom", "", "Basic", "", "", "Atom", "", "", "String", "Token", "String", "", "",
@@ -10180,7 +10197,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::StringToken, ClassId::Comment],
+        supers: &[ClassId::Token, ClassId::StringToken, ClassId::Comment],
         hooks: [
             "Token", "", "", "Atom", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "Atom", "", "Basic", "", "", "Atom", "", "", "String", "Token", "String", "", "",
@@ -10197,7 +10214,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken],
+        supers: &[ClassId::Token, ClassId::NodeToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10214,7 +10231,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::TypeToken],
+        supers: &[ClassId::Token, ClassId::TypeToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Type", "Token", "Type", "", "", "Basic",
@@ -10231,7 +10248,29 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::TypeToken, ClassId::IntBaseType],
+        supers: &[ClassId::Token, ClassId::TypeToken, ClassId::IntBaseType],
+        hooks: [
+            "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "Basic", "", "", "Basic", "", "", "Type", "Token", "Type", "", "", "Basic",
+            "Basic", "", "", "Basic", "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // SizedIntType
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[
+            ClassId::Token,
+            ClassId::TypeToken,
+            ClassId::IntBaseType,
+            ClassId::SizedIntType,
+        ],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Type", "Token", "Type", "", "", "Basic",
@@ -10249,8 +10288,10 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         nargs: None,
         instance_nargs: None,
         supers: &[
+            ClassId::Token,
             ClassId::TypeToken,
             ClassId::IntBaseType,
+            ClassId::SizedIntType,
             ClassId::SignedIntType,
         ],
         hooks: [
@@ -10270,8 +10311,10 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         nargs: None,
         instance_nargs: None,
         supers: &[
+            ClassId::Token,
             ClassId::TypeToken,
             ClassId::IntBaseType,
+            ClassId::SizedIntType,
             ClassId::UnsignedIntType,
         ],
         hooks: [
@@ -10290,7 +10333,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::TypeToken, ClassId::FloatBaseType],
+        supers: &[ClassId::Token, ClassId::TypeToken, ClassId::FloatBaseType],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Type", "Token", "Type", "", "", "Basic",
@@ -10308,6 +10351,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         nargs: None,
         instance_nargs: None,
         supers: &[
+            ClassId::Token,
             ClassId::TypeToken,
             ClassId::FloatBaseType,
             ClassId::FloatType,
@@ -10329,6 +10373,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         nargs: None,
         instance_nargs: None,
         supers: &[
+            ClassId::Token,
             ClassId::TypeToken,
             ClassId::FloatBaseType,
             ClassId::ComplexBaseType,
@@ -10350,6 +10395,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         nargs: None,
         instance_nargs: None,
         supers: &[
+            ClassId::Token,
             ClassId::TypeToken,
             ClassId::FloatBaseType,
             ClassId::FloatType,
@@ -10372,7 +10418,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Attribute],
+        supers: &[ClassId::Token, ClassId::Attribute],
         hooks: [
             "Token",
             "",
@@ -10424,7 +10470,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken, ClassId::Variable],
+        supers: &[ClassId::Token, ClassId::NodeToken, ClassId::Variable],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10441,7 +10487,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken, ClassId::Variable, ClassId::Pointer],
+        supers: &[
+            ClassId::Token,
+            ClassId::NodeToken,
+            ClassId::Variable,
+            ClassId::Pointer,
+        ],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10458,7 +10509,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Element],
+        supers: &[ClassId::Token, ClassId::Element],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10475,7 +10526,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Declaration],
+        supers: &[ClassId::Token, ClassId::Declaration],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10492,7 +10543,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::While],
+        supers: &[ClassId::Token, ClassId::While],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10509,7 +10560,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Scope],
+        supers: &[ClassId::Token, ClassId::Scope],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10526,7 +10577,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::StreamToken],
+        supers: &[ClassId::Token, ClassId::StreamToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10543,7 +10594,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::PrintToken],
+        supers: &[ClassId::Token, ClassId::PrintToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10560,7 +10611,11 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken, ClassId::FunctionPrototype],
+        supers: &[
+            ClassId::Token,
+            ClassId::NodeToken,
+            ClassId::FunctionPrototype,
+        ],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10578,6 +10633,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         nargs: None,
         instance_nargs: None,
         supers: &[
+            ClassId::Token,
             ClassId::NodeToken,
             ClassId::FunctionPrototype,
             ClassId::FunctionDefinition,
@@ -10598,7 +10654,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Return],
+        supers: &[ClassId::Token, ClassId::Return],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10615,7 +10671,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::FunctionCall],
+        supers: &[ClassId::Token, ClassId::FunctionCall],
         hooks: [
             "Token",
             "",
@@ -10667,7 +10723,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Raise],
+        supers: &[ClassId::Token, ClassId::Raise],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10684,7 +10740,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::RuntimeErrorToken],
+        supers: &[ClassId::Token, ClassId::RuntimeErrorToken],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10770,7 +10826,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken, ClassId::Label],
+        supers: &[ClassId::Token, ClassId::NodeToken, ClassId::Label],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10787,7 +10843,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::CGoto],
+        supers: &[ClassId::Token, ClassId::CGoto],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10872,7 +10928,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken, ClassId::CStruct],
+        supers: &[ClassId::Token, ClassId::NodeToken, ClassId::CStruct],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10889,7 +10945,12 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken, ClassId::CStruct, ClassId::CUnion],
+        supers: &[
+            ClassId::Token,
+            ClassId::NodeToken,
+            ClassId::CStruct,
+            ClassId::CUnion,
+        ],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10906,7 +10967,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::UsingAlias],
+        supers: &[ClassId::Token, ClassId::UsingAlias],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10923,7 +10984,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Program],
+        supers: &[ClassId::Token, ClassId::Program],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10940,7 +11001,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::UseRename],
+        supers: &[ClassId::Token, ClassId::UseRename],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10957,7 +11018,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::UseModule],
+        supers: &[ClassId::Token, ClassId::UseModule],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10974,7 +11035,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Module],
+        supers: &[ClassId::Token, ClassId::Module],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -10991,7 +11052,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NodeToken, ClassId::Subroutine],
+        supers: &[ClassId::Token, ClassId::NodeToken, ClassId::Subroutine],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11008,7 +11069,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::SubroutineCall],
+        supers: &[ClassId::Token, ClassId::SubroutineCall],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11025,7 +11086,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Do],
+        supers: &[ClassId::Token, ClassId::Do],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11042,7 +11103,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::ArrayConstructor],
+        supers: &[ClassId::Token, ClassId::ArrayConstructor],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11059,7 +11120,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::ImpliedDoLoop],
+        supers: &[ClassId::Token, ClassId::ImpliedDoLoop],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11093,7 +11154,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::GoTo],
+        supers: &[ClassId::Token, ClassId::GoTo],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11110,7 +11171,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::FortranReturn],
+        supers: &[ClassId::Token, ClassId::FortranReturn],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11123,11 +11184,115 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: false,
         unbranched: false,
     },
+    // FFunction
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::FFunction],
+        hooks: [
+            "Function",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
+    // F95Function
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::FFunction, ClassId::F95Function],
+        hooks: [
+            "Function",
+            "Application",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Application",
+            "Function",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Expr",
+            "Function",
+            "Function",
+            "Function",
+            "Function",
+            "",
+            "Function",
+            "Basic",
+            "",
+            "",
+            "Basic",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Basic",
+            "Basic",
+            "Expr",
+            "Function",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
     // Isign
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Isign],
+        supers: &[ClassId::FFunction, ClassId::Isign],
         hooks: [
             "Function",
             "Application",
@@ -11179,7 +11344,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Dsign],
+        supers: &[ClassId::FFunction, ClassId::Dsign],
         hooks: [
             "Function",
             "Application",
@@ -11231,7 +11396,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[2]),
         instance_nargs: Some(&[2]),
-        supers: &[ClassId::Cmplx],
+        supers: &[ClassId::FFunction, ClassId::Cmplx],
         hooks: [
             "Function",
             "Application",
@@ -11283,7 +11448,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[1]),
         instance_nargs: Some(&[1]),
-        supers: &[ClassId::FKind],
+        supers: &[ClassId::FFunction, ClassId::FKind],
         hooks: [
             "Function",
             "Application",
@@ -11335,7 +11500,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: Some(&[3]),
         instance_nargs: Some(&[3]),
-        supers: &[ClassId::FMerge],
+        supers: &[ClassId::FFunction, ClassId::F95Function, ClassId::FMerge],
         hooks: [
             "Function",
             "Application",
@@ -11383,11 +11548,63 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: false,
         unbranched: false,
     },
+    // FortranLiteral
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Float, ClassId::FortranLiteral],
+        hooks: [
+            "Float",
+            "",
+            "",
+            "Number",
+            "",
+            "",
+            "Number",
+            "Number",
+            "Number",
+            "Expr",
+            "Expr",
+            "Float",
+            "Expr",
+            "Expr",
+            "Expr",
+            "AtomicExpr",
+            "AtomicExpr",
+            "Expr",
+            "",
+            "Atom",
+            "AtomicExpr",
+            "Basic",
+            "",
+            "",
+            "Atom",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "Atom",
+            "Basic",
+            "Expr",
+            "",
+            "Basic",
+            "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[("complex", "Expr")],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
     // LiteralSp
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Float, ClassId::LiteralSp],
+        supers: &[ClassId::Float, ClassId::FortranLiteral, ClassId::LiteralSp],
         hooks: [
             "Float",
             "",
@@ -11439,7 +11656,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Float, ClassId::LiteralDp],
+        supers: &[ClassId::Float, ClassId::FortranLiteral, ClassId::LiteralDp],
         hooks: [
             "Float",
             "",
@@ -11491,7 +11708,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::FSum],
+        supers: &[ClassId::Token, ClassId::FSum],
         hooks: [
             "Token",
             "",
@@ -11543,7 +11760,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::FProduct],
+        supers: &[ClassId::Token, ClassId::FProduct],
         hooks: [
             "Token",
             "",
@@ -11612,7 +11829,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::NumExprEvaluate],
+        supers: &[ClassId::Token, ClassId::NumExprEvaluate],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11629,7 +11846,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::MatrixSolve],
+        supers: &[ClassId::Token, ClassId::MatrixSolve],
         hooks: [
             "Token",
             "",
@@ -11681,7 +11898,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Amin],
+        supers: &[ClassId::Token, ClassId::Amin],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",
@@ -11698,7 +11915,7 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
     FunctionInfo {
         nargs: None,
         instance_nargs: None,
-        supers: &[ClassId::Amax],
+        supers: &[ClassId::Token, ClassId::Amax],
         hooks: [
             "Token", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "", "", "", "",
             "", "", "", "Basic", "", "", "Basic", "", "", "Token", "Token", "", "", "", "Basic",

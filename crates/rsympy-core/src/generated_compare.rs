@@ -2114,6 +2114,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Function",
     },
+    // Token
+    CompareInfo {
+        class_key: (5, 0, "Token"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Token._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "Token._sympystr",
+    },
     // BreakToken
     CompareInfo {
         class_key: (5, 0, "BreakToken"),
@@ -2293,6 +2304,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
     // IntBaseType
     CompareInfo {
         class_key: (5, 0, "IntBaseType"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Token._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "Type._sympystr",
+    },
+    // SizedIntType
+    CompareInfo {
+        class_key: (5, 0, "_SizedIntType"),
         sort_key: "Basic.sort_key",
         hashable_content: "Token._hashable_content",
         compare: "Basic.compare",
@@ -2785,6 +2807,28 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "Token._sympystr",
     },
+    // FFunction
+    CompareInfo {
+        class_key: (4, 0, "FFunction"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
+    // F95Function
+    CompareInfo {
+        class_key: (4, 0, "F95Function"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
     // Isign
     CompareInfo {
         class_key: (4, 10000, "isign"),
@@ -2839,6 +2883,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_factors: "Expr.as_ordered_factors",
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Function",
+    },
+    // FortranLiteral
+    CompareInfo {
+        class_key: (1, 0, "Number"),
+        sort_key: "Number.sort_key",
+        hashable_content: "Float._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Atom._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Float",
     },
     // LiteralSp
     CompareInfo {

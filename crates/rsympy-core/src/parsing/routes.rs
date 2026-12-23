@@ -47,7 +47,6 @@ use super::eval::{
 };
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
-use super::routes_codegen;
 
 pub(crate) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -220,6 +219,7 @@ pub(crate) fn class_of(e: &Expr) -> Obj {
     let name = CLASSES[e.cls() as usize].name;
     match super::namespace::default_global(name) {
         Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        _ if e.info().area => super::dispatch::object(e.info().path, true),
         _ => not_ported(format!("the class {name} as an object")),
     }
 }
@@ -997,9 +997,6 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        t if t.starts_with("sympy.codegen.") => {
-            return routes_codegen::call_function(&t["sympy.codegen.".len()..], args);
-        }
         _ => return Err(args),
     })
 }
@@ -1157,10 +1154,45 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
         },
+        "issubclass" => {
+            let class = |o: &Obj| match o {
+                Obj::Entry(e) => basic_class(e),
+                _ => None,
+            };
+            match args.pos.as_slice() {
+                [sub, Obj::Entry(base)] if base.target.starts_with("sympy.") => {
+                    let Some(sub) = class(sub) else {
+                        not_ported("issubclass() of this class");
+                    };
+                    let info = &CLASSES[sub as usize];
+                    Obj::Bool(info.mro.contains(&base.target))
+                }
+                _ => not_ported("issubclass() with these arguments"),
+            }
+        }
+        "hasattr" => match args.pos.as_slice() {
+            // (what `sympy.utilities.decorator.deprecated` sets on functions)
+            [Obj::Entry(e), Obj::Str(name)]
+                if basic_class(e).is_some() && &**name == "_sympy_deprecated_func" =>
+            {
+                Obj::Bool(false)
+            }
+            _ => not_ported("hasattr() with these arguments"),
+        },
         "str" | "repr" => {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
+            if let Obj::Expr(e) = &o
+                && name == "repr"
+                && e.is_a(Tag::Token)
+            {
+                // Token.__repr__
+                return Ok(Obj::str(&srepr_obj(
+                    &obj_from_py(&o),
+                    ReprSettings::default(),
+                )));
+            }
             if matches!(&o, Obj::Expr(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),
@@ -1189,6 +1221,21 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(e) if is_plain(&e) => {
                 Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
             }
+            Obj::Int(i) => Obj::Int(i),
+            Obj::Bool(b) => Obj::Int(Int::from(i64::from(b))),
+            Obj::Float(x) if x.is_nan() => {
+                raise(ErrorKind::ValueError, "cannot convert float NaN to integer")
+            }
+            Obj::Float(x) if x.is_infinite() => raise(
+                ErrorKind::OverflowError,
+                "cannot convert float infinity to integer",
+            ),
+            Obj::Float(x) => Obj::Int(
+                eval::new_integer(&expr(crate::numbers::float_from_f64(x)))
+                    .as_int()
+                    .expect("one")
+                    .clone(),
+            ),
             o => not_ported(format!("int() of a {}", type_name(&o))),
         },
         "float" | "complex" => match one(&args) {
@@ -1757,9 +1804,16 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
         }
         "diff" => {
-            args.no_more_keywords();
+            let evaluate = flag(args.take("evaluate"), true);
+            if !args.kw.is_empty() {
+                not_ported("diff with assumptions");
+            }
             let variables: Vec<Expr> = args.pos.iter().map(derivative_variable).collect();
-            expr(crate::derivative::diff(e, &variables))
+            let options = crate::derivative::Options {
+                evaluate,
+                ..crate::derivative::EVALUATED
+            };
+            expr(crate::derivative::diff_with(e, &variables, options))
         }
         "extract_additively" | "extract_multiplicatively" => {
             let [c] = args.bind(["c"], 1);
@@ -1864,7 +1918,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "rewrite" => {
             let deep = flag(args.take("deep"), true);
-            args.no_more_keywords();
+            if !args.kw.is_empty() {
+                not_ported("rewrite with hints");
+            }
             rewrite(e, &args.pos, deep)
         }
         "round" => {

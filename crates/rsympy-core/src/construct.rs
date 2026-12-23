@@ -88,6 +88,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         | C::LessThan
         | C::StrictGreaterThan
         | C::GreaterThan => crate::relational::new_rel_args(e.cls(), &args, None),
+        _ if e.is_a(Tag::CodegenAST) => crate::codegen::ast::rebuild(e, args),
         _ if e.is_a(Tag::BooleanFunction) => {
             crate::logic::boolalg::new_boolfunc(e.cls(), args, None)
         }
