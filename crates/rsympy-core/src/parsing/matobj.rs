@@ -24,10 +24,34 @@ use super::ast::Kind;
 use super::calls;
 use super::eval::{self, Args, index, py_eq, sympify_expr, sympify_strict, type_error, type_name};
 use super::namespace::{NsEntry, NsKind};
+use super::protocol::ObjectArea;
 use super::pyobj::Obj;
 
 // ---------------------------------------------------------------------------
 // objects
+
+/// What the classes that derive from `MutableDenseMatrix`
+/// (`RayTransferMatrix`) have from their base. Such an object is an instance
+/// with the attributes `rows`, `cols` and `_rep`; `_rep` holds a plain matrix
+/// here, of which the `DomainMatrix` is written.
+pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
+    method: |_, name, obj, args| match (name, args.pos.as_slice()) {
+        ("__eq__", [other]) => {
+            let plain = |o: &Obj| match o {
+                Obj::Inst(i) => i.find("_rep").unwrap_or_else(|| o.clone()),
+                o => o.clone(),
+            };
+            Some(Obj::Bool(eq(&obj.attr("_rep"), &plain(other))))
+        }
+        // (a slice gives an object of the subclass)
+        ("__getitem__", [key]) => {
+            let v = subscript(&obj.attr("_rep"), key);
+            (!is_matrix(&v)).then_some(v)
+        }
+        _ => None,
+    },
+    ..ObjectArea::NONE
+};
 
 /// The Python object of a matrix.
 pub fn wrap(m: Mat) -> Obj {

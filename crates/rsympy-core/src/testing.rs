@@ -487,6 +487,7 @@ impl Parser<'_> {
                             let x = x.parse().unwrap_or_else(|_| self.fail("a float"));
                             return Val::Obj(Obj::Float(x));
                         }
+                        "DomainMatrix_" => return Val::Obj(self.domain_matrix()),
                         "Count_" => {
                             self.expect(b'(');
                             let n = self.int();
@@ -917,6 +918,13 @@ impl Parser<'_> {
             Some(b'\'') => {
                 let path = self.string();
                 match instance::class_row(&path) {
+                    _ if path == instance::DOMAIN_MATRIX => {
+                        let o = self.domain_matrix_object();
+                        if first {
+                            instance::set_decoded(n, o.clone());
+                        }
+                        return o;
+                    }
                     Some(row) => ObjClass::Known(row),
                     None if crate::parsing::objects::known(&path) => ObjClass::of_path(&path),
                     None => {

@@ -1,12 +1,16 @@
 //! Routes to `sympy.printing`: the pretty printer and the code printers
 //! (see [`super::routes`]).
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
+use crate::printing::latex::{LatexPrinter, LatexSettings};
 use crate::printing::mathml::mathml;
 use crate::printing::obj_from_py;
 use crate::printing::pretty::{PrettySettings, pretty};
@@ -15,7 +19,7 @@ use crate::printing::smtlib::smtlib_code;
 use crate::printing::str::FullPrec;
 
 use super::eval::{Args, index, sympify, sympify_expr};
-use super::pyobj::Obj;
+use super::pyobj::{Obj, PrinterObj};
 use super::routes::printed;
 
 /// `Printer.__init__`'s check of its settings.
@@ -116,7 +120,10 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
         .iter()
         .map(|(k, v)| (k.clone(), obj_from_py(v)))
         .collect();
-    let p = CodePrinter::new(class, settings);
+    doprint_with(&CodePrinter::new(class, settings), expr, assign_to)
+}
+
+fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
         Obj::List(_) | Obj::Tuple(_) => p.doprint_block(&code_block(expr, assign_to)),
@@ -126,13 +133,11 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
 
 /// `target(settings)` for the class of a code printer.
 fn new_printer(target: &str, mut args: Args) -> Obj {
-    if target.ends_with(".FCodePrinter") {
-        not_ported("FCodePrinter as an object, which keeps the names it has mangled");
-    }
     let [settings] = args.bind(["settings"], 0);
     let class = target.rsplit('.').next().expect("a name");
+    let is_latex = class == "LatexPrinter";
     let settings: Vec<(String, Obj)> = match settings {
-        Some(Obj::None) if !CodePrinter::takes_none(class) => raise(
+        Some(Obj::None) if !is_latex && !CodePrinter::takes_none(class) => raise(
             ErrorKind::AttributeError,
             "'NoneType' object has no attribute 'get'",
         ),
@@ -146,6 +151,27 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
         }
         Some(o) => not_ported(format!("the settings {o:?}")),
     };
+    let Obj::Entry(entry) = super::dispatch::object(target, true) else {
+        unreachable!("a class outside the namespace")
+    };
+    let object = |settings| {
+        Obj::Printer(Rc::new(PrinterObj {
+            class: entry.target,
+            settings,
+            mangled: RefCell::default(),
+        }))
+    };
+    if is_latex {
+        latex_printer(&settings); // (it checks them)
+        let mut all: Vec<(String, Obj)> = latex_defaults();
+        for (k, v) in settings {
+            all.iter_mut()
+                .find(|(name, _)| *name == k)
+                .expect("checked")
+                .1 = v;
+        }
+        return object(all);
+    }
     let given = settings.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
     let p = CodePrinter::new(class, given.collect());
     let all = p.settings().iter().map(|(k, v)| {
@@ -157,10 +183,56 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
         };
         (k.clone(), v)
     });
-    let Obj::Entry(entry) = super::dispatch::object(target, true) else {
-        unreachable!("a class outside the namespace")
+    object(all.collect())
+}
+
+/// `LatexPrinter._default_settings`.
+fn latex_defaults() -> Vec<(String, Obj)> {
+    let st = LatexSettings::default();
+    let text = |s: &str| Obj::str(s);
+    let opt = |s: &Option<String>| s.as_deref().map_or(Obj::None, Obj::str);
+    let defaults = [
+        ("full_prec", Obj::Bool(false)),
+        ("fold_frac_powers", Obj::Bool(st.fold_frac_powers)),
+        ("fold_func_brackets", Obj::Bool(st.fold_func_brackets)),
+        ("fold_short_frac", Obj::None),
+        ("inv_trig_style", text(&st.inv_trig_style)),
+        ("itex", Obj::Bool(st.itex)),
+        ("ln_notation", Obj::Bool(st.ln_notation)),
+        ("long_frac_ratio", Obj::None),
+        ("mat_delim", text(&st.mat_delim)),
+        ("mat_str", opt(&st.mat_str)),
+        ("mode", text(&st.mode)),
+        ("mul_symbol", opt(&st.mul_symbol)),
+        ("order", opt(&st.order)),
+        ("symbol_names", Obj::dict(vec![])),
+        ("root_notation", Obj::Bool(st.root_notation)),
+        ("mat_symbol_style", text(&st.mat_symbol_style)),
+        ("imaginary_unit", opt(&st.imaginary_unit)),
+        ("gothic_re_im", Obj::Bool(st.gothic_re_im)),
+        ("decimal_separator", text(&st.decimal_separator)),
+        ("perm_cyclic", Obj::Bool(st.perm_cyclic)),
+        ("parenthesize_super", Obj::Bool(st.parenthesize_super)),
+        ("min", Obj::None),
+        ("max", Obj::None),
+        ("diff_operator", opt(&st.diff_operator)),
+        ("adjoint_style", text(&st.adjoint_style)),
+        (
+            "disable_split_super_sub",
+            Obj::Bool(st.disable_split_super_sub),
+        ),
+    ];
+    defaults.map(|(k, v)| (k.to_string(), v)).into()
+}
+
+/// `LatexPrinter(settings)`.
+fn latex_printer(settings: &[(String, Obj)]) -> LatexPrinter {
+    let mut args = Args {
+        name: "LatexPrinter".to_string(),
+        pos: vec![],
+        kw: settings.to_vec(),
     };
-    Obj::Printer(std::rc::Rc::new((entry.target, all.collect())))
+    LatexPrinter::new(super::routes::latex_settings(&mut args))
 }
 
 /// `printer.doprint(expr, assign_to=None)` and `printer._print(expr)`.
@@ -168,19 +240,29 @@ pub(super) fn printer_method(printer: &Obj, name: &str, mut args: Args) -> Obj {
     let Obj::Printer(p) = printer else {
         unreachable!("a method of a printer")
     };
-    let class = p.0.rsplit('.').next().expect("a name");
-    if name == "doprint" {
-        let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);
-        let assign_to = assign_to.unwrap_or(Obj::None);
-        return doprint(class, &expr.expect("required"), &assign_to, p.1.clone());
+    let class = p.class.rsplit('.').next().expect("a name");
+    if class == "LatexPrinter" {
+        if name != "doprint" {
+            not_ported(format!("LatexPrinter.{name}"));
+        }
+        let [expr] = args.bind(["expr"], 1);
+        let expr = obj_from_py(&expr.expect("required"));
+        return Obj::str(&latex_printer(&p.settings).doprint_obj(&expr));
     }
-    let [expr] = args.bind(["expr"], 1);
-    let settings = p.1.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
+    let settings = p.settings.iter().map(|(k, v)| (k.clone(), obj_from_py(v)));
     let printer = CodePrinter::new(class, settings.collect());
-    match expr.expect("required") {
-        Obj::Expr(e) => Obj::str(&printer.bare_print(&e)),
-        o => not_ported(format!("_print of {o:?}")),
-    }
+    printer.with_mangled(&p.mangled, || {
+        if name == "doprint" {
+            let [expr, assign_to] = args.bind(["expr", "assign_to"], 1);
+            let assign_to = assign_to.unwrap_or(Obj::None);
+            return doprint_with(&printer, &expr.expect("required"), &assign_to);
+        }
+        let [expr] = args.bind(["expr"], 1);
+        match expr.expect("required") {
+            Obj::Expr(e) => Obj::str(&printer.bare_print(&e)),
+            o => not_ported(format!("_print of {o:?}")),
+        }
+    })
 }
 
 /// The assignments of the items of `expr` to those of the list (or tuple)
@@ -548,7 +630,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
         }
         _ if target.starts_with("sympy.printing.")
-            && CodePrinter::exists(target.rsplit('.').next().expect("a name")) =>
+            && target.rsplit('.').next().is_some_and(|class| {
+                CodePrinter::exists(class) || target == "sympy.printing.latex.LatexPrinter"
+            }) =>
         {
             new_printer(target, args)
         }

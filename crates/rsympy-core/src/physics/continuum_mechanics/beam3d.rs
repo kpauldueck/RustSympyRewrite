@@ -3,9 +3,9 @@
 use crate::error::{ErrorKind, raise};
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
-use crate::physics::pyval::{V, args, dict, f, or, sum, sym, sympify, tup, v};
+use crate::physics::pyval::{V, args, dict, f, max, or, sum, sym, sympify, tup, v};
 
-use super::beam::{first_solution, init, integrate, singularity, subs};
+use super::beam::{first_solution, init, integrate, on_beam, real_zeros, singularity, subs};
 
 fn none() -> V {
     v(Obj::None)
@@ -77,6 +77,16 @@ pub(super) fn method(me: &V, name: &str, args: &mut Args) -> Option<V> {
                 "slope" => |me| me.attr("_slope"),
                 "deflection" => |me| me.attr("_deflection"),
                 "angular_deflection" => |me| me.attr("_angular_deflection"),
+                "max_shear_force" => {
+                    |me| largest(me, &me.m("shear_force", vec![]), &me.attr("_load_vector"))
+                }
+                "max_bending_moment" | "max_bmoment" => |me| {
+                    let derivatives = me.m("shear_force", vec![]);
+                    largest(me, &me.m("bending_moment", vec![]), &derivatives)
+                },
+                "max_deflection" => {
+                    |me| largest(me, &me.m("deflection", vec![]), &me.m("slope", vec![]))
+                }
                 _ => return None,
             };
             let [] = args.bind([], 0);
@@ -91,6 +101,26 @@ fn polar_moment(me: &V) -> V {
         Obj::List(_) => sum(i.items()),
         _ => 2 * i,
     }
+}
+
+/// `max_shear_force`, `max_bending_moment` and `max_deflection`: where the
+/// absolute value of each component is largest, given their derivatives.
+fn largest(me: &V, curves: &V, derivatives: &V) -> V {
+    let x = &me.attr("variable");
+    let length = me.attr("length");
+    let of = |i: i64| {
+        let curve = curves.at(i);
+        if !curve.truthy() {
+            return tup(args![0, 0]);
+        }
+        let mut points = real_zeros(me, on_beam(me, derivatives.at(i))).items();
+        points.extend([v(0), length.clone()]);
+        let sizes: Vec<V> = points.iter().map(|p| subs(&curve, x, p).abs()).collect();
+        let size = max(&sizes);
+        let at = sizes.iter().position(|v| *v == size);
+        tup(args![points[at.expect("one of them")], size])
+    };
+    v((0..3).map(of).collect::<Vec<V>>())
 }
 
 /// `self.name[i] += value`.

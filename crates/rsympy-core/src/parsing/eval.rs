@@ -346,7 +346,7 @@ pub(crate) fn type_name(o: &Obj) -> String {
         Obj::Iter(_) => "generator".into(),
         Obj::Inst(i) => i.class_name(),
         Obj::MadeClass(_) => "type".into(),
-        Obj::Printer(p) => p.0.rsplit('.').next().expect("a name").into(),
+        Obj::Printer(p) => p.class.rsplit('.').next().expect("a name").into(),
         o => super::polyobj::type_name(o).into(),
     }
 }

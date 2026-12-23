@@ -404,7 +404,7 @@ fn fixed(v: &Obj, what: &str) -> Option<i64> {
     }
 }
 
-fn latex_settings(args: &mut Args) -> LatexSettings {
+pub(super) fn latex_settings(args: &mut Args) -> LatexSettings {
     let mut st = LatexSettings::default();
     let text = |k: &str, v: &Obj| string(v, &format!("latex with a {k}"));
     let opt = |k: &str, v: &Obj| (!matches!(v, Obj::None)).then(|| text(k, v));
@@ -432,6 +432,7 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
             "diff_operator" => st.diff_operator = opt(k, &v),
             "adjoint_style" => st.adjoint_style = text(k, &v),
             "mat_symbol_style" => st.mat_symbol_style = text(k, &v),
+            "long_frac_ratio" if matches!(v, Obj::None) => st.long_frac_ratio = None,
             "long_frac_ratio" => match num(&v) {
                 Some(Num::I(i)) => st.long_frac_ratio = i.to_f64(),
                 Some(Num::F(x)) => st.long_frac_ratio = Some(x),
@@ -458,7 +459,9 @@ fn latex_settings(args: &mut Args) -> LatexSettings {
             }
             "min" => st.min = fixed(&v, k),
             "max" => st.max = fixed(&v, k),
-            "mat_delim" | "mat_str" => not_ported(format!("latex with {k}")),
+            "mat_str" => st.mat_str = opt(k, &v),
+            // (`if self._settings['mat_delim']:`)
+            "mat_delim" => st.mat_delim = opt(k, &v).unwrap_or_default(),
             _ => type_error(format!("Unknown setting '{k}'.")),
         }
     }

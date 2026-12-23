@@ -41,6 +41,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use rsympy::core::assumptions::set_global_assumptions;
+use rsympy::core::expr::Expr;
 use rsympy::core::kind::Kind;
 use rsympy::core::matrices::simp::with_dotprodsimp;
 use rsympy::core::parsing::alike::alike;
@@ -265,7 +266,33 @@ fn printer(v: &Json) -> Option<Obj> {
         return None;
     }
     let text = v[1].as_str().expect("text");
-    let start = text.find("'_settings': {")? + "'_settings': ".len();
+    let settings = attribute_text(text, "_settings")?;
+    // (what it is without being given)
+    let settings = settings.replace(", 'dereference': Set_([])", "");
+    // (what LatexPrinter.__init__ adds)
+    let settings = match settings.find(", 'mul_symbol_latex': ") {
+        Some(i) => format!("{}}}", &settings[..i]),
+        None => settings,
+    };
+    let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
+    let Obj::Printer(p) = dispatch::call(&dispatch::object(target, true), vec![settings], vec![])
+    else {
+        return None;
+    };
+    if let Some(mangled) = attribute_text(text, "mangled_symbols") {
+        let Obj::Dict(d) = parsing::parse_expr_with(&mangled, None, &[], None, true) else {
+            return None;
+        };
+        let pair = |(k, v): &(Obj, Obj)| Some((k.as_expr()?.clone(), v.as_expr()?.clone()));
+        *p.mangled.borrow_mut() = d.borrow().iter().map(pair).collect::<Option<_>>()?;
+    }
+    Some(Obj::Printer(p))
+}
+
+/// The text of a dict in the attributes of an object, if it has no objects.
+fn attribute_text(text: &str, name: &str) -> Option<String> {
+    let key = format!("'{name}': ");
+    let start = text.find(&format!("{key}{{"))? + key.len();
     let (mut depth, mut quote, mut escaped) = (0, None, false);
     let end = text[start..].char_indices().find_map(|(i, c)| {
         match (quote, c) {
@@ -280,17 +307,9 @@ fn printer(v: &Json) -> Option<Obj> {
         }
         (depth == 0).then_some(start + i + 1)
     })?;
-    let settings = &text[start..end];
-    if settings.contains("New_(") || settings.contains("Ref_(") {
-        return None;
-    }
-    // (what it is without being given)
-    let settings = settings.replace(", 'dereference': Set_([])", "");
-    let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
-    match dispatch::call(&dispatch::object(target, true), vec![settings], vec![]) {
-        p @ Obj::Printer(_) => Some(p),
-        _ => None,
-    }
+    let dict = &text[start..end];
+    let has_objects = dict.contains("New_(") || dict.contains("Ref_(");
+    (!has_objects).then(|| dict.to_string())
 }
 
 /// `range(start, stop)`, as the `Range` that `sympify` makes of it.
@@ -432,8 +451,18 @@ fn encode(o: &Obj) -> Json {
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
         Obj::Printer(p) => {
-            let settings: Vec<Json> = p.1.iter().map(|(k, v)| json!([k, encode(v)])).collect();
-            json!({"obj": [p.0, settings]})
+            let settings: Vec<Json> = p
+                .settings
+                .iter()
+                .map(|(k, v)| json!([k, encode(v)]))
+                .collect();
+            let expr = |e: &Expr| encode(&Obj::Expr(e.clone()));
+            let mangled = p.mangled.borrow();
+            let mangled: Vec<Json> = mangled
+                .iter()
+                .map(|(k, v)| json!([expr(k), expr(v)]))
+                .collect();
+            json!({"obj": [p.class, settings, mangled]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         o => match testing::encode_obj(o) {

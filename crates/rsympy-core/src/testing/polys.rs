@@ -236,6 +236,112 @@ impl Parser<'_> {
         Mpf { sign, man, exp, bc }
     }
 
+    /// `DomainMatrix_(SDM_({row: {column: element}}, (rows, cols), domain))`,
+    /// after the name: the `_rep` of a matrix, as that matrix.
+    pub(super) fn domain_matrix(&mut self) -> Obj {
+        self.expect(b'(');
+        self.keyword("SDM_");
+        self.expect(b'(');
+        let rows = self.sdm_rows();
+        self.expect(b',');
+        let shape = self.value();
+        self.expect(b',');
+        let o = self.sdm_matrix(rows, shape);
+        self.expect(b')');
+        self.expect(b')');
+        o
+    }
+
+    /// The same, over EXRAW: `, None, {'rep': New_(n, 'SDM', rows,
+    /// {attributes}), 'shape': ..., 'domain': EXRAW}` of its `New_`.
+    pub(super) fn domain_matrix_object(&mut self) -> Obj {
+        self.expect(b',');
+        self.keyword("None");
+        self.expect(b',');
+        self.expect(b'{');
+        self.key("rep");
+        self.keyword("New_");
+        self.expect(b'(');
+        self.int();
+        self.expect(b',');
+        if self.string() != crate::parsing::instance::SDM {
+            not_ported("a DomainMatrix that holds no SDM");
+        }
+        self.expect(b',');
+        let rows = self.sdm_rows();
+        self.expect(b',');
+        self.expect(b'{');
+        self.key("shape");
+        let shape = self.value();
+        self.expect(b',');
+        for name in ["rows", "cols"] {
+            self.key(name);
+            self.int();
+            self.expect(b',');
+        }
+        self.key("domain");
+        let o = self.sdm_matrix(rows, shape);
+        self.expect(b'}');
+        self.expect(b')');
+        self.expect(b',');
+        self.key("shape");
+        self.value();
+        self.expect(b',');
+        self.key("domain");
+        self.keyword("EXRAW");
+        self.expect(b'}');
+        o
+    }
+
+    fn key(&mut self, name: &str) {
+        if self.string() != name {
+            self.fail("the attributes of a DomainMatrix");
+        }
+        self.expect(b':');
+    }
+
+    fn sdm_rows(&mut self) -> Vec<((usize, usize), Expr)> {
+        let mut items = vec![];
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let i = self.small() as usize;
+            self.expect(b':');
+            self.expect(b'{');
+            while !self.eat(b'}') {
+                let j = self.small() as usize;
+                self.expect(b':');
+                let (dom, e) = self.elem();
+                items.push(((i, j), domains::to_sympy(&dom, &e)));
+                self.eat(b',');
+            }
+            self.eat(b',');
+        }
+        items
+    }
+
+    /// The matrix, reading its domain.
+    fn sdm_matrix(&mut self, items: Vec<((usize, usize), Expr)>, shape: Val) -> Obj {
+        use crate::matrices::{Dom, Mat, MatClass, Sdm};
+        let Val::Tuple(shape) = shape else {
+            self.fail("a shape")
+        };
+        let size = |v: &Val| match v {
+            Val::Int(i) => i.as_i64().and_then(|i| usize::try_from(i).ok()),
+            _ => None,
+        };
+        let [Some(rows), Some(cols)] = [0, 1].map(|i| shape.get(i).and_then(size)) else {
+            self.fail("a shape")
+        };
+        let mut rep = Sdm::from_items(rows, cols, items);
+        rep.dom = match self.ident().as_str() {
+            "ZZ" => Dom::ZZ,
+            "QQ" => Dom::QQ,
+            "EXRAW" => Dom::EXRAW,
+            k => not_ported(format!("the DomainMatrix of a matrix over {k}")),
+        };
+        crate::parsing::matobj::wrap(Mat::from_rep(MatClass::Dense, rep))
+    }
+
     /// An element, and the domain its type tells. (EXRAW's elements are
     /// expressions.)
     fn elem(&mut self) -> (Dom, El) {
