@@ -9,7 +9,7 @@ mod common;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use common::{Value, Vector, run, run_partial};
+use common::{Value, Vector, run};
 use rsympy_core::parsing::{Obj, dispatch};
 
 fn obj(v: &Value) -> Obj {
@@ -70,7 +70,7 @@ fn discrete() {
 
 #[test]
 fn crypto() {
-    run_partial("crypto", 0, |v| {
+    run("crypto", |v| {
         call(&format!("sympy.crypto.crypto.{}", v.op), v)
     });
 }

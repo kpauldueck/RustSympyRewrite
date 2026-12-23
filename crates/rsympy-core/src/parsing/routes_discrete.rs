@@ -66,6 +66,7 @@ fn slice(o: &Obj) -> Result<Vec<Obj>, ()> {
     match o {
         Obj::List(l) => Ok(l.borrow().clone()),
         Obj::Tuple(_) | Obj::Str(_) => Err(()),
+        Obj::Expr(e) if e.is_cls(C::Tuple) => Err(()),
         o if iterable(o).is_none() && !matches!(o, Obj::Dict(_)) => {
             type_error(format!("'{}' object is not subscriptable", type_name(o)))
         }
@@ -120,7 +121,8 @@ fn convolution_subset(a: &Obj, b: &Obj) -> Vec<Expr> {
 /// neither).
 fn over_denominator(a: &Obj) -> Option<(Vec<Int>, Int)> {
     let items = match a {
-        Obj::Str(s) if !s.is_empty() => return None,
+        Obj::Str(s) if s.is_empty() => vec![],
+        Obj::Str(_) => return None,
         a => iterable(a)
             .unwrap_or_else(|| type_error(format!("'{}' object is not iterable", type_name(a)))),
     };
