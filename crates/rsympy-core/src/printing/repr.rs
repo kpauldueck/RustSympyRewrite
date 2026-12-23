@@ -43,6 +43,11 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::sympyrepr(self, e)
+        {
+            return t;
+        }
         match PRINT_INFO[e.cls() as usize].repr_print {
             "emptyPrinter" => self.call(e.class_name(), e.args()),
             "_print_Integer" => format!("Integer({})", super::py_int_str(&e.p())),

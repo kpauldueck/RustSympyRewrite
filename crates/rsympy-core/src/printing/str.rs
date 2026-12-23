@@ -189,6 +189,11 @@ impl StrPrinter {
 
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::sympystr(self, e)
+        {
+            return t;
+        }
         let method = COMPARE_INFO[e.cls() as usize].str_print;
         match method {
             "_print_Integer" => self.print_Integer(e),

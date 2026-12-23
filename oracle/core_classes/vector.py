@@ -1,5 +1,6 @@
 """The classes of sympy.vector that rsympy models (see oracle/gen_core_tables.py)."""
 
+from sympy.matrices.immutable import ImmutableDenseMatrix
 from sympy.vector import basisdependent
 from sympy.vector import coordsysrect
 from sympy.vector import deloperator
@@ -14,6 +15,9 @@ from sympy.vector import scalar
 from sympy.vector import vector
 
 CLASSES = [
+    # TEMPORARY, for crates/rsympy-core/src/vector/tmp_matrix.rs: delete this
+    # line when the matrices are ported.
+    ("ImmutableDenseMatrix", ImmutableDenseMatrix),
     ("CoordSys3D", coordsysrect.CoordSys3D),
     ("Del", deloperator.Del),
     ("BaseDyadic", dyadic.BaseDyadic),

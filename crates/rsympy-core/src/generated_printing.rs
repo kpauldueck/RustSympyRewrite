@@ -2730,6 +2730,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // ImmutableDenseMatrix
+    PrintInfo {
+        repr_print: "_print_MatrixBase",
+        latex_print: "_print_MatrixBase",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CoordSys3D
     PrintInfo {
         repr_print: "emptyPrinter",

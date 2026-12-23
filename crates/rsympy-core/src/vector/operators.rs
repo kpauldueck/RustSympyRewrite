@@ -4,30 +4,16 @@ use crate::construct::raw;
 use crate::derivative::derivative;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
+use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{py_eq, s};
 use crate::ops;
-use crate::traversal::{Keys, PreorderTraversal, preorder_traversal};
 use crate::{add, mul};
 
-use super::api::{self, base_scalars, base_vectors, doit, lame_coefficients, vector_zero};
+use super::coordsys::{base_scalars, base_vectors, lame_coefficients};
+use super::express::{coord_systems, express};
 use super::functions;
-
-/// `_get_coord_systems(expr)`: SymPy's is a frozenset, this is in the order
-/// of the expression. An answer must not depend on it.
-pub fn coord_systems(expr: &Expr) -> Vec<Expr> {
-    let mut g = preorder_traversal(expr, Keys::None);
-    let mut ret: Vec<Expr> = vec![];
-    while let Some(i) = g.next() {
-        if i.is_cls(C::CoordSys3D) {
-            PreorderTraversal::skip(&mut g);
-            if !ret.contains(&i) {
-                ret.push(i);
-            }
-        }
-    }
-    ret
-}
+use super::vector::{self, vector_add, zero as vector_zero};
 
 /// `_split_mul_args_wrt_coordsys(expr)`.
 pub fn split_mul_args_wrt_coordsys(expr: &Expr) -> Vec<Expr> {
@@ -91,7 +77,12 @@ fn dot(vect: &Expr, other: &Expr) -> Expr {
             format!("'{}' object has no attribute 'dot'", vect.class_name()),
         );
     }
-    api::dot(vect, other)
+    vector::dot(vect, other)
+}
+
+/// `e.doit()`.
+pub(super) fn doit(e: &Expr) -> Expr {
+    e.doit(&Hints::default())
 }
 
 fn d(e: &Expr, x: &Expr) -> Expr {
@@ -135,17 +126,17 @@ pub fn curl(vect: &Expr, do_it: bool) -> Expr {
                 let args = catch_kind(ErrorKind::ValueError, || {
                     vect.args()
                         .iter()
-                        .map(|i| functions::express(i, cs, None, true))
+                        .map(|i| express(i, cs, None, true))
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_else(|| vect.args().to_vec());
-                api::vector_add(args.iter().map(|i| curl(i, do_it)).collect())
+                vector_add(args.iter().map(|i| curl(i, do_it)).collect())
             })
             .collect();
         same(results, "curl")
     } else if is_product(vect) {
         let (vector, scalar) = vector_and_scalar(vect);
-        let cross = doit(&api::new_cross(&gradient(&scalar, true), &vector));
+        let cross = doit(&vector::cross_node(&gradient(&scalar, true), &vector));
         let res = ops::add(&cross, &ops::mul(&scalar, &curl(&vector, do_it)));
         if do_it { doit(&res) } else { res }
     } else if is_operator(vect) {
@@ -189,7 +180,7 @@ pub fn divergence(vect: &Expr, do_it: bool) -> Expr {
         add::add(vect.args().iter().map(|i| divergence(i, do_it)).collect())
     } else if is_product(vect) {
         let (vector, scalar) = vector_and_scalar(vect);
-        let dot = api::new_dot(&vector, &gradient(&scalar, true));
+        let dot = vector::dot_node(&vector, &gradient(&scalar, true));
         let res = ops::add(&dot, &ops::mul(&scalar, &divergence(&vector, do_it)));
         if do_it { doit(&res) } else { res }
     } else if is_operator(vect) {
@@ -218,19 +209,19 @@ pub fn gradient(field: &Expr, do_it: bool) -> Expr {
         _ => {}
     }
     if is_sum(field) {
-        return api::vector_add(field.args().iter().map(|i| gradient(i, true)).collect());
+        return vector_add(field.args().iter().map(|i| gradient(i, true)).collect());
     }
     if is_product(field) {
         let parts = split_mul_args_wrt_coordsys(field);
         let part = |i: &Expr| ops::mul(&ops::div(field, i), &gradient(i, true));
-        return api::vector_add(parts.iter().map(part).collect());
+        return vector_add(parts.iter().map(part).collect());
     }
     new(C::Gradient, field)
 }
 
 /// `_diff_conditional(expr, base_scalar, coeff_1, coeff_2)`.
 fn diff_conditional(expr: &Expr, base_scalar: &Expr, coeff_1: &Expr, coeff_2: &Expr) -> Expr {
-    let new_expr = functions::express(expr, &api::system_of(base_scalar), None, true);
+    let new_expr = express(expr, base_scalar.arg(1), None, true);
     let arg = ops::mul(&ops::mul(coeff_1, coeff_2), &new_expr);
     if arg.truthy() {
         d(&arg, base_scalar)

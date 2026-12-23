@@ -1,0 +1,953 @@
+//! What the evaluator sees of the classes themselves: `vector.py`,
+//! `dyadic.py`, `scalar.py`, `coordsysrect.py`, `orienters.py`, `point.py`,
+//! `deloperator.py` and the operators of `basisdependent.py`.
+
+use super::basisdependent::{self as bd, Family};
+use super::coordsys::{self, Names, Options};
+use super::{dyadic, express, operators, orienters, point, scalar, tmp_matrix, vector};
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::evalf::{Chop, EvalfOptions};
+use crate::expr::Expr;
+use crate::functions::{HintValue, Hints};
+use crate::generated::ClassId as C;
+use crate::numbers::s;
+use crate::ops;
+use crate::parsing::areas::Area;
+use crate::parsing::ast::Kind;
+use crate::parsing::dispatch;
+use crate::parsing::eval::{Args, convert, index, sympify_expr, type_error, type_name};
+use crate::parsing::pyobj::Obj;
+use crate::parsing::routes::{basic, dict, expr, exprs, flag, fuzzy, given, small, sympified};
+
+pub(crate) static AREA: Area = Area {
+    call,
+    method,
+    attribute,
+    binop,
+    unary,
+    eq,
+    subscript,
+    iterate,
+    call_object,
+    ..Area::NONE
+};
+
+/// `str(o)` for a name: a Python string or a SymPy object.
+fn text(o: &Obj) -> String {
+    match o {
+        Obj::Str(t) => t.to_string(),
+        Obj::Expr(e) => point::name_of(e),
+        Obj::Int(i) => i.to_string(),
+        _ => not_ported(format!("a {} as a name", type_name(o))),
+    }
+}
+
+/// `vector_names` or `variable_names`.
+fn names(o: Option<Obj>) -> Option<Vec<String>> {
+    let items = match given(o)? {
+        Obj::List(v) => v.borrow().clone(),
+        Obj::Tuple(v) => v.to_vec(),
+        o => not_ported(format!("names given as a {}", type_name(&o))),
+    };
+    if items.len() == 3 && items.iter().any(|x| !matches!(x, Obj::Str(_))) {
+        not_ported("names that are no strings");
+    }
+    let text = |x: &Obj| match x {
+        Obj::Str(t) => t.to_string(),
+        _ => String::new(),
+    };
+    Some(items.iter().map(text).collect())
+}
+
+fn expr3(v: [Expr; 3]) -> Obj {
+    Obj::tuple(exprs(v.to_vec()))
+}
+
+fn system(o: Option<Obj>, what: &str) -> Expr {
+    let e = basic(o, what);
+    if !coordsys::is_system(&e) {
+        not_ported(format!("{what} with a {}", e.class_name()));
+    }
+    e
+}
+
+/// `transformation` as `CoordSys3D` takes it: `Err` for a Python tuple or
+/// list of a matrix and a location, which stays one.
+fn transformation(o: Option<Obj>) -> Result<Option<Expr>, (Expr, Expr)> {
+    let items = match given(o) {
+        None => return Ok(None),
+        Some(Obj::Str(t)) => return Ok(Some(point::str_node(&t))),
+        Some(Obj::Expr(e)) => return Ok(Some(e)),
+        Some(Obj::Tuple(v)) => v.to_vec(),
+        Some(Obj::List(v)) => v.borrow().clone(),
+        Some(o) => not_ported(format!("CoordSys3D transformed by a {}", type_name(&o))),
+    };
+    let [a, b, ..] = items.as_slice() else {
+        raise(ErrorKind::IndexError, "tuple index out of range")
+    };
+    match a {
+        Obj::Expr(m) if tmp_matrix::is_matrix(m) => Err((m.clone(), sympify_expr(b))),
+        _ => Ok(Some(crate::construct::raw(
+            C::Tuple,
+            vec![sympify_expr(a), sympify_expr(b)],
+        ))),
+    }
+}
+
+/// `CoordSys3D(name, transformation, parent, location, rotation_matrix,
+/// vector_names, variable_names)`.
+fn new_system(mut args: Args) -> Expr {
+    let [name, t, parent, location, rotation, vectors, variables] = args.bind(
+        [
+            "name",
+            "transformation",
+            "parent",
+            "location",
+            "rotation_matrix",
+            "vector_names",
+            "variable_names",
+        ],
+        1,
+    );
+    let parent = given(parent).map(|o| sympify_expr(&o));
+    let location = given(location).map(|o| sympify_expr(&o));
+    let rotation = given(rotation).map(|o| basic(Some(o), "a rotation matrix"));
+    make_system(
+        &text(&name.expect("required")),
+        t,
+        parent.as_ref(),
+        location.as_ref(),
+        rotation.as_ref(),
+        &names(vectors),
+        &names(variables),
+    )
+}
+
+fn make_system(
+    name: &str,
+    t: Option<Obj>,
+    parent: Option<&Expr>,
+    location: Option<&Expr>,
+    rotation_matrix: Option<&Expr>,
+    vector_names: &Option<Vec<String>>,
+    variable_names: &Option<Vec<String>>,
+) -> Expr {
+    let t = transformation(t);
+    let mut options = Options {
+        name,
+        transformation: None,
+        parent,
+        location,
+        rotation_matrix,
+        vector_names: vector_names.as_deref(),
+        variable_names: variable_names.as_deref(),
+    };
+    match &t {
+        Ok(t) => {
+            options.transformation = t.as_ref();
+            coordsys::new(&options)
+        }
+        Err((m, l)) => {
+            if location.is_some() || rotation_matrix.is_some() {
+                raise(
+                    ErrorKind::ValueError,
+                    "specify either `transformation` or `location`/`rotation_matrix`",
+                );
+            }
+            options.rotation_matrix = Some(m);
+            options.location = Some(l);
+            coordsys::new(&options);
+            // (only a Tuple is taken apart)
+            raise(
+                ErrorKind::AttributeError,
+                "type object 'CoordSys3D' has no attribute '_calculate_lame_coefficients'",
+            )
+        }
+    }
+}
+
+/// `VectorAdd(*args, evaluate=...)` and its like.
+fn assoc(f: Family, make: fn(Family, Vec<Expr>, bool) -> Expr, mut args: Args) -> Expr {
+    let evaluate = args.take("evaluate");
+    args.no_more_keywords();
+    let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
+    make(f, args.sympify(), evaluate)
+}
+
+fn two(mut args: Args, names: [&str; 2]) -> (Expr, Expr) {
+    let [a, b] = args.bind(names, 2);
+    (sympified(a), sympified(b))
+}
+
+fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if matches!(
+        target,
+        "sympy.simplify.simplify.simplify"
+            | "sympy.simplify.trigsimp.trigsimp"
+            | "sympy.polys.polytools.factor"
+    ) {
+        // expr._eval_simplify(**kwargs), expr._eval_trigsimp(**opts)
+        let f = match args.pos.as_slice() {
+            [Obj::Expr(e)] if Family::of(e).is_some() && args.kw.is_empty() => {
+                match target.rsplit('.').next() {
+                    Some("simplify") => bd::simplify(e),
+                    Some("trigsimp") => bd::trigsimp(e),
+                    _ => return Err(args),
+                }
+            }
+            _ => return Err(args),
+        };
+        return Ok(expr(f));
+    }
+    if target == "sympy.matrices.immutable.ImmutableDenseMatrix" {
+        return new_matrix(args);
+    }
+    let Some(name) = target.strip_prefix("sympy.vector.") else {
+        return Err(args);
+    };
+    let none = |args: &mut Args| {
+        args.bind::<0>([], 0);
+    };
+    let form = |o: Option<Obj>| given(o).map(|o| text(&o));
+    Ok(expr(match name {
+        "vector.BaseVector" | "scalar.BaseScalar" => {
+            let [i, sys, pretty, latex] =
+                args.bind(["index", "system", "pretty_str", "latex_str"], 2);
+            let make = if name == "vector.BaseVector" {
+                vector::base_vector
+            } else {
+                scalar::base_scalar
+            };
+            make(
+                &sympified(i),
+                &sympified(sys),
+                form(pretty).as_deref(),
+                form(latex).as_deref(),
+            )
+        }
+        "vector.VectorAdd" => assoc(Family::Vector, bd::add_with, args),
+        "vector.VectorMul" => assoc(Family::Vector, bd::mul_with, args),
+        "dyadic.DyadicAdd" => assoc(Family::Dyadic, bd::add_with, args),
+        "dyadic.DyadicMul" => assoc(Family::Dyadic, bd::mul_with, args),
+        "vector.VectorZero" => {
+            none(&mut args);
+            vector::zero()
+        }
+        "dyadic.DyadicZero" => {
+            none(&mut args);
+            dyadic::zero()
+        }
+        "vector.Cross" => {
+            let (a, b) = two(args, ["expr1", "expr2"]);
+            vector::cross_node(&a, &b)
+        }
+        "vector.Dot" => {
+            let (a, b) = two(args, ["expr1", "expr2"]);
+            vector::dot_node(&a, &b)
+        }
+        "vector.cross" => {
+            let (a, b) = two(args, ["vect1", "vect2"]);
+            vector::cross_of(&a, &b)
+        }
+        "vector.dot" => {
+            let (a, b) = two(args, ["vect1", "vect2"]);
+            vector::dot_of(&a, &b)
+        }
+        "dyadic.BaseDyadic" => {
+            let (a, b) = two(args, ["vector1", "vector2"]);
+            dyadic::base_dyadic(&a, &b)
+        }
+        "coordsysrect.CoordSys3D" => new_system(args),
+        "deloperator.Del" => {
+            none(&mut args);
+            super::del::new()
+        }
+        "point.Point" => {
+            let [name, position, parent] = args.bind(["name", "position", "parent_point"], 1);
+            let position = position.map_or_else(vector::zero, |o| sympify_expr(&o));
+            let parent = given(parent).map(|o| sympify_expr(&o));
+            point::new(&text(&name.expect("required")), &position, parent.as_ref())
+        }
+        "orienters.AxisOrienter" => {
+            let (angle, axis) = two(args, ["angle", "axis"]);
+            orienters::axis(&angle, &axis)
+        }
+        "orienters.BodyOrienter" | "orienters.SpaceOrienter" => {
+            let cls = if name.ends_with("BodyOrienter") {
+                C::BodyOrienter
+            } else {
+                C::SpaceOrienter
+            };
+            let [a, b, c, order] = args.bind(["angle1", "angle2", "angle3", "rot_order"], 4);
+            three_angle(cls, [a, b, c], order)
+        }
+        "orienters.QuaternionOrienter" => {
+            let q = args.bind(["q0", "q1", "q2", "q3"], 4).map(sympified);
+            orienters::quaternion(q.each_ref())
+        }
+        "functions.express" => {
+            let [e, sys, sys2, variables] =
+                args.bind(["expr", "system", "system2", "variables"], 2);
+            let sys2 = given(sys2).map(|o| sympify_expr(&o));
+            express::express(
+                &sympified(e),
+                &sympified(sys),
+                sys2.as_ref(),
+                flag(variables, false),
+            )
+        }
+        "functions.matrix_to_vector" => {
+            let [m, sys] = args.bind(["matrix", "system"], 2);
+            let m = basic(m, "matrix_to_vector");
+            if !tmp_matrix::is_matrix(&m) {
+                not_ported(format!("matrix_to_vector of a {}", m.class_name()));
+            }
+            express::matrix_to_vector(&m, &system(sys, "matrix_to_vector"))
+        }
+        _ => return Err(args),
+    }))
+}
+
+fn three_angle(cls: C, angles: [Option<Obj>; 3], order: Option<Obj>) -> Expr {
+    let angles = angles.map(sympified);
+    orienters::three_angle(cls, angles.each_ref(), &text(&order.expect("required")))
+}
+
+/// `ImmutableDenseMatrix(rows)`, `(column)` or `(rows, cols, flat)`.
+fn new_matrix(args: Args) -> Result<Obj, Args> {
+    let list = |o: &Obj| match o {
+        Obj::List(v) => Some(v.borrow().clone()),
+        Obj::Tuple(v) => Some(v.to_vec()),
+        _ => None,
+    };
+    if !args.kw.is_empty() {
+        return Err(args);
+    }
+    let made = match args.pos.as_slice() {
+        [rows] => list(rows).and_then(|rows| {
+            if rows.is_empty() {
+                return None;
+            }
+            if rows.iter().all(|r| matches!(r, Obj::Expr(_) | Obj::Int(_))) {
+                let v = rows.iter().map(sympify_expr).collect();
+                return Some(tmp_matrix::matrix(rows.len(), 1, v));
+            }
+            let rows: Vec<Vec<Obj>> = rows.iter().map(list).collect::<Option<_>>()?;
+            let cols = rows[0].len();
+            if cols == 0 || rows.iter().any(|r| r.len() != cols) {
+                return None;
+            }
+            let v = rows.iter().flatten().map(sympify_expr).collect();
+            Some(tmp_matrix::matrix(rows.len(), cols, v))
+        }),
+        [r, c, flat] => list(flat).and_then(|flat| {
+            let size = |o: &Obj| usize::try_from(index(o)?.as_i64()?).ok();
+            let v = flat.iter().map(sympify_expr).collect();
+            Some(tmp_matrix::matrix(size(r)?, size(c)?, v))
+        }),
+        _ => None,
+    };
+    made.map(expr).ok_or(args)
+}
+
+/// `**hints` that are all bools.
+fn hints(args: &Args) -> Hints {
+    let mut hints = Hints::default();
+    if !args.pos.is_empty() {
+        type_error("doit() takes 1 positional argument");
+    }
+    for (k, v) in &args.kw {
+        match v {
+            Obj::Bool(b) => hints.set(k, HintValue::Bool(*b)),
+            _ => not_ported("doit with this hint"),
+        }
+    }
+    hints
+}
+
+/// `e.evalf(...)` and `e.n(...)` of a vector or a dyadic.
+fn evalf(e: &Expr, mut args: Args) -> Expr {
+    let [n, subs, maxn, chop, strict, quad, _verbose] = args.bind(
+        ["n", "subs", "maxn", "chop", "strict", "quad", "verbose"],
+        0,
+    );
+    if given(quad).is_some() {
+        not_ported("evalf with quad");
+    }
+    let subs = given(subs).map(|o| match o {
+        Obj::Dict(d) => d
+            .borrow()
+            .iter()
+            .map(|(k, v)| (sympify_expr(k), sympify_expr(v)))
+            .collect(),
+        o => not_ported(format!("evalf with subs a {}", type_name(&o))),
+    });
+    let count = |o: Option<Obj>, default| o.map_or(default, |o| small(&o, "a precision"));
+    let options = EvalfOptions {
+        subs,
+        maxn: count(maxn, 100),
+        chop: match chop {
+            None | Some(Obj::Bool(false)) => Chop::No,
+            Some(Obj::Bool(true)) => Chop::Yes,
+            _ => not_ported("evalf with this chop"),
+        },
+        strict: flag(strict, false),
+    };
+    bd::evalf(e, count(n, 15), &options)
+}
+
+fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let Obj::Expr(e) = obj else { return Err(args) };
+    if !e.info().area {
+        return Err(args);
+    }
+    match e.cls() {
+        C::CoordSys3D => return system_method(e, name, args),
+        C::VectorPoint => return point_method(e, name, args),
+        C::Del => return del_method(name, args),
+        C::Dot if name == "doit" => {
+            return Ok(expr(e.doit(&hints(&args))));
+        }
+        _ => {}
+    }
+    if orienters::is_orienter(e) {
+        return orienter_method(e, name, args);
+    }
+    let Some(f) = Family::of(e) else {
+        return Err(args);
+    };
+    let mut args = args;
+    let one = |args: &mut Args| {
+        let [other] = args.bind(["other"], 1);
+        sympified(other)
+    };
+    let none = |args: &mut Args| {
+        args.bind::<0>([], 0);
+    };
+    // what both have
+    let r = match name {
+        "doit" => Some(e.doit(&hints(&args))),
+        "evalf" | "n" => return Ok(expr(evalf(e, args))),
+        "simplify" | "trigsimp" | "factor" => {
+            if !args.pos.is_empty() || !args.kw.is_empty() {
+                not_ported(format!("{name} with arguments"));
+            }
+            Some(match name {
+                "simplify" => bd::simplify(e),
+                "trigsimp" => bd::trigsimp(e),
+                _ => bd::factor(e),
+            })
+        }
+        "diff" => {
+            args.no_more_keywords();
+            Some(bd::diff(e, &args.sympify(), crate::derivative::EVALUATED))
+        }
+        "as_numer_denom" => {
+            none(&mut args);
+            return Ok(Obj::tuple(vec![expr(e.clone()), expr(s::one())]));
+        }
+        "as_coeff_Mul" => {
+            args.bind(["rational"], 0);
+            return Ok(Obj::tuple(vec![expr(s::one()), expr(e.clone())]));
+        }
+        "as_coeff_add" => {
+            args.no_more_keywords();
+            let terms = bd::as_coeff_add(e).1;
+            return Ok(Obj::tuple(vec![
+                Obj::Int(0.into()),
+                Obj::tuple(exprs(terms)),
+            ]));
+        }
+        _ => None,
+    };
+    if let Some(r) = r {
+        return Ok(expr(r));
+    }
+    if f == Family::Dyadic {
+        return Ok(expr(match name {
+            "dot" => dyadic::dot(e, &one(&mut args)),
+            "cross" => dyadic::cross(e, &one(&mut args)),
+            "to_matrix" => {
+                let [sys, second] = args.bind(["system", "second_system"], 1);
+                let second = given(second).map(|o| system(Some(o), "Dyadic.to_matrix"));
+                let sys = system(sys, "Dyadic.to_matrix");
+                dyadic::to_matrix(e, &sys, second.as_ref())
+            }
+            "normalize" if bd::is_zero(e) => {
+                none(&mut args);
+                e.clone()
+            }
+            _ => return Err(args),
+        }));
+    }
+    Ok(expr(match name {
+        "dot" => vector::dot(e, &one(&mut args)),
+        "cross" => vector::cross(e, &one(&mut args)),
+        "outer" => vector::outer(e, &one(&mut args)),
+        "magnitude" => {
+            none(&mut args);
+            vector::magnitude(e)
+        }
+        "normalize" => {
+            none(&mut args);
+            vector::normalize(e)
+        }
+        "equals" => {
+            let other = one(&mut args);
+            return Ok(fuzzy(vector::equals(e, &other)));
+        }
+        "projection" => {
+            let [other, scalar] = args.bind(["other", "scalar"], 1);
+            vector::projection(e, &sympified(other), flag(scalar, false))
+        }
+        "to_matrix" => {
+            let [sys] = args.bind(["system"], 1);
+            vector::to_matrix(e, &system(sys, "Vector.to_matrix"))
+        }
+        "separate" => {
+            none(&mut args);
+            let parts = vector::separate(e);
+            return Ok(dict(
+                parts.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
+                expr,
+            ));
+        }
+        _ => return Err(args),
+    }))
+}
+
+fn system_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
+    let none = |args: &mut Args| {
+        args.bind::<0>([], 0);
+    };
+    Ok(match name {
+        "base_vectors" => {
+            none(&mut args);
+            expr3(coordsys::base_vectors(this))
+        }
+        "base_scalars" => {
+            none(&mut args);
+            expr3(coordsys::base_scalars(this))
+        }
+        "lame_coefficients" => {
+            none(&mut args);
+            expr3(coordsys::lame_coefficients(this))
+        }
+        "transformation_to_parent" => {
+            none(&mut args);
+            let v = coordsys::transformation_to_parent(this);
+            if coordsys::transformation(this).is_cls(C::Lambda) {
+                // (what the Lambda gives: a Tuple)
+                return Ok(expr(crate::construct::raw(C::Tuple, v.to_vec())));
+            }
+            expr3(v)
+        }
+        "transformation_from_parent" => {
+            none(&mut args);
+            expr3(coordsys::transformation_from_parent(this))
+        }
+        "rotation_matrix" => {
+            let [other] = args.bind(["other"], 1);
+            let other = sympified(other);
+            if other == *this || !via_parent(this, &other) {
+                not_ported("CoordSys3D.rotation_matrix: a mutable matrix");
+            }
+            expr(coordsys::rotation_matrix(this, &other))
+        }
+        "position_wrt" => {
+            let [other] = args.bind(["other"], 1);
+            expr(coordsys::position_wrt(this, &sympified(other)))
+        }
+        "scalar_map" => {
+            let [other] = args.bind(["other"], 1);
+            let map = coordsys::scalar_map(this, &system(other, "CoordSys3D.scalar_map"));
+            dict(map.iter().map(|(k, v)| (k.clone(), expr(v.clone()))), expr)
+        }
+        "locate_new" => {
+            let [name, position, vectors, variables] =
+                args.bind(["name", "position", "vector_names", "variable_names"], 2);
+            let (vectors, variables) = (names(vectors), names(variables));
+            expr(coordsys::locate_new(
+                this,
+                &text(&name.expect("required")),
+                &sympified(position),
+                Names {
+                    location: None,
+                    vector_names: vectors.as_deref(),
+                    variable_names: variables.as_deref(),
+                },
+            ))
+        }
+        "orient_new" => {
+            let [name, o, location, vectors, variables] = args.bind(
+                [
+                    "name",
+                    "orienters",
+                    "location",
+                    "vector_names",
+                    "variable_names",
+                ],
+                2,
+            );
+            let list = match o.expect("required") {
+                Obj::Expr(e) if orienters::is_orienter(&e) => {
+                    return Ok(oriented(this, name, &e, [location, vectors, variables]));
+                }
+                Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().to_vec(),
+                Obj::Tuple(v) => v.iter().map(sympify_expr).collect(),
+                Obj::List(v) => v.borrow().iter().map(sympify_expr).collect(),
+                o => not_ported(format!("orient_new with a {}", type_name(&o))),
+            };
+            with_names([location, vectors, variables], |n| {
+                coordsys::orient_new_all(this, &text(&name.expect("required")), &list, n)
+            })
+        }
+        "orient_new_axis" => {
+            let [name, angle, axis, l, v, w] = args.bind(
+                [
+                    "name",
+                    "angle",
+                    "axis",
+                    "location",
+                    "vector_names",
+                    "variable_names",
+                ],
+                3,
+            );
+            let o = orienters::axis(&sympified(angle), &sympified(axis));
+            oriented(this, name, &o, [l, v, w])
+        }
+        "orient_new_body" | "orient_new_space" => {
+            let [name_, a, b, c, order, l, v, w] = args.bind(
+                [
+                    "name",
+                    "angle1",
+                    "angle2",
+                    "angle3",
+                    "rotation_order",
+                    "location",
+                    "vector_names",
+                    "variable_names",
+                ],
+                5,
+            );
+            let cls = if name == "orient_new_body" {
+                C::BodyOrienter
+            } else {
+                C::SpaceOrienter
+            };
+            oriented(this, name_, &three_angle(cls, [a, b, c], order), [l, v, w])
+        }
+        "orient_new_quaternion" => {
+            let [name, a, b, c, d, l, v, w] = args.bind(
+                [
+                    "name",
+                    "q0",
+                    "q1",
+                    "q2",
+                    "q3",
+                    "location",
+                    "vector_names",
+                    "variable_names",
+                ],
+                5,
+            );
+            let q = [a, b, c, d].map(sympified);
+            oriented(this, name, &orienters::quaternion(q.each_ref()), [l, v, w])
+        }
+        "create_new" => {
+            let [name, t, variables, vectors] = args.bind(
+                ["name", "transformation", "variable_names", "vector_names"],
+                2,
+            );
+            let name = text(&name.expect("required"));
+            let (vectors, variables) = (names(vectors), names(variables));
+            expr(make_system(
+                &name,
+                t,
+                Some(this),
+                None,
+                None,
+                &vectors,
+                &variables,
+            ))
+        }
+        "_rotation_trans_equations" => {
+            let [m, equations] = args.bind(["matrix", "equations"], 2);
+            let m = basic(m, "a rotation matrix");
+            if !tmp_matrix::is_matrix(&m) {
+                not_ported("_rotation_trans_equations of another matrix");
+            }
+            let v = crate::parsing::routes::expr_items(
+                &equations.expect("required"),
+                "_rotation_trans_equations",
+            );
+            Obj::tuple(exprs(coordsys::rotation_trans_equations(&m, &v)))
+        }
+        "_check_orthogonality" => {
+            let [l] = args.bind(["equations"], 1);
+            let l = basic(l, "_check_orthogonality");
+            if !matches!(l.cls(), C::Lambda | C::IdentityFunction) {
+                not_ported(format!("_check_orthogonality of a {}", l.class_name()));
+            }
+            Obj::Bool(coordsys::check_orthogonality(&l))
+        }
+        "_inverse_rotation_matrix" => {
+            none(&mut args);
+            let m = tmp_matrix::inverse(&coordsys::parent_rotation_matrix(this));
+            let (r, c) = tmp_matrix::shape(&m);
+            let flat = tmp_matrix::flat(&m).iter().map(deps::simplify).collect();
+            expr(tmp_matrix::matrix(r, c, flat))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// Whether `this.rotation_matrix(other)` is one that a system stores (or its
+/// transpose): an immutable matrix. What `eye(3)` is multiplied to is
+/// mutable.
+fn via_parent(this: &Expr, other: &Expr) -> bool {
+    !coordsys::is_system(other)
+        || coordsys::parent(this) == Some(other)
+        || coordsys::parent(other) == Some(this)
+}
+
+/// Calls `f` with `[location, vector_names, variable_names]`.
+fn with_names(given_: [Option<Obj>; 3], f: impl FnOnce(Names) -> Expr) -> Obj {
+    let [location, vectors, variables] = given_;
+    let location = given(location).map(|o| sympify_expr(&o));
+    let (vectors, variables) = (names(vectors), names(variables));
+    expr(f(Names {
+        location: location.as_ref(),
+        vector_names: vectors.as_deref(),
+        variable_names: variables.as_deref(),
+    }))
+}
+
+fn oriented(this: &Expr, name: Option<Obj>, orienter: &Expr, names: [Option<Obj>; 3]) -> Obj {
+    let name = text(&name.expect("required"));
+    with_names(names, |n| coordsys::orient_new(this, &name, orienter, n))
+}
+
+fn point_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match name {
+        "position_wrt" => {
+            let [other] = args.bind(["other"], 1);
+            expr(point::position_wrt(this, &sympified(other)))
+        }
+        "locate_new" => {
+            let [name, position] = args.bind(["name", "position"], 2);
+            expr(point::locate_new(
+                this,
+                &text(&name.expect("required")),
+                &sympified(position),
+            ))
+        }
+        "express_coordinates" => {
+            let [sys] = args.bind(["coordinate_system"], 1);
+            let sys = system(sys, "Point.express_coordinates");
+            Obj::tuple(exprs(point::express_coordinates(this, &sys)))
+        }
+        _ => return Err(args),
+    })
+}
+
+fn del_method(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let (f, what): (fn(&Expr, bool) -> Expr, _) = match name {
+        "gradient" | "__call__" => (operators::gradient, "scalar_field"),
+        "dot" => (operators::divergence, "vect"),
+        "cross" => (operators::curl, "vect"),
+        _ => return Err(args),
+    };
+    let [field, doit] = args.bind([what, "doit"], 1);
+    Ok(expr(f(&sympified(field), flag(doit, false))))
+}
+
+fn orienter_method(this: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if name != "rotation_matrix" {
+        return Err(args);
+    }
+    let sys = if this.is_cls(C::AxisOrienter) {
+        let [sys] = args.bind(["system"], 1);
+        system(sys, "AxisOrienter.rotation_matrix")
+    } else {
+        args.bind::<0>([], 0);
+        s::zero()
+    };
+    Ok(expr(orienters::rotation_matrix(this, &sys)))
+}
+
+fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    let e = match obj {
+        Obj::Expr(e) if e.info().area => e,
+        // Vector.zero, Dyadic.zero
+        Obj::Entry(entry) if name == "zero" => {
+            return match entry.target.strip_prefix("sympy.vector.")? {
+                "vector.Vector" => Some(expr(vector::zero())),
+                "dyadic.Dyadic" => Some(expr(dyadic::zero())),
+                _ => None,
+            };
+        }
+        _ => return None,
+    };
+    if !super::owns(e.cls()) {
+        return None;
+    }
+    if name == "func" || name == "__class__" {
+        return Some(dispatch::object(e.info().path, true));
+    }
+    let family = Family::of(e);
+    let or_none = |e: Option<&Expr>| e.map_or(Obj::None, |e| expr(e.clone()));
+    let v = match (e.cls(), name) {
+        (C::CoordSys3D, _) => {
+            if let Some(v) = coordsys::base_attribute(e, name) {
+                return Some(expr(v));
+            }
+            match name {
+                "origin" | "_origin" => coordsys::origin(e),
+                "_parent" => return Some(or_none(coordsys::parent(e))),
+                "_root" => coordsys::root(e),
+                "_parent_rotation_matrix" => coordsys::parent_rotation_matrix(e),
+                "_transformation" => coordsys::transformation(e).clone(),
+                "_name" => return Some(Obj::str(coordsys::name(e))),
+                _ => return None,
+            }
+        }
+        (C::BaseVector | C::BaseScalar, "system" | "_system") => e.arg(1).clone(),
+        (C::BaseVector | C::BaseScalar, "_name") => return Some(Obj::str(&e.to_string())),
+        (C::VectorPoint, "_name") => return Some(Obj::str(point::name(e))),
+        (C::VectorPoint, "_pos") => point::position(e).clone(),
+        (C::VectorPoint, "_parent") => return Some(or_none(point::parent(e))),
+        (C::VectorPoint, "_root") => point::root(e),
+        (C::AxisOrienter, "angle") => e.arg(0).clone(),
+        (C::AxisOrienter, "axis") => e.arg(1).clone(),
+        (C::BodyOrienter | C::SpaceOrienter, "angle1") => e.arg(0).clone(),
+        (C::BodyOrienter | C::SpaceOrienter, "angle2") => e.arg(1).clone(),
+        (C::BodyOrienter | C::SpaceOrienter, "angle3") => e.arg(2).clone(),
+        (C::QuaternionOrienter, "q0") => e.arg(0).clone(),
+        (C::QuaternionOrienter, "q1") => e.arg(1).clone(),
+        (C::QuaternionOrienter, "q2") => e.arg(2).clone(),
+        (C::QuaternionOrienter, "q3") => e.arg(3).clone(),
+        (C::VectorMul, "base_vector") | (C::DyadicMul, "base_dyadic") => bd::base_instance(e),
+        (C::VectorMul | C::DyadicMul, "measure_number") => bd::measure_number(e),
+        (C::ImmutableDenseMatrix, "T") => tmp_matrix::transpose(e),
+        (C::ImmutableDenseMatrix, "rows" | "cols" | "shape") => {
+            let (r, c) = tmp_matrix::shape(e);
+            let int = |n: usize| Obj::Int((n as i64).into());
+            return Some(match name {
+                "rows" => int(r),
+                "cols" => int(c),
+                _ => Obj::tuple(vec![int(r), int(c)]),
+            });
+        }
+        (_, "components") if family.is_some() => {
+            let components = bd::components(e);
+            return Some(dict(
+                components.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
+                expr,
+            ));
+        }
+        (_, "is_scalar") if family == Some(Family::Vector) => return Some(Obj::Bool(false)),
+        (_, "is_Vector") if family == Some(Family::Vector) => return Some(Obj::Bool(true)),
+        (_, "zero") => family?.zero(),
+        _ => return None,
+    };
+    Some(expr(v))
+}
+
+fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let family = |o: &Obj| match o {
+        Obj::Expr(e) => Family::of(e),
+        _ => None,
+    };
+    let (fa, fb) = (family(a), family(b));
+    if let Obj::Expr(e) = a
+        && e.is_cls(C::Del)
+    {
+        // Del.__and__ and Del.__xor__
+        return Some(expr(match op {
+            Kind::BitAnd => operators::divergence(&sympify_expr(b), false),
+            Kind::BitXor => operators::curl(&sympify_expr(b), false),
+            _ => return None,
+        }));
+    }
+    if fa.is_none() && fb.is_none() {
+        return None;
+    }
+    let number = |o: &Obj| match o {
+        Obj::Expr(e) => e.clone(),
+        Obj::Int(_) | Obj::Float(_) => convert(o).expect("a number"),
+        o => not_ported(format!("a vector and a {}", type_name(o))),
+    };
+    let f: fn(&Expr, &Expr) -> Expr = match (op, fa) {
+        (Kind::Add, _) => ops::add,
+        (Kind::Sub, _) => ops::sub,
+        (Kind::Mult, _) => ops::mul,
+        (Kind::Div, _) => ops::div,
+        (Kind::BitAnd, Some(Family::Vector)) => vector::dot,
+        (Kind::BitXor, Some(Family::Vector)) => vector::cross,
+        (Kind::BitOr, Some(Family::Vector)) => vector::outer,
+        (Kind::BitAnd, Some(Family::Dyadic)) => dyadic::dot,
+        (Kind::BitXor, Some(Family::Dyadic)) => dyadic::cross,
+        _ => return None,
+    };
+    Some(expr(f(&number(a), &number(b))))
+}
+
+fn unary(op: Kind, a: &Obj) -> Option<Obj> {
+    match (op, a) {
+        (Kind::USub, Obj::Expr(e)) => bd::neg(e).map(expr),
+        _ => None,
+    }
+}
+
+/// `BasisDependentZero.__eq__`, and that of matrices.
+fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    let zero = |o: &Obj| matches!(o, Obj::Expr(e) if bd::is_zero(e));
+    let matrix = |o: &Obj| matches!(o, Obj::Expr(e) if tmp_matrix::is_matrix(e));
+    match (a, b) {
+        (Obj::Expr(x), Obj::Expr(y)) if zero(a) || zero(b) || matrix(a) && matrix(b) => {
+            Some(x == y)
+        }
+        _ if zero(a) || zero(b) => Some(false),
+        _ => None,
+    }
+}
+
+fn subscript(obj: &Obj, i: &Obj) -> Option<Obj> {
+    let Obj::Expr(m) = obj else { return None };
+    if !tmp_matrix::is_matrix(m) {
+        return None;
+    }
+    let (rows, cols) = tmp_matrix::shape(m);
+    let at = |o: &Obj, n: usize| {
+        let i = index(o)?.as_i64()?;
+        let i = if i < 0 { i + n as i64 } else { i };
+        match usize::try_from(i) {
+            Ok(i) if i < n => Some(i),
+            _ => raise(ErrorKind::IndexError, "Index out of range"),
+        }
+    };
+    Some(expr(match i {
+        Obj::Tuple(ij) => match ij.as_slice() {
+            [i, j] => tmp_matrix::get(m, at(i, rows)?, at(j, cols)?).clone(),
+            _ => return None,
+        },
+        i => tmp_matrix::flat(m)[at(i, rows * cols)?].clone(),
+    }))
+}
+
+fn iterate(obj: &Obj) -> Option<Vec<Obj>> {
+    match obj {
+        Obj::Expr(e) if coordsys::is_system(e) => Some(exprs(coordsys::base_vectors(e).to_vec())),
+        Obj::Expr(e) if tmp_matrix::is_matrix(e) => Some(exprs(tmp_matrix::flat(e).to_vec())),
+        _ => None,
+    }
+}
+
+fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
+    match obj {
+        Obj::Expr(e) if e.is_cls(C::Del) => del_method("__call__", args),
+        _ => Err(args),
+    }
+}

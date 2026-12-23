@@ -11,8 +11,10 @@ use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
 
-use super::api::{self, base_scalars, base_vectors, vector_zero};
-use super::operators::coord_systems;
+use super::coordsys::{self, base_scalars, base_vectors};
+use super::express::coord_systems;
+use super::functions::simplify;
+use super::vector::{self, zero as vector_zero};
 use super::{deps, parametricregion};
 
 type Limits = PyDict<Expr, (Expr, Expr)>;
@@ -29,7 +31,7 @@ fn limit(limits: &Limits, parameter: &Expr) -> Expr {
 pub fn parametric_integral(field: &Expr, region: &Expr) -> Expr {
     let coord_set = coord_systems(field);
     let coord_sys = match coord_set.as_slice() {
-        [] => api::new_coord_sys("C"),
+        [] => coordsys::named("C"),
         [sys] => sys.clone(),
         _ => raise(ErrorKind::ValueError, ""),
     };
@@ -64,30 +66,30 @@ pub fn parametric_integral(field: &Expr, region: &Expr) -> Expr {
             let r_diff = d(parameter);
             let limit = limit(&limits, parameter);
             let integrand = if parametricfield.is_a(Tag::Vector) {
-                api::dot(&r_diff, &parametricfield)
+                vector::dot(&r_diff, &parametricfield)
             } else {
-                ops::mul(&api::magnitude(&r_diff), &parametricfield)
+                ops::mul(&vector::magnitude(&r_diff), &parametricfield)
             };
-            deps::integrate(&api::simplify(&integrand), &[limit])
+            deps::integrate(&simplify(&integrand), &[limit])
         }
         2 => {
             let order = bounds_case(&parameters, &limits);
             let [u, v] = order.as_slice() else {
                 raise(ErrorKind::ValueError, "not two values to unpack");
             };
-            let normal_vector = api::simplify(&api::cross(&d(u), &d(v)));
+            let normal_vector = simplify(&vector::cross(&d(u), &d(v)));
             let integrand = if parametricfield.is_a(Tag::Vector) {
-                api::dot(&parametricfield, &normal_vector)
+                vector::dot(&parametricfield, &normal_vector)
             } else {
-                ops::mul(&parametricfield, &api::magnitude(&normal_vector))
+                ops::mul(&parametricfield, &vector::magnitude(&normal_vector))
             };
-            let integrand = api::simplify(&integrand);
+            let integrand = simplify(&integrand);
             deps::integrate(&integrand, &[limit(&limits, u), limit(&limits, v)])
         }
         _ => {
             let variables = bounds_case(&parameters, &limits);
             let coeff = deps::jacobian_det(definition, &variables);
-            let integrand = api::simplify(&ops::mul(&parametricfield, &coeff));
+            let integrand = simplify(&ops::mul(&parametricfield, &coeff));
             let l: Vec<Expr> = variables.iter().map(|v| limit(&limits, v)).collect();
             deps::integrate(&integrand, &l)
         }

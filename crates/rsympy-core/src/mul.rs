@@ -38,6 +38,16 @@ pub fn mul_with(args: Vec<Expr>, evaluate: bool) -> Expr {
     }
 }
 
+/// `Mul.flatten(args)` for a product that is known to have no `Order`.
+pub(crate) fn flatten_factors(args: Vec<Expr>) -> Flattened {
+    let mut order_symbols = None;
+    let parts = flatten(args, &mut order_symbols);
+    if order_symbols.is_some() {
+        crate::error::not_ported("an Order times a vector");
+    }
+    parts
+}
+
 /// An entry of `Mul.flatten`'s work list: a factor, or `NC_Marker` ("there
 /// are still non-commutative objects -- don't forget to process them").
 #[derive(Clone)]
