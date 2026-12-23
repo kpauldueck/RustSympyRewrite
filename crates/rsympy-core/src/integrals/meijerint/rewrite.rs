@@ -13,7 +13,7 @@ use super::helpers::{
 };
 use super::table::{Z, lookup};
 use crate::basic::{Pattern, SubsArgs};
-use crate::compare::{SortKey, key_eq, key_lt, ordered_pairs_by};
+use crate::compare::{SortKey, default_sort_key, key_eq, key_lt, nodes, py_sort_by};
 use crate::error::{ErrorKind, catch, catch_kind, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::complexes::{polarify, principal_branch, unpolarify};
@@ -448,4 +448,38 @@ pub fn rewrite2(f: &Expr, x: &Expr) -> Option<Rewrite2> {
         }
     }
     None
+}
+
+/// `list(ordered(l, keys))` for a list of pairs: by the three keys, then
+/// (the default keys of `ordered`) by `_nodes` and `default_sort_key`, then
+/// input order.
+pub(super) fn sorted_pairs(
+    l: Vec<(Expr, Expr)>,
+    keys: impl Fn(&(Expr, Expr)) -> [usize; 3],
+) -> Vec<(Expr, Expr)> {
+    if l.len() < 2 {
+        return l;
+    }
+    let mut keyed: Vec<_> = l
+        .into_iter()
+        .map(|p| {
+            // (_nodes of a tuple is one more)
+            let n = nodes(&p.0) + nodes(&p.1);
+            let key = SortKey::Tuple(vec![
+                default_sort_key(&p.0, None),
+                default_sort_key(&p.1, None),
+            ]);
+            (keys(&p), n, key, p)
+        })
+        .collect();
+    py_sort_by(&mut keyed, |a, b| {
+        if a.0 != b.0 {
+            a.0 < b.0
+        } else if a.1 != b.1 {
+            a.1 < b.1
+        } else {
+            !key_eq(&a.2, &b.2) && key_lt(&a.2, &b.2)
+        }
+    });
+    keyed.into_iter().map(|k| k.3).collect()
 }
