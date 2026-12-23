@@ -17,18 +17,22 @@
 mod c;
 pub mod codeprinter;
 pub mod conventions;
+pub mod dot;
 mod fortran;
 mod jscode;
 mod julia;
 pub mod latex;
 mod loops;
 mod mathematica;
+pub mod mathml;
 pub mod precedence;
 pub mod pretty;
 pub mod pretty_symbology;
 mod python;
+pub mod python_printer;
 pub mod repr;
 pub(crate) mod rust;
+pub mod smtlib;
 pub mod str;
 pub mod stringpict;
 

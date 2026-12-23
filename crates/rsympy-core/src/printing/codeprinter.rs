@@ -8,10 +8,10 @@
 //! A `StrPrinter` is part of every code printer; it dispatches back to it.
 
 use std::cell::RefCell;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use super::precedence::prec;
-use super::str::{FullPrec, StrPrinter, StrSettings};
+use super::str::{Derived, FullPrec, StrPrinter, StrSettings};
 use super::{Obj, lt_zero, neg, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -214,7 +214,7 @@ impl Setting {
 }
 
 /// `bool(o)`.
-fn truthy(o: &Obj) -> bool {
+pub(super) fn truthy(o: &Obj) -> bool {
     match o {
         Obj::None => false,
         Obj::Bool(b) => *b,
@@ -299,8 +299,8 @@ impl CodePrinter {
             full_prec,
             ..StrSettings::default()
         };
-        let p = Rc::new_cyclic(|me| CodePrinter {
-            base: StrPrinter::of_code_printer(st, me.clone()),
+        let p = Rc::new_cyclic(|me: &Weak<CodePrinter>| CodePrinter {
+            base: StrPrinter::of_derived(st, me.clone()),
             info,
             settings,
             math_macros: math_macros.unwrap_or_default(),
@@ -482,23 +482,6 @@ impl CodePrinter {
         self.base.stringify(args, ", ", 0)
     }
 
-    /// The method `Printer._print` finds for a SymPy object.
-    pub(super) fn dispatch(&self, e: &Expr) -> String {
-        if self.base.print_level() > 900 {
-            raise(
-                ErrorKind::RecursionError,
-                "maximum recursion depth exceeded",
-            );
-        }
-        let names = PRINT_NAMES[e.cls() as usize];
-        // An undefined function's own class comes first; it is named by the
-        // user but only looked for from `AppliedUndef` on.
-        match names.iter().find_map(|n| self.find_method(n)) {
-            Some(f) => self.call(f, e),
-            None => self.empty_printer(e),
-        }
-    }
-
     /// `self._print_<name>(e)`.
     pub(super) fn method(&self, name: &str, e: &Expr) -> String {
         match self.find_method(name) {
@@ -552,57 +535,6 @@ impl CodePrinter {
             "GLSLPrinter" => self.glsl_method(name, e),
             "RustCodePrinter" => self.rust_method(name, e),
             _ => not_ported(format!("printing with {function}")),
-        }
-    }
-
-    /// `self._print(o)` for a Python object, in the `_print` call already
-    /// counted.
-    pub(super) fn print_py(&self, o: &Obj) -> String {
-        let names: &[&str] = match o {
-            Obj::Expr(e) => return self.dispatch(e),
-            Obj::Bool(_) => &["bool", "int"],
-            Obj::Int(_) => &["int"],
-            Obj::Float(_) => &["float"],
-            Obj::Str(_) => &["str"],
-            Obj::List(_) => &["list"],
-            Obj::Tuple(_) => &["tuple"],
-            Obj::Dict(_) => &["dict"],
-            Obj::Set(_) => &["set"],
-            Obj::None => &["NoneType"],
-            Obj::UndefFunction(_) | Obj::Class(_) => &["FunctionClass"],
-        };
-        let Some(f) = names.iter().find_map(|n| self.find_method(n)) else {
-            // emptyPrinter
-            return o.py_str();
-        };
-        if f.starts_with("StrPrinter.") {
-            return self.base.print_builtin(o);
-        }
-        match (f, o) {
-            ("FCodePrinter._print_int", _) => o.py_str(),
-            // str(float(expr))
-            ("GLSLPrinter._print_int", Obj::Bool(b)) => format!("{}.0", i32::from(*b)),
-            ("GLSLPrinter._print_int", Obj::Int(i)) => {
-                self.base
-                    .print_builtin(&Obj::Float(i.to_f64().unwrap_or_else(|| {
-                        crate::error::raise(
-                            crate::error::ErrorKind::OverflowError,
-                            "int too large to convert to float",
-                        )
-                    })))
-            }
-            ("RustCodePrinter._print_bool", Obj::Bool(b)) => b.to_string(),
-            ("MapleCodePrinter._print_tuple", Obj::Tuple(v)) => {
-                self.base.print_obj(&Obj::List(v.clone()))
-            }
-            (_, Obj::Tuple(v) | Obj::List(v)) => {
-                let items = v.iter().map(|x| match x {
-                    Obj::Expr(e) => e.clone(),
-                    x => not_ported(format!("printing {x} in a list with {f}")),
-                });
-                self.call(f, &crate::containers::tuple(items.collect()))
-            }
-            _ => not_ported(format!("printing with {f}")),
         }
     }
 
@@ -1124,10 +1056,82 @@ impl CodePrinter {
     }
 }
 
+impl Derived for CodePrinter {
+    /// The method `Printer._print` finds for a SymPy object.
+    fn dispatch(&self, e: &Expr) -> String {
+        if self.base.print_level() > 900 {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        let names = PRINT_NAMES[e.cls() as usize];
+        // An undefined function's own class comes first; it is named by the
+        // user but only looked for from `AppliedUndef` on.
+        match names.iter().find_map(|n| self.find_method(n)) {
+            Some(f) => self.call(f, e),
+            None => self.empty_printer(e),
+        }
+    }
+
+    /// `self._print(o)` for a Python object, in the `_print` call already
+    /// counted.
+    fn print_py(&self, o: &Obj) -> String {
+        let names: &[&str] = match o {
+            Obj::Expr(e) => return self.dispatch(e),
+            Obj::Bool(_) => &["bool", "int"],
+            Obj::Int(_) => &["int"],
+            Obj::Float(_) => &["float"],
+            Obj::Str(_) => &["str"],
+            Obj::List(_) => &["list"],
+            Obj::Tuple(_) => &["tuple"],
+            Obj::Dict(_) => &["dict"],
+            Obj::Set(_) => &["set"],
+            Obj::None => &["NoneType"],
+            Obj::UndefFunction(_) | Obj::Class(_) => &["FunctionClass"],
+        };
+        let Some(f) = names.iter().find_map(|n| self.find_method(n)) else {
+            // emptyPrinter
+            return o.py_str();
+        };
+        if f.starts_with("StrPrinter.") {
+            return self.base.print_builtin(o);
+        }
+        match (f, o) {
+            ("FCodePrinter._print_int", _) => o.py_str(),
+            // str(float(expr))
+            ("GLSLPrinter._print_int", Obj::Bool(b)) => format!("{}.0", i32::from(*b)),
+            ("GLSLPrinter._print_int", Obj::Int(i)) => {
+                self.base
+                    .print_builtin(&Obj::Float(i.to_f64().unwrap_or_else(|| {
+                        crate::error::raise(
+                            crate::error::ErrorKind::OverflowError,
+                            "int too large to convert to float",
+                        )
+                    })))
+            }
+            ("RustCodePrinter._print_bool", Obj::Bool(b)) => b.to_string(),
+            ("MapleCodePrinter._print_tuple", Obj::Tuple(v)) => {
+                self.base.print_obj(&Obj::List(v.clone()))
+            }
+            (_, Obj::Tuple(v) | Obj::List(v)) => {
+                let items = v.iter().map(|x| match x {
+                    Obj::Expr(e) => e.clone(),
+                    x => not_ported(format!("printing {x} in a list with {f}")),
+                });
+                self.call(f, &crate::containers::tuple(items.collect()))
+            }
+            _ => not_ported(format!("printing with {f}")),
+        }
+    }
+}
+
 /// `if expr.args[-1].cond != True`: the languages without a value for the
 /// rest need a default.
 pub(super) fn need_default(e: &Expr) {
-    let last = e.args().last().expect("a Piecewise has pieces");
+    let Some(last) = e.args().last() else {
+        raise(ErrorKind::IndexError, "tuple index out of range")
+    };
     if !last.arg(1).is_cls(C::BooleanTrue) {
         raise(
             ErrorKind::ValueError,

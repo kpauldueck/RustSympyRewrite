@@ -5,8 +5,12 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::printing::codeprinter::{CodePrinter, Statement};
+use crate::printing::dot::{self, LabelFunc};
+use crate::printing::mathml::mathml;
 use crate::printing::obj_from_py;
 use crate::printing::pretty::{PrettySettings, pretty};
+use crate::printing::python_printer::python;
+use crate::printing::smtlib::smtlib_code;
 use crate::printing::str::FullPrec;
 
 use super::eval::{Args, index, sympify, sympify_expr};
@@ -247,6 +251,104 @@ fn call_code_function(target: &str, args: Args) -> Result<Obj, Args> {
     Ok(doprint(class, &expr, &assign_to, settings))
 }
 
+/// The expression of a function of `sympy.printing.dot`.
+fn dot_expr(o: Option<&Obj>) -> Expr {
+    match o {
+        Some(Obj::Expr(e)) => e.clone(),
+        Some(o) => not_ported(format!("a graph of {o:?}")),
+        None => raise(ErrorKind::TypeError, "missing the argument 'expr'"),
+    }
+}
+
+/// `labelfunc`: `str` or `srepr`.
+fn label_function(f: Option<Obj>) -> LabelFunc {
+    match f {
+        None => LabelFunc::Str,
+        Some(Obj::Entry(e)) if e.target == "builtins.str" => LabelFunc::Str,
+        Some(Obj::Entry(e)) if matches!(e.target, "sympy.srepr" | "sympy.printing.repr.srepr") => {
+            LabelFunc::Srepr
+        }
+        Some(f) => not_ported(format!("labelfunc={f:?}")),
+    }
+}
+
+/// A `pos` of `sympy.printing.dot`: a tuple of ints.
+fn position(pos: Option<Obj>) -> Vec<i64> {
+    let get = |o: &Obj| match o {
+        Obj::Int(i) => i.as_i64().expect("a position"),
+        o => not_ported(format!("{o:?} in a position")),
+    };
+    match pos {
+        None => vec![],
+        Some(Obj::Tuple(v)) => v.iter().map(get).collect(),
+        Some(o) => not_ported(format!("the position {o:?}")),
+    }
+}
+
+/// `smtlib_code(...)`.
+fn smtlib(mut args: Args) -> Obj {
+    let names = [
+        "expr",
+        "auto_assert",
+        "auto_declare",
+        "precision",
+        "symbol_table",
+        "known_types",
+        "known_constants",
+        "known_functions",
+        "prefix_expressions",
+        "suffix_expressions",
+        "log_warn",
+    ];
+    let [
+        e,
+        auto_assert,
+        auto_declare,
+        precision,
+        table,
+        types,
+        constants,
+        functions,
+        prefix,
+        suffix,
+        warn,
+    ] = args.bind(names, 1);
+    for (o, name) in [table, types, constants, functions, warn]
+        .iter()
+        .zip([4, 5, 6, 7, 10])
+    {
+        if o.as_ref().is_some_and(|o| o.truthy()) {
+            not_ported(format!("smtlib_code with {}", names[name]));
+        }
+    }
+    let strict = |o: &Obj| match o {
+        // sympify(_, strict=True, evaluate=False, convert_xor=False)
+        Obj::Expr(e) => e.clone(),
+        o => super::eval::sympify_strict(o),
+    };
+    let exprs = match e.expect("required") {
+        Obj::List(v) => v.borrow().iter().map(strict).collect(),
+        o => vec![strict(&o)],
+    };
+    let precision = precision.filter(|p| p.truthy()).map(|p| {
+        let p = index(&p).and_then(|p| p.as_i64());
+        p.unwrap_or_else(|| not_ported("this precision"))
+    });
+    let list = |o: Option<Obj>| match o {
+        Some(Obj::List(v)) => v.borrow().iter().map(obj_from_py).collect(),
+        Some(Obj::None) | None => vec![],
+        Some(o) => not_ported(format!("smtlib_code with the expressions {o:?}")),
+    };
+    Obj::str(&smtlib_code(
+        &exprs,
+        auto_assert.is_none_or(|x| x.truthy()),
+        auto_declare.is_none_or(|x| x.truthy()),
+        precision,
+        &list(prefix),
+        &list(suffix),
+    ))
+}
+
 /// Calls the printing function called `target`; gives the arguments back if
 /// there is no route for it.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -255,6 +357,114 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let st = pretty_settings(&mut args);
             Obj::str(&pretty(&printed(&args), st))
         }
+        "sympy.mathml" | "sympy.printing.mathml.mathml" => {
+            let mut settings = Vec::new();
+            let mut printer = args.pos.get(1).cloned();
+            for (k, v) in std::mem::take(&mut args.kw) {
+                match k.as_str() {
+                    "printer" => printer = Some(v),
+                    _ => settings.push((k, obj_from_py(&v))),
+                }
+            }
+            args.pos.truncate(1);
+            let presentation = matches!(printer, Some(Obj::Str(s)) if &*s == "presentation");
+            Obj::str(&mathml(&printed(&args), presentation, settings))
+        }
+        "sympy.printing.python.python" | "sympy.python" => {
+            let (mut order, mut perm_cyclic) = (None, true);
+            for (k, v) in std::mem::take(&mut args.kw) {
+                match (k.as_str(), &v) {
+                    ("order", Obj::None) => order = None,
+                    ("order", Obj::Str(s)) => order = Some(s.to_string()),
+                    ("order", _) => not_ported("python with this order"),
+                    ("perm_cyclic", v) => perm_cyclic = v.truthy(),
+                    (k, _) => unknown_setting(k),
+                }
+            }
+            Obj::str(&python(&printed(&args), order, perm_cyclic))
+        }
+        "sympy.printing.pytorch.torch_code" => {
+            let [e, grad, dtype, to] =
+                args.bind(["expr", "requires_grad", "dtype", "assign_to"], 1);
+            let settings = [("requires_grad", grad), ("dtype", dtype)];
+            let settings = settings
+                .into_iter()
+                .filter_map(|(k, v)| Some((k.to_string(), v?)))
+                .collect();
+            let to = to.unwrap_or(Obj::None);
+            doprint("TorchPrinter", &e.expect("required"), &to, settings)
+        }
+        "sympy.dotprint" | "sympy.printing.dot.dotprint" => {
+            let mut take = |name: &str| {
+                let i = args.kw.iter().position(|(k, _)| k == name)?;
+                Some(args.kw.remove(i).1)
+            };
+            let given = ["styles", "atom", "maxdepth", "repeat", "labelfunc"].map(&mut take);
+            let kwargs = std::mem::take(&mut args.kw);
+            let mut kwargs: Vec<_> = kwargs
+                .iter()
+                .map(|(k, v)| (k.clone(), obj_from_py(v)))
+                .collect();
+            if args.pos.len() > 1 {
+                not_ported("dotprint with positional options");
+            }
+            let [styles, atom, maxdepth, repeat, labelfunc] = given;
+            if styles.is_some() || atom.is_some() {
+                not_ported("dotprint with styles or atom");
+            }
+            let maxdepth = maxdepth.filter(|d| !matches!(d, Obj::None)).map(|d| {
+                let d = index(&d).and_then(|i| i.as_i64());
+                d.unwrap_or_else(|| not_ported("this maxdepth"))
+            });
+            Obj::str(&dot::dotprint(
+                &dot_expr(args.pos.first()),
+                maxdepth,
+                repeat.is_none_or(|r| r.truthy()),
+                label_function(labelfunc),
+                std::mem::take(&mut kwargs),
+            ))
+        }
+        "sympy.printing.dot.dotnode" => {
+            let [e, styles, labelfunc, pos, repeat] =
+                args.bind(["expr", "styles", "labelfunc", "pos", "repeat"], 1);
+            if styles.is_some() {
+                not_ported("dotnode with styles");
+            }
+            let repeat = repeat.is_none_or(|r| r.truthy());
+            let e = dot_expr(e.as_ref());
+            Obj::str(&dot::dotnode(
+                &e,
+                label_function(labelfunc),
+                &position(pos),
+                repeat,
+            ))
+        }
+        "sympy.printing.dot.dotedges" => {
+            let [e, atom, pos, repeat] = args.bind(["expr", "atom", "pos", "repeat"], 1);
+            if atom.is_some() {
+                not_ported("dotedges with atom");
+            }
+            let repeat = repeat.is_none_or(|r| r.truthy());
+            let edges = dot::dotedges(&dot_expr(e.as_ref()), &position(pos), repeat);
+            Obj::list(edges.iter().map(|s| Obj::str(s)).collect())
+        }
+        "sympy.printing.dot.purestr" => {
+            let [e, with_args] = args.bind(["x", "with_args"], 1);
+            let (s, v) = dot::purestr(&dot_expr(e.as_ref()));
+            match with_args.is_some_and(|w| w.truthy()) {
+                true => Obj::tuple(vec![
+                    Obj::str(&s),
+                    Obj::tuple(v.iter().map(|s| Obj::str(s)).collect()),
+                ]),
+                false => Obj::str(&s),
+            }
+        }
+        "sympy.printing.tree.tree" => {
+            let [e, assumptions] = args.bind(["node", "assumptions"], 1);
+            let e = obj_from_py(&e.expect("required"));
+            Obj::str(&dot::tree(&e, assumptions.is_none_or(|a| a.truthy())))
+        }
+        "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => smtlib(args),
         _ => return call_code_function(target, args),
     })
 }

@@ -21,6 +21,11 @@ fn lookup(table: &[(&'static str, &'static str)], key: &str) -> Option<&'static 
     table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 
+/// `greek_unicode.get(name)`.
+pub(crate) fn translate_greek(name: &str) -> Option<&'static str> {
+    lookup(GREEK, name)
+}
+
 /// `greek_unicode[name]`.
 pub(crate) fn greek_unicode(name: &str) -> &'static str {
     lookup(GREEK, name).expect("a Greek letter")

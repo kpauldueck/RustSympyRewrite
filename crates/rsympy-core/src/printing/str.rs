@@ -11,7 +11,6 @@ use std::rc::{Rc, Weak};
 
 use rsympy_mpf as mlib;
 
-use super::codeprinter::CodePrinter;
 use super::precedence::{PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_NOT, prec};
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -62,6 +61,14 @@ impl Default for StrSettings {
     }
 }
 
+/// A subclass of `StrPrinter` or `ReprPrinter`: what its `_print` does.
+pub(super) trait Derived {
+    /// The method for a SymPy object.
+    fn dispatch(&self, e: &Expr) -> String;
+    /// The method for any Python object.
+    fn print_py(&self, o: &Obj) -> String;
+}
+
 /// A `StrPrinter(settings)`.
 pub struct StrPrinter {
     pub settings: StrSettings,
@@ -72,9 +79,8 @@ pub struct StrPrinter {
     dummy_index: bool,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
-    /// The code printer this is the `StrPrinter` part of: its methods come
-    /// first.
-    derived: Option<Weak<CodePrinter>>,
+    /// The printer this is the `StrPrinter` part of: its methods come first.
+    derived: Option<Weak<dyn Derived>>,
 }
 
 /// Restores `_print_level` when a `_print` call ends (the `finally:`).
@@ -99,14 +105,14 @@ impl StrPrinter {
     }
 
     /// The `StrPrinter` part of `derived`.
-    pub(super) fn of_code_printer(settings: StrSettings, derived: Weak<CodePrinter>) -> Self {
+    pub(super) fn of_derived(settings: StrSettings, derived: Weak<dyn Derived>) -> Self {
         StrPrinter {
             derived: Some(derived),
             ..StrPrinter::new(settings)
         }
     }
 
-    fn derived(&self) -> Option<Rc<CodePrinter>> {
+    fn derived(&self) -> Option<Rc<dyn Derived>> {
         self.derived.as_ref()?.upgrade()
     }
 
