@@ -1,7 +1,7 @@
 //! The functions of `sympy.diffgeom.diffgeom` on two-forms and integral
 //! curves. A `Matrix` or an array of the result is its entries here.
 
-use super::coords::{Rows, base_scalars, base_vectors, point, sys_dim};
+use super::coords::{self, Rows, base_scalars, base_vectors, point, sys_dim};
 use super::fields::{contravariant_order, covariant_order, find_coords, is_vector_field, simplify};
 use crate::add::add;
 use crate::error::{ErrorKind, not_ported, raise};
@@ -53,21 +53,6 @@ pub fn twoform_to_matrix(e: &Expr) -> Rows {
         .collect()
 }
 
-/// `matrix.is_symmetric()`.
-fn is_symmetric(m: &Rows) -> bool {
-    let mut unknown = false;
-    for (i, row) in m.iter().enumerate() {
-        for (j, x) in row.iter().enumerate() {
-            match simplify(&ops::sub(x, &m[j][i])).is_zero() {
-                Some(true) => {}
-                Some(false) => return false,
-                None => unknown = true,
-            }
-        }
-    }
-    !unknown
-}
-
 /// A 3-dimensional array, as nested lists.
 pub type Array3 = Vec<Vec<Vec<Expr>>>;
 /// A 4-dimensional array, as nested lists.
@@ -86,7 +71,7 @@ fn array3(n: usize, f: impl Fn(usize, usize, usize) -> Expr) -> Array3 {
 /// `metric_to_Christoffel_1st(expr)`.
 pub fn metric_to_christoffel_1st(e: &Expr) -> Array3 {
     let matrix = twoform_to_matrix(e);
-    if !is_symmetric(&matrix) {
+    if !coords::matrix(matrix.clone()).is_symmetric(true) {
         value_error("The two-form representing the metric is not symmetric.");
     }
     let sys = &find_coords(e)[0];
@@ -104,8 +89,8 @@ pub fn metric_to_christoffel_1st(e: &Expr) -> Array3 {
 }
 
 /// `matrix.inv()`.
-fn inverse(_m: &Rows) -> Rows {
-    not_ported("sympy.matrices.inverse._inv")
+fn inverse(m: &Rows) -> Rows {
+    coords::matrix(m.clone()).inv(None, false).tolist()
 }
 
 /// `metric_to_Christoffel_2nd(expr)`.
@@ -236,7 +221,7 @@ pub fn intcurve_diffequ(
             )
         })
         .collect();
-    let arbitrary = [Some(point(sys, &gammas))];
+    let arbitrary = [Some(point(sys, &coords::column(gammas)))];
     let start = [Some(start_point.clone())];
     let functions = base_scalars(sys);
     let equations = functions

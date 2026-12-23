@@ -9,14 +9,15 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 
+use crate::matrices::{Mat, MatClass};
 use crate::ops;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, index, sympify_expr, sympify_strict, type_error, type_name};
-use crate::parsing::namespace;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, flag, fuzzy};
+use crate::parsing::{matobj, namespace};
 
 const CLASS: &str = "sympy.algebras.quaternion.Quaternion";
 
@@ -71,8 +72,11 @@ fn exprs(v: impl IntoIterator<Item = Expr>) -> Obj {
     Obj::tuple(v.into_iter().map(Obj::Expr).collect())
 }
 
-fn matrix(_rows: Rows) -> Obj {
-    not_ported("a Matrix made by a Quaternion")
+/// `Matrix(rows)`.
+fn matrix(rows: Rows) -> Obj {
+    let (r, c) = (rows.len(), rows.first().map_or(0, Vec::len));
+    let entries = rows.into_iter().flatten().collect();
+    matobj::wrap(Mat::new(MatClass::Dense, r, c, entries))
 }
 
 /// The items of a vector: `(x, y, z) = vector`.
@@ -142,10 +146,11 @@ fn static_method(name: &str, mut args: Args) -> Obj {
         }
         "from_rotation_matrix" => {
             let [m] = args.bind(["M"], 1);
-            not_ported(format!(
-                "from_rotation_matrix of a {}",
-                type_name(&m.expect("required"))
-            ))
+            let m = m.expect("required");
+            match matobj::matrix(&m) {
+                Some(m) if m.shape() == (3, 3) => expr(q::from_rotation_matrix(&m.tolist())),
+                _ => not_ported(format!("from_rotation_matrix of this {}", type_name(&m))),
+            }
         }
         "rotate_point" => {
             let [pin, r] = args.bind(["pin", "r"], 2);

@@ -15,9 +15,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
-use crate::mul::mul_with;
-use crate::numbers::{self, s};
-use crate::power::pow_with;
+use crate::numbers;
 use crate::py::PyDict;
 use crate::sympify::{SympifyOptions, sympify_str_with};
 
@@ -27,12 +25,15 @@ use super::eval::{
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 9] = [
+const METHODS: [&str; 11] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
+    "diff",
+    "doit",
     "evalf",
     "expand",
     "has",
@@ -43,7 +44,9 @@ const METHODS: [&str; 9] = [
 
 /// Whether [`call_method`] knows the method `name`.
 pub(crate) fn has_method(name: &str) -> bool {
-    METHODS.contains(&name) || routes::METHODS.contains(&name)
+    METHODS.contains(&name)
+        || routes::METHODS.contains(&name)
+        || super::routes_special::METHODS.contains(&name)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
@@ -73,7 +76,16 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         // set by their constructors, not in the class
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
+    if let Some(v) = super::routes_matrices::attribute(e, name) {
+        return v;
+    }
     check_attribute(e, name);
+    if routes_gaps::has_method(e, name) {
+        return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+    }
+    if let Some(v) = routes_gaps::attribute(e, name) {
+        return v;
+    }
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -171,6 +183,31 @@ pub(crate) fn missing_singleton(name: &str) -> ! {
     not_ported(format!("S.{name}"))
 }
 
+/// The keywords as the hints of `method`.
+fn hints(args: &Args, method: &str) -> Hints {
+    let mut hints = Hints::default();
+    for (k, v) in &args.kw {
+        match v {
+            Obj::Bool(b) if k != "modulus" => hints.set(k, HintValue::Bool(*b)),
+            _ => not_ported(format!("{method} with the hint {k}")),
+        }
+    }
+    hints
+}
+
+/// The options of `diff`, taken from the keywords.
+pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options {
+    let mut flag = |k: &str| args.take(k).is_none_or(|v| v.truthy());
+    let options = crate::derivative::Options {
+        evaluate: flag("evaluate"),
+        simplify: flag("simplify"),
+    };
+    if !args.kw.is_empty() {
+        not_ported("diff with these options");
+    }
+    options
+}
+
 /// `obj.name(*args, **kwargs)`.
 pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
@@ -179,6 +216,16 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         Err(args) => args,
     };
     let e = obj.as_expr().expect("a method of a SymPy object");
+    args = match super::routes_matrices::method(e, name, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
+    if name != "has" && !(name == "subs" && args.kw.is_empty()) && !matches!(name, "evalf" | "n") {
+        args = match routes_gaps::method(e, name, args) {
+            Ok(v) => return v,
+            Err(args) => args,
+        };
+    }
     let no_arguments = |mut args: Args| {
         args.bind::<0>([], 0);
     };
@@ -192,6 +239,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             }
         }
         "subs" => {
+            let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
                 not_ported("subs called with other than (old, new) or (pairs)");
             }
@@ -231,7 +279,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                         .collect(),
                 ),
                 [Obj::Expr(o)] => {
-                    return Obj::Expr(crate::basic::subs_single(e, o, false));
+                    return Obj::Expr(crate::basic::subs_single(e, o, simultaneous));
                 }
                 [
                     Obj::None
@@ -247,19 +295,31 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 [o] => SubsArgs::Sequence(items(o).iter().map(pair).collect()),
                 _ => unreachable!("checked above"),
             };
-            Obj::Expr(crate::basic::subs(e, pairs, false))
+            Obj::Expr(crate::basic::subs(e, pairs, simultaneous))
         }
         "n" | "evalf" => {
             let [n, subs, maxn, chop, strict, _quad, _verbose] = args.bind(
                 ["n", "subs", "maxn", "chop", "strict", "quad", "verbose"],
                 0,
             );
-            let given = |o: &Option<Obj>| !matches!(o, None | Some(Obj::None));
-            if given(&subs) || given(&_quad) {
-                not_ported("evalf with subs or quad in evaluated code");
-            }
+            // (`quad` is for evalf_table[Integral], which says so itself)
+            let subs = match subs {
+                None | Some(Obj::None) => None,
+                Some(Obj::Dict(d)) => Some(
+                    d.borrow()
+                        .iter()
+                        .map(|(k, v)| match k {
+                            Obj::Expr(k) => (k.clone(), super::eval::sympify_expr(v)),
+                            _ => not_ported("evalf with this key in subs"),
+                        })
+                        .collect(),
+                ),
+                Some(Obj::Expr(e)) if e.is_cls(C::Dict) => not_ported("evalf with subs a Dict"),
+                Some(o) if o.truthy() => type_error("subs must be given as a dictionary"),
+                Some(_) => not_ported("evalf with this subs"),
+            };
             let small = |o: Option<Obj>, default: i64| match o {
-                None => default,
+                None | Some(Obj::None) => default,
                 Some(o) => match index(&o).and_then(|i| i.as_i64()) {
                     Some(v) if (1..=1 << 20).contains(&v) => v,
                     _ => not_ported("evalf with this many digits"),
@@ -270,10 +330,15 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 chop: match chop {
                     None | Some(Obj::Bool(false)) => Chop::No,
                     Some(Obj::Bool(true)) => Chop::Yes,
-                    _ => not_ported("evalf with chop in evaluated code"),
+                    Some(Obj::Float(x)) if x != 0.0 => Chop::Tol(x),
+                    Some(Obj::Int(i)) if !i.is_zero() && !i.is_negative() => Chop::Tol(
+                        i.to_f64()
+                            .unwrap_or_else(|| not_ported("evalf with this chop")),
+                    ),
+                    _ => not_ported("evalf with this chop in evaluated code"),
                 },
                 strict: strict.is_some_and(|v| v.truthy()),
-                ..EvalfOptions::default()
+                subs,
             };
             let n = small(n, 15);
             Obj::Expr(if name == "n" {
@@ -282,21 +347,36 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 evalf_with(e, n, &options)
             })
         }
+        "doit" => {
+            if !args.pos.is_empty() {
+                type_error("doit() takes 1 positional argument");
+            }
+            Obj::Expr(e.doit(&hints(&args, "doit")))
+        }
+        "diff" => {
+            let options = derivative_options(&mut args);
+            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
+        }
         "expand" => {
             if !args.pos.is_empty() {
                 not_ported("expand with positional arguments");
             }
             let mut deep = true;
+            let mut modulus = None;
             let mut hints = Hints::default();
             for (k, v) in &args.kw {
                 match (k.as_str(), v) {
                     ("deep", v) => deep = v.truthy(),
-                    ("modulus", _) => not_ported("expand with a modulus"),
+                    ("modulus", Obj::None) => {}
+                    ("modulus", v) => modulus = Some(super::eval::sympify_expr(v)),
                     (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
                     _ => not_ported("expand with this hint"),
                 }
             }
-            Obj::Expr(e.expand(deep, &hints))
+            Obj::Expr(match modulus {
+                None => e.expand(deep, &hints),
+                Some(m) => crate::expand::expand_modulus(e, deep, &hints, &m),
+            })
         }
         "conjugate" => {
             no_arguments(args);
@@ -307,10 +387,19 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             pair(e.as_numer_denom())
         }
         "as_real_imag" => {
-            if !args.pos.is_empty() || !args.kw.is_empty() {
-                not_ported("as_real_imag with arguments");
+            let deep = args.take("deep").is_none_or(|v| v.truthy());
+            let hints = routes_gaps::hints(std::mem::take(&mut args.kw), name);
+            if !args.pos.is_empty() {
+                not_ported("as_real_imag with positional arguments");
             }
-            pair(e.as_real_imag())
+            if hints.0.is_empty() {
+                pair(e.as_real_imag_deep(deep))
+            } else {
+                match e.as_real_imag_with(deep, &hints) {
+                    Some(p) => pair(p),
+                    None => Obj::None,
+                }
+            }
         }
         "has" => {
             args.no_more_keywords();
@@ -494,6 +583,7 @@ pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
             "could not convert string to float: 'true'",
         ),
         // mpf((man, exp))
+        (Obj::Tuple(t), _) if matches!(t.len(), 3 | 4) => float_of_mpf(t, precision),
         (Obj::Tuple(t), _) if t.len() < 2 => {
             raise(ErrorKind::ValueError, "unexpected tuple for an mpf")
         }
@@ -517,6 +607,58 @@ pub(crate) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
         (Obj::Entry(e), _) if super::eval::is_opaque(e) => invalid(type_name(n)),
         _ => not_ported(format!("Float of a {}", type_name(n))),
     }
+}
+
+/// `Float((sign, man, exp, bc))`: `man` may be a hexadecimal `str`.
+fn float_of_mpf(t: &[Obj], precision: i64) -> Expr {
+    let small = |o: Option<&Obj>| match o {
+        Some(o) => super::eval::index(o).and_then(|i| i.as_i64()),
+        None => Some(0),
+    };
+    let (Obj::Int(sign), Some(exp), Some(bc)) = (&t[0], small(t.get(2)), small(t.get(3))) else {
+        not_ported("Float of a tuple");
+    };
+    // (`Float._new` makes the zero S.Zero, but not of a pickled object)
+    let ints = matches!(t[1], Obj::Int(_));
+    let man = match &t[1] {
+        Obj::Str(m) => {
+            // the pickled form: strip a leading 0x and a trailing L
+            let m = m.strip_prefix("0x").unwrap_or(m);
+            let m = m.strip_suffix('L').unwrap_or(m);
+            let sixteen = Int::from(16);
+            m.chars().fold(Int::ZERO, |n, c| {
+                let Some(digit) = c.to_digit(16) else {
+                    raise(
+                        ErrorKind::ValueError,
+                        "invalid literal for int() with base 16",
+                    )
+                };
+                &(&n * &sixteen) + &Int::from(i64::from(digit))
+            })
+        }
+        Obj::Int(m) => m.clone(),
+        _ => not_ported("Float of a tuple"),
+    };
+    let normal = matches!(sign.as_i64(), Some(0 | 1)) && !man.is_negative();
+    if t.len() == 3 && ints && !normal {
+        raise(ErrorKind::ValueError, "malformed mpf");
+    }
+    if !normal || exp.abs() > 1 << 30 {
+        not_ported("Float of a tuple");
+    }
+    if man.is_zero() {
+        // fzero, and the mpfs of nan and the infinities
+        return match (sign.is_zero(), exp, bc) {
+            (_, 0, 0) => numbers::float_new(rsympy_mpf::FZERO, precision, ints),
+            (true, -123, -1) => crate::numbers::s::nan(),
+            (true, -456, -2) => crate::numbers::s::infinity(),
+            (false, -789, -3) => crate::numbers::s::negative_infinity(),
+            _ => not_ported("Float of a tuple"),
+        };
+    }
+    let man = if sign.is_zero() { man } else { -&man };
+    let m = rsympy_mpf::from_man_exp(&man, exp, precision, rsympy_mpf::Rnd::Nearest);
+    numbers::float_new(m, precision, false)
 }
 
 /// `factorint(n, limit, use_trial, use_rho, use_pm1, use_ecm, verbose,
@@ -548,18 +690,44 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         use_pm1: flag(pm1),
         use_ecm: flag(ecm),
     };
+    let multiple = multiple.is_some_and(|v| v.truthy());
     let n = match n.expect("required") {
+        o if matches!(&o, Obj::Dict(_)) || matches!(&o, Obj::Expr(e) if e.is_Mul()) => {
+            return super::objects::factor_product(&o, &opts, visual.as_ref(), multiple);
+        }
+        Obj::Expr(e) if e.is_cls(C::Dict) => {
+            let pairs = (e.args().iter())
+                .map(|t| (Obj::Expr(t.arg(0).clone()), Obj::Expr(t.arg(1).clone())))
+                .collect();
+            let d = Obj::Dict(Rc::new(std::cell::RefCell::new(pairs)));
+            return super::objects::factor_product(&d, &opts, visual.as_ref(), multiple);
+        }
+        Obj::Expr(e) if e.is_cls(C::Factorial) => {
+            let Some(x) = e.arg(0).as_int() else {
+                raise(ErrorKind::ValueError, format!("{e} is not an integer"));
+            };
+            // (its factors in the order of the primes)
+            let f = ctx::with_nt(|nt| {
+                rsympy_ntheory::primerange(&Int::from(2), &(x + 1))
+                    .into_iter()
+                    .map(|p| {
+                        let e = rsympy_ntheory::multiplicity_in_factorial(nt, &p, x);
+                        (Obj::Int(p), Obj::Int(e.expect("a prime")))
+                    })
+                    .collect()
+            });
+            let visual = Some(Obj::Bool(visual.is_some_and(|v| v.truthy())));
+            let f = Obj::Dict(Rc::new(std::cell::RefCell::new(f)));
+            return super::objects::factor_product(&f, &opts, visual.as_ref(), multiple);
+        }
         // n = as_int(n)
         Obj::Bool(_) => raise(ErrorKind::ValueError, "True is not an integer"),
-        Obj::Dict(_) => not_ported("factorint of a dict"),
-        Obj::Expr(e) if e.is_Mul() || !is_plain(&e) || matches!(e.cls(), C::Factorial) => {
-            not_ported(format!("factorint of a {}", e.class_name()))
-        }
+        Obj::Expr(e) if !is_plain(&e) => not_ported(format!("factorint of a {}", e.class_name())),
         o => index(&o)
             .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
     };
     let factors = ctx::with_nt(|nt| factorint(nt, &n, &opts));
-    if multiple.is_some_and(|v| v.truthy()) {
+    if multiple {
         let mut out = Vec::new();
         for (p, e) in factors.sorted() {
             out.extend(std::iter::repeat_n(Obj::Int(p), e as usize));
@@ -567,20 +735,8 @@ pub(crate) fn call_factorint(mut args: Args) -> Obj {
         return Obj::list(out);
     }
     if visual.is_some_and(|v| v.truthy()) {
-        if factors.is_empty() {
-            return Obj::Expr(s::one());
-        }
-        let mut sorted = factors.sorted();
-        let mut parts = Vec::new();
-        // -1 comes first, as itself
-        if let Some(i) = sorted.iter().position(|(p, _)| *p == Int::from(-1)) {
-            sorted.remove(i);
-            parts.push(s::negative_one());
-        }
-        for (p, e) in sorted {
-            parts.push(pow_with(&Expr::integer(p), &Expr::integer(e as i64), false));
-        }
-        return Obj::Expr(mul_with(parts, false));
+        let factors = factors.iter().map(|(p, e)| (p.clone(), e as i64));
+        return Obj::Expr(super::objects::visual_factors(factors.collect()));
     }
     Obj::Dict(Rc::new(std::cell::RefCell::new(
         factors
@@ -627,15 +783,97 @@ pub(crate) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
     }
 }
 
-/// `text % value` for a string without a conversion: every value must be
-/// used, unless it is a mapping.
+/// `text % value` for conversions without flags, a width or a precision:
+/// `%s`, `%r`, `%d`, `%i` and `%%`. Every value must be used, unless it is
+/// a mapping.
 pub(crate) fn format_str(text: &str, value: &Obj) -> Obj {
-    if text.contains('%') {
-        not_ported("Python string formatting");
+    let mut values = match value {
+        Obj::Tuple(t) => t.to_vec(),
+        v => vec![v.clone()],
+    }
+    .into_iter();
+    let mut used = 0;
+    let mut out = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        let mut conversion = chars.next();
+        let mut named = None;
+        if conversion == Some('(') {
+            // %(key)s
+            let mut key = String::new();
+            loop {
+                match chars.next() {
+                    Some(')') => break,
+                    Some('(') => not_ported("Python string formatting"),
+                    Some(c) => key.push(c),
+                    None => raise(ErrorKind::ValueError, "incomplete format key"),
+                }
+            }
+            let Obj::Dict(d) = value else {
+                type_error("format requires a mapping")
+            };
+            let item = d
+                .borrow()
+                .iter()
+                .find(|(k, _)| matches!(k, Obj::Str(k) if **k == *key))
+                .map(|(_, v)| v.clone());
+            named = match item {
+                None => raise(ErrorKind::KeyError, key),
+                item => item,
+            };
+            conversion = chars.next();
+        }
+        if conversion == Some('%') {
+            out.push('%');
+            continue;
+        }
+        if conversion.is_none() {
+            raise(ErrorKind::ValueError, "incomplete format");
+        }
+        if !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
+            not_ported("Python string formatting");
+        }
+        let is_named = named.is_some();
+        let Some(v) = named.or_else(|| values.next()) else {
+            type_error("not enough arguments for format string")
+        };
+        used += usize::from(!is_named);
+        out += &match (conversion, &v) {
+            (Some('s'), Obj::Str(s)) => s.to_string(),
+            (Some('r'), Obj::Str(_)) => format!("{v:?}"),
+            (Some('d' | 'i'), Obj::Int(i)) => i.to_string(),
+            // int(x), exactly; -0.5 is 0
+            (Some('d' | 'i'), Obj::Float(x)) if x.is_finite() => match x.trunc() {
+                0.0 => "0".to_string(),
+                x => format!("{x:.0}"),
+            },
+            (Some('d' | 'i'), Obj::Bool(b)) => i32::from(*b).to_string(),
+            (Some('d' | 'i'), Obj::Expr(e)) if e.is_a(Tag::Expr) => {
+                match crate::functions::core_mod::py_int(e) {
+                    Some(i) => i.to_string(),
+                    None => type_error("%d format: a real number is required"),
+                }
+            }
+            (Some('d' | 'i'), Obj::Expr(_)) => type_error("%d format: a real number is required"),
+            (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
+                type_error("%d format: a real number is required")
+            }
+            (Some('s' | 'r'), v) => crate::printing::obj_from_py(v).to_string(),
+            _ => not_ported("Python string formatting"),
+        };
+    }
+    if values.next().is_none()
+        || used == 0 && matches!(value, Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_))
+    {
+        return Obj::str(&out);
     }
     match value {
-        Obj::Tuple(t) if t.is_empty() => Obj::str(text),
-        Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_) => Obj::str(text),
+        // (which has a __getitem__, like a mapping)
+        Obj::Expr(e) if e.is_cls(C::IndexedBase) && used == 0 => Obj::str(&out),
         Obj::Expr(e) if !is_plain(e) => not_ported("Python string formatting"),
         Obj::Entry(e) if !super::eval::is_opaque(e) => not_ported("Python string formatting"),
         _ => type_error("not all arguments converted during string formatting"),

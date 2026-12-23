@@ -1812,7 +1812,215 @@ pub fn factor_nc(e: &Expr) -> Expr {
     if !e.is_Add() {
         return e.func(e.args().iter().map(factor_nc).collect());
     }
-    not_ported("factor_nc of an Add (needs expand_power_exp and the polys gcd and factor)")
+    let expr = e.func(
+        e.args()
+            .iter()
+            .map(|i| crate::expand::expand_power_exp(i, true))
+            .collect(),
+    );
+    let (expr, rep, nc_symbols) = mask_nc(&expr, None);
+    if !rep.is_empty() {
+        return via::subs_dict(&crate::polys::polytools::factor(&expr), &rep);
+    }
+    let make_args = |x: &Expr, is: bool| {
+        if is {
+            x.args().to_vec()
+        } else {
+            vec![x.clone()]
+        }
+    };
+    let mut args: Vec<(Vec<Expr>, Vec<Expr>)> = make_args(&expr, expr.is_Add())
+        .iter()
+        .map(|a| a.args_cnc(true))
+        .collect();
+    let one = s::one();
+    let product = |v: &[Expr]| crate::mul::mul(v.to_vec());
+    let raw = |v: &[Expr]| crate::mul::from_args(v.to_vec(), None);
+    let (mut c, mut g, mut l, mut r) = (one.clone(), one.clone(), one.clone(), one.clone());
+    let mut hit = false;
+    // find any commutative gcd term
+    for (i, a) in args.iter().enumerate() {
+        c = if i == 0 {
+            raw(&a.0)
+        } else if a.0.is_empty() {
+            one.clone()
+        } else {
+            polys_gcd(&c, &raw(&a.0))
+        };
+    }
+    if c != one {
+        hit = true;
+        (c, g) = c.as_coeff_Mul(false);
+        if g != one {
+            for (cc, _) in &mut args {
+                let q = ops::div(&raw(cc), &g);
+                *cc = make_args(&q, q.is_Mul());
+            }
+        }
+        for (cc, _) in &mut args {
+            match cc.first_mut() {
+                Some(first) => *first = ops::div(first, &c),
+                None => *cc = vec![ops::div(&one, &c)],
+            }
+        }
+    }
+    // the power of one base that every term has at its start (end)
+    let common_power = |args: &[(Vec<Expr>, Vec<Expr>)], at: End| -> Option<(Expr, Expr)> {
+        let (b, mut e) = at.of(&args[0].1)?.as_base_exp();
+        if !e.is_Integer() {
+            return None;
+        }
+        for t in args {
+            let (bt, et) = at.of(&t.1)?.as_base_exp();
+            if !(et.is_Integer() && bt == b) {
+                return None;
+            }
+            if et.p() < e.p() {
+                e = et;
+            }
+        }
+        Some((ops::pow(&b, &e), ops::pow(&b, &ops::neg(&e))))
+    };
+    // find any noncommutative common prefix
+    let shared = |args: &[(Vec<Expr>, Vec<Expr>)], at: End| {
+        let mut n = args[0].1.clone();
+        for (_, a) in &args[1..] {
+            let len = match at {
+                End::First => n.iter().zip(a).take_while(|(x, y)| x == y).count(),
+                End::Last => (n.iter().rev().zip(a.iter().rev()))
+                    .take_while(|(x, y)| x == y)
+                    .count(),
+            };
+            match at {
+                End::First => n.truncate(len),
+                End::Last => drop(n.drain(..n.len() - len)),
+            }
+        }
+        n
+    };
+    let n = shared(&args, End::First);
+    if !n.is_empty() {
+        hit = true;
+        l = product(&n);
+        for (_, nc) in &mut args {
+            nc.drain(..n.len());
+        }
+    } else if let Some((power, inverse)) = common_power(&args, End::First) {
+        hit = true;
+        l = power;
+        for (_, nc) in &mut args {
+            nc[0] = ops::mul(&inverse, &nc[0]);
+        }
+    }
+    // find any noncommutative common suffix
+    let n = shared(&args, End::Last);
+    if !n.is_empty() {
+        hit = true;
+        r = product(&n);
+        for (_, nc) in &mut args {
+            nc.truncate(nc.len() - n.len());
+        }
+    } else if let Some((power, inverse)) = common_power(&args, End::Last) {
+        hit = true;
+        r = power;
+        for (_, nc) in &mut args {
+            let last = nc.last_mut().expect("a factor");
+            *last = ops::mul(last, &inverse);
+        }
+    }
+    let mid = if hit {
+        crate::add::add(
+            args.iter()
+                .map(|(cc, nc)| ops::mul(&product(cc), &product(nc)))
+                .collect(),
+        )
+    } else {
+        expr.clone()
+    };
+
+    // sort the symbols so the Dummys would appear in the same
+    // order as the original symbols
+    let mut sorted = nc_symbols;
+    crate::compare::sorted_default(&mut sorted);
+    let rep1: Vec<(Expr, Expr)> = sorted
+        .into_iter()
+        .map(|n| (n, crate::symbol::dummy(None, &[])))
+        .collect();
+    let unrep1: Vec<(Expr, Expr)> = rep1.iter().rev().cloned().map(|(k, v)| (v, k)).collect();
+    let (new_mid, r2, _) = mask_nc(&via::subs_list(&mid, &rep1), None);
+    let new_mid = crate::powsimp::powsimp(
+        &crate::polys::polytools::factor(&new_mid),
+        crate::powsimp::Combine::All,
+    );
+    let new_mid = via::subs_list(&via::subs_dict(&new_mid, &r2), &unrep1);
+    let keep = |x: Expr| keep_coeff(&c, &x, true, false);
+    let around = |x: &Expr| ops::mul(&ops::mul(&ops::mul(&g, &l), x), &r);
+    if new_mid.is_Pow() {
+        return keep(around(&new_mid));
+    }
+    if new_mid.is_Mul() {
+        let (mut cfac, mut ncfac) = (Vec::new(), Vec::new());
+        for f in new_mid.args() {
+            if f.is_commutative() == Some(true) {
+                cfac.push(f.clone());
+                continue;
+            }
+            let (b, e) = f.as_base_exp();
+            match e.is_Integer() {
+                true => {
+                    let n = e.p().as_i64().unwrap_or_else(|| not_ported("such a power"));
+                    ncfac.extend((0..n).map(|_| b.clone()));
+                }
+                false => ncfac.push(f.clone()),
+            }
+        }
+        let pre_mid = ops::mul(&ops::mul(&g, &product(&cfac)), &l);
+        let target = crate::expand::pemexpand(&ops::div(&expr, &c));
+        // variations(ncfac, len(ncfac))
+        let mut order: Vec<usize> = (0..ncfac.len()).collect();
+        loop {
+            let s = order.iter().map(|i| ncfac[*i].clone()).collect();
+            let ok = ops::mul(&ops::mul(&pre_mid, &crate::mul::mul(s)), &r);
+            if crate::expand::pemexpand(&ok) == target {
+                return keep(ok);
+            }
+            // the next permutation
+            let Some(i) = (1..order.len()).rev().find(|i| order[i - 1] < order[*i]) else {
+                break;
+            };
+            let j = (i..order.len())
+                .rev()
+                .find(|j| order[*j] > order[i - 1])
+                .expect("a larger one");
+            order.swap(i - 1, j);
+            order[i..].reverse();
+        }
+    }
+    // mid was an Add that didn't factor successfully
+    keep(around(&mid))
+}
+
+/// The first or the last factor of a term.
+#[derive(Clone, Copy)]
+enum End {
+    First,
+    Last,
+}
+
+impl End {
+    fn of(self, v: &[Expr]) -> Option<&Expr> {
+        match self {
+            End::First => v.first(),
+            End::Last => v.last(),
+        }
+    }
+}
+
+/// `gcd(a, b)` of sympy.polys, as an expression.
+pub(crate) fn polys_gcd(a: &Expr, b: &Expr) -> Expr {
+    crate::polys::polytools::gcd(a, b, &Default::default())
+        .0
+        .as_expr()
 }
 
 // ---------------------------------------------------------------------------

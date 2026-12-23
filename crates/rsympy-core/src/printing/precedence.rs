@@ -38,6 +38,9 @@ pub fn precedence_traditional(e: &Expr) -> i32 {
 /// undefined function's class is named by the user: `Function('Add')(x)`
 /// has the precedence of a sum.
 pub(crate) fn prec(e: &Expr) -> f64 {
+    if e.is_cls(C::TypeCast) && super::rust::is_explicit(e) {
+        return f64::from(PREC_FUNC + 10);
+    }
     let mut entry = PRINT_INFO[e.cls() as usize].precedence;
     if e.is_cls(C::AppliedUndef)
         && let Some((_, p)) = PRECEDENCE_BY_NAME

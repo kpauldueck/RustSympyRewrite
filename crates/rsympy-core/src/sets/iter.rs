@@ -67,6 +67,16 @@ pub fn iter(e: &Expr) -> Items {
             Box::new(vals.filter(move |v| seen.insert(v.clone())))
         }
         C::PowerSet => power_set_iter(&args[0]),
+        C::DisjointUnion => {
+            if is_iterable(e) != Some(true) {
+                raise(ErrorKind::ValueError, format!("'{e}' is not iterable."));
+            }
+            let pairs = args.iter().enumerate().map(|(i, s)| {
+                let i = Expr::integer(i as i64);
+                Box::new(iter(s).map(move |x| tuple(vec![x, i.clone()]))) as Items
+            });
+            roundrobin(pairs.collect())
+        }
         _ => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
@@ -80,7 +90,7 @@ pub fn list(e: &Expr) -> Vec<Expr> {
 }
 
 /// `iproduct(*sets)`: a product that visits every tuple of infinite sets.
-fn iproduct(sets: Vec<Expr>) -> Box<dyn Iterator<Item = Vec<Expr>>> {
+pub fn iproduct(sets: Vec<Expr>) -> Box<dyn Iterator<Item = Vec<Expr>>> {
     let Some((first, others)) = sets.split_first() else {
         return Box::new(std::iter::once(vec![]));
     };
@@ -153,6 +163,13 @@ fn known_len(e: &Expr) -> Option<Int> {
             .iter()
             .map(known_len)
             .try_fold(Int::from(1), |n, k| Some(&n * &k?)),
+        C::DisjointUnion => {
+            if super::is_finite_set(e) != Some(true) {
+                raise(ErrorKind::ValueError, format!("'{e}' is not a finite set."));
+            }
+            let mut lens = e.args().iter().map(known_len);
+            lens.try_fold(Int::from(0), |n, k| Some(&n + &k?))
+        }
         C::PowerSet => {
             let n = known_len(e.arg(0))?;
             Some(&Int::from(1) << n.as_u64()?)

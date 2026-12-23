@@ -350,7 +350,7 @@ fn call_scalar_field(e: &Expr, args: &[Option<Expr>]) -> Expr {
         [Some(p)] if p.is_cls(C::DiffgeomPoint) => p,
         _ => return e.clone(),
     };
-    let coords = coords::point_coords(point, Some(e.arg(0)));
+    let coords = coords::point_coords(point, Some(e.arg(0))).flat();
     // XXX Calling doit  is necessary with all the Subs expressions
     // XXX Calling simplify is necessary with all the trig expressions
     simplify(&coords[coords::place(e.arg(1), coords.len())]).doit(&Hints::default())

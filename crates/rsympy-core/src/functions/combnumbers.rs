@@ -2,9 +2,8 @@
 //! (`fibonacci` to `motzkin`) and the number-theoretic ones
 //! (`divisor_sigma`, `legendre_symbol`, `totient`, ...).
 //!
-//! Not ported: rewrites to `Sum` and `Product`, evalf through `mpmath.zeta`
-//! and `mpmath.dirichlet`, Euler polynomials at Floats, and
-//! `divisor_sigma` with a symbolic `k` (polys' `cancel`).
+//! Not ported: some rewrites to `Sum` and `Product`, and `divisor_sigma`
+//! with a symbolic `k` (polys' `cancel`).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -24,13 +23,16 @@ use crate::facts::Fact;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::factorials::{binomial, factorial, int, minus_one_to, no, small, sqrt, yes};
 use crate::functions::gamma::{digamma_of, gamma, mpmath_arg, polygamma};
-use crate::functions::named_polys::{self, poly_expr};
+use crate::functions::named_polys::poly_expr;
 use crate::functions::piecewise::piecewise;
+use crate::functions::special::zetas::polylog;
+use crate::functions::special::{evalfs, sum_over};
 use crate::functions::zeta::{zeta, zeta1};
-use crate::functions::{Head, Hints, call, cos, default_eval_is, eval_evalf_of, log, rewrite};
+use crate::functions::{Head, Hints, call, cos, default_eval_is, eval_evalf_of, log, rewrite, sin};
 use crate::generated::ClassId as C;
 use crate::numbers::{float_from_f64, number_int, py_eq, s};
 use crate::ops::{self, reflected};
+use crate::polys::specialpolys::{Family, named_poly};
 use crate::relational::{equality, is_gt, is_le, is_lt};
 use crate::symbol::dummy;
 
@@ -117,6 +119,7 @@ impl Head for NumberHead {
             C::Partition => partition_eval(n),
             C::Motzkin => motzkin_eval(n),
             C::DivisorSigma => divisor_sigma_eval(n, &x.cloned().unwrap_or_else(s::one)),
+            C::UdivisorSigma => udivisor_sigma_eval(n, &x.cloned().unwrap_or_else(s::one)),
             C::LegendreSymbol | C::JacobiSymbol | C::KroneckerSymbol => {
                 symbol_eval(self.0, n, &args[1])
             }
@@ -210,10 +213,8 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
                     finish(Ok(mp::sub(&x, &mp::Value::Mpf(half))))
                 } else if nonneg_int(&n) && is(&x, 1) {
                     finish(rsympy_mpf::ctx_gamma::bernoulli(&n))
-                } else if nonneg_int(&n) {
-                    not_ported("bernoulli._eval_evalf: mpmath.bernpoly")
                 } else {
-                    not_ported("bernoulli._eval_evalf: mpmath.zeta")
+                    Some(evalfs::bernoulli(e, prec))
                 }
             })
         }
@@ -227,7 +228,7 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
                 if is(&m, 1) {
                     finish(mp::harmonic(&n))
                 } else {
-                    not_ported("harmonic._eval_evalf: mpmath.zeta")
+                    Some(evalfs::harmonic(e, prec))
                 }
             })
         }
@@ -249,7 +250,7 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
                     // mp.pi * 2**m
                     finish(mp::ldexp(&mp::CtxConstant::Pi.value(), -1))
                 } else {
-                    not_ported("euler._eval_evalf: mpmath.eulerpoly and mpmath.zeta")
+                    Some(evalfs::euler(e, prec))
                 }
             })
         }
@@ -261,7 +262,7 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
             };
             eval_evalf_of(&rewrite(e, rule, true, &Hints::default()), prec)
         }
-        _ => not_ported("andre._eval_evalf: mpmath.dirichlet"),
+        _ => Some(evalfs::andre(e, prec)),
     }
 }
 
@@ -501,7 +502,7 @@ fn bernoulli_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
     // Bernoulli polynomials
     n.is_Number().then(|| {
         let n = small(&number_to_int(n), "a Bernoulli polynomial");
-        poly_expr(&named_polys::bernoulli(n), x)
+        named_poly(n, Family::Bernoulli, Some(x), &[]).as_expr()
     })
 }
 
@@ -570,10 +571,10 @@ fn euler_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
         if parts.iter().all(|a| a.is_Float() || a.is_Integer())
             && parts.iter().any(|a| a.is_Float())
         {
-            not_ported("euler.eval: mpmath.eulerpoly");
+            return Some(evalfs::euler_poly_at(n, &re, &im));
         }
     }
-    Some(poly_expr(&named_polys::euler(n), x))
+    Some(named_poly(n, Family::Euler, Some(x), &[]).as_expr())
 }
 
 /// `euler._eval_rewrite_as_genocchi(n, x)`.
@@ -618,8 +619,15 @@ fn genocchi_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
     // Genocchi polynomials
     n.is_Number().then(|| {
         let n = small(&number_to_int(n), "a Genocchi polynomial");
-        poly_expr(&named_polys::genocchi(n), x)
+        named_poly(n, Family::Genocchi, Some(x), &[]).as_expr()
     })
+}
+
+/// `genocchi._eval_rewrite_as_dirichlet_eta(n, x)`.
+pub(crate) fn genocchi_rewrite_eta(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let n = &args[0];
+    let x = args.get(1).cloned().unwrap_or_else(s::one);
+    Some(int(-2) * n * call(C::DirichletEta, vec![s::one() - n, x]))
 }
 
 /// `genocchi._eval_rewrite_as_bernoulli(n, x=1)`.
@@ -713,6 +721,13 @@ fn andre_eval(n: &Expr) -> Option<Expr> {
         }
     }
     None
+}
+
+/// `andre._eval_rewrite_as_polylog(s)`.
+pub(crate) fn andre_rewrite_polylog(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (n1, m) = (&args[0] + 1, -&args[0]);
+    let i = s::imaginary_unit();
+    Some(ops::pow(&-&i, &n1) * polylog(&m, &i) + ops::pow(&i, &n1) * polylog(&m, &-&i))
 }
 
 /// `andre._eval_rewrite_as_zeta(s)`.
@@ -928,31 +943,7 @@ fn partition_eval(n: &Expr) -> Option<Expr> {
     if !n.is_Integer() {
         return None;
     }
-    let n = small(&n.p(), "partition");
-    if n > 200_000 {
-        not_ported("partition of a number over 200000 (the Rademacher sum)");
-    }
-    // `_partition_rec`: Euler's pentagonal number recurrence
-    let mut p = vec![Int::ONE];
-    for m in 1..=n {
-        let mut v = Int::ZERO;
-        let mut penta = 0;
-        for i in 0.. {
-            penta += 3 * i + 1;
-            let mut np = m - penta;
-            if np < 0 {
-                break;
-            }
-            let mut t = p[np as usize].clone();
-            np -= i + 1;
-            if np >= 0 {
-                t = &t + &p[np as usize];
-            }
-            v = if i % 2 == 1 { &v - &t } else { &v + &t };
-        }
-        p.push(v);
-    }
-    Some(int(p.pop().expect("not empty")))
+    Some(int(super::partitions::partition(&n.p())))
 }
 
 /// `motzkin.eval(n)`.
@@ -1080,6 +1071,13 @@ pub(crate) fn harmonic_rewrite_zeta(_e: &Expr, args: &[Expr], _h: &Hints) -> Opt
     ]))
 }
 
+/// `harmonic._eval_rewrite_as_Sum(n, m)`.
+pub(crate) fn harmonic_rewrite_sum(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let k = dummy(Some("k"), &[(Fact::Integer, true)]);
+    let m = args.get(1).cloned().unwrap_or_else(s::one);
+    Some(sum_over(&ops::pow(&k, &-m), &k, &s::one(), &args[0]))
+}
+
 /// `harmonic._eval_expand_func()`.
 pub(crate) fn harmonic_expand_func(e: &Expr, _h: &Hints) -> Expr {
     let n = e.arg(0);
@@ -1104,7 +1102,19 @@ pub(crate) fn harmonic_expand_func(e: &Expr, _h: &Hints) -> Expr {
         }
     }
     if n.is_Rational() && !n.is_Integer() && n.p().is_positive() {
-        not_ported("harmonic._eval_expand_func: Sum");
+        // Expansions for harmonic numbers at general rational arguments (u + p/q)
+        // Split n as u + p/q with p < q
+        let (u, p) = n.p().div_mod(&n.q()).expect("q > 0");
+        let (u, p, q) = (int(u), int(p), int(n.q()));
+        let k = dummy(Some("k"), &[]);
+        let pi = s::pi();
+        let t1 = &q * sum_over(&(s::one() / (&q * &k + &p)), &k, &s::zero(), &u);
+        let kern = cos(&(int(2) * &pi * &p * &k / &q)) * log(&sin(&(&pi * &k / &q)));
+        let half = int((q.p() - Int::ONE).div_mod(&Int::from(2)).expect("2 > 0").0);
+        let t2 = int(2) * sum_over(&kern, &k, &s::one(), &half);
+        let cot = call(C::Cot, vec![&pi * &p / &q]);
+        let t3 = &pi / 2 * cot + log(&(int(2) * &q));
+        return t1 + t2 - t3;
     }
     e.clone()
 }
@@ -1113,7 +1123,7 @@ pub(crate) fn harmonic_expand_func(e: &Expr, _h: &Hints) -> Expr {
 // number theory
 
 /// `factorint(n)` for an int, in the order SymPy finds the factors.
-fn factors(n: &Int) -> Vec<(Int, u64)> {
+pub(crate) fn factors(n: &Int) -> Vec<(Int, u64)> {
     crate::ctx::with_nt(|nt| {
         factorint(nt, n, &FactorOpts::default())
             .iter()
@@ -1133,8 +1143,8 @@ fn check_positive_integer(n: &Expr) {
     }
 }
 
-/// `divisor_sigma.eval(n, k)`.
-fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
+/// The checks `divisor_sigma.eval` and `udivisor_sigma.eval` begin with.
+fn check_sigma(n: &Expr, k: &Expr) {
     check_positive_integer(n);
     if no(k.is_integer()) {
         raise(ErrorKind::TypeError, "k should be an integer");
@@ -1142,6 +1152,27 @@ fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
     if no(k.is_nonnegative()) {
         raise(ErrorKind::ValueError, "k should be a nonnegative integer");
     }
+}
+
+/// `udivisor_sigma.eval(n, k)`.
+fn udivisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
+    check_sigma(n, k);
+    if yes(n.is_prime()) {
+        return Some(reflected::add(&s::one(), &ops::pow(n, k)));
+    }
+    n.is_Integer().then(|| {
+        // Mul(*[1+p**(k*e) for p, e in factorint(n).items()])
+        let factor = |(p, e): &(Int, u64)| {
+            let e = ops::mul(k, &int(*e as i64));
+            ops::add(&s::one(), &ops::pow(&int(p.clone()), &e))
+        };
+        crate::mul::mul(factors(&n.p()).iter().map(factor).collect())
+    })
+}
+
+/// `divisor_sigma.eval(n, k)`.
+fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
+    check_sigma(n, k);
     if yes(n.is_prime()) {
         return Some(reflected::add(&s::one(), &ops::pow(n, k)));
     }
@@ -1164,7 +1195,13 @@ fn divisor_sigma_eval(n: &Expr, k: &Expr) -> Option<Expr> {
             return Some(int(v));
         }
         if no(k.is_zero()) {
-            not_ported("divisor_sigma.eval: cancel");
+            let found = factors(&n.p());
+            let v = found.iter().map(|(p, e)| {
+                let at = |k: &Expr| ops::sub(&ops::pow(&int(p.clone()), k), &s::one());
+                let top = ops::mul(k, &Expr::integer(*e as i64 + 1));
+                crate::polys::polytools::cancel(&ops::div(&at(&top), &at(k)))
+            });
+            return Some(crate::mul::mul(v.collect()));
         }
     }
     None

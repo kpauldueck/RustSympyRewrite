@@ -7,6 +7,7 @@
 //! one `print_<Class>` function here.
 
 use std::cell::Cell;
+use std::rc::{Rc, Weak};
 
 use rsympy_mpf as mlib;
 
@@ -14,6 +15,7 @@ use super::precedence::{
     PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_MUL, PREC_NOT, prec,
 };
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
+use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -62,6 +64,14 @@ impl Default for StrSettings {
     }
 }
 
+/// A subclass of `StrPrinter` or `ReprPrinter`: what its `_print` does.
+pub(super) trait Derived {
+    /// The method for a SymPy object.
+    fn dispatch(&self, e: &Expr) -> String;
+    /// The method for any Python object.
+    fn print_py(&self, o: &Obj) -> String;
+}
+
 /// A `StrPrinter(settings)`.
 pub struct StrPrinter {
     pub settings: StrSettings,
@@ -72,6 +82,8 @@ pub struct StrPrinter {
     dummy_index: bool,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
+    /// The printer this is the `StrPrinter` part of: its methods come first.
+    derived: Option<Weak<dyn Derived>>,
 }
 
 /// Restores `_print_level` when a `_print` call ends (the `finally:`).
@@ -91,7 +103,27 @@ impl StrPrinter {
             repr_strings: false,
             dummy_index: false,
             print_level: Cell::new(0),
+            derived: None,
         }
+    }
+
+    /// The `StrPrinter` part of `derived`.
+    pub(super) fn of_derived(settings: StrSettings, derived: Weak<dyn Derived>) -> Self {
+        StrPrinter {
+            derived: Some(derived),
+            ..StrPrinter::new(settings)
+        }
+    }
+
+    fn derived(&self) -> Option<Rc<dyn Derived>> {
+        self.derived.as_ref()?.upgrade()
+    }
+
+    /// `f()` one `_print` call deeper.
+    pub(super) fn nested<T>(&self, f: impl FnOnce() -> T) -> T {
+        self.print_level.set(self.print_level.get() + 1);
+        let _guard = LevelGuard(&self.print_level);
+        f()
     }
 
     /// `self._print_level`.
@@ -120,6 +152,9 @@ impl StrPrinter {
     pub fn print_py_str(&self, s: &str) -> String {
         self.print_level.set(self.print_level.get() + 1);
         let _guard = LevelGuard(&self.print_level);
+        if let Some(p) = self.derived() {
+            return p.print_py(&Obj::Str(s.to_string()));
+        }
         self.print_str(s)
     }
 
@@ -130,8 +165,17 @@ impl StrPrinter {
         }
         self.print_level.set(self.print_level.get() + 1);
         let _guard = LevelGuard(&self.print_level);
+        if let Some(p) = self.derived() {
+            return p.print_py(o);
+        }
+        self.print_builtin(o)
+    }
+
+    /// The `StrPrinter` method for a Python object.
+    pub(super) fn print_builtin(&self, o: &Obj) -> String {
         match o {
-            Obj::Expr(_) => unreachable!("handled above"),
+            Obj::Expr(_) => unreachable!("SymPy objects are dispatched by class"),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Str(s) => self.print_str(s),
             Obj::List(v) => format!("[{}]", self.stringify_objs(v)),
             Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),
@@ -151,6 +195,7 @@ impl StrPrinter {
                     .collect();
                 format!("{{{}}}", args.join(", "))
             }
+            Obj::Other(o) => self.print_polys(o),
             // _print_int, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
@@ -171,8 +216,13 @@ impl StrPrinter {
 
     /// `self.parenthesize(item, level, strict)`.
     pub fn parenthesize(&self, item: &Expr, level: i32, strict: bool) -> String {
+        self.parenthesize_at(item, f64::from(level), strict)
+    }
+
+    /// `self.parenthesize(item, level, strict)` for a level between two
+    /// classes'.
+    pub(super) fn parenthesize_at(&self, item: &Expr, level: f64, strict: bool) -> String {
         let p = prec(item);
-        let level = f64::from(level);
         if p < level || (!strict && p <= level) {
             format!("({})", self.print(item))
         } else {
@@ -191,7 +241,14 @@ impl StrPrinter {
 
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> String {
-        let method = COMPARE_INFO[e.cls() as usize].str_print;
+        match self.derived() {
+            Some(p) => p.dispatch(e),
+            None => self.method(COMPARE_INFO[e.cls() as usize].str_print, e),
+        }
+    }
+
+    /// `self.<method>(e)`.
+    pub(super) fn method(&self, method: &str, e: &Expr) -> String {
         match method {
             "_print_Integer" => self.print_Integer(e),
             "_print_Zero" => self.print_Zero(e),
@@ -214,6 +271,14 @@ impl StrPrinter {
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
             "_print_BooleanFalse" => self.print_BooleanFalse(e),
             "_print_Str" => self.print_Str(e),
+            "_print_Permutation" => {
+                let a = e.permutation().expect("a Permutation");
+                match self.settings.perm_cyclic {
+                    true if a.is_empty() => "()".to_string(),
+                    true => perm::cyclic_text(a).replace(',', ""),
+                    false => perm::array_text(a),
+                }
+            }
             "_print_Add" => self.print_Add(e, None),
             "_print_Mul" => self.print_Mul(e),
             "_print_Pow" => self.print_Pow(e, false),
@@ -225,6 +290,12 @@ impl StrPrinter {
             "_print_And" => self.print_And(e),
             "_print_Or" => self.stringify(e.args(), " | ", PREC_BITWISE_OR),
             "_print_Xor" => self.stringify(e.args(), " ^ ", PREC_BITWISE_XOR),
+            "_print_Predicate" => format!("Q.{}", crate::assumptions::name(e)),
+            "_print_AppliedPredicate" | "_print_AppliedBinaryRelation" => format!(
+                "{}({})",
+                self.print(e.arg(0)),
+                self.stringify(&e.args()[1..], ", ", 0)
+            ),
             "_print_LatticeOp" => self.print_LatticeOp(e),
             "_print_Basic" => self.print_Basic(e),
             "_print_Tuple" => self.print_tuple(e.args()),
@@ -238,6 +309,8 @@ impl StrPrinter {
             "_print_Limit" => self.print_Limit(e),
             "_print_Order" => self.print_Order(e),
             "_print_Lambda" => self.print_Lambda(e),
+            "_print_Ordinal" => crate::sets::ordinals::text(e),
+            "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Interval" => self.print_Interval(e),
             "_print_AccumulationBounds" => {
                 format!(
@@ -281,13 +354,16 @@ impl StrPrinter {
                 }
             }
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
+            "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             // An object printing itself.
             "Indexed._sympystr" => {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
-            m => not_ported(format!("StrPrinter.{m}")),
+            m => self
+                .print_matrix_expr(m, e)
+                .unwrap_or_else(|| not_ported(format!("StrPrinter.{m}"))),
         }
     }
 
@@ -408,7 +484,11 @@ impl StrPrinter {
 
     /// `_print_Symbol`.
     pub fn print_Symbol(&self, e: &Expr) -> String {
-        e.name().expect("a Symbol").to_string()
+        match e.name() {
+            Some(name) => name.to_string(),
+            // `_print_MatrixSymbol`
+            None => crate::matrices::expressions::name(e),
+        }
     }
 
     /// `_print_Dummy`.
@@ -515,6 +595,9 @@ impl StrPrinter {
     fn print_py_tuple(&self, v: &[Expr]) -> String {
         self.print_level.set(self.print_level.get() + 1);
         let _guard = LevelGuard(&self.print_level);
+        if let Some(p) = self.derived() {
+            return p.print_py(&Obj::Tuple(v.iter().cloned().map(Obj::Expr).collect()));
+        }
         self.print_tuple(v)
     }
 
@@ -863,15 +946,15 @@ impl StrPrinter {
     }
 }
 
-/// `format(e, "")`, which `str.format` prints `e` with: `str(e)`, but
-/// `str(Decimal(str(e)))` for a Float.
 /// The name of the coordinate that a field of `sympy.diffgeom` belongs to:
 /// `field._coord_sys.symbols[field._index].name`.
 fn coordinate_name(field: &Expr) -> &str {
     crate::diffgeom::symbol_name(field.arg(0), field.arg(1))
 }
 
-fn format_of(e: &Expr) -> String {
+/// `format(e, "")`, which `str.format` prints `e` with: `str(e)`, but
+/// `str(Decimal(str(e)))` for a Float.
+pub(super) fn format_of(e: &Expr) -> String {
     let s = str_of(e);
     if !e.is_Float() {
         return s;

@@ -1,13 +1,11 @@
 //! The `_eval_rewrite_as_<target>` and `_eval_expand_trig` methods of
 //! `trigonometric.py`, as registry entries.
-//!
-//! Not here, so `NotPortedYet`: the rewrites whose result holds a Bessel
-//! function (`besselj`, `jn`).
 
 use super::reciprocal::{self, rewrite_reciprocal};
 use super::special::cos_rewrite_sqrt;
 use super::*;
 use crate::functions::piecewise::piecewise;
+use crate::functions::special::bessel::{besselj, jn};
 use crate::functions::{ExpandFn, RewriteFn, call_with};
 use crate::rewrite::rewrite;
 
@@ -22,6 +20,17 @@ fn one() -> Expr {
 
 fn i() -> Expr {
     s::imaginary_unit()
+}
+
+/// `besselj(p/2, x)`.
+fn bessel_half(p: i64, x: &Expr) -> Expr {
+    besselj(&Expr::rational(p, 2), x)
+}
+
+/// `Piecewise((value, Ne(x, 0)), (1, True))`.
+fn unless_zero(value: Expr, x: &Expr) -> Expr {
+    let ne = crate::relational::unequality(x, &s::zero());
+    piecewise(vec![(value, ne), (one(), s::true_())])
 }
 
 /// `And(Eq(im(x), 0), Eq(Mod(x, period), 0))`.
@@ -101,6 +110,22 @@ macro_rules! rewrites {
 
 /// The ported rewrites: (defining class, target, function).
 pub(crate) static REWRITES: &[(&str, &str, RewriteFn)] = rewrites! {
+    // to Bessel functions
+    "sin" "besselj" => |_, x, _| Some(sqrt(&(s::pi() * x / 2)) * bessel_half(1, x));
+    "cos" "besselj" => |_, x, _| {
+        let v = sqrt(&(s::pi() * x / 2)) * bessel_half(-1, x);
+        Some(unless_zero(v, x))
+    };
+    "tan" "besselj" => |_, x, _| Some(bessel_half(1, x) / bessel_half(-1, x));
+    "cot" "besselj" => |_, x, _| Some(bessel_half(-1, x) / bessel_half(1, x));
+    "sec" "besselj" => |_, x, _| {
+        let v = one() / (sqrt(&(s::pi() * x)) / sqrt(&int(2)) * bessel_half(-1, x));
+        Some(unless_zero(v, x))
+    };
+    "csc" "besselj" => |_, x, _| {
+        Some(sqrt(&(int(2) / s::pi())) * (one() / (sqrt(x) * bessel_half(1, x))))
+    };
+    "sinc" "jn" => |_, x, _| Some(jn(&int(0), x));
     // sin
     "sin" "exp" => |_, x, _| {
         let (n, p) = exponentials(x, &Hints::default());

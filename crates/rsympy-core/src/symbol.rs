@@ -60,6 +60,11 @@ pub fn symbol_with(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Symbol, name, assumptions, None)
 }
 
+/// `Str(name)`.
+pub fn str(name: &str) -> Expr {
+    Expr::make(C::Str, Data::Str(Arc::from(name)), vec![])
+}
+
 /// `Dummy(name, **assumptions)`.
 pub fn dummy(name: Option<&str>, assumptions: &[(Fact, bool)]) -> Expr {
     let count = ctx::next_dummy_index();
@@ -73,6 +78,15 @@ pub fn dummy(name: Option<&str>, assumptions: &[(Fact, bool)]) -> Expr {
 /// `Dummy(name, dummy_index=index, **assumptions)`.
 pub fn dummy_with_index(name: &str, index: u64, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Dummy, name, assumptions, Some(index))
+}
+
+/// `Str(name)`.
+pub fn str_(name: &str) -> Expr {
+    Expr::make(
+        crate::generated::ClassId::Str,
+        crate::expr::Data::Str(name.into()),
+        Vec::new(),
+    )
 }
 
 /// `Symbol.as_dummy()`: a Dummy of the same name, with none of the

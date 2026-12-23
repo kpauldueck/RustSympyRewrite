@@ -1,8 +1,8 @@
 //! `Manifold`, `Patch`, `CoordSystem`, `CoordinateSymbol` and `Point` of
 //! `sympy.diffgeom.diffgeom`.
 //!
-//! A SymPy `Matrix` that only passes through (the coordinates of a point, a
-//! transformation, a Jacobian) is a `Vec` or [`Rows`] of its entries here.
+//! A SymPy `Matrix` that is only read (a transformation, a Jacobian) is a
+//! `Vec` or [`Rows`] of its entries here.
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -12,6 +12,7 @@ use crate::expr::{Data, Expr};
 use crate::exprtools::via::subs_list;
 use crate::facts::Fact;
 use crate::generated::ClassId as C;
+use crate::matrices::{Mat, MatClass};
 use crate::ops;
 use crate::py::PyDict;
 
@@ -431,27 +432,30 @@ pub fn rewrite(e: &Expr, rule: &Expr) -> Expr {
 // ---------------------------------------------------------------------------
 // Point
 
-/// `ImmutableDenseMatrix(entries)`: the node of a column matrix.
-fn column(_entries: &[Expr]) -> Expr {
-    not_ported("sympy.matrices.immutable.ImmutableDenseMatrix")
+/// `ImmutableDenseMatrix(entries)`: a column.
+pub fn column(entries: Vec<Expr>) -> Mat {
+    Mat::new(MatClass::ImmutableDense, entries.len(), 1, entries)
 }
 
-/// The entries of a matrix node, row by row.
-fn entries(_matrix: &Expr) -> Vec<Expr> {
-    not_ported("sympy.matrices.immutable.ImmutableDenseMatrix")
+/// `ImmutableDenseMatrix(rows)`.
+pub fn matrix(rows: Rows) -> Mat {
+    let (r, c) = (rows.len(), rows.first().map_or(0, Vec::len));
+    let entries = rows.into_iter().flatten().collect();
+    Mat::new(MatClass::ImmutableDense, r, c, entries)
 }
 
 /// `Point(coord_sys, coords)`.
-pub fn point(sys: &Expr, coords: &[Expr]) -> Expr {
-    node(C::DiffgeomPoint, vec![sys.clone(), column(coords)])
+pub fn point(sys: &Expr, coords: &Mat) -> Expr {
+    let coords = coords.convert(MatClass::ImmutableDense);
+    node(C::DiffgeomPoint, vec![sys.clone(), coords.to_expr()])
 }
 
 /// `self.coords(sys)`.
-pub fn point_coords(p: &Expr, sys: Option<&Expr>) -> Vec<Expr> {
-    let coords = entries(p.arg(1));
+pub fn point_coords(p: &Expr, sys: Option<&Expr>) -> Mat {
+    let coords = p.arg(1).as_mat().expect("the coordinates of a Point");
     match sys {
-        None => coords,
-        Some(sys) => transform(p.arg(0), sys, Some(&coords)),
+        Some(sys) if sys != p.arg(0) => column(transform(p.arg(0), sys, Some(&coords.flat()))),
+        _ => coords.clone(),
     }
 }
 
@@ -476,6 +480,7 @@ pub(crate) fn rebuild(cls: C, args: Vec<Expr>) -> Expr {
             let symbols = Some(symbols.map(canonical_symbol).collect());
             coord_system(name.clone(), patch.clone(), symbols, relations(r))
         }
+        (C::DiffgeomPoint, [sys, m]) if let Some(m) = m.as_mat() => point(sys, m),
         (
             C::DiffgeomPoint | C::BaseScalarField | C::BaseVectorField | C::BaseCovarDerivativeOp,
             _,

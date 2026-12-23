@@ -7,10 +7,12 @@ use super::{coords, fields, metric, rn};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::matrices::{Mat, MatClass};
 use crate::numbers::s;
 use crate::parsing::areas::Area;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr, sympify_strict, type_error, type_name};
+use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, expr, exprs, flag, given, small};
 use crate::rcall::{call as call_expr, rcall};
@@ -39,22 +41,31 @@ fn required(o: Option<Obj>) -> Obj {
     o.expect("a required argument")
 }
 
-/// The entries of a column matrix made of `o`.
-fn coordinates(o: &Obj) -> Vec<Expr> {
-    match o {
-        Obj::List(_) | Obj::Tuple(_) => dispatch::iterate(o).iter().map(sympify_expr).collect(),
-        Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().to_vec(),
-        o => not_ported(format!("coordinates in a {}", type_name(o))),
+/// `Matrix(o)`.
+fn coordinates(o: &Obj) -> Mat {
+    if let Some(m) = matobj::matrix(o) {
+        return m.convert(MatClass::ImmutableDense);
     }
+    let items = match o {
+        Obj::List(_) | Obj::Tuple(_) => dispatch::iterate(o),
+        Obj::Expr(e) if e.is_cls(C::Tuple) => exprs(e.args().to_vec()),
+        o => not_ported(format!("coordinates in a {}", type_name(o))),
+    };
+    if items
+        .iter()
+        .any(|i| matches!(i, Obj::List(_) | Obj::Tuple(_)) || matobj::matrix(i).is_some())
+    {
+        not_ported("coordinates in rows");
+    }
+    coords::column(items.iter().map(sympify_expr).collect())
 }
 
-/// A `Matrix` with these entries.
-fn matrix(_rows: coords::Rows) -> Obj {
-    not_ported("a Matrix made by sympy.diffgeom")
+fn matrix(rows: coords::Rows) -> Obj {
+    matobj::wrap(coords::matrix(rows))
 }
 
 fn column(entries: Vec<Expr>) -> Obj {
-    matrix(entries.into_iter().map(|e| vec![e]).collect())
+    matobj::wrap(coords::column(entries))
 }
 
 /// An `ImmutableDenseNDimArray` with these entries.
@@ -351,33 +362,40 @@ fn system_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
         "transformation" => {
             let [sys] = args.bind(["sys"], 1);
-            coords::transformation(e, &basic(sys, "sys"));
-            not_ported("a Lambda of a Matrix")
+            let (signature, exprs) = coords::transformation(e, &basic(sys, "sys"));
+            expr(crate::functions::lambda::lambda(
+                &crate::containers::tuple(signature),
+                &coords::column(exprs).to_expr(),
+            ))
         }
         "transform" => {
             let [sys, c] = args.bind(["sys", "coordinates"], 1);
             let c = given(c).map(|c| coordinates(&c));
-            column(coords::transform(e, &basic(sys, "sys"), c.as_deref()))
+            let sys = basic(sys, "sys");
+            match c {
+                Some(c) if *e == sys => matobj::wrap(c),
+                c => column(coords::transform(e, &sys, c.map(|c| c.flat()).as_deref())),
+            }
         }
         "coord_tuple_transform_to" => {
             let [sys, c] = args.bind(["to_sys", "coords"], 2);
             let (sys, c) = (basic(sys, "to_sys"), coordinates(&required(c)));
             if *e == sys {
-                return column(c);
+                return matobj::wrap(c);
             }
-            match rn::transform_coordinates(e, &sys, &c) {
+            match rn::transform_coordinates(e, &sys, &c.flat()) {
                 Some(v) => column(v),
                 None => not_ported("CoordSystem.transforms"),
             }
         }
         "jacobian" | "jacobian_matrix" | "jacobian_determinant" => {
             let [sys, c] = args.bind(["sys", "coordinates"], 1);
-            let c = given(c).map(|c| coordinates(&c));
-            let j = coords::jacobian(e, &basic(sys, "sys"), c.as_deref());
+            let c = given(c).map(|c| coordinates(&c).flat());
+            let j = coords::matrix(coords::jacobian(e, &basic(sys, "sys"), c.as_deref()));
             if name == "jacobian_determinant" {
-                not_ported("Matrix.det");
+                return expr(j.det("bareiss"));
             }
-            matrix(j)
+            matobj::wrap(j)
         }
         "point" => {
             let [c] = args.bind(["coords"], 1);
@@ -385,7 +403,7 @@ fn system_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "point_to_coords" => {
             let [p] = args.bind(["point"], 1);
-            column(coords::point_coords(&basic(p, "point"), Some(e)))
+            matobj::wrap(coords::point_coords(&basic(p, "point"), Some(e)))
         }
         "base_scalar" | "coord_function" => expr(fields::base_scalar_field(e, &index(&mut args))),
         "base_vector" => expr(fields::base_vector_field(e, &index(&mut args))),
@@ -408,7 +426,7 @@ fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
     if e.is_cls(C::DiffgeomPoint) {
         let [sys] = args.bind(["sys"], 0);
         let sys = given(sys).map(|sys| basic(Some(sys), "sys"));
-        return column(coords::point_coords(e, sys.as_ref()));
+        return matobj::wrap(coords::point_coords(e, sys.as_ref()));
     }
     system_method(e, name, args)
 }

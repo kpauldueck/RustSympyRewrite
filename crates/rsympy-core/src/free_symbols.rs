@@ -21,7 +21,13 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out = args[1].free_symbols();
         }
         "Basic" => return None,
-        "Symbol" | "Idx" => out.push(e.clone()),
+        "Symbol" | "Idx" | "MatrixSymbol" => out.push(e.clone()),
+        // set().union(*(i.free_symbols for i in self if i.is_Matrix...))
+        "MatrixBase" => {
+            for x in e.as_mat().expect("a matrix").flat() {
+                out.extend(x.free_symbols());
+            }
+        }
         // self.expr.free_symbols - set(self.variables)
         "Lambda" => out = crate::functions::lambda::free_symbols(e),
         // self.expr.free_symbols | set(self.variables)

@@ -303,6 +303,9 @@ fn map_args(e: &Expr, op: Op, reverse: bool) -> Expr {
 
 /// `e._eval_conjugate()` for a class of `core` (`owner` defines it).
 pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
+    if e.is_a(Tag::MatrixExpr) || e.is_cls(C::MatTrace) && owner == "Trace" {
+        return crate::matrices::expressions::eval_conjugate(e);
+    }
     match owner {
         "Expr" => expr_eval_conjugate(e),
         "Number" => Some(e.clone()),
@@ -334,6 +337,9 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
 
 /// `e._eval_transpose()` for a class of `core`.
 pub(crate) fn eval_transpose(e: &Expr, owner: &str) -> Option<Expr> {
+    if e.is_a(Tag::MatrixExpr) || e.is_cls(C::MatTrace) && owner == "Trace" {
+        return crate::matrices::expressions::eval_transpose(e);
+    }
     match owner {
         "Expr" => expr_eval_transpose(e),
         "Add" => Some(map_args(e, transpose, false)),
@@ -371,6 +377,9 @@ pub(crate) fn eval_transpose(e: &Expr, owner: &str) -> Option<Expr> {
 
 /// `e._eval_adjoint()` for a class of `core`.
 pub(crate) fn eval_adjoint(e: &Expr, owner: &str) -> Option<Expr> {
+    if e.is_a(Tag::MatrixExpr) || e.is_cls(C::MatTrace) && owner == "Trace" {
+        return crate::matrices::expressions::eval_adjoint(e);
+    }
     match owner {
         "Expr" => expr_eval_adjoint_of(e),
         "Add" => Some(map_args(e, adjoint, false)),
