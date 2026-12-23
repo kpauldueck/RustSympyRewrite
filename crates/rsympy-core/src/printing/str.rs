@@ -10,7 +10,9 @@ use std::cell::Cell;
 
 use rsympy_mpf as mlib;
 
-use super::precedence::{PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_NOT, prec};
+use super::precedence::{
+    PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_MUL, PREC_NOT, prec,
+};
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;

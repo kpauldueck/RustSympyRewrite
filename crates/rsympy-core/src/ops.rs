@@ -286,9 +286,7 @@ pub mod reflected {
 
     /// Where the two orders of the operands mean the same thing.
     fn boolean(o: &Expr, e: &Expr) -> bool {
-        !o.is_a(Tag::Expr)
-            || !e.is_a(Tag::Expr)
-            || matches!(e.cls(), C::AccumulationBounds | C::Quaternion)
+        !o.is_a(Tag::Expr) || !e.is_a(Tag::Expr) || e.is_cls(C::AccumulationBounds)
     }
 
     fn infinite(e: &Expr) -> bool {

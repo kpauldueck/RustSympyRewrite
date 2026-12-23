@@ -9,15 +9,19 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 
-use super::dispatch;
-use super::eval::{Args, index, sympify_expr, type_name};
-use super::namespace::{self, NsEntry};
-use super::pyobj::Obj;
+use crate::ops;
+use crate::parsing::areas::Area;
+use crate::parsing::ast::Kind;
+use crate::parsing::dispatch;
+use crate::parsing::eval::{Args, index, sympify_expr, type_error, type_name};
+use crate::parsing::namespace;
+use crate::parsing::pyobj::Obj;
+use crate::parsing::routes::{expr, flag, fuzzy};
 
 const CLASS: &str = "sympy.algebras.quaternion.Quaternion";
 
 /// Quaternion's methods. [`CLASS_METHODS`] take no quaternion as `self`.
-pub(super) const METHODS: &[&str] = &[
+const METHODS: &[&str] = &[
     "_eval_conjugate",
     "add",
     "angle",
@@ -63,25 +67,8 @@ fn is_method(name: &str) -> bool {
     METHODS.contains(&name) || CLASS_METHODS.contains(&name)
 }
 
-/// Whether [`method`] knows `e.name`.
-pub(super) fn has_method(e: &Expr, name: &str) -> bool {
-    e.is_cls(C::Quaternion) && is_method(name)
-}
-
-fn expr(e: Expr) -> Obj {
-    Obj::Expr(e)
-}
-
-fn fuzzy(b: Option<bool>) -> Obj {
-    b.map_or(Obj::None, Obj::Bool)
-}
-
 fn exprs(v: impl IntoIterator<Item = Expr>) -> Obj {
     Obj::tuple(v.into_iter().map(Obj::Expr).collect())
-}
-
-fn flag(o: Option<Obj>, default: bool) -> bool {
-    o.map_or(default, |v| v.truthy())
 }
 
 fn matrix(_rows: Rows) -> Obj {
@@ -100,7 +87,7 @@ fn three_exprs(o: &Obj) -> [Expr; 3] {
 }
 
 /// `Quaternion(a, b, c, d, real_field, norm)`.
-pub(super) fn call(mut args: Args) -> Obj {
+fn call(mut args: Args) -> Obj {
     let [a, b, c, d, real_field, norm] =
         args.bind(["a", "b", "c", "d", "real_field", "norm"], 0);
     let args = [a, b, c, d].map(|o| o.map_or_else(s::zero, |o| sympify_expr(&o)));
@@ -110,29 +97,19 @@ pub(super) fn call(mut args: Args) -> Obj {
     expr(q::new(args, flag(real_field, true), norm))
 }
 
-/// `Quaternion.name`, a function of the class.
-pub(super) fn class_attribute(e: &'static NsEntry, name: &str) -> Option<Obj> {
-    (e.target == CLASS && is_method(name))
-        .then(|| Obj::Method(Rc::new((Obj::Entry(e), name.to_string()))))
-}
-
-/// Calls what [`class_attribute`] gave.
-pub(super) fn call_class_method(e: &NsEntry, name: &str, mut args: Args) -> Result<Obj, Args> {
-    if e.target != CLASS {
-        return Err(args);
-    }
-    args.name = name.to_string();
+/// Calls the function `Quaternion.name` of the class.
+fn call_class_method(name: &str, mut args: Args) -> Obj {
     if CLASS_METHODS.contains(&name) {
-        return Ok(static_method(name, args));
+        return static_method(name, args);
     }
     // Quaternion.norm(q)
     if args.pos.is_empty() {
-        super::eval::type_error(format!("{name}() missing the argument 'self'"));
+        type_error(format!("{name}() missing the argument 'self'"));
     }
-    Ok(match args.pos.remove(0) {
+    match args.pos.remove(0) {
         Obj::Expr(e) if e.is_cls(C::Quaternion) => method(&e, name, args),
         o => not_ported(format!("Quaternion.{name} of a {}", type_name(&o))),
-    })
+    }
 }
 
 fn static_method(name: &str, mut args: Args) -> Obj {
@@ -231,7 +208,7 @@ fn from_axis_angle(vector: &Obj, angle: &Obj) -> Expr {
 }
 
 /// `e.name(*args, **kwargs)` for a Quaternion's own methods.
-pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
+fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
     if CLASS_METHODS.contains(&name) {
         return static_method(name, args);
     }
@@ -346,11 +323,16 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
     }
 }
 
-/// `e.name` for the attributes that Quaternion defines.
-pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
-    if !e.is_cls(C::Quaternion) {
-        return None;
-    }
+/// `obj.name` for the attributes that Quaternion defines.
+fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    let e = match obj {
+        Obj::Expr(e) if e.is_cls(C::Quaternion) => e,
+        // Quaternion.from_euler
+        o if is_class(o) && is_method(name) => {
+            return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+        }
+        _ => return None,
+    };
     Some(match name {
         "a" => expr(e.arg(0).clone()),
         "b" => expr(e.arg(1).clone()),
@@ -360,7 +342,61 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         "_norm" => q::fixed_norm(e).cloned().map_or(Obj::None, expr),
         "product_matrix_left" => matrix(q::product_matrix_left(e)),
         "product_matrix_right" => matrix(q::product_matrix_right(e)),
-        _ if is_method(name) => Obj::Method(Rc::new((expr(e.clone()), name.to_string()))),
+        _ if is_method(name) => Obj::Method(Rc::new((obj.clone(), name.to_string()))),
         _ => return None,
     })
 }
+
+fn is_class(o: &Obj) -> bool {
+    matches!(o, Obj::Entry(e) if e.target == CLASS)
+}
+
+fn is_quaternion(o: &Obj) -> bool {
+    matches!(o, Obj::Expr(e) if e.is_cls(C::Quaternion))
+}
+
+/// `a <op> b` where one is a Quaternion: `crate::ops` has its operators.
+fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    if !is_quaternion(a) && !is_quaternion(b) {
+        return None;
+    }
+    let f = match op {
+        Kind::Add => ops::add,
+        Kind::Sub => ops::sub,
+        Kind::Mult => ops::mul,
+        Kind::Div => ops::div,
+        Kind::Pow => ops::pow,
+        _ => return None,
+    };
+    let [a, b] = [a, b].map(|o| match o {
+        Obj::Expr(e) => e.clone(),
+        Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => sympify_expr(o),
+        o => not_ported(format!("a Quaternion and a {} as operands", type_name(o))),
+    });
+    Some(expr(f(&a, &b)))
+}
+
+/// The hooks of `sympy.algebras` (see `parsing::areas`).
+pub(crate) static AREA: Area = Area {
+    call: |target, args| match target {
+        CLASS => Ok(call(args)),
+        _ => Err(args),
+    },
+    method: |obj, name, args| match obj {
+        Obj::Expr(e) if e.is_cls(C::Quaternion) && is_method(name) => Ok(method(e, name, args)),
+        o if is_class(o) && is_method(name) => Ok(call_class_method(name, args)),
+        _ => Err(args),
+    },
+    attribute,
+    binop,
+    unary: |op, a| match a {
+        Obj::Expr(e) if e.is_cls(C::Quaternion) && op == Kind::USub => Some(expr(ops::neg(e))),
+        _ => None,
+    },
+    // `obj.method` taken first and called later
+    call_object: |obj, args| match obj {
+        Obj::Method(m) if is_class(&m.0) => Ok(call_class_method(&m.1, args)),
+        _ => Err(args),
+    },
+    ..Area::NONE
+};

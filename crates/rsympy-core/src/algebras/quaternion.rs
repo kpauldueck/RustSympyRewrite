@@ -1,64 +1,37 @@
 //! `sympy.algebras.quaternion`: the `Quaternion` class.
 //!
 //! A quaternion is a node with the args `(a, b, c, d)`. The `real_field` and
-//! `norm` it was made with are instance attributes that no comparison sees;
-//! they are the node's [`QuaternionData`]. SymPy's `set_norm` changes an
+//! `norm` it was made with are instance attributes that no comparison sees
+//! (`Data::Attrs`: `_real_field`, `_norm`). SymPy's `set_norm` changes an
 //! object in place, which an immutable node cannot do: [`with_norm`] makes a
 //! new one instead.
-
-use std::hash::{Hash, Hasher};
-use std::sync::Arc;
 
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_not, fuzzy_or};
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr};
+use crate::expr::{AttrValue, Expr};
 use crate::functions::{call, im, log, re, sign, sqrt};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops::{self, add, div, mul, neg, sub};
 use crate::relational::is_eq;
 
-/// `Quaternion._real_field` and `Quaternion._norm`. They are not part of
-/// `_hashable_content`, so any two are equal here.
-#[derive(Clone, Debug)]
-pub struct QuaternionData {
-    pub real_field: bool,
-    pub norm: Option<Expr>,
-}
-
-impl PartialEq for QuaternionData {
-    fn eq(&self, _: &QuaternionData) -> bool {
-        true
-    }
-}
-
-impl Eq for QuaternionData {}
-
-impl Hash for QuaternionData {
-    fn hash<H: Hasher>(&self, _: &mut H) {}
-}
-
 fn is_quaternion(e: &Expr) -> bool {
     e.is_cls(C::Quaternion)
 }
 
-fn data(q: &Expr) -> &QuaternionData {
-    match q.data() {
-        Data::Quaternion(d) => d,
-        _ => unreachable!("a Quaternion has its attributes"),
-    }
-}
-
 /// `q.real_field`.
 pub fn real_field(q: &Expr) -> bool {
-    data(q).real_field
+    !matches!(q.attr("_real_field"), Some(AttrValue::Bool(false)))
 }
 
 /// `q._norm`.
 pub fn fixed_norm(q: &Expr) -> Option<&Expr> {
-    data(q).norm.as_ref()
+    match q.attr("_norm") {
+        Some(AttrValue::Expr(n)) => Some(n),
+        _ => None,
+    }
 }
 
 fn parts(q: &Expr) -> (&Expr, &Expr, &Expr, &Expr) {
@@ -108,8 +81,12 @@ fn check_norm(elements: &[Expr], norm: Option<&Expr>) {
 
 /// The node itself, as `Expr.__new__` and the two attributes make it.
 fn node(args: Vec<Expr>, real_field: bool, norm: Option<Expr>) -> Expr {
-    let d = QuaternionData { real_field, norm };
-    Expr::make(C::Quaternion, Data::Quaternion(Arc::new(d)), args)
+    let norm = norm.map_or(AttrValue::None, AttrValue::Expr);
+    let attrs = vec![
+        ("_real_field", AttrValue::Bool(real_field)),
+        ("_norm", norm),
+    ];
+    Expr::make_with_attrs(C::Quaternion, args, attrs)
 }
 
 /// A node with these args and no checks, for encoded expressions.

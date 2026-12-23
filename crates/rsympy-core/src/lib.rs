@@ -29,6 +29,7 @@
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
 //! | [`algebras`] | `sympy.algebras`: `Quaternion` |
+//! | [`diffgeom`] | `sympy.diffgeom` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
@@ -57,6 +58,7 @@ pub mod construct;
 pub mod containers;
 pub mod ctx;
 pub mod derivative;
+pub mod diffgeom;
 mod doit;
 pub mod error;
 pub mod evalf;
@@ -73,6 +75,7 @@ mod generated_function;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
+pub mod geometry;
 pub mod integrals;
 pub mod limit;
 pub mod linear;
@@ -96,6 +99,7 @@ pub mod sets;
 pub mod simplify;
 pub mod simptools;
 pub mod specialpolys;
+pub mod stats;
 pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
@@ -103,6 +107,7 @@ pub mod sympify;
 pub mod testing;
 pub mod traversal;
 pub mod univariate;
+pub mod vector;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};
 pub use expr::Expr;
