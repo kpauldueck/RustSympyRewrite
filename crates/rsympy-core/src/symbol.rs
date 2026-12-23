@@ -2,9 +2,10 @@
 
 use std::sync::Arc;
 
+use crate::basic::Pattern;
 use crate::ctx;
 use crate::error::{ErrorKind, raise};
-use crate::expr::{Data, Expr, SymbolData};
+use crate::expr::{Data, Expr, SymbolData, WildData, WildProperty};
 use crate::facts::{Fact, Kb};
 use crate::generated::ClassId as C;
 
@@ -25,12 +26,23 @@ fn canonical(assumptions: &[(Fact, bool)]) -> (Kb, Vec<(Fact, bool)>) {
 }
 
 fn make(cls: C, name: &str, assumptions: &[(Fact, bool)], dummy_index: Option<u64>) -> Expr {
+    make_symbol(cls, name, assumptions, dummy_index, None)
+}
+
+fn make_symbol(
+    cls: C,
+    name: &str,
+    assumptions: &[(Fact, bool)],
+    dummy_index: Option<u64>,
+    wild: Option<Arc<WildData>>,
+) -> Expr {
     let (kb, orig) = canonical(assumptions);
     let data = SymbolData {
         name: Arc::from(name),
         assumptions0: kb,
         assumptions_orig: orig,
         dummy_index,
+        wild,
     };
     Expr::make_with_kb(cls, Data::Sym(Arc::new(data)), vec![], kb)
 }
@@ -64,6 +76,22 @@ pub fn dummy_with_index(name: &str, index: u64, assumptions: &[(Fact, bool)]) ->
 /// `Wild(name, **assumptions)` with no `exclude` or `properties`.
 pub fn wild(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Wild, name, assumptions, None)
+}
+
+/// `Wild(name, exclude=exclude, properties=properties, **assumptions)`.
+pub fn wild_with(
+    name: &str,
+    exclude: Vec<Pattern>,
+    properties: Vec<WildProperty>,
+    assumptions: &[(Fact, bool)],
+) -> Expr {
+    let data = (!exclude.is_empty() || !properties.is_empty()).then(|| {
+        Arc::new(WildData {
+            exclude,
+            properties,
+        })
+    });
+    make_symbol(C::Wild, name, assumptions, None, data)
 }
 
 /// `Symbol._eval_subs(old, new)`: a symbol is a power with exponent 1 when

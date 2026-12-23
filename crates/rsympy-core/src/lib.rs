@@ -7,6 +7,8 @@
 //! |---|---|
 //! | [`expr`] | `Basic`/`Expr` nodes, equality, hashing |
 //! | [`basic`], [`traversal`] | `Basic.has`/`atoms`/`subs`/`xreplace`, `core.traversal` |
+//! | [`matching`] | `Basic.match`, `matches`, `replace`, `find`, `count` |
+//! | [`simptools`] | `count_ops`, `simplify.signsimp`, `radsimp.collect` |
 //! | [`facts`], [`assume`] | `core.facts`, `core.assumptions` (`is_*`) |
 //! | [`numbers`] | `core.numbers` |
 //! | [`symbol`] | `core.symbol` |
@@ -51,6 +53,7 @@ mod generated_compare;
 mod generated_function;
 mod generated_relational;
 pub mod logic;
+pub mod matching;
 pub mod methods;
 pub mod mul;
 pub mod numbers;
@@ -60,6 +63,7 @@ pub mod power;
 pub mod printing;
 pub mod py;
 pub mod relational;
+pub mod simptools;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;

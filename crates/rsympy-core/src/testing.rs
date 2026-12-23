@@ -1,12 +1,16 @@
 //! The oracle's expression encoding, for differential tests.
 //!
 //! Test vectors carry SymPy objects as text: `srepr(e, order='none')`
-//! (args in storage order rather than printing order), with two
+//! (args in storage order rather than printing order), with these
 //! extensions so the encoding is lossless:
 //!
 //! - an undefined function prints its assumptions,
 //!   `Function('f', real=True, ...)(x)`, listing all of `_kwargs` in
 //!   alphabetical order (with `nargs=...` when it was given);
+//! - a `Wild` prints its `exclude` and `properties`,
+//!   `Wild('w', exclude=(Symbol('x'), Function('f'), sin, ),
+//!   properties=(prop_is_Integer, ))`, naming the functions of
+//!   [`wild_property`];
 //! - nothing else: `Float('...', precision=p)` round-trips exactly because
 //!   `srepr` prints `repr_dps(p)` digits.
 //!
@@ -21,8 +25,9 @@ use std::sync::{Arc, LazyLock};
 
 use rsympy_num::Int;
 
+use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr};
+use crate::expr::{Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
@@ -78,12 +83,40 @@ type FunctionArgs = (
     Option<crate::functions::NargsArg>,
 );
 
+/// A singleton written as its class name (`EmptySet`, `Catalan`), which is
+/// the object, not the class.
+fn constant(c: C) -> bool {
+    matches!(
+        c,
+        C::EmptySet | C::EulerGamma | C::Catalan | C::GoldenRatio | C::TribonacciConstant
+    )
+}
+
+/// The functions `oracle/exprenc.py` can put in a Wild's `properties`
+/// (`PROPERTIES` there), by name. Each is one object, as in Python.
+pub fn wild_property(name: &str) -> Option<WildProperty> {
+    static PROPERTIES: LazyLock<Vec<WildProperty>> = LazyLock::new(|| {
+        vec![
+            WildProperty::new("prop_is_Integer", Expr::is_Integer),
+            WildProperty::new("prop_is_Symbol", Expr::is_Symbol),
+            WildProperty::new("prop_is_Add", Expr::is_Add),
+            WildProperty::new("prop_nonzero", |e| *e != s::zero()),
+            WildProperty::new("prop_is_positive", |e| e.is_positive() == Some(true)),
+        ]
+    });
+    PROPERTIES.iter().find(|p| p.name() == name).cloned()
+}
+
 enum Val {
     Expr(Expr),
     Int(Int),
     Str(String),
     Bool(bool),
     None,
+    /// A class: `Function('f')` not applied, or a class's bare name.
+    Class(Pattern),
+    /// `prop_<name>`: one of the functions of [`wild_property`].
+    Property(WildProperty),
     /// A Python tuple, `(1,)` or `(1, 2)`.
     Tuple(Vec<Val>),
 }
@@ -285,7 +318,32 @@ impl Parser<'_> {
                         "True" => return Val::Bool(true),
                         "False" => return Val::Bool(false),
                         "None" => return Val::None,
-                        _ => self.pos = save,
+                        "Function" => {
+                            let args = self.args();
+                            if self.peek() != Some(b'(') {
+                                let (name, facts, nargs) = self.function_args(&args);
+                                return Val::Class(Pattern::Undef(
+                                    crate::functions::application::undefined_function(
+                                        &name, &facts, nargs,
+                                    ),
+                                ));
+                            }
+                            self.pos = save;
+                        }
+                        name if name.starts_with("prop_") => {
+                            return Val::Property(
+                                wild_property(name).unwrap_or_else(|| self.fail("unknown property")),
+                            );
+                        }
+                        name => {
+                            if self.peek() != Some(b'(')
+                                && let Some(&c) = CLASS_BY_NAME.get(name)
+                                && !constant(c)
+                            {
+                                return Val::Class(Pattern::Class(c));
+                            }
+                            self.pos = save;
+                        }
                     }
                 }
                 Val::Expr(self.expr())
@@ -370,7 +428,8 @@ impl Parser<'_> {
                 ] => Expr::make(C::Str, Data::Str(Arc::from(t.as_str())), vec![]),
                 _ => self.fail("Str('name')"),
             },
-            "Symbol" | "Dummy" | "Wild" => self.symbol(&name, &args),
+            "Symbol" | "Dummy" => self.symbol(&name, &args),
+            "Wild" => self.wild(args),
             "WildFunction" => match args.as_slice() {
                 // WildFunction('F'): the constructor, as the oracle's
                 // decoder calls it (it sympifies the name)
@@ -476,11 +535,33 @@ impl Parser<'_> {
         (name.clone(), facts, ints)
     }
 
+    /// `Wild('name', exclude=(...), properties=(...), fact=bool, ...)`.
+    fn wild(&self, mut args: Vec<Arg>) -> Expr {
+        let mut exclude = Vec::new();
+        let mut properties = Vec::new();
+        args.retain_mut(|a| {
+            let items = match (a.key.as_deref(), &mut a.val) {
+                (Some("exclude" | "properties"), Val::Tuple(items)) => std::mem::take(items),
+                _ => return true,
+            };
+            for item in items {
+                match item {
+                    Val::Expr(e) => exclude.push(Pattern::Expr(e)),
+                    Val::Class(c) => exclude.push(c),
+                    Val::Property(p) => properties.push(p),
+                    _ => self.fail("exclude=(expr or class, ...), properties=(prop_..., ...)"),
+                }
+            }
+            false
+        });
+        let (name, facts, _) = self.name_and_assumptions(&args, &[]);
+        symbol::wild_with(&name, exclude, properties, &facts)
+    }
+
     fn symbol(&self, cls: &str, args: &[Arg]) -> Expr {
         let (name, facts, ints) = self.name_and_assumptions(args, &["dummy_index"]);
         match cls {
             "Symbol" => symbol::symbol_with(&name, &facts),
-            "Wild" => symbol::wild(&name, &facts),
             _ => {
                 let [(_, index)] = ints.as_slice() else {
                     self.fail("Dummy needs dummy_index")
@@ -528,6 +609,9 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(e.class_name());
             out.push('(');
             out.push_str(&crate::py::repr_str(&d.name));
+            if let Some(w) = &d.wild {
+                write_wild_data(out, w);
+            }
             for &(f, v) in &d.assumptions_orig {
                 out.push_str(&format!(", {}={}", f.name(), py_bool(v)));
             }
@@ -576,6 +660,38 @@ fn write_expr(out: &mut String, e: &Expr) {
     // everything else as a call, even with no args (`IdentityFunction()`).
     if !(e.is_Atom() || e.is_cls(C::EmptySet)) {
         write_args(out, e.args());
+    }
+}
+
+/// `, exclude=(...), properties=(...)`, each only when not empty.
+fn write_wild_data(out: &mut String, w: &WildData) {
+    if !w.exclude.is_empty() {
+        out.push_str(", exclude=(");
+        for x in &w.exclude {
+            match x {
+                Pattern::Expr(e) => write_expr(out, e),
+                Pattern::Class(c) => out.push_str(CLASSES[*c as usize].name),
+                Pattern::Undef(u) => {
+                    out.push_str("Function(");
+                    out.push_str(&crate::py::repr_str(&u.name));
+                    for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
+                        out.push_str(&format!(", {k}={v}"));
+                    }
+                    out.push(')');
+                }
+                Pattern::Tag(t) => out.push_str(&format!("{t:?}")),
+            }
+            out.push_str(", ");
+        }
+        out.push(')');
+    }
+    if !w.properties.is_empty() {
+        out.push_str(", properties=(");
+        for p in &w.properties {
+            out.push_str(p.name());
+            out.push_str(", ");
+        }
+        out.push(')');
     }
 }
 

@@ -52,6 +52,31 @@ impl std::fmt::Debug for Pattern {
     }
 }
 
+impl PartialEq for Pattern {
+    fn eq(&self, other: &Pattern) -> bool {
+        match (self, other) {
+            (Pattern::Expr(a), Pattern::Expr(b)) => a == b,
+            (Pattern::Tag(a), Pattern::Tag(b)) => a == b,
+            (Pattern::Class(a), Pattern::Class(b)) => a == b,
+            (Pattern::Undef(a), Pattern::Undef(b)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Pattern {}
+
+impl std::hash::Hash for Pattern {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        match self {
+            Pattern::Expr(e) => e.hash(state),
+            Pattern::Tag(t) => (*t as u8).hash(state),
+            Pattern::Class(c) => c.hash(state),
+            Pattern::Undef(u) => u.hash(state),
+        }
+    }
+}
+
 impl Pattern {
     /// `type(e)`.
     pub fn type_of(e: &Expr) -> Pattern {

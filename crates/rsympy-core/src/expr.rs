@@ -64,6 +64,68 @@ pub struct SymbolData {
     pub assumptions_orig: Vec<(Fact, bool)>,
     /// `Dummy.dummy_index`.
     pub dummy_index: Option<u64>,
+    /// A `Wild`'s `exclude` and `properties` (`None` when both are empty).
+    pub wild: Option<Arc<WildData>>,
+}
+
+/// `Wild.exclude` and `Wild.properties`, which are part of its
+/// `_hashable_content`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct WildData {
+    /// What the wild may not contain: expressions or classes.
+    pub exclude: Vec<crate::basic::Pattern>,
+    /// What must hold of anything the wild matches.
+    pub properties: Vec<WildProperty>,
+}
+
+/// One of a `Wild`'s `properties`: a Python function object. Like those, two
+/// properties are equal only if they are the same object (clones of one
+/// [`WildProperty::new`]), whatever the functions do.
+#[derive(Clone)]
+pub struct WildProperty(Arc<WildPropertyFn>);
+
+struct WildPropertyFn {
+    name: String,
+    f: Box<dyn Fn(&Expr) -> bool + Send + Sync>,
+}
+
+impl WildProperty {
+    /// A new function object; `name` is only for display.
+    pub fn new(name: &str, f: impl Fn(&Expr) -> bool + Send + Sync + 'static) -> WildProperty {
+        WildProperty(Arc::new(WildPropertyFn {
+            name: name.to_string(),
+            f: Box::new(f),
+        }))
+    }
+
+    pub fn name(&self) -> &str {
+        &self.0.name
+    }
+
+    /// `f(expr)`.
+    pub fn call(&self, expr: &Expr) -> bool {
+        (self.0.f)(expr)
+    }
+}
+
+impl fmt::Debug for WildProperty {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "WildProperty({})", self.0.name)
+    }
+}
+
+impl PartialEq for WildProperty {
+    fn eq(&self, other: &WildProperty) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for WildProperty {}
+
+impl Hash for WildProperty {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        (Arc::as_ptr(&self.0) as usize).hash(state);
+    }
 }
 
 /// An `UndefinedFunction` (the class of `f(x)` for `f = Function('f')`).
@@ -302,6 +364,11 @@ impl Expr {
             Data::Sym(s) => Some(s),
             _ => None,
         }
+    }
+
+    /// A `Wild`'s `exclude` and `properties`, unless both are empty.
+    pub fn wild_data(&self) -> Option<&WildData> {
+        self.symbol_data()?.wild.as_deref()
     }
 
     /// `Symbol.name`.
