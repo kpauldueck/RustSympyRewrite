@@ -489,6 +489,39 @@ def eval_inputs():
     return list(dict.fromkeys(out))
 
 
+SET_ENDS = ["0", "1", "-1", "x", "p", "oo", "-oo", "I", "nan", "pi", "1.5", "S(1)/2",
+            "'2'", "True", "None", "[1]"]
+# (with a symbol in a FiniteSet, a Union can depend on the hash seed)
+SETS = ["Interval(0, 2)", "Interval.open(1, 3)", "Interval(1, oo)", "FiniteSet(1, 2)",
+        "S.EmptySet", "S.Reals", "S.Integers", "Interval(0, x)",
+        "Union(FiniteSet(5), Interval(0, 1))"]
+
+
+def set_inputs(count, seed):
+    """Calls of the set classes."""
+    rng = random.Random(seed)
+
+    def one():
+        name = rng.choice(["Interval", "Interval.open", "Interval.Lopen", "Interval.Ropen",
+                           "FiniteSet", "FiniteSet", "Union", "Intersection", "Complement",
+                           "SymmetricDifference"])
+        if name.startswith("Interval"):
+            args = [rng.choice(SET_ENDS) for _ in range(rng.choice([1, 2, 2, 2, 2, 2]))]
+            if name == "Interval" and rng.random() < 0.4:
+                args += rng.choice([["True"], ["False", "True"], ["right_open=True"],
+                                    ["left_open=True"], ["x"], ["true"]])
+        elif name == "FiniteSet":
+            args = [rng.choice(SET_ENDS + SETS[:4]) for _ in range(rng.randrange(4))]
+        else:
+            args = [rng.choice(SETS) for _ in range(rng.choice([2, 2, 2, 3, 1]))]
+            if rng.random() < 0.1:
+                args.append(rng.choice(SET_ENDS))
+        if rng.random() < 0.1:
+            args.append("evaluate=False")
+        return f"{name}({', '.join(args)})"
+    return list(dict.fromkeys(one() for _ in range(count)))
+
+
 # How many operator pairs eval_inputs samples (half as many calls and
 # half as many nested expressions).
 N_EVAL = 3000
@@ -556,6 +589,9 @@ def main():
 
     for i, code in enumerate(eval_inputs()):
         parse(code, [], i % 4 != 0, EVAL_LOCALS)
+
+    for code in set_inputs(600, 2025):
+        parse(code, [], True, EVAL_LOCALS)
 
     write("parser", vectors, __doc__.split("\n\n")[0])
 

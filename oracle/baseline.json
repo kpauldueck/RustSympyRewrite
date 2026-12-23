@@ -1,11 +1,13 @@
 {
   "algebra": 7,
+  "calculus": 10,
   "equivalence": 2,
   "forms": 175,
-  "latex_print": 71,
-  "numbers": 26,
+  "latex_print": 81,
+  "numbers": 28,
   "numeric_input": 63,
-  "printing": 10,
+  "printing": 11,
+  "probability": 18,
   "simplify": 4,
-  "toolkit": 19
+  "toolkit": 40
 }

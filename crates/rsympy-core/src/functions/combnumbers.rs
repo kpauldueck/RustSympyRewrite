@@ -1316,7 +1316,7 @@ fn totient_of_dict(cls: C, n: &Expr) -> Expr {
             .fold(s::one(), |t, (p, k)| t * (ops::pow(p, &(k - 1)) * (p - 1)));
     }
     let entry = |x: &Expr, least: i64| match x.as_int() {
-        Some(i) if *i >= Int::from(least) => i.clone(),
+        Some(i) if i.as_i64().is_none_or(|v| v >= least) && !i.is_negative() => i.clone(),
         _ => not_ported("reduced_totient of a Dict that is not a factorization"),
     };
     let t = items.iter().fold(Int::ONE, |t, (p, k)| {

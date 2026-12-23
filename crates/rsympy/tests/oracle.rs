@@ -38,7 +38,7 @@ use rsympy::core::symbol::symbol_with;
 use rsympy::num::Int;
 use rsympy::{
     ErrorKind, Expr, Fact, LatexSettings, StrSettings, SympifyOptions, SympyResult, Transformation,
-    catch, evalf, expand, expand_log, expand_trig, fraction, latex_obj, logcombine,
+    catch, diff, evalf, expand, expand_log, expand_trig, fraction, latex_obj, logcombine,
     parse_expr_with, sstr, sstr_obj, sympify_str_with,
 };
 use serde_json::Value;
@@ -116,6 +116,10 @@ fn dispatch(op: &str, args: &[&str], case: &Value) -> Option<Answer> {
         ("fraction", 1) => &|| {
             let (n, d) = fraction(&e(0), false);
             Obj::Tuple(vec![ex(n), ex(d)])
+        },
+        ("diff", 2..) => &|| {
+            let variables: Vec<_> = (1..args.len()).map(e).collect();
+            ex(diff(&e(0), &variables))
         },
         ("subs", 3) => &|| ex(e(0).subs(&e(1), &e(2))),
         ("sqrt", 1) => &|| class("sqrt"),

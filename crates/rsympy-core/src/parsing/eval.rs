@@ -1580,6 +1580,37 @@ fn new_node(cls: C, mut args: Args) -> Expr {
         }
         C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
         C::Limit if evaluate.is_none() => return new_limit(args),
+        C::Interval if evaluate.is_none() => {
+            let ends = args.bind(["start", "end", "left_open", "right_open"], 2);
+            let [start, end, left, right] = ends.map(|o| o.unwrap_or(Obj::Bool(false)));
+            let strict = |o: &Obj| sympify_strict(o);
+            return crate::sets::interval(
+                &strict(&start),
+                &strict(&end),
+                &strict(&left),
+                &strict(&right),
+            );
+        }
+        C::FiniteSet | C::Union | C::Intersection if !unknown => {
+            let evaluate = evaluate.map_or_else(crate::ctx::evaluate, |v| v.truthy());
+            return match cls {
+                C::FiniteSet => crate::sets::finite_set_with(args.sympify(), evaluate),
+                C::Union => crate::sets::union_with(args.sympify(), evaluate),
+                _ => crate::sets::intersection_with(args.sympify(), evaluate),
+            };
+        }
+        C::Complement | C::SymmetricDifference if !unknown && args.pos.len() == 2 => {
+            let evaluate = evaluate.is_none_or(|v| v.truthy());
+            let a = args.sympify();
+            if !a.iter().all(|x| x.is_a(Tag::Set)) {
+                not_ported(format!("{} of what is not a set", args.name));
+            }
+            return if cls == C::Complement {
+                crate::sets::complement_with(&a[0], &a[1], evaluate)
+            } else {
+                crate::sets::symmetric_difference_with(&a[0], &a[1], evaluate)
+            };
+        }
         C::Derivative | C::Integral | C::Sum | C::Product | C::Order if !unknown => {
             // (a None or a list among the args is NotPortedYet)
             let a = args.sympify();

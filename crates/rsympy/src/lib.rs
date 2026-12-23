@@ -20,6 +20,7 @@ pub use rsympy_core as core;
 pub use rsympy_ntheory as ntheory;
 pub use rsympy_num as num;
 
+pub use rsympy_core::derivative::diff;
 pub use rsympy_core::evalf::{N, evalf};
 pub use rsympy_core::expand::{expand_log, expand_trig};
 pub use rsympy_core::exprtools::fraction;
