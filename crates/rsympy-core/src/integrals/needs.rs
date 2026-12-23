@@ -25,18 +25,54 @@ pub fn limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
     crate::limit::limit(e, z, z0, dir).doit(&Hints::flags(&[("deep", false)]))
 }
 
-/// `solve(f, x)`.
-pub fn solve(f: &Expr, x: &Expr) -> Vec<Expr> {
-    // one linear equation whose solution is a number or a single term
-    if let Some(p) = as_poly(f, x)
-        && let [(1, a)] | [(1, a), (0, _)] = p.terms.as_slice()
-    {
+/// `solve(f, x, check=check)` for one linear equation, or `a/x + c`.
+pub fn solve(f: &Expr, x: &Expr, check: bool) -> Vec<Expr> {
+    // a rational multiple of a product of positive powers of symbols
+    let monomial = |t: &Expr| {
+        t.mul_args().iter().all(|f| {
+            let (base, exp) = f.as_base_exp();
+            f.is_Rational()
+                || base.is_Symbol()
+                    && base.is_commutative() == Some(true)
+                    && exp.is_Rational()
+                    && exp.is_positive() == Some(true)
+        })
+    };
+    let linear = || {
+        let p = as_poly(f, x)?;
+        let ([(1, a)] | [(1, a), (0, _)]) = p.terms.as_slice() else {
+            return None;
+        };
         let b = p.coeff(0);
-        if a.is_Rational() && (b.is_Rational() || !b.is_Add() && b.is_a(Tag::Expr)) {
-            return vec![ops::neg(&ops::div(&b, a))];
-        }
-    }
-    not_ported("solve")
+        let known = a.is_Rational()
+            && if b.is_Add() {
+                b.args().iter().all(monomial)
+            } else {
+                b.is_Rational() || b.is_a(Tag::Expr)
+            };
+        known.then(|| expand_mul(&ops::neg(&ops::div(&b, a)), true))
+    };
+    let reciprocal = || {
+        let (p, q) = match f.add_args().as_slice() {
+            [p, q] => (p.clone(), q.clone()),
+            _ => return None,
+        };
+        let has_x = |e: &Expr| crate::basic::has_free(e, &[Pattern::Expr(x.clone())]);
+        let (p, c) = if has_x(&p) { (p, q) } else { (q, p) };
+        let a = ops::mul(&p, x);
+        (a.is_Rational() && a.truthy() && !has_x(&c) && monomial(&c))
+            .then(|| ops::neg(&ops::div(&a, &c)))
+    };
+    let Some(sol) = linear().or_else(reciprocal) else {
+        not_ported("solve")
+    };
+    // check_assumptions(sol, **symbol.assumptions0)
+    let kept = !check
+        || x.assumptions_kb()
+            .items(false)
+            .into_iter()
+            .all(|(fact, v)| sol.is(fact).is_none_or(|w| Some(w) == v));
+    if kept { vec![sol] } else { Vec::new() }
 }
 
 /// `e.factor()`.
@@ -80,7 +116,7 @@ fn plain_coeff(c: &Expr) -> bool {
     };
     if c.preorder()
         .iter()
-        .any(|e| sum_in_exponent(e) || e.is_cls(C::Piecewise) || e.is_a(Tag::Boolean))
+        .any(|e| sum_in_exponent(e) || e.is_cls(C::Piecewise) || e.is_a(Tag::Relational))
     {
         return false;
     }
@@ -273,7 +309,15 @@ pub fn roots(f: &Expr, x: &Expr) -> Vec<(Expr, usize)> {
 
 /// The roots of the polynomial with the coefficients `c` (constant term
 /// first) if all of them are rational and easy to find.
-fn split_rational(mut c: Vec<Rational>) -> Option<Vec<(Rational, usize)>> {
+fn split_rational(c: Vec<Rational>) -> Option<Vec<(Rational, usize)>> {
+    let (found, rest) = divide_rational_roots(c)?;
+    (rest.len() <= 1).then_some(found)
+}
+
+/// The rational roots of `c`, if they are easy to find, and what is left
+/// after dividing by them.
+#[allow(clippy::type_complexity)]
+fn divide_rational_roots(mut c: Vec<Rational>) -> Option<(Vec<(Rational, usize)>, Vec<Rational>)> {
     let mut found: Vec<(Rational, usize)> = Vec::new();
     let push = |r: Rational, found: &mut Vec<(Rational, usize)>| {
         match found.iter_mut().find(|(q, _)| *q == r) {
@@ -303,12 +347,10 @@ fn split_rational(mut c: Vec<Rational>) -> Option<Vec<(Rational, usize)>> {
                     .map(|p| Rational::new(p.into(), (q as i64).into()).expect("a divisor"))
             })
         });
-        let r = root.into_iter().find(|r| {
-            c.iter()
-                .rev()
-                .fold(Rational::from(0), |acc, v| &(&acc * r) + v)
-                .is_zero()
-        })?;
+        let zero = |r: &Rational| value_at(&c, r).is_zero();
+        let Some(r) = root.into_iter().find(zero) else {
+            break;
+        };
         // divide by x - r
         let mut q = vec![Rational::from(0); c.len() - 1];
         let mut carry = Rational::from(0);
@@ -319,7 +361,13 @@ fn split_rational(mut c: Vec<Rational>) -> Option<Vec<(Rational, usize)>> {
         c = q;
         push(r, &mut found);
     }
-    Some(found)
+    Some((found, c))
+}
+
+fn value_at(c: &[Rational], r: &Rational) -> Rational {
+    c.iter()
+        .rev()
+        .fold(Rational::from(0), |acc, v| &(&acc * r) + v)
 }
 
 // ---------------------------------------------------------------------------
@@ -389,6 +437,64 @@ fn never_zero(f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> bool {
 // ---------------------------------------------------------------------------
 // inequalities
 
+/// `solve_rational_inequalities` for one relational `p <cls> 0` in a
+/// polynomial with rational coefficients: the set of its solutions.
+fn solve_poly_relation(p: &[Rational], cls: C) -> Expr {
+    let cannot = || -> ! { not_ported("real_roots of a polynomial with irrational roots") };
+    let (mut roots, rest) = divide_rational_roots(p.to_vec()).unwrap_or_else(|| cannot());
+    if rest.len() > 1 && !univariate::no_root_between(&rest, None, None) {
+        cannot();
+    }
+    roots.sort_by(|a, b| (&a.0 - &b.0).signum().cmp(&0));
+    let one = Rational::from(1);
+    let (mut lo, mut parts) = (None::<&Rational>, Vec::new());
+    let holds = |sign: i32| match cls {
+        C::Equality => sign == 0,
+        C::Unequality => sign != 0,
+        C::StrictGreaterThan => sign > 0,
+        C::GreaterThan => sign >= 0,
+        C::StrictLessThan => sign < 0,
+        C::LessThan => sign <= 0,
+        _ => not_ported("an inequality of this kind"),
+    };
+    let point = |r: Option<&Rational>, infinity: fn() -> Expr| {
+        r.map_or_else(infinity, Expr::from_rational)
+    };
+    for i in 0..=roots.len() {
+        let hi = roots.get(i).map(|r| &r.0);
+        let inside = match (lo, hi) {
+            (None, None) => Rational::from(0),
+            (Some(a), None) => a + &one,
+            (None, Some(b)) => b - &one,
+            (Some(a), Some(b)) => (a + b).div(&Rational::from(2)).expect("two is not zero"),
+        };
+        if holds(value_at(p, &inside).signum()) {
+            let (a, b) = (point(lo, s::negative_infinity), point(hi, s::infinity));
+            let at_root = holds(0);
+            parts.push(crate::sets::interval_with(
+                &a,
+                &b,
+                !at_root || lo.is_none(),
+                !at_root || hi.is_none(),
+            ));
+        }
+        if let Some(r) = hi
+            && holds(0)
+        {
+            parts.push(crate::sets::finite_set(vec![Expr::from_rational(r)]));
+        }
+        lo = hi;
+    }
+    crate::sets::intersection(vec![crate::sets::reals(), crate::sets::union(parts)])
+}
+
+/// `r.func(r.lhs - r.rhs, 0)` as a polynomial in `v` with rational
+/// coefficients.
+fn relation_coeffs(r: &Expr, v: &Expr) -> Option<Vec<Rational>> {
+    univariate::coeffs(&ops::sub(r.arg(0), r.arg(1)), v)
+        .filter(|p| !p.is_empty() && !r.has_cls(C::Float))
+}
+
 /// `reduce_inequalities(relationals, v)`, for relationals in `v` alone; the
 /// fallback `And(*[_solve_inequality(...)])` is for the errors it raises.
 pub fn reduce_inequalities(rels: &[Expr], v: &Expr) -> Expr {
@@ -400,48 +506,145 @@ pub fn reduce_inequalities(rels: &[Expr], v: &Expr) -> Expr {
     if v.is_extended_real() == Some(false) {
         not_ported("reduce_inequalities with a symbol that is not real");
     }
-    let (oo, noo) = (s::infinity(), s::negative_infinity());
-    let open = |a: &Expr, b: &Expr| crate::sets::interval_with(a, b, true, true);
     let mut sol = crate::sets::reals();
     for r in rels {
         // i.func(i.lhs - i.rhs, 0) can evaluate, by the sign of v
-        let r = {
-            let rule: PyDict<Expr, Expr> = [(v.clone(), gen_.clone())].into_iter().collect();
-            let r = r.xreplace(&rule);
-            crate::relational::new_rel(r.cls(), &ops::sub(r.arg(0), r.arg(1)), &s::zero())
-        };
+        let rule: PyDict<Expr, Expr> = [(v.clone(), gen_.clone())].into_iter().collect();
+        let r = r.xreplace(&rule);
+        let r = crate::relational::new_rel(r.cls(), &ops::sub(r.arg(0), r.arg(1)), &s::zero());
         if r.is_cls(C::BooleanTrue) {
             continue;
         }
         if r.is_cls(C::BooleanFalse) {
             return r;
         }
-        let Some(p) = univariate::coeffs(&ops::sub(r.arg(0), r.arg(1)), &gen_)
-            .filter(|p| p.len() == 2 && !r.has_cls(C::Float))
-        else {
-            not_ported("reduce_inequalities for more than linear inequalities");
+        let Some(p) = relation_coeffs(&r, &gen_) else {
+            not_ported("reduce_inequalities for other than polynomial inequalities");
         };
-        let root = Expr::from_rational(&-&p[0].div(&p[1]).expect("a leading coefficient"));
-        let up = p[1].signum() > 0;
-        let part = match r.cls() {
-            C::Equality => crate::sets::finite_set(vec![root]),
-            C::Unequality => crate::sets::union(vec![open(&noo, &root), open(&root, &oo)]),
-            C::StrictGreaterThan | C::GreaterThan | C::StrictLessThan | C::LessThan => {
-                let strict = matches!(r.cls(), C::StrictGreaterThan | C::StrictLessThan);
-                let gt = matches!(r.cls(), C::StrictGreaterThan | C::GreaterThan);
-                if gt == up {
-                    crate::sets::interval_with(&root, &oo, strict, true)
-                } else {
-                    crate::sets::interval_with(&noo, &root, true, strict)
-                }
-            }
-            _ => not_ported("reduce_inequalities for this condition"),
-        };
-        sol = crate::sets::intersection(vec![sol, part]);
+        sol = crate::sets::intersection(vec![sol, solve_poly_relation(&p, r.cls())]);
     }
     let rel = crate::sets::as_relational(&sol, std::slice::from_ref(&gen_));
     let back: PyDict<Expr, Expr> = [(gen_, v.clone())].into_iter().collect();
     rel.xreplace(&back)
+}
+
+/// `_solve_inequality(ie, s)`: the inequality with `s` alone on the left,
+/// or an And or Or of such.
+pub fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
+    let free = |e: &Expr| e.free_symbols().contains(sym);
+    if !free(ie) {
+        return ie.clone();
+    }
+    let ie = if ie.arg(1) == sym {
+        crate::relational::reversed(ie)
+    } else {
+        ie.clone()
+    };
+    if ie.arg(0) == sym && !free(ie.arg(1)) {
+        return ie;
+    }
+
+    // True or False if ie evaluates when substituting s with i, else None
+    // (unevaluated, or nan for an error in evaluating)
+    let classify = |ie: &Expr, i: &Expr| -> Option<bool> {
+        let v = crate::error::catch_kind(ErrorKind::TypeError, || ie.subs(sym, i))?;
+        match v.cls() {
+            C::BooleanTrue => Some(true),
+            C::BooleanFalse => Some(false),
+            _ => None,
+        }
+    };
+    let (oo, noo) = (s::infinity(), s::negative_infinity());
+    let expr = ops::sub(ie.arg(0), ie.arg(1));
+    let p = as_poly(&expr, sym)
+        .unwrap_or_else(|| not_ported("solve_univariate_inequality"));
+    if p.float.is_some() || p.terms.is_empty() {
+        not_ported("_solve_inequality over this domain");
+    }
+    if p.degree() > 1 {
+        let Some(c) = relation_coeffs(&ie, sym) else {
+            not_ported("solve_univariate_inequality");
+        };
+        let sol = solve_poly_relation(&c, ie.cls());
+        let mut rv = crate::sets::as_relational(&sol, std::slice::from_ref(sym));
+        // remove restrictions wrt +/-oo that may have been
+        // applied when using sets to simplify the relationship
+        let okoo = classify(&ie, &oo) == Some(true);
+        if okoo && classify(&rv, &oo) == Some(false) {
+            rv = rv.subs(&ops::lt(sym, &oo), &s::true_());
+        }
+        let oknoo = classify(&ie, &noo) == Some(true);
+        if oknoo && classify(&rv, &noo) == Some(false) {
+            rv = rv.subs(&ops::lt(&noo, sym), &s::true_());
+            rv = rv.subs(&ops::gt(sym, &noo), &s::true_());
+        }
+        if rv.is_cls(C::BooleanTrue) {
+            rv = if okoo {
+                ops::le(sym, &oo)
+            } else {
+                ops::lt(sym, &oo)
+            };
+            if !oknoo {
+                rv = crate::logic::boolalg::and(vec![ops::lt(&noo, sym), rv]);
+            }
+        }
+        return rv;
+    }
+    if p.degree() == 0 {
+        return crate::relational::new_rel(ie.cls(), &p.coeff(0), &s::zero());
+    }
+
+    // Do a safe inversion of e, moving non-s terms
+    // to the rhs and dividing by a nonzero factor if
+    // the relational is Eq/Ne; for other relationals
+    // the sign must also be positive or negative
+    if ie
+        .preorder()
+        .iter()
+        .any(|d| d.is_Pow() && free(d) && d.arg(1).is_negative() != Some(false))
+    {
+        not_ported("_solve_inequality with denominators");
+    }
+    let mut rhs = ops::neg(&p.coeff(0));
+    let e = ops::mul(&p.coeff(1), sym);
+    let ef = crate::exprtools::factor_terms(&e, false, false, false, true);
+    let (mut a, mut e) = ef.as_independent(&[Pattern::Expr(sym.clone())], Some(false));
+    let eq = matches!(ie.cls(), C::Equality | C::Unequality);
+    if a.is_zero() != Some(false)
+        || a.is_negative().is_none() && a.is_positive().is_none() && !eq
+    {
+        e = ef;
+        a = s::one();
+    }
+    rhs = ops::div(&rhs, &a);
+    let cls = if a.is_positive() == Some(true) {
+        ie.cls()
+    } else {
+        // ie.reversed.func
+        match ie.cls() {
+            C::StrictLessThan => C::StrictGreaterThan,
+            C::LessThan => C::GreaterThan,
+            C::StrictGreaterThan => C::StrictLessThan,
+            C::GreaterThan => C::LessThan,
+            c => c,
+        }
+    };
+    let rv = crate::relational::new_rel(cls, &e, &rhs);
+
+    // return conditions under which the value is
+    // valid, too.
+    let mut conds = Vec::new();
+    for i in [&noo, &oo] {
+        if classify(&rv, i) == Some(true) && classify(&ie, i) != Some(true) {
+            conds.push(if i == &oo {
+                ops::lt(sym, i)
+            } else {
+                ops::lt(i, sym)
+            });
+        }
+    }
+    conds.push(rv);
+    crate::logic::boolalg::and(conds)
 }
 
 // ---------------------------------------------------------------------------

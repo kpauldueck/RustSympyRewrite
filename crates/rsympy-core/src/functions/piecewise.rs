@@ -1,14 +1,13 @@
 //! `sympy.functions.elementary.piecewise`: `ExprCondPair`, `Piecewise`,
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
-//! Not ported: `piecewise_simplify`, the solvers (`_intervals` for a
-//! relational that is not solved for the symbol already), and the series
-//! and integration methods.
+//! Not ported: `piecewise_simplify` and the series methods. The
+//! integration methods are in [`crate::integrals::interval`].
 
 use crate::basic::{Pattern, atoms, has};
 use crate::compare::ordered;
 use crate::ctx;
-use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
+use crate::error::{ErrorKind, catch, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::minmax::{max, min};
 use crate::functions::{Head, Hints, call};
@@ -21,7 +20,7 @@ use crate::matching::{ReplaceOptions, ReplaceQuery, ReplaceValue, replace, repla
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
-use crate::relational::{canonical, canonical_coeff, negated, reversed, weak};
+use crate::relational::{canonical, canonical_coeff, negated, weak};
 
 const PIECEWISE: Pattern = Pattern::Class(C::Piecewise);
 
@@ -702,23 +701,6 @@ pub fn clip(a: (&Expr, &Expr), b: (&Expr, &Expr), k: i64) -> Vec<(Expr, Expr, i6
 /// `i` holds.
 pub type PieceInterval = (Expr, Expr, Expr, usize);
 
-/// `solvers.inequalities._solve_inequality(ie, s)` for a relational that is
-/// already solved for `s`, or free of it.
-fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
-    if !ie.free_symbols().contains(sym) {
-        return ie.clone();
-    }
-    let ie = if ie.arg(1) == sym {
-        reversed(ie)
-    } else {
-        ie.clone()
-    };
-    if ie.arg(0) == sym && !ie.arg(1).free_symbols().contains(sym) {
-        return ie;
-    }
-    not_ported("_solve_inequality (needs Poly)")
-}
-
 /// `self._intervals(sym, err_on_Eq)`: the intervals of `sym` in which each
 /// argument of the Piecewise applies, or `None` where SymPy returns a
 /// message (`ok` is False).
@@ -731,7 +713,12 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     }
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
-        let mut rv = solve_inequality(&r, sym);
+        let mut rv = crate::integrals::needs::solve_inequality(&r, sym);
+        if rv.is_a(Tag::Relational)
+            && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
+        {
+            return None; // unable to solve
+        }
         match rv.cls() {
             // this equality has been affirmed to have the form
             // Eq(sym, rhs) where rhs is sym-free; it represents
@@ -747,6 +734,12 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
                     Err(e) if e.kind.is_subclass_of(ErrorKind::TypeError) => s::true_(),
                     Err(e) => reraise(e),
                 };
+            }
+            C::And => {
+                let (oo, noo) = (s::infinity(), s::negative_infinity());
+                if and(vec![ops::lt(&noo, sym), ops::lt(sym, &oo)]) == rv {
+                    rv = s::true_();
+                }
             }
             _ => {}
         }

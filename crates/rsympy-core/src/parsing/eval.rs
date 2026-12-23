@@ -1734,13 +1734,10 @@ fn new_node(cls: C, mut args: Args) -> Expr {
 pub(super) fn limit_arg(o: &Obj) -> crate::concrete::Limit {
     use crate::concrete::Limit;
     let items: Vec<Obj> = match o {
-        Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
+        Obj::Tuple(t) if t.iter().any(|i| matches!(i, Obj::None)) => t.to_vec(),
         o => return Limit::Expr(sympify_expr(o)),
     };
-    if !items.iter().any(|i| matches!(i, Obj::None)) {
-        return Limit::Expr(sympify_expr(o));
-    }
     Limit::Seq(
         items
             .iter()

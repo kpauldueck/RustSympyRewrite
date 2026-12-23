@@ -80,7 +80,7 @@ pub fn transform(e: &Expr, x: &Expr, u: &Expr, uvar: Option<&Expr>) -> Expr {
 
     let ops_sub = ops::sub(u, x);
     let (f, big_f): (Vec<Expr>, Vec<Expr>) = if !x.is_Symbol() {
-        let soln = needs::solve(&ops_sub, &xvar);
+        let soln = needs::solve(&ops_sub, &xvar, false);
         if soln.is_empty() {
             value_error("no solution for solve(F(x) - f(u), x)");
         }
@@ -92,7 +92,7 @@ pub fn transform(e: &Expr, x: &Expr, u: &Expr, uvar: Option<&Expr>) -> Expr {
         let (pdiff, reps) = posify(&ops::sub(u, x));
         let back: Vec<(Expr, Expr)> = reps.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
         let puvar = basic::subs(&uvar, SubsArgs::Sequence(back), false);
-        let soln: Vec<Expr> = needs::solve(&pdiff, &puvar)
+        let soln: Vec<Expr> = needs::solve(&pdiff, &puvar, true)
             .iter()
             .map(|s| basic::subs(s, SubsArgs::Unordered(reps.clone()), false))
             .collect();

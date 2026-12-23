@@ -46,12 +46,14 @@ pub fn trigintegrate(f: &Expr, x: &Expr, conds: &str) -> Option<Expr> {
 
     let f = f.rewrite("sincos");
     let m = f.match_(&pat)?;
-    let get = |w: &Expr| m.get(w).expect("a wild of the pattern").clone();
-    let (n, m, a) = (get(&wn).p(), get(&wm).p(), get(&wa));
+    let found = m;
+    let get = |w: &Expr| found.get(w).expect("a wild of the pattern").clone();
+    let (n, m) = (get(&wn).p(), get(&wm).p());
 
     if n.is_zero() && m.is_zero() {
         return Some(x.clone());
     }
+    let a = get(&wa);
     let zz = if n.is_zero() { x.clone() } else { s::zero() };
     let with_condition = |fx: Expr| {
         if conds == "piecewise" {

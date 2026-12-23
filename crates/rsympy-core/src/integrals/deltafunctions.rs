@@ -142,7 +142,7 @@ pub fn deltaintegrate(f: &Expr, x: &Expr) -> Option<Expr> {
         deltaterm = d;
         rest_mult = ops::mul(&rest_mult, &rest_mult_2);
     }
-    let point = needs::solve(deltaterm.arg(0), x)
+    let point = needs::solve(deltaterm.arg(0), x, true)
         .into_iter()
         .next()
         .unwrap_or_else(|| raise(ErrorKind::IndexError, "list index out of range"));
