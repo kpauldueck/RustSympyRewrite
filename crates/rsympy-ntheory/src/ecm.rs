@@ -7,16 +7,17 @@ use crate::external::{invert, isqrt, md};
 use crate::factor::{NtCtx, log_base};
 use crate::generate::primerange;
 
+/// A point `(x : z)` of a Montgomery curve modulo `m`.
 #[derive(Clone)]
-struct Point<'a> {
-    x: Int,
-    z: Int,
-    a24: &'a Int,
-    m: &'a Int,
+pub struct Point<'a> {
+    pub x: Int,
+    pub z: Int,
+    pub a24: &'a Int,
+    pub m: &'a Int,
 }
 
 impl<'a> Point<'a> {
-    fn add(&self, q: &Point<'a>, diff: &Point<'a>) -> Point<'a> {
+    pub fn add(&self, q: &Point<'a>, diff: &Point<'a>) -> Point<'a> {
         let u = &(&self.x - &self.z) * &(&q.x + &q.z);
         let v = &(&self.x + &self.z) * &(&q.x - &q.z);
         let (add, subt) = (&u + &v, &u - &v);
@@ -30,7 +31,7 @@ impl<'a> Point<'a> {
         }
     }
 
-    fn double(&self) -> Point<'a> {
+    pub fn double(&self) -> Point<'a> {
         let two = Int::from(2);
         let u = (&self.x + &self.z).pow_mod(&two, self.m).expect("m > 0");
         let v = (&self.x - &self.z).pow_mod(&two, self.m).expect("m > 0");
@@ -45,7 +46,7 @@ impl<'a> Point<'a> {
         }
     }
 
-    fn mont_ladder(&self, k: &Int) -> Point<'a> {
+    pub fn mont_ladder(&self, k: &Int) -> Point<'a> {
         let mut q = self.clone();
         let mut r = self.double();
         let len = k.bit_length();

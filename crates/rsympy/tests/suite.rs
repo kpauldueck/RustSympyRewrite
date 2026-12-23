@@ -38,7 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rsympy::core::parsing::{Obj, dispatch, pyrepr};
+use rsympy::core::parsing::{Obj, dispatch, instance, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -187,7 +187,13 @@ fn decode(j: &Json) -> Obj {
             {
                 return Obj::UndefFunction(f);
             }
+            if instance::is_instance(text) {
+                return instance::parse(text);
+            }
             Obj::Expr(testing::parse(text))
+        }
+        "obj" if instance::is_instance(v[1].as_str().expect("a text")) => {
+            instance::parse(v[1].as_str().expect("a text"))
         }
         "bool" => Obj::Bool(v.as_bool().expect("bool")),
         "none" => Obj::None,
@@ -251,6 +257,9 @@ fn encode(o: &Obj) -> Json {
             json!({ "dict": pairs })
         }
         Obj::Expr(e) => json!({"expr": testing::encode(e)}),
+        Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::text(o) }),
+        Obj::Inst(i) => json!({"obj": [i.path(), instance::text(o)]}),
+        Obj::MadeClass(_) => json!({ "expr": instance::text(o) }),
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {
             let name = match e.target {
@@ -306,6 +315,32 @@ fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
             out.push_str(&(NEW + at as u64).to_string());
         }
         rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
+/// the order they appear.
+fn number_objects(text: &str) -> String {
+    const MARKS: [&str; 4] = ["New_(", "Class_(", "Shared_(", "Ref_("];
+    if !MARKS.iter().any(|m| text.contains(m)) {
+        return text.to_string();
+    }
+    let mut seen: std::collections::HashMap<u64, usize> = Default::default();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("_(") {
+        let (head, tail) = rest.split_at(i + 2);
+        out.push_str(head);
+        rest = tail;
+        if MARKS.iter().any(|m| head.ends_with(m)) && tail.starts_with(|c: char| c.is_ascii_digit())
+        {
+            let (n, end) = leading_number(tail);
+            let next = seen.len() + 1;
+            out.push_str(&seen.entry(n).or_insert(next).to_string());
+            rest = &tail[end..];
+        }
     }
     out.push_str(rest);
     out
@@ -418,6 +453,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
         "getitem" => dispatch::subscript(&args[0], &args[1]),
+        "setitem" => dispatch::set_subscript(&args[0], &args[1], &args[2]),
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
@@ -455,8 +491,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
-        let after = encode(&args[0]);
-        if !same(&after, m) {
+        let after = number_objects(&encode(&args[0]).to_string());
+        let after: Json = serde_json::from_str(&after).expect("JSON");
+        let m: Json = serde_json::from_str(&number_objects(&m.to_string())).expect("JSON");
+        if !same(&after, &m) {
             return json!({"answer": answer, "object afterwards": after});
         }
     }
@@ -481,7 +519,9 @@ fn replay(line: &str) -> Outcome {
     }
     let Keywords(keywords) = serde_json::from_str(line).expect("JSON");
     ctx::reset();
-    let want = &ev["r"];
+    instance::forget();
+    let nothing = json!({"none": null});
+    let want = ev.get("r").unwrap_or(&nothing);
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev, &keywords))))
     {
         Ok(Ok(v)) => v,
@@ -501,8 +541,8 @@ fn replay(line: &str) -> Outcome {
     if got.get("set").is_some() && want.get("fset").is_some() {
         return Outcome::NotPorted("answers that are a frozenset".to_string());
     }
-    let got: Json =
-        serde_json::from_str(&number_dummies(&got.to_string(), &input_dummies(&ev))).expect("JSON");
+    let got = number_objects(&number_dummies(&got.to_string(), &input_dummies(&ev)));
+    let got: Json = serde_json::from_str(&got).expect("JSON");
     match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
         Ok(true) => Outcome::Pass,
         _ => Outcome::Wrong(got.to_string()),
