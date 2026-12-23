@@ -8,9 +8,12 @@
 //! answers differ.
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use rsympy_num::Int;
+use rsympy_poly::rings::PolyElem;
 use rsympy_poly::{Dom, El, Order, PolyRing};
 
 use crate::add::add;
@@ -28,7 +31,7 @@ use crate::numbers::s;
 use crate::ops;
 use crate::polys::Poly;
 use crate::polys::constructor::construct_domain;
-use crate::polys::domains::{poly_as_expr, ring_from_expr, to_sympy, wrap_all};
+use crate::polys::domains::{poly_as_expr, ring_from_expr, to_sympy, unwrap_all, wrap_all};
 use crate::polys::options::Options;
 use crate::polys::polyroots;
 use crate::polys::polytools::{self, Method, cancel, generic_factor_list, pair_from_expr};
@@ -1061,7 +1064,7 @@ impl Problem {
         // field that we have to determine.
         let mut syms = poly_coeffs.clone();
         syms.extend(self.v.iter().cloned());
-        let syms: Vec<Pattern> = syms.into_iter().map(Pattern::Expr).collect();
+        let syms: HashSet<Expr> = syms.into_iter().collect();
         let mut non_syms = Vec::new();
         if !find_non_syms(&raw_numer, &syms, &mut non_syms) {
             return None;
@@ -1074,7 +1077,7 @@ impl Problem {
         let coeff_ring = PolyRing::new(wrap_all(poly_coeffs), ground, Order::Lex);
         let ring = PolyRing::new(wrap_all(&self.v), Dom::Poly(coeff_ring.clone()), Order::Lex);
         let numer = catch_any(&[ErrorKind::ValueError], || {
-            ring_from_expr(&ring, &raw_numer)
+            CoeffRebuild::new(&ring, &coeff_ring).rebuild(&raw_numer)
         })
         .unwrap_or_else(|_| raise(ErrorKind::PolynomialError, ""));
         let eqs: Vec<_> = numer
@@ -1110,13 +1113,102 @@ fn solution_exprs(ring: &Arc<PolyRing>, found: Vec<(usize, Value)>) -> PyDict<Ex
     out
 }
 
+/// `ring.from_expr(e)` for a polynomial ring over a polynomial ring in
+/// hundreds of unknown coefficients: what `polys::domains::ring_from_expr`
+/// does, with the generators made once and the sums added up in place.
+struct CoeffRebuild<'a> {
+    ring: &'a Arc<PolyRing>,
+    coeffs: &'a Arc<PolyRing>,
+    known: PyDict<Expr, PolyElem>,
+}
+
+impl<'a> CoeffRebuild<'a> {
+    fn new(ring: &'a Arc<PolyRing>, coeffs: &'a Arc<PolyRing>) -> Self {
+        let mut known = PyDict::new();
+        for (g, p) in unwrap_all(&coeffs.symbols).into_iter().zip(coeffs.gens()) {
+            known.insert(g, ring.ground_new(El::Poly(Box::new(p))));
+        }
+        for (g, p) in unwrap_all(&ring.symbols).into_iter().zip(ring.gens()) {
+            known.insert(g, p);
+        }
+        CoeffRebuild {
+            ring,
+            coeffs,
+            known,
+        }
+    }
+
+    fn rebuild(&mut self, e: &Expr) -> PolyElem {
+        if let Some(p) = self.known.get(e) {
+            return p.clone();
+        }
+        if e.is_Add() {
+            let mut sum = self.ring.zero();
+            for a in e.args() {
+                let term = self.rebuild(a);
+                add_in_place(&mut sum, &term);
+            }
+            return sum;
+        }
+        if e.is_Mul() {
+            let args = e.args().iter().map(|a| self.rebuild(a));
+            return args.reduce(|a, b| a.mul(&b)).expect("args");
+        }
+        let (b, x) = e.as_base_exp();
+        if x.is_Integer() && x.p() > Int::ONE {
+            let n = x.p().as_i64();
+            let n = n.unwrap_or_else(|| not_ported("an exponent past 64 bits"));
+            return self.rebuild(&b).pow(n);
+        }
+        let c = El::Poly(Box::new(ring_from_expr(self.coeffs, e)));
+        let p = self.ring.ground_new(c);
+        self.known.insert(e.clone(), p.clone());
+        p
+    }
+}
+
+/// `sum += p` in a ring over a polynomial ring.
+fn add_in_place(sum: &mut PolyElem, p: &PolyElem) {
+    for (m, c) in p.d.iter() {
+        let zero = match sum.d.get_mut(m) {
+            None => {
+                sum.d.insert(m.clone(), c.clone());
+                false
+            }
+            Some(El::Poly(old)) => {
+                let k = old.ring.clone();
+                for (m, c) in c.as_poly().d.iter() {
+                    let zero = match old.d.get_mut(m) {
+                        None => {
+                            old.d.insert(m.clone(), c.clone());
+                            false
+                        }
+                        Some(v) => {
+                            *v = k.domain.add(v, c);
+                            !v.truthy()
+                        }
+                    };
+                    if zero {
+                        old.d.remove(m);
+                    }
+                }
+                old.is_zero()
+            }
+            Some(_) => unreachable!("a coefficient outside the coefficient ring"),
+        };
+        if zero {
+            sum.d.remove(m);
+        }
+    }
+}
+
 /// `find_non_syms(expr)`: false for a `PolynomialError`.
-fn find_non_syms(e: &Expr, syms: &[Pattern], out: &mut Vec<Expr>) -> bool {
+fn find_non_syms(e: &Expr, syms: &HashSet<Expr>, out: &mut Vec<Expr>) -> bool {
     if e.is_Integer() || e.is_Rational() {
         true // ignore trivial numbers
-    } else if syms.iter().any(|s| matches!(s, Pattern::Expr(s) if s == e)) {
+    } else if syms.contains(e) {
         true // ignore variables
-    } else if !has_free(e, syms) {
+    } else if !iterfreeargs(e).any(|a| syms.contains(&a)) {
         insert(out, e.clone());
         true
     } else if e.is_Add() || e.is_Mul() || e.is_Pow() {
