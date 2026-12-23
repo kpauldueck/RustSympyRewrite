@@ -619,15 +619,52 @@ pub(super) fn function_with_bases(bases: &Obj, dict: Option<&Obj>) -> ! {
     }
 }
 
-/// `text % value` for a string without a conversion: every value must be
-/// used, unless it is a mapping.
+/// `text % value` for conversions without flags, a width or a precision:
+/// `%s`, `%r`, `%d`, `%i` and `%%`. Every value must be used, unless it is
+/// a mapping.
 pub(super) fn format_str(text: &str, value: &Obj) -> Obj {
-    if text.contains('%') {
-        not_ported("Python string formatting");
+    let mut values = match value {
+        Obj::Tuple(t) => t.to_vec(),
+        v => vec![v.clone()],
+    }
+    .into_iter();
+    let mut used = 0;
+    let mut out = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        let conversion = chars.next();
+        if conversion == Some('%') {
+            out.push('%');
+            continue;
+        }
+        if !matches!(conversion, Some('s' | 'r' | 'd' | 'i')) {
+            not_ported("Python string formatting");
+        }
+        let Some(v) = values.next() else {
+            type_error("not enough arguments for format string")
+        };
+        used += 1;
+        out += &match (conversion, &v) {
+            (Some('s'), Obj::Str(s)) => s.to_string(),
+            (Some('r'), Obj::Str(_)) => format!("{v:?}"),
+            (Some('d' | 'i'), Obj::Int(i)) => i.to_string(),
+            (Some('d' | 'i'), Obj::Bool(b)) => i32::from(*b).to_string(),
+            (Some('d' | 'i'), Obj::Expr(e)) if e.is_Integer() => e.p().to_string(),
+            (Some('d' | 'i'), Obj::Str(_) | Obj::None | Obj::List(_) | Obj::Dict(_)) => {
+                type_error("%d format: a real number is required")
+            }
+            (Some('s' | 'r'), v) => crate::printing::obj_from_py(v).to_string(),
+            _ => not_ported("Python string formatting"),
+        };
+    }
+    if values.next().is_none() || used == 0 && matches!(value, Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_)) {
+        return Obj::str(&out);
     }
     match value {
-        Obj::Tuple(t) if t.is_empty() => Obj::str(text),
-        Obj::List(_) | Obj::Dict(_) | Obj::Bytes(_) => Obj::str(text),
         Obj::Expr(e) if !is_plain(e) => not_ported("Python string formatting"),
         Obj::Entry(e) if !super::eval::is_opaque(e) => not_ported("Python string formatting"),
         _ => type_error("not all arguments converted during string formatting"),

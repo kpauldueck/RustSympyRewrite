@@ -145,6 +145,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         // (their assumptions are read off the label)
         C::IndexedBase if args.first().is_some_and(Expr::is_Symbol) => raw(e.cls(), args),
         C::Indexed if args.len() > 1 && args[0].is_cls(C::IndexedBase) => raw(e.cls(), args),
+        C::Idx if matches!(args.len(), 1 | 2) => crate::indexed::idx(&args[0], args.get(1)),
         C::AccumulationBounds => {
             let [a, b] = args.as_slice() else {
                 crate::error::raise(

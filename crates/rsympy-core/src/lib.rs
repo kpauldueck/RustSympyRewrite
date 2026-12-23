@@ -75,6 +75,7 @@ mod generated_printing;
 mod generated_relational;
 mod generated_sets;
 pub mod index_methods;
+pub mod indexed;
 pub mod integrals;
 pub mod limit;
 pub mod linear;

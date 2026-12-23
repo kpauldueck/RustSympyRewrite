@@ -565,7 +565,7 @@ pub(super) fn is_plain(e: &Expr) -> bool {
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
-    if !is_plain(e) {
+    if !is_plain(e) && !matches!(e.cls(), C::Indexed | C::IndexedBase | C::Idx) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
     let left = matches!(a, Obj::Expr(_));
@@ -1250,7 +1250,10 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
         }
-        Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
+        Obj::Expr(e) if e.is_cls(C::IndexedBase) => super::routes_indexed::subscript(e, idx),
+        Obj::Expr(e) if !is_plain(e) && !matches!(e.cls(), C::Indexed | C::Idx) => {
+            not_ported(format!("indexing a {}", e.class_name()))
+        }
         Obj::Dict(d) => {
             check_hashable(idx);
             match d.borrow().iter().find(|(k, _)| py_eq(k, idx)) {
@@ -1598,6 +1601,9 @@ fn optional_evaluate(v: Option<Obj>) -> bool {
 /// `cls(*args, **options)` for the classes built through a table: the
 /// Relationals, the Boolean functions and the `Function`s.
 fn new_node(cls: C, mut args: Args) -> Expr {
+    if matches!(cls, C::IndexedBase | C::Indexed | C::Idx) {
+        return super::routes_indexed::construct(cls, args);
+    }
     let evaluate = args.take("evaluate");
     if matches!(
         cls,

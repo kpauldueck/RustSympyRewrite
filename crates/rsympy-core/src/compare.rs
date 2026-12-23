@@ -885,6 +885,19 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             }
             _ => not_ported("Subs._hashable_content of a malformed Subs"),
         },
+        // super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
+        "Indexed._hashable_content" | "IndexedBase._hashable_content" => {
+            let mut items: Vec<(&str, bool)> = e
+                .assumptions_kb()
+                .items(false)
+                .into_iter()
+                .map(|(f, v)| (f.name(), v.expect("without the Nones")))
+                .collect();
+            items.sort();
+            let pair = |(k, v): (&str, bool)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]);
+            let args = e.args().iter().cloned().map(Hc::Basic);
+            args.chain(items.into_iter().map(pair)).collect()
+        }
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         other => not_ported(other),
     }
