@@ -31,7 +31,9 @@ use crate::expr::{AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::pyobj::Obj;
 use crate::symbol;
+use crate::tensor::array::{Class, NDimArray};
 
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
 ///
@@ -486,6 +488,9 @@ impl Parser<'_> {
             not_ported(format!("class {name} in an encoded expression"));
         }
         let args = self.args();
+        if let Some(class) = array_class(&name) {
+            return self.array(class, args).to_expr();
+        }
         match name.as_str() {
             "Integer" => match args.as_slice() {
                 [
@@ -572,6 +577,24 @@ impl Parser<'_> {
                 crate::construct::raw(cls, args)
             }
         }
+    }
+
+    /// `ImmutableDenseNDimArray((item, ...), (length, ...))`.
+    fn array(&self, class: Class, args: Vec<Arg>) -> NDimArray {
+        let mut args = args.into_iter().map(|a| a.val);
+        let (Some(Val::Tuple(items)), Some(Val::Tuple(shape)), None) =
+            (args.next(), args.next(), args.next())
+        else {
+            self.fail("(items), (shape)");
+        };
+        let obj = |v: Val| match v {
+            Val::Expr(e) => Obj::Expr(e),
+            Val::Int(i) => Obj::Int(i),
+            _ => not_ported("this Python object as an item of an array"),
+        };
+        let items = Obj::list(items.into_iter().map(obj).collect());
+        let shape = Obj::tuple(shape.into_iter().map(obj).collect());
+        NDimArray::new(class, Some(&items), Some(&shape))
     }
 
     /// A node of a class written with its module: args, then what
@@ -809,6 +832,10 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
+        C::ImmutableDenseNDimArray | C::ImmutableSparseNDimArray => {
+            out.push_str(&encode_array(&NDimArray::of_expr(e).expect("an array")));
+            return;
+        }
         c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
             write_area_node(out, e);
             return;
@@ -822,6 +849,46 @@ fn write_expr(out: &mut String, e: &Expr) {
     if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
         write_args(out, e.args());
     }
+}
+
+fn array_class(name: &str) -> Option<Class> {
+    [
+        Class::DENSE,
+        Class::SPARSE,
+        Class::MUTABLE_DENSE,
+        Class::MUTABLE_SPARSE,
+    ]
+    .into_iter()
+    .find(|c| c.name() == name)
+}
+
+/// The array, mutable or not, that `text` (see [`encode_array`]) encodes.
+pub fn parse_array(text: &str) -> NDimArray {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+    };
+    let name = p.ident();
+    let class = array_class(&name).unwrap_or_else(|| p.fail("an array"));
+    let args = p.args();
+    p.array(class, args)
+}
+
+/// The text of an array: `MutableDenseNDimArray((1, Symbol('x'), ), (2,))`.
+pub fn encode_array(a: &NDimArray) -> String {
+    let mut out = format!("{}((", a.class().name());
+    for o in a.values() {
+        match o {
+            Obj::Expr(e) => write_expr(&mut out, &e),
+            Obj::Int(i) => out.push_str(&i.to_string()),
+            o => not_ported(format!("the item {o:?} of an array")),
+        }
+        out.push_str(", ");
+    }
+    out.push_str("), ");
+    out.push_str(&crate::tensor::array::tuple_text(&a.dims()));
+    out.push(')');
+    out
 }
 
 /// The inverse of `Parser::area_node`.

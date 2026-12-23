@@ -82,7 +82,8 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
-    if !is_plain(e) {
+    // (what an array has of its own was asked for before)
+    if !is_plain(e) && !crate::tensor::is_array(e) && !e.is_cls(C::ArrayComprehension) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {

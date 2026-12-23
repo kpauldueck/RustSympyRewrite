@@ -1178,6 +1178,35 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "range" => {
+            args.no_more_keywords();
+            let parts: Vec<Int> = args
+                .pos
+                .iter()
+                .map(|o| {
+                    index(o).unwrap_or_else(|| {
+                        type_error(format!(
+                            "'{}' object cannot be interpreted as an integer",
+                            type_name(o)
+                        ))
+                    })
+                })
+                .collect();
+            let (start, stop, step) = match parts.as_slice() {
+                [stop] => (Int::from(0), stop, Int::from(1)),
+                [start, stop] => (start.clone(), stop, Int::from(1)),
+                [start, stop, step] => (start.clone(), stop, step.clone()),
+                _ => type_error("range expected 1 to 3 arguments"),
+            };
+            if step.is_zero() {
+                raise(ErrorKind::ValueError, "range() arg 3 must not be zero");
+            }
+            Obj::Range(Rc::new(super::pyobj::PyRange {
+                start,
+                stop: stop.clone(),
+                step,
+            }))
+        }
         "len" => match one(&args) {
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             Obj::Expr(e) if is_plain(&e) => {

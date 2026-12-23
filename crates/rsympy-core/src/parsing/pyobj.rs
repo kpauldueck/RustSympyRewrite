@@ -12,6 +12,7 @@ use rsympy_num::Int;
 use crate::error::not_ported;
 use crate::expr::{Expr, UndefData};
 use crate::generated::Tag;
+use crate::tensor::array::NDimArray;
 
 use super::generated_namespace::CALLABLE_CLASSES;
 use super::namespace::{NsEntry, NsKind, Truth};
@@ -87,6 +88,8 @@ pub enum Obj {
     Slice(Rc<(Obj, Obj, Obj)>),
     /// `range(start, stop, step)`.
     Range(Rc<PyRange>),
+    /// A mutable N-dim array (an immutable one is an [`Obj::Expr`]).
+    Array(Rc<RefCell<NDimArray>>),
     /// A SymPy object (`Basic` instance).
     Expr(Expr),
     /// `Function('f')`: an `UndefinedFunction` class.
@@ -121,6 +124,7 @@ impl fmt::Debug for Obj {
             Obj::Slice(s) => write!(f, "slice({:?}, {:?}, {:?})", s.0, s.1, s.2),
             Obj::Range(r) if r.step == 1 => write!(f, "range({}, {})", r.start, r.stop),
             Obj::Range(r) => write!(f, "range({}, {}, {})", r.start, r.stop, r.step),
+            Obj::Array(a) => write!(f, "{}{:?}", a.borrow().class().name(), a.borrow().values()),
             Obj::Expr(e) => write!(f, "{e:?}"),
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
             Obj::Entry(e) => write!(f, "<{}>", e.target),
@@ -175,6 +179,7 @@ impl Obj {
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Range(r) => !r.is_empty(),
+            Obj::Array(a) => !a.borrow().is_empty(),
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
             Obj::Entry(e) => match e.truthy {

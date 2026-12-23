@@ -147,8 +147,23 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             match args.pos.remove(0) {
                 Obj::Expr(f) => expr(diff(&f, args, true)),
+                Obj::Array(a) => expr(diff(&a.borrow().to_expr(), args, true)),
                 o => not_ported(format!("diff of a {}", type_name(&o))),
             }
+        }
+        "sympy.core.containers.Dict" => {
+            args.no_more_keywords();
+            let pair = |o: &Obj| match o {
+                Obj::List(l) => crate::containers::tuple(sympify_all(&l.borrow())),
+                Obj::Tuple(_) => sympify_expr(o),
+                Obj::Expr(e) if e.is_cls(C::Tuple) => e.clone(),
+                o => not_ported(format!("Dict of a {}", type_name(o))),
+            };
+            expr(match args.pos.as_slice() {
+                [d @ Obj::Dict(_)] => sympify_expr(d),
+                [Obj::Expr(d)] if d.is_cls(C::Dict) => d.clone(),
+                pairs => crate::containers::dict(pairs.iter().map(pair).collect()),
+            })
         }
         "sympy.core.function.Subs" => {
             // (it takes assumptions and does not look at them)
@@ -201,12 +216,25 @@ fn diff(f: &Expr, mut args: Args, function: bool) -> Expr {
     if !args.kw.is_empty() {
         not_ported("diff with these keywords");
     }
-    let symbols = sympify_all(&args.pos);
+    let symbols = variables(&args.pos);
     if function {
         derivative::diff_function(f, &symbols, options)
     } else {
         derivative::diff_with(f, &symbols, options)
     }
+}
+
+/// The variables of a derivative, a list as a Tuple: `Derivative` takes
+/// either in the same way.
+pub(crate) fn variables(v: &[Obj]) -> Vec<Expr> {
+    let items = |v: &[Obj]| crate::containers::tuple(variables(v));
+    v.iter()
+        .map(|o| match o {
+            Obj::List(l) => items(&l.borrow()),
+            Obj::Tuple(t) => items(t),
+            o => sympify_expr(o),
+        })
+        .collect()
 }
 
 /// Whether [`subscript`] knows `e[...]`.
@@ -280,7 +308,7 @@ pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
 }
 
 /// `e.name(*args, **kwargs)` for [`METHODS`].
-pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
         "diff" => expr(diff(e, args, false)),
         "doit" => {

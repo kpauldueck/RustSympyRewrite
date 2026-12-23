@@ -95,7 +95,6 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
         Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
             skip("a dict display with **");
         }
-        Kind::Slice => skip("a slice"),
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -171,6 +170,14 @@ impl Evaluator<'_> {
                 let obj = self.eval(&node.child("value"));
                 let index = self.eval(&node.child("slice"));
                 subscript(&obj, &index)
+            }
+            Kind::Slice => {
+                let mut part = |name| match node.get(name).node() {
+                    Some(n) => self.eval(n),
+                    None => Obj::None,
+                };
+                let parts = (part("lower"), part("upper"), part("step"));
+                Obj::Slice(std::rc::Rc::new(parts))
             }
             Kind::Tuple => Obj::tuple(self.eval_all(&node.children("elts"))),
             Kind::List => Obj::list(self.eval_all(&node.children("elts"))),
@@ -321,6 +328,7 @@ pub(crate) fn type_name(o: &Obj) -> String {
         Obj::Set(_) => "set".into(),
         Obj::Slice(_) => "slice".into(),
         Obj::Range(_) => "range".into(),
+        Obj::Array(a) => a.borrow().class().name().into(),
         Obj::Expr(e) => e.class_name().to_string(),
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
@@ -364,6 +372,8 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
                 .collect(),
         ),
         Obj::Range(r) => crate::sets::range::new(&r.map_expr()),
+        // self.as_immutable()
+        Obj::Array(a) => a.borrow().to_expr(),
         // lambda x: FiniteSet(*x)
         Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -1269,6 +1279,24 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             _ => raise(ErrorKind::IndexError, "index out of range"),
         }
     };
+    if let Obj::Slice(sl) = idx {
+        let at = |n: usize| crate::tensor::array::slice_positions(sl, n);
+        match obj {
+            Obj::Tuple(t) => {
+                return Obj::tuple(at(t.len()).map(|i| t[i].clone()).collect());
+            }
+            Obj::List(l) => {
+                let l = l.borrow();
+                return Obj::list(at(l.len()).map(|i| l[i].clone()).collect());
+            }
+            Obj::Str(s) => {
+                let s: Vec<char> = s.chars().collect();
+                return Obj::str(&at(s.len()).map(|i| s[i]).collect::<String>());
+            }
+            Obj::Range(_) => not_ported("a slice of a range"),
+            _ => {}
+        }
+    }
     match obj {
         Obj::Tuple(t) => t[pick(t.len())].clone(),
         Obj::List(l) => {
@@ -1419,7 +1447,9 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
-        Obj::Method(m) if m.0.as_expr().is_none() => {
+        Obj::Method(m)
+            if matches!(m.0, Obj::Entry(_)) && calls::interval_method(&m.1).is_some() =>
+        {
             // cls(a, b, left_open, right_open)
             let mut args = args;
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));

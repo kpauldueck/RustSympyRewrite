@@ -388,7 +388,7 @@ pub(crate) fn eval_derivative(e: &Expr, wrt: &Expr) -> Expr {
             });
     }
     if super::is_array(base(e)) {
-        not_ported("Indexed._eval_derivative of an array");
+        return indexed(&super::array::derive_by_array(base(e), wrt), indices(e));
     }
     // Tuple(self.indices).has(wrt)
     let all = raw(C::Tuple, vec![raw(C::Tuple, indices(e).to_vec())]);

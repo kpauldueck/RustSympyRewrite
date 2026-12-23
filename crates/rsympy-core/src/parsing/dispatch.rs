@@ -116,6 +116,20 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
     eval::subscript(obj, index)
 }
 
+/// `obj[index] = value`.
+pub fn set_item(obj: &Obj, index: &Obj, value: &Obj) {
+    match obj {
+        Obj::Array(a) => {
+            // (the value may be the array itself)
+            let mut new = a.borrow().clone();
+            new.setitem(index, value);
+            *a.borrow_mut() = new;
+        }
+        Obj::Expr(e) if crate::tensor::is_array(e) => eval::type_error("immutable N-dim array"),
+        o => not_ported(format!("setting an item of a {}", eval::type_name(o))),
+    }
+}
+
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
 /// comparisons.
 pub fn binary(sign: &str, a: &Obj, b: &Obj) -> Obj {

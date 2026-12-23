@@ -226,6 +226,13 @@ fn decode(j: &Json) -> Obj {
                 step: n.get(2).cloned().unwrap_or_else(|| 1.into()),
             }))
         }
+        "obj"
+            if v[0].as_str().is_some_and(|t| {
+                t.starts_with("sympy.tensor.array.") && t.ends_with("NDimArray")
+            }) =>
+        {
+            testing::parse_array(v[1].as_str().expect("text")).into_obj()
+        }
         "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
         _ => panic!("unknown value tag {tag}"),
     }
@@ -273,6 +280,10 @@ fn encode(o: &Obj) -> Json {
                 t => t,
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
+        }
+        Obj::Array(a) => {
+            let a = a.borrow();
+            json!({"obj": [a.class().path(), testing::encode_array(&a)]})
         }
         Obj::Range(_) => json!({"obj": ["builtins.range", format!("{o:?}")]}),
         Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
@@ -435,6 +446,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
+        "setitem" => {
+            dispatch::set_item(&args[0], &args[1], &args[2]);
+            Obj::None
+        }
         "iter" => Obj::list(dispatch::iterate(&args[0])),
         _ => unported(format!("the operation {op} {name}")),
     };
@@ -466,6 +481,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         if !same(&after, m) {
             return json!({"answer": answer, "object afterwards": after});
         }
+    }
+    // (`x[i] = y` has no answer)
+    if op == "setitem" {
+        return Json::Null;
     }
     // What the test took from a generator, against rsympy's list.
     let Some(taken) = ev["r"].get("iter").and_then(Json::as_array) else {

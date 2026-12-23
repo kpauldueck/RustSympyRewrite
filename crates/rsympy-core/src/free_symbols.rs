@@ -17,6 +17,9 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
         "Basic" => return None,
         "Symbol" | "Idx" => out.push(e.clone()),
         // self.expr.free_symbols - set(self.variables)
+        "ArrayComprehension" => {
+            return Some(crate::tensor::array::comprehension::free_symbols(e));
+        }
         "Lambda" => out = crate::functions::lambda::free_symbols(e),
         // self.expr.free_symbols | set(self.variables)
         "Order" => {

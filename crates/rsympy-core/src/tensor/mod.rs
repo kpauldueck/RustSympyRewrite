@@ -4,7 +4,11 @@
 //! |---|---|
 //! | [`indexed`] | `tensor.indexed`: `Idx`, `IndexedBase`, `Indexed` |
 //! | [`index_methods`] | `tensor.index_methods`: `get_indices`, `get_contraction_structure` |
+//! | [`array`] | `tensor.array`: N-dimensional arrays |
+//! | [`functions`] | `tensor.functions`: `TensorProduct`, `shape` |
 
+pub mod array;
+pub mod functions;
 pub mod index_methods;
 pub mod indexed;
 
@@ -12,11 +16,9 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::parsing::has_attribute;
+use crate::parsing::pyobj::Obj;
 
-/// `isinstance(e, NDimArray)`.
-pub fn is_array(_e: &Expr) -> bool {
-    false
-}
+pub use array::is_array;
 
 /// `isinstance(e, (MatrixBase, NDimArray))`.
 pub(crate) fn is_array_or_matrix(e: &Expr) -> bool {
@@ -45,6 +47,14 @@ pub(crate) fn getitem(e: &Expr, indices: &[Expr]) -> Expr {
             ErrorKind::TypeError,
             "tuple indices must be integers or slices",
         ),
+        _ if is_array(e) => {
+            let item = array::NDimArray::of_expr(e)
+                .expect("an array")
+                .getitem(&Obj::tuple(
+                    indices.iter().cloned().map(Obj::Expr).collect(),
+                ));
+            crate::parsing::eval::sympify_expr(&item)
+        }
         _ => not_ported(format!("indexing a {}", e.class_name())),
     }
 }
@@ -56,6 +66,9 @@ pub(crate) fn shape_of(e: &Expr) -> Expr {
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute 'shape'", e.class_name()),
         );
+    }
+    if is_array(e) {
+        return e.arg(1).clone();
     }
     not_ported(format!("the shape of a {}", e.class_name()))
 }
