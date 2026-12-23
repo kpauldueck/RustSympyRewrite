@@ -14,6 +14,8 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
+use crate::exprtools::{factor_terms, gcd_terms_seq};
+use crate::generated::{ClassId as C, Tag};
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -122,10 +124,14 @@ fn recorded(name: &str, args: &[Expr], extra: &[&str]) -> Option<Vec<String>> {
 
 /// A hook that takes expressions and gives one.
 fn hook(name: &str, args: &[Expr]) -> Expr {
-    match recorded(name, args, &[]).as_deref() {
-        Some([one]) => testing::parse(one),
-        Some(_) => panic!("the recorded answer of {name} is no expression"),
-        None => not_ported(format!("{name} (sympy.polys)")),
+    recorded_expr(name, args).unwrap_or_else(|| not_ported(format!("{name} (sympy.polys)")))
+}
+
+/// The recorded answer of a hook that gives one expression.
+fn recorded_expr(name: &str, args: &[Expr]) -> Option<Expr> {
+    match recorded(name, args, &[])?.as_slice() {
+        [one] => Some(testing::parse(one)),
+        _ => panic!("the recorded answer of {name} is no expression"),
     }
 }
 
@@ -134,22 +140,9 @@ fn hook(name: &str, args: &[Expr]) -> Expr {
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
-    hook("cancel", std::slice::from_ref(e))
-}
-
-/// `factor(e)`.
-pub fn factor(e: &Expr) -> Expr {
-    hook("factor", std::slice::from_ref(e))
-}
-
-/// `together(e)` with its defaults.
-pub fn together(e: &Expr) -> Expr {
-    hook("together", std::slice::from_ref(e))
-use crate::exprtools::{factor_terms, gcd_terms_seq};
-use crate::generated::{ClassId as C, Tag};
-
-/// `cancel(e)`.
-pub fn cancel(e: &Expr) -> Expr {
+    if let Some(known) = recorded_expr("cancel", std::slice::from_ref(e)) {
+        return known;
+    }
     if e.is_Number()
         || e.is_Relational()
         || !e.is_a(Tag::Expr)
@@ -157,17 +150,20 @@ pub fn cancel(e: &Expr) -> Expr {
     {
         return e.clone();
     }
-    not_ported("cancel (sympy.polys)")
+    hook("cancel", std::slice::from_ref(e))
 }
 
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
 /// factorization.
 pub fn factor(e: &Expr) -> Expr {
+    if let Some(known) = recorded_expr("factor", std::slice::from_ref(e)) {
+        return known;
+    }
     let (c, g) = e.as_coeff_Mul(true);
     if c.is_Rational() && g.is_NumberSymbol() {
         return e.clone();
     }
-    not_ported("factor (sympy.polys)")
+    hook("factor", std::slice::from_ref(e))
 }
 
 /// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
@@ -212,6 +208,9 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
 
 /// `together(e)` with its defaults (`sympy.polys.rationaltools`).
 pub fn together(e: &Expr) -> Expr {
+    if let Some(known) = recorded_expr("together", std::slice::from_ref(e)) {
+        return known;
+    }
     if e.is_Atom() || e.is_Function() {
         e.clone()
     } else if e.is_Add() {
@@ -339,27 +338,23 @@ pub fn lcm_list(seq: &[Expr]) -> Expr {
 }
 
 /// `nsimplify(e)` with its defaults.
-pub fn nsimplify(_e: &Expr) -> Expr {
-    not_ported("nsimplify (sympy.simplify)")
+pub fn nsimplify(e: &Expr) -> Expr {
+    crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
 }
 
 /// `ratsimp(e)`; raises `PolynomialError`.
-pub fn ratsimp(_e: &Expr) -> Expr {
-    not_ported("ratsimp (sympy.simplify)")
+pub fn ratsimp(e: &Expr) -> Expr {
+    crate::simplify::ratsimp::ratsimp(e)
 }
 
 /// `e.simplify()` with its defaults.
-pub fn simplify(_e: &Expr) -> Expr {
-    not_ported("simplify (sympy.simplify)")
+pub fn simplify(e: &Expr) -> Expr {
+    crate::simplify::simplify(e)
 }
 
-/// `a.equals(b)`: equal objects at once, the rest is `Expr.equals`' work
-/// with `simplify` and `minimal_polynomial`.
+/// `a.equals(b)`.
 pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    not_ported("Expr.equals")
+    crate::simplify::constant::equals(a, b)
 }
 
 /// `solveset(f, symbol, domain)`.

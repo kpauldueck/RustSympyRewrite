@@ -25,12 +25,7 @@ pub(crate) fn limit_at_zero(e: &Expr, x: &Expr) -> Expr {
 pub(crate) use crate::trigsimp::trigsimp;
 
 /// `e.simplify()`.
-pub(crate) fn simplify(e: &Expr) -> Expr {
-    if e.is_Atom() && e.is_a(Tag::Expr) {
-        return e.clone();
-    }
-    not_ported("simplify")
-}
+pub(crate) use crate::simplify::simplify;
 
 /// `integrate(e, *limits)`.
 pub(crate) fn integrate(_e: &Expr, _limits: &[Expr]) -> Expr {
