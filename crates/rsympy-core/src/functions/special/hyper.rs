@@ -257,12 +257,12 @@ fn hyper_rewrite_sum(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
 }
 
 /// `hyper.eta`: `sum(self.ap) - sum(self.bq)`.
-pub(crate) fn eta(e: &Expr) -> Expr {
+pub fn eta(e: &Expr) -> Expr {
     sum(e.arg(0).args()) - sum(e.arg(1).args())
 }
 
 /// `hyper.radius_of_convergence`.
-pub(crate) fn radius_of_convergence(e: &Expr) -> Expr {
+pub fn radius_of_convergence(e: &Expr) -> Expr {
     let (ap, bq) = (e.arg(0).args(), e.arg(1).args());
     let nonpositive = |a: &Expr| is_true(&ops::le(a, &s::zero()));
     if ap
@@ -311,7 +311,7 @@ pub(crate) fn radius_of_convergence(e: &Expr) -> Expr {
 
 /// `hyper.convergence_statement` (Python's `False` and `True` as the
 /// SymPy booleans).
-pub(crate) fn convergence_statement(e: &Expr) -> Expr {
+pub fn convergence_statement(e: &Expr) -> Expr {
     use crate::logic::boolalg::{and, or};
     let r = radius_of_convergence(e);
     if r.is_cls(C::Zero) {
@@ -323,10 +323,7 @@ pub(crate) fn convergence_statement(e: &Expr) -> Expr {
     let (eta, z) = (eta(e), e.arg(2));
     let one = s::one();
     let (re_e, abs_z) = (re(&eta), ops::abs(z));
-    let c1 = and(vec![
-        ops::lt(&re_e, &s::zero()),
-        ops::le(&abs_z, &one),
-    ]);
+    let c1 = and(vec![ops::lt(&re_e, &s::zero()), ops::le(&abs_z, &one)]);
     let c2 = and(vec![
         ops::ge(&re_e, &s::zero()),
         ops::lt(&re_e, &one),
@@ -362,10 +359,7 @@ impl Params {
     /// `self.ap`, `self.bq`.
     pub(crate) fn all(&self) -> (Vec<Expr>, Vec<Expr>) {
         let [an, ap, bm, bq] = &self.0;
-        (
-            [an.as_slice(), ap].concat(),
-            [bm.as_slice(), bq].concat(),
-        )
+        ([an.as_slice(), ap].concat(), [bm.as_slice(), bq].concat())
     }
 }
 
@@ -393,11 +387,7 @@ impl Head for MeijergHead {
             tuple_arg(vec![part(first), part(second)])
         };
         let (arg0, arg1) = (tr(a), tr(b));
-        let infinite = [
-            s::infinity(),
-            s::complex_infinity(),
-            s::negative_infinity(),
-        ];
+        let infinite = [s::infinity(), s::complex_infinity(), s::negative_infinity()];
         if infinite.iter().any(|x| arg0.has(x) || arg1.has(x)) {
             raise(
                 ErrorKind::ValueError,
@@ -417,11 +407,7 @@ impl Head for MeijergHead {
             }
         }
         // TODO should we check convergence conditions?
-        crate::functions::application::function_new(
-            self,
-            vec![arg0, arg1, z.clone()],
-            evaluate,
-        )
+        crate::functions::application::function_new(self, vec![arg0, arg1, z.clone()], evaluate)
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
@@ -468,12 +454,12 @@ impl Head for MeijergHead {
                 "'NoneType' object has no attribute 'has'",
             )
         });
-        let is_polar = |e: &Expr| {
-            crate::basic::has(e, &[crate::basic::Pattern::Class(C::ExpPolar)])
-        };
+        let is_polar =
+            |e: &Expr| crate::basic::has(e, &[crate::basic::Pattern::Class(C::ExpPolar)]);
         let mut branch = s::zero();
         if is_polar(&znum) {
-            let (coeff, polar) = znum.as_coeff_mul_deps(&[crate::basic::Pattern::Class(C::ExpPolar)]);
+            let (coeff, polar) =
+                znum.as_coeff_mul_deps(&[crate::basic::Pattern::Class(C::ExpPolar)]);
             let [b] = &polar[..] else { return None };
             branch = b.arg(0) / i();
             znum = coeff;
@@ -582,7 +568,7 @@ fn diff_wrt_parameter(e: &Expr, mut idx: usize) -> Expr {
 }
 
 /// `meijerg.get_period()`.
-pub(crate) fn get_period(e: &Expr) -> Expr {
+pub fn get_period(e: &Expr) -> Expr {
     // This follows from slater's theorem.
     let compute = |l: &[Expr]| -> Option<Int> {
         // first check that no two differ by an integer
@@ -617,7 +603,7 @@ fn meijerg_expand_func(_e: &Expr, _h: &Hints) -> Expr {
 }
 
 /// `meijerg.integrand(s)`.
-pub(crate) fn integrand(e: &Expr, v: &Expr) -> Expr {
+pub fn integrand(e: &Expr, v: &Expr) -> Expr {
     let p = params(e);
     let prod = |l: &[Expr], f: &dyn Fn(&Expr) -> Expr| {
         crate::mul::mul(l.iter().map(|x| gamma(&f(x))).collect())
@@ -629,13 +615,13 @@ pub(crate) fn integrand(e: &Expr, v: &Expr) -> Expr {
 }
 
 /// `meijerg.nu`: `sum(self.bq) - sum(self.ap)`.
-pub(crate) fn nu(e: &Expr) -> Expr {
+pub fn nu(e: &Expr) -> Expr {
     let (ap, bq) = params(e).all();
     sum(&bq) - sum(&ap)
 }
 
 /// `meijerg.delta`.
-pub(crate) fn delta(e: &Expr) -> Expr {
+pub fn delta(e: &Expr) -> Expr {
     let p = params(e);
     let (ap, bq) = p.all();
     let len = |n: usize| int(n as i64);
@@ -738,10 +724,7 @@ fn hyper_rep(cls: C, rep: Rep<'_>, a: &Expr, z: &Expr) -> Expr {
         C::HyperRepAsin1 => match rep {
             Small => fun(C::Asin, &rt) / rt,
             SmallMinus => fun(C::Asinh, &rt) / rt,
-            Big(n) => {
-                minus_one(n)
-                    * ((half - n) * pi() / &rt + i() * fun(C::Acosh, &rt) / &rt)
-            }
+            Big(n) => minus_one(n) * ((half - n) * pi() / &rt + i() * fun(C::Acosh, &rt) / &rt),
             BigMinus(n) => minus_one(n) * (fun(C::Asinh, &rt) / &rt + n * pi() * i() / &rt),
         },
         C::HyperRepAsin2 => {
@@ -774,9 +757,7 @@ fn hyper_rep(cls: C, rep: Rep<'_>, a: &Expr, z: &Expr) -> Expr {
             let ti = || int(2) * ipi();
             match rep {
                 Small => &rt * (pow(&(&one - &rt), &two_a) - pow(&(&one + &rt), &two_a)) / 2,
-                SmallMinus => {
-                    &rt * pow(&(one + z), a) * sin(&(int(2) * a * fun(C::Atan, &rt)))
-                }
+                SmallMinus => &rt * pow(&(one + z), a) * sin(&(int(2) * a * fun(C::Atan, &rt))),
                 Big(n) => {
                     let (p, m) = (pow(&(&rt + 1), &two_a), pow(&(&rt - 1), &two_a));
                     let half_rt = &rt / 2;
@@ -827,9 +808,7 @@ fn hyper_rep(cls: C, rep: Rep<'_>, a: &Expr, z: &Expr) -> Expr {
             let two_a = int(2) * a;
             match rep {
                 Small => &rt / sqrt(&(one - z)) * sin(&(two_a * fun(C::Asin, &rt))),
-                SmallMinus => {
-                    -&rt / sqrt(&(one + z)) * fun(C::Sinh, &(two_a * fun(C::Asinh, &rt)))
-                }
+                SmallMinus => -&rt / sqrt(&(one + z)) * fun(C::Sinh, &(two_a * fun(C::Asinh, &rt))),
                 Big(n) => {
                     s::negative_one() / sqrt(&(&one - &one / z))
                         * fun(
@@ -927,15 +906,11 @@ impl Head for Appellf1Head {
         let [a, b1, b2, c, x, y] = e.args() else {
             unreachable!("six arguments")
         };
-        let up = |b1: Expr, b2: Expr| {
-            appellf1([a + 1, b1, b2, c + 1, x.clone(), y.clone()])
-        };
+        let up = |b1: Expr, b2: Expr| appellf1([a + 1, b1, b2, c + 1, x.clone(), y.clone()]);
         match argindex {
             5 => a * b1 / c * up(b1 + 1, b2.clone()),
             6 => a * b2 / c * up(b1.clone(), b2 + 1),
-            1..=4 => {
-                crate::derivative::derivative(e, std::slice::from_ref(e.arg(argindex - 1)))
-            }
+            1..=4 => crate::derivative::derivative(e, std::slice::from_ref(e.arg(argindex - 1))),
             _ => argument_index_error(e, argindex),
         }
     }

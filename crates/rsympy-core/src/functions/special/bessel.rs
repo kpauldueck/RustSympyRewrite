@@ -298,7 +298,14 @@ fn airy_split(e: &Expr, inverted: bool) -> (Expr, Expr) {
     let arg = e.arg(0);
     let symbols = arg.free_symbols();
     let [z] = &symbols[..] else { none() };
-    let wild = |name: &str| crate::symbol::wild_with(name, vec![crate::basic::Pattern::Expr(z.clone())], vec![], &[]);
+    let wild = |name: &str| {
+        crate::symbol::wild_with(
+            name,
+            vec![crate::basic::Pattern::Expr(z.clone())],
+            vec![],
+            &[],
+        )
+    };
     let (c, d, m, n) = (wild("c"), wild("d"), wild("m"), wild("n"));
     let Some(found) = arg.match_(&(&c * pow(&(&d * pow(z, &n)), &m))) else {
         none()
@@ -378,7 +385,7 @@ impl Head for BesseljHead {
                 return Some(minus_one_to(&-nu) * besselj(&-nu, z));
             }
             let newz = z.extract_multiplicatively(&i());
-            if let Some(newz) = &newz {
+            if let Some(newz) = newz.as_ref().filter(|z| z.truthy()) {
                 return Some(pow(&i(), nu) * besseli(nu, newz));
             }
         }
@@ -478,10 +485,9 @@ impl Head for BesselyHead {
         if py_eq(z, &(i() * s::negative_infinity())) {
             return Some(exp(&(-i() * pi() * (nu + 1) / 2)) * s::infinity());
         }
-        if yes(nu.is_integer())
-            && nu.could_extract_minus_sign() {
-                return Some(minus_one_to(&-nu) * bessely(&-nu, z));
-            }
+        if yes(nu.is_integer()) && nu.could_extract_minus_sign() {
+            return Some(minus_one_to(&-nu) * bessely(&-nu, z));
+        }
         None
     }
 
@@ -579,7 +585,7 @@ impl Head for BesseliHead {
                 return Some(besseli(&-nu, z));
             }
             let newz = z.extract_multiplicatively(&i());
-            if let Some(newz) = &newz {
+            if let Some(newz) = newz.as_ref().filter(|z| z.truthy()) {
                 return Some(pow(&i(), &-nu) * besselj(nu, &-newz));
             }
         }
@@ -677,10 +683,9 @@ impl Head for BesselkHead {
         {
             return Some(s::zero());
         }
-        if yes(nu.is_integer())
-            && nu.could_extract_minus_sign() {
-                return Some(besselk(&-nu, z));
-            }
+        if yes(nu.is_integer()) && nu.could_extract_minus_sign() {
+            return Some(besselk(&-nu, z));
+        }
         None
     }
 
@@ -1181,15 +1186,11 @@ fn airybi_rewrite_besseli(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> 
     let tt = Expr::rational(2, 3);
     let a = pow(z, &Expr::rational(3, 2));
     if yes(re(z).is_positive()) {
-        Some(
-            sqrt(z) / sqrt(&int(3)) * (besseli(&-&ot, &(&tt * &a)) + besseli(&ot, &(&tt * &a))),
-        )
+        Some(sqrt(z) / sqrt(&int(3)) * (besseli(&-&ot, &(&tt * &a)) + besseli(&ot, &(&tt * &a))))
     } else {
         let b = pow(&a, &ot);
         let c = pow(&a, &-&ot);
-        Some(
-            sqrt(&ot) * (&b * besseli(&-&ot, &(&tt * &a)) + z * &c * besseli(&ot, &(&tt * &a))),
-        )
+        Some(sqrt(&ot) * (&b * besseli(&-&ot, &(&tt * &a)) + z * &c * besseli(&ot, &(&tt * &a))))
     }
 }
 
@@ -1294,9 +1295,7 @@ fn airyaiprime_rewrite_besseli(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<E
         let a = pow(z, &Expr::rational(3, 2));
         let b = pow(&a, &tt);
         let c = pow(&a, &-&tt);
-        Some(
-            &ot * (z.powi(2) * &c * besseli(&tt, &(&tt * &a)) - &b * besseli(&-&ot, &(&tt * &a))),
-        )
+        Some(&ot * (z.powi(2) * &c * besseli(&tt, &(&tt * &a)) - &b * besseli(&-&ot, &(&tt * &a))))
     }
 }
 

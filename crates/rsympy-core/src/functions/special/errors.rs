@@ -9,9 +9,7 @@ use crate::assume::fuzzy_or;
 use crate::error::not_ported;
 use crate::facts::Fact;
 use crate::functions::factorials::{factorial, minus_one_to};
-use crate::functions::{
-    FunctionClass, Head, conjugate, cos, default_eval_evalf, default_eval_is, exp, log, sin,
-};
+use crate::functions::{FunctionClass, Head, conjugate, cos, default_eval_is, exp, log, sin};
 use crate::ops;
 
 fn sinc(x: &Expr) -> Expr {
@@ -1008,9 +1006,7 @@ impl Head for Erf2invHead {
         if argindex == 1 {
             exp(&(call(e.cls(), vec![x.clone(), y.clone()]).powi(2) - x.powi(2)))
         } else if argindex == 2 {
-            sqrt(&pi())
-                * s::half()
-                * exp(&call(e.cls(), vec![x.clone(), y.clone()]).powi(2))
+            sqrt(&pi()) * s::half() * exp(&call(e.cls(), vec![x.clone(), y.clone()]).powi(2))
         } else {
             argument_index_error(e, argindex);
         }
@@ -1075,7 +1071,7 @@ impl Head for EiHead {
 
     /// `Ei._eval_evalf(prec)`.
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
-        let v = default_eval_evalf(self, e, prec);
+        let v = crate::functions::application::function_eval_evalf(self, e, prec);
         if yes((e.arg(0) / polar_lift(&s::negative_one())).is_positive()) {
             let ipi = crate::evalf::eval_evalf(&(i() * pi()), prec)?;
             return Some(v? + ipi);
@@ -1823,8 +1819,7 @@ fn fresnelc_rewrite_hyper(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> 
 fn fresnelc_rewrite_meijerg(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let z = &args[0];
     Some(
-        pi() * pow(z, &Expr::rational(3, 4))
-            / (sqrt(&int(2)) * root(&z.powi(2), 4) * root(&-z, 4))
+        pi() * pow(z, &Expr::rational(3, 4)) / (sqrt(&int(2)) * root(&z.powi(2), 4) * root(&-z, 4))
             * meijerg(
                 &[],
                 &[int(1)],

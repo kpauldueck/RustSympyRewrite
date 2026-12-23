@@ -81,9 +81,7 @@ impl Head for YnmHead {
         if argindex == 3 {
             let (n, m, theta, phi) = (e.arg(0), e.arg(1), e.arg(2), e.arg(3));
             m * cot(theta) * ynm(n, m, theta, phi)
-                + sqrt(&((n - m) * (n + m + 1)))
-                    * exp(&(-i() * phi))
-                    * ynm(n, &(m + 1), theta, phi)
+                + sqrt(&((n - m) * (n + m + 1))) * exp(&(-i() * phi)) * ynm(n, &(m + 1), theta, phi)
         } else if argindex == 4 {
             let (n, m, theta, phi) = (e.arg(0), e.arg(1), e.arg(2), e.arg(3));
             i() * m * ynm(n, m, theta, phi)

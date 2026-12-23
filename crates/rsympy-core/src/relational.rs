@@ -944,12 +944,20 @@ pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
 /// Whether numerical evaluation tells that `diff` is not (identically)
 /// zero: a number with a significant value, or an expression whose values
 /// with 0 and with 1 for all its symbols differ.
-fn takes_nonzero_value(diff: &Expr) -> bool {
+pub(crate) fn takes_nonzero_value(diff: &Expr) -> bool {
     let nonzero = |d: &Expr| {
-        d.is_comparable() && {
-            let v = crate::evalf::evalf(d, 2);
-            v.is_comparable() && v.is_zero() != Some(true)
+        let v = crate::evalf::evalf(d, 2);
+        if d.is_comparable() {
+            return v.is_comparable() && v.is_zero() != Some(true);
         }
+        // (a precision of 1: no significant digit)
+        let significant = |x: &Expr| {
+            x.is_zero() != Some(true)
+                && x.is_finite() == Some(true)
+                && crate::numbers::num_prec(x) != 1
+        };
+        crate::evalf::pure_complex(&v, false)
+            .is_some_and(|(re, im)| significant(&re) || significant(&im))
     };
     if diff.is_number() {
         return nonzero(diff);

@@ -516,10 +516,10 @@ impl Expr {
     pub fn is_number(&self) -> bool {
         match self.info().is_number {
             Some(v) => v,
-            // ExprWithLimits.is_number
+            // ExprWithLimits.is_number, meijerg.is_number
             None if matches!(
                 self.cls(),
-                ClassId::Integral | ClassId::Sum | ClassId::Product
+                ClassId::Integral | ClassId::Sum | ClassId::Product | ClassId::Meijerg
             ) =>
             {
                 self.free_symbols().is_empty()

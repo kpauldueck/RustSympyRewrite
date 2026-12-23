@@ -52,6 +52,14 @@ pub(super) fn head(cls: C) -> Option<&'static dyn Head> {
     })
 }
 
+/// `jacobi_normalized(n, a, b, x)`.
+pub fn jacobi_normalized(n: &Expr, a: &Expr, b: &Expr, x: &Expr) -> Expr {
+    let nfactor = ops::pow(&int(2), &(a + b + 1)) * (gamma(&(n + a + 1)) * gamma(&(n + b + 1)))
+        / (int(2) * n + a + b + 1)
+        / (factorial(n) * gamma(&(n + a + b + 1)));
+    jacobi(n, a, b, x) / sqrt(&nfactor)
+}
+
 fn sec(x: &Expr) -> Expr {
     call(C::Sec, vec![x.clone()])
 }
@@ -68,10 +76,9 @@ fn eval_at_order(p: fn(i64) -> Vec<Rational>, n: &Expr, x: &Expr) -> Option<Expr
 
 /// `int(n)` for a Number `n`.
 fn index(n: &Expr) -> i64 {
-    small(
-        &number_int(n).expect("a Number"),
-        "an orthogonal polynomial",
-    )
+    let i = number_int(n)
+        .unwrap_or_else(|| raise(ErrorKind::TypeError, format!("Cannot convert {n} to int")));
+    small(&i, "an orthogonal polynomial")
 }
 
 /// `OrthogonalPolynomial._eval_conjugate`.
@@ -87,27 +94,43 @@ fn value_error(message: String) -> ! {
 /// `named_poly(n, f, None, name, (x, *params), False)`: the polynomial
 /// `sum(coeffs[k]*x**k)` over the field the parameters generate.
 ///
-/// Rational and polynomial parameters (over the rationals) are supported:
-/// their coefficients are polynomials of the parameters, so expanding them
-/// gives the domain's normal form.
+/// Numbers go through SymPy's recurrence, `f(int(n), *params, K)`. Of the
+/// other parameters, polynomials over the rationals and Gaussian rationals
+/// are supported: the coefficients (`coeff`) are polynomials of them, so
+/// expanding these gives the domain's normal form.
 fn named_poly(
     name: &str,
     n: &Expr,
     params: &[&Expr],
     x: &Expr,
+    recurrence: fn(i64, &[Expr]) -> Vec<Expr>,
     coeff: impl Fn(i64) -> Expr,
 ) -> Expr {
     if ops::lt(n, &s::zero()).truthy() {
         value_error(format!("Cannot generate {name} of index {n}"));
     }
-    if !params.iter().all(|p| is_polynomial(p)) {
+    let ground = params.iter().all(|p| p.is_Rational() || p.is_Float());
+    let gaussian = || {
+        params.iter().all(|p| {
+            crate::evalf::pure_complex(p, true)
+                .is_some_and(|(re, im)| re.is_Rational() && im.is_Rational())
+        })
+    };
+    if !ground && !params.iter().all(|p| is_polynomial(p)) && !gaussian() {
         not_ported(format!("{name}: polys domain of {params:?}"));
     }
     let n = index(n);
+    let coeffs = ground.then(|| {
+        let params: Vec<Expr> = params.iter().map(|&p| p.clone()).collect();
+        recurrence(n, &over_reals(&params))
+    });
     let terms = (0..=n)
         .filter_map(|k| {
-            let c = coeff(k).expand(true, &Hints::default());
-            if c.is_cls(C::Zero) {
+            let c = match &coeffs {
+                Some(v) => v.get(k as usize)?.clone(),
+                None => coeff(k).expand(true, &Hints::default()),
+            };
+            if yes(c.is_zero()) {
                 return None;
             }
             // expr_from_dict
@@ -118,6 +141,112 @@ fn named_poly(
         })
         .collect();
     crate::add::add(terms)
+}
+
+/// The numbers as elements of `construct_domain`'s field: Floats of one
+/// precision if one is a Float.
+fn over_reals(params: &[Expr]) -> Vec<Expr> {
+    let prec = params.iter().map(crate::numbers::num_prec).max();
+    match prec.filter(|_| params.iter().any(Expr::is_Float)) {
+        None => params.to_vec(),
+        Some(prec) => params
+            .iter()
+            .map(|p| crate::numbers::float_of_number(p, prec))
+            .collect(),
+    }
+}
+
+/// `f / g` of field elements.
+fn quo(f: Expr, g: &Expr) -> Expr {
+    if yes(g.is_zero()) {
+        raise(ErrorKind::ZeroDivisionError, "division by zero");
+    }
+    f / g
+}
+
+/// `K(n)` for the field of `a`.
+fn element(a: &Expr, n: i64) -> Expr {
+    over_reals(&[a.clone(), int(n)]).remove(1)
+}
+
+/// `x*u*f + v*f + w*g`, for coefficient lists with the constant term
+/// first: the step of the recurrences.
+fn step(f: &[Expr], u: &Expr, v: Option<&Expr>, g: &[Expr], w: &Expr) -> Vec<Expr> {
+    (0..=f.len())
+        .map(|k| {
+            let up = (k > 0).then(|| &f[k - 1] * u);
+            let same = v.and_then(|v| Some(f.get(k)? * v));
+            let sum = match (same, up) {
+                (Some(a), Some(b)) => Some(a + b),
+                (a, b) => a.or(b),
+            };
+            match (sum, g.get(k).map(|c| c * w)) {
+                (Some(a), Some(b)) => a - b,
+                (Some(a), None) => a,
+                (None, Some(b)) => -b,
+                (None, None) => element(u, 0),
+            }
+        })
+        .collect()
+}
+
+/// `dup_jacobi(n, a, b, K)`, the constant term first.
+fn dup_jacobi(n: i64, params: &[Expr]) -> Vec<Expr> {
+    let (a, b) = (&params[0], &params[1]);
+    let k = |i: i64| element(a, i);
+    let (one, two) = (k(1), k(2));
+    if n < 1 {
+        return vec![one];
+    }
+    let ab = a + b;
+    let mut m2 = vec![one.clone()];
+    let mut m1 = vec![(a - b) / &two, &ab / &two + &one];
+    for i in 2..=n {
+        let i = k(i);
+        let abi2 = &ab + &two * &i;
+        let den = &i * (&ab + &i) * (&abi2 - &two);
+        let den2 = &two * &den;
+        let f0 = quo((&abi2 - &one) * (a * a - b * b), &den2);
+        let f1 = quo((&abi2 - &one) * (&abi2 - &two) * &abi2, &den2);
+        let f2 = quo((a + &i - &one) * (b + &i - &one) * &abi2, &den);
+        let next = step(&m1, &f1, Some(&f0), &m2, &f2);
+        m2 = std::mem::replace(&mut m1, next);
+    }
+    m1
+}
+
+/// `dup_gegenbauer(n, a, K)`, the constant term first.
+fn dup_gegenbauer(n: i64, params: &[Expr]) -> Vec<Expr> {
+    let a = &params[0];
+    let k = |i: i64| element(a, i);
+    let (one, two) = (k(1), k(2));
+    if n < 1 {
+        return vec![one];
+    }
+    let mut m2 = vec![one.clone()];
+    let mut m1 = vec![k(0), &two * a];
+    for i in 2..=n {
+        let r = &two * (a - &one) / k(i);
+        let next = step(&m1, &(&r + &two), None, &m2, &(&r + &one));
+        m2 = std::mem::replace(&mut m1, next);
+    }
+    m1
+}
+
+/// `dup_laguerre(n, alpha, K)`, the constant term first.
+fn dup_laguerre(n: i64, params: &[Expr]) -> Vec<Expr> {
+    let alpha = &params[0];
+    let k = |i: i64| element(alpha, i);
+    let (one, two) = (k(1), k(2));
+    let mut m2: Vec<Expr> = Vec::new();
+    let mut m1 = vec![one.clone()];
+    for i in 1..=n {
+        let i = k(i);
+        let r = (alpha - &one) / &i;
+        let next = step(&m1, &(-&one / &i), Some(&(&r + &two)), &m2, &(&r + &one));
+        m2 = std::mem::replace(&mut m1, next);
+    }
+    m1
 }
 
 /// Whether `e` is a polynomial of Symbols with rational coefficients.
@@ -135,8 +264,13 @@ fn is_polynomial(e: &Expr) -> bool {
 /// `sum(binomial(n, k)*rf(a + k + 1, n - k)*rf(a + b + n + 1, k)/n!
 /// *((x - 1)/2)**k)`.
 fn jacobi_poly(n: &Expr, a: &Expr, b: &Expr, x: &Expr) -> Expr {
-    named_poly("Jacobi polynomial", n, &[a, b], x, |j| {
+    named_poly("Jacobi polynomial", n, &[a, b], x, dup_jacobi, |j| {
         let m = index(n);
+        // (the recurrence divides by these)
+        let ab = (a + b).expand(true, &Hints::default());
+        if (2..=m).any(|i| yes((&ab + i).is_zero()) || yes((&ab + 2 * i - 2).is_zero())) {
+            raise(ErrorKind::ZeroDivisionError, "division by zero");
+        }
         // the coefficient of x**j in ((x - 1)/2)**k
         let term = |k: i64| {
             let c = binomial(&int(m), &int(k)) * binomial(&int(k), &int(j))
@@ -151,7 +285,7 @@ fn jacobi_poly(n: &Expr, a: &Expr, b: &Expr, x: &Expr) -> Expr {
 /// `gegenbauer_poly(n, a, x)`:
 /// `sum((-1)**k*rf(a, n - k)/(k!*(n - 2*k)!)*(2*x)**(n - 2*k))`.
 fn gegenbauer_poly(n: &Expr, a: &Expr, x: &Expr) -> Expr {
-    named_poly("Gegenbauer polynomial", n, &[a], x, |j| {
+    named_poly("Gegenbauer polynomial", n, &[a], x, dup_gegenbauer, |j| {
         let m = index(n);
         if (m - j) % 2 != 0 {
             return s::zero();
@@ -165,7 +299,7 @@ fn gegenbauer_poly(n: &Expr, a: &Expr, x: &Expr) -> Expr {
 /// `laguerre_poly(n, x, alpha)`:
 /// `sum((-1)**k*rf(alpha + k + 1, n - k)/((n - k)!*k!)*x**k)`.
 fn laguerre_poly(n: &Expr, x: &Expr, alpha: &Expr) -> Expr {
-    named_poly("Laguerre polynomial", n, &[alpha], x, |k| {
+    named_poly("Laguerre polynomial", n, &[alpha], x, dup_laguerre, |k| {
         let m = index(n);
         let c = s::one() / (factorial(&int(m - k)) * factorial(&int(k)));
         minus_one_to(&int(k)) * c * rf(&(alpha + k + 1), &int(m - k))
@@ -196,7 +330,9 @@ impl Head for JacobiHead {
             } else if py_eq(a, &s::half()) {
                 return Some(rf(&(int(3) * s::half()), n) / factorial(&(n + 1)) * chebyshevu(n, x));
             }
-            return Some(rf(&(a + 1), n) / rf(&(int(2) * a + 1), n) * gegenbauer(n, &(a + s::half()), x));
+            return Some(
+                rf(&(a + 1), n) / rf(&(int(2) * a + 1), n) * gegenbauer(n, &(a + s::half()), x),
+            );
         } else if py_eq(b, &-a) {
             return Some(
                 gamma(&(n + a + 1)) / gamma(&(n + 1)) * pow(&(s::one() + x), &(a / 2))
@@ -216,16 +352,15 @@ impl Head for JacobiHead {
             }
             if py_eq(x, &s::one()) {
                 return Some(rf(&(a + 1), n) / factorial(n));
-            } else if x.is_cls(C::Infinity)
-                && yes(n.is_positive()) {
-                    if yes((a + b + int(2) * n).is_integer()) {
-                        raise(
-                            ErrorKind::ValueError,
-                            "Error. a + b + 2*n should not be an integer.",
-                        );
-                    }
-                    return Some(rf(&(a + b + n + 1), n) * s::infinity());
+            } else if x.is_cls(C::Infinity) && yes(n.is_positive()) {
+                if yes((a + b + int(2) * n).is_integer()) {
+                    raise(
+                        ErrorKind::ValueError,
+                        "Error. a + b + 2*n should not be an integer.",
+                    );
                 }
+                return Some(rf(&(a + b + n + 1), n) * s::infinity());
+            }
         } else {
             return Some(jacobi_poly(n, a, b, x));
         }
@@ -345,10 +480,9 @@ impl Head for GegenbauerHead {
             }
             if py_eq(x, &s::one()) {
                 return Some(gamma(&(int(2) * a + n)) / (gamma(&(int(2) * a)) * gamma(&(n + 1))));
-            } else if x.is_cls(C::Infinity)
-                && yes(n.is_positive()) {
-                    return Some(rf(a, n) * s::infinity());
-                }
+            } else if x.is_cls(C::Infinity) && yes(n.is_positive()) {
+                return Some(rf(a, n) * s::infinity());
+            }
         } else {
             return Some(gegenbauer_poly(n, a, x));
         }
@@ -833,19 +967,30 @@ impl Head for LaguerreHead {
     }
 }
 
-/// `laguerre._eval_rewrite_as_Sum`.
-fn laguerre_rewrite_sum(e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
-    let n = &args[0];
-    let x = &args[1];
+/// `laguerre._eval_rewrite_as_Sum(n, x)`.
+fn laguerre_sum(n: &Expr, x: &Expr) -> Expr {
     if yes(n.is_negative()) {
-        return Some(exp(x) * laguerre_rewrite_sum(e, &[-n - 1, -x], h)?);
+        let m = -n - 1;
+        if yes(m.is_negative()) {
+            // (it goes back and forth between the two)
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        return exp(x) * laguerre_sum(&m, &-x);
     }
     if n.is_integer() == Some(false) {
         raise(ErrorKind::ValueError, "Error: n should be an integer.");
     }
     let k = dummy(Some("k"), &[]);
     let kern = rf(&-n, &k) / factorial(&k).powi(2) * pow(x, &k);
-    Some(sum_over(&kern, &k, &s::zero(), n))
+    sum_over(&kern, &k, &s::zero(), n)
+}
+
+/// `laguerre._eval_rewrite_as_Sum`.
+fn laguerre_rewrite_sum(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    Some(laguerre_sum(&args[0], &args[1]))
 }
 
 /// `laguerre._eval_rewrite_as_polynomial`.

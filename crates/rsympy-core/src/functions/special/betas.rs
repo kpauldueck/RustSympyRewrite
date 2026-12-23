@@ -70,7 +70,10 @@ impl Head for BetaHead {
     }
 
     fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
-        let (x, y) = pair(e);
+        // self.args[1]
+        let [x, y] = e.args() else {
+            raise(ErrorKind::IndexError, "tuple index out of range")
+        };
         Some(beta(&conjugate(x), &conjugate(y)))
     }
 }
@@ -111,11 +114,7 @@ pub(crate) fn beta_doit(e: &Expr, hints: &Hints) -> Expr {
         return s::one() / (&x * y * catalan);
     }
     let sum = &x + &y;
-    if yes(sum.is_integer())
-        && yes(sum.is_negative())
-        && no(x.is_integer())
-        && no(y.is_integer())
-    {
+    if yes(sum.is_integer()) && yes(sum.is_negative()) && no(x.is_integer()) && no(y.is_integer()) {
         return s::zero();
     }
     if py_eq(&x, xold) && py_eq(&y, yold) && !single_argument {
@@ -130,8 +129,19 @@ fn beta_expand_func(e: &Expr, _h: &Hints) -> Expr {
     gamma(x) * gamma(y) / gamma(&(x + y))
 }
 
+/// The rewrites take `x` and `y`.
+fn check_two(rule: &str, args: &[Expr]) {
+    if args.len() != 2 {
+        raise(
+            ErrorKind::TypeError,
+            format!("beta._eval_rewrite_as_{rule}() missing 1 required positional argument: 'y'"),
+        );
+    }
+}
+
 /// `beta._eval_rewrite_as_gamma`.
-fn beta_rewrite_gamma(e: &Expr, _args: &[Expr], h: &Hints) -> Option<Expr> {
+fn beta_rewrite_gamma(e: &Expr, args: &[Expr], h: &Hints) -> Option<Expr> {
+    check_two("gamma", args);
     Some(beta_expand_func(e, h))
 }
 
@@ -142,6 +152,7 @@ fn integrand(a: &Expr, b: &Expr, t: &Expr) -> Expr {
 
 /// `beta._eval_rewrite_as_Integral`.
 fn beta_rewrite_integral(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    check_two("Integral", args);
     let t = fresh("t", args);
     let f = integrand(&args[0], &args[1], &t);
     Some(integral_over(&f, &t, &s::zero(), &s::one()))
@@ -247,7 +258,11 @@ pub(crate) static REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("beta", "Integral", beta_rewrite_integral),
     ("betainc", "Integral", betainc_rewrite_integral),
     ("betainc", "hyper", betainc_rewrite_hyper),
-    ("betainc_regularized", "Integral", regularized_rewrite_integral),
+    (
+        "betainc_regularized",
+        "Integral",
+        regularized_rewrite_integral,
+    ),
     ("betainc_regularized", "hyper", regularized_rewrite_hyper),
 ];
 

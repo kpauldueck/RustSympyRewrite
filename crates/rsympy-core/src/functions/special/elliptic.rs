@@ -373,8 +373,7 @@ impl Head for EllipticPiHead {
             } else if n.is_cls(C::One) {
                 return Some(
                     elliptic_f(z, m)
-                        + (sqrt(&(s::one() - m * sin(z).powi(2))) * tan(z)
-                            - elliptic_e2(z, m))
+                        + (sqrt(&(s::one() - m * sin(z).powi(2))) * tan(z) - elliptic_e2(z, m))
                             / (s::one() - m),
                 );
             }

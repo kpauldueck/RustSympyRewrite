@@ -119,11 +119,7 @@ pub fn chebyshevu(n: i64) -> Coeffs {
 }
 
 /// `p_i = (a_i*x + b_i)*p_(i-1) - c_i*p_(i-2)` for `i` from 2, up to `n`.
-fn three_term(
-    n: i64,
-    p1: Coeffs,
-    step: impl Fn(i64) -> (Rational, Rational, Rational),
-) -> Coeffs {
+fn three_term(n: i64, p1: Coeffs, step: impl Fn(i64) -> (Rational, Rational, Rational)) -> Coeffs {
     let (mut m2, mut m1) = (vec![q(1)], p1);
     if n < 1 {
         return m2;

@@ -7,10 +7,10 @@
 use super::*;
 use crate::add::add;
 use crate::facts::Fact;
+use crate::functions::piecewise::piecewise;
 use crate::functions::zeta::{zeta, zeta1};
 use crate::functions::{Head, default_eval_is, exp, floor, log};
 use crate::ops;
-use crate::functions::piecewise::piecewise;
 use crate::symbol::dummy;
 
 constructors! {
@@ -166,7 +166,11 @@ fn poly_coeff(a: &Expr, n: i64, k: i64) -> Expr {
 /// `lerchphi._eval_rewrite_helper(target)`.
 fn lerchphi_rewrite_helper(e: &Expr, target: C) -> Option<Expr> {
     let res = lerchphi_expand_func(e, &Hints::default());
-    Some(if has_class(&res, target) { res } else { e.clone() })
+    Some(if has_class(&res, target) {
+        res
+    } else {
+        e.clone()
+    })
 }
 
 /// `e.has(cls)`.
@@ -205,17 +209,31 @@ fn dilogtable(z: &Expr) -> Option<Expr> {
         ((&s5 - 1) / 2, &|| &pi2 / 10 - lm()),
         (i.clone(), &|| &i * &cat - &pi2 / 48),
         (-&i, &|| -&i * &cat - &pi2 / 48),
-        (&one - &i, &|| {
-            &pi2 / 16 - &i * &cat - pi() * &i / 4 * &l2
-        }),
-        (&one + &i, &|| {
-            &pi2 / 16 + &i * &cat + pi() * &i / 4 * &l2
-        }),
+        (&one - &i, &|| &pi2 / 16 - &i * &cat - pi() * &i / 4 * &l2),
+        (&one + &i, &|| &pi2 / 16 + &i * &cat + pi() * &i / 4 * &l2),
         ((&one - &i) / 2, &|| {
             -l2.powi(2) / 8 + pi() * &i * &l2 / 8 + int(5) * &pi2 / 96 - &i * &cat
         }),
     ];
     table.iter().find(|(k, _)| k == z).map(|(_, v)| v())
+}
+
+/// `z.equals(S.One)` as `polylog.eval` needs it.
+fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
+    let explicit = yes(s_.is_zero()) || s_.is_cls(C::NegativeOne);
+    if !explicit && z.has_a(Tag::AppliedUndef) {
+        // Only `True` matters here, which it is not where some values of
+        // the undefined functions give something else.
+        let calls = crate::basic::atoms(z, &[crate::basic::Pattern::Tag(Tag::AppliedUndef)]);
+        let rule = calls
+            .into_iter()
+            .map(|f| (f, crate::symbol::dummy(None, &[])))
+            .collect();
+        if crate::relational::takes_nonzero_value(&(z.xreplace(&rule) - 1)) {
+            return None;
+        }
+    }
+    crate::relational::expr_equals(z, &s::one())
 }
 
 /// The head of `polylog`.
@@ -248,7 +266,7 @@ impl Head for PolylogHead {
 
         // Make an effort to determine if z is 1 to avoid replacing into
         // expression with singularity
-        let zone = crate::relational::expr_equals(z, &s::one());
+        let zone = is_one(s_, z);
         if yes(zone) {
             return Some(zeta1(s_));
         } else if no(zone) {
@@ -392,10 +410,7 @@ fn dirichlet_eta_rewrite_zeta(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Ex
         ]),
         Some(a) => piecewise(vec![
             (eta_at_one(a), at_one),
-            (
-                zeta(s_, a) - factor * zeta(s_, &((a + 1) / 2)),
-                s::true_(),
-            ),
+            (zeta(s_, a) - factor * zeta(s_, &((a + 1) / 2)), s::true_()),
         ]),
     })
 }
@@ -406,10 +421,7 @@ fn dirichlet_eta_rewrite_genocchi(_e: &Expr, args: &[Expr], _h: &Hints) -> Optio
     let a = args.get(1).cloned().unwrap_or_else(s::one);
     let g = call(C::Genocchi, vec![s::one() - s_, a.clone()]);
     Some(piecewise(vec![
-        (
-            eta_at_one(&a),
-            crate::relational::equality(s_, &s::one()),
-        ),
+        (eta_at_one(&a), crate::relational::equality(s_, &s::one())),
         (g / (int(2) * (s_ - 1)), s::true_()),
     ]))
 }

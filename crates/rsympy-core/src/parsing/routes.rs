@@ -216,9 +216,14 @@ fn class_of(e: &Expr) -> Obj {
     if e.is_a(Tag::AppliedUndef) {
         return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
     }
-    let name = CLASSES[e.cls() as usize].name;
+    class_object(e.cls())
+}
+
+/// The class itself.
+pub(super) fn class_object(cls: C) -> Obj {
+    let name = CLASSES[cls as usize].name;
     match super::namespace::default_global(name) {
-        Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        Some(entry) if basic_class(entry) == Some(cls) => Obj::Entry(entry),
         _ => not_ported(format!("the class {name} as an object")),
     }
 }
@@ -995,7 +1000,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => return Err(args),
+        _ => return super::routes_special::call_function(target, args),
     })
 }
 
@@ -1535,6 +1540,7 @@ const OF_BASIC: [&str; 11] = [
 /// Whether `e.name` can be handed out as a bound method.
 pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
     METHODS.contains(&name) && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+        || super::routes_special::is_method_of(e, name)
 }
 
 /// `{key: value}` of a Python dict of expressions.
@@ -1825,6 +1831,9 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [r] = args.bind(["rule"], 1);
             expr(e.xreplace(&rule(&r.expect("required"), name)))
         }
+        _ if super::routes_special::METHODS.contains(&name) => {
+            super::routes_special::call_method(e, name, &mut args)
+        }
         _ => not_ported(format!("the method {name}")),
     }
 }
@@ -1867,7 +1876,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         };
         return Some(expr(f(e)));
     }
-    None
+    super::routes_special::attribute(e, name)
 }
 
 /// The class attributes `is_Add`, `is_Symbol`, ...

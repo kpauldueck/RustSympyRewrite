@@ -20,6 +20,7 @@ pub mod betas;
 pub mod bsplines;
 pub mod elliptic;
 pub mod errors;
+pub(crate) mod evalfs;
 pub mod hyper;
 pub mod mathieu;
 pub mod orthogonal;

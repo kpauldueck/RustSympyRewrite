@@ -359,6 +359,10 @@ fn mpmath_call(func: &str, numbers: &[N]) -> mp::Value {
             raise(ErrorKind::TypeError, "expected mpmath number, got int")
         }
         (f, 1) if let Some(b) = mp::Builtin::from_name(f) => mp::builtin(b, x),
+        ("laguerre", 2) | ("beta", 1) => raise(
+            ErrorKind::TypeError,
+            format!("{func}() missing 1 required positional argument"),
+        ),
         _ => rsympy_mpf::special::call(func, numbers).unwrap_or_else(|| {
             not_ported(format!(
                 "Function._eval_evalf: mpmath.{func} of {} arguments",

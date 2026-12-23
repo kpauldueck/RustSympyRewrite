@@ -1145,6 +1145,8 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         "uppergamma",
         gamma::lowergamma_rewrite_uppergamma,
     ),
+    ("lowergamma", "expint", gamma::lowergamma_rewrite_expint),
+    ("uppergamma", "expint", gamma::uppergamma_rewrite_expint),
     (
         "uppergamma",
         "lowergamma",
@@ -1201,6 +1203,13 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::genocchi_rewrite_bernoulli,
     ),
     ("andre", "zeta", combnumbers::andre_rewrite_zeta),
+    ("andre", "polylog", combnumbers::andre_rewrite_polylog),
+    (
+        "genocchi",
+        "dirichlet_eta",
+        combnumbers::genocchi_rewrite_eta,
+    ),
+    ("harmonic", "Sum", combnumbers::harmonic_rewrite_sum),
     ("catalan", "binomial", combnumbers::catalan_rewrite_binomial),
     (
         "catalan",

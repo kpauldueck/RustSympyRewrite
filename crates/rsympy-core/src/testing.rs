@@ -385,7 +385,7 @@ impl Parser<'_> {
             }
             self.fail("unary minus is only written for -oo");
         }
-        let name = self.ident();
+        let mut name = self.ident();
         match name.as_str() {
             "oo" => return s::infinity(),
             "zoo" => return s::complex_infinity(),
@@ -405,10 +405,17 @@ impl Parser<'_> {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
             let mut class = name;
+            let start = self.pos;
             while self.eat(b'.') {
                 class = self.ident();
             }
-            not_ported(format!("class {class} in an encoded expression"));
+            // (no other module has classes of these names)
+            let special = self.src[start..].starts_with(b".functions.special.")
+                && class_by_name(&class).is_some();
+            if !special {
+                not_ported(format!("class {class} in an encoded expression"));
+            }
+            name = class;
         }
         if self.peek() != Some(b'(') {
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {

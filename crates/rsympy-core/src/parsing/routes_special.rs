@@ -1,0 +1,238 @@
+//! The special functions by name, beyond [`super::routes`]: the classes
+//! whose arguments are lists (`hyper`, `meijerg`, the splines), the
+//! functions that are no classes (`E1`, `Ynm_c`, `jn_zeros`, ...), and the
+//! attributes of these classes.
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical};
+use crate::functions::{self, FunctionClass, HintValue, Hints, head_of};
+use crate::generated::{ClassId as C, Tag};
+
+use super::eval::{Args, index, is_plain, sympify_expr, type_error, type_name};
+use super::pyobj::Obj;
+
+/// The methods of [`call_method`]: those the classes here define, which
+/// `Expr` does not have.
+pub(super) const METHODS: &[&str] = &["_eval_expand_func", "get_period", "integrand", "inverse"];
+
+/// `for x in o` of a list, tuple or SymPy tuple; Python's `TypeError` for
+/// what has no items.
+fn items(o: &Obj) -> Vec<Obj> {
+    match o {
+        Obj::List(l) => l.borrow().clone(),
+        Obj::Tuple(t) => t.to_vec(),
+        Obj::Expr(e) if matches!(e.cls(), C::Tuple | C::TupleArg) => {
+            e.args().iter().cloned().map(Obj::Expr).collect()
+        }
+        Obj::Expr(e) if is_plain(e) && !e.is_a(Tag::Set) => {
+            type_error(format!("'{}' object is not iterable", e.class_name()))
+        }
+        Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None => {
+            type_error(format!("'{}' object is not iterable", type_name(o)))
+        }
+        _ => not_ported(format!("iterating over a {}", type_name(o))),
+    }
+}
+
+/// The items as SymPy objects.
+fn exprs(o: &Obj) -> Vec<Expr> {
+    items(o).iter().map(sympify_expr).collect()
+}
+
+fn tuple(v: Vec<Expr>) -> Expr {
+    crate::containers::tuple(v)
+}
+
+/// `cls(*args, evaluate=...)`.
+fn made(cls: C, args: Vec<Expr>, evaluate: Option<Obj>) -> Obj {
+    let evaluate = evaluate.map(|v| v.truthy());
+    Obj::Expr(functions::call_with(cls, args, evaluate))
+}
+
+fn int(o: Option<Obj>, what: &str) -> i64 {
+    let o = o.expect("required");
+    index(&o)
+        .and_then(|i| i.as_i64())
+        .filter(|i| i.unsigned_abs() < 1 << 20)
+        .unwrap_or_else(|| not_ported(format!("{what} of this type or size")))
+}
+
+/// Calls the function or class called `target`, if it is one of these.
+pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    let Some(name) = target.strip_prefix("sympy.functions.special.") else {
+        return Err(args);
+    };
+    let required = |o: Option<Obj>| sympify_expr(&o.expect("required"));
+    Ok(match name {
+        "hyper.hyper" => {
+            let evaluate = args.take("evaluate");
+            let [ap, bq, z] = args.bind(["ap", "bq", "z"], 3);
+            let list = |o: Option<Obj>| tuple(exprs(&o.expect("required")));
+            let (ap, bq) = (list(ap), list(bq));
+            made(C::Hyper, vec![ap, bq, required(z)], evaluate)
+        }
+        "hyper.meijerg" => {
+            let evaluate = args.take("evaluate");
+            args.no_more_keywords();
+            let list = |o: &Obj| tuple(exprs(o));
+            let v = match &args.pos[..] {
+                [an, ap, bm, bq, z] => {
+                    vec![list(an), list(ap), list(bm), list(bq), sympify_expr(z)]
+                }
+                [a, b, z] => {
+                    let pair = |o: &Obj| tuple(items(o).iter().map(list).collect());
+                    vec![pair(a), pair(b), sympify_expr(z)]
+                }
+                _ => type_error("args must be either as, as', bs, bs', z or as, bs, z"),
+            };
+            made(C::Meijerg, v, evaluate)
+        }
+        "error_functions.E1" => {
+            let [z] = args.bind(["z"], 1);
+            Obj::Expr(errors::e1(&required(z)))
+        }
+        "spherical_harmonics.Ynm_c" => {
+            let [n, m, theta, phi] = args.bind(["n", "m", "theta", "phi"], 4);
+            Obj::Expr(spherical::ynm_c(
+                &required(n),
+                &required(m),
+                &required(theta),
+                &required(phi),
+            ))
+        }
+        "polynomials.jacobi_normalized" => {
+            let [n, a, b, x] = args.bind(["n", "a", "b", "x"], 4);
+            Obj::Expr(orthogonal::jacobi_normalized(
+                &required(n),
+                &required(a),
+                &required(b),
+                &required(x),
+            ))
+        }
+        "bessel.jn_zeros" => {
+            let [n, k, method, dps] = args.bind(["n", "k", "method", "dps"], 2);
+            match &method {
+                None => {}
+                Some(Obj::Str(m)) if &**m == "sympy" => {}
+                Some(Obj::Str(m)) if &**m == "scipy" => not_ported("jn_zeros with scipy"),
+                Some(_) => raise(ErrorKind::NotImplementedError, "Unknown method."),
+            }
+            let dps = if dps.is_some() { int(dps, "dps") } else { 15 };
+            let zeros = bessel::jn_zeros(&required(n), int(k, "a number of zeros"), dps);
+            Obj::list(zeros.into_iter().map(Obj::Expr).collect())
+        }
+        "bsplines.bspline_basis" => {
+            let [d, knots, n, x] = args.bind(["d", "knots", "n", "x"], 4);
+            let knots = exprs(&knots.expect("required"));
+            let (d, n) = (int(d, "a degree"), int(n, "an index"));
+            Obj::Expr(bsplines::bspline_basis(d, &knots, n, &required(x)))
+        }
+        "bsplines.bspline_basis_set" => {
+            let [d, knots, x] = args.bind(["d", "knots", "x"], 3);
+            let knots = exprs(&knots.expect("required"));
+            let set = bsplines::bspline_basis_set(int(d, "a degree"), &knots, &required(x));
+            Obj::list(set.into_iter().map(Obj::Expr).collect())
+        }
+        "bsplines.interpolating_spline" => {
+            let [d, x, xs, ys] = args.bind(["d", "x", "X", "Y"], 4);
+            let list = |o: Option<Obj>| exprs(&o.expect("required"));
+            Obj::Expr(bsplines::interpolating_spline(
+                &required(d),
+                &required(x),
+                &list(xs),
+                &list(ys),
+            ))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// Whether `e.name` can be handed out as a bound method.
+pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
+    match name {
+        "get_period" | "integrand" => e.is_cls(C::Meijerg),
+        "_eval_expand_func" | "inverse" => e.is_a(Tag::Function) && !e.is_a(Tag::AppliedUndef),
+        _ => false,
+    }
+}
+
+/// `e.name(*args, **kwargs)` for [`METHODS`].
+pub(super) fn call_method(e: &Expr, name: &str, args: &mut Args) -> Obj {
+    Obj::Expr(match name {
+        "get_period" => {
+            args.bind::<0>([], 0);
+            hyper::get_period(e)
+        }
+        "integrand" => {
+            let [s] = args.bind(["s"], 1);
+            hyper::integrand(e, &sympify_expr(&s.expect("required")))
+        }
+        "inverse" => {
+            let [i] = args.bind(["argindex"], 0);
+            let i = i.map_or(1, |i| int(Some(i), "an argindex"));
+            return match head_of(e).inverse(e, usize::try_from(i).unwrap_or(0)) {
+                FunctionClass::Undefined(f) => Obj::UndefFunction(f),
+                FunctionClass::Defined(c) => super::routes::class_object(c),
+            };
+        }
+        _ => {
+            let mut hints = Hints::default();
+            for (k, v) in std::mem::take(&mut args.kw) {
+                hints.set(&k, HintValue::Bool(v.truthy()));
+            }
+            args.bind::<0>([], 0);
+            functions::eval_expand_of(e, "func", &hints)
+                .unwrap_or_else(|| not_ported("this _eval_expand_func"))
+        }
+    })
+}
+
+/// `e.name` for the properties these classes define.
+pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    let arg = |i: usize| Some(Obj::Expr(e.arg(i).clone()));
+    let params = |v: &[Expr]| Some(Obj::Expr(tuple(v.to_vec())));
+    match (e.cls(), name) {
+        (C::Hyper, _) => match name {
+            "argument" => arg(2),
+            "ap" => params(e.arg(0).args()),
+            "bq" => params(e.arg(1).args()),
+            "_diffargs" => params(&[e.arg(0).args(), e.arg(1).args()].concat()),
+            "eta" => Some(Obj::Expr(hyper::eta(e))),
+            "radius_of_convergence" => Some(Obj::Expr(hyper::radius_of_convergence(e))),
+            "convergence_statement" => Some(Obj::Expr(hyper::convergence_statement(e))),
+            _ => None,
+        },
+        (C::Meijerg, _) => {
+            let p = hyper::params(e);
+            let (ap, bq) = p.all();
+            match name {
+                "argument" => arg(2),
+                "an" => params(&p.0[0]),
+                "aother" => params(&p.0[1]),
+                "bm" => params(&p.0[2]),
+                "bother" => params(&p.0[3]),
+                "ap" => params(&ap),
+                "bq" => params(&bq),
+                "_diffargs" => params(&[ap, bq].concat()),
+                "nu" => Some(Obj::Expr(hyper::nu(e))),
+                "delta" => Some(Obj::Expr(hyper::delta(e))),
+                _ => None,
+            }
+        }
+        (
+            C::Besselj
+            | C::Bessely
+            | C::Besseli
+            | C::Besselk
+            | C::Hankel1
+            | C::Hankel2
+            | C::Jn
+            | C::Yn
+            | C::Hn1
+            | C::Hn2,
+            "order" | "argument",
+        ) => arg(usize::from(name == "argument")),
+        _ => None,
+    }
+}

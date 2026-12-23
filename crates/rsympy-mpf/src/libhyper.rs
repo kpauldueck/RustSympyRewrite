@@ -539,6 +539,9 @@ fn mpf_ci_si_taylor(x: &Mpf, wp: i64, which: u8) -> Mpf {
 fn mpc_ci_si_taylor(re: &Mpf, im: &Mpf, wp: i64, which: u8) -> MpfResult<Mpc> {
     // The following code is only designed for small arguments,
     // and not too small arguments (for relative accuracy)
+    if re.man.is_zero() && im.man.is_zero() {
+        return Err(MpfError::UnboundLocal("mag")); // (oo*I)
+    }
     let mut mag = if !re.man.is_zero() {
         re.exp + re.bc
     } else {
