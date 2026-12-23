@@ -5,12 +5,12 @@
 
 use rsympy_num::Int;
 
-use super::fourier;
 use super::sequences::{Limits, cacheit, range_index, seq_formula};
+use super::{formal, fourier};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::exprtools::{py_gt, py_lt};
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::sets;
@@ -72,7 +72,11 @@ pub fn term(e: &Expr, pt: &Expr) -> Expr {
 
 /// `series._eval_term(pt)`.
 pub fn eval_term(e: &Expr, pt: &Expr) -> Expr {
-    fourier::eval_term(e, pt)
+    if is_fourier(e) {
+        fourier::eval_term(e, pt)
+    } else {
+        formal::eval_term(e, pt)
+    }
 }
 
 /// `iter(series)`: the terms, computed one at a time.
@@ -97,7 +101,11 @@ pub fn slice(e: &Expr, from: Option<&Expr>, to: Option<&Expr>, step: Option<&Exp
 
 /// `a.__add__(b)` of a series class.
 pub(crate) fn add(a: &Expr, b: &Expr) -> Expr {
-    fourier::add(a, b)
+    if is_fourier(a) {
+        fourier::add(a, b)
+    } else {
+        formal::add(a, b)
+    }
 }
 
 /// `a - b`: every class has `self.__add__(-other)`.
@@ -107,18 +115,41 @@ pub(crate) fn sub(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a`.
 pub(crate) fn neg(a: &Expr) -> Expr {
-    fourier::scale(a, &s::negative_one())
+    if is_fourier(a) {
+        fourier::scale(a, &s::negative_one())
+    } else {
+        formal::neg(a)
+    }
+}
+
+/// `a.__mul__(b)` of a `FormalPowerSeries`; `None` for `Expr.__mul__`.
+pub(crate) fn mul(a: &Expr, b: &Expr) -> Option<Expr> {
+    formal::is_formal(a).then(|| formal::mul(a, b))
+}
+
+/// The reflected operator `e.__r<op>__(o)` of a `FormalPowerSeries` with a
+/// Python number `o`; `None` for those of `Expr`.
+pub(crate) fn reflected(op: &str, o: &Expr, e: &Expr) -> Option<Expr> {
+    if !formal::is_formal(e) {
+        return None;
+    }
+    Some(match op {
+        "add" => formal::add(e, o),
+        "sub" => formal::add(&formal::neg(e), o),
+        _ => formal::mul(e, o),
+    })
+}
+
+/// `series._eval_as_leading_term(x, logx, cdir)`: the first term that is
+/// not 0.
+pub(crate) fn eval_as_leading_term(e: &Expr) -> Option<Expr> {
+    terms(e).find(|t| !t.is_cls(C::Zero))
 }
 
 /// `SeqFormula(formula, (n, start, oo))`.
 pub(super) fn formula_from(formula: &Expr, n: &Expr, start: i64) -> Expr {
     let limits = Limits::Full(n.clone(), Expr::integer(start), s::infinity());
     seq_formula(formula, limits)
-}
-
-/// Whether the operators of `e` are the series classes' own.
-pub(crate) fn has_operators(e: &Expr) -> bool {
-    e.is_a(Tag::SeriesBase)
 }
 
 /// `range(...)` of an `n` that has to be an int.

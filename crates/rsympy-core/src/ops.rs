@@ -169,6 +169,11 @@ pub fn mul(a: &Expr, b: &Expr) -> Expr {
         // NaN.__mul__ returns self for anything sympify takes.
         return a.clone();
     }
+    if a.is_a(Tag::SeriesBase)
+        && let Some(r) = crate::series::series_class::mul(a, b)
+    {
+        return r;
+    }
     if let Some(r) = check_operands(a, b, "mul") {
         return r;
     }
@@ -294,6 +299,11 @@ pub mod reflected {
         !o.is_a(Tag::Expr) || !e.is_a(Tag::Expr) || e.is_cls(C::AccumulationBounds)
     }
 
+    /// The reflected operators of a FormalPowerSeries.
+    fn series(o: &Expr, e: &Expr, op: &str) -> Option<Expr> {
+        crate::series::series_class::reflected(op, o, e)
+    }
+
     fn infinite(e: &Expr) -> bool {
         matches!(e.cls(), C::Infinity | C::NegativeInfinity)
     }
@@ -302,6 +312,11 @@ pub mod reflected {
     pub fn add(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::add(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "add")
+        {
+            return r;
         }
         // __radd__ = __add__ in Rational and the infinities
         if e.is_Rational() && evaluate() || infinite(e) {
@@ -314,6 +329,11 @@ pub mod reflected {
     pub fn sub(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::sub(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "sub")
+        {
+            return r;
         }
         if e.is_Rational() && evaluate() && o.is_Rational() {
             return numbers::sub(o, e);
@@ -328,6 +348,11 @@ pub mod reflected {
     pub fn mul(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::mul(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "mul")
+        {
+            return r;
         }
         // __rmul__ = __mul__ in Rational and the infinities
         if e.is_Rational() && evaluate() || infinite(e) {

@@ -16,10 +16,11 @@
 //! | [`aseries`] | `Expr.aseries` |
 //! | `outside` | calls into code that is not in this crate yet |
 
-pub mod fourier;
 pub(crate) mod add;
 pub mod aseries;
 pub(crate) mod expr;
+pub mod formal;
+pub mod fourier;
 pub(crate) mod function;
 pub mod lseries;
 pub(crate) mod mul;

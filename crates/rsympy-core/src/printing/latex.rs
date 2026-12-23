@@ -721,6 +721,7 @@ impl LatexPrinter {
                 self.print_SeqFormula(e)
             }
             "_print_FourierSeries" => self.print_FourierSeries(e),
+            "_print_FormalPowerSeries" => self.print_Add(&crate::series::formal::infinite(e), None),
             "_print_UniversalSet" => r"\mathbb{U}".to_string(),
             "_print_Naturals" => r"\mathbb{N}".to_string(),
             "_print_Naturals0" => r"\mathbb{N}_0".to_string(),

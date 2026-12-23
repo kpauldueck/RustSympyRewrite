@@ -15,6 +15,8 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
+use crate::series::formal::compute::{self, Unknown};
+use crate::series::formal::{self, product};
 use crate::series::sequences::{self, Limits};
 use crate::series::{fourier, series_class};
 
@@ -34,6 +36,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     }
     if let Some(name) = target.strip_prefix("sympy.series.sequences.") {
         return call_sequences(name, args);
+    }
+    if let Some(name) = target.strip_prefix("sympy.series.formal.") {
+        return call_formal(name, args);
     }
     if let Some(name) = target.strip_prefix("sympy.series.fourier.") {
         return call_fourier(name, args);
@@ -492,7 +497,8 @@ fn series_attribute(e: &Expr, name: &str) -> Option<Obj> {
         "stop" => expr(series_class::stop(e)),
         "length" => expr(series_class::length(e)),
         "variables" => Obj::tuple(vec![]),
-        _ => return fourier_attribute(e, name),
+        _ if series_class::is_fourier(e) => return fourier_attribute(e, name),
+        _ => return formal_attribute(e, name),
     })
 }
 
@@ -513,9 +519,18 @@ fn fourier_attribute(e: &Expr, name: &str) -> Option<Obj> {
     })
 }
 
-const SERIES_METHODS: [&str; 9] = [
+const SERIES_METHODS: &[&str] = &[
+    "_eval_derivative",
     "_eval_term",
+    "_eval_terms",
+    "_get_pow_x",
     "_ith_point",
+    "coeff_bell",
+    "compose",
+    "integrate",
+    "inverse",
+    "polynomial",
+    "product",
     "scale",
     "scalex",
     "shift",
@@ -523,9 +538,13 @@ const SERIES_METHODS: [&str; 9] = [
     "sigma_approximation",
     "term",
     "truncate",
+    "zero_coeff",
 ];
 
 fn series_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    if formal::is_formal(e) && !matches!(name, "_eval_term" | "_ith_point" | "term") {
+        return formal_method(e, name, args);
+    }
     let mut one = |key: &str| {
         let [o] = args.bind([key], 1);
         sympify_expr(&o.expect("required"))
@@ -558,14 +577,216 @@ fn series_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 }
 
 // ---------------------------------------------------------------------------
+// sympy.series.formal
+
+/// The keyword arguments of `compute_fps` and `fps` after `dir`.
+fn formal_options([hyper, order, rational, full]: [Option<Obj>; 4]) -> compute::Options {
+    let default = compute::Options::default();
+    let flag = super::routes::flag;
+    compute::Options {
+        hyper: flag(hyper, default.hyper),
+        order: order.map_or(default.order, |o| small(&o, "fps's order")),
+        rational: flag(rational, default.rational),
+        full: flag(full, default.full),
+    }
+}
+
+fn call_formal(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let e = |o: Option<Obj>| sympify_expr(&o.expect("required"));
+    let unknown = |o: Option<Obj>| match o {
+        Some(Obj::UndefFunction(f)) => Unknown(f),
+        _ => not_ported("an equation for something else than a Function"),
+    };
+    Ok(match name {
+        "fps" | "compute_fps" => {
+            let names = ["f", "x", "x0", "dir", "hyper", "order", "rational", "full"];
+            let required = if name == "fps" { 1 } else { 2 };
+            let [f, x, x0, dir, hyper, order, rational, full] = args.bind(names, required);
+            let options = formal_options([hyper, order, rational, full]);
+            let f = e(f);
+            let x = given(x).map(|x| sympify_expr(&x));
+            let x0 = x0.map_or_else(s::zero, |o| sympify_expr(&o));
+            // The series is made with `dir` as it was given.
+            let (dir, text) = match dir {
+                None => (s::one(), false),
+                Some(Obj::Str(d)) => match &*d {
+                    "+" => (s::one(), true),
+                    "-" => (s::negative_one(), true),
+                    _ => (s::zero(), false),
+                },
+                Some(o) => (sympify_expr(&o), false),
+            };
+            if name == "compute_fps" {
+                let x = x.unwrap_or_else(|| not_ported("compute_fps without x"));
+                return Ok(match compute::compute_fps(&f, &x, &x0, &dir, options) {
+                    Some(parts) => Obj::tuple(exprs(parts.to_vec())),
+                    None => Obj::None,
+                });
+            }
+            let r = compute::fps(&f, x.as_ref(), &x0, &dir, options);
+            if text && r != f {
+                raise(ErrorKind::SympifyError, "SympifyError: dir");
+            }
+            expr(r)
+        }
+        "rational_algorithm" => {
+            let [f, x, k, order, full] = args.bind(["f", "x", "k", "order", "full"], 3);
+            let o = formal_options([None, order, None, full]);
+            match compute::rational_algorithm(&e(f), &e(x), &e(k), o.order, o.full) {
+                Some((a, b, i)) => Obj::tuple(vec![expr(a), expr(b), Obj::Int(Int::from(i))]),
+                None => Obj::None,
+            }
+        }
+        "rational_independent" => {
+            let [terms, x] = args.bind(["terms", "x"], 2);
+            expr_list(compute::rational_independent(&sympified(terms), &e(x)))
+        }
+        "simpleDE" => {
+            let [f, x, g, order] = args.bind(["f", "x", "g", "order"], 3);
+            let order = formal_options([None, order, None, None]).order;
+            let (f, x, g) = (e(f), e(x), unknown(g));
+            let pair = |(de, k)| Obj::tuple(vec![expr(de), Obj::Int(Int::from(k))]);
+            // (a generator in SymPy)
+            Obj::list(compute::simple_de(&f, &x, &g, order).map(pair).collect())
+        }
+        "exp_re" | "hyper_re" => {
+            let [de, r, k] = args.bind(["DE", "r", "k"], 3);
+            let f = if name == "exp_re" {
+                compute::exp_re
+            } else {
+                compute::hyper_re
+            };
+            expr(f(&e(de), &unknown(r), &e(k)))
+        }
+        "hyper_algorithm" => {
+            let [f, x, k, order] = args.bind(["f", "x", "k", "order"], 3);
+            let order = formal_options([None, order, None, None]).order;
+            match compute::hyper_algorithm(&e(f), &e(x), &e(k), order) {
+                Some((a, b, c)) => Obj::tuple(exprs(vec![a, b, c])),
+                None => Obj::None,
+            }
+        }
+        "FormalPowerSeries" if args.kw.is_empty() => expr(formal::from_args(args.sympify())),
+        "FormalPowerSeriesProduct" | "FormalPowerSeriesCompose" | "FormalPowerSeriesInverse"
+            if args.kw.is_empty() =>
+        {
+            let cls = match name {
+                "FormalPowerSeriesProduct" => C::FormalPowerSeriesProduct,
+                "FormalPowerSeriesCompose" => C::FormalPowerSeriesCompose,
+                _ => C::FormalPowerSeriesInverse,
+            };
+            expr(construct::raw(cls, args.sympify()))
+        }
+        _ => return Err(args),
+    })
+}
+
+fn formal_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    let finite = formal::is_finite_formal(e);
+    Some(expr(match name {
+        "function" => formal::function(e),
+        "x" => formal::x(e).clone(),
+        "x0" => formal::x0(e).clone(),
+        "dir" => formal::dir(e).clone(),
+        "ak" => formal::parts(e).0.clone(),
+        "xk" => formal::parts(e).1.clone(),
+        "ind" => formal::parts(e).2.clone(),
+        "infinite" => formal::infinite(e),
+        "ffps" => product::ffps(e).clone(),
+        "gfps" => product::gfps(e).clone(),
+        "f" => formal::function(product::ffps(e)),
+        "g" => formal::function(product::gfps(e)),
+        // set by __init__
+        "ak_seq" if !finite => formal::ak_seq(e),
+        "fact_seq" if !finite => formal::fact_seq(e),
+        "bell_coeff_seq" if !finite => formal::bell_coeff_seq(e),
+        "sign_seq" if !finite => formal::sign_seq(e),
+        _ => return None,
+    }))
+}
+
+fn formal_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    let finite = formal::is_finite_formal(e);
+    // the order that `truncate` and the operations are asked for
+    let order = |n: Option<Obj>| match n {
+        None => Expr::integer(6),
+        Some(Obj::None) => not_ported(format!("{name} with n=None, a Python iterator")),
+        Some(n) => sympify_expr(&n),
+    };
+    expr(match name {
+        "zero_coeff" => {
+            args.bind::<0>([], 0);
+            formal::zero_coeff(e)
+        }
+        "polynomial" => {
+            let [n] = args.bind(["n"], usize::from(finite));
+            formal::polynomial(e, &order(n))
+        }
+        "_eval_terms" => {
+            let [n] = args.bind(["n"], 1);
+            formal::polynomial(e, &order(n))
+        }
+        "truncate" => {
+            let [n] = args.bind(["n"], 0);
+            formal::truncate(e, &order(n))
+        }
+        "_eval_derivative" => {
+            let [x] = args.bind(["x"], 1);
+            formal::eval_derivative(e, &sympify_expr(&x.expect("required")))
+        }
+        "integrate" => {
+            let [x] = args.bind(["x"], usize::from(finite));
+            match given(x) {
+                None => formal::integrate(e, formal::x(e)),
+                Some(Obj::Tuple(_) | Obj::List(_)) if !finite => {
+                    not_ported("FormalPowerSeries.integrate over an interval")
+                }
+                Some(Obj::Tuple(_) | Obj::List(_)) => formal::integrate(e, &s::zero()),
+                Some(x) => formal::integrate(e, &sympify_expr(&x)),
+            }
+        }
+        "coeff_bell" => {
+            let [n] = args.bind(["n"], 1);
+            formal::coeff_bell(e, &sympify_expr(&n.expect("required")))
+        }
+        "product" | "compose" => {
+            let [other, _, n] = args.bind(["other", "x", "n"], 1);
+            order(n);
+            let other = sympify_expr(&other.expect("required"));
+            if name == "product" {
+                product::product(e, &other)
+            } else {
+                product::compose(e, &other)
+            }
+        }
+        "inverse" => {
+            let [_, n] = args.bind(["x", "n"], 0);
+            order(n);
+            product::inverse(e)
+        }
+        _ => not_ported(format!("the method {name} of a formal power series")),
+    })
+}
+
+// ---------------------------------------------------------------------------
 // methods and attributes
 
 /// The methods of [`call_method`].
 pub(super) const METHODS: &[&str] = &[
+    "_eval_derivative",
     "_eval_term",
+    "_eval_terms",
     "_ith_point",
+    "coeff_bell",
     "coeff_mul",
+    "compose",
     "find_linear_recurrence",
+    "fourier_series",
+    "fps",
+    "integrate",
+    "inverse",
+    "polynomial",
+    "product",
     "scale",
     "scalex",
     "shift",
@@ -573,6 +794,7 @@ pub(super) const METHODS: &[&str] = &[
     "sigma_approximation",
     "term",
     "truncate",
+    "zero_coeff",
 ];
 
 /// The methods of the sequence classes, some of which other classes have
@@ -586,6 +808,9 @@ const SEQUENCE_METHODS: [&str; 5] = [
 ];
 
 /// Whether `e` is of a class of this area whose method `name` is here.
+/// (Only for the methods its class has: see [`calls::check_attribute`].)
+///
+/// [`calls::check_attribute`]: super::calls::check_attribute
 pub(super) fn has_own_method(e: &Expr, name: &str) -> bool {
     e.is_a(Tag::SeqBase) && SEQUENCE_METHODS.contains(&name)
         || e.is_a(Tag::SeriesBase) && SERIES_METHODS.contains(&name)
@@ -597,6 +822,17 @@ pub(super) fn call_method(e: &Expr, name: &str, args: Args) -> Obj {
     }
     if e.is_a(Tag::SeriesBase) {
         return series_method(e, name, args);
+    }
+    // Expr.fps(self, x=None, x0=0, ...), Expr.fourier_series(self, limits=None)
+    let function = match name {
+        "fps" => "sympy.series.formal.fps",
+        "fourier_series" => "sympy.series.fourier.fourier_series",
+        _ => not_ported(format!("the method {name}")),
+    };
+    let mut args = args;
+    args.pos.insert(0, expr(e.clone()));
+    if let Ok(o) = call_function(function, args) {
+        return o;
     }
     not_ported(format!("the method {name}"))
 }

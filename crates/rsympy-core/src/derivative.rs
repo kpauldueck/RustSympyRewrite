@@ -717,6 +717,9 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Product" => crate::concrete::product_eval_derivative(e, v),
         "Order" => Some(crate::order::eval_derivative(e, v)),
         "Indexed" => Some(indexed_eval_derivative(e, v)),
+        "FormalPowerSeries" | "FiniteFormalPowerSeries" => {
+            Some(crate::series::formal::eval_derivative(e, v))
+        }
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
     }
