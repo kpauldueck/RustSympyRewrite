@@ -558,7 +558,7 @@ pub(super) fn is_plain(e: &Expr) -> bool {
     (e.is_a(Tag::Expr) || e.is_a(Tag::Boolean))
         && !matches!(
             e.cls(),
-            C::Order | C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
+            C::AccumulationBounds | C::Indexed | C::IndexedBase | C::Idx
         )
 }
 
@@ -1073,6 +1073,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Expr(e) if e.is_a(Tag::SeqBase) => super::dispatch::iterate(container)
             .iter()
             .any(|x| py_eq(x, item)),
+        // Order.__contains__
+        Obj::Expr(e) if e.is_Order() => crate::order::contains(e, &sympify_expr(item))
+            .unwrap_or_else(|| type_error("contains did not evaluate to a bool")),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
