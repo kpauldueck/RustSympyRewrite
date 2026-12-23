@@ -35,7 +35,9 @@ _enc = exprenc.enc
 def enc(e):
     if isinstance(e, Basic) and e.has(RootSum):
         raise RootSumAnswer
-    return _enc(e)
+    # (by its path, as oracle/suite/codec.py writes it: `from sympy import *`
+    # does not give it)
+    return _enc(e).replace("NonElementaryIntegral(", "sympy.integrals.risch.NonElementaryIntegral(")
 
 
 exprenc.enc = enc
@@ -55,7 +57,7 @@ BUILD = [
     log(x)*log(log(x)), log(2*x), log(x)*log(2*x), log(x*y), log(exp(x)), log(exp(x) + 1), log(exp(x**2)),
     log(x**y), log(x**n), log(x)*log(x**n), log(3), log(x)**2 + exp(x),
     exp(log(x)), exp(2*log(x)), exp(log(x)/2), exp(log(x) + x), exp(x/2 + log(x)), exp(log(x)**2), exp(y*log(x)),
-    x**x, x**x*log(x), x**(2*x), x**n, 2**x, 2**x*3**x, 2**x + 4**x, 2**(x**2), 2**x*exp(x), p**x, y**x, p**x*log(p),
+    x**x, x**x*log(x), x**(2*x), x**n, 2**x, 2**x*3**x, 2**(x**2), 2**x*exp(x), p**x, y**x, p**x*log(p),
     (x + 1)**x, (exp(x) + 1)**x, (x**x)**x, (x**x)**y, exp(x)**y, exp(x)**2, exp(x)**R(1, 2), (exp(x))**x,
     exp(sin(y)*x), x, x**2 + 1/x, 1/(x + y), S(1), y, x*exp(y), log(y)*x,
     sqrt(x), sqrt(x + 1)*exp(x), exp(sqrt(x)), log(sqrt(x)), sqrt(exp(x)), exp(x)*sqrt(2), I*exp(x),

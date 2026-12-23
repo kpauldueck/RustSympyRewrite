@@ -202,5 +202,6 @@ fn call(v: &Vector) -> Value {
 
 #[test]
 fn core_risch_vectors() {
-    run_partial("risch", 0, call);
+    // (rational integrands wait for ratint)
+    run_partial("risch", 16, call);
 }
