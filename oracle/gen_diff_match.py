@@ -669,7 +669,7 @@ class SetOrder:
         """The vector, or None if it depends on the order of a set."""
         self.rank, self.sets = None, []
         v = vector(op, args, OPS[op])
-        tried = None
+        tried = []
         while tried != self.sets:
             # every order of the symbols seen so far; a run that meets new
             # ones starts another round
