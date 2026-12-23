@@ -34,9 +34,6 @@ fn numbers_of(v: &Vector) -> Vec<Rational> {
 }
 
 fn dispatch(v: &Vector) -> Value {
-    if std::env::var_os("TRACE").is_some() {
-        eprintln!("{} {:?} => {:?}", v.op, v.args, v.expected());
-    }
     let e = || v.expr(0);
     let is_sum = || e().is_cls(C::Sum);
     let x = || symbol("x");

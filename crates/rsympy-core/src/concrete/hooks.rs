@@ -52,8 +52,8 @@ pub(crate) fn poly(e: &Expr, x: &Expr) -> InPoly {
                 [b, n] if f.is_Pow() => (b.clone(), posint(n)),
                 _ => (f.clone(), Some(1)),
             };
-            if base == *x && n.is_some() {
-                degree += n.expect("some");
+            if let Some(n) = n.filter(|_| base == *x) {
+                degree += n;
             } else if has_free(&f, &[Pattern::Expr(x.clone())]) {
                 return InPoly::Error;
             } else {

@@ -1,7 +1,8 @@
 //! `sympy.concrete`: the containers `ExprWithLimits` (`Integral`, `Sum`,
 //! `Product`), from `expr_with_limits.py`, `expr_with_intlimits.py`,
-//! `summations.py` and `products.py`. Summing and multiplying out are not
-//! ported.
+//! `summations.py` and `products.py`. Summing and multiplying out are in
+//! the modules of those names; what they take from other packages that are
+//! not ported goes through `hooks`.
 
 pub mod delta;
 pub mod gosper;
