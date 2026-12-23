@@ -1577,7 +1577,6 @@ pub(crate) const METHODS: &[&str] = &[
     "could_extract_minus_sign",
     "count",
     "count_ops",
-    "diff",
     "dummy_eq",
     "extract_additively",
     "extract_branch_factor",
@@ -1811,10 +1810,6 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             let (p, n) = e.extract_branch_factor();
             pair(p, n)
-        }
-        "diff" => {
-            args.no_more_keywords();
-            expr(crate::derivative::diff(e, &args.sympify()))
         }
         "fdiff" => {
             let [i] = args.bind(["argindex"], 0);
