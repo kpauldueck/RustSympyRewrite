@@ -556,6 +556,21 @@ impl Parser<'_> {
                 let kb = f.assumptions;
                 Expr::make_with_kb(C::AppliedUndef, Data::Undef(f), applied, kb)
             }
+            // TEMPORARY (vector::tmp_matrix)
+            "ImmutableDenseMatrix" => {
+                let mut vals = args.into_iter().map(|a| a.val);
+                let (Some(Val::Int(r)), Some(Val::Int(c)), Some(Val::Tuple(flat))) =
+                    (vals.next(), vals.next(), vals.next())
+                else {
+                    self.fail("ImmutableDenseMatrix(rows, cols, (...))")
+                };
+                let flat = flat.into_iter().map(|v| match v {
+                    Val::Expr(e) => e,
+                    _ => not_ported("a Python object in an encoded matrix"),
+                });
+                let size = |i: Int| i.as_i64().unwrap_or_else(|| self.fail("a size")) as usize;
+                crate::vector::tmp_matrix::matrix(size(r), size(c), flat.collect())
+            }
             _ => {
                 let Some(&cls) = CLASS_BY_NAME.get(name.as_str()) else {
                     not_ported(format!("class {name} in an encoded expression"))
@@ -809,6 +824,17 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
+        // TEMPORARY (vector::tmp_matrix)
+        C::ImmutableDenseMatrix => {
+            let (r, c) = crate::vector::tmp_matrix::shape(e);
+            out.push_str(&format!("ImmutableDenseMatrix({r}, {c}, ("));
+            for x in crate::vector::tmp_matrix::flat(e) {
+                write_expr(out, x);
+                out.push_str(", ");
+            }
+            out.push_str("))");
+            return;
+        }
         c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
             write_area_node(out, e);
             return;
@@ -826,6 +852,10 @@ fn write_expr(out: &mut String, e: &Expr) {
 
 /// The inverse of `Parser::area_node`.
 fn write_area_node(out: &mut String, e: &Expr) {
+    if !crate::vector::given_by_args(e) {
+        // (codec.py writes `New_(...)`)
+        not_ported("encoding an object that its args do not give back");
+    }
     out.push_str(e.info().path);
     out.push('(');
     let mut items: Vec<String> = e.args().iter().map(encode).collect();

@@ -39,10 +39,55 @@ pub fn trigsimp(e: &Expr) -> Expr {
             || x.is_a(Tag::InverseTrigonometricFunction)
             || x.is_cls(C::Exp)
     };
-    if crate::traversal::iterargs(e).any(|x| trig(&x)) {
+    if crate::traversal::iterargs(e).any(|x| trig(&x)) && !rotated(e) {
         not_ported("trigsimp");
     }
     e.clone()
+}
+
+/// A sum of `±c*cos(q)`, `±c*sin(q)` and `±c`, each `c` a symbol of its own
+/// (or a lone `±cos(q)` or `±sin(q)`), each function once and all of one symbol `q` that is no `c`:
+/// what a rotation about a base vector makes of coordinates. No rule of
+/// `futrig` applies: those for a term need a power or a product of
+/// functions, those for a sum (`TR10i`, `TR12i`, `TRmorrie`, ...) a factor
+/// that two terms share.
+fn rotated(e: &Expr) -> bool {
+    use crate::generated::ClassId as C;
+    let mut angle: Option<Expr> = None;
+    let mut coefficients: Vec<Expr> = Vec::new();
+    let mut functions: Vec<C> = Vec::new();
+    let terms = e.add_args();
+    for t in &terms {
+        let mut trig = 0;
+        let mut symbols = 0;
+        for f in t.mul_args() {
+            match f.cls() {
+                C::NegativeOne => {}
+                C::Symbol | C::BaseScalar => {
+                    symbols += 1;
+                    if coefficients.contains(&f) {
+                        return false;
+                    }
+                    coefficients.push(f);
+                }
+                C::Sin | C::Cos if f.arg(0).is_cls(C::Symbol) => {
+                    trig += 1;
+                    if functions.contains(&f.cls()) {
+                        return false;
+                    }
+                    functions.push(f.cls());
+                    if angle.get_or_insert_with(|| f.arg(0).clone()) != f.arg(0) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+        if trig > 1 || symbols > 1 || symbols == 0 && terms.len() > 1 {
+            return false;
+        }
+    }
+    angle.is_none_or(|q| !coefficients.contains(&q))
 }
 
 /// `factor(e)`.

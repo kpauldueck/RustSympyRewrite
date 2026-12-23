@@ -90,6 +90,25 @@ pub(crate) fn owns(cls: C) -> bool {
     )
 }
 
+/// Whether `type(e)(*e.args)` is `e`, attributes included. (A `Lambda` in a
+/// coordinate system gets new Dummies, and `2*x*(y + z)` is a measure number
+/// that multiplying its factors one by one does not give.)
+pub(crate) fn given_by_args(e: &Expr) -> bool {
+    use basisdependent as bd;
+    let plain = || raw(e.cls(), e.args().to_vec());
+    match e.cls() {
+        C::CoordSys3D => !matches!(e.arg(1).cls(), C::Lambda | C::IdentityFunction),
+        C::VectorMul | C::DyadicMul => bd::measure_number(e) == bd::measure_number(&plain()),
+        // (two dicts are equal in any order)
+        C::VectorAdd | C::DyadicAdd => {
+            let (own, plain) = (bd::components(e), bd::components(&plain()));
+            own.iter().count() == plain.iter().count()
+                && own.iter().all(|(k, v)| plain.get(k) == Some(v))
+        }
+        _ => true,
+    }
+}
+
 /// A node of a class of this package with these args, as `cls(*args)` makes
 /// it when the args are already its own.
 pub(crate) fn raw(cls: C, args: Vec<Expr>) -> Expr {
