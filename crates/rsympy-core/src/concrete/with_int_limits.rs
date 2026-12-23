@@ -4,7 +4,7 @@ use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::numbers::{py_eq, s};
 
-use super::hooks::as_poly;
+use super::hooks::{as_poly, ascending};
 use super::{limit3, limits, with_limits};
 
 /// One of the two arguments of `reorder`, or one of `reverse_order`: the
@@ -31,7 +31,7 @@ pub fn change_index(e: &Expr, var: &Expr, trafo: &Expr, newvar: Option<&Expr>) -
                 "'NoneType' object has no attribute 'degree'",
             )
         };
-        let [beta, alpha] = p.as_slice() else {
+        let [beta, alpha] = &ascending(&p)[..] else {
             raise(ErrorKind::ValueError, "Index transformation is not linear")
         };
         let (a, b) = (limit.arg(1), limit.arg(2));

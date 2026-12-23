@@ -1,46 +1,32 @@
 //! `eval_sum_residue`: infinite sums of rational functions with residues.
 
-use rsympy_num::Rational;
-
-use crate::error::raise;
+use crate::error::{ErrorKind, catch_any, raise};
 use crate::expr::Expr;
 use crate::functions::call;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
+use crate::polys::options::Options;
+use crate::polys::poly::Poly;
+use crate::polys::polytools::parallel_poly_from_expr;
 use crate::py::PyDict;
 use crate::symbol::dummy;
 
 use super::super::{hooks, limit3};
 
-type Poly = Vec<Rational>;
-
-fn as_expr(p: &Poly, i: &Expr) -> Expr {
-    let c: Vec<Expr> = p.iter().map(Expr::from_rational).collect();
-    hooks::poly_expr(&c, i)
-}
-
 fn is_even_function(numer: &Poly, denom: &Poly) -> bool {
-    let all = |p: &Poly, parity: usize| {
-        p.iter()
-            .enumerate()
-            .all(|(n, c)| n % 2 == parity || c.is_zero())
-    };
+    let all = |p: &Poly, parity: i64| p.monoms(None).iter().all(|m| m[0] % 2 == parity);
     all(numer, 0) && all(denom, 0) || all(numer, 1) && all(denom, 1)
 }
 
 /// `f` as a quotient of polynomials.
 fn match_rational(f: &Expr, i: &Expr) -> Option<(Poly, Poly)> {
     let (numer, denom) = f.as_numer_denom();
-    // (parallel_poly_from_expr fails when one of the two is no polynomial)
-    for e in [&numer, &denom] {
-        if matches!(hooks::poly(e, i), hooks::InPoly::Error) {
-            return None;
-        }
-    }
-    Some((
-        hooks::as_rational_poly(&numer, i)?,
-        hooks::as_rational_poly(&denom, i)?,
-    ))
+    let opt = Options::with_gens(std::slice::from_ref(i));
+    let made = catch_any(&[ErrorKind::PolynomialError], || {
+        parallel_poly_from_expr(&[numer, denom], &opt).ok()
+    });
+    let polys: [Poly; 2] = made.ok().flatten()?.0.try_into().ok()?;
+    Some(polys.into())
 }
 
 /// The integer roots and the others; `None` when it is not known of one
@@ -54,17 +40,6 @@ fn get_poles(denom: &Poly) -> Option<(Vec<Expr>, Vec<Expr>)> {
         }
     }
     Some((int_roots, nonint_roots))
-}
-
-/// `Poly.shift(a)`: `p(x + a)`.
-fn shift_poly(p: &Poly, a: &Rational) -> Poly {
-    let mut out = p.clone();
-    for k in 0..p.len() {
-        for j in (k..p.len().saturating_sub(1)).rev() {
-            out[j] = &out[j] + &(a * &out[j + 1]);
-        }
-    }
-    out
 }
 
 /// `sum(items)`.
@@ -106,14 +81,15 @@ pub fn eval_sum_residue(f: &Expr, i_a_b: &Expr) -> Option<Expr> {
         }
     };
 
-    if denom.len() < numer.len() + 2 && !numer.is_empty() {
+    let n = denom.degree(0).unwrap_or(0);
+    if numer.degree(0).is_some_and(|m| n - m < 2) {
         return None;
     }
 
     // Need a dummy symbol with no assumptions set for get_residue_factor
     let z = dummy(Some("z"), &[]);
     let get_residue_factor = |numer: &Poly, denom: &Poly| {
-        let ratio = (as_expr(numer, i) / as_expr(denom, i)).subs(i, &z);
+        let ratio = (numer.as_expr() / denom.as_expr()).subs(i, &z);
         let head = if alternating { C::Csc } else { C::Cot };
         ratio * call(head, vec![s::pi() * &z])
     };
@@ -138,33 +114,21 @@ pub fn eval_sum_residue(f: &Expr, i_a_b: &Expr) -> Option<Expr> {
         // Try shifting summation and check if the summand can be made
         // and even function from the origin.
         // Sum(f(n), (n, a, b)) => Sum(f(n + s), (n, a - s, b - s))
-        let n = denom.len() as i64 - 1;
-        let lead = denom.last().expect("a nonzero denominator");
-        let next = if n > 0 {
-            denom[n as usize - 1].clone()
-        } else {
-            raise(
-                crate::error::ErrorKind::ValueError,
-                "a constant denominator",
-            )
-        };
-        let shift = (-&next)
-            .div(lead)
-            .and_then(|v| v.div(&Rational::from(n)))
-            .expect("nonzero");
-
-        if !shift.is_integer() || shift.is_zero() {
+        if n == 0 {
+            raise(ErrorKind::ValueError, "a constant denominator");
+        }
+        let shift = -denom.nth(&[n - 1]) / denom.nth(&[n]) / n;
+        if !shift.is_Integer() || shift.is_cls(C::Zero) {
             return None;
         }
 
-        numer = shift_poly(&numer, &shift);
-        denom = shift_poly(&denom, &shift);
+        numer = numer.shift(&shift);
+        denom = denom.shift(&shift);
         if !is_even_function(&numer, &denom) {
             return None;
         }
 
-        let shift = Expr::from_rational(&shift);
-        let (n, d) = (as_expr(&numer, i), as_expr(&denom, i));
+        let (n, d) = (numer.as_expr(), denom.as_expr());
         let f = if alternating {
             s::negative_one().pow(i) * (s::negative_one().pow(&shift) * n / d)
         } else {

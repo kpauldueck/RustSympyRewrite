@@ -20,6 +20,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e] = args.bind(["expr"], 1);
             expr(gammasimp::gammasimp(&basic(e, "gammasimp")))
         }
+        "sympy.simplify.combsimp.combsimp" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(crate::simplify::combsimp::combsimp(&basic(e, "combsimp")))
+        }
         "sympy.simplify.gammasimp._gammasimp" => {
             let [e, as_comb] = args.bind(["expr", "as_comb"], 2);
             let e = basic(e, "_gammasimp");

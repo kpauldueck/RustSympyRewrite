@@ -2,7 +2,7 @@
 
 use rsympy_num::{Int, Rational};
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::exprtools::{denom, py_lt};
 use crate::functions::exp;
@@ -249,8 +249,13 @@ pub fn guess_generating_function(
 
 /// `rational_interpolate(data, degnum, X)` with `data` the pairs `(1, v[0])`,
 /// `(2, v[1])`, ...
-fn rational_interpolate(_v: &[Rational], _degnum: usize, _x: &Expr) -> Expr {
-    not_ported("rational_interpolate (sympy.polys)")
+fn rational_interpolate(v: &[Rational], degnum: usize, x: &Expr) -> Expr {
+    let data: Vec<(Expr, Expr)> = v
+        .iter()
+        .enumerate()
+        .map(|(i, y)| (Expr::integer(i as i64 + 1), Expr::from_rational(y)))
+        .collect();
+    crate::polys::polyfuncs::rational_interpolate(&data, degnum, x)
 }
 
 /// `guess(l, all, evaluate, niter, variables)`.

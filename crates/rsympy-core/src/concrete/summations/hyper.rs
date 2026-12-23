@@ -1,13 +1,13 @@
 //! `eval_sum_hyper`: infinite sums as hypergeometric functions.
 
 use crate::basic::{Pattern, is_illegal};
-use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::functions::piecewise::piecewise;
 use crate::generated::ClassId as C;
 use crate::logic::boolalg::and;
 use crate::numbers::{py_eq, s};
+use crate::polys::poly::Poly;
 use crate::symbol::dummy;
 
 use super::super::{Limit, hooks, sum};
@@ -27,12 +27,7 @@ fn eval_sum_hyper_(f: &Expr, i: &Expr, a: &Expr) -> Option<(Expr, Expr)> {
         return eval_sum_hyper_(&f.subs(i, &(i + 1)), i, &s::zero());
     }
 
-    let mut hs = hooks::hypersimp(f, i)?;
-    if hs.is_Float() {
-        hs = hooks::nsimplify(&hs);
-    }
-
-    let (numer, denom) = fraction(&hooks::factor(&hs), false);
+    let (numer, denom) = fraction(&hooks::factored_hypersimp(f, i)?, false);
 
     let deps = [Pattern::Expr(i.clone())];
     let mut ab = Vec::new();
@@ -47,12 +42,12 @@ fn eval_sum_hyper_(f: &Expr, i: &Expr, a: &Expr) -> Option<(Expr, Expr)> {
             } else {
                 (fac, 1)
             };
-            let p = match hooks::poly(&fac, i) {
-                hooks::InPoly::Coeffs(p) => p,
-                _ => not_ported("_eval_sum_hyper: Poly (sympy.polys)"),
-            };
-            let [n, m] = p.as_slice() else {
+            let p = Poly::with_gens(&fac, std::slice::from_ref(i));
+            if p.degree(0) != Some(1) {
                 return None;
+            }
+            let [m, n] = &p.all_coeffs()[..] else {
+                unreachable!("of degree 1")
             };
             c = c * m.powi(mul);
             ps.extend(std::iter::repeat_n(

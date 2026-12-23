@@ -11,9 +11,9 @@ Piecewise, KroneckerDelta and several limits), `change_index`, `reorder`,
 `euler_maclaurin`, `evalf` (`hypsum` and `evalf_sum`), delta.py and
 guess.py.
 
-`crates/rsympy-core/src/concrete/hooks.rs` answers some calls into polys and
-solvers for simple inputs only. The families `apart`, `delta`, `telescopic`
-and `residue` hold those answers to SymPy.
+`crates/rsympy-core/src/concrete/hooks.rs` answers some calls into solvers and
+`simplify` for simple inputs only. The families `delta`, `telescopic`,
+`gosper` and "what polys and hyper do" hold those answers to SymPy.
 """
 
 import os
@@ -32,8 +32,11 @@ from sympy.concrete.guess import (find_simple_recurrence,
                                   find_simple_recurrence_vector,
                                   guess_generating_function,
                                   guess_generating_function_rational,
-                                  rationalize)
+                                  guess, rationalize)
 from sympy.concrete.summations import eval_sum_residue, summation, telescopic
+from sympy.polys.polyfuncs import rational_interpolate
+from sympy.simplify.combsimp import combsimp
+from sympy.simplify.simplify import factor_sum, sum_add, sum_combine
 
 import exprenc
 from exprenc import enc, vector, write
@@ -352,6 +355,90 @@ for e in [Rational(1, 3), Float("0.333333333333333333"), Float("3.14159265358979
 for e in (i, i**2, f(i), 1/i):
     add("summation", [e, Tuple(i, 1, n), Tuple(n, 1, 3)],
         lambda e_, *ls: summation(e_, *map(tuple, ls)), 9)
+
+# ------------------------------------------------ what polys and hyper do
+
+for e in [a**i*i**2, i*x**i, binomial(n, i), (-1)**i*binomial(n, i),
+          (i - x/2)*binomial(x, i), 1/((i + a)*(i + a + 1)), i/(a*i + 1),
+          factorial(i)/factorial(i + n), 1/((a*i + b)*(a*i + a + b)),
+          i*a**i*b**i, (i + a)*a**i, x**i/i, 1/(i*(i + a)), a*b*i + c,
+          sqrt(2)**i*i, (2 + sqrt(3))**i, i**2*2**i*a, rf(x, i)/factorial(i),
+          gamma(i + a)/gamma(i + a + 2), i*factorial(i)*a, I**i*i,
+          binomial(2*i, i)*x/4**i, (i + 1)**2*a**(-i), Float("0.5")**i*i]:
+    add("gosper_term", [e, i], gosper_term, 9)
+    add("gosper_sum", [e, i], gosper_sum, 6)
+    for lo, hi in [(1, n), (0, m), (m, n)]:
+        add("gosper_sum", [e, Tuple(i, lo, hi)],
+            lambda e_, t: gosper_sum(e_, tuple(t)), 4)
+        doit(Sum(e, (i, lo, hi)), 2)
+for num in [i + a, a*i + b, i*(i + a + 2), (i + a)**2, sqrt(2)*i + 1, a, i + I]:
+    for den in [i + 1, i + a, (i + a + 1)*(2*i + b), i**2 - 2, a*i - 3]:
+        for e in ((num, den), (den, num)):
+            add("gosper_normal", [*e, i],
+                lambda *r: gosper_normal(*r, polys=False), 3)
+for u in [1/(i + a), a/(2*i + 1), 1/(x*i + 2), i/(i + 1), 1/i**2, 1/(i**2 + 1),
+          i**2/(i + x)**2, 1/(i**3 - i), (i + 1)/(i**2 + i + 1), 1/(a*i + b),
+          sqrt(2)/(i + 3), i**5/(i - 1), 1/(i**2 - a)]:
+    for s1 in (0, 1, 3):
+        for s2 in (0, 1, 2, -1):
+            for lo, hi in [(1, n), (m, n), (3, oo)]:
+                args = [u.subs(i, i + s1), -u.subs(i, i + s2), Tuple(i, lo, hi)]
+                if s1 != s2:
+                    add("telescopic", args,
+                        lambda L, R, t: telescopic(L, R, tuple(t)), 0.7)
+    for w in (1/i, i/(i + 1), 1/(1 - i), -a/(2*i - 5), i**2, (i + 2)/(i + 3)):
+        add("telescopic", [u, w, Tuple(i, 1, n)],
+            lambda L, R, t: telescopic(L, R, tuple(t)), 1.5)
+for e in [i**2 + 1, i**2 + a*i + b, a*i + b, (i - a)*(i + b), i**3 - 2,
+          i**5 - i - 1, i**4 - 5*i**2 + 6, 2*i**2 - 3, (i + half)*(3*i - 1),
+          i*(i + x)/(i + 1), sqrt(2)*i - 1, (a + 1)*i**2 - a - 1, a*i**7 + i + a,
+          i**3 - 3*i + 1, (i**2 + i + 1)**2, A*i]:
+    for lo, hi in [(1, n), (m, n), (0, 120)][:3 if e == a*i + b else 2]:
+        doit(Product(e, (i, lo, hi)), 5)
+        doit(Sum(e, (i, lo, hi)), 2)
+        doit(Sum(1/e, (i, lo, hi)), 2)
+for e in [1/factorial(i), x**i/factorial(i), (-1)**i/(2*i + 1), half**i, x**i,
+          (-1)**i*x**(2*i)/factorial(2*i), i*x**i, 1/(i + 2)**3, 1/(i + 1)**2,
+          x**(2*i + 1)/factorial(2*i + 1), (I/2)**i, factorial(i)/factorial(i + 3),
+          binomial(2*i, i)*5**(-i), (i + 1)*(i + 2)/2**i, a*i**2*half**i, I**i,
+          1/((i + 1)*(i + 2)), (-1)**i/(i + 1), x**i/(i + 1), 1/(i + 1),
+          3**i/factorial(i)**2, (i**2 + 1)/factorial(i), (x*y)**i, 2**i,
+          factorial(2*i + 1)/factorial(2*i), rf(a, i)*x**i/factorial(i)]:
+    for lo, hi in [(0, oo), (1, oo), (3, oo), (n, oo)]:
+        doit(Sum(e, (i, lo, hi)), 1.5)
+    if e.is_Pow and e.exp == i:  # (the others can take half a minute)
+        doit(Sum(e, (i, -oo, 0)), 5)
+        doit(Sum(e, (i, -oo, oo)), 5)
+for e in [factorial(n)/factorial(n - 3), binomial(n + 1, m + 1)/binomial(n, m),
+          factorial(n)*factorial(m)/factorial(n + m), rf(n, m)/factorial(n),
+          factorial(n + m)/(factorial(n)*factorial(m)), gamma(x + 1)/gamma(x),
+          factorial(n)**2/factorial(2*n), factorial(n)*x, gamma(n + 2)/gamma(n),
+          binomial(n, m)*binomial(m, p), rf(x, 3), factorial(x)/x, S.One, x + 1,
+          factorial(2*n)/factorial(n)**2 + n, 1/(factorial(p)*factorial(n - p)),
+          binomial(n, p)/binomial(n - 1, p - 1), sin(factorial(n)/factorial(n - 1)),
+          rf(n + m, -m)**3*rf(n, m)**3, factorial(n)/(factorial(n - 1)*gamma(p))]:
+    add("combsimp", [e], combsimp, 9)
+SUMS = [Sum(f(i), (i, 1, n)), 2*Sum(f(i), (i, 1, n)), x*Sum(g(i), (i, 1, n)),
+        Sum(f(i), (i, n + 1, m)), -Sum(f(i), (i, m, 2*m)), Sum(x*i, (i, 1, n)),
+        3*Sum(f(i)*x, (i, n + 1, 5))]
+for e in SUMS:
+    add("factor_sum", [e], factor_sum, 9)
+    for w in SUMS:
+        for method in (0, 1):
+            add("sum_add", [e, w, method], sum_add, 1.5)
+        for v in SUMS:
+            add("sum_combine", [e, w, v], lambda *r: sum_combine(list(r)), 1)
+for seq in [[1, 2, 6, 24, 120], [1, 2, 7, 42, 429, 7436, 218348, 10850216],
+            [1, 1, 2, 3, 5, 8, 13], [i_**2 for i_ in range(1, 8)], [1, 2, 0, 3],
+            [Rational(1, i_) for i_ in range(1, 9)], [1, 2, 4, 8, 16], [3, 1],
+            [2, 6, 12, 20, 30, 42], [1, 3, 15, 105, 945, 10395], [5]]:
+    seq = [Rational(e) for e in seq]
+    for flags in ({}, {"all": True}, {"evaluate": False}, {"niter": 1}, {"niter": 3}):
+        add("guess", seq, lambda *s, fl=flags: tuple(guess(list(s), **fl)), 4,
+            flags=flags)
+    for deg in range(4):
+        add("rational_interpolate", [deg, *seq],
+            lambda d, *s: rational_interpolate(list(enumerate(s, 1)), d, X=x), 4)
 
 write("concrete", V, "Sum, Product, delta.py and guess.py of sympy.concrete, "
       "and evalf of sums; see oracle/gen_diff_concrete.py")
