@@ -650,6 +650,14 @@ fn is_simple_operand(e: &Expr, o: &Obj) -> bool {
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
+    if e.is_a(Tag::Set)
+        && matches!(a, Obj::Expr(_))
+        && let Obj::Set(v) | Obj::FrozenSet(v) = o
+    {
+        // (sympify makes a FiniteSet of it)
+        let v = v.iter().map(sympify_strict).collect();
+        return Obj::Expr(expr_binop(op, e, &crate::sets::finite_set(v)));
+    }
     if !is_plain(e) && !is_simple_operand(e, o) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
@@ -1320,6 +1328,9 @@ pub(super) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             }
             if num(o).is_some() && e.is_cls(C::AccumulationBounds) {
                 return symbolic_order(e, op, relational::richcmp(e, &sympify_strict(o), op));
+            }
+            if num(o).is_some() && (e.is_a(Tag::Set) || routes_classes::has_operators(e)) {
+                fail(); // no set, or no ordinal
             }
             if !is_plain(e)
                 || matches!(o, Obj::Dict(_) | Obj::Set(_))

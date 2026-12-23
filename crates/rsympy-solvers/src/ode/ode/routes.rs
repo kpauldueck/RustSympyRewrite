@@ -145,7 +145,19 @@ fn dsolve_route(mut args: Args) -> Obj {
     const NAMES: [&str; 9] = [
         "eq", "func", "hint", "simplify", "ics", "xi", "eta", "x0", "n",
     ];
-    if let Some((k, _)) = args.kw.iter().find(|(k, _)| !NAMES.contains(&k.as_str())) {
+    // (for a system SymPy reads none of `**kwargs`)
+    let first = args.pos.first().cloned();
+    if first
+        .or_else(|| {
+            args.kw
+                .iter()
+                .find(|(k, _)| k == "eq")
+                .map(|(_, o)| o.clone())
+        })
+        .is_some_and(|eq| items(&eq).is_some())
+    {
+        args.kw.retain(|(k, _)| NAMES.contains(&k.as_str()));
+    } else if let Some((k, _)) = args.kw.iter().find(|(k, _)| !NAMES.contains(&k.as_str())) {
         not_ported(format!("dsolve with {k}"));
     }
     let [eq, func, hint, simplify, ics, xi, eta, x0, n] = args.bind(NAMES, 1);

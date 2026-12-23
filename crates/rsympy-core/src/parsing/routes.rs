@@ -849,6 +849,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::List(l) => l.borrow().clone(),
                 Obj::Tuple(t) => t.to_vec(),
                 Obj::Set(v) => v.to_vec(),
+                Obj::Expr(e) if e.is_a(Tag::Set) => dispatch::iterate(&seq),
                 _ => not_ported(format!("ordered of a {}", type_name(&seq))),
             };
             let items = items

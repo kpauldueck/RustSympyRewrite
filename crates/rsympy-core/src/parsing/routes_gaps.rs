@@ -187,6 +187,8 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         }
         "intersection" | "union" if e.is_cls(C::AccumulationBounds) => true,
         "contains" if e.is_cls(C::Order) => true,
+        "simplify" if e.is_a(Tag::Expr) && is_plain(e) || set => true,
+        "_eval_func" => e.is_cls(C::SetExpr),
         "as_set" => e.is_a(Tag::Boolean) || set,
         "flatten" => e.is_cls(C::ProductSet),
         "tuple_count" | "index" if e.is_cls(C::Tuple) => true,
@@ -332,7 +334,15 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let [deep] = args.bind(["deep"], 0);
             expr(crate::logic::boolalg::to_anf_method(e, flag(deep, true)))
         }
-        "simplify" if e.is_a(Tag::Expr) => {
+        // (SetExpr's)
+        "_eval_func" => {
+            let [f] = args.bind(["func"], 1);
+            let f = sympify_expr(&f.expect("required"));
+            let set = sets::arith::set_function(&f, e.arg(0));
+            let set = set.unwrap_or_else(|| sets::image_set(&f, vec![e.arg(0).clone()]));
+            expr(crate::construct::raw(C::SetExpr, vec![set]))
+        }
+        "simplify" if e.is_a(Tag::Expr) || is_set => {
             if !args.pos.is_empty() {
                 type_error("simplify() takes 1 positional argument");
             }
@@ -439,6 +449,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             let [other] = args.bind(["other"], 1);
             let other = match other.expect("required") {
                 Obj::Expr(e) => e,
+                o if matches!(e.cls(), C::ImageSet | C::FiniteSet) => sympify_strict(&o),
                 _ => return Err(args),
             };
             if e.is_cls(C::PowerSet) {
@@ -705,6 +716,16 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "is_empty") => fuzzy(sets::is_empty(e)),
         (_, "is_finite_set") => fuzzy(sets::is_finite_set(e)),
         (_, "is_iterable") => fuzzy(sets::is_iterable(e)),
+        (_, "is_EmptySet") => {
+            crate::ctx::warn_deprecated();
+            if e.is_cls(C::EmptySet) {
+                Obj::Bool(true)
+            } else {
+                Obj::None
+            }
+        }
+        // (a class attribute of Set, and of the one class)
+        (_, "is_Union") => Obj::Bool(e.is_cls(C::Union)),
         (_, "boundary") => expr(sets::boundary(e)),
         (_, "interior") => expr(sets::interior(e)),
         (_, "closure") => expr(sets::closure(e)),
@@ -765,6 +786,9 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
     let Obj::Entry(entry) = obj else {
         return Err(args);
     };
+    if name == "from_real" && entry.target == "sympy.sets.fancysets.ComplexRegion" {
+        return routes_misc::class_method(C::CartesianComplexRegion, name, args);
+    }
     let Some(cls) = eval::basic_class(entry) else {
         return Err(args);
     };
@@ -781,6 +805,12 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
             } else {
                 vec![e]
             }))
+        }
+        (C::Intersection, "_handle_finite_sets") => {
+            let [v] = args.bind(["args"], 1);
+            let v = dispatch::iterate(&v.expect("required"));
+            let v: Vec<Expr> = v.iter().map(sympify_expr).collect();
+            sets::handlers::handle_finite_sets(&v).map_or(Obj::None, expr)
         }
         (C::And | C::Or, "make_args") => {
             let [e] = args.bind(["expr"], 1);
@@ -1303,6 +1333,9 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
         }
         C::Contains => {
             let [x, set, evaluate] = args.bind(["x", "s", "evaluate"], 2);
+            if matches!(set, Some(Obj::None)) {
+                type_error("expecting Set, not NoneType");
+            }
             sets::contains_new(
                 &sympify_expr(&x.expect("required")),
                 &sympify_expr(&set.expect("required")),
@@ -1314,10 +1347,22 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             sets::power_set(&strict(a))
         }
         C::ProductSet => {
-            if !args.kw.is_empty() || args.pos.len() == 1 && !matches!(args.pos[0], Obj::Expr(_)) {
+            if !args.kw.is_empty() {
                 return Err(args);
             }
-            sets::product_set(args.sympify())
+            let given = match args.pos.as_slice() {
+                [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Iter(_))] => {
+                    crate::ctx::warn_deprecated();
+                    dispatch::iterate(o)
+                }
+                v => v.to_vec(),
+            };
+            let given: Vec<Obj> = given.iter().map(eval::sympify).collect();
+            let is_set = |o: &Obj| matches!(o, Obj::Expr(e) if e.is_a(Tag::Set));
+            if !given.iter().all(is_set) {
+                type_error("Arguments to ProductSet should be of type Set");
+            }
+            sets::product_set(given.iter().map(sympify_expr).collect())
         }
         C::Subs => {
             let [e, v, p] = args.bind(["expr", "variables", "point"], 3);

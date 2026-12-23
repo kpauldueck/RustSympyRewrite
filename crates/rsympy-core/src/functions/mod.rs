@@ -1100,6 +1100,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
     ("atan2", "log", trigonometric::atan2_rewrite_log),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
     ("floor", "frac", integers::rewrite_with_frac),
