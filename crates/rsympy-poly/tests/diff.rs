@@ -28,6 +28,10 @@ fn no_ops() -> ! {
 }
 
 impl ExOps for NoOps {
+    fn algebraic_field(&self, _: &[Obj]) -> Dom {
+        unimplemented!("fields of several extensions need expressions")
+    }
+
     fn integer(&self, _: &Int) -> Obj {
         no_ops()
     }
@@ -72,6 +76,7 @@ fn alg(name: &str, modulus: &[i64]) -> Dom {
         orig_ext: vec![ext.clone()],
         ext,
         modulus: modulus.iter().map(q).collect(),
+        powers: Default::default(),
     }))
 }
 

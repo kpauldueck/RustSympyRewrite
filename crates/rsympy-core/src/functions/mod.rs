@@ -153,7 +153,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, torf};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
 use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};
@@ -757,7 +757,7 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
     // XXX: This shouldn't be caught here
     // Catches ValueError: hypsum() failed to converge to the requested
     // number of digits
-    let n2 = crate::error::catch_kind(ErrorKind::ValueError, || eval_evalf_of(e, 2))??;
+    let n2 = catch_kind(ErrorKind::ValueError, || eval_evalf_of(e, 2))??;
     if n2.is_Number() {
         if num_prec(&n2) == 1 {
             // no significance
@@ -802,7 +802,14 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
             );
         }
         if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
-            not_ported("Expr._eval_is_extended_positive_negative (needs minimal_polynomial)");
+            let kinds = [ErrorKind::NotAlgebraic, ErrorKind::NotImplementedError];
+            let x = crate::symbol::dummy(Some("x"), &[]);
+            let found = catch_any(&kinds, || {
+                crate::polys::numberfields::minimal_polynomial(e, &x, true, None)
+            });
+            if found.is_ok_and(|p| p.is_Symbol()) {
+                return Some(false);
+            }
         }
     }
     None

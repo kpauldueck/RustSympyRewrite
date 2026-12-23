@@ -377,10 +377,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 "zero_monom" if !field => monom_obj(&r.zero_monom()),
                 "is_univariate" if !field => Obj::Bool(r.ngens() == 1),
                 "is_multivariate" if !field => Obj::Bool(r.ngens() > 1),
-                _ => match gen_named(r, name) {
-                    Some(i) => made(r.gen_at(i)),
-                    None => return None,
-                },
+                _ => made(r.gen_at(gen_named(r, name)?)),
             }
         }
         Obj::Elem(e) => return elem_attribute(&e.1, name),

@@ -280,5 +280,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn sets_match_sympy() {
-    run_partial("sets", 385, dispatch);
+    run_partial("sets", 372, dispatch);
 }

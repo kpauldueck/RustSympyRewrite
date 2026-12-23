@@ -224,5 +224,5 @@ fn checked(v: &Vector) -> Value {
 
 #[test]
 fn deriv_matches_sympy() {
-    run_partial("deriv", 175, checked);
+    run_partial("deriv", 173, checked);
 }

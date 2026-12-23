@@ -886,6 +886,32 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 dict(v.map(|(r, k)| (Obj::Expr(r.clone()), int(*k))).collect())
             }
         }
+        "polyroots.roots_linear"
+        | "polyroots.roots_quadratic"
+        | "polyroots.roots_cubic"
+        | "polyroots.roots_quartic"
+        | "polyroots.roots_binomial" => {
+            let t = target.rsplit_once('.').expect("a dot").1;
+            let (f, trig) = if t == "roots_cubic" {
+                let [f, trig] = args.bind(["f", "trig"], 1);
+                (f, flag(trig, false))
+            } else {
+                let [f] = args.bind(["f"], 1);
+                (f, false)
+            };
+            let f = sympify_expr(&f.expect("required"));
+            let Some(f) = Poly::of(&f) else {
+                not_ported(format!("{t} of an expression"));
+            };
+            let v = match t {
+                "roots_linear" => polyroots::roots_linear(f),
+                "roots_quadratic" => polyroots::roots_quadratic(f),
+                "roots_cubic" => polyroots::roots_cubic(f, trig),
+                "roots_quartic" => polyroots::roots_quartic(f),
+                _ => polyroots::roots_binomial(f),
+            };
+            Obj::list(v.into_iter().map(Obj::Expr).collect())
+        }
         "polyroots.root_factors" => {
             let filter = filter(args.take("filter"));
             let [f, gens @ ..] = args.pos.as_slice() else {

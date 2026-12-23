@@ -95,7 +95,7 @@ impl Unified {
 
     /// Both over the field of fractions, if `auto` asks for it; whether
     /// the result goes back to the ring.
-    fn to_field(&mut self, auto: bool) -> bool {
+    fn use_field(&mut self, auto: bool) -> bool {
         let up = auto && is_ring_only(&self.dom);
         if up {
             self.f = self.f.to_field();
@@ -703,7 +703,7 @@ impl Poly {
 
     pub fn div(&self, g: &Poly, auto: bool) -> (Poly, Poly) {
         let mut u = self.unify_rep(g);
-        let back = u.to_field(auto);
+        let back = u.use_field(auto);
         let (q, r) = u.f.div(&u.g);
         let mut v = retract(vec![q, r], back).into_iter();
         let mut next = || u.per(v.next().expect("two"));
@@ -712,21 +712,21 @@ impl Poly {
 
     pub fn rem(&self, g: &Poly, auto: bool) -> Poly {
         let mut u = self.unify_rep(g);
-        let back = u.to_field(auto);
+        let back = u.use_field(auto);
         let r = u.f.rem(&u.g);
         u.per(retract(vec![r], back).remove(0))
     }
 
     pub fn quo(&self, g: &Poly, auto: bool) -> Poly {
         let mut u = self.unify_rep(g);
-        let back = u.to_field(auto);
+        let back = u.use_field(auto);
         let q = u.f.quo(&u.g);
         u.per(retract(vec![q], back).remove(0))
     }
 
     pub fn exquo(&self, g: &Poly, auto: bool) -> Poly {
         let mut u = self.unify_rep(g);
-        let back = u.to_field(auto);
+        let back = u.use_field(auto);
         match catch_any(&[ErrorKind::ExactQuotientFailed], || u.f.exquo(&u.g)) {
             Ok(q) => u.per(retract(vec![q], back).remove(0)),
             Err(_) => exact_quotient_failed(self, g),
@@ -735,21 +735,21 @@ impl Poly {
 
     pub fn half_gcdex(&self, g: &Poly, auto: bool) -> (Poly, Poly) {
         let mut u = self.unify_rep(g);
-        u.to_field(auto);
+        u.use_field(auto);
         let (a, h) = u.f.half_gcdex(&u.g);
         (u.per(a), u.per(h))
     }
 
     pub fn gcdex(&self, g: &Poly, auto: bool) -> (Poly, Poly, Poly) {
         let mut u = self.unify_rep(g);
-        u.to_field(auto);
+        u.use_field(auto);
         let (a, b, h) = u.f.gcdex(&u.g);
         (u.per(a), u.per(b), u.per(h))
     }
 
     pub fn invert(&self, g: &Poly, auto: bool) -> Poly {
         let mut u = self.unify_rep(g);
-        u.to_field(auto);
+        u.use_field(auto);
         u.per(u.f.invert(&u.g))
     }
 
