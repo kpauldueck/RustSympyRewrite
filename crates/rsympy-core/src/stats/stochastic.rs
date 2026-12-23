@@ -342,7 +342,7 @@ fn sanity_checks(state_space: Option<&Obj>, trans_probs: Option<&Obj>) -> (Expr,
                 Some("n"),
                 &[(Fact::Integer, true), (Fact::Nonnegative, true)],
             );
-            let states = state_converter(&Obj::Expr(sets::range::new(&[n.clone()])));
+            let states = state_converter(&Obj::Expr(sets::range::new(std::slice::from_ref(&n))));
             (states, mx::matrix_symbol("_T", &n, &n))
         }
         (None, Some(t)) => {
@@ -750,7 +750,7 @@ pub(crate) fn process_probability(
     } else if p.is_cls(C::BernoulliProcess) {
         substitute_probability(condition, given_condition, evaluate)
     } else if p.is_a(Tag::CountingProcess) {
-        counting_probability(p, condition, given_condition, evaluate)
+        counting_probability(condition, given_condition, evaluate)
     } else {
         type_error("StochasticProcess.probability() takes 2 positional arguments")
     }
@@ -768,7 +768,7 @@ pub(crate) fn process_expectation(
     } else if p.is_cls(C::BernoulliProcess) {
         substitute_expectation(expr, condition, evaluate)
     } else if p.is_a(Tag::CountingProcess) {
-        counting_expectation(p, expr, condition, evaluate)
+        counting_expectation(expr, condition, evaluate)
     } else {
         type_error("StochasticProcess.expectation() takes 3 positional arguments")
     }
@@ -1548,7 +1548,7 @@ fn independent_intervals(intervals: &[Expr]) -> bool {
 }
 
 /// `CountingProcess.expectation`.
-fn counting_expectation(p: &Expr, expr: &Expr, condition: Option<&Expr>, evaluate: bool) -> Expr {
+fn counting_expectation(expr: &Expr, condition: Option<&Expr>, evaluate: bool) -> Expr {
     let mut expr = expr.clone();
     if let Some(condition) = condition {
         let (intervals, rv_swap) = timerv_swaps(&expr, condition);
@@ -1559,7 +1559,7 @@ fn counting_expectation(p: &Expr, expr: &Expr, condition: Option<&Expr>, evaluat
             return add_from(
                 expr.args()
                     .iter()
-                    .map(|a| counting_expectation(p, a, Some(condition), true))
+                    .map(|a| counting_expectation(a, Some(condition), true))
                     .collect(),
             );
         }
@@ -1666,12 +1666,7 @@ fn solve_numerical(condition: &Expr, given_cond: Option<&Expr>) -> Expr {
 }
 
 /// `CountingProcess.probability`.
-fn counting_probability(
-    p: &Expr,
-    condition: &Expr,
-    given_cond: Option<&Expr>,
-    evaluate: bool,
-) -> Expr {
+fn counting_probability(condition: &Expr, given_cond: Option<&Expr>, evaluate: bool) -> Expr {
     let mut condition = condition.clone();
     let split = |e: &Expr| {
         if matches!(e.cls(), C::And | C::Or) {
@@ -1733,7 +1728,7 @@ fn counting_probability(
             condition
                 .args()
                 .iter()
-                .map(|a| counting_probability(p, a, Some(g), true))
+                .map(|a| counting_probability(a, Some(g), true))
                 .collect()
         };
         match condition.cls() {

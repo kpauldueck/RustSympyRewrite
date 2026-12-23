@@ -308,7 +308,7 @@ pub(crate) fn pdf(d: &Expr, args: &[Expr]) -> Expr {
                 &factorial(&n),
                 &mul_from(args.iter().map(factorial).collect()),
             );
-            let term_2 = product_of(&probs, args, |p_k, x_k| ops::pow(p_k, x_k));
+            let term_2 = product_of(&probs, args, ops::pow);
             let cond = equality(&sum_of(args), &n);
             piecewise(vec![
                 (ops::mul(&term_1, &term_2), cond),

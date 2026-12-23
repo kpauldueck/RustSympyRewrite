@@ -14,7 +14,7 @@ use crate::numbers::s;
 use crate::polys::options::Options;
 use crate::polys::polytools;
 use crate::sets::{self, boolean};
-use crate::{concrete_doit, ops, univariate};
+use crate::{concrete_doit, ops, series, univariate};
 
 use super::rv::Kwargs;
 
@@ -162,6 +162,18 @@ pub(crate) fn poly_coefficients(expr: &Expr, var: &Expr) -> Option<Vec<Expr>> {
 
 /// The `n` coefficients of `poly(series(f, t, 0, n).removeO(), t)`, from the
 /// constant up; `None` if one of the calls raises `PolynomialError`.
-pub(crate) fn series_coefficients(_f: &Expr, _t: &Expr, _n: usize) -> Option<Vec<Expr>> {
-    not_ported("series: series")
+pub(crate) fn series_coefficients(f: &Expr, t: &Expr, n: usize) -> Option<Vec<Expr>> {
+    let taylor = catch_kind(ErrorKind::PolynomialError, || {
+        let zero = s::zero();
+        series::expr::remove_o(&series::expr::series(
+            f,
+            Some(t),
+            &zero,
+            n as i64,
+            "+",
+            None,
+            &zero,
+        ))
+    })?;
+    poly_coefficients(&taylor, t)
 }

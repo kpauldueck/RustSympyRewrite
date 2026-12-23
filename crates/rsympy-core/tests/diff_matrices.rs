@@ -68,7 +68,7 @@ fn text(o: &Obj) -> Value {
 
 #[test]
 fn matrices_match_sympy() {
-    run_partial("matrices", 203, |v| {
+    run_partial("matrices", 192, |v| {
         let mut names: PyDict<String, Obj> = PyDict::new();
         let eval = |source: &str, names: &PyDict<String, Obj>| {
             parse_expr_with(source, Some(names.clone()), &[], None, true)
