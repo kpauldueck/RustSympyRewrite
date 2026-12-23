@@ -221,13 +221,22 @@ impl Unknowns {
 }
 
 impl Function {
+    /// `RecurrenceOperators(dom.old_poly_ring(n), 'Sn')[0]`.
+    fn shifts(&self) -> RecurrenceAlgebra {
+        let ring = Ring::new(&self.base().dom, &[index_symbol()]);
+        RecurrenceAlgebra::new(&ring, &Obj::str("Sn"))
+    }
+
     /// The recurrence for the coefficients of `x**(n + p)`; `second` gives
     /// the second key of a term from the powers of `Dx` and `x`.
-    fn recurrence(&self, p: Option<&Obj>, second: impl Fn(i64, i64) -> i64) -> Shifts {
+    fn recurrence(
+        &self,
+        parent: &RecurrenceAlgebra,
+        p: Option<&Obj>,
+        second: impl Fn(i64, i64) -> i64,
+    ) -> Shifts {
         let n = index_symbol();
         let dom = self.base().dom;
-        let ring = Ring::new(&dom, std::slice::from_ref(&n));
-        let parent = RecurrenceAlgebra::new(&ring, &Obj::str("Sn"));
         let mut terms: Terms = Vec::new();
         for (i, j) in self.annihilator().polys().iter().enumerate() {
             let i = i as i64;
@@ -264,7 +273,7 @@ impl Function {
                 Obj::Expr(sum)
             })
             .collect();
-        let sol = RecurrenceOperator::new(new_list(sol), &parent);
+        let sol = RecurrenceOperator::new(new_list(sol), parent);
         Shifts { terms, lower, sol }
     }
 
@@ -277,7 +286,7 @@ impl Function {
             return self.frobenius(lb);
         }
         let n = index_symbol();
-        let Shifts { terms, lower, sol } = self.recurrence(None, |_, k| k);
+        let Shifts { terms, lower, sol } = self.recurrence(&self.shifts(), None, |_, k| k);
         let degree = self.degree();
         let smallest_n = max_root(&sol, &n, lower + degree);
         let order = sol.order() as i64 + py::int(&smallest_n);
@@ -356,8 +365,9 @@ impl Function {
         let n = index_symbol();
         let mut out = Vec::new();
         let mut letter = b'C';
+        let parent = self.shifts();
         for (at, p) in consider.iter().enumerate() {
-            let Shifts { terms, lower, sol } = self.recurrence(Some(p), |i, k| k - i);
+            let Shifts { terms, lower, sol } = self.recurrence(&parent, Some(p), |i, k| k - i);
             let seconds = || terms.iter().map(|(k, _)| k.1);
             let degree = seconds().max().expect("a term");
             let degree2 = seconds().min().expect("a term");

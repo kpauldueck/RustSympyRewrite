@@ -32,6 +32,7 @@ from sympy import (  # noqa: E402
 from sympy.holonomic.holonomic import (  # noqa: E402
     DifferentialOperators, HolonomicFunction, expr_to_holonomic)
 from sympy.holonomic.recurrence import HolonomicSequence, RecurrenceOperators  # noqa: E402
+from sympy.polys.rings import PolyElement  # noqa: E402
 
 H = "sympy.holonomic.holonomic."
 N = "sympy.holonomic.recurrence."
@@ -45,6 +46,21 @@ n = symbols("n", integer=True)
 
 class TooSlow(BaseException):
     pass
+
+
+_plain = codec._structured
+
+
+def _sorted(v, p):
+    """As `codec._structured`; the terms of a PolyElement, a dict, in sorted order."""
+    if isinstance(v, PolyElement):
+        terms = sorted(dict.items(v), key=lambda t: t[0])
+        terms = codec._tuple(f"({tuple(m)!r}, {codec._elem_text(c, p)})" for m, c in terms)
+        return f"PolyElement_({codec._ring_text(v.ring, p)}, {terms})"
+    return _plain(v, p)
+
+
+codec._structured = _sorted
 
 
 def expire(*_):

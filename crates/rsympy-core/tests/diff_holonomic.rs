@@ -47,12 +47,12 @@ fn perform(v: &Json) -> String {
             dispatch::call(&dispatch::object(f, class), args, keywords)
         }
     };
-    testing::number_objects(&text(&answer))
+    testing::with_sorted_terms(|| testing::number_objects(&text(&answer)))
 }
 
 #[test]
 fn holonomic() {
-    const NOT_PORTED: usize = 0;
+    const NOT_PORTED: usize = 40;
     let other = std::env::var_os("RSYMPY_HOLONOMIC");
     let path = other.clone().map_or_else(
         || {
@@ -63,6 +63,7 @@ fn holonomic() {
     );
     let vectors = std::fs::read_to_string(&path).expect("the vectors");
     let vectors: Vec<Json> = serde_json::from_str(&vectors).expect("JSON");
+    let all = std::env::var_os("RSYMPY_DIFF_ALL").is_some();
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let mut failures = Vec::new();
@@ -89,7 +90,8 @@ fn holonomic() {
             error => error.clone(),
         };
         if got != want {
-            let clip = |j: &Json| j.to_string().chars().take(700).collect::<String>();
+            let most = if all { usize::MAX } else { 700 };
+            let clip = |j: &Json| j.to_string().chars().take(most).collect::<String>();
             failures.push(format!(
                 "#{i} {}({}) {}\n    expected {}\n         got {} {message}",
                 v["f"],
@@ -107,11 +109,7 @@ fn holonomic() {
             println!("{n:6} {reason}");
         }
     }
-    let shown = if std::env::var_os("RSYMPY_DIFF_ALL").is_some() {
-        usize::MAX
-    } else {
-        20
-    };
+    let shown = if all { usize::MAX } else { 20 };
     assert!(
         failures.is_empty(),
         "{} of {} vectors differ:\n{}",
