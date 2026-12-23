@@ -27,6 +27,7 @@ use super::eval::{
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_integrals;
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -43,7 +44,7 @@ const METHODS: [&str; 9] = [
 
 /// Whether [`call_method`] knows the method `name`.
 pub(super) fn has_method(name: &str) -> bool {
-    METHODS.contains(&name) || routes::METHODS.contains(&name)
+    METHODS.contains(&name) || routes::METHODS.contains(&name) || routes_integrals::has_method(name)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.
@@ -112,10 +113,11 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             _ => {}
         }
     }
-    if routes::is_method_of(e, name) {
+    if routes::is_method_of(e, name) || routes_integrals::is_method_of(e, name) {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
-    routes::attribute(e, name)
+    routes_integrals::attribute(e, name)
+        .or_else(|| routes::attribute(e, name))
         .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", e.class_name())))
 }
 
@@ -317,6 +319,9 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 })
                 .collect();
             Obj::Bool(crate::basic::has(e, &patterns))
+        }
+        _ if routes_integrals::is_method_of(e, name) => {
+            routes_integrals::call_method(e, name, args)
         }
         _ => routes::call_method(e, name, args),
     }

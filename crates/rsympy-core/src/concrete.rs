@@ -3,6 +3,13 @@
 //! `summations.py` and `products.py`. Summing and multiplying out are not
 //! ported.
 
+pub mod delta;
+pub mod gosper;
+pub mod guess;
+pub mod products;
+pub mod summations;
+pub mod with_int_limits;
+
 use crate::assume::fuzzy_and;
 use crate::basic::{_subs, Pattern, atoms, has, xreplace};
 use crate::derivative::{EVALUATED, derivative_with, has_diff_wrt, is_deep};

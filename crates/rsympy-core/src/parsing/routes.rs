@@ -47,38 +47,39 @@ use super::eval::{
 };
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
+use super::routes_integrals;
 
-fn expr(e: Expr) -> Obj {
+pub(super) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
 }
 
-fn fuzzy(b: Option<bool>) -> Obj {
+pub(super) fn fuzzy(b: Option<bool>) -> Obj {
     b.map_or(Obj::None, Obj::Bool)
 }
 
-fn exprs(v: Vec<Expr>) -> Vec<Obj> {
+pub(super) fn exprs(v: Vec<Expr>) -> Vec<Obj> {
     v.into_iter().map(Obj::Expr).collect()
 }
 
-fn pair(a: Expr, b: Expr) -> Obj {
+pub(super) fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
-fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
+pub(super) fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
     Obj::Dict(Rc::new(RefCell::new(d.map(|(k, v)| (key(k), v)).collect())))
 }
 
 /// A flag parameter with its default.
-fn flag(o: Option<Obj>, default: bool) -> bool {
+pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
 /// `as_int(n)`.
-fn as_int(o: &Obj) -> Int {
+pub(super) fn as_int(o: &Obj) -> Int {
     let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
     match o {
         Obj::Bool(_) => bad(),
@@ -87,14 +88,14 @@ fn as_int(o: &Obj) -> Int {
     }
 }
 
-fn small(o: &Obj, what: &str) -> i64 {
+pub(super) fn small(o: &Obj, what: &str) -> i64 {
     match index(o).and_then(|i| i.as_i64()) {
         Some(i) if i.unsigned_abs() < 1 << 31 => i,
         _ => not_ported(format!("{what} of this type or size")),
     }
 }
 
-fn string(o: &Obj, what: &str) -> String {
+pub(super) fn string(o: &Obj, what: &str) -> String {
     match o {
         Obj::Str(t) => t.to_string(),
         _ => not_ported(format!("{what} that is no string")),
@@ -103,13 +104,13 @@ fn string(o: &Obj, what: &str) -> String {
 
 /// A SymPy object as it is; a Python number converted. (For the functions
 /// that sympify their argument.)
-fn sympified(o: Option<Obj>) -> Expr {
+pub(super) fn sympified(o: Option<Obj>) -> Expr {
     sympify_expr(&o.expect("required"))
 }
 
 /// A SymPy object, for a function that calls its methods without
 /// sympifying it first.
-fn basic(o: Option<Obj>, what: &str) -> Expr {
+pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
     match o.expect("required") {
         Obj::Expr(e) => e,
         o => not_ported(format!("{what} of a {}", type_name(&o))),
@@ -117,7 +118,7 @@ fn basic(o: Option<Obj>, what: &str) -> Expr {
 }
 
 /// The items of a list, tuple or set of SymPy objects.
-fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
+pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
     let items: Vec<Obj> = match o {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
@@ -189,7 +190,7 @@ const TAGS: [(&str, Tag); 28] = [
 ];
 
 /// The class as `has`, `atoms`, `isinstance` and the like take it.
-fn class_pattern(e: &NsEntry) -> Pattern {
+pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
     if let Some((_, t)) = TAGS.iter().find(|(n, _)| *n == e.target) {
         return Pattern::Tag(*t);
     }
@@ -212,7 +213,7 @@ pub(super) fn pattern(o: &Obj) -> Pattern {
 }
 
 /// `type(e)`.
-fn class_of(e: &Expr) -> Obj {
+pub(super) fn class_of(e: &Expr) -> Obj {
     if e.is_a(Tag::AppliedUndef) {
         return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
     }
@@ -224,7 +225,7 @@ fn class_of(e: &Expr) -> Obj {
 }
 
 /// `isinstance(o, class)`.
-fn isinstance(o: &Obj, class: &Obj) -> bool {
+pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
     let e = match class {
         Obj::Tuple(classes) => return classes.iter().any(|c| isinstance(o, c)),
         Obj::UndefFunction(f) => {
@@ -356,10 +357,14 @@ fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
 
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("builtins.") {
         return call_builtin(name, args);
     }
+    let mut args = match routes_integrals::call_function(target, args) {
+        Ok(o) => return Ok(o),
+        Err(args) => args,
+    };
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
         let [e, deep] = args.bind(["expr", "deep"], 1);

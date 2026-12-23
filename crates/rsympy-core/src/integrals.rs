@@ -2,6 +2,22 @@
 //! (Its construction and substitution are in `concrete`, with those of the
 //! other `ExprWithLimits`.)
 
+pub mod deltafunctions;
+pub mod engine;
+pub mod heurisch;
+pub mod intpoly;
+pub mod laplace;
+pub mod manual;
+pub mod meijerint;
+pub mod prde;
+pub mod quadrature;
+pub mod rationaltools;
+pub mod rde;
+pub mod risch;
+pub mod singularityfunctions;
+pub mod transforms;
+pub mod trigonometry;
+
 use crate::concrete::{limits, with_limits};
 use crate::error::not_ported;
 use crate::expr::Expr;
