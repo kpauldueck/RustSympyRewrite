@@ -18,8 +18,10 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+mod routes;
 
 pub mod ast;
+pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
 pub mod namespace;

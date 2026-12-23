@@ -1,0 +1,1906 @@
+//! SymPy's functions, methods and attributes by name: which rsympy
+//! function each one is, and how Python's arguments bind to it.
+//!
+//! [`super::calls`] and [`super::eval`] hold what `parse_expr`'s own
+//! grammar needs; this module adds every other ported function, so that
+//! `parse_expr("expand_log(log(x*y))")` and the replay of SymPy's tests
+//! ([`super::dispatch`]) reach it. A keyword or an argument type a route
+//! does not know raises `NotPortedYet`. To connect a newly ported function,
+//! add it to [`call_function`], or to [`METHODS`] and [`call_method`], or
+//! to [`attribute`].
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use rsympy_num::Int;
+
+use crate::basic::{self, Pattern};
+use crate::compare;
+use crate::ctx;
+use crate::error::{ErrorKind, catch, not_ported, raise};
+use crate::expand;
+use crate::expr::Expr;
+use crate::exprtools;
+use crate::functions;
+use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
+use crate::logic::boolalg;
+use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
+use crate::numbers::{self, s};
+use crate::powsimp;
+use crate::printing::latex::{LatexSettings, latex_obj};
+use crate::printing::repr::{ReprSettings, srepr_obj};
+use crate::printing::str::{FullPrec, StrSettings, sstr_obj, sstrrepr};
+use crate::printing::{obj_from_py, precedence};
+use crate::py::PyDict;
+use crate::relational;
+use crate::rounding;
+use crate::simplify;
+use crate::simptools;
+use crate::symbol;
+use crate::traversal::{self, Keys};
+
+use super::calls;
+use super::dispatch;
+use super::eval::{
+    self, Args, Num, basic_class, index, is_plain, num, py_eq, sympify, sympify_expr,
+    sympify_strict, type_error, type_name,
+};
+use super::namespace::{NsEntry, NsKind};
+use super::pyobj::Obj;
+
+fn expr(e: Expr) -> Obj {
+    Obj::Expr(e)
+}
+
+fn fuzzy(b: Option<bool>) -> Obj {
+    b.map_or(Obj::None, Obj::Bool)
+}
+
+fn exprs(v: Vec<Expr>) -> Vec<Obj> {
+    v.into_iter().map(Obj::Expr).collect()
+}
+
+fn pair(a: Expr, b: Expr) -> Obj {
+    Obj::tuple(vec![expr(a), expr(b)])
+}
+
+fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
+    Obj::Dict(Rc::new(RefCell::new(d.map(|(k, v)| (key(k), v)).collect())))
+}
+
+/// A flag parameter with its default.
+fn flag(o: Option<Obj>, default: bool) -> bool {
+    o.map_or(default, |v| v.truthy())
+}
+
+fn given(o: Option<Obj>) -> Option<Obj> {
+    o.filter(|o| !matches!(o, Obj::None))
+}
+
+/// `as_int(n)`.
+fn as_int(o: &Obj) -> Int {
+    let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
+    match o {
+        Obj::Bool(_) => bad(),
+        Obj::Expr(e) if !is_plain(e) => not_ported(format!("as_int of a {}", e.class_name())),
+        o => index(o).unwrap_or_else(|| bad()),
+    }
+}
+
+fn small(o: &Obj, what: &str) -> i64 {
+    match index(o).and_then(|i| i.as_i64()) {
+        Some(i) if i.unsigned_abs() < 1 << 31 => i,
+        _ => not_ported(format!("{what} of this type or size")),
+    }
+}
+
+fn string(o: &Obj, what: &str) -> String {
+    match o {
+        Obj::Str(t) => t.to_string(),
+        _ => not_ported(format!("{what} that is no string")),
+    }
+}
+
+/// A SymPy object as it is; a Python number converted. (For the functions
+/// that sympify their argument.)
+fn sympified(o: Option<Obj>) -> Expr {
+    sympify_expr(&o.expect("required"))
+}
+
+/// A SymPy object, for a function that calls its methods without
+/// sympifying it first.
+fn basic(o: Option<Obj>, what: &str) -> Expr {
+    match o.expect("required") {
+        Obj::Expr(e) => e,
+        o => not_ported(format!("{what} of a {}", type_name(&o))),
+    }
+}
+
+/// The items of a list, tuple or set of SymPy objects.
+fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
+    let items: Vec<Obj> = match o {
+        Obj::List(l) => l.borrow().clone(),
+        Obj::Tuple(t) => t.to_vec(),
+        Obj::Expr(e) if e.is_cls(C::Tuple) => return e.args().to_vec(),
+        _ => not_ported(format!("{what} with a {}", type_name(o))),
+    };
+    items.iter().map(sympify_expr).collect()
+}
+
+// ---------------------------------------------------------------------------
+// classes
+
+const TAGS: [(&str, Tag); 28] = [
+    ("sympy.core.basic.Basic", Tag::Basic),
+    ("sympy.core.basic.Atom", Tag::Atom),
+    ("sympy.core.expr.Expr", Tag::Expr),
+    ("sympy.core.expr.AtomicExpr", Tag::AtomicExpr),
+    ("sympy.core.numbers.Number", Tag::Number),
+    ("sympy.core.numbers.Rational", Tag::Rational),
+    ("sympy.core.numbers.Integer", Tag::Integer),
+    ("sympy.core.numbers.NumberSymbol", Tag::NumberSymbol),
+    ("sympy.core.symbol.Symbol", Tag::Symbol),
+    ("sympy.core.operations.AssocOp", Tag::AssocOp),
+    ("sympy.core.function.Application", Tag::Application),
+    ("sympy.core.function.Function", Tag::Function),
+    ("sympy.core.function.AppliedUndef", Tag::AppliedUndef),
+    (
+        "sympy.functions.elementary.exponential.ExpBase",
+        Tag::ExpBase,
+    ),
+    (
+        "sympy.functions.elementary.trigonometric.TrigonometricFunction",
+        Tag::TrigonometricFunction,
+    ),
+    (
+        "sympy.functions.elementary.trigonometric.InverseTrigonometricFunction",
+        Tag::InverseTrigonometricFunction,
+    ),
+    (
+        "sympy.functions.elementary.hyperbolic.HyperbolicFunction",
+        Tag::HyperbolicFunction,
+    ),
+    (
+        "sympy.functions.elementary.miscellaneous.MinMaxBase",
+        Tag::MinMaxBase,
+    ),
+    ("sympy.core.operations.LatticeOp", Tag::LatticeOp),
+    ("sympy.logic.boolalg.Boolean", Tag::Boolean),
+    ("sympy.logic.boolalg.BooleanAtom", Tag::BooleanAtom),
+    ("sympy.core.relational.Relational", Tag::Relational),
+    ("sympy.sets.sets.Set", Tag::Set),
+    (
+        "sympy.concrete.expr_with_limits.ExprWithLimits",
+        Tag::ExprWithLimits,
+    ),
+    (
+        "sympy.functions.elementary.integers.RoundFunction",
+        Tag::RoundFunction,
+    ),
+    (
+        "sympy.functions.combinatorial.factorials.CombinatorialFunction",
+        Tag::CombinatorialFunction,
+    ),
+    (
+        "sympy.functions.elementary.trigonometric.ReciprocalTrigonometricFunction",
+        Tag::ReciprocalTrigonometricFunction,
+    ),
+    ("sympy.logic.boolalg.BooleanFunction", Tag::BooleanFunction),
+];
+
+/// The class as `has`, `atoms`, `isinstance` and the like take it.
+fn class_pattern(e: &NsEntry) -> Pattern {
+    if let Some((_, t)) = TAGS.iter().find(|(n, _)| *n == e.target) {
+        return Pattern::Tag(*t);
+    }
+    match basic_class(e) {
+        Some(c) => Pattern::Class(c),
+        None => not_ported(format!("the class {}", e.target)),
+    }
+}
+
+/// An argument of `has`, `atoms`, `find`, ...
+pub(super) fn pattern(o: &Obj) -> Pattern {
+    match o {
+        Obj::Entry(e) if e.kind == NsKind::Type => class_pattern(e),
+        Obj::UndefFunction(f) => Pattern::Undef(f.clone()),
+        o => match sympify(o) {
+            Obj::Expr(e) => Pattern::Expr(e),
+            o => not_ported(format!("a {} as a pattern", type_name(&o))),
+        },
+    }
+}
+
+/// `type(e)`.
+fn class_of(e: &Expr) -> Obj {
+    if e.is_a(Tag::AppliedUndef) {
+        return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
+    }
+    let name = CLASSES[e.cls() as usize].name;
+    match super::namespace::default_global(name) {
+        Some(entry) if basic_class(entry) == Some(e.cls()) => Obj::Entry(entry),
+        _ => not_ported(format!("the class {name} as an object")),
+    }
+}
+
+/// `isinstance(o, class)`.
+fn isinstance(o: &Obj, class: &Obj) -> bool {
+    let e = match class {
+        Obj::Tuple(classes) => return classes.iter().any(|c| isinstance(o, c)),
+        Obj::UndefFunction(f) => {
+            return matches!(o, Obj::Expr(e) if Pattern::Undef(f.clone()).isinstance(e));
+        }
+        Obj::Entry(e) if e.kind == NsKind::Type => e,
+        Obj::Entry(_) => not_ported("isinstance with a class of this kind"),
+        _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
+    };
+    if let Some(name) = e.target.strip_prefix("builtins.") {
+        return match (name, o) {
+            ("object", _) => true,
+            ("int", Obj::Int(_) | Obj::Bool(_)) => true,
+            ("type", o) => o.is_type(),
+            (_, Obj::Entry(e)) if e.kind == NsKind::Other => {
+                not_ported(format!("isinstance of {}", e.target))
+            }
+            (_, Obj::Expr(_)) => false,
+            (name, o) => type_name(o) == name,
+        };
+    }
+    match o {
+        Obj::Expr(x) => class_pattern(e).isinstance(x),
+        Obj::Entry(_) | Obj::UndefFunction(_) => {
+            // (a class is an instance of its metaclass)
+            if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
+                false
+            } else {
+                not_ported(format!("isinstance of a class and {}", e.target))
+            }
+        }
+        // A Python value is no instance of a SymPy class.
+        _ if e.target.starts_with("sympy.") => false,
+        _ => not_ported(format!("isinstance with {}", e.target)),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// functions
+
+/// The settings of `sstr` and `sstrrepr`.
+fn str_settings(args: &mut Args) -> StrSettings {
+    let mut st = StrSettings::default();
+    for (k, v) in std::mem::take(&mut args.kw) {
+        match (k.as_str(), &v) {
+            ("order", Obj::None) => st.order = None,
+            ("order", Obj::Str(t)) => st.order = Some(t.to_string()),
+            ("full_prec", Obj::Bool(b)) => {
+                st.full_prec = if *b { FullPrec::True } else { FullPrec::False }
+            }
+            ("full_prec", Obj::Str(t)) if &**t == "auto" => st.full_prec = FullPrec::Auto,
+            ("sympy_integers", v) => st.sympy_integers = v.truthy(),
+            ("abbrev", v) => st.abbrev = v.truthy(),
+            ("perm_cyclic", v) => st.perm_cyclic = v.truthy(),
+            _ => not_ported(format!("sstr with this {k}")),
+        }
+    }
+    st
+}
+
+fn latex_settings(args: &mut Args) -> LatexSettings {
+    let mut st = LatexSettings::default();
+    let text = |k: &str, v: &Obj| string(v, &format!("latex with a {k}"));
+    let opt = |k: &str, v: &Obj| (!matches!(v, Obj::None)).then(|| text(k, v));
+    for (k, v) in std::mem::take(&mut args.kw) {
+        let k = k.as_str();
+        match k {
+            "fold_frac_powers" => st.fold_frac_powers = v.truthy(),
+            "fold_func_brackets" => st.fold_func_brackets = v.truthy(),
+            "fold_short_frac" => {
+                st.fold_short_frac = (!matches!(v, Obj::None)).then(|| v.truthy());
+            }
+            "itex" => st.itex = v.truthy(),
+            "ln_notation" => st.ln_notation = v.truthy(),
+            "root_notation" => st.root_notation = v.truthy(),
+            "gothic_re_im" => st.gothic_re_im = v.truthy(),
+            "parenthesize_super" => st.parenthesize_super = v.truthy(),
+            "perm_cyclic" => st.perm_cyclic = v.truthy(),
+            "disable_split_super_sub" => st.disable_split_super_sub = v.truthy(),
+            "mul_symbol" => st.mul_symbol = opt(k, &v),
+            "inv_trig_style" => st.inv_trig_style = text(k, &v),
+            "mode" => st.mode = text(k, &v),
+            "order" => st.order = opt(k, &v),
+            "imaginary_unit" => st.imaginary_unit = opt(k, &v),
+            "decimal_separator" => st.decimal_separator = text(k, &v),
+            "diff_operator" => st.diff_operator = opt(k, &v),
+            "adjoint_style" => st.adjoint_style = text(k, &v),
+            "mat_symbol_style" => st.mat_symbol_style = text(k, &v),
+            "long_frac_ratio" => match num(&v) {
+                Some(Num::I(i)) => st.long_frac_ratio = i.to_f64(),
+                Some(Num::F(x)) => st.long_frac_ratio = Some(x),
+                _ => not_ported("latex with this long_frac_ratio"),
+            },
+            "symbol_names" => {
+                let Obj::Dict(d) = &v else {
+                    not_ported("latex with these symbol_names")
+                };
+                st.symbol_names = PyDict::new();
+                for (e, name) in d.borrow().iter() {
+                    let Obj::Expr(e) = e else {
+                        not_ported("latex with these symbol_names")
+                    };
+                    st.symbol_names.insert(e.clone(), text(k, name));
+                }
+            }
+            _ => not_ported(format!("latex with {k}")),
+        }
+    }
+    st
+}
+
+/// The one positional argument of a printing function.
+fn printed(args: &Args) -> crate::printing::Obj {
+    match args.pos.as_slice() {
+        [o] => obj_from_py(o),
+        _ => type_error(format!("{}() takes one argument", args.name)),
+    }
+}
+
+/// `powsimp`, `expand_mul` and the like for one expression, or for the
+/// containers SymPy maps them over.
+fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> Obj {
+    let [a, b, assumptions] = args.bind(["lhs", "rhs", "assumptions"], 2);
+    if given(assumptions).is_some() {
+        not_ported("a relation with assumptions");
+    }
+    fuzzy(f(&basic(a, "a comparison"), &basic(b, "a comparison")))
+}
+
+/// Calls the SymPy function (or class) called `target`; gives the arguments
+/// back if there is no route for it.
+pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Some(name) = target.strip_prefix("builtins.") {
+        return call_builtin(name, args);
+    }
+    // f(expr, deep=True)
+    let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
+        let [e, deep] = args.bind(["expr", "deep"], 1);
+        expr(f(&sympified(e), flag(deep, true)))
+    };
+    // f(expr) for a Boolean
+    let form = |f: fn(&Expr) -> bool, mut args: Args| {
+        let [e] = args.bind(["expr"], 1);
+        Obj::Bool(f(&sympified(e)))
+    };
+    Ok(match target {
+        // ---------------------------------------------- sympy.core.symbol
+        "sympy.core.symbol.symbols" => symbols(args),
+        "sympy.core.symbol.Dummy" => {
+            let [name, index] = {
+                let kw: Vec<_> = args
+                    .kw
+                    .extract_if(.., |(k, _)| k != "name" && k != "dummy_index")
+                    .collect();
+                let bound = args.bind(["name", "dummy_index"], 0);
+                args.kw = kw;
+                bound
+            };
+            let facts = eval::assumptions(&args.kw);
+            let name = match given(name) {
+                None => None,
+                Some(Obj::Str(n)) => Some(n.to_string()),
+                Some(_) => not_ported("a Dummy whose name is no string"),
+            };
+            expr(match (given(index), name) {
+                (None, name) => symbol::dummy(name.as_deref(), &facts),
+                (Some(i), Some(n)) => {
+                    symbol::dummy_with_index(&n, small(&i, "a dummy_index") as u64, &facts)
+                }
+                (Some(_), None) => raise(
+                    ErrorKind::AssertionError,
+                    "If you specify a dummy_index, you must also provide a name",
+                ),
+            })
+        }
+        "sympy.core.symbol.Wild" => {
+            let exclude = args.take("exclude");
+            let properties = args.take("properties");
+            let [Obj::Str(name)] = args.pos.as_slice() else {
+                not_ported("Wild with other than a name and keywords");
+            };
+            if given(properties).is_some_and(|p| p.truthy()) {
+                not_ported("a Wild with properties");
+            }
+            let exclude = match &exclude {
+                None => vec![],
+                Some(Obj::List(l)) => l.borrow().iter().map(pattern).collect(),
+                Some(Obj::Tuple(t)) => t.iter().map(pattern).collect(),
+                Some(_) => not_ported("a Wild with this exclude"),
+            };
+            let facts = eval::assumptions(&args.kw);
+            expr(symbol::wild_with(name, exclude, vec![], &facts))
+        }
+        "sympy.core.sympify._sympify" => {
+            let [a] = args.bind(["a"], 1);
+            expr(sympify_strict(&a.expect("required")))
+        }
+        "sympy.core.expr.unchanged" => {
+            let Some((f, rest)) = args.pos.split_first() else {
+                type_error("unchanged() missing 1 required positional argument: 'func'");
+            };
+            args.no_more_keywords();
+            let Obj::Expr(made) = dispatch::call(f, rest.to_vec(), vec![]) else {
+                not_ported("unchanged with a function that makes no expression");
+            };
+            let same_class = match f {
+                Obj::UndefFunction(u) => made.undef_data() == Some(u),
+                Obj::Entry(e) if e.kind == NsKind::Type => match basic_class(e) {
+                    Some(c) => made.cls() == c,
+                    None => not_ported("unchanged with this class"),
+                },
+                // made.func is a class, which no function is
+                _ => false,
+            };
+            let made: Vec<Obj> = made.args().iter().cloned().map(Obj::Expr).collect();
+            Obj::Bool(
+                same_class
+                    && made.len() == rest.len()
+                    && made.iter().zip(rest).all(|(a, b)| py_eq(a, b)),
+            )
+        }
+        "sympy.core.basic.Basic.is_same" => {
+            let [a, b, approx] = args.bind(["a", "b", "approx"], 2);
+            if given(approx).is_some() {
+                not_ported("is_same with approx");
+            }
+            Obj::Bool(basic::is_same(&basic(a, "is_same"), &basic(b, "is_same")))
+        }
+        // -------------------------------------------- sympy.core.function
+        "sympy.core.function.expand" => {
+            let e = match args.pos.as_slice() {
+                [e] => e.clone(),
+                _ => not_ported("expand with these arguments"),
+            };
+            args.pos.clear();
+            calls::call_method(&expr(sympify_expr(&e)), "expand", args)
+        }
+        "sympy.functions.elementary.miscellaneous.root" => {
+            let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
+            if given(evaluate).is_some() || k.is_some_and(|k| k.truthy()) {
+                not_ported("root with k or evaluate");
+            }
+            let n = sympified(n);
+            let inverse = crate::ops::div(&crate::numbers::s::one(), &n);
+            expr(crate::power::pow(&sympified(arg), &inverse))
+        }
+        "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
+        "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
+        "sympy.core.function.expand_func" => deep(expand::expand_func, args),
+        "sympy.core.function.expand_trig" => deep(expand::expand_trig, args),
+        "sympy.core.function.expand_complex" => deep(expand::expand_complex, args),
+        "sympy.core.function.expand_power_exp" => deep(expand::expand_power_exp, args),
+        "sympy.core.function.expand_power_base" => {
+            let [e, deep, force] = args.bind(["expr", "deep", "force"], 1);
+            expr(expand::expand_power_base(
+                &sympified(e),
+                flag(deep, true),
+                flag(force, false),
+            ))
+        }
+        "sympy.core.function.expand_log" => {
+            let [e, deep, force, factor] = args.bind(["expr", "deep", "force", "factor"], 1);
+            let factor = match factor {
+                None => false,
+                Some(Obj::Bool(b)) => b,
+                Some(_) => not_ported("expand_log with this factor"),
+            };
+            expr(expand::expand_log(
+                &sympified(e),
+                flag(deep, true),
+                flag(force, false),
+                factor,
+            ))
+        }
+        "sympy.core.function.count_ops" => {
+            let [e, visual] = args.bind(["expr", "visual"], 1);
+            let e = sympified(e);
+            if flag(visual, false) {
+                expr(simptools::count_ops_visual(&e))
+            } else {
+                Obj::Int(Int::from(simptools::count_ops(&e)))
+            }
+        }
+        // ------------------------------------ core.add, mul, exprtools, ...
+        "sympy.core.mul._unevaluated_Mul" => expr(crate::mul::unevaluated_mul(plain(&args))),
+        "sympy.core.add._unevaluated_Add" => expr(crate::add::unevaluated_add(plain(&args))),
+        "sympy.core.mul._keep_coeff" => {
+            let [c, f, clear, sign] = args.bind(["coeff", "factors", "clear", "sign"], 2);
+            expr(crate::mul::keep_coeff(
+                &basic(c, "_keep_coeff"),
+                &basic(f, "_keep_coeff"),
+                flag(clear, true),
+                flag(sign, false),
+            ))
+        }
+        "sympy.core.exprtools.decompose_power" => {
+            let [e] = args.bind(["expr"], 1);
+            let (b, x) = exprtools::decompose_power(&basic(e, "decompose_power"));
+            Obj::tuple(vec![expr(b), Obj::Int(Int::from(x))])
+        }
+        "sympy.core.exprtools.gcd_terms" => {
+            let [t, prim, clear, fraction] =
+                args.bind(["terms", "isprimitive", "clear", "fraction"], 1);
+            let (prim, clear, fraction) =
+                (flag(prim, false), flag(clear, true), flag(fraction, true));
+            expr(match t.expect("required") {
+                Obj::Expr(e) if is_plain(&e) => exprtools::gcd_terms(&e, prim, clear, fraction),
+                o => not_ported(format!("gcd_terms of a {}", type_name(&o))),
+            })
+        }
+        "sympy.core.exprtools.factor_terms" => {
+            let [e, radical, clear, fraction, sign] =
+                args.bind(["expr", "radical", "clear", "fraction", "sign"], 1);
+            expr(exprtools::factor_terms(
+                &sympified(e),
+                flag(radical, false),
+                flag(clear, false),
+                flag(fraction, false),
+                flag(sign, true),
+            ))
+        }
+        "sympy.core.exprtools.factor_nc" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(exprtools::factor_nc(&sympified(e)))
+        }
+        "sympy.core.exprtools._monotonic_sign" => {
+            let [e] = args.bind(["self"], 1);
+            exprtools::monotonic_sign(&basic(e, "_monotonic_sign")).map_or(Obj::None, expr)
+        }
+        // --------------------------------------------- sympy.core.numbers
+        "sympy.core.intfunc.igcd" | "sympy.core.intfunc.ilcm" => {
+            args.no_more_keywords();
+            if args.pos.len() < 2 {
+                type_error("it takes at least 2 arguments");
+            }
+            let v: Vec<Int> = args.pos.iter().map(as_int).collect();
+            let gcd = target.ends_with("igcd");
+            let f = |a: Int, b: &Int| {
+                if gcd {
+                    Int::gcd(&a, b)
+                } else {
+                    Int::lcm(&a, b)
+                }
+            };
+            Obj::Int(v[1..].iter().fold(v[0].clone(), f))
+        }
+        "sympy.core.intfunc.igcdex" => {
+            let [a, b] = args.bind(["a", "b"], 2).map(|o| as_int_plain(&o));
+            let (g, x, y) = rsympy_ntheory::gcdext(&a, &b);
+            Obj::tuple(vec![Obj::Int(x), Obj::Int(y), Obj::Int(g)])
+        }
+        "sympy.core.intfunc.num_digits" => {
+            let [n, base] = args.bind(["n", "base"], 1);
+            let base = given(base).map_or(Int::from(10), |b| as_int_plain(&Some(b)));
+            let n = as_int_plain(&n).abs();
+            if base.is_negative() {
+                raise(ErrorKind::ValueError, "base must be int greater than 1");
+            }
+            if base < Int::from(2) && !n.is_zero() {
+                not_ported("integer_log to base 0 or 1");
+            }
+            let (mut digits, mut power) = (1, base.clone());
+            while power <= n {
+                digits += 1;
+                power = &power * &base;
+            }
+            Obj::Int(Int::from(digits))
+        }
+        "sympy.core.intfunc.integer_nthroot" => {
+            let [y, n] = args
+                .bind(["y", "n"], 2)
+                .map(|o| as_int(&o.expect("required")));
+            if y.is_negative() {
+                raise(ErrorKind::ValueError, "y must be nonnegative");
+            }
+            if !n.is_positive() {
+                raise(ErrorKind::ValueError, "n must be positive");
+            }
+            let Some(n) = n.as_u64() else {
+                not_ported("integer_nthroot with a huge n")
+            };
+            match rsympy_ntheory::integer_nthroot(&y, n) {
+                Ok((r, exact)) => Obj::tuple(vec![Obj::Int(r), Obj::Bool(exact)]),
+                Err(_) => not_ported("integer_nthroot of these numbers"),
+            }
+        }
+        "sympy.core.numbers.int_valued" => {
+            let [x] = args.bind(["x"], 1);
+            Obj::Bool(numbers::int_valued(&basic(x, "int_valued")))
+        }
+        "sympy.core.numbers.equal_valued" => {
+            let [x, y] = args.bind(["x", "y"], 2);
+            Obj::Bool(numbers::equal_valued(&sympified(x), &sympified(y)))
+        }
+        // ------------------------------------------ sympy.external.ntheory
+        t if t.starts_with("sympy.external.ntheory.") => {
+            return external_ntheory(&t["sympy.external.ntheory.".len()..], args);
+        }
+        // ------------------------------------------------- sympy.ntheory
+        "sympy.ntheory.primetest.isprime" => {
+            let [n] = args.bind(["n"], 1);
+            Obj::Bool(rsympy_ntheory::isprime(&as_int(&n.expect("required"))))
+        }
+        "sympy.ntheory.primetest.is_square" => {
+            // (prep=False only leaves out the quick answers)
+            let [n, prep] = args.bind(["n", "prep"], 1);
+            if !flag(prep, true) {
+                not_ported("is_square(prep=False)");
+            }
+            Obj::Bool(rsympy_ntheory::is_square(&as_int(&n.expect("required"))))
+        }
+        t @ ("sympy.ntheory.primetest.is_lucas_prp"
+        | "sympy.ntheory.primetest.is_strong_lucas_prp") => {
+            let [n] = args.bind(["n"], 1);
+            let n = as_int(&n.expect("required"));
+            if n < Int::from(2) {
+                return Ok(Obj::Bool(false));
+            }
+            let answer = if t.ends_with("is_lucas_prp") {
+                rsympy_ntheory::is_selfridge_prp(&n)
+            } else {
+                rsympy_ntheory::is_strong_selfridge_prp(&n)
+            };
+            match answer {
+                Ok(v) => Obj::Bool(v),
+                Err(_) => raise(ErrorKind::ValueError, "no value for D"),
+            }
+        }
+        "sympy.ntheory.factor_.divisors" => {
+            let [n, generator, proper] = args.bind(["n", "generator", "proper"], 1);
+            let Some(Obj::Int(n)) = n else {
+                not_ported("divisors of this object");
+            };
+            if flag(generator, false) || flag(proper, false) {
+                not_ported("divisors with generator or proper");
+            }
+            let v = ctx::with_nt(|nt| rsympy_ntheory::divisors(nt, &n));
+            Obj::list(v.into_iter().map(Obj::Int).collect())
+        }
+        "sympy.ntheory.primetest.mr" => {
+            let [n, bases] = args.bind(["n", "bases"], 2);
+            let bases = match bases.expect("required") {
+                Obj::List(l) => l.borrow().iter().map(as_int).collect::<Vec<_>>(),
+                _ => not_ported("mr with these bases"),
+            };
+            let n = as_int(&n.expect("required"));
+            if n < Int::from(2) || bases.iter().any(|b| *b < Int::from(2)) {
+                not_ported("mr with small numbers");
+            }
+            Obj::Bool(rsympy_ntheory::mr(&n, &bases))
+        }
+        "sympy.ntheory.generate.nextprime" => {
+            let [n, ith] = args.bind(["n", "ith"], 1);
+            // n = int(n); i = as_int(ith)
+            let n = as_int_plain(&n);
+            match given(ith) {
+                None => Obj::Int(rsympy_ntheory::nextprime(&n)),
+                Some(i) => match as_int(&i).as_u64() {
+                    Some(i) if i > 0 => match rsympy_ntheory::nextprime_ith(&n, i) {
+                        Ok(p) => Obj::Int(p),
+                        Err(_) => not_ported("nextprime with this ith"),
+                    },
+                    _ => raise(ErrorKind::ValueError, "ith should be positive"),
+                },
+            }
+        }
+        "sympy.ntheory.factor_.multiplicity" => {
+            let [p, n] = args.bind(["p", "n"], 2).map(|o| o.expect("required"));
+            let (Obj::Int(p), Obj::Int(n)) = (&p, &n) else {
+                not_ported("multiplicity of these objects");
+            };
+            match rsympy_ntheory::multiplicity(p, n) {
+                Ok(m) => Obj::Int(Int::from(m as i64)),
+                Err(_) => raise(ErrorKind::ValueError, "no such integer exists"),
+            }
+        }
+        "sympy.ntheory.factor_.primefactors" => {
+            let [n, limit, verbose] = args.bind(["n", "limit", "verbose"], 1);
+            if flag(verbose, false) {
+                not_ported("primefactors(verbose=True)");
+            }
+            let n = as_int_plain(&n);
+            let limit = given(limit).map(|l| as_int(&l));
+            let v = ctx::with_nt(|nt| rsympy_ntheory::primefactors(nt, &n, limit));
+            Obj::list(v.into_iter().map(Obj::Int).collect())
+        }
+        // -------------------------------------------- sympy.core.relational
+        "sympy.core.relational.is_ge" => relation(relational::is_ge, args),
+        "sympy.core.relational.is_gt" => relation(relational::is_gt, args),
+        "sympy.core.relational.is_le" => relation(relational::is_le, args),
+        "sympy.core.relational.is_lt" => relation(relational::is_lt, args),
+        "sympy.core.relational.is_eq" => relation(relational::is_eq, args),
+        "sympy.core.relational.is_neq" => relation(relational::is_neq, args),
+        "sympy.core.relational.Relational" => {
+            let evaluate = args.take("evaluate");
+            let [lhs, rhs, rop] = args.bind(["lhs", "rhs", "rop"], 2);
+            let rop = given(rop).map(|o| string(&o, "a relation"));
+            let (l, r) = (lhs.expect("required"), rhs.expect("required"));
+            expr(relational::rel(
+                &sympify_strict(&l),
+                &sympify_strict(&r),
+                rop.as_deref(),
+                evaluate.map(|v| v.truthy()),
+            ))
+        }
+        // --------------------------------------- traversal and sorting
+        "sympy.core.traversal.preorder_traversal" | "sympy.core.traversal.postorder_traversal" => {
+            let [node, keys] = args.bind(["node", "keys"], 1);
+            let node = basic(node, "a traversal");
+            let keys = match given(keys) {
+                None => Keys::None,
+                Some(Obj::Bool(true)) => Keys::Default,
+                Some(_) => not_ported("a traversal with keys"),
+            };
+            Obj::list(exprs(if target.ends_with("preorder_traversal") {
+                traversal::preorder_traversal(&node, keys).collect()
+            } else {
+                traversal::postorder_traversal(&node, keys)
+            }))
+        }
+        "sympy.core.sorting.ordered" => {
+            let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
+            if given(keys).is_some() || !flag(default, true) || flag(warn, false) {
+                not_ported("ordered with keys");
+            }
+            let seq = seq.expect("required");
+            let items = match &seq {
+                Obj::List(l) => l.borrow().clone(),
+                Obj::Tuple(t) => t.to_vec(),
+                Obj::Set(v) => v.to_vec(),
+                _ => not_ported(format!("ordered of a {}", type_name(&seq))),
+            };
+            let items = items
+                .iter()
+                .map(|o| match o {
+                    Obj::Expr(e) => e.clone(),
+                    o => not_ported(format!("ordered with a {}", type_name(o))),
+                })
+                .collect();
+            Obj::list(exprs(compare::ordered(items)))
+        }
+        // --------------------------------------------- sympy.simplify
+        "sympy.simplify.powsimp.powsimp" => {
+            let [e, deep, combine, force, measure] =
+                args.bind(["expr", "deep", "combine", "force", "measure"], 1);
+            if flag(deep, false) || flag(force, false) || measure.is_some() {
+                not_ported("powsimp with deep, force or a measure");
+            }
+            let combine = match given(combine).as_ref() {
+                None => powsimp::Combine::All,
+                Some(Obj::Str(t)) if &**t == "all" => powsimp::Combine::All,
+                Some(Obj::Str(t)) if &**t == "base" => powsimp::Combine::Base,
+                Some(_) => not_ported("powsimp with this combine"),
+            };
+            expr(powsimp::powsimp(&sympified(e), combine))
+        }
+        "sympy.simplify.powsimp.powdenest" => {
+            let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
+            if flag(force, false) || flag(polar, false) {
+                not_ported("powdenest with force or polar");
+            }
+            expr(powsimp::powdenest(&sympified(e)))
+        }
+        "sympy.simplify.simplify.signsimp" => {
+            let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
+            let evaluate = given(evaluate).map(|v| v.truthy());
+            expr(simplify::signsimp(&sympified(e), evaluate))
+        }
+        "sympy.simplify.simplify.logcombine" => {
+            let [e, force] = args.bind(["expr", "force"], 1);
+            expr(simplify::logcombine(&sympified(e), flag(force, false)))
+        }
+        "sympy.simplify.simplify.clear_coefficients" => {
+            let [e, rhs] = args.bind(["expr", "rhs"], 1);
+            let rhs = rhs.map_or_else(s::zero, |r| basic(Some(r), "clear_coefficients"));
+            let (a, b) = simplify::clear_coefficients(&basic(e, "clear_coefficients"), &rhs);
+            pair(a, b)
+        }
+        "sympy.simplify.radsimp.fraction" => {
+            let [e, exact] = args.bind(["expr", "exact"], 1);
+            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
+            pair(n, d)
+        }
+        "sympy.simplify.radsimp.numer" | "sympy.simplify.radsimp.denom" => {
+            let [e, exact] = args.bind(["expr", "exact"], 1);
+            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
+            expr(if target.ends_with("numer") { n } else { d })
+        }
+        "sympy.simplify.radsimp.collect" => {
+            let [e, syms, func, evaluate, exact, order] = args.bind(
+                [
+                    "expr",
+                    "syms",
+                    "func",
+                    "evaluate",
+                    "exact",
+                    "distribute_order_term",
+                ],
+                2,
+            );
+            if given(func).is_some() || !flag(order, true) {
+                not_ported("collect with func or distribute_order_term");
+            }
+            if matches!(exact, Some(Obj::None)) {
+                not_ported("collect with exact=None");
+            }
+            // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
+            let syms = match syms.expect("required") {
+                o @ (Obj::List(_) | Obj::Tuple(_)) => expr_items(&o, "collect"),
+                o @ (Obj::Set(_) | Obj::Dict(_)) => {
+                    not_ported(format!("collect with a {}", type_name(&o)))
+                }
+                o => vec![sympify_expr(&o)],
+            };
+            let e = sympified(e);
+            let exact = flag(exact, false);
+            let evaluate = given(evaluate).map(|v| v.truthy());
+            if !evaluate.unwrap_or_else(ctx::evaluate) {
+                let d = simptools::collect_dict(&e, &syms, exact);
+                dict(
+                    d.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
+                    Obj::Expr,
+                )
+            } else {
+                expr(simptools::collect(&e, &syms, evaluate, exact))
+            }
+        }
+        // ---------------------------------------------- sympy.core.evalf
+        "sympy.core.evalf.N" => {
+            // sympify(x, rational=True).evalf(n, **options)
+            let x = match args.pos.first() {
+                Some(Obj::Expr(e)) => e.clone(),
+                Some(o @ Obj::Int(_)) => sympify_expr(o),
+                _ => not_ported("N of a Python object"),
+            };
+            args.pos.remove(0);
+            calls::call_method(&expr(x), "evalf", args)
+        }
+        "sympy.core.evalf.pure_complex" => {
+            let [v, or_real] = args.bind(["v", "or_real"], 1);
+            match crate::evalf::pure_complex(&basic(v, "pure_complex"), flag(or_real, false)) {
+                Some((a, b)) => pair(a, b),
+                None => Obj::None,
+            }
+        }
+        // ------------------------------------------------ sympy.logic
+        "sympy.logic.boolalg.is_literal" => form(boolalg::is_literal, args),
+        "sympy.logic.boolalg.is_cnf" => form(boolalg::is_cnf, args),
+        "sympy.logic.boolalg.is_dnf" => form(boolalg::is_dnf, args),
+        "sympy.logic.boolalg.is_anf" => form(boolalg::is_anf, args),
+        "sympy.logic.boolalg.is_nnf" => {
+            let [e, simplified] = args.bind(["expr", "simplified"], 1);
+            Obj::Bool(boolalg::is_nnf(&sympified(e), flag(simplified, true)))
+        }
+        "sympy.logic.boolalg.to_nnf" => {
+            let [e, simplify] = args.bind(["expr", "simplify"], 1);
+            expr(boolalg::to_nnf(&basic(e, "to_nnf"), flag(simplify, true)))
+        }
+        "sympy.logic.boolalg.to_cnf" | "sympy.logic.boolalg.to_dnf" => {
+            let [e, simplify, force] = args.bind(["expr", "simplify", "force"], 1);
+            let f = if target.ends_with("to_cnf") {
+                boolalg::to_cnf
+            } else {
+                boolalg::to_dnf
+            };
+            expr(f(&sympified(e), flag(simplify, false), flag(force, false)))
+        }
+        "sympy.logic.boolalg.to_anf" => {
+            let [e, deep] = args.bind(["expr", "deep"], 1);
+            expr(boolalg::to_anf(&sympified(e), flag(deep, true)))
+        }
+        "sympy.logic.boolalg.eliminate_implications" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(boolalg::eliminate_implications(&basic(
+                e,
+                "eliminate_implications",
+            )))
+        }
+        "sympy.logic.boolalg.distribute_and_over_or" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(boolalg::distribute_and_over_or(&basic(e, "distributing")))
+        }
+        "sympy.logic.boolalg.distribute_or_over_and" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(boolalg::distribute_or_over_and(&basic(e, "distributing")))
+        }
+        "sympy.logic.boolalg.distribute_xor_over_and" => {
+            let [e] = args.bind(["expr"], 1);
+            expr(boolalg::distribute_xor_over_and(&basic(e, "distributing")))
+        }
+        "sympy.logic.boolalg.simplify_logic" => {
+            let [e, form, deep, force, dontcare] =
+                args.bind(["expr", "form", "deep", "force", "dontcare"], 1);
+            if given(dontcare).is_some() {
+                not_ported("simplify_logic with dontcare");
+            }
+            let form = given(form).map(|f| string(&f, "a form"));
+            expr(boolalg::simplify_logic(
+                &sympified(e),
+                form.as_deref(),
+                flag(deep, true),
+                flag(force, false),
+            ))
+        }
+        "sympy.logic.boolalg.gateinputcount" => {
+            let [e] = args.bind(["expr"], 1);
+            let n = boolalg::gateinputcount(&basic(e, "gateinputcount"));
+            Obj::Int(Int::from(n as i64))
+        }
+        "sympy.logic.boolalg.SOPform" | "sympy.logic.boolalg.POSform" => {
+            let [vars, minterms, dontcares] = args.bind(["variables", "minterms", "dontcares"], 2);
+            let vars = expr_items(&vars.expect("required"), "a normal form");
+            let min = term_specs(&minterms.expect("required"));
+            let dont = given(dontcares).map_or_else(Vec::new, |d| term_specs(&d));
+            let f = if target.ends_with("SOPform") {
+                boolalg::sop_form
+            } else {
+                boolalg::pos_form
+            };
+            expr(f(&vars, &min, &dont))
+        }
+        "sympy.logic.boolalg.ANFform" => {
+            let [vars, values] = args.bind(["variables", "truthvalues"], 2);
+            let vars = expr_items(&vars.expect("required"), "ANFform");
+            expr(boolalg::anf_form(&vars, &bits(&values.expect("required"))))
+        }
+        "sympy.logic.boolalg.bool_minterm"
+        | "sympy.logic.boolalg.bool_maxterm"
+        | "sympy.logic.boolalg.bool_monomial" => {
+            let [k, vars] = args.bind(["k", "variables"], 2);
+            let k = match k.expect("required") {
+                Obj::Int(i) => boolalg::TermIndex::Int(i),
+                o @ Obj::List(_) => boolalg::TermIndex::Bits(bits(&o)),
+                _ => not_ported("a term with this index"),
+            };
+            let vars = expr_items(&vars.expect("required"), "a term");
+            expr(match target.rsplit('_').next() {
+                Some("minterm") => boolalg::bool_minterm(&k, &vars),
+                Some("maxterm") => boolalg::bool_maxterm(&k, &vars),
+                _ => boolalg::bool_monomial(&k, &vars),
+            })
+        }
+        // ------------------------------------------------ sympy.printing
+        "sympy.sstr" | "sympy.printing.str.sstr" => {
+            let st = str_settings(&mut args);
+            Obj::str(&sstr_obj(&printed(&args), st))
+        }
+        "sympy.sstrrepr" | "sympy.printing.str.sstrrepr" => {
+            let st = str_settings(&mut args);
+            Obj::str(&sstrrepr(&printed(&args), st))
+        }
+        "sympy.latex" | "sympy.printing.latex.latex" => {
+            let st = latex_settings(&mut args);
+            Obj::str(&latex_obj(&printed(&args), st))
+        }
+        "sympy.srepr" | "sympy.printing.repr.srepr" if args.kw.is_empty() => {
+            Obj::str(&srepr_obj(&printed(&args), ReprSettings::default()))
+        }
+        "sympy.printing.precedence.precedence" => {
+            let [e] = args.bind(["item"], 1);
+            let p = precedence::precedence(&basic(e, "precedence"));
+            Obj::Int(Int::from(i64::from(p)))
+        }
+        "sympy.printing.conventions.split_super_sub" => {
+            let [t] = args.bind(["text"], 1);
+            let t = string(&t.expect("required"), "a symbol name");
+            let (name, sup, sub) = crate::printing::conventions::split_super_sub(&t);
+            let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
+            Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `int(n)` for what is an integer already.
+fn as_int_plain(o: &Option<Obj>) -> Int {
+    let o = o.as_ref().expect("required");
+    match o {
+        Obj::Int(i) => i.clone(),
+        Obj::Expr(e) if e.is_Integer() => e.as_int().expect("an Integer").clone(),
+        _ => not_ported(format!("an integer function of a {}", type_name(o))),
+    }
+}
+
+/// The functions of `sympy.external.ntheory`, on Python ints.
+fn external_ntheory(name: &str, args: Args) -> Result<Obj, Args> {
+    use rsympy_ntheory as nt;
+    args.no_more_keywords();
+    let Some(v) = args
+        .pos
+        .iter()
+        .map(|o| match o {
+            Obj::Int(i) => Some(i.clone()),
+            _ => None,
+        })
+        .collect::<Option<Vec<Int>>>()
+    else {
+        return Err(args);
+    };
+    let int = |i: Int| Obj::Int(i);
+    let small = |i: u64| Obj::Int(Int::from(i));
+    let ok = |r: nt::NtResult<Obj>| {
+        r.unwrap_or_else(|e| {
+            let kind = match e {
+                nt::NtError::Value(_) => ErrorKind::ValueError,
+                nt::NtError::ZeroDivision(_) => ErrorKind::ZeroDivisionError,
+            };
+            raise(kind, e.to_string())
+        })
+    };
+    let bool = |r: nt::NtResult<bool>| ok(r.map(Obj::Bool));
+    let symbol = |r: nt::NtResult<i32>| ok(r.map(|i| Obj::Int(Int::from(i64::from(i)))));
+    // bit_scan1(x, n=0): abs(x >> n)
+    let scan = |x: &Int, n: u64| nt::bit_scan1(&(x >> n)).map(|i| i + n);
+    Ok(match (name, v.as_slice()) {
+        ("bit_scan1" | "bit_scan0", [x, rest @ ..]) if rest.len() < 2 => {
+            let n = match rest.first().map_or(Some(0), Int::as_u64) {
+                Some(n) if n < 1 << 20 => n,
+                _ => return Err(args),
+            };
+            let x = if name == "bit_scan0" {
+                x + &(&Int::ONE << n)
+            } else {
+                x.clone()
+            };
+            if x.is_zero() {
+                return Ok(Obj::None);
+            }
+            match scan(&x, n) {
+                Some(i) => small(i),
+                None => return Err(args), // (it never returns)
+            }
+        }
+        ("remove", [x, f]) => ok(nt::remove(x, f).map(|(y, m)| Obj::tuple(vec![int(y), small(m)]))),
+        ("sqrt", [x]) if !x.is_negative() => int(nt::sqrtrem(x).0),
+        ("sqrtrem", [x]) if !x.is_negative() => {
+            let (s, r) = nt::sqrtrem(x);
+            Obj::tuple(vec![int(s), int(r)])
+        }
+        ("gcdext", [a, b]) => {
+            let (g, x, y) = nt::gcdext(a, b);
+            Obj::tuple(vec![int(g), int(x), int(y)])
+        }
+        ("is_square", [x]) => Obj::Bool(nt::is_square(x)),
+        ("invert", [x, m]) => ok(nt::invert(x, m).map(int)),
+        ("legendre", [x, y]) => symbol(nt::legendre(x, y)),
+        ("jacobi", [x, y]) => symbol(nt::jacobi(x, y)),
+        ("kronecker", [x, y]) => symbol(nt::kronecker(x, y)),
+        ("iroot", [y, n]) => {
+            if y.is_negative() || *n < 1 {
+                raise(ErrorKind::ValueError, "y must be nonnegative, n positive");
+            }
+            // (any n beyond the number's length gives 1)
+            let n = n.as_u64().unwrap_or(u64::MAX);
+            ok(nt::iroot(y, n).map(|(r, exact)| Obj::tuple(vec![int(r), Obj::Bool(exact)])))
+        }
+        ("is_fermat_prp", [n, a]) => bool(nt::is_fermat_prp(n, a)),
+        ("is_euler_prp", [n, a]) => bool(nt::is_euler_prp(n, a)),
+        ("is_strong_prp", [n, a]) => bool(nt::is_strong_prp(n, a)),
+        ("_lucas_sequence", [n, p, q, k]) if n.is_positive() && !k.is_negative() => {
+            let (u, v, qk) = nt::lucas_sequence(n, p, q, k);
+            Obj::tuple(vec![int(u), int(v), int(qk)])
+        }
+        ("is_fibonacci_prp", [n, p, q]) => bool(nt::is_fibonacci_prp(n, p, q)),
+        ("is_lucas_prp", [n, p, q]) => bool(nt::is_lucas_prp(n, p, q)),
+        ("is_strong_lucas_prp", [n, p, q]) => bool(nt::is_strong_lucas_prp(n, p, q)),
+        ("is_selfridge_prp", [n]) => bool(nt::is_selfridge_prp(n)),
+        ("is_strong_selfridge_prp", [n]) => bool(nt::is_strong_selfridge_prp(n)),
+        ("is_bpsw_prp", [n]) => bool(nt::is_bpsw_prp(n)),
+        ("is_strong_bpsw_prp", [n]) => bool(nt::is_strong_bpsw_prp(n)),
+        _ => return Err(args),
+    })
+}
+
+/// Positional arguments that are used as they are.
+fn plain(args: &Args) -> Vec<Expr> {
+    args.no_more_keywords();
+    args.pos
+        .iter()
+        .map(|o| basic(Some(o.clone()), "this function"))
+        .collect()
+}
+
+/// A list of 0 and 1 (also written `true`/`false` in Python).
+fn bits(o: &Obj) -> Vec<i64> {
+    match o {
+        Obj::List(l) => l.borrow().iter().map(|x| small(x, "a bit")).collect(),
+        Obj::Tuple(t) => t.iter().map(|x| small(x, "a bit")).collect(),
+        _ => not_ported("bits that are no list"),
+    }
+}
+
+fn term_specs(o: &Obj) -> Vec<boolalg::TermSpec> {
+    use boolalg::TermSpec;
+    let items = match o {
+        Obj::List(l) => l.borrow().clone(),
+        _ => not_ported("minterms that are no list"),
+    };
+    items
+        .iter()
+        .map(|t| match t {
+            Obj::Int(i) => TermSpec::Int(i.clone()),
+            Obj::List(_) | Obj::Tuple(_) => TermSpec::Bits(bits(t)),
+            Obj::Dict(d) => TermSpec::Dict(
+                d.borrow()
+                    .iter()
+                    .map(|(k, v)| (sympify_expr(k), small(v, "a bit")))
+                    .collect(),
+            ),
+            _ => not_ported("a minterm of this type"),
+        })
+        .collect()
+}
+
+/// Python's own functions on SymPy objects.
+fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
+    let one = |args: &Args| -> Obj {
+        match args.pos.as_slice() {
+            [o] if args.kw.is_empty() => o.clone(),
+            _ => not_ported(format!("{name}() with these arguments")),
+        }
+    };
+    Ok(match name {
+        "isinstance" => match args.pos.as_slice() {
+            [o, class] => Obj::Bool(isinstance(o, class)),
+            _ => type_error("isinstance expected 2 arguments"),
+        },
+        "str" | "repr" => {
+            // Basic.__str__ and __repr__ are both sstr(self, order=None);
+            // containers show their items' repr
+            let o = one(&args);
+            if matches!(&o, Obj::Expr(_)) {
+                return Ok(Obj::str(&sstr_obj(
+                    &obj_from_py(&o),
+                    StrSettings::default(),
+                )));
+            }
+            if name == "repr" || matches!(o, Obj::Set(_)) {
+                // (a set's order is Python's)
+                not_ported(format!("{name}() of a {}", type_name(&o)));
+            }
+            Obj::str(&obj_from_py(&o).py_str())
+        }
+        "type" => match one(&args) {
+            Obj::Expr(e) => class_of(&e),
+            o => not_ported(format!("type() of a {}", type_name(&o))),
+        },
+        "bool" => Obj::Bool(one(&args).truthy()),
+        "len" => match one(&args) {
+            Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
+            Obj::Expr(e) if is_plain(&e) => {
+                type_error(format!("object of type '{}' has no len()", e.class_name()))
+            }
+            o => not_ported(format!("len() of a {}", type_name(&o))),
+        },
+        "int" => match one(&args) {
+            Obj::Expr(e) if is_plain(&e) => {
+                Obj::Int(eval::new_integer(&expr(e)).as_int().expect("one").clone())
+            }
+            o => not_ported(format!("int() of a {}", type_name(&o))),
+        },
+        "float" | "complex" => match one(&args) {
+            Obj::Expr(e) if e.is_a(Tag::Expr) && is_plain(&e) => {
+                if name == "float" {
+                    Obj::Float(rounding::py_float(&e))
+                } else {
+                    let (re, im) = rounding::py_complex(&e);
+                    Obj::Complex(re, im)
+                }
+            }
+            Obj::Expr(e) if is_plain(&e) => type_error(format!("{name}() of a Boolean")),
+            o => not_ported(format!("{name}() of a {}", type_name(&o))),
+        },
+        "round" => {
+            let [o, n] = args.bind(["number", "ndigits"], 1);
+            match o.expect("required") {
+                Obj::Expr(e) if e.is_a(Tag::Expr) && is_plain(&e) => {
+                    let n = given(n).map(|n| small(&n, "ndigits"));
+                    expr(rounding::round(&e, n))
+                }
+                o => not_ported(format!("round() of a {}", type_name(&o))),
+            }
+        }
+        "hasattr" => match args.pos.as_slice() {
+            [Obj::Expr(e), Obj::Str(name)] if is_plain(e) => {
+                let has = catch(|| calls::check_attribute(e, name)).is_ok();
+                // a property may raise AttributeError itself
+                if has && !name.starts_with("is_") && !calls::has_method(name) {
+                    not_ported(format!("hasattr with {name}"));
+                }
+                Obj::Bool(has)
+            }
+            _ => not_ported("hasattr of this object"),
+        },
+        "sum" => {
+            let [items, start] = args.bind(["iterable", "start"], 1);
+            let items = dispatch::iterate(&items.expect("required"));
+            let start = start.unwrap_or_else(|| Obj::Int(Int::from(0)));
+            items
+                .iter()
+                .fold(start, |a, b| dispatch::binary("+", &a, b))
+        }
+        "max" | "min" if args.kw.is_empty() => {
+            let items = match args.pos.as_slice() {
+                [one] => dispatch::iterate(one),
+                many => many.to_vec(),
+            };
+            let sign = if name == "max" { ">" } else { "<" };
+            let mut items = items.into_iter();
+            let Some(mut best) = items.next() else {
+                raise(ErrorKind::ValueError, "the iterable argument is empty");
+            };
+            for o in items {
+                if dispatch::binary(sign, &o, &best).truthy() {
+                    best = o;
+                }
+            }
+            best
+        }
+        "sorted" => {
+            let key = given(args.take("key"));
+            let reverse = args.take("reverse").is_some_and(|v| v.truthy());
+            args.no_more_keywords();
+            let items = match args.pos.as_slice() {
+                [Obj::Set(_)] => not_ported("sorted() of a set"),
+                [o] => dispatch::iterate(o),
+                _ => type_error("sorted expected 1 argument"),
+            };
+            match key {
+                None => {
+                    let mut v = items;
+                    let lt = |a: &Obj, b: &Obj| dispatch::binary("<", a, b).truthy();
+                    if reverse {
+                        compare::py_sort_by_reverse(&mut v, lt);
+                    } else {
+                        compare::py_sort_by(&mut v, lt);
+                    }
+                    Obj::list(v)
+                }
+                Some(Obj::Entry(e))
+                    if e.target == "sympy.core.sorting.default_sort_key" && !reverse =>
+                {
+                    let mut v = items
+                        .iter()
+                        .map(|o| match o {
+                            Obj::Expr(e) => e.clone(),
+                            o => not_ported(format!("sorting a {}", type_name(o))),
+                        })
+                        .collect::<Vec<_>>();
+                    compare::sorted_default(&mut v);
+                    Obj::list(exprs(v))
+                }
+                Some(_) => not_ported("sorted() with this key"),
+            }
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `symbols(names, cls=Symbol, **args)`.
+fn symbols(mut args: Args) -> Obj {
+    let cls = args
+        .take("cls")
+        .unwrap_or_else(|| dispatch::object("sympy.core.symbol.Symbol", true));
+    let [names] = {
+        let kw = std::mem::take(&mut args.kw);
+        let bound = args.bind(["names"], 1);
+        args.kw = kw;
+        bound
+    };
+    let make =
+        |name: &str, kw: &[(String, Obj)]| dispatch::call(&cls, vec![Obj::str(name)], kw.to_vec());
+    let text = match names.expect("required") {
+        Obj::Str(t) => t.to_string(),
+        o @ (Obj::List(_) | Obj::Tuple(_)) => {
+            let mut kw = args.kw.clone();
+            kw.push(("cls".to_string(), cls.clone()));
+            let f = dispatch::object("sympy.core.symbol.symbols", false);
+            let items = dispatch::iterate(&o)
+                .into_iter()
+                .map(|n| dispatch::call(&f, vec![n], kw.clone()))
+                .collect();
+            return if matches!(o, Obj::List(_)) {
+                Obj::list(items)
+            } else {
+                Obj::tuple(items)
+            };
+        }
+        o => not_ported(format!("symbols() of a {}", type_name(&o))),
+    };
+
+    // The escaped characters `\,`, `\:` and `\ ` become control characters
+    // that the text does not have.
+    let mut names = text;
+    let mut literals: Vec<(char, &str)> = Vec::new();
+    let mut marker = 0u8;
+    for splitter in ["\\,", "\\:", "\\ "] {
+        if names.contains(splitter) {
+            while names.contains(marker as char) {
+                marker += 1;
+            }
+            names = names.replace(splitter, &(marker as char).to_string());
+            literals.push((marker as char, &splitter[1..]));
+            marker += 1;
+        }
+    }
+    let literal = |t: &str| {
+        literals
+            .iter()
+            .fold(t.to_string(), |t, (c, l)| t.replace(*c, l))
+    };
+    let strip = super::pyrepr::strip;
+
+    let mut names = strip(&names).to_string();
+    let as_seq = names.ends_with(',');
+    if as_seq {
+        names.pop();
+        names = names.trim_end_matches(super::pyrepr::isspace).to_string();
+    }
+    if names.is_empty() {
+        raise(ErrorKind::ValueError, "no symbols given");
+    }
+    let parts: Vec<&str> = names.split(',').map(strip).collect();
+    if parts.iter().any(|n| n.is_empty()) {
+        raise(ErrorKind::ValueError, "missing symbol between commas");
+    }
+    let names: Vec<String> = parts
+        .iter()
+        .flat_map(|n| n.split(super::pyrepr::isspace))
+        .filter(|n| !n.is_empty())
+        .map(str::to_string)
+        .collect();
+    let mut seq = args.take("seq").map_or(as_seq, |v| v.truthy());
+
+    let mut result = Vec::new();
+    for name in &names {
+        if !name.contains(':') {
+            result.push(make(&literal(name), &args.kw));
+            continue;
+        }
+        let mut split = split_ranges(name);
+        // remove 1 layer of bounding parentheses around ranges
+        for i in 1..split.len().saturating_sub(1) {
+            if split[i].contains(':')
+                && split[i] != ":"
+                && split[i - 1].ends_with('(')
+                && split[i + 1].starts_with(')')
+            {
+                split[i - 1].pop();
+                split[i + 1].remove(0);
+            }
+        }
+        let mut lists: Vec<Vec<String>> = Vec::new();
+        let mut complete = true;
+        for t in &split {
+            if !t.contains(':') {
+                lists.push(vec![t.clone()]);
+                continue;
+            }
+            if t.ends_with(':') {
+                raise(ErrorKind::ValueError, "missing end range");
+            }
+            let (a, b) = match t.split(':').collect::<Vec<_>>()[..] {
+                [a, b] => (a, b),
+                _ => raise(ErrorKind::ValueError, "too many values to unpack"),
+            };
+            let range: Vec<String> = if b.ends_with(|c: char| c.is_ascii_digit()) {
+                let int = |t: &str| calls::int_of_str(t).as_i64();
+                let a = if a.is_empty() { Some(0) } else { int(a) };
+                match (a, int(b)) {
+                    (Some(a), Some(b)) if b - a < 1 << 20 => {
+                        (a..b).map(|c| c.to_string()).collect()
+                    }
+                    _ => not_ported("symbols() with a very long range"),
+                }
+            } else {
+                const LETTERS: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+                let at = |t: &str| {
+                    LETTERS
+                        .find(t)
+                        .unwrap_or_else(|| raise(ErrorKind::ValueError, "substring not found"))
+                };
+                let (a, b) = (at(if a.is_empty() { "a" } else { a }), at(b));
+                LETTERS
+                    .char_indices()
+                    .filter(|(i, _)| (a..=b).contains(i))
+                    .map(|(_, c)| c.to_string())
+                    .collect()
+            };
+            if range.is_empty() {
+                complete = false;
+                break;
+            }
+            lists.push(range);
+        }
+        if !complete {
+            continue;
+        }
+        seq = true;
+        // itertools.product: the last list varies fastest
+        let mut all = vec![String::new()];
+        for list in &lists {
+            all = all
+                .iter()
+                .flat_map(|head| list.iter().map(move |t| format!("{head}{t}")))
+                .collect();
+        }
+        result.extend(all.iter().map(|n| make(&literal(n), &args.kw)));
+    }
+    if !seq && result.len() <= 1 {
+        return result.pop().unwrap_or_else(|| Obj::tuple(vec![]));
+    }
+    Obj::tuple(result)
+}
+
+/// `_range.split(name)` with
+/// `_range = re.compile('([0-9]*:[0-9]+|[a-zA-Z]?:[a-zA-Z])')`: the text
+/// between the ranges and the ranges, alternating.
+fn split_ranges(name: &str) -> Vec<String> {
+    let c: Vec<char> = name.chars().collect();
+    let digits = |from: usize| c[from..].iter().take_while(|x| x.is_ascii_digit()).count();
+    let range_at = |i: usize| -> Option<usize> {
+        let n = digits(i);
+        if c.get(i + n) == Some(&':') {
+            let m = digits(i + n + 1);
+            if m > 0 {
+                return Some(n + 1 + m);
+            }
+        }
+        // [a-zA-Z]?:[a-zA-Z]
+        let n = usize::from(c[i].is_ascii_alphabetic());
+        let end = c.get(i + n + 1).is_some_and(char::is_ascii_alphabetic);
+        (c.get(i + n) == Some(&':') && end).then_some(n + 2)
+    };
+    let mut out = vec![String::new()];
+    let mut i = 0;
+    while i < c.len() {
+        if let Some(n) = range_at(i) {
+            out.push(c[i..i + n].iter().collect());
+            out.push(String::new());
+            i += n;
+        } else {
+            out.last_mut().expect("one").push(c[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
+// methods
+
+/// The methods of [`call_method`]. Sorted by what they do, not by name.
+pub(super) const METHODS: &[&str] = &[
+    "adjoint",
+    "args_cnc",
+    "as_base_exp",
+    "as_coeff_Add",
+    "as_coeff_Mul",
+    "as_coeff_add",
+    "as_coeff_exponent",
+    "as_coeff_mul",
+    "as_coefficient",
+    "as_content_primitive",
+    "as_dummy",
+    "as_independent",
+    "as_ordered_factors",
+    "as_ordered_terms",
+    "atoms",
+    "coeff",
+    "compare",
+    "could_extract_minus_sign",
+    "count",
+    "count_ops",
+    "dummy_eq",
+    "extract_additively",
+    "extract_branch_factor",
+    "extract_multiplicatively",
+    "fdiff",
+    "find",
+    "has_free",
+    "has_xfree",
+    "is_rational_function",
+    "match",
+    "matches",
+    "primitive",
+    "replace",
+    "round",
+    "transpose",
+    "xreplace",
+];
+
+/// The [`METHODS`] that are Basic's, so that Booleans have them too.
+const OF_BASIC: [&str; 11] = [
+    "atoms",
+    "compare",
+    "count",
+    "count_ops",
+    "dummy_eq",
+    "find",
+    "has_free",
+    "has_xfree",
+    "match",
+    "replace",
+    "xreplace",
+];
+
+/// Whether `e.name` can be handed out as a bound method.
+pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
+    METHODS.contains(&name) && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+}
+
+/// `{key: value}` of a Python dict of expressions.
+fn rule(o: &Obj, what: &str) -> Repl {
+    let Obj::Dict(d) = o else {
+        not_ported(format!("{what} with a {}", type_name(o)));
+    };
+    let mut out = PyDict::new();
+    for (k, v) in d.borrow().iter() {
+        let (Obj::Expr(k), Obj::Expr(v)) = (k, v) else {
+            not_ported(format!("{what} with Python objects in its dict"));
+        };
+        out.insert(k.clone(), v.clone());
+    }
+    out
+}
+
+fn repl(r: Option<Repl>) -> Obj {
+    match r {
+        None => Obj::None,
+        Some(d) => dict(
+            d.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
+            Obj::Expr,
+        ),
+    }
+}
+
+/// `query` of `replace`, `find` and `count`.
+fn query(o: &Obj) -> ReplaceQuery<'static> {
+    match o {
+        Obj::Lambda(_) => not_ported("a query that is a Python function"),
+        Obj::Entry(e) if e.kind != NsKind::Type => not_ported("a query that is a Python function"),
+        o => match pattern(o) {
+            Pattern::Expr(e) => ReplaceQuery::Expr(e),
+            class => ReplaceQuery::Type(class),
+        },
+    }
+}
+
+/// `e.name(*args, **kwargs)` for [`METHODS`].
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    let none = |args: &mut Args| {
+        args.bind::<0>([], 0);
+    };
+    let int = |i: i64| Obj::Int(Int::from(i));
+    let coeffs = |(c, v): (Expr, Vec<Expr>)| Obj::tuple(vec![expr(c), Obj::tuple(exprs(v))]);
+    match name {
+        "adjoint" => {
+            none(&mut args);
+            expr(e.adjoint())
+        }
+        "dummy_eq" => {
+            let [other, symbol] = args.bind(["other", "symbol"], 1);
+            let symbol = given(symbol).map(|s| sympify_expr(&s));
+            let other = super::eval::sympify_strict(&other.expect("required"));
+            Obj::Bool(crate::binding::dummy_eq(e, &other, symbol.as_ref()))
+        }
+        "transpose" => {
+            none(&mut args);
+            expr(e.transpose())
+        }
+        "args_cnc" => {
+            let [cset, _warn, split_1] = args.bind(["cset", "warn", "split_1"], 0);
+            if flag(cset, false) {
+                not_ported("args_cnc with cset");
+            }
+            let (c, nc) = e.args_cnc(flag(split_1, true));
+            Obj::list(vec![Obj::list(exprs(c)), Obj::list(exprs(nc))])
+        }
+        "as_base_exp" => {
+            none(&mut args);
+            let (b, x) = e.as_base_exp();
+            pair(b, x)
+        }
+        "as_coeff_Add" | "as_coeff_Mul" => {
+            let [rational] = args.bind(["rational"], 0);
+            let rational = flag(rational, false);
+            let (a, b) = if name == "as_coeff_Add" {
+                e.as_coeff_Add(rational)
+            } else {
+                e.as_coeff_Mul(rational)
+            };
+            pair(a, b)
+        }
+        "as_coeff_add" | "as_coeff_mul" => {
+            if !args.kw.is_empty() {
+                not_ported(format!("{name} with keywords"));
+            }
+            let deps: Vec<Pattern> = args.pos.iter().map(pattern).collect();
+            coeffs(if name == "as_coeff_add" {
+                e.as_coeff_add_deps(&deps)
+            } else {
+                e.as_coeff_mul_deps(&deps)
+            })
+        }
+        "as_coeff_exponent" => {
+            let [x] = args.bind(["x"], 1);
+            let (c, p) = e.as_coeff_exponent(&basic(x, name));
+            pair(c, p)
+        }
+        "as_coefficient" => {
+            let [x] = args.bind(["expr"], 1);
+            e.as_coefficient(&basic(x, name)).map_or(Obj::None, expr)
+        }
+        "as_content_primitive" => {
+            let [radical, clear] = args.bind(["radical", "clear"], 0);
+            let (c, p) = e.as_content_primitive(flag(radical, false), flag(clear, true));
+            pair(c, p)
+        }
+        "as_dummy" => {
+            none(&mut args);
+            if !e.is_a(Tag::Symbol) {
+                not_ported("Basic.as_dummy");
+            }
+            expr(symbol::as_dummy(e))
+        }
+        "as_independent" => {
+            let as_add = args.take("as_Add");
+            args.take("strict"); // (a hint nothing reads)
+            args.no_more_keywords();
+            let deps: Vec<Pattern> = args.pos.iter().map(pattern).collect();
+            let (i, d) = e.as_independent(&deps, as_add.map(|v| v.truthy()));
+            pair(i, d)
+        }
+        "as_ordered_factors" | "as_ordered_terms" => {
+            let [order, data] = args.bind(["order", "data"], 0);
+            if flag(data, false) {
+                not_ported("as_ordered_terms with data");
+            }
+            let order = given(order).map(|o| string(&o, "an order"));
+            Obj::list(exprs(if name == "as_ordered_factors" {
+                compare::as_ordered_factors(e, order.as_deref())
+            } else {
+                compare::as_ordered_terms(e, order.as_deref())
+            }))
+        }
+        "atoms" => {
+            args.no_more_keywords();
+            // types = tuple([t if isinstance(t, type) else type(t) ...])
+            let types: Vec<Pattern> = args
+                .pos
+                .iter()
+                .map(|o| match pattern(o) {
+                    Pattern::Expr(x) => Pattern::type_of(&x),
+                    p => p,
+                })
+                .collect();
+            Obj::Set(Rc::new(exprs(basic::atoms(e, &types))))
+        }
+        "coeff" => {
+            let [x, n, right, first] = args.bind(["x", "n", "right", "_first"], 1);
+            if first.is_some() {
+                not_ported("coeff with _first");
+            }
+            let n = match n {
+                None => 1,
+                Some(n) => small(&n, "coeff with an n"),
+            };
+            expr(e.coeff(&sympified(x), n, flag(right, false)))
+        }
+        "compare" => {
+            let [other] = args.bind(["other"], 1);
+            int(compare::compare_method(e, &basic(other, name)) as i64)
+        }
+        "could_extract_minus_sign" => {
+            none(&mut args);
+            Obj::Bool(e.could_extract_minus_sign())
+        }
+        "count" => {
+            let [q] = args.bind(["query"], 1);
+            int(e.count(&query(&q.expect("required"))) as i64)
+        }
+        "count_ops" => {
+            let [visual] = args.bind(["visual"], 0);
+            if flag(visual, false) {
+                expr(simptools::count_ops_visual(e))
+            } else {
+                int(simptools::count_ops(e))
+            }
+        }
+        "extract_additively" | "extract_multiplicatively" => {
+            let [c] = args.bind(["c"], 1);
+            let c = sympified(c);
+            let r = if name == "extract_additively" {
+                e.extract_additively(&c)
+            } else {
+                e.extract_multiplicatively(&c)
+            };
+            r.map_or(Obj::None, expr)
+        }
+        "extract_branch_factor" => {
+            let [half] = args.bind(["allow_half"], 0);
+            if flag(half, false) {
+                not_ported("extract_branch_factor with allow_half");
+            }
+            let (p, n) = e.extract_branch_factor();
+            pair(p, n)
+        }
+        "fdiff" => {
+            let [i] = args.bind(["argindex"], 0);
+            let i = i.map_or(1, |i| small(&i, "fdiff with an argindex"));
+            if !e.is_a(Tag::Application) || i < 0 {
+                not_ported("fdiff with these arguments");
+            }
+            expr(functions::head_of(e).fdiff(e, i as usize))
+        }
+        "find" => {
+            let [q, group] = args.bind(["query", "group"], 1);
+            if flag(group, false) {
+                not_ported("find with group");
+            }
+            Obj::Set(Rc::new(exprs(e.find(&query(&q.expect("required"))))))
+        }
+        "has_free" => {
+            args.no_more_keywords();
+            if let [Obj::Set(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_)] = args.pos.as_slice()
+            {
+                type_error("Expecting 1 or more Basic args, not a single iterable");
+            }
+            let p: Vec<Pattern> = args.pos.iter().map(pattern).collect();
+            if p.iter().any(Pattern::is_type) {
+                not_ported("has_free with a class");
+            }
+            Obj::Bool(basic::has_free(e, &p))
+        }
+        "has_xfree" => {
+            let [s] = args.bind(["s"], 1);
+            match s.expect("required") {
+                Obj::Set(v) => {
+                    let v: Vec<Expr> = v.iter().map(|o| basic(Some(o.clone()), name)).collect();
+                    Obj::Bool(basic::has_xfree(e, &v))
+                }
+                _ => type_error("expecting a set argument"),
+            }
+        }
+        "is_rational_function" => {
+            args.no_more_keywords();
+            fuzzy(e.is_rational_function(&args.sympify()))
+        }
+        "match" => {
+            let [p, old] = args.bind(["pattern", "old"], 1);
+            repl(e.match_with(&sympified(p), flag(old, false)))
+        }
+        "matches" => {
+            let [x, d, old] = args.bind(["expr", "repl_dict", "old"], 1);
+            let d = given(d).map(|d| rule(&d, name));
+            let x = basic(x, name);
+            repl(crate::matching::matches(
+                e,
+                &x,
+                d.as_ref(),
+                flag(old, false),
+            ))
+        }
+        "primitive" => {
+            none(&mut args);
+            let (c, p) = e.primitive();
+            pair(c, p)
+        }
+        "replace" => {
+            let [q, v, map, simultaneous, exact] =
+                args.bind(["query", "value", "map", "simultaneous", "exact"], 2);
+            if flag(map, false) || !flag(simultaneous, true) || given(exact).is_some() {
+                not_ported("replace with map, simultaneous or exact");
+            }
+            let v = v.expect("required");
+            let value = match &v {
+                Obj::UndefFunction(f) => {
+                    ReplaceValue::Type(functions::application::FunctionClass::Undefined(f.clone()))
+                }
+                Obj::Entry(en) if en.kind == NsKind::Type => match basic_class(en) {
+                    Some(c) if CLASSES[c as usize].tags >> Tag::Application as u8 & 1 == 1 => {
+                        ReplaceValue::Type(functions::application::FunctionClass::Defined(c))
+                    }
+                    _ => not_ported("replace with this class"),
+                },
+                Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
+                v => ReplaceValue::Expr(sympify_expr(v)),
+            };
+            expr(e.replace(&query(&q.expect("required")), &value))
+        }
+        "round" => {
+            let [n] = args.bind(["n"], 0);
+            let n = given(n).map(|n| small(&n, "round with an n"));
+            expr(rounding::round(e, n))
+        }
+        "xreplace" => {
+            let [r] = args.bind(["rule"], 1);
+            expr(e.xreplace(&rule(&r.expect("required"), name)))
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// attributes
+
+/// `e.name` for the attributes [`super::calls`] does not have.
+pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    if name == "func" || name == "__class__" {
+        return Some(class_of(e));
+    }
+    if let Some(f) = name.strip_prefix("is_").and_then(class_flag) {
+        return Some(Obj::Bool(e.flag(f)));
+    }
+    if name == "_prec"
+        && let Some((_, prec)) = e.as_float()
+    {
+        return Some(Obj::Int(Int::from(prec)));
+    }
+    if e.is_cls(C::Pow) {
+        match name {
+            "base" => return Some(expr(e.arg(0).clone())),
+            "exp" => return Some(expr(e.arg(1).clone())),
+            _ => {}
+        }
+    }
+    if e.is_a(Tag::Relational) {
+        let f: fn(&Expr) -> Expr = match name {
+            "gts" => relational::gts,
+            "lts" => relational::lts,
+            "reversed" => relational::reversed,
+            "reversedsign" => relational::reversedsign,
+            "negated" => relational::negated,
+            "weak" => relational::weak,
+            "strict" => relational::strict,
+            "canonical" => relational::canonical,
+            "rel_op" => return Some(Obj::str(relational::rel_op(e))),
+            _ => return None,
+        };
+        return Some(expr(f(e)));
+    }
+    None
+}
+
+/// The class attributes `is_Add`, `is_Symbol`, ...
+fn class_flag(name: &str) -> Option<Flag> {
+    Some(match name {
+        "Add" => Flag::Add,
+        "AlgebraicNumber" => Flag::AlgebraicNumber,
+        "Atom" => Flag::Atom,
+        "Boolean" => Flag::Boolean,
+        "Derivative" => Flag::Derivative,
+        "Dummy" => Flag::Dummy,
+        "Equality" => Flag::Equality,
+        "Float" => Flag::Float,
+        "Function" => Flag::Function,
+        "Indexed" => Flag::Indexed,
+        "Integer" => Flag::Integer,
+        "MatAdd" => Flag::MatAdd,
+        "MatMul" => Flag::MatMul,
+        "Matrix" => Flag::Matrix,
+        "Mul" => Flag::Mul,
+        "Not" => Flag::Not,
+        "Number" => Flag::Number,
+        "NumberSymbol" => Flag::NumberSymbol,
+        "Order" => Flag::Order,
+        "Piecewise" => Flag::Piecewise,
+        "Point" => Flag::Point,
+        "Poly" => Flag::Poly,
+        "Pow" => Flag::Pow,
+        "Rational" => Flag::Rational,
+        "Relational" => Flag::Relational,
+        "Symbol" => Flag::Symbol,
+        "Vector" => Flag::Vector,
+        "Wild" => Flag::Wild,
+        _ => return None,
+    })
+}

@@ -124,6 +124,112 @@ nobody writes expected values by hand.
   ever goes down: lower it when your port makes vectors pass, never raise
   it to hide a regression.
 
+## SymPy's own tests
+
+`./ci.sh suite` replays SymPy 1.14's own test files (`test_*.py`, all of
+them) against rsympy and prints how many pass, how many give a wrong answer,
+and how many need something that is not ported yet. It is the score of the
+port as a whole. The other vectors in this file test what we thought of
+testing; this one tests what SymPy's authors did.
+
+**How it works.** The tests are Python, so they cannot run on rsympy.
+Instead `oracle/suite/record.py` runs each test function on SymPy and writes
+down every question the test's own code asks SymPy, with SymPy's answer: each
+call, method call, operator, comparison, attribute and subscript. One such
+question is an *event*. What SymPy does inside is not recorded, and neither
+is plain Python around it. `crates/rsympy/tests/suite.rs` then asks rsympy
+the same questions and compares the answers. The recordings hold inputs and
+answers only, no SymPy source (`LICENSE-SYMPY` is the notice for them).
+
+Every event stands alone: its inputs are written in full, so it can be
+tested before the functions that made those inputs are ported, and one
+missing function does not hide the rest of a test.
+
+**When a test passes.** Only when every one of its events was compared and
+gave exactly SymPy's answer: value, type, argument order, or exception
+class. Each test function is in exactly one bucket, and the buckets add up
+to the total:
+
+| Bucket | Meaning |
+| --- | --- |
+| pass | every event matches |
+| wrong | at least one event gives another answer (or crashes, or takes over 10 s) |
+| not_ported | no wrong answer, but some event needs unported code |
+| unencodable | an event uses a value that cannot be written down: a lambda, a class defined in the test file |
+| unstable | SymPy itself does not repeat its answer for an event |
+| unportable | an event is about Python itself: lambdify, pickling, `hash()` |
+| no_events | the test asks SymPy nothing that can be compared, or defers to a helper that is not recorded; never counted as a pass |
+| xfail, xpass, skipped, needs_dependency, timeout, sympy_fails | what SymPy's own run of the test gave, when that is not a pass |
+
+A test with several kinds of trouble is counted under the first that applies,
+from top to bottom of the middle rows.
+
+**Why the recordings can be trusted.** After a file is recorded,
+`oracle/suite/verify.py` reads each event back from the recording and asks
+SymPy again, alone, from a fresh state and under another hash seed. An event
+that SymPy then answers differently is marked `unstable` (its answer hung on
+hash order, or on what the test did before) and is not held against rsympy.
+All others are proven to be complete: the recording holds everything the
+answer depends on. The Rust program also checks itself on made-up events
+before each run, including changed answers that it must reject.
+
+**Dummies.** A Dummy's index is a running count, so only the order matters.
+In an event's inputs the Dummies are numbered 1, 2, ... in the order of
+their indices; new ones in an answer get 1000000, 1000001, ... in the order
+they appear. Both sides are numbered the same way before comparing.
+Objects that no constructor rebuilds (a `ReferenceFrame`, a `FreeGroup`) are
+written with their attributes as `New_(...)`; see `oracle/suite/codec.py`.
+
+**Working with it.**
+
+```
+./ci.sh suite                        # everything
+./ci.sh suite core/tests/test_add.py # one file, or a directory: sets
+./ci.sh suite --test test_Add_is_even_odd    # each event of a test
+./ci.sh suite core --wrong           # every wrong answer in full
+./ci.sh suite --reason "class Union" # the events that wait for something
+./ci.sh suite --update               # keep a better score
+./ci.sh suite-record                 # make the recordings (then --force to redo)
+```
+
+The list "Not ported" in the output says what to port next: for each missing
+piece, the number of tests it stops, the number that nothing else stops, and
+the number of events.
+
+- `oracle/suite/baseline.json` has the number of tests and events that pass
+  in each file. It only goes up: fewer passes fail the run. `--update`
+  writes a better score.
+- `oracle/suite/wrong.json` lists the wrong answers we know. It only gets
+  shorter: a wrong answer that is not listed fails the run, and so does a
+  listed one that is right now (`--update` removes it). `--update
+  --accept-wrong` adds entries; use it only when a port makes more events
+  reach old bugs, and say so in your report.
+- A new function counts here once a call by its SymPy name reaches it. The
+  parser's evaluator does that for the names in `from sympy import *`;
+  everything else is in `crates/rsympy-core/src/parsing/routes.rs` (functions
+  by module path, methods, attributes). When you port a function, add it
+  there.
+
+**The recordings.** One gzipped file of JSON lines for each test file, in
+`oracle/suite/events/`: about 19 MB, in git. Two more are 19 MB between
+them, loops over hundreds of thousands of numbers
+(`external/tests/test_ntheory.py`, `ntheory/tests/test_primetest.py`), and
+stay out of git. The run says so when they are missing, and does not count
+them. To make them (about 15 minutes):
+
+```
+./ci.sh suite-record external/tests/test_ntheory.py ntheory/tests/test_primetest.py
+```
+
+`./ci.sh suite-record --force` makes all of them again, in about an hour and
+a half with two processes (`-j 4` uses four). It saves file by file; run it
+without `--force` to go on after a stop. A test gets 60 seconds of CPU time
+on SymPy, else it is in the bucket `timeout`.
+
+`cargo test`, and so the default `./ci.sh`, replays everything that is in
+git, in about 10 seconds. `./ci.sh suite` adds the two large files, prints
+the same tables and takes about a minute after the build.
+
 ## Reporting
 
 When you finish a unit, report: what you ported (SymPy names), what you

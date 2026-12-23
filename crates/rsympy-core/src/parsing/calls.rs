@@ -26,6 +26,7 @@ use super::eval::{
 };
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
+use super::routes;
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -40,11 +41,13 @@ const METHODS: [&str; 9] = [
     "subs",
 ];
 
-/// `getattr(e, name)` for a SymPy object.
-pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
-    if name == "name" && e.is_a(Tag::AppliedUndef) {
-        return Obj::str(e.class_name()); // set on each undefined function
-    }
+/// Whether [`call_method`] knows the method `name`.
+pub(super) fn has_method(name: &str) -> bool {
+    METHODS.contains(&name) || routes::METHODS.contains(&name)
+}
+
+/// The `AttributeError` of `e.name` for a class without that attribute.
+pub(super) fn check_attribute(e: &Expr, name: &str) {
     let has = ATTRIBUTES
         .binary_search(&name)
         .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
@@ -55,6 +58,18 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             format!("'{}' object has no attribute '{name}'", e.class_name()),
         );
     }
+}
+
+/// `getattr(e, name)` for a SymPy object.
+pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
+    if name == "name" && e.is_a(Tag::AppliedUndef) {
+        return Obj::str(e.class_name()); // set on each undefined function
+    }
+    if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
+        // set by their constructors, not in the class
+        return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
+    }
+    check_attribute(e, name);
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -72,7 +87,7 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             ));
         }
         "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
-        "has" | "n" | "evalf" | "expand" => {
+        "has" | "n" | "evalf" | "expand" | "subs" => {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
         }
         _ => {}
@@ -97,7 +112,11 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             _ => {}
         }
     }
-    not_ported(format!("the attribute {name} of a {}", e.class_name()))
+    if routes::is_method_of(e, name) {
+        return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+    }
+    routes::attribute(e, name)
+        .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", e.class_name())))
 }
 
 /// `getattr(o, name)` for a Python number.
@@ -197,6 +216,12 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
                 }
+                [Obj::Expr(d)] if d.is_cls(C::Dict) => SubsArgs::Unordered(
+                    d.args()
+                        .iter()
+                        .map(|p| (p.arg(0).clone(), p.arg(1).clone()))
+                        .collect(),
+                ),
                 [Obj::Expr(o)] => {
                     return Obj::Expr(crate::basic::subs_single(e, o, false));
                 }
@@ -284,14 +309,16 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             let patterns: Vec<crate::basic::Pattern> = args
                 .pos
                 .iter()
+                // _sympify refuses a string: Basic won't have this in it
+                .filter(|o| !matches!(o, Obj::Str(_)))
                 .map(|o| match o {
                     Obj::Expr(p) => crate::basic::Pattern::Expr(p.clone()),
-                    o => not_ported(format!("has with a {}", type_name(o))),
+                    o => routes::pattern(o),
                 })
                 .collect();
             Obj::Bool(crate::basic::has(e, &patterns))
         }
-        _ => not_ported(format!("the method {name}")),
+        _ => routes::call_method(e, name, args),
     }
 }
 

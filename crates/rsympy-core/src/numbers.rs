@@ -285,6 +285,12 @@ pub fn float_from_str(text: &str, dps: Option<i64>, precision: Option<i64>) -> E
         (Some(d), None) => mlib::dps_to_prec(d),
         (None, Some(p)) => p,
     };
+    // Python's exponents have no limit
+    if let Some((_, e)) = num.split_once('e')
+        && e.trim_start_matches(['+', '-']).len() > 18
+    {
+        not_ported("a Float exponent of more than 64 bits");
+    }
     let m = mlib::from_str(&num.replace('_', ""), precision, RND)
         .unwrap_or_else(|e| raise(ErrorKind::ValueError, e.to_string()));
     float_new(m, precision, false)

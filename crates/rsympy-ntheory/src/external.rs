@@ -427,3 +427,196 @@ pub fn is_strong_bpsw_prp(n: &Int) -> NtResult<bool> {
     }
     Ok(is_strong_prp_raw(n, &Int::from(2)) && is_strong_selfridge_prp_raw(n)?)
 }
+
+/// What every test below does first with `n`: `Some(answer)` for 1 and the
+/// even numbers, an error below 1.
+fn easy_prp(name: &str, n: &Int) -> NtResult<Option<bool>> {
+    if *n < 1 {
+        return value_err(format!("{name}() requires 'n' be greater than 0"));
+    }
+    if n.is_one() {
+        return Ok(Some(false));
+    }
+    if n.is_even() {
+        return Ok(Some(*n == 2));
+    }
+    Ok(None)
+}
+
+/// `a % n` for the tests with a base: `a >= 2` and prime to `n`.
+fn prp_base(name: &str, n: &Int, a: &Int) -> NtResult<Int> {
+    let a = md(a, n);
+    if !n.gcd(&a).is_one() {
+        return value_err(format!("{name}() requires gcd(n,a) == 1"));
+    }
+    Ok(a)
+}
+
+fn small_base<T>(name: &str) -> NtResult<T> {
+    value_err(format!("{name}() requires 'a' greater than or equal to 2"))
+}
+
+/// `is_fermat_prp(n, a)`.
+pub fn is_fermat_prp(n: &Int, a: &Int) -> NtResult<bool> {
+    if *a < 2 {
+        return small_base("is_fermat_prp");
+    }
+    if let Some(r) = easy_prp("is_fermat_prp", n)? {
+        return Ok(r);
+    }
+    let a = prp_base("is_fermat_prp", n, a)?;
+    Ok(a.pow_mod(&(n - 1), n).expect("n > 0").is_one())
+}
+
+/// `is_euler_prp(n, a)`.
+pub fn is_euler_prp(n: &Int, a: &Int) -> NtResult<bool> {
+    if *a < 2 {
+        return small_base("is_euler_prp");
+    }
+    if let Some(r) = easy_prp("is_euler_prp", n)? {
+        return Ok(r);
+    }
+    let a = prp_base("is_euler_prp", n, a)?;
+    let j = Int::from(i64::from(jacobi(&a, n)?));
+    Ok(a.pow_mod(&(n >> 1), n).expect("n > 0") == md(&j, n))
+}
+
+/// `is_fibonacci_prp(n, p, q)`.
+pub fn is_fibonacci_prp(n: &Int, p: &Int, q: &Int) -> NtResult<bool> {
+    let d = &(p * p) - &(q * 4);
+    if d.is_zero() || !p.is_positive() || !(q.is_one() || *q == -1) {
+        return value_err("invalid values for p,q in is_fibonacci_prp()");
+    }
+    if let Some(r) = easy_prp("is_fibonacci_prp", n)? {
+        return Ok(r);
+    }
+    Ok(lucas_sequence(n, p, q, n).1 == md(p, n))
+}
+
+/// `D = p**2 - 4*q` for the Lucas tests, and their answer for an easy `n`.
+fn lucas_start(name: &str, n: &Int, p: &Int, q: &Int) -> NtResult<Result<Int, bool>> {
+    let d = &(p * p) - &(q * 4);
+    if d.is_zero() {
+        return value_err(format!("invalid values for p,q in {name}()"));
+    }
+    if let Some(r) = easy_prp(name, n)? {
+        return Ok(Err(r));
+    }
+    let g = n.gcd(&(q * &d));
+    if !g.is_one() && g != *n {
+        return value_err(format!("{name}() requires gcd(n,2*q*D) == 1"));
+    }
+    Ok(Ok(d))
+}
+
+/// `is_lucas_prp(n, p, q)`.
+pub fn is_lucas_prp(n: &Int, p: &Int, q: &Int) -> NtResult<bool> {
+    let d = match lucas_start("is_lucas_prp", n, p, q)? {
+        Ok(d) => d,
+        Err(answer) => return Ok(answer),
+    };
+    let k = n - &Int::from(i64::from(jacobi(&d, n)?));
+    Ok(lucas_sequence(n, p, q, &k).0.is_zero())
+}
+
+/// `is_strong_lucas_prp(n, p, q)`.
+pub fn is_strong_lucas_prp(n: &Int, p: &Int, q: &Int) -> NtResult<bool> {
+    let d = match lucas_start("is_strong_lucas_prp", n, p, q)? {
+        Ok(d) => d,
+        Err(answer) => return Ok(answer),
+    };
+    let k = n - &Int::from(i64::from(jacobi(&d, n)?));
+    let s = bit_scan1(&k).expect("n - j > 0");
+    let (u, mut v, mut qk) = lucas_sequence(n, p, q, &(&k >> s));
+    if u.is_zero() || v.is_zero() {
+        return Ok(true);
+    }
+    for _ in 1..s {
+        v = md(&(&(&v * &v) - &(&qk * 2)), n);
+        if v.is_zero() {
+            return Ok(true);
+        }
+        qk = qk.pow_mod(&Int::from(2), n).expect("n > 0");
+    }
+    Ok(false)
+}
+
+/// `_is_selfridge_prp(n)`.
+fn is_selfridge_prp_raw(n: &Int) -> NtResult<bool> {
+    for dd in (5..1_000_000i64).step_by(2) {
+        let d = if dd & 2 != 0 { -dd } else { dd };
+        let di = Int::from(d);
+        let j = jacobi(&di, n)?;
+        if j == -1 {
+            let q = Int::from((1 - d).div_euclid(4));
+            return Ok(lucas_sequence(n, &Int::ONE, &q, &(n + 1)).0.is_zero());
+        }
+        if j == 0 && !md(&di, n).is_zero() {
+            return Ok(false);
+        }
+        // When j == -1 is hard to find, suspect a square number
+        if d == 13 && is_square(n) {
+            return Ok(false);
+        }
+    }
+    value_err("appropriate value for D cannot be found in is_selfridge_prp()")
+}
+
+/// `is_selfridge_prp(n)`.
+pub fn is_selfridge_prp(n: &Int) -> NtResult<bool> {
+    match easy_prp("is_selfridge_prp", n)? {
+        Some(r) => Ok(r),
+        None => is_selfridge_prp_raw(n),
+    }
+}
+
+/// `is_strong_selfridge_prp(n)`.
+pub fn is_strong_selfridge_prp(n: &Int) -> NtResult<bool> {
+    match easy_prp("is_strong_selfridge_prp", n)? {
+        Some(r) => Ok(r),
+        None => is_strong_selfridge_prp_raw(n),
+    }
+}
+
+/// `is_bpsw_prp(n)`.
+pub fn is_bpsw_prp(n: &Int) -> NtResult<bool> {
+    match easy_prp("is_bpsw_prp", n)? {
+        Some(r) => Ok(r),
+        None => Ok(is_strong_prp_raw(n, &Int::from(2)) && is_selfridge_prp_raw(n)?),
+    }
+}
+
+/// `legendre(x, y)`.
+pub fn legendre(x: &Int, y: &Int) -> NtResult<i32> {
+    if !y.is_positive() || y.is_even() {
+        return value_err("y should be an odd prime");
+    }
+    let x = md(x, y);
+    if x.is_zero() {
+        return Ok(0);
+    }
+    let r = x.pow_mod(&(&(y - 1) >> 1), y).expect("y > 0");
+    Ok(if r.is_one() { 1 } else { -1 })
+}
+
+/// `kronecker(x, y)`.
+pub fn kronecker(x: &Int, y: &Int) -> NtResult<i32> {
+    if !x.gcd(y).is_one() {
+        return Ok(0);
+    }
+    if y.is_zero() {
+        return Ok(1);
+    }
+    let mut sign = if y.is_negative() && x.is_negative() {
+        -1
+    } else {
+        1
+    };
+    let y = y.abs();
+    let s = bit_scan1(&y).expect("y is not 0");
+    let x8 = md(x, &Int::from(8));
+    if s % 2 == 1 && (x8 == 3 || x8 == 5) {
+        sign = -sign;
+    }
+    Ok(sign * jacobi(x, &(&y >> s))?)
+}

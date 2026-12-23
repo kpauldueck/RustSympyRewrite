@@ -4,6 +4,10 @@
 #   ./ci.sh                 run everything (Rust checks, then the oracle)
 #   ./ci.sh rust            formatting, lints and tests only
 #   ./ci.sh oracle          regenerate the answer key and check it is unchanged
+#   ./ci.sh suite [...]     replay all of SymPy's own tests and print the score
+#                           (needs the recordings; options: docs/PORTING.md)
+#   ./ci.sh suite-record    record SymPy's own tests (about an hour and a half;
+#                           can be stopped and continued)
 #   ./ci.sh install-hook    run ./ci.sh automatically before every `git push`
 #
 # Needs: a Rust toolchain with rustfmt and clippy (https://rustup.rs), and
@@ -77,6 +81,28 @@ oracle_checks() {
     done
 }
 
+# Not part of the default run: the recordings are not all in git, and the
+# default `cargo test` already replays the part that is (see docs/PORTING.md,
+# "SymPy's own tests").
+suite() {
+    step "replaying SymPy's own tests"
+    RSYMPY_SUITE=all cargo test --release -p rsympy --test suite -- "$@" \
+        || fail "SymPy's own tests: a wrong answer, or fewer passes than the baseline"
+}
+
+suite_record() {
+    local py="${SUITE_PYTHON:-}"
+    if [[ -z "$py" ]]; then
+        py="$(python_env)"
+        "$py" -c 'import pytest, hypothesis' 2>/dev/null \
+            || "$py" -m pip install --quiet -r oracle/suite/requirements.txt \
+            || fail "installing oracle/suite/requirements.txt"
+    fi
+    step "recording SymPy's own tests"
+    PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python "$py" oracle/suite/record.py "$@" \
+        || fail "recording"
+}
+
 install_hook() {
     local hook
     hook="$(git rev-parse --git-path hooks)/pre-push"
@@ -89,8 +115,10 @@ case "${1:-all}" in
     all) rust_checks; oracle_checks ;;
     rust) rust_checks ;;
     oracle) oracle_checks ;;
+    suite) suite "${@:2}" ;;
+    suite-record) suite_record "${@:2}" ;;
     install-hook) install_hook; exit 0 ;;
-    *) fail "unknown step '$1' (use: all, rust, oracle, install-hook)" ;;
+    *) fail "unknown step '$1' (use: all, rust, oracle, suite, suite-record, install-hook)" ;;
 esac
 
 printf '\n\033[32mAll checks passed.\033[0m\n'

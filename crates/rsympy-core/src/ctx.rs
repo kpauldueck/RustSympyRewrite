@@ -68,9 +68,19 @@ pub fn with_distribute<T>(value: bool, f: impl FnOnce() -> T) -> T {
     with_flag(&DISTRIBUTE, value, f)
 }
 
+/// `with _exp_is_pow(value): f()`.
+pub fn with_exp_is_pow<T>(value: bool, f: impl FnOnce() -> T) -> T {
+    with_flag(&EXP_IS_POW, value, f)
+}
+
 /// Runs `f` on this thread's ntheory state (`rng` and `factor_cache`).
 pub fn with_nt<T>(f: impl FnOnce(&mut NtCtx) -> T) -> T {
     NT.with(|nt| f(&mut nt.borrow_mut()))
+}
+
+/// Sets `Dummy._count`, which names the next `Dummy()` (`Dummy_7`).
+pub fn set_dummy_count(n: u64) {
+    DUMMY_COUNT.with(|c| c.set(n));
 }
 
 /// The next `Dummy.dummy_index` (`Dummy._count += 1`).
@@ -89,6 +99,7 @@ pub fn reset() {
     EVALUATE.with(|c| c.set(true));
     DISTRIBUTE.with(|c| c.set(true));
     EXP_IS_POW.with(|c| c.set(false));
+    DUMMY_COUNT.with(|c| c.set(0));
     NT.with(|nt| *nt.borrow_mut() = NtCtx::default());
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();

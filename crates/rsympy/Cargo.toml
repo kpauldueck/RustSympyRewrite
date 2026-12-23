@@ -13,7 +13,16 @@ rsympy-num = { path = "../rsympy-num" }
 rsympy-ntheory = { path = "../rsympy-ntheory" }
 
 [dev-dependencies]
+serde = "1"
 serde_json = "1"
+# Reads the recordings in oracle/suite/events (pure Rust: miniz_oxide).
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+# SymPy's own tests, replayed: a program of its own, because it runs its
+# workers as separate processes (docs/PORTING.md).
+[[test]]
+name = "suite"
+harness = false
 
 [lints]
 workspace = true

@@ -60,8 +60,11 @@ pub(crate) enum Data {
     SubsUnknown,
 }
 
-/// A `Symbol`, `Dummy` or `Wild`.
-#[derive(Clone, PartialEq, Eq, Hash)]
+/// A `Symbol`, `Dummy` or `Wild`. Two are equal when their
+/// `_hashable_content` is: the deduced assumptions count, not the way they
+/// were given (`Symbol('x', even=True) == Symbol('x', integer=True,
+/// odd=False)`).
+#[derive(Clone)]
 pub struct SymbolData {
     pub name: Arc<str>,
     /// `_assumptions0`: the deduced assumptions, as stored for hashing.
@@ -72,6 +75,26 @@ pub struct SymbolData {
     pub dummy_index: Option<u64>,
     /// A `Wild`'s `exclude` and `properties` (`None` when both are empty).
     pub wild: Option<Arc<WildData>>,
+}
+
+impl PartialEq for SymbolData {
+    fn eq(&self, other: &SymbolData) -> bool {
+        self.name == other.name
+            && self.assumptions0 == other.assumptions0
+            && self.dummy_index == other.dummy_index
+            && self.wild == other.wild
+    }
+}
+
+impl Eq for SymbolData {}
+
+impl Hash for SymbolData {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.name.hash(state);
+        self.assumptions0.hash(state);
+        self.dummy_index.hash(state);
+        self.wild.hash(state);
+    }
 }
 
 /// `Wild.exclude` and `Wild.properties`, which are part of its

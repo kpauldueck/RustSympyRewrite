@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 .venv/
 /oracle/cpython
+# too large; ./ci.sh suite-record makes them (docs/PORTING.md)
+/oracle/suite/events/external/tests/test_ntheory.jsonl.gz
+/oracle/suite/events/ntheory/tests/test_primetest.jsonl.gz

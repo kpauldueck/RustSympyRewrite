@@ -50,6 +50,26 @@ pub fn parse(text: &str) -> Expr {
     v
 }
 
+/// Parses `Function('f', ...)` on its own: the undefined function itself.
+/// `None` if the text goes on, applying it.
+pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+    };
+    match p.value() {
+        Val::Class(Pattern::Undef(f)) => Some(f),
+        _ => None,
+    }
+}
+
+/// The inverse of [`parse_function`].
+pub fn encode_function(f: &crate::expr::UndefData) -> String {
+    let mut out = String::new();
+    write_undef(&mut out, f);
+    out
+}
+
 /// The class whose SymPy `__name__` is `name` (`"exp"`, `"Mod"`, ...).
 pub fn class_by_name(name: &str) -> Option<C> {
     CLASS_BY_NAME.get(name).copied()
@@ -381,11 +401,46 @@ impl Parser<'_> {
             "false" => return s::false_(),
             _ => {}
         }
+        if self.src.get(self.pos) == Some(&b'.') {
+            // sympy.physics.units.quantities.Quantity(...): a class outside
+            // `from sympy import *` (oracle/suite/codec.py)
+            let mut class = name;
+            while self.eat(b'.') {
+                class = self.ident();
+            }
+            not_ported(format!("class {class} in an encoded expression"));
+        }
         if self.peek() != Some(b'(') {
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
                 return e;
             }
-            self.fail(&format!("unknown name {name}"));
+            not_ported(format!("the object {name} in an encoded expression"));
+        }
+        if name == "New_" {
+            // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
+            self.expect(b'(');
+            self.int();
+            self.expect(b',');
+            let class = match self.peek() {
+                Some(b'\'') => self.string(),
+                _ => "an object of a class made at run time".to_string(),
+            };
+            let class = class.rsplit('.').next().unwrap_or_default();
+            not_ported(format!("class {class} in an encoded expression"));
+        }
+        const BUILDERS: [&str; 9] = [
+            "Integer",
+            "Rational",
+            "Float",
+            "Str",
+            "Symbol",
+            "Dummy",
+            "Wild",
+            "WildFunction",
+            "Function",
+        ];
+        if !BUILDERS.contains(&name.as_str()) && !CLASS_BY_NAME.contains_key(name.as_str()) {
+            not_ported(format!("class {name} in an encoded expression"));
         }
         let args = self.args();
         match name.as_str() {
@@ -463,6 +518,14 @@ impl Parser<'_> {
                     not_ported(format!("class {name} in an encoded expression"))
                 };
                 let args = self.exprs(args);
+                if matches!(cls, C::Add | C::Mul) {
+                    // `is_commutative` as flatten() finds it: an Order term,
+                    // whose own is None, does not make an Add noncommutative
+                    let c = args.iter().all(|a| {
+                        a.is_commutative() == Some(true) || cls == C::Add && a.is_cls(C::Order)
+                    });
+                    return crate::construct::assoc_from_args(cls, args, Some(Some(c)));
+                }
                 crate::construct::raw(cls, args)
             }
         }
@@ -475,6 +538,11 @@ impl Parser<'_> {
                     key: None,
                     val: Val::Expr(e),
                 } => e,
+                Arg {
+                    key: None,
+                    val: Val::Str(_),
+                } => not_ported("a Python string among the args of an object"),
+                Arg { key: Some(k), .. } => not_ported(format!("an object written with {k}=")),
                 _ => self.fail("expected an expression argument"),
             })
             .collect()
@@ -508,7 +576,7 @@ impl Parser<'_> {
                     nargs = Some(NargsArg::Tuple(v));
                 }
                 (Some(k), Val::Bool(b)) => {
-                    let f = Fact::from_name(k).unwrap_or_else(|| self.fail("unknown fact"));
+                    let f = fact(k);
                     facts.push((f, *b));
                 }
                 _ => self.fail("expected fact=True/False or nargs=..."),
@@ -531,7 +599,7 @@ impl Parser<'_> {
         for a in &args[1..] {
             match (&a.key, &a.val) {
                 (Some(k), Val::Bool(b)) => {
-                    let f = Fact::from_name(k).unwrap_or_else(|| self.fail("unknown fact"));
+                    let f = fact(k);
                     facts.push((f, *b));
                 }
                 (Some(k), Val::Int(i)) if extra.contains(&k.as_str()) => {
@@ -636,12 +704,7 @@ fn write_expr(out: &mut String, e: &Expr) {
         }
         C::AppliedUndef => {
             let u = e.undef_data().expect("AppliedUndef has its function");
-            out.push_str("Function(");
-            out.push_str(&crate::py::repr_str(&u.name));
-            for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
-                out.push_str(&format!(", {k}={v}"));
-            }
-            out.push(')');
+            write_undef(out, u);
             write_args(out, e.args());
             return;
         }
@@ -671,6 +734,22 @@ fn write_expr(out: &mut String, e: &Expr) {
     }
 }
 
+/// `below_fermi` and other keywords that SymPy stores without knowing them as
+/// facts have no place in a [`Fact`] list.
+fn fact(name: &str) -> Fact {
+    Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
+}
+
+/// `Function('f', fact=bool, ...)`.
+fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
+    out.push_str("Function(");
+    out.push_str(&crate::py::repr_str(&u.name));
+    for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
+        out.push_str(&format!(", {k}={v}"));
+    }
+    out.push(')');
+}
+
 /// `, exclude=(...), properties=(...)`, each only when not empty.
 fn write_wild_data(out: &mut String, w: &WildData) {
     if !w.exclude.is_empty() {
@@ -679,14 +758,7 @@ fn write_wild_data(out: &mut String, w: &WildData) {
             match x {
                 Pattern::Expr(e) => write_expr(out, e),
                 Pattern::Class(c) => out.push_str(CLASSES[*c as usize].name),
-                Pattern::Undef(u) => {
-                    out.push_str("Function(");
-                    out.push_str(&crate::py::repr_str(&u.name));
-                    for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
-                        out.push_str(&format!(", {k}={v}"));
-                    }
-                    out.push(')');
-                }
+                Pattern::Undef(u) => write_undef(out, u),
                 Pattern::Tag(t) => out.push_str(&format!("{t:?}")),
             }
             out.push_str(", ");
