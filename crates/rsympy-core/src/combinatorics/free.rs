@@ -166,7 +166,7 @@ pub fn less(a: &W, b: &W) -> bool {
 pub fn cmp(a: &W, b: &W) -> Ordering {
     let (x, y) = (a.letters(), b.letters());
     // (an inverse is before its generator)
-    let key = |c: &usize| (*c / 2, *c % 2 == 0);
+    let key = |c: &usize| (*c / 2, c.is_multiple_of(2));
     (x.len().cmp(&y.len())).then_with(|| x.iter().map(key).cmp(y.iter().map(key)))
 }
 

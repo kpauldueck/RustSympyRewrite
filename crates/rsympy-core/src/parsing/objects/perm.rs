@@ -238,7 +238,7 @@ pub(super) fn to_int(o: &Obj) -> Int {
 /// `Permutation(*args, size=size)`.
 pub(super) fn new(args: &[Obj], size: Option<Obj>) -> Af {
     let size = given(size).map(|s| to_int(&s));
-    let fits = |n: usize| (size.as_ref()).is_none_or(|s| Int::from(n as i64) <= *s);
+    let fits = |n: usize| (size.as_ref()).is_none_or(|s| *s >= n as i64);
     let a = match args {
         [] => {
             let n = size.unwrap_or(Int::ZERO);
@@ -292,7 +292,7 @@ pub(super) fn new(args: &[Obj], size: Option<Obj>) -> Af {
         if sorted.windows(2).any(|w| w[0] == w[1]) {
             value_error("there were repeated elements.");
         }
-        if !(sorted.iter().enumerate()).all(|(i, x)| *x == Int::from(i as i64)) {
+        if !(sorted.iter().enumerate()).all(|(i, x)| *x == i as i64) {
             value_error(format!(
                 "Integers 0 through {} must be present.",
                 sorted[sorted.len() - 1]
