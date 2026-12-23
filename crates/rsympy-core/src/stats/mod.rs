@@ -11,6 +11,7 @@ pub(crate) mod compound;
 pub(crate) mod crv;
 pub(crate) mod deps;
 pub(crate) mod drv;
+pub(crate) mod error_prop;
 pub(crate) mod frv;
 pub(crate) mod frv_types;
 pub(crate) mod joint;

@@ -8,3 +8,8 @@ use crate::expr::Expr;
 pub(crate) fn solveset(_f: &Expr, _symbol: &Expr, _domain: Option<&Expr>) -> Expr {
     not_ported("solvers: solveset")
 }
+
+/// `simplify(expr)` (`sympy.simplify.simplify`).
+pub(crate) fn simplify(_expr: &Expr) -> Expr {
+    not_ported("simplify: simplify")
+}
