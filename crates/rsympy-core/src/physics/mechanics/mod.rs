@@ -61,6 +61,7 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         "body_base" => body_base::set_property(owner, name, obj, value),
         "particle" => particle::set_property(owner, name, obj, value),
         "rigidbody" => rigidbody::set_property(owner, name, obj, value),
+        "joint" | "jointsmethod" => body_base::no_setter(name, obj),
         "body" => body::set_property(owner, name, obj, value),
         "system" => system::set_property(owner, name, obj, value),
         _ => None,

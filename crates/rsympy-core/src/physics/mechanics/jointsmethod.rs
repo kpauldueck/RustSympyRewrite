@@ -134,6 +134,7 @@ pub(crate) fn method(_owner: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) 
             if args.pos.is_empty() {
                 type_error("__init__() missing 1 required positional argument: 'newtonion'");
             }
+            crate::ctx::warn_deprecated();
             let newtonion = args.pos.remove(0);
             let frame = if is_body(&newtonion) {
                 v(&newtonion).attr("frame").0

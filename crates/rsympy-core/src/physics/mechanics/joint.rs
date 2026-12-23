@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use crate::ctx::warn_deprecated;
 use crate::error::{ErrorKind, catch_kind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -114,6 +115,9 @@ impl Joint<'_> {
 
         // (the axes stand for the interframes where those are missing)
         let (parent_axis, child_axis) = (given(given_.parent_axis), given(given_.child_axis));
+        if parent_axis.is_some() || child_axis.is_some() {
+            warn_deprecated();
+        }
         let parent_interframe = given(given_.parent_interframe).or(parent_axis.clone());
         let child_interframe = given(given_.child_interframe).or(child_axis.clone());
 
@@ -148,8 +152,12 @@ impl Joint<'_> {
             axis(child_axis, std::slice::from_ref(&child_frame)).0,
         );
 
-        let parent_point = given(given_.parent_point).or(given(given_.parent_joint_pos));
-        let child_point = given(given_.child_point).or(given(given_.child_joint_pos));
+        let (parent_pos, child_pos) = (given(given_.parent_joint_pos), given(given_.child_joint_pos));
+        if parent_pos.is_some() || child_pos.is_some() {
+            warn_deprecated();
+        }
+        let parent_point = given(given_.parent_point).or(parent_pos);
+        let child_point = given(given_.child_point).or(child_pos);
         let point = self.locate_joint_pos(&v(&parent), parent_point, &parent_frame);
         obj.set("_parent_point", point.0);
         let point = self.locate_joint_pos(&v(&child), child_point, &child_frame);

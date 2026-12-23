@@ -11,6 +11,7 @@ use crate::parsing::instance::{Inst, ObjClass, class_row};
 use crate::parsing::protocol::{getattr, isinstance};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::utilities::iterable;
+use crate::physics::mechanics::body_base;
 use crate::physics::mechanics::functions::{find_dynamicsymbols, validate_coordinates};
 use crate::physics::mechanics::joint::{JOINT, empty_column, given};
 use crate::physics::mechanics::loads::{BODY, FRAME, POINT, parse_load};
@@ -712,13 +713,7 @@ pub(crate) fn set_property(owner: &str, name: &str, obj: &Rc<Inst>, value: &Obj)
         "velocity_constraints",
     ];
     if owner != SYSTEM || !settable.contains(&name) {
-        raise(
-            ErrorKind::AttributeError,
-            format!(
-                "property '{name}' of '{}' object has no setter",
-                obj.class.name()
-            ),
-        );
+        body_base::no_setter(name, obj);
     }
     // `_reset_eom_method`
     obj.set("_eom_method", Obj::None);

@@ -24,6 +24,7 @@ fn init(obj: &Rc<Inst>, args: &mut Args) {
     let [name, masscenter, mass, frame, central_inertia] =
         args.bind(["name", "masscenter", "mass", "frame", "central_inertia"], 1);
     let name = name.expect("required");
+    crate::ctx::warn_deprecated();
     obj.set("_loads", Obj::list(vec![]));
     let text = match &name {
         Obj::Str(s) => s.to_string(),
@@ -207,8 +208,5 @@ pub(crate) fn set_property(_owner: &str, name: &str, obj: &Rc<Inst>, value: &Obj
     if name == "inertia" {
         return rigidbody::set_property(RIGID_BODY, name, obj, value);
     }
-    raise(
-        ErrorKind::AttributeError,
-        format!("property '{name}' of 'Body' object has no setter"),
-    )
+    body_base::no_setter(name, obj)
 }
