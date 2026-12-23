@@ -59,7 +59,10 @@ fn expand_about_infinity(
 ) -> Expr {
     let call = (e.clone(), bound, hir);
     if active.contains(&call) {
-        raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
     }
     active.push(call);
     let result = expand_leading(e, x, n, bound, hir, active);
@@ -83,7 +86,8 @@ fn expand_leading(
     // computing the asymptotic series for f(exp(x)). Then asymptotic series
     // can be obtained by moving one-step back, by replacing x by ln(x).
     if om.vars.contains_key(x) {
-        let s = expand_about_infinity(&e.subs(x, &exp(x)), x, n, bound, hir, active).subs(x, &log(x));
+        let s =
+            expand_about_infinity(&e.subs(x, &exp(x)), x, n, bound, hir, active).subs(x, &log(x));
         if get_o(&s).is_some() {
             let rest = ops::div(&s::one(), &ops::pow(x, &Expr::integer(n)));
             return ops::add(&s, &order_at(&rest, vec![(x.clone(), s::infinity())]));

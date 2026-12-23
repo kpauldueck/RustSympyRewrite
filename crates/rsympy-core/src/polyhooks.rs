@@ -146,6 +146,7 @@ fn recorded_expr(name: &str, args: &[Expr]) -> Option<Expr> {
 pub fn cancel(e: &Expr) -> Expr {
     if let Some(known) = recorded_expr("cancel", std::slice::from_ref(e)) {
         return known;
+    }
     // built with evaluate=False: 1 + I*I
     if e.is_Add() && e.args().iter().all(is_gaussian) {
         let terms = e.args().iter().map(|t| match t.is_Mul() {
@@ -209,7 +210,6 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
                 || g.is_Function()
                     && !g.is_a(Tag::ExpBase)
                     && !g.is_Piecewise()
-                    // (`Poly` expands: log(3**y) is y*log(3))
                     // a Poly expands its expression: log(4) is 2*log(2) there
                     && g.expand(true, &Hints::default()) == *g
                     && g.args().iter().all(|a| {
@@ -359,7 +359,6 @@ pub fn lcm_list(seq: &[Expr]) -> Expr {
 /// `nsimplify(e)` with its defaults.
 pub fn nsimplify(e: &Expr) -> Expr {
     crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
-    crate::nsimplify::nsimplify(e, &Default::default())
 }
 
 /// `ratsimp(e)`; raises `PolynomialError`.
