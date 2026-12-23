@@ -13,6 +13,7 @@ use std::sync::{LazyLock, Mutex};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::generated::ClassId as C;
 
+use super::areas;
 use super::ast::Kind;
 use super::calls;
 use super::eval;
@@ -85,6 +86,15 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    let args = eval::Args {
+        name: name.to_string(),
+        pos: args,
+        kw: kwargs,
+    };
+    let args = match areas::method(obj, name, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
     {
@@ -93,7 +103,7 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
         calls::check_attribute(e, name);
         not_ported(format!("the method {name}"));
     }
-    eval::call(&attribute(obj, name), args, kwargs)
+    eval::call(&attribute(obj, name), args.pos, args.kw)
 }
 
 /// `obj.name`.
@@ -156,6 +166,9 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
+    if let Some(v) = areas::iterate(obj) {
+        return v;
+    }
     match obj {
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
