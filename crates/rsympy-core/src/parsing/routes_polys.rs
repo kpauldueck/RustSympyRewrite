@@ -10,6 +10,7 @@ use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::polys::constructor::construct_domain;
 use crate::polys::domains::{self, to_sympy};
+use crate::polys::numberfields as nf;
 use crate::polys::options::{self, Keywords, Options};
 use crate::polys::partfrac::Apart;
 use crate::polys::poly::{Poly, PolyOr};
@@ -803,6 +804,51 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("apart of this object");
             }
             Obj::Expr(a.apart(&f))
+        }
+        "numberfields.minpoly.minimal_polynomial" | "numberfields.minpoly.minpoly" => {
+            let [ex, x, compose, p, domain] =
+                args.bind(["ex", "x", "compose", "polys", "domain"], 1);
+            let ex = sympify_expr(&ex.expect("required"));
+            let x = given(x).map(|x| sympify_expr(&x));
+            let pure = x.is_none();
+            let x = x.unwrap_or_else(|| crate::symbol::dummy(Some("x"), &[]));
+            let k = given(domain).map(|d| options::domain(&d));
+            let compose = flag(compose, true);
+            if flag(p, false) {
+                let p = nf::minimal_poly(&ex, &x, compose, k.as_ref());
+                node(Poly { pure, ..p })
+            } else {
+                Obj::Expr(nf::minimal_polynomial(&ex, &x, compose, k.as_ref()))
+            }
+        }
+        "numberfields.subfield.primitive_element" => {
+            let ex = flag(args.take("ex"), false);
+            let p = flag(args.take("polys"), false);
+            let [exts, x] = args.bind(["extension", "x"], 1);
+            let exts = list(&exts.expect("required"));
+            let x = given(x).map(|x| sympify_expr(&x));
+            let pure = x.is_none();
+            let x = x.unwrap_or_else(|| crate::symbol::dummy(Some("x"), &[]));
+            let (g, coeffs, h) = if ex {
+                let (g, c, h) = nf::primitive_element_ex(&exts, &x);
+                (g, c, Some(h))
+            } else {
+                let (g, c) = nf::primitive_element(&exts, &x);
+                (g, c, None)
+            };
+            let g = if p {
+                node(Poly { pure, ..g })
+            } else {
+                Obj::Expr(g.as_expr())
+            };
+            let coeffs = Obj::list(coeffs.into_iter().map(int).collect());
+            let mut v = vec![g, coeffs];
+            if let Some(h) = h {
+                let one =
+                    |r: Vec<El>| Obj::list(r.into_iter().map(|c| elem(&Dom::QQ, c)).collect());
+                v.push(Obj::list(h.into_iter().map(one).collect()));
+            }
+            Obj::tuple(v)
         }
         "polyroots.roots" => {
             let multiple = flag(args.take("multiple"), false);

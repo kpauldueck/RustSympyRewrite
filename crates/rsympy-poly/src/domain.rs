@@ -48,6 +48,8 @@ pub enum Sign {
 /// What the expression core does for this crate: the arithmetic of EX and
 /// EXRAW, and the way between elements and expressions.
 pub trait ExOps: Send + Sync {
+    /// `QQ.algebraic_field(*ext)`.
+    fn algebraic_field(&self, ext: &[Obj]) -> Dom;
     /// The expression core's `Integer(n)`.
     fn integer(&self, n: &Int) -> Obj;
     /// `a <op> b` in EX (which simplifies) or, for `raw`, in EXRAW.
@@ -84,6 +86,9 @@ pub struct AlgField {
     pub ext: Obj,
     /// `mod.to_list()`: its minimal polynomial over QQ.
     pub modulus: Dup,
+    /// The powers of `ext` as expressions, once they are known
+    /// (`K._converter`).
+    pub powers: OnceLock<Vec<Obj>>,
 }
 
 impl fmt::Debug for AlgField {
@@ -534,9 +539,17 @@ impl Dom {
             std::mem::swap(&mut k0, &mut k1);
         }
         if k0.is_alg() {
-            return match k1 {
-                Dom::ZZI | Dom::QQI | Dom::Alg(_) => {
-                    not_ported("Domain.unify of two algebraic fields (primitive_element)")
+            return match (&k0, &k1) {
+                (Dom::Alg(a), Dom::Alg(b)) => {
+                    a.ops.algebraic_field(&unify_gens(&a.orig_ext, &b.orig_ext))
+                }
+                // K1.as_AlgebraicField()
+                (Dom::Alg(a), Dom::ZZI | Dom::QQI) => {
+                    let i = a.ops.to_sympy(
+                        &Dom::QQI,
+                        &El::GaussQ(Box::new((Rational::ZERO, Rational::ONE))),
+                    );
+                    a.ops.algebraic_field(&unify_gens(&a.orig_ext, &[i]))
                 }
                 _ => k0,
             };

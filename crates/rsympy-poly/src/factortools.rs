@@ -880,6 +880,10 @@ pub fn dmp_zz_factor(f: &[El], u: usize) -> (El, FactorList) {
 struct GaussOps;
 
 impl crate::domain::ExOps for GaussOps {
+    fn algebraic_field(&self, _: &[crate::Obj]) -> Dom {
+        no_expr()
+    }
+
     fn integer(&self, _: &Int) -> crate::Obj {
         no_expr()
     }
@@ -923,6 +927,7 @@ fn gauss_field() -> Dom {
         orig_ext: vec![i.clone()],
         ext: i,
         modulus: alg_modulus(&Dom::QQI),
+        powers: Default::default(),
     }))
 }
 

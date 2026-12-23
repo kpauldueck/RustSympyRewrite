@@ -1,6 +1,5 @@
 //! `sympy.polys.constructor`: the domain a list of coefficients lies in.
 
-use rsympy_num::Rational;
 use rsympy_poly::{Dom, El, FracElem};
 
 use crate::compare::ordered;
@@ -8,7 +7,8 @@ use crate::evalf::pure_complex;
 use crate::expr::Expr;
 use crate::ops;
 
-use super::domains::{algebraic_field, ex_domain, ex_el, frac_field, from_sympy, poly_ring};
+use super::domains::{algebraic_field_of, ex_domain, ex_el, frac_field, from_sympy, poly_ring};
+use super::numberfields::primitive_element_ex;
 use super::options::{Extension, Options};
 use super::polyutils::{Rep, parallel_dict_from_expr};
 
@@ -113,27 +113,35 @@ fn construct_algebraic(coeffs: &[Expr]) -> (Dom, Vec<El>) {
             }
         }
     }
-    fn convert(k: &Dom, a: &Expr) -> El {
+    fn convert(k: &Dom, exts: &[Expr], reps: &[El], a: &Expr) -> El {
+        let each = |a: &Expr| -> Vec<El> {
+            let v = a.args().iter();
+            v.map(|b| convert(k, exts, reps, b)).collect()
+        };
         if a.is_Rational() {
             k.convert(&from_sympy(&Dom::QQ, a), &Dom::QQ)
         } else if a.is_Add() {
-            a.args()
-                .iter()
-                .fold(k.zero(), |s, b| k.add(&s, &convert(k, b)))
+            each(a).iter().fold(k.zero(), |s, b| k.add(&s, b))
         } else if a.is_Mul() {
-            a.args()
-                .iter()
-                .map(|b| convert(k, b))
-                .reduce(|p, b| k.mul(&p, &b))
-                .expect("args")
+            let v = each(a).into_iter();
+            v.reduce(|p, b| k.mul(&p, &b)).expect("args")
         } else {
-            El::Alg(vec![El::Rat(Rational::ONE), El::Rat(Rational::ZERO)])
+            reps[exts.iter().position(|e| e == a).expect("found")].clone()
         }
     }
     let mut exts = Vec::new();
     extensions(coeffs, &mut exts);
-    let d = algebraic_field(&ordered(exts));
-    let v = coeffs.iter().map(|c| convert(&d, c)).collect();
+    let exts = ordered(exts);
+    let x = crate::symbol::dummy(Some("x"), &[]);
+    let (g, span, h) = primitive_element_ex(&exts, &x);
+    let terms = span.iter().zip(&exts).map(|(c, e)| Expr::integer(*c) * e);
+    let root = terms.fold(crate::numbers::s::zero(), |t, e| t + e);
+    let d = algebraic_field_of(g.rep.convert(&Dom::QQ).rep, &root);
+    let reps: Vec<El> = h.into_iter().map(El::Alg).collect();
+    let v = coeffs
+        .iter()
+        .map(|c| convert(&d, &exts, &reps, c))
+        .collect();
     (d, v)
 }
 

@@ -24,6 +24,7 @@ use crate::numbers::{self, s};
 use crate::ops;
 use crate::py::PyDict;
 
+use super::numberfields;
 use super::polyutils::{expr_from_dict, not_a_coeff};
 
 /// An expression as a generator or as an element of EX.
@@ -122,6 +123,10 @@ pub fn ex_simplify(e: &Expr) -> Expr {
 }
 
 impl ExOps for CoreOps {
+    fn algebraic_field(&self, ext: &[Obj]) -> Dom {
+        algebraic_field(&unwrap_all(ext))
+    }
+
     fn integer(&self, n: &Int) -> Obj {
         wrap(&Expr::integer(n.clone()))
     }
@@ -237,7 +242,11 @@ pub fn name(k: &Dom) -> String {
     match k {
         Dom::Poly(r) => format!("{}[{}]", name(&r.domain), symbols(r)),
         Dom::Frac(r) => format!("{}({})", name(&r.domain), symbols(r)),
-        Dom::Alg(a) => format!("QQ<{}>", unwrap(&a.ext)),
+        // (str(ext) is that of ext.as_expr(), which expands)
+        Dom::Alg(a) => {
+            let ext = unwrap(&a.ext).expand(true, &Hints::default());
+            format!("QQ<{ext}>")
+        }
         k => k.name(),
     }
 }
@@ -345,13 +354,19 @@ fn alg_to_sympy(k: &AlgField, v: &[El]) -> Expr {
 
 /// `S.One, ext, ext**2, ...`, expanded, for each power below the degree.
 fn alg_powers(k: &AlgField) -> Vec<Expr> {
-    let gen_ = unwrap(&k.ext);
-    let mut powers = vec![s::one(), gen_.clone()];
-    for _ in 2..k.modulus.len() - 1 {
-        let next = ops::mul(&gen_, powers.last().expect("two"));
-        powers.push(next.expand(true, &Hints::default()));
-    }
-    powers
+    let powers = k.powers.get_or_init(|| {
+        let hints = Hints::default();
+        // K.ext.as_expr()
+        let gen_ = unwrap(&k.ext).expand(true, &hints);
+        let degree = k.modulus.len() - 1;
+        if gen_.is_Add() {
+            return wrap_all(&numberfields::powers_of_sum(&gen_, degree));
+        }
+        let powers = (0..degree.max(1)).map(|n| ops::pow(&gen_, &Expr::integer(n as i64)));
+        let powers: Vec<Expr> = powers.map(|p| p.expand(true, &hints)).collect();
+        wrap_all(&powers)
+    });
+    unwrap_all(powers)
 }
 
 /// The terms of an expanded power: `{algebraic: rational}`.
@@ -513,37 +528,42 @@ fn alg_from_sympy(k: &Dom, f: &AlgField, e: &Expr) -> El {
     if let Ok(v) = catch_any(&[ErrorKind::CoercionFailed], || from_sympy(&Dom::QQ, e)) {
         return alg_el(vec![v]);
     }
-    if !e.free_symbols().is_empty() {
-        if e.as_numer_denom()
-            .1
-            .free_symbols()
-            .iter()
-            .any(|s| s.is_Symbol())
-        {
-            not_ported(format!("to_number_field({e}, {})", unwrap(&f.ext)));
-        }
-        coercion_failed(k, e);
-    }
     // The terms of `e` as rational multiples of the powers of `ext`: what
     // to_number_field finds, where each power is a single term.
-    let powers: Vec<(Expr, Rational)> = alg_powers(f)
-        .iter()
-        .map(|p| match power_terms(p).as_slice() {
-            [one] => one.clone(),
-            _ => not_ported(format!("to_number_field({e}, {})", unwrap(&f.ext))),
-        })
-        .collect();
+    if let Some(v) = in_powers(f, e) {
+        return alg_el(v);
+    }
+    numberfields::or_coercion_failed(k, e, || {
+        alg_el(numberfields::field_isomorphism(
+            e,
+            k,
+            &f.modulus,
+            &unwrap(&f.ext),
+        ))
+    })
+}
+
+fn in_powers(f: &AlgField, e: &Expr) -> Option<Vec<El>> {
+    if !e.is_number() || f.modulus.len() < 3 {
+        return None;
+    }
+    let mut powers: Vec<(Expr, Rational)> = vec![];
+    for p in alg_powers(f) {
+        let mut v = power_terms(&p);
+        if v.len() != 1 {
+            return None;
+        }
+        powers.append(&mut v);
+    }
     let e = e.expand(true, &Hints::default());
     let mut rep = vec![Rational::ZERO; powers.len()];
     for t in add_args(&e) {
         let (c, a) = t.as_coeff_Mul(true);
-        let Some(i) = powers.iter().position(|(p, _)| *p == a) else {
-            not_ported(format!("to_number_field({e}, {})", unwrap(&f.ext)))
-        };
-        let c = c.as_rational().expect("a Rational").clone();
+        let i = powers.iter().position(|(p, _)| *p == a)?;
+        let c = c.as_rational()?.clone();
         rep[i] = &rep[i] + &c.div(&powers[i].1).expect("nonzero");
     }
-    alg_el(rep.into_iter().rev().map(El::Rat).collect())
+    Some(rep.into_iter().rev().map(El::Rat).collect())
 }
 
 fn alg_el(v: Vec<El>) -> El {
@@ -699,39 +719,27 @@ fn field_rebuild(
 // ---------------------------------------------------------------------------
 // algebraic fields
 
-/// `QQ.algebraic_field(*ext)`, for a single root of a rational number: the
-/// others wait for `sympy.polys.numberfields`.
+/// `QQ.algebraic_field(*ext)`.
 pub fn algebraic_field(ext: &[Expr]) -> Dom {
-    let [e] = ext else {
-        not_ported("primitive_element of several extensions")
-    };
-    let monic = |n: usize, c: Rational| {
-        let mut v = vec![El::Rat(Rational::ZERO); n + 1];
-        v[0] = El::Rat(Rational::ONE);
-        v[n] = El::Rat(-&c);
-        v
-    };
-    let modulus = if e.is_cls(C::ImaginaryUnit) {
-        monic(2, Rational::from_int(Int::from(-1)))
-    } else if e.is_Pow() && e.arg(0).is_Rational() && e.arg(1).is_Rational() {
-        // b**(p/q) in lowest terms is a root of x**q - b**p
-        let (b, x) = (e.arg(0), e.arg(1));
-        let q = x.q().as_i64().filter(|q| *q <= 64);
-        let (Some(q), Some(b), true) = (q, b.as_rational(), x.p().is_one()) else {
-            not_ported(format!("minimal_polynomial({e})"))
-        };
-        let m = monic(q as usize, b.clone());
-        if b.is_negative() || !rsympy_poly::factortools::dmp_irreducible_p(&m, 0, &Dom::QQ) {
-            not_ported(format!("minimal_polynomial({e})"));
-        }
-        m
-    } else {
-        not_ported(format!("minimal_polynomial({e})"))
-    };
+    let (g, root) = numberfields::to_number_field(ext);
+    let mut g = g.rep;
+    if !g.dom.is_qq() {
+        g = g.convert(&Dom::QQ);
+    }
+    field_with(ext, &root, g.rep)
+}
+
+/// `QQ.algebraic_field((minpoly, root))`.
+pub fn algebraic_field_of(modulus: Vec<El>, root: &Expr) -> Dom {
+    field_with(std::slice::from_ref(root), root, modulus)
+}
+
+fn field_with(ext: &[Expr], root: &Expr, modulus: Vec<El>) -> Dom {
     Dom::Alg(Arc::new(AlgField {
         ops: &OPS,
         orig_ext: wrap_all(ext),
-        ext: wrap(e),
+        ext: wrap(root),
         modulus,
+        powers: Default::default(),
     }))
 }
