@@ -5,42 +5,70 @@
 //! evaluator holds. The arithmetic functions take scalars too, and are then
 //! those of `crate::ops`.
 
-use crate::error::not_ported;
+use crate::concrete::Limit;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::ops;
+use crate::functions;
+use crate::generated::ClassId as C;
+use crate::matrices::expressions as mex;
+use crate::matrices::reductions::{ISZERO, SIMPLIFY};
+use crate::matrices::{self, Mat, MatClass, determinant};
+use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
+use crate::numbers::s;
+use crate::symbol::str_;
+use crate::{ops, sets};
 
-fn missing(what: &str) -> ! {
-    not_ported(format!("matrices: {what}"))
+fn mat(e: &Expr) -> &Mat {
+    let missing = || {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object is no explicit matrix", e.class_name()),
+        )
+    };
+    e.as_mat().unwrap_or_else(missing)
 }
 
 /// Raises `NonSquareMatrixError`.
 pub(crate) fn non_square() -> ! {
-    missing("NonSquareMatrixError")
+    raise(
+        ErrorKind::NonSquareMatrixError,
+        "The matrix is not square.",
+    )
 }
 
 /// Raises `ShapeError`.
 pub(crate) fn shape_error() -> ! {
-    missing("ShapeError")
+    matrices::shape_error("The shape is not that of a matrix here")
 }
 
 /// `isinstance(o, (Matrix, MatrixSymbol, ImmutableMatrix))`, as an
-/// immutable one.
+/// immutable one. (`Matrix` and `ImmutableMatrix` are the dense classes.)
 pub(crate) fn immutable(o: &Obj) -> Option<Expr> {
+    if let Some(m) = matobj::matrix(o) {
+        if m.cls.is_sparse() {
+            not_ported("a random variable with a sparse matrix");
+        }
+        return Some(m.convert(MatClass::ImmutableDense).to_expr());
+    }
     match o {
-        Obj::Expr(e) if is_explicit(e) || is_matrix_symbol(e) => Some(e.clone()),
+        Obj::Expr(e) if is_matrix_symbol(e) => Some(e.clone()),
         _ => None,
     }
 }
 
 /// `ImmutableMatrix(list)` of a Python list of numbers or of rows.
-pub(crate) fn from_list(_o: &Obj) -> Expr {
-    missing("ImmutableMatrix")
+pub(crate) fn from_list(o: &Obj) -> Expr {
+    let args = crate::parsing::eval::Args::new(vec![o.clone()], vec![]);
+    match matobj::new(MatClass::ImmutableDense, args) {
+        Obj::Expr(e) => e,
+        _ => unreachable!("an immutable matrix is a SymPy object"),
+    }
 }
 
 /// `isinstance(e, ImmutableMatrix)`.
-pub(crate) fn is_explicit(_e: &Expr) -> bool {
-    false
+pub(crate) fn is_explicit(e: &Expr) -> bool {
+    e.is_cls(C::ImmutableDenseMatrix)
 }
 
 /// `isinstance(e, MatrixSymbol)`.
@@ -54,172 +82,263 @@ pub(crate) fn is_matrix(e: &Expr) -> bool {
 }
 
 /// `e.shape`.
-pub(crate) fn shape(_e: &Expr) -> (Expr, Expr) {
-    missing("shape")
+pub(crate) fn shape(e: &Expr) -> (Expr, Expr) {
+    mex::shape(e)
 }
 
 /// `e.tolist()` of an explicit matrix.
-pub(crate) fn tolist(_e: &Expr) -> Vec<Vec<Expr>> {
-    missing("tolist")
+pub(crate) fn tolist(e: &Expr) -> Vec<Vec<Expr>> {
+    mat(e).tolist()
 }
 
 /// `ImmutableMatrix(rows, cols, flat)`.
-pub(crate) fn dense(_rows: usize, _cols: usize, _flat: Vec<Expr>) -> Expr {
-    missing("ImmutableMatrix")
+pub(crate) fn dense(rows: usize, cols: usize, flat: Vec<Expr>) -> Expr {
+    Mat::new(MatClass::ImmutableDense, rows, cols, flat).to_expr()
 }
 
 /// `MatrixSymbol(name, n, m)`.
-pub(crate) fn matrix_symbol(_name: &str, _n: &Expr, _m: &Expr) -> Expr {
-    missing("MatrixSymbol")
+pub(crate) fn matrix_symbol(name: &str, n: &Expr, m: &Expr) -> Expr {
+    mex::matrix_symbol(&str_(name), n, m)
 }
 
 /// `ImmutableMatrix(eye(n))`.
-pub(crate) fn eye(_n: usize) -> Expr {
-    missing("eye")
+pub(crate) fn eye(n: usize) -> Expr {
+    matrices::special::eye(MatClass::ImmutableDense, n, n).to_expr()
 }
 
 /// `a + b`.
 pub(crate) fn add(a: &Expr, b: &Expr) -> Expr {
-    if is_matrix(a) || is_matrix(b) {
-        missing("+");
-    }
     ops::add(a, b)
 }
 
 /// `a - b`.
 pub(crate) fn sub(a: &Expr, b: &Expr) -> Expr {
-    if is_matrix(a) || is_matrix(b) {
-        missing("-");
-    }
     ops::sub(a, b)
 }
 
 /// `a * b`.
 pub(crate) fn mul(a: &Expr, b: &Expr) -> Expr {
-    if is_matrix(a) || is_matrix(b) {
-        missing("*");
-    }
     ops::mul(a, b)
 }
 
 /// `a / b`.
 pub(crate) fn div(a: &Expr, b: &Expr) -> Expr {
-    if is_matrix(a) || is_matrix(b) {
-        missing("/");
-    }
     ops::div(a, b)
 }
 
 /// `-a`.
 pub(crate) fn neg(a: &Expr) -> Expr {
-    if is_matrix(a) {
-        missing("-");
-    }
     ops::neg(a)
 }
 
 /// `a ** b`.
 pub(crate) fn pow(a: &Expr, b: &Expr) -> Expr {
-    if is_matrix(a) {
-        missing("**");
-    }
     ops::pow(a, b)
 }
 
-/// `exp(a)`.
+/// `exp(a)`: `Matrix.exp()` for an explicit matrix, here only for one
+/// Rational entry `q`, whose Jordan form is `[1], [q]`.
 pub(crate) fn exp(a: &Expr) -> Expr {
-    if is_matrix(a) {
-        missing("exp");
+    match a.as_mat() {
+        Some(m) if m.shape() == (1, 1) && m.get(0, 0).is_Rational() => {
+            dense(1, 1, vec![functions::exp(&m.get(0, 0))])
+        }
+        Some(_) => not_ported("matrices: exp"),
+        None => functions::exp(a),
     }
-    crate::functions::exp(a)
 }
 
 /// `a[i, j]`.
-pub(crate) fn item(_a: &Expr, _i: &Expr, _j: &Expr) -> Expr {
-    missing("indexing")
+pub(crate) fn item(a: &Expr, i: &Expr, j: &Expr) -> Expr {
+    mex::getitem(a, i, j)
 }
 
 /// `MatrixElement(a, i, j)`.
-pub(crate) fn element(_a: &Expr, _i: &Expr, _j: &Expr) -> Expr {
-    missing("MatrixElement")
+pub(crate) fn element(a: &Expr, i: &Expr, j: &Expr) -> Expr {
+    mex::matrix_element(a, i, j)
 }
 
 /// `besselk(nu, z)` (`sympy.functions.special.bessel`).
-pub(crate) fn besselk(_nu: &Expr, _z: &Expr) -> Expr {
-    not_ported("special functions: besselk")
+pub(crate) fn besselk(nu: &Expr, z: &Expr) -> Expr {
+    functions::call(C::Besselk, vec![nu.clone(), z.clone()])
 }
 
 /// `a.inv()`.
-pub(crate) fn inv(_a: &Expr) -> Expr {
-    missing("inv")
+pub(crate) fn inv(a: &Expr) -> Expr {
+    match a.as_mat() {
+        Some(m) => m.inv(None, false).to_expr(),
+        None => mex::inverse(a),
+    }
 }
 
 /// `a.det()` of an explicit matrix; `det(a)` of any.
-pub(crate) fn det(_a: &Expr) -> Expr {
-    missing("det")
+pub(crate) fn det(a: &Expr) -> Expr {
+    mex::det(a)
 }
 
 /// `a.transpose()` (`a.T`).
-pub(crate) fn transpose(_a: &Expr) -> Expr {
-    missing("transpose")
+pub(crate) fn transpose(a: &Expr) -> Expr {
+    mex::transpose_method(a)
 }
 
 /// `Inverse(a)`.
-pub(crate) fn inverse_node(_a: &Expr) -> Expr {
-    missing("Inverse")
+pub(crate) fn inverse_node(a: &Expr) -> Expr {
+    mex::inverse_node(a)
 }
 
 /// `Transpose(a)`.
-pub(crate) fn transpose_node(_a: &Expr) -> Expr {
-    missing("Transpose")
+pub(crate) fn transpose_node(a: &Expr) -> Expr {
+    mex::transpose_node(a)
 }
 
 /// `Trace(a)`.
-pub(crate) fn trace_node(_a: &Expr) -> Expr {
-    missing("Trace")
+pub(crate) fn trace_node(a: &Expr) -> Expr {
+    mex::trace_node(a)
 }
 
 /// `Determinant(a)`.
-pub(crate) fn determinant_node(_a: &Expr) -> Expr {
-    missing("Determinant")
+pub(crate) fn determinant_node(a: &Expr) -> Expr {
+    mex::determinant(a)
 }
 
 /// `ZeroMatrix(n, m)`.
-pub(crate) fn zero_matrix(_n: &Expr, _m: &Expr) -> Expr {
-    missing("ZeroMatrix")
+pub(crate) fn zero_matrix(n: &Expr, m: &Expr) -> Expr {
+    mex::special::zero_matrix(n, m)
 }
 
 /// `MatrixSet(n, m, S.Reals)`.
-pub(crate) fn matrix_set(_n: &Expr, _m: &Expr) -> Expr {
-    missing("MatrixSet")
+pub(crate) fn matrix_set(n: &Expr, m: &Expr) -> Expr {
+    mex::others::matrix_set(n, m, &sets::reals())
 }
 
 /// `multigamma(x, p)` (`sympy.functions.special.gamma_functions`).
-pub(crate) fn multigamma(_x: &Expr, _p: &Expr) -> Expr {
-    not_ported("special functions: multigamma")
+pub(crate) fn multigamma(x: &Expr, p: &Expr) -> Expr {
+    // multigamma.eval always answers
+    if p.is_positive() == Some(false) || p.is_integer() == Some(false) {
+        raise(
+            ErrorKind::ValueError,
+            "Order parameter p must be positive integer.",
+        );
+    }
+    let one = s::one();
+    let k = crate::symbol::dummy(Some("k"), &[]);
+    let half = ops::div(&ops::sub(&one, &k), &Expr::integer(2));
+    let factor = functions::call(C::Gamma, vec![ops::add(x, &half)]);
+    let product = crate::concrete::product(
+        &factor,
+        &[Limit::Seq(vec![Some(k), Some(one.clone()), Some(p.clone())])],
+    );
+    let quarter = ops::div(&ops::mul(p, &ops::sub(p, &one)), &Expr::integer(4));
+    ops::mul(&ops::pow(&s::pi(), &quarter), &product).doit(&functions::Hints::default())
 }
 
 /// `a.is_diagonalizable()`.
 pub(crate) fn is_diagonalizable(_a: &Expr) -> bool {
-    missing("is_diagonalizable")
+    not_ported("matrices: is_diagonalizable")
 }
 
 /// `a.diagonalize()`.
 pub(crate) fn diagonalize(_a: &Expr) -> (Expr, Expr) {
-    missing("diagonalize")
-}
-
-/// `a.is_positive_definite`.
-pub(crate) fn is_positive_definite(_a: &Expr) -> Option<bool> {
-    missing("is_positive_definite")
-}
-
-/// `a.is_positive_semidefinite`.
-pub(crate) fn is_positive_semidefinite(_a: &Expr) -> Option<bool> {
-    missing("is_positive_semidefinite")
+    not_ported("matrices: diagonalize")
 }
 
 /// `a.eigenvals(multiple=True)`.
 pub(crate) fn eigenvals(_a: &Expr) -> Vec<Expr> {
-    missing("eigenvals")
+    not_ported("matrices: eigenvals")
+}
+
+/// `M` or `M + M.H`, hermitian; `None` if it is not square.
+fn hermitian(a: &Expr) -> Option<Mat> {
+    let m = mat(a);
+    if m.is_hermitian() == Some(true) {
+        return Some(m.clone());
+    }
+    m.is_square().then(|| m.add(&m.adjoint()))
+}
+
+/// `_is_positive_definite(a)` (`sympy/matrices/eigen.py`).
+pub(crate) fn is_positive_definite(a: &Expr) -> Option<bool> {
+    let Some(m) = hermitian(a) else {
+        return Some(false);
+    };
+    if let Some(v) = m.fuzzy_positive_definite() {
+        return Some(v);
+    }
+    // _is_positive_definite_GE
+    let mut m = m.as_mutable();
+    let n = m.rows();
+    for i in 0..n {
+        let pivot = m.get(i, i);
+        let positive = pivot.is_positive();
+        if positive != Some(true) {
+            return positive;
+        }
+        if i + 1 == n {
+            break;
+        }
+        for j in i + 1..n {
+            let a = m.block(j..j + 1, i + 1..n).scalar_rmul(&pivot);
+            let b = m.block(i..i + 1, i + 1..n).scalar_rmul(&m.get(j, i));
+            m.copyin(j, i + 1, &a.sub(&b));
+        }
+    }
+    Some(true)
+}
+
+/// `_is_positive_semidefinite(a)`.
+pub(crate) fn is_positive_semidefinite(a: &Expr) -> Option<bool> {
+    let Some(m) = hermitian(a) else {
+        return Some(false);
+    };
+    // _fuzzy_positive_semidefinite
+    let n = m.rows();
+    let nonnegative = crate::assume::fuzzy_and((0..n).map(|i| m.get(i, i).is_nonnegative()));
+    if nonnegative == Some(false) {
+        return Some(false);
+    }
+    if nonnegative == Some(true) && m.is_diagonally_dominant(false) == Some(true) {
+        return Some(true);
+    }
+    // _is_positive_semidefinite_cholesky: with complete pivoting
+    let mut m = m.as_mutable();
+    for k in 0..n {
+        let diagonal: Vec<Expr> = (k..n).map(|i| m.get(i, i)).collect();
+        let pivot = determinant::find_reasonable_pivot(&diagonal, ISZERO, SIMPLIFY);
+        if pivot.assumed_nonzero {
+            return None;
+        }
+        let Some((offset, value)) = pivot.at else {
+            for i in k + 1..n {
+                for j in k..n {
+                    match m.get(i, j).is_zero() {
+                        None => return None,
+                        Some(false) => return Some(false),
+                        Some(true) => {}
+                    }
+                }
+            }
+            return Some(true);
+        };
+        let first = m.get(k, k);
+        if first.is_negative() == Some(true) || value.is_negative() == Some(true) {
+            return Some(false);
+        }
+        if first.is_nonnegative() != Some(true) || value.is_nonnegative() != Some(true) {
+            return None;
+        }
+        if offset > 0 {
+            m.col_swap(k, k + offset);
+            m.row_swap(k, k + offset);
+        }
+        let root = super::stochastic::sqrt(&m.get(k, k));
+        m.set(k, k, root.clone());
+        if k + 1 < n {
+            let row = m.block(k..k + 1, k + 1..n).scalar_div(&root);
+            m.copyin(k, k + 1, &row);
+            let rest = m.block(k + 1..n, k + 1..n);
+            let rest = rest.sub(&row.adjoint().matmul(&row));
+            m.copyin(k + 1, k + 1, &rest);
+        }
+    }
+    m.get(n - 1, n - 1).is_nonnegative()
 }

@@ -2057,7 +2057,8 @@ pub(crate) fn stationary_distribution(p: &Expr, condition_set: bool) -> Expr {
             row
         })
         .collect();
-    mx::dense(1, size, super::deps::linsolve_augmented(&system))
+    let tau = |_, k| symbol(&format!("tau{k}"));
+    mx::dense(1, size, super::deps::linsolve_augmented(&system, &tau))
 }
 
 /// `chain.fundamental_matrix()`.
@@ -2113,7 +2114,8 @@ pub(crate) fn continuous_limiting_distribution(p: &Expr) -> Expr {
         })
         .collect();
     system.push(vec![s::one(); size + 1]);
-    mx::dense(1, size, super::deps::linsolve_augmented(&system))
+    let w = |j, _| indexed(&symbol("w"), &int(j as i64));
+    mx::dense(1, size, super::deps::linsolve_augmented(&system, &w))
 }
 
 /// `cls(*args)` for the classes of this module.

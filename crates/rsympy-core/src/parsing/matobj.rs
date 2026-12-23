@@ -623,7 +623,7 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
 }
 
 /// `cls(*args, **kwargs)`.
-pub(super) fn new(cls: MatClass, mut args: Args) -> Obj {
+pub(crate) fn new(cls: MatClass, mut args: Args) -> Obj {
     if cls == MatClass::ImmutableDense
         && let [Obj::Expr(e)] = args.pos.as_slice()
         && e.is_cls(C::ImmutableDenseMatrix)

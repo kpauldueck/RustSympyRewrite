@@ -1633,7 +1633,7 @@ pub(crate) struct Args {
 
 impl Args {
     /// Arguments for a constructor called from here.
-    pub(super) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
+    pub(crate) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
         Args {
             name: String::new(),
             pos,

@@ -182,6 +182,7 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
             (n.clone(), n)
         }
         C::CompanionMatrix => not_ported("CompanionMatrix.shape: Poly"),
+        _ if e.info().area => crate::stats::matrix::shape(e),
         _ if is_matrix(e) => raise(ErrorKind::NotImplementedError, ""),
         _ => raise(
             ErrorKind::AttributeError,

@@ -396,3 +396,11 @@ pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
         }
     })
 }
+
+/// `e.shape` of the matrix classes of `sympy.stats`.
+pub(crate) fn shape(e: &Expr) -> (Expr, Expr) {
+    if e.is_cls(C::RandomMatrixSymbol) {
+        return (e.arg(1).clone(), e.arg(2).clone());
+    }
+    super::symbolic_multivariate::shape(e)
+}
