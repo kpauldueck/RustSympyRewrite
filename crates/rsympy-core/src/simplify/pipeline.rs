@@ -12,11 +12,11 @@ use crate::generated::{ClassId as C, Tag};
 use crate::matching::replace_filter;
 use crate::mul::mul;
 use crate::numbers::s;
-use crate::polyhooks::{cancel, together_deep};
-use crate::radsimp::{collect_abs, radsimp};
 use crate::ops;
+use crate::polyhooks::{cancel, together_deep};
 use crate::powsimp::{Combine, powsimp, powsimp_deep_exp};
 use crate::py::PyDict;
+use crate::radsimp::{collect_abs, radsimp};
 use crate::simptools::count_ops;
 use crate::traversal::bottom_up;
 
@@ -234,10 +234,7 @@ fn combine_fractions(expr: &Expr, opts: &SimplifyOptions) -> Expr {
     let e = cancel(&expr);
     let expanded = cancel(&mexpand(&e));
     let expr1 = opts.shorter(vec![e, expanded]); // issue 6829
-    let expr2 = opts.shorter(vec![
-        together_deep(&expr),
-        together_deep(&expr1),
-    ]);
+    let expr2 = opts.shorter(vec![together_deep(&expr), together_deep(&expr1)]);
     let expr = if opts.ratio == f64::INFINITY {
         expr2
     } else {
@@ -347,10 +344,7 @@ fn finish_fraction(short: &Expr) -> Expr {
 
     let (numer, denom) = expr.as_numer_denom();
     if denom.is_Add() {
-        let (n, d) = fraction(
-            &radsimp(&ops::div(&s::one(), &denom), false, 1),
-            false,
-        );
+        let (n, d) = fraction(&radsimp(&ops::div(&s::one(), &denom), false, 1), false);
         if !n.is_cls(C::One) {
             let numer = ops::mul(&numer, &n).expand(true, &Hints::default());
             expr = ops::div(&numer, &d);

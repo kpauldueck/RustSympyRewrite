@@ -14,6 +14,8 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
+use crate::exprtools::{factor_terms, gcd_terms_seq};
+use crate::generated::{ClassId as C, Tag};
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -139,22 +141,6 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
-    hook("cancel", std::slice::from_ref(e))
-}
-
-/// `factor(e)`.
-pub fn factor(e: &Expr) -> Expr {
-    hook("factor", std::slice::from_ref(e))
-}
-
-/// `together(e)` with its defaults.
-pub fn together(e: &Expr) -> Expr {
-    hook("together", std::slice::from_ref(e))
-use crate::exprtools::{factor_terms, gcd_terms_seq};
-use crate::generated::{ClassId as C, Tag};
-
-/// `cancel(e)`.
-pub fn cancel(e: &Expr) -> Expr {
     if e.is_Number()
         || e.is_Relational()
         || !e.is_a(Tag::Expr)
@@ -162,7 +148,7 @@ pub fn cancel(e: &Expr) -> Expr {
     {
         return e.clone();
     }
-    not_ported("cancel (sympy.polys)")
+    hook("cancel", std::slice::from_ref(e))
 }
 
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
@@ -172,7 +158,7 @@ pub fn factor(e: &Expr) -> Expr {
     if c.is_Rational() && g.is_NumberSymbol() {
         return e.clone();
     }
-    not_ported("factor (sympy.polys)")
+    hook("factor", std::slice::from_ref(e))
 }
 
 /// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
@@ -344,27 +330,23 @@ pub fn lcm_list(seq: &[Expr]) -> Expr {
 }
 
 /// `nsimplify(e)` with its defaults.
-pub fn nsimplify(_e: &Expr) -> Expr {
-    not_ported("nsimplify (sympy.simplify)")
+pub fn nsimplify(e: &Expr) -> Expr {
+    crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
 }
 
 /// `ratsimp(e)`; raises `PolynomialError`.
-pub fn ratsimp(_e: &Expr) -> Expr {
-    not_ported("ratsimp (sympy.simplify)")
+pub fn ratsimp(e: &Expr) -> Expr {
+    crate::simplify::ratsimp::ratsimp(e)
 }
 
 /// `e.simplify()` with its defaults.
-pub fn simplify(_e: &Expr) -> Expr {
-    not_ported("simplify (sympy.simplify)")
+pub fn simplify(e: &Expr) -> Expr {
+    crate::simplify::simplify(e)
 }
 
-/// `a.equals(b)`: equal objects at once, the rest is `Expr.equals`' work
-/// with `simplify` and `minimal_polynomial`.
+/// `a.equals(b)`.
 pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    not_ported("Expr.equals")
+    crate::simplify::constant::equals(a, b)
 }
 
 /// `solveset(f, symbol, domain)`.
@@ -420,17 +402,29 @@ pub fn together_deep(e: &Expr) -> Expr {
 
 /// `hyperexpand(e)` for an expression with a `hyper` or `meijerg` in it.
 pub fn hyperexpand(e: &Expr) -> Expr {
-    hook_of("sympy.simplify.hyperexpand", "hyperexpand", std::slice::from_ref(e))
+    hook_of(
+        "sympy.simplify.hyperexpand",
+        "hyperexpand",
+        std::slice::from_ref(e),
+    )
 }
 
 /// `gammasimp(e)`.
 pub fn gammasimp(e: &Expr) -> Expr {
-    hook_of("sympy.simplify.gammasimp", "gammasimp", std::slice::from_ref(e))
+    hook_of(
+        "sympy.simplify.gammasimp",
+        "gammasimp",
+        std::slice::from_ref(e),
+    )
 }
 
 /// `_gammasimp(e, as_comb=True)`.
 pub fn gammasimp_as_comb(e: &Expr) -> Expr {
-    hook_of("sympy.simplify.gammasimp", "_gammasimp", std::slice::from_ref(e))
+    hook_of(
+        "sympy.simplify.gammasimp",
+        "_gammasimp",
+        std::slice::from_ref(e),
+    )
 }
 
 /// `reduced(f, [g], field=True, expand=False)`: the quotients and the

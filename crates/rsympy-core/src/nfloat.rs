@@ -5,11 +5,11 @@ use crate::evalf::evalf;
 use crate::expr::Expr;
 use crate::functions::lambda::iterable;
 use crate::generated::{ClassId as C, Tag};
-use rsympy_mpf as mlib;
 use crate::numbers::{as_mpf_val, float_new};
 use crate::ops;
 use crate::py::PyDict;
 use crate::symbol::dummy;
+use rsympy_mpf as mlib;
 
 /// `Float(number, n)`.
 fn to_float(number: &Expr, n: i64) -> Expr {
