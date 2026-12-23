@@ -19,6 +19,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 pub mod matobj;
+mod matrix_tools;
 mod routes_matrices;
 mod routes;
 

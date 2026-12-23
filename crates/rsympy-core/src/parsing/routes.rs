@@ -371,8 +371,13 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     }
     if target.starts_with("sympy.matrices.") {
         return super::matobj::call_function(target, args)
-            .or_else(|args| super::routes_matrices::call_function(target, args));
+            .or_else(|args| super::routes_matrices::call_function(target, args))
+            .or_else(|args| super::matrix_tools::call_function(target, args));
     }
+    args = match super::matrix_tools::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
         let [e, deep] = args.bind(["expr", "deep"], 1);

@@ -1313,6 +1313,11 @@ pub(super) struct Args {
 }
 
 impl Args {
+    /// Arguments for a constructor called from here.
+    pub(super) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
+        Args { name: String::new(), pos, kw }
+    }
+
     /// Takes the keyword argument `key` out.
     pub(super) fn take(&mut self, key: &str) -> Option<Obj> {
         let i = self.kw.iter().position(|(k, _)| k == key)?;

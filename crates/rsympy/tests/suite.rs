@@ -236,20 +236,17 @@ fn decode(j: &Json) -> Obj {
     }
 }
 
-/// `range(start, stop)`, as the list of its items.
+/// `range(start, stop)`, as the `Range` that `sympify` makes of it.
 fn range(text: &str) -> Obj {
     let ends = text
         .strip_prefix("range(")
         .and_then(|t| t.strip_suffix(')'))
         .expect("a range");
-    let v: Vec<i64> = ends
+    let v: Vec<rsympy_core::Expr> = ends
         .split(", ")
-        .map(|n| n.parse().expect("an integer"))
+        .map(|n| rsympy_core::Expr::integer(n.parse::<i64>().expect("an integer")))
         .collect();
-    let [start, stop] = v[..] else {
-        unported("a range with a step");
-    };
-    Obj::list((start..stop).map(|i| Obj::Int(Int::from(i))).collect())
+    Obj::Expr(rsympy_core::sets::range::new(&v))
 }
 
 /// A `Kind` as codec.py writes it, if `text` is one.

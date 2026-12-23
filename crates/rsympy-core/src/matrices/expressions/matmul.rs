@@ -82,7 +82,7 @@ fn distribute_monom(e: &Expr) -> Expr {
     e.clone()
 }
 
-fn any_zeros(e: &Expr) -> Expr {
+pub fn any_zeros(e: &Expr) -> Expr {
     let zero = |a: &Expr| {
         // (a matrix has is_zero None or, a dense one, no fact at all)
         !is_matrix(a) && a.is_zero() == Some(true) || is_zero_matrix(a)
@@ -94,7 +94,7 @@ fn any_zeros(e: &Expr) -> Expr {
     special::zero_matrix(&r, &c)
 }
 
-fn remove_ids(e: &Expr) -> Expr {
+pub fn remove_ids(e: &Expr) -> Expr {
     let (factor, m) = as_coeff_mmul(e);
     let r = super::rm_id(&m, |a| is_identity(a) == Some(true));
     if r == m {
@@ -122,7 +122,7 @@ fn combine_one_matrices(e: &Expr) -> Expr {
     newmul(factor, out)
 }
 
-fn combine_powers(e: &Expr) -> Expr {
+pub fn combine_powers(e: &Expr) -> Expr {
     let (factor, mut args) = as_coeff_matrices(e);
     let mut out: Vec<Expr> = vec![args[0].clone()];
     let identity_of = |m: &Expr| special::identity(&rows(m));
@@ -197,7 +197,7 @@ fn merge_explicit(e: &Expr) -> Expr {
     mat_mul(out)
 }
 
-fn factor_in_front(e: &Expr) -> Expr {
+pub fn factor_in_front(e: &Expr) -> Expr {
     let (factor, m) = as_coeff_matrices(e);
     if factor == s::one() {
         return e.clone();

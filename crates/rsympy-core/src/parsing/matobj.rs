@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, catch, not_ported, raise};
+use crate::error::{ErrorKind, catch, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::matrices::operators::{self, Operand};
@@ -67,7 +67,7 @@ pub(super) fn matrix_class(target: &str) -> Option<MatClass> {
 }
 
 /// The object of a matrix class.
-fn class_obj(cls: MatClass) -> Obj {
+pub(super) fn class_obj(cls: MatClass) -> Obj {
     super::dispatch::object(
         match cls {
             MatClass::Dense => "sympy.matrices.dense.MutableDenseMatrix",
@@ -182,6 +182,11 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
         Obj::List(l) => l.borrow().clone(),
         Obj::Tuple(t) => t.to_vec(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
+        Obj::Expr(e) if e.is_cls(C::Range) => crate::sets::range::finite_items(e)
+            .unwrap_or_else(|| not_ported("the items of this Range"))
+            .into_iter()
+            .map(Obj::Expr)
+            .collect(),
         o if is_matrix(o) => {
             let m = matrix(o).expect("a matrix");
             m.flat().into_iter().map(Obj::Expr).collect()
@@ -1212,6 +1217,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     }
     match (o, name) {
         (_, "__class__" | "func") if !(name == "func" && m.cls.is_mutable()) => class_obj(m.cls),
+        (_, "D") if m.rows() == 4 => wrap(m.adjoint().matmul(&super::matrix_tools::gamma0())),
         (_, "D") if m.rows() != 4 => raise(ErrorKind::AttributeError, "D"),
         _ if METHODS.contains(&name) || ELEMENTWISE.contains(&name) => {
             Obj::Method(Rc::new((o.clone(), name.to_string())))
@@ -1227,7 +1233,40 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
             super::routes::attribute(e, name)
                 .unwrap_or_else(|| not_ported(format!("the attribute {name} of a matrix")))
         }
-        _ => not_ported(format!("the attribute {name} of a matrix")),
+        _ => {
+            check_attribute(o, name);
+            not_ported(format!("the attribute {name} of a matrix"))
+        }
+    }
+}
+
+/// What only the mutable classes have.
+const IN_PLACE: [&str; 20] = [
+    "CL", "RL", "_mat", "_smat", "col_list", "col_op", "col_swap", "copyin_list",
+    "copyin_matrix", "fill", "liupc", "nnz", "row_add", "row_list", "row_mult", "row_op",
+    "row_structure_symbolic_cholesky", "row_swap", "scalar_multiply", "zip_row_op",
+];
+
+/// The `AttributeError` for a name that the class of `o` does not have.
+fn check_attribute(o: &Obj, name: &str) {
+    match o {
+        Obj::Expr(e) => calls::check_attribute(e, name),
+        o => {
+            // (the tables only list the immutable classes, which have every
+            // attribute of the mutable ones but the in-place operations)
+            let m = matrix(o).expect("a matrix");
+            let e = m.to_expr();
+            if !name.starts_with("__")
+                && catch_kind(ErrorKind::AttributeError, || calls::check_attribute(&e, name))
+                    .is_none()
+                && !IN_PLACE.contains(&name)
+            {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute '{name}'", m.cls.name()),
+                );
+            }
+        }
     }
 }
 
@@ -1477,7 +1516,7 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
             .unwrap_or_else(|_| not_ported(format!("{}.{name}", cls.name())));
     }
     let m = matrix(o).expect("a matrix");
-    let args = match class_method(m.cls, name, args) {
+    let mut args = match class_method(m.cls, name, args) {
         Ok(v) => return v,
         Err(args) => args,
     };
@@ -1485,9 +1524,19 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
         return elementwise(o, &m, name, args);
     }
     if !METHODS.contains(&name) && !MORE.contains(&name) {
-        if let Obj::Expr(e) = o {
-            calls::check_attribute(e, name);
+        match name {
+            "_eval_matrix_exp_jblock" | "_eval_matrix_log_jblock" => {
+                let _: [Option<Obj>; 0] = args.bind([], 0);
+                let log = name == "_eval_matrix_log_jblock";
+                return wrap(super::matrix_tools::jordan_block_function(&m, log));
+            }
+            "dual" => {
+                let _: [Option<Obj>; 0] = args.bind([], 0);
+                return wrap(super::matrix_tools::dual(&m));
+            }
+            _ => {}
         }
+        check_attribute(o, name);
         not_ported(format!("the method {name} of a matrix"));
     }
     call_method(o, &m, name, args)
@@ -1507,6 +1556,17 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
     }
     if name == "replace" && args.kw.iter().any(|(k, _)| k == "map") || args.pos.len() > 2 {
         not_ported(format!("the method {name} of a matrix with these arguments"));
+    }
+    let mut args = args;
+    if let ("xreplace", [Obj::Dict(rule)]) = (name, args.pos.as_slice()) {
+        // the ints of Python equal the Integers, and the new matrix
+        // sympifies its entries
+        let item = |o: &Obj| match o {
+            Obj::Int(_) => Obj::Expr(sympify_expr(o)),
+            o => o.clone(),
+        };
+        let rule = rule.borrow().iter().map(|(k, v)| (item(k), item(v))).collect();
+        args.pos = vec![Obj::Dict(Rc::new(RefCell::new(rule)))];
     }
     wrap(m.applyfunc(&mut |e| {
         let args = Args {

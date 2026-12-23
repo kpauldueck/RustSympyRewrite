@@ -274,7 +274,7 @@ fn bc_unpack(e: &Expr) -> Expr {
     }
 }
 
-fn bc_matadd(e: &Expr) -> Expr {
+pub fn bc_matadd(e: &Expr) -> Expr {
     let (b, rest): (Vec<Expr>, Vec<Expr>) = e.args().iter().cloned().partition(is_block);
     let Some(sum) = b.into_iter().reduce(|a, b| blockadd(&a, &b)) else {
         return e.clone();
@@ -286,7 +286,7 @@ fn bc_matadd(e: &Expr) -> Expr {
     }
 }
 
-fn bc_block_plus_ident(e: &Expr) -> Expr {
+pub fn bc_block_plus_ident(e: &Expr) -> Expr {
     let id = |a: &Expr| super::is_identity(a) == Some(true);
     let idents = e.args().iter().filter(|a| id(a)).count();
     let b: Vec<Expr> = e.args().iter().filter(|a| is_block(a)).cloned().collect();
@@ -307,7 +307,7 @@ fn bc_block_plus_ident(e: &Expr) -> Expr {
     doit(&mat_add(v))
 }
 
-fn bc_dist(e: &Expr) -> Expr {
+pub fn bc_dist(e: &Expr) -> Expr {
     let (factor, m) = as_coeff_mmul(e);
     if factor == s::one() {
         return e.clone();
@@ -331,7 +331,7 @@ fn single(e: &Expr) -> Expr {
     from_rows(vec![vec![e.clone()]])
 }
 
-fn bc_matmul(e: &Expr) -> Expr {
+pub fn bc_matmul(e: &Expr) -> Expr {
     let (factor, mut m) = if is_matpow(e) {
         let n = e.arg(1);
         if !n.is_Integer() || n.is_positive() != Some(true) {
@@ -376,7 +376,7 @@ fn choose_formula(v: &[Expr; 4]) -> Option<usize> {
 }
 
 /// `reblock_2x2(e)`.
-fn reblock_2x2(e: &Expr) -> Expr {
+pub fn reblock_2x2(e: &Expr) -> Expr {
     if !is_block(e) {
         return e.clone();
     }
@@ -472,7 +472,7 @@ fn blockinverse_2x2(e: &Expr) -> Expr {
     from_rows(rows)
 }
 
-fn bc_inverse(e: &Expr) -> Expr {
+pub fn bc_inverse(e: &Expr) -> Expr {
     let arg = e.arg(0);
     if arg.is_cls(C::BlockDiagMatrix) {
         // expr.inverse() is Inverse._eval_inverse
@@ -520,6 +520,11 @@ pub fn deblock(e: &Expr) -> Expr {
     catch_kind(ErrorKind::ShapeError, join).unwrap_or_else(|| e.clone())
 }
 
+/// `bc_transpose(e)`.
+pub fn bc_transpose(e: &Expr) -> Expr {
+    eval_transpose(&block_collapse(e.arg(0))).expect("a matrix")
+}
+
 /// `block_collapse(e)`.
 pub fn block_collapse(e: &Expr) -> Expr {
     fn or(e: &Expr, a: fn(&Expr) -> Expr, b: fn(&Expr) -> Expr) -> Expr {
@@ -540,9 +545,7 @@ pub fn block_collapse(e: &Expr) -> Expr {
                 C::MatAdd => or(&e, bc_matadd, bc_block_plus_ident),
                 C::MatMul => or(&e, bc_matmul, bc_dist),
                 C::MatPow => bc_matmul(&e),
-                C::MatTranspose => {
-                    eval_transpose(&block_collapse(e.arg(0))).expect("a matrix")
-                }
+                C::MatTranspose => bc_transpose(&e),
                 C::MatInverse => bc_inverse(&e),
                 C::BlockMatrix => or(&e, bc_unpack, deblock),
                 _ => return e,

@@ -800,8 +800,12 @@ pub(crate) fn as_real_imag(e: &Expr) -> (Expr, Expr) {
             let (r, c) = shape(e);
             (e.clone(), special::zero_matrix(&r, &c))
         }
-        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix | C::BlockMatrix
-        | C::BlockDiagMatrix | C::FunctionMatrix => {
+        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
+            let m = e.as_mat().expect("a matrix");
+            let part = |head| m.applyfunc(&mut |x| crate::functions::call(head, vec![x.clone()]));
+            (part(C::Re).to_expr(), part(C::Im).to_expr())
+        }
+        C::BlockMatrix | C::BlockDiagMatrix | C::FunctionMatrix => {
             not_ported(format!("{}._eval_as_real_imag", e.class_name()))
         }
         _ => {

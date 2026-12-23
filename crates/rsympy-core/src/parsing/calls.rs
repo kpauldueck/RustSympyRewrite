@@ -218,6 +218,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             }
         }
         "subs" => {
+            let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
                 not_ported("subs called with other than (old, new) or (pairs)");
             }
@@ -257,7 +258,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                         .collect(),
                 ),
                 [Obj::Expr(o)] => {
-                    return Obj::Expr(crate::basic::subs_single(e, o, false));
+                    return Obj::Expr(crate::basic::subs_single(e, o, simultaneous));
                 }
                 [
                     Obj::None
@@ -273,7 +274,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 [o] => SubsArgs::Sequence(items(o).iter().map(pair).collect()),
                 _ => unreachable!("checked above"),
             };
-            Obj::Expr(crate::basic::subs(e, pairs, false))
+            Obj::Expr(crate::basic::subs(e, pairs, simultaneous))
         }
         "n" | "evalf" => {
             let [n, subs, maxn, chop, strict, _quad, _verbose] = args.bind(
