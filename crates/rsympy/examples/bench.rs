@@ -81,7 +81,7 @@ fn prepare(w: &Value) -> Prepared {
     let texts = strings(&w["args"]);
     let n = w["n"].as_i64().unwrap_or(0);
     let count = texts.len();
-    let int = Expr::integer::<i64>;
+    let int = |i: i64| Expr::integer(i);
     let done = |items: usize, run: Box<dyn Fn() -> Out>| Prepared {
         run,
         items,
