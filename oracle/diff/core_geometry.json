@@ -21969,6 +21969,17 @@
    "op": "eval",
    "args": [
     {
+     "str": "Segment(Point(1, 4), Point(2*r, 0)).bisectors(Ray((1, S(-3)/2), Point(5, 5)))"
+    }
+   ],
+   "out": {
+    "error": "Undecidable"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
      "str": "Segment(Point(4, -2), Point(oo, 1)).encloses_point(Segment(Point(S(-3)/2, 3), Point(0, 1)))"
     }
    ],

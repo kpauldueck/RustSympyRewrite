@@ -65,12 +65,31 @@ def val(o):
     raise Drop
 
 
+# (SymPy takes seconds or minutes for these, in simplify or solve)
+SLOW = {
+    'Line(Point(S(1)/2, 0), Point(S(-3)/2, 0)).equals(Ray(Point(S(1)/2, -1), angle=r))',
+    'Line.are_concurrent(Ray(Point(1, 5), Point(0, 3)), Ray(Point(2, 3), Point(1, S(-3)/2)), Segment(Point(S(1)/2, 1), Point(1, 4)), Line(Point(4, S(-3)/2), Point(0, 0)), Ray(Point(1, 2), angle=2))',
+    "Plane(Point(0, 0, 1), (S(1)/2, 2, 4), Point(3, 3, S(1)/2)).parameter_value(Point(3, -2, 'a'), x)",
+    'Plane(Point(1.25, 3, x + 1), normal_vector=(x + 1, 2, 2)).parameter_value(Point(4, -1, -2), x)',
+    'Plane.are_concurrent(Plane(Point(1, S(1)/2, S(-3)/2), Point(r, a, 1.25), (S(1)/2, 0, -1)), Plane(Point(S(1)/2, 4, S(1)/2), normal_vector=(S(1)/2, S(-3)/2, 3)), Plane(Point(5, 3, 2), normal_vector=(1, -1, 0)), Plane(Point(3, 3, 2), normal_vector=(0, -2, -1)))',
+    'Ray(Point(4, 1), angle=r) ^ Point(0, 1)',
+    'Ray(Point(4, S(1)/2), angle=r).slope',
+    'Ray(Point(x + 1, S(1)/2), Point(5, 0)).is_subset(Segment((0, 1), Point(-2, -2)))',
+    'Segment(Point(-2, S(-3)/2), Point(3, 5)).intersection(Line((3, 2*r), Point(-2, 4)))',
+    'Segment(Point(x + 1, 4), Point(S(1)/2, 1)).intersection(Line(Point(p, 2), Point(2, 1.25)))',
+    'are_coplanar(Ray(Point(3, S(1)/2), Point(3, 5)), Line((S(-3)/2, sqrt(2)), Point(4, 2)), Ray(Point(0, -1), Point(-1, 4)), Ray(Point(4, 5), angle=r))',
+    'intersection(Line(Point(2, 1), Point(0, 3)), Ray(Point(-2, 2), Point(S(1)/2, -2)), Ray((2, -2), angle=r), Ray(Point(S(-3)/2, S(-3)/2), Point(0, -2, S(1)/2)), pairwise=True)',
+    'intersection(Line(Point(S(-3)/2, S(1)/2), Point(1, 4)), Segment(Point(5, pi), Point(0, r)), Ray(Point(S(-3)/2, 0), angle=pi), pairwise=True)',
+    'intersection(Segment(Point(1, 0), Point(0, S(1)/2)), Ray(Point(0, 0), Point(0, S(-3)/2)), Ray(Point(S(-3)/2, 5), Point(0, S(1)/2)), Line(Point(1, -2), slope=S(1)/2), Ray(Point(-2, -2), angle=1), pairwise=True)',
+}
+
+
 class TooLong(BaseException):
     pass
 
 
 def alarm(*_):
-    raise TooLong
+    raise TooLong("add this code to SLOW")
 
 
 signal.signal(signal.SIGALRM, alarm)
@@ -86,18 +105,21 @@ def answer(out):
 
 
 def add(code, op="eval"):
-    if (op, code) in SEEN:
+    if (op, code) in SEEN or code in SLOW:
         return
     SEEN.add((op, code))
     fresh_state()
-    signal.setitimer(signal.ITIMER_REAL, 0.5)
+    signal.setitimer(signal.ITIMER_REAL, 60)
     try:
         out = eval(code, {}, LOCALS)
         if op == "text":
             out = [srepr(out), sstr(out), latex(out)]
         out = val(out)
-    except (TooLong, Drop):
+    except Drop:
         return
+    except TooLong:
+        print(code, file=sys.stderr)
+        raise
     except Exception as e:
         # (a bug of Python's kind: which one is still the answer)
         out = e
