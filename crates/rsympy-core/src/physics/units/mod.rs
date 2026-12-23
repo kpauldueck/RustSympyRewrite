@@ -55,6 +55,10 @@ pub(crate) static AREA: Area = Area {
         C::Prefix if exp.is_none() => Some(prefixes::latex(e)),
         _ => None,
     },
+    pretty: |_, e| match e.cls() {
+        C::Quantity | C::PhysicalConstant => Some(quantities::pretty(e)),
+        _ => None,
+    },
     ..Area::NONE
 };
 

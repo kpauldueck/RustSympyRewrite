@@ -871,7 +871,12 @@ impl PrettyPrinter {
         } else {
             args.to_vec()
         };
-        // (quantities, which go last, are not modelled)
+        // If quantities are present append them at the back
+        let is_quantity = |x: &Expr| matches!(x.cls(), C::Quantity | C::PhysicalConstant);
+        let (quantities, mut args): (Vec<Expr>, Vec<Expr>) = args
+            .into_iter()
+            .partition(|x| is_quantity(x) || x.is_Pow() && is_quantity(x.arg(0)));
+        args.extend(quantities);
 
         // Gather terms for numerator/denominator
         for item in args {
