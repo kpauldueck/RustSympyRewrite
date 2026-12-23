@@ -1,18 +1,34 @@
-//! Routes for `sympy.assumptions` (see [`super::routes`]): `Q`, calling its
+//! The names of `sympy.assumptions` (see `parsing::areas`): `Q`, calling its
 //! predicates, `ask`, and the attributes of the objects they make.
 
-use super::eval::{Args, sympify_expr};
-use super::pyobj::Obj;
-use crate::assumptions::relation::binrel;
-use crate::assumptions::{self, P, wrapper};
+use super::relation::binrel;
+use super::{P, wrapper};
+use crate::assumptions;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
+use crate::parsing::Obj;
+use crate::parsing::areas::Area;
+use crate::parsing::eval::{Args, sympify_expr};
 use crate::symbol::symbol;
 
+pub(crate) static AREA: Area = Area {
+    call,
+    attribute: |obj, name| match obj {
+        Obj::Entry(e) if e.target == "object:AssumptionKeys" => Some(predicate(name)),
+        Obj::Expr(e) => attribute(e, name),
+        _ => None,
+    },
+    call_object: |obj, args| match obj {
+        Obj::Expr(f) if assumptions::is_predicate(f) => Ok(call_predicate(f, &args)),
+        _ => Err(args),
+    },
+    ..Area::NONE
+};
+
 /// `Q.<name>`.
-pub(super) fn predicate(name: &str) -> Obj {
+fn predicate(name: &str) -> Obj {
     match P::by_name(name) {
         Some(p) => Obj::Expr(p.expr()),
         None if name.starts_with("__") => not_ported(format!("Q.{name}")),
@@ -23,16 +39,13 @@ pub(super) fn predicate(name: &str) -> Obj {
     }
 }
 
-/// `predicate(*args)`; `None` when `f` is no predicate.
-pub(super) fn call_predicate(f: &Expr, args: &Args) -> Option<Obj> {
-    if !assumptions::is_predicate(f) {
-        return None;
-    }
+/// `predicate(*args)`.
+fn call_predicate(f: &Expr, args: &Args) -> Obj {
     if !args.kw.is_empty() {
         raise(ErrorKind::TypeError, "a predicate takes no keywords");
     }
     let args = args.pos.iter().map(sympify_expr).collect();
-    Some(Obj::Expr(assumptions::apply(f, args)))
+    Obj::Expr(assumptions::apply(f, args))
 }
 
 fn fuzzy(b: Option<bool>) -> Obj {
@@ -51,7 +64,10 @@ fn optional(a: Option<Obj>) -> Option<Expr> {
 }
 
 /// `sympy.assumptions.<name>(*args)`.
-pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
+fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    let Some(name) = target.strip_prefix("sympy.assumptions.") else {
+        return Err(args);
+    };
     Ok(match name {
         "ask.ask" => {
             let [prop, a, context] = args.bind(["proposition", "assumptions", "context"], 1);
@@ -121,7 +137,7 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
 }
 
 /// `e.<name>` for predicates and what applying them makes.
-pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     if assumptions::is_predicate(e) {
         return match (name, P::of(e)) {
             ("name", Some(p)) => Some(Obj::str(p.name())),

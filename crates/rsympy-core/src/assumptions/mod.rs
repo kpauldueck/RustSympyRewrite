@@ -41,6 +41,7 @@ pub mod assume;
 pub mod facts;
 pub(crate) mod handlers;
 pub mod relation;
+pub(crate) mod routes;
 pub mod wrapper;
 
 use std::sync::{Arc, LazyLock};

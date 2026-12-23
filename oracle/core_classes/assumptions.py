@@ -1,5 +1,6 @@
-"""The classes of sympy.assumptions: the predicates of `Q`, and what
-applying them makes."""
+"""The classes of sympy.assumptions that rsympy models (see
+oracle/gen_core_tables.py): the predicates of `Q`, and what applying them
+makes."""
 
 from sympy import Q
 from sympy.assumptions.assume import AppliedPredicate, UndefinedPredicate
@@ -14,3 +15,5 @@ CLASSES = [(cls.__name__, cls) for cls in PREDICATES] + [
     ("AppliedBinaryRelation", AppliedBinaryRelation),
     ("AssumptionsWrapper", AssumptionsWrapper),
 ]
+
+TAGS = []

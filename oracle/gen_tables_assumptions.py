@@ -28,7 +28,6 @@ from sympy.assumptions.ask_generated import get_all_known_facts, get_known_facts
 from sympy.assumptions.facts import get_composite_predicates
 from sympy.external.gmpy import GROUND_TYPES
 
-import core_classes.assumptions
 from gen_core_tables import CLASSES
 
 assert sp.__version__ == "1.14.0", sp.__version__
@@ -69,14 +68,6 @@ def lines():
     out.append("pub const PREDICATES: [(P, &str, ClassId); NUM_PREDICATES] = [")
     for n, p, v in zip(NAMES, PREDS, VARIANTS):
         out.append(f'    (P::{v}, "{n}", ClassId::{type(p).__name__}),')
-    out.append("];")
-    out.append("")
-
-    out.append("/// `module.qualname` of the classes that are not in `from sympy import *`.")
-    out.append("pub(crate) const CLASS_PATHS: &[(ClassId, &str)] = &[")
-    for name, cls in core_classes.assumptions.CLASSES:
-        if getattr(sp, cls.__name__, None) is not cls:
-            out.append(f'    (ClassId::{name}, "{cls.__module__}.{cls.__qualname__}"),')
     out.append("];")
     out.append("")
 

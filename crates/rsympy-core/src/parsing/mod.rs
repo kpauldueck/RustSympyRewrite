@@ -13,13 +13,13 @@
 //!    the default namespace's objects by identity ([`namespace`]) and
 //!    builds rsympy objects where SymPy builds SymPy objects.
 
-mod calls;
+pub(crate) mod areas;
+pub(crate) mod calls;
 mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
-mod routes;
-mod routes_assumptions;
+pub(crate) mod routes;
 
 pub mod ast;
 pub mod dispatch;

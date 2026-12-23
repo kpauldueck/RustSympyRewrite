@@ -27,7 +27,7 @@ use rsympy_num::Int;
 
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::{Data, Expr, WildData, WildProperty};
+use crate::expr::{AttrValue, Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
@@ -89,9 +89,30 @@ static CLASS_BY_NAME: LazyLock<HashMap<&'static str, C>> = LazyLock::new(|| {
     CLASSES
         .iter()
         .zip(ALL_CLASSES)
+        .filter(|(_, id)| !by_path_only(*id))
         .map(|(c, id)| (c.name, id))
         .collect()
 });
+
+/// The classes of the areas are found by their path only, unless `from sympy
+/// import *` gives them.
+fn by_path_only(c: C) -> bool {
+    let c = &CLASSES[c as usize];
+    c.area && !c.in_namespace
+}
+
+static CLASS_BY_PATH: LazyLock<HashMap<&'static str, C>> = LazyLock::new(|| {
+    CLASSES
+        .iter()
+        .zip(ALL_CLASSES)
+        .map(|(c, id)| (c.path, id))
+        .collect()
+});
+
+/// The class whose `module.qualname` is `path`.
+pub fn class_by_path(path: &str) -> Option<C> {
+    CLASS_BY_PATH.get(path).copied()
+}
 
 /// A name, its `fact=bool` keywords and its integer keywords.
 type NamedArgs = (String, Vec<(Fact, bool)>, Vec<(String, Int)>);
@@ -144,6 +165,8 @@ enum Val {
     Property(WildProperty),
     /// A Python tuple, `(1,)` or `(1, 2)`.
     Tuple(Vec<Val>),
+    /// A Python list.
+    List(Vec<Val>),
 }
 
 struct Arg {
@@ -331,6 +354,18 @@ impl Parser<'_> {
                     }
                 }
             }
+            Some(b'[') => {
+                self.pos += 1;
+                let mut items = Vec::new();
+                while !self.eat(b']') {
+                    items.push(self.value());
+                    if !self.eat(b',') {
+                        self.expect(b']');
+                        break;
+                    }
+                }
+                Val::List(items)
+            }
             Some(b'\'' | b'"') => Val::Str(self.string()),
             Some(c) if c.is_ascii_digit() => Val::Int(self.int()),
             Some(b'-') if self.src.get(self.pos + 1).is_some_and(u8::is_ascii_digit) => {
@@ -404,19 +439,19 @@ impl Parser<'_> {
         if self.src.get(self.pos) == Some(&b'.') {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
-            let mut class = name;
-            let mut path = class.clone();
+            let mut path = name;
             while self.eat(b'.') {
-                class = self.ident();
-                path = format!("{path}.{class}");
+                path = format!("{path}.{}", self.ident());
             }
-            if path.starts_with("sympy.assumptions.")
-                && let Some(c) = class_by_name(&class)
-            {
-                let args = self.args();
-                return crate::construct::raw(c, self.exprs(args));
+            let class = path.rsplit('.').next().expect("a name").to_string();
+            let Some(cls) = class_by_path(&path).filter(|c| CLASSES[*c as usize].area) else {
+                not_ported(format!("class {class} in an encoded expression"));
+            };
+            if self.peek() != Some(b'(') {
+                not_ported(format!("the class {class} in an encoded expression"));
             }
-            not_ported(format!("class {class} in an encoded expression"));
+            let args = self.args();
+            return self.area_node(cls, args);
         }
         if self.peek() != Some(b'(') {
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
@@ -537,6 +572,49 @@ impl Parser<'_> {
                 crate::construct::raw(cls, args)
             }
         }
+    }
+
+    /// A node of a class written with its module: args, then what
+    /// `_Printer._generic` of `oracle/suite/codec.py` adds.
+    fn area_node(&self, cls: C, args: Vec<Arg>) -> Expr {
+        let mut exprs = Vec::new();
+        let mut strings = Vec::new();
+        let mut keywords = Vec::new();
+        for a in args {
+            match (a.key, a.val) {
+                (None, Val::Expr(e)) => exprs.push(e),
+                (None, Val::Str(t)) => strings.push(AttrValue::Str(Arc::from(t.as_str()))),
+                (Some(k), Val::List(items)) => {
+                    let items = items.into_iter().map(|v| match v {
+                        Val::Str(t) => AttrValue::Str(Arc::from(t.as_str())),
+                        _ => not_ported("a list that holds other than strings"),
+                    });
+                    keywords.push((k, AttrValue::List(items.collect())));
+                }
+                (Some(k), _) => not_ported(format!("an object written with {k}=")),
+                _ => not_ported("a Python object among the args of an object"),
+            }
+        }
+        let names: &[&'static str] = match cls {
+            C::BaseVector | C::BaseScalar => &["_pretty_form", "_latex_form"],
+            C::CoordSys3D => &[],
+            _ if strings.is_empty() && keywords.is_empty() => {
+                return crate::construct::raw(cls, exprs);
+            }
+            _ => not_ported("a Python string among the args of an object"),
+        };
+        if names.len() != strings.len() {
+            self.fail("the strings of this object");
+        }
+        let mut attrs: Vec<_> = names.iter().copied().zip(strings).collect();
+        for (k, v) in keywords {
+            attrs.push(match k.as_str() {
+                "vector_names" => ("_vector_names", v),
+                "variable_names" => ("_variable_names", v),
+                _ => not_ported(format!("an object written with {k}=")),
+            });
+        }
+        Expr::make_with_attrs(cls, exprs, attrs)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -731,17 +809,11 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
-        c => match crate::generated_assumptions::CLASS_PATHS
-            .iter()
-            .find(|(k, _)| *k == c)
-        {
-            Some((_, path)) => {
-                out.push_str(path);
-                write_args(out, e.args());
-                return;
-            }
-            None => e.class_name(),
-        },
+        c if !CLASS_BY_NAME.contains_key(e.class_name()) || by_path_only(c) => {
+            write_area_node(out, e);
+            return;
+        }
+        _ => e.class_name(),
     };
     out.push_str(name);
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
@@ -750,6 +822,52 @@ fn write_expr(out: &mut String, e: &Expr) {
     if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
         write_args(out, e.args());
     }
+}
+
+/// The inverse of `Parser::area_node`.
+fn write_area_node(out: &mut String, e: &Expr) {
+    out.push_str(e.info().path);
+    out.push('(');
+    let mut items: Vec<String> = e.args().iter().map(encode).collect();
+    for name in ["_pretty_form", "_latex_form"] {
+        if let Some(t) = e.attr_str(name) {
+            items.push(crate::py::repr_str(t));
+        }
+    }
+    let names = |v: &AttrValue| match v {
+        AttrValue::List(v) => v
+            .iter()
+            .map(|s| match s {
+                AttrValue::Str(s) => Some(s.to_string()),
+                _ => None,
+            })
+            .collect::<Option<Vec<String>>>(),
+        _ => None,
+    };
+    if e.is_cls(C::CoordSys3D) {
+        const VARIABLES: [[&str; 3]; 4] = [
+            ["x", "y", "z"],
+            ["r", "theta", "phi"],
+            ["r", "theta", "z"],
+            ["x1", "x2", "x3"],
+        ];
+        let text = |v: &[String]| {
+            let v: Vec<String> = v.iter().map(|s| crate::py::repr_str(s)).collect();
+            format!("[{}]", v.join(", "))
+        };
+        if let Some(v) = e.attr("_vector_names").and_then(names)
+            && v != ["i", "j", "k"]
+        {
+            items.push(format!("vector_names={}", text(&v)));
+        }
+        if let Some(v) = e.attr("_variable_names").and_then(names)
+            && !VARIABLES.iter().any(|k| v == *k)
+        {
+            items.push(format!("variable_names={}", text(&v)));
+        }
+    }
+    out.push_str(&items.join(", "));
+    out.push(')');
 }
 
 /// `below_fermi` and other keywords that SymPy stores without knowing them as
