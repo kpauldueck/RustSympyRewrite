@@ -50,6 +50,26 @@ pub fn parse(text: &str) -> Expr {
     v
 }
 
+/// Parses `Function('f', ...)` on its own: the undefined function itself.
+/// `None` if the text goes on, applying it.
+pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+    };
+    match p.value() {
+        Val::Class(Pattern::Undef(f)) => Some(f),
+        _ => None,
+    }
+}
+
+/// The inverse of [`parse_function`].
+pub fn encode_function(f: &crate::expr::UndefData) -> String {
+    let mut out = String::new();
+    write_undef(&mut out, f);
+    out
+}
+
 /// The class whose SymPy `__name__` is `name` (`"exp"`, `"Mod"`, ...).
 pub fn class_by_name(name: &str) -> Option<C> {
     CLASS_BY_NAME.get(name).copied()
@@ -377,8 +397,31 @@ impl Parser<'_> {
             "EmptySet" => return s::empty_set(),
             _ => {}
         }
+        if self.src.get(self.pos) == Some(&b'.') {
+            // sympy.physics.units.quantities.Quantity(...): a class outside
+            // `from sympy import *` (oracle/suite/codec.py)
+            let mut class = name;
+            while self.eat(b'.') {
+                class = self.ident();
+            }
+            not_ported(format!("class {class} in an encoded expression"));
+        }
         if self.peek() != Some(b'(') {
-            self.fail(&format!("unknown name {name}"));
+            not_ported(format!("the object {name} in an encoded expression"));
+        }
+        const BUILDERS: [&str; 9] = [
+            "Integer",
+            "Rational",
+            "Float",
+            "Str",
+            "Symbol",
+            "Dummy",
+            "Wild",
+            "WildFunction",
+            "Function",
+        ];
+        if !BUILDERS.contains(&name.as_str()) && !CLASS_BY_NAME.contains_key(name.as_str()) {
+            not_ported(format!("class {name} in an encoded expression"));
         }
         let args = self.args();
         match name.as_str() {
@@ -629,12 +672,7 @@ fn write_expr(out: &mut String, e: &Expr) {
         }
         C::AppliedUndef => {
             let u = e.undef_data().expect("AppliedUndef has its function");
-            out.push_str("Function(");
-            out.push_str(&crate::py::repr_str(&u.name));
-            for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
-                out.push_str(&format!(", {k}={v}"));
-            }
-            out.push(')');
+            write_undef(out, u);
             write_args(out, e.args());
             return;
         }
@@ -663,6 +701,16 @@ fn write_expr(out: &mut String, e: &Expr) {
     }
 }
 
+/// `Function('f', fact=bool, ...)`.
+fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
+    out.push_str("Function(");
+    out.push_str(&crate::py::repr_str(&u.name));
+    for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
+        out.push_str(&format!(", {k}={v}"));
+    }
+    out.push(')');
+}
+
 /// `, exclude=(...), properties=(...)`, each only when not empty.
 fn write_wild_data(out: &mut String, w: &WildData) {
     if !w.exclude.is_empty() {
@@ -671,14 +719,7 @@ fn write_wild_data(out: &mut String, w: &WildData) {
             match x {
                 Pattern::Expr(e) => write_expr(out, e),
                 Pattern::Class(c) => out.push_str(CLASSES[*c as usize].name),
-                Pattern::Undef(u) => {
-                    out.push_str("Function(");
-                    out.push_str(&crate::py::repr_str(&u.name));
-                    for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
-                        out.push_str(&format!(", {k}={v}"));
-                    }
-                    out.push(')');
-                }
+                Pattern::Undef(u) => write_undef(out, u),
                 Pattern::Tag(t) => out.push_str(&format!("{t:?}")),
             }
             out.push_str(", ");

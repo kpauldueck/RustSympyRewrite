@@ -27,6 +27,7 @@ use super::calls;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::parser::parse_eval;
 use super::pyobj::Obj;
+use super::routes;
 
 /// A Python `lambda` object. The evaluator makes none yet: SymPy's
 /// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
@@ -251,7 +252,7 @@ impl Evaluator<'_> {
 }
 
 /// Raises the `TypeError` of `hash(o)` for an unhashable object.
-fn check_hashable(o: &Obj) {
+pub(super) fn check_hashable(o: &Obj) {
     match o {
         Obj::List(_) | Obj::Dict(_) | Obj::Set(_) => {
             type_error(format!("unhashable type: '{}'", type_name(o)))
@@ -263,7 +264,7 @@ fn check_hashable(o: &Obj) {
 }
 
 /// `{a, b, ...}`.
-fn new_set(items: Vec<Obj>) -> Obj {
+pub(super) fn new_set(items: Vec<Obj>) -> Obj {
     let mut set: Vec<Obj> = Vec::new();
     for o in items {
         check_hashable(&o);
@@ -364,7 +365,7 @@ pub(super) fn convert(o: &Obj) -> Option<Expr> {
 }
 
 /// `_sympify(a)`.
-fn sympify_strict(o: &Obj) -> Expr {
+pub(super) fn sympify_strict(o: &Obj) -> Expr {
     convert(o).unwrap_or_else(|| sympify_error(o))
 }
 
@@ -390,7 +391,7 @@ pub(super) fn sympify(o: &Obj) -> Obj {
 }
 
 /// [`sympify`] where only a SymPy object is handled.
-fn sympify_expr(o: &Obj) -> Expr {
+pub(super) fn sympify_expr(o: &Obj) -> Expr {
     match sympify(o) {
         Obj::Expr(e) => e,
         other => not_ported(format!("a {} as a SymPy argument", type_name(&other))),
@@ -398,7 +399,7 @@ fn sympify_expr(o: &Obj) -> Expr {
 }
 
 /// The class table's row for a class of the namespace.
-fn basic_class(e: &NsEntry) -> Option<C> {
+pub(super) fn basic_class(e: &NsEntry) -> Option<C> {
     if e.kind != NsKind::Type {
         return None;
     }
@@ -417,13 +418,13 @@ use crate::generated::ALL_CLASSES;
 
 /// A Python number, `bool` read as an `int`.
 #[derive(Clone)]
-enum Num {
+pub(super) enum Num {
     I(Int),
     F(f64),
     C(f64, f64),
 }
 
-fn num(o: &Obj) -> Option<Num> {
+pub(super) fn num(o: &Obj) -> Option<Num> {
     Some(match o {
         Obj::Bool(b) => Num::I(Int::from(i64::from(*b))),
         Obj::Int(i) => Num::I(i.clone()),
@@ -462,7 +463,7 @@ fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 }
 
 /// `a op b`.
-fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
         return Obj::Expr(expr_binop(op, x, y));
     }
@@ -858,7 +859,7 @@ fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
 }
 
 /// `op a`.
-fn unary(op: Kind, a: &Obj) -> Obj {
+pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
@@ -895,7 +896,7 @@ fn unary(op: Kind, a: &Obj) -> Obj {
 // ---------------------------------------------------------------------------
 // comparisons
 
-fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
         Kind::Eq => Obj::Bool(py_eq(a, b)),
         Kind::NotEq => Obj::Bool(!py_eq(a, b)),
@@ -912,7 +913,7 @@ fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 }
 
 /// `a == b`, as a `bool`.
-fn py_eq(a: &Obj, b: &Obj) -> bool {
+pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
@@ -933,6 +934,11 @@ fn py_eq(a: &Obj, b: &Obj) -> bool {
             Obj::Tuple(_) if is_plain(e) => {
                 sympify_strict(o);
                 false
+            }
+            // Tuple.__eq__: self.args == other
+            Obj::Tuple(t) if e.is_cls(C::Tuple) => {
+                let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
+                seq_eq(&args, t)
             }
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
@@ -958,6 +964,13 @@ fn py_eq(a: &Obj, b: &Obj) -> bool {
                 }
                 (Obj::Set(x), Obj::Set(y)) => {
                     x.len() == y.len() && x.iter().all(|a| y.iter().any(|b| py_eq(a, b)))
+                }
+                (Obj::Dict(x), Obj::Dict(y)) => {
+                    let (x, y) = (x.borrow(), y.borrow());
+                    x.len() == y.len()
+                        && x.iter().all(|(k, v)| {
+                            y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2))
+                        })
                 }
                 (Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_), _)
                 | (_, Obj::Dict(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_)) => {
@@ -1131,7 +1144,7 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 // ---------------------------------------------------------------------------
 // attributes and subscripts
 
-fn getattr(obj: &Obj, name: &str) -> Obj {
+pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
@@ -1173,7 +1186,7 @@ fn singleton(name: &str) -> Obj {
     })
 }
 
-fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
     let pick = |len: usize| -> usize {
         let Some(i) = index(idx) else {
             type_error("indices must be integers or slices")
@@ -1284,7 +1297,7 @@ impl Args {
     }
 }
 
-fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
+pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
     let args = Args {
         name: type_name(func),
         pos,
@@ -1441,7 +1454,12 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
                 Some(m) => pow_mod(&base, &exp, &m),
             };
         }
-        _ => match basic_class(e) {
+        _ => {
+            let args = match routes::call_function(e.target, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            };
+            match basic_class(e) {
             // _Inequality.__new__ returns NotImplemented for what sympify
             // rejects.
             Some(C::StrictLessThan | C::LessThan | C::StrictGreaterThan | C::GreaterThan)
@@ -1451,7 +1469,7 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
             }
             Some(cls) => new_node(cls, args),
             None => not_ported(format!("calling {}", e.target)),
-        },
+        }}
     })
 }
 
@@ -1622,7 +1640,7 @@ fn new_symbol(mut args: Args) -> Expr {
 }
 
 /// `Symbol._sanitize(assumptions)`.
-fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
+pub(super) fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
     let kw: Vec<(&str, Option<bool>)> = kw
         .iter()
         .map(|(k, v)| {

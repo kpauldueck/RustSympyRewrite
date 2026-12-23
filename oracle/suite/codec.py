@@ -8,8 +8,9 @@ unevaluated constructor text) to what SymPy's own tests handle:
                             module, `sympy.physics.quantum.state.Ket(...)`.
     {"obj": [type, text]}   a non-Basic object with a constructor text
                             (domains, polynomials' coefficients, mpf, ...)
-    {"global": "mod.name"}  a class, a function, or an object that lives in
-                            a SymPy module (S, Q, lex, ...)
+    {"class": "mod.name"}   a class
+    {"global": "mod.name"}  a function, or an object that lives in a SymPy
+                            module (S, Q, lex, ...)
     {"complex": [re, im]}   {"bytes": hex}     {"slice": [a, b, c]}
     {"set": [...]}          {"fset": [...]}    sorted by their text
     {"iter": [...], "done": bool}  what a generator gave, and whether it
@@ -358,6 +359,22 @@ def _build_generic(cls, args):
     return Basic.__new__(cls, *args)
 
 
+def _rebuild(cls, raw):
+    """For the classes that set more than their args when they are made
+    (FiniteSet, Integral, ...): `cls(*args)` if that gives these very args
+    back, or else the plain node."""
+    def build(*args):
+        try:
+            v = cls(*args)
+        except Exception:  # noqa: BLE001
+            return raw(*args)
+        if type(v) is cls and len(v.args) == len(args) and all(
+                a is b or (type(a) is type(b) and a == b) for a, b in zip(v.args, args)):
+            return v
+        return raw(*args)
+    return build
+
+
 class _Dotted:
     def __init__(self, path):
         self.path = path
@@ -417,6 +434,12 @@ def _namespace():
         return c
 
     ns = dict(exprenc._RAW_NS)
+    stateless = (sp.Add, sp.Mul, sp.Pow, sp.core.function.Application,
+                 sp.core.relational.Relational, sp.Atom, sp.Subs)
+    for name, cls in exprenc._NS.items():
+        if isinstance(cls, type) and issubclass(cls, Basic) \
+                and not issubclass(cls, stateless):
+            ns[name] = _rebuild(cls, ns[name])
     for cls in (sp.MutableDenseMatrix, sp.ImmutableDenseMatrix,
                 sp.MutableSparseMatrix, sp.ImmutableSparseMatrix):
         ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
@@ -589,7 +612,7 @@ class Codec:
         if isinstance(v, (type, types.FunctionType, types.BuiltinFunctionType)):
             name = global_name(v)
             if name is not None:
-                return {"global": name}
+                return {"class" if isinstance(v, type) else "global": name}
             if isinstance(v, type):
                 raise Unencodable("a class defined in the test file"
                                   if is_test_module(v.__module__)
@@ -661,7 +684,7 @@ def decode(j):  # noqa: C901, PLR0911, PLR0912
         return frozenset(map(decode, v))
     if tag == "slice":
         return slice(*map(decode, v))
-    if tag == "global":
+    if tag in ("global", "class"):
         return resolve(v)
     if tag == "expr":
         return dec_text(v)

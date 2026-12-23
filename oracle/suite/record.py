@@ -7,7 +7,8 @@ For every `test_*.py` in the installed SymPy it writes
 `oracle/suite/events/<path>.jsonl.gz`: one line per different event of the
 file, then one line per test function (see `Shard` below and docs/PORTING.md,
 "SymPy's own tests"). Files already recorded are skipped, so a run can be
-stopped and continued. `verify.py` must run afterwards.
+stopped and continued. Each file is then replayed on SymPy itself by
+`verify.py`, which labels the events SymPy does not answer the same twice.
 
 An event is one call, method call, operator, comparison, attribute or
 subscript that the test's own code (or a helper in a test file) makes on
@@ -809,6 +810,15 @@ def write_shard(rel, lines):
     tmp.rename(out)
 
 
+def finished(rel):
+    try:
+        with gzip.open(EVENTS / (rel[:-3] + ".jsonl.gz"), "rt") as f:
+            head = json.loads(f.readline())
+    except (OSError, EOFError):
+        return False
+    return head["version"] == VERSION and head.get("verified", False)
+
+
 def setup():
     global codec, exprenc, REC, Basic_, Singleton_
     import codec as codec_
@@ -867,12 +877,15 @@ def main():
         root = setup()
         path = root / args.one
         write_shard(args.one, record_file(path, root, args.limit))
+        env = dict(os.environ, PYTHONHASHSEED="1")
+        subprocess.run([sys.executable, str(HERE / "verify.py"), args.one,
+                        "--limit", str(args.limit)], env=env, check=True)
         return
     import sympy
     root = pathlib.Path(sympy.__file__).parent
     todo = [f.relative_to(root).as_posix() for f in select(root, args.paths)]
     if not args.force:
-        todo = [r for r in todo if not (EVENTS / (r[:-3] + ".jsonl.gz")).exists()]
+        todo = [r for r in todo if not finished(r)]
     print(f"{len(todo)} files to record", flush=True)
     running, start, failed = {}, time.time(), []
     done = 0

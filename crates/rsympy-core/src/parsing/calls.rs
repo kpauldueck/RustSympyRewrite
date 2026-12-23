@@ -26,6 +26,7 @@ use super::eval::{
 };
 use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
+use super::routes;
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -40,11 +41,13 @@ const METHODS: [&str; 9] = [
     "subs",
 ];
 
-/// `getattr(e, name)` for a SymPy object.
-pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
-    if name == "name" && e.is_a(Tag::AppliedUndef) {
-        return Obj::str(e.class_name()); // set on each undefined function
-    }
+/// Whether [`call_method`] knows the method `name`.
+pub(super) fn has_method(name: &str) -> bool {
+    METHODS.contains(&name) || routes::METHODS.contains(&name)
+}
+
+/// The `AttributeError` of `e.name` for a class without that attribute.
+pub(super) fn check_attribute(e: &Expr, name: &str) {
     let has = ATTRIBUTES
         .binary_search(&name)
         .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
@@ -55,6 +58,14 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             format!("'{}' object has no attribute '{name}'", e.class_name()),
         );
     }
+}
+
+/// `getattr(e, name)` for a SymPy object.
+pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
+    if name == "name" && e.is_a(Tag::AppliedUndef) {
+        return Obj::str(e.class_name()); // set on each undefined function
+    }
+    check_attribute(e, name);
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -97,7 +108,11 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             _ => {}
         }
     }
-    not_ported(format!("the attribute {name} of a {}", e.class_name()))
+    if routes::is_method_of(e, name) {
+        return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+    }
+    routes::attribute(e, name)
+        .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", e.class_name())))
 }
 
 /// `getattr(o, name)` for a Python number.
@@ -286,12 +301,12 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 .iter()
                 .map(|o| match o {
                     Obj::Expr(p) => crate::basic::Pattern::Expr(p.clone()),
-                    o => not_ported(format!("has with a {}", type_name(o))),
+                    o => routes::pattern(o),
                 })
                 .collect();
             Obj::Bool(crate::basic::has(e, &patterns))
         }
-        _ => not_ported(format!("the method {name}")),
+        _ => routes::call_method(e, name, args),
     }
 }
 
