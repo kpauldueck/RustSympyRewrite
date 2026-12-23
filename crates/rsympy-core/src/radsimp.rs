@@ -1006,7 +1006,8 @@ fn equal_simple_rational(d: &Expr) -> Option<Expr> {
     if candidate.p().abs() < limit && candidate.q() < limit && is_radical_number(d) {
         return Some(candidate);
     }
-    not_ported("radsimp: nsimplify of a denominator that is rational")
+    let found = crate::polyhooks::nsimplify(d);
+    (found.is_Number() && crate::polyhooks::equals(&found, d) == Some(true)).then_some(found)
 }
 
 /// Whether `e` is made of Rationals with sums, products and rational powers:
