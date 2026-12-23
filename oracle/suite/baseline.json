@@ -192,12 +192,12 @@
     2619
   ],
   "core/tests/test_arit.py": [
-    78,
-    4785
+    79,
+    4786
   ],
   "core/tests/test_assumptions.py": [
     56,
-    1055
+    1056
   ],
   "core/tests/test_basic.py": [
     1,
@@ -241,7 +241,7 @@
   ],
   "core/tests/test_expr.py": [
     55,
-    5306
+    5310
   ],
   "core/tests/test_exprtools.py": [
     3,
@@ -249,7 +249,7 @@
   ],
   "core/tests/test_function.py": [
     44,
-    1889
+    1890
   ],
   "core/tests/test_kind.py": [
     0,
@@ -288,8 +288,8 @@
     24
   ],
   "core/tests/test_random.py": [
-    1,
-    19
+    2,
+    21
   ],
   "core/tests/test_relational.py": [
     41,
@@ -473,7 +473,7 @@
   ],
   "geometry/tests/test_entity.py": [
     0,
-    20
+    21
   ],
   "geometry/tests/test_geometrysets.py": [
     0,
@@ -781,7 +781,7 @@
   ],
   "ntheory/tests/test_egyptian_fraction.py": [
     0,
-    43
+    44
   ],
   "ntheory/tests/test_factor_.py": [
     2,
@@ -1624,8 +1624,8 @@
     83
   ],
   "series/tests/test_limits.py": [
-    63,
-    2192
+    67,
+    2204
   ],
   "series/tests/test_limitseq.py": [
     4,
@@ -1653,7 +1653,7 @@
   ],
   "series/tests/test_series.py": [
     15,
-    1062
+    1063
   ],
   "sets/tests/test_conditionset.py": [
     4,
@@ -2029,7 +2029,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    10402
+    10534
   ],
   "utilities/tests/test_wester.py": [
     49,
