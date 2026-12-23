@@ -14,6 +14,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::printing::pretty::PrettyPrinter;
+use crate::printing::stringpict::Pict;
 
 use super::eval::{Args, py_eq, type_error, type_name};
 use super::instance::{Inst, Member, class_row, int, keep};
@@ -37,7 +39,15 @@ pub(crate) struct ObjectArea {
     pub class_value: fn(owner: &str, name: &str) -> Option<Obj>,
     /// A module's function, by its dotted path.
     pub function: fn(path: &str, args: &mut Args) -> Option<Obj>,
+    /// `obj._sympystr(printer)` or `obj._latex(printer)` of `owner` (the
+    /// method's name is given), `print` being `printer._print`.
+    pub print: fn(owner: &str, name: &str, obj: &Obj, print: &Print) -> Option<String>,
+    /// `obj._pretty(printer)` of `owner`.
+    pub pretty: fn(owner: &str, obj: &Obj, printer: &PrettyPrinter) -> Option<Pict>,
 }
+
+/// The `_print` of a printer that gives text.
+pub(crate) type Print<'a> = dyn Fn(&Obj) -> String + 'a;
 
 impl ObjectArea {
     /// Knows nothing.
@@ -49,6 +59,8 @@ impl ObjectArea {
         class_method: |_, _, _, _| None,
         class_value: |_, _| None,
         function: |_, _| None,
+        print: |_, _, _, _| None,
+        pretty: |_, _, _| None,
     };
 }
 
@@ -67,6 +79,8 @@ const AREAS: &[&ObjectArea] = &[
     &crate::physics::vector::OBJECTS,
     &crate::physics::wigner::OBJECTS,
     &crate::physics::single::OBJECTS,
+    &super::mixins::PRINTABLE,
+    &super::mixins::EVALF,
 ];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {
@@ -566,6 +580,29 @@ pub(super) fn text(obj: &Rc<Inst>, name: &str) -> Obj {
             .flatten()
     });
     own.unwrap_or_else(|| not_ported(format!("{name} of a {}", obj.class.name())))
+}
+
+/// `obj.name(printer)` for the printing method `name` (`_sympystr`,
+/// `_latex`), if the class has one.
+pub(crate) fn print(obj: &Rc<Inst>, name: &str, print: &Print) -> Option<String> {
+    let (owner, _) = obj.class.lookup(name)?;
+    let o = &Obj::Inst(obj.clone());
+    Some(
+        area(owner)
+            .and_then(|a| (a.print)(owner, name, o, print))
+            .unwrap_or_else(|| missing(owner, name)),
+    )
+}
+
+/// `obj._pretty(printer)`, if the class has it.
+pub(crate) fn pretty(obj: &Rc<Inst>, printer: &PrettyPrinter) -> Option<Pict> {
+    let (owner, _) = obj.class.lookup("_pretty")?;
+    let o = &Obj::Inst(obj.clone());
+    Some(
+        area(owner)
+            .and_then(|a| (a.pretty)(owner, o, printer))
+            .unwrap_or_else(|| missing(owner, "_pretty")),
+    )
 }
 
 // ---------------------------------------------------------------------------

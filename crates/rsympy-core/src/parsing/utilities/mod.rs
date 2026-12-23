@@ -255,7 +255,7 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
 }
 
 /// `iterable(o)`, with the default exclude of strings and dicts.
-pub(super) fn iterable(o: &Obj) -> bool {
+pub(crate) fn iterable(o: &Obj) -> bool {
     match o {
         Obj::List(_)
         | Obj::Tuple(_)

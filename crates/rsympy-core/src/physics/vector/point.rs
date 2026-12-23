@@ -14,9 +14,8 @@ use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::pyval::{V, args, v};
 
-use super::frame::{
-    check_frame, get, partial_velocity, path, sum_along, vector_value, zero_vector,
-};
+use super::frame::{check_frame, get, partial_velocity, path, sum_along, vector_value};
+use super::vector;
 
 pub(crate) const POINT: &str = "sympy.physics.vector.point.Point";
 
@@ -117,7 +116,7 @@ fn acc(obj: &Rc<Inst>, frame: &V) -> V {
     }
     match vel(obj, frame) != 0 {
         true => v(obj.attr("_vel_dict")).at(frame).m("dt", args![frame]),
-        false => zero_vector(),
+        false => vector::zero(),
     }
 }
 
