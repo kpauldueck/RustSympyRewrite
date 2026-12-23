@@ -66,9 +66,9 @@ fn square_and_reduce(u: &[Expr], offset: usize, c: &[Expr]) -> Vec<Expr> {
         }
     }
     for j in (k..w.len()).rev() {
-        for i in 0..k {
+        for (i, c) in c.iter().enumerate() {
             let at = j - i - 1;
-            w[at] = ops::add(&w[at], &ops::mul(&w[j], &c[i]));
+            w[at] = ops::add(&w[at], &ops::mul(&w[j], c));
         }
     }
     // (k = 1 and an even n: w has one item)
