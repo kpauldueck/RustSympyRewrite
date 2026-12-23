@@ -122,6 +122,9 @@ fn recognize_exp(base: &Expr, exp: &Expr) -> Option<Expr> {
 
 /// `base._eval_power(exp)`, dispatched on the class that defines it.
 pub(crate) fn eval_power_of(base: &Expr, exp: &Expr) -> Option<Expr> {
+    if let Some(v) = crate::parsing::areas::overridden_expr(base, "_eval_power", &[exp]) {
+        return v;
+    }
     match base.method_owner(Method::EvalPower) {
         "Expr" => None,
         "" => raise(

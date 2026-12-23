@@ -90,6 +90,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
                 e.free_symbols().into_iter().map(Obj::Expr).collect(),
             ));
         }
+        "kind" => return crate::kind::kind(e).to_obj(),
         "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
         "has" | "n" | "evalf" | "expand" | "subs" => {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
