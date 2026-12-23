@@ -32,13 +32,42 @@ use crate::simptools::count_ops;
 
 const RATIO: f64 = 1.7;
 
+thread_local! {
+    /// Whether `ratio` is 2 and `measure` is `lambda x: 1`.
+    static UNMEASURED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// `e._eval_simplify(ratio=2, measure=lambda x: 1)` of a Relational or a
+/// Boolean function.
+pub fn simplify_unmeasured(e: &Expr) -> Expr {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            UNMEASURED.set(self.0);
+        }
+    }
+    let _restore = Restore(UNMEASURED.replace(true));
+    simplify(e)
+}
+
+/// `measure(e)`.
+fn measure(e: &Expr) -> i64 {
+    if UNMEASURED.get() { 1 } else { count_ops(e) }
+}
+
 /// `measure(new) < ratio*measure(old)`.
 fn is_simpler(new: &Expr, old: &Expr) -> bool {
+    if UNMEASURED.get() {
+        return true; // 1 < 2
+    }
     (count_ops(new) as f64) < RATIO * count_ops(old) as f64
 }
 
 /// `measure(new) <= ratio*measure(old)`.
 fn is_no_worse(new: &Expr, old: &Expr) -> bool {
+    if UNMEASURED.get() {
+        return true;
+    }
     count_ops(new) as f64 <= RATIO * count_ops(old) as f64
 }
 
@@ -618,7 +647,7 @@ fn apply_n_term(
                         continue;
                     }
                     let old = new_boolfunc(func, oldexpr.args().to_vec(), None);
-                    let costsaving = count_ops(&old) - count_ops(&np);
+                    let costsaving = measure(&old) - measure(&np);
                     if costsaving > 0 && best.as_ref().is_none_or(|b| costsaving > b.0) {
                         best = Some((costsaving, idx.clone(), np));
                     }

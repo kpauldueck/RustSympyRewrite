@@ -13,7 +13,8 @@
 //! (`ctx`: mpf/mpc values, `workprec`, the wrapped elementary functions).
 //!
 //! Later: the gamma-function part of `gammazeta`, and the context functions
-//! built on it with `lambertw` (`ctx_gamma`).
+//! built on it with `lambertw` (`ctx_gamma`),
+//! and `identify`, `pslq` and `findpoly` (`identification`).
 //!
 //! Then the special functions: `libhyper` (erf, Ei, Ci, Si, Bessel J,
 //! elliptic K and E) and, on the Python-like numbers of `pynum`, mpmath's
@@ -36,6 +37,7 @@ pub mod ctx_zeta;
 mod elefun;
 mod gammazeta;
 pub mod hyper;
+pub mod identification;
 mod intmath;
 pub mod libhyper;
 mod mpc;

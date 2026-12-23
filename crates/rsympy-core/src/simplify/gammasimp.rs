@@ -17,11 +17,11 @@ use crate::functions::gamma::gamma;
 use crate::functions::misc::sqrt;
 use crate::functions::{Head, Hints, call, sin};
 use crate::generated::{ClassId as C, Tag};
-use crate::integrals::pending::{cancel, factor};
 use crate::matching::{ReplaceOptions, ReplaceQuery, ReplaceValue, count, replace};
 use crate::mul::mul;
 use crate::numbers::{number_lt, s};
 use crate::ops;
+use crate::polys::polytools::{cancel, factor};
 use crate::py::PyDict;
 
 fn yes(b: Option<bool>) -> bool {

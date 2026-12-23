@@ -531,8 +531,7 @@ pub(crate) fn solve_undetermined_coeffs(
     coeffs: &[Expr],
     syms: &[Expr],
 ) -> Option<PyDict<Expr, Expr>> {
-    solvers::solve_undetermined_coeffs(equ, coeffs, Some(syms), Flags::default())
-        .map(solution_dict)
+    solvers::solve_undetermined_coeffs(equ, coeffs, Some(syms), Flags::default()).map(solution_dict)
 }
 
 /// `solve(equations, *symbols)` for equations linear in the symbols: the

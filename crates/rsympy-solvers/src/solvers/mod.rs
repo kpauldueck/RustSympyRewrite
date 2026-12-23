@@ -46,7 +46,7 @@ mod unrad;
 pub use invert::invert;
 pub(crate) use invert::with_diffx;
 pub use nsolve::{Fs, NsolveArgs, NsolveResult, X0, nsolve};
-pub(crate) use routes::{route, route_nfloat};
+pub(crate) use routes::route;
 pub(crate) use single::poly;
 pub use single::{solve_one, tsolve, vsolve};
 pub use system::{
@@ -252,6 +252,7 @@ pub(crate) fn iterable_items(e: &Expr) -> Option<Vec<Expr>> {
         C::EmptySet => Some(vec![]),
         C::FiniteSet => Some(rsympy_core::sets::iter::list(e)),
         C::Dict => Some(rsympy_core::containers::dict_keys(e)),
+        _ if let Some(m) = e.as_mat() => Some(m.flat()),
         _ if e.is_a(Tag::Set) && !matches!(e.cls(), C::Interval | C::Reals) => {
             not_ported(format!("solve with a {}", e.class_name()))
         }
