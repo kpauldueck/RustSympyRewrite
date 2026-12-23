@@ -423,7 +423,8 @@ fn call_differential(e: &Expr, vector_fields: &[Option<Expr>]) -> Expr {
     // https://en.wikipedia.org/wiki/Exterior_derivative#Invariant_formula
     // df(v1, ... vn) = +/- vi(f(v1..no i..vn))
     //                  +/- f([vi,vj],v1..no i, no j..vn)
-    let signed = |n: usize, t: &Expr| ops::mul(&Expr::integer(if n % 2 == 0 { 1 } else { -1 }), t);
+    let signed =
+        |n: usize, t: &Expr| ops::mul(&Expr::integer(if n.is_multiple_of(2) { 1 } else { -1 }), t);
     let mut ret = s::zero();
     for i in 0..k {
         let Some(vi) = &v[i] else {

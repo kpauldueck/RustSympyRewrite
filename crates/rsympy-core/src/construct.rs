@@ -72,6 +72,8 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             }
             Expr::make_with_kb(cls, Data::None, args, Kb::deduced(&facts))
         }
+        // those of sympy.diffgeom.rn have attributes
+        _ if crate::diffgeom::is_own(cls) => Expr::make_with_attrs(cls, args, vec![]),
         _ => Expr::make(cls, Data::None, args),
     }
 }

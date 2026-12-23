@@ -225,6 +225,9 @@ pub fn parse(text: &str) -> Obj {
     v
 }
 
+/// How the class of an object of `sympy.diffgeom` starts.
+const DIFFGEOM: &str = "'sympy.diffgeom.";
+
 impl Reader<'_> {
     fn fail(&self, what: &str) -> ! {
         let near: String = self.src[self.pos..].chars().take(40).collect();
@@ -362,6 +365,11 @@ impl Reader<'_> {
             let known = self.objects.get(&n).cloned();
             return match known.or_else(|| READ.with(|r| r.borrow().get(&n).cloned())) {
                 Some(v) => v,
+                None if self.src.contains(&format!("New_({n}, {DIFFGEOM}")) => {
+                    let text = format!("Ref_({n})");
+                    let start = self.pos - text.len();
+                    Obj::Expr(crate::testing::parse_part(self.src, start, self.pos))
+                }
                 None => not_ported("an object that refers to one written after it"),
             };
         }
@@ -381,6 +389,13 @@ impl Reader<'_> {
                 return v;
             }
             self.expect(", ");
+            if self.rest().starts_with(DIFFGEOM) {
+                // an expression of the core
+                self.pos = start;
+                let end = self.end();
+                self.pos = end;
+                return Obj::Expr(crate::testing::parse_part(self.src, start, end));
+            }
             let v = Instance::raw(Obj::None, Obj::None, vec![], false);
             self.objects.insert(n, Obj::Inst(v.clone()));
             let cls = match self.value() {
@@ -469,7 +484,7 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
-            _ => Obj::Expr(crate::testing::parse(text)),
+            _ => Obj::Expr(crate::testing::parse_part(self.src, end - text.len(), end)),
         }
     }
 }

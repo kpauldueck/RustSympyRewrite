@@ -1,7 +1,7 @@
 {
   "algebras/tests/test_quaternion.py": [
-    0,
-    886
+    9,
+    5179
   ],
   "assumptions/tests/test_assumptions_2.py": [
     3,
@@ -367,17 +367,21 @@
     39,
     9656
   ],
+  "diffgeom/tests/test_class_structure.py": [
+    2,
+    30
+  ],
   "diffgeom/tests/test_diffgeom.py": [
-    0,
-    54
+    8,
+    288
   ],
   "diffgeom/tests/test_function_diffgeom_book.py": [
-    0,
-    115
+    1,
+    245
   ],
   "diffgeom/tests/test_hyperbolic_space.py": [
     0,
-    4
+    29
   ],
   "discrete/tests/test_convolutions.py": [
     9,

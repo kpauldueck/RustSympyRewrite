@@ -54,6 +54,21 @@ pub fn parse(text: &str) -> Expr {
     v
 }
 
+/// The expression at `text[start..end]`. An object that it refers to may be
+/// written elsewhere in `text`.
+pub(crate) fn parse_part(text: &str, start: usize, end: usize) -> Expr {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: start,
+        objects: HashMap::new(),
+    };
+    let v = p.expr();
+    if p.pos != end {
+        p.fail("trailing text");
+    }
+    v
+}
+
 /// Parses `Function('f', ...)` on its own: the undefined function itself.
 /// `None` if the text goes on, applying it.
 pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {

@@ -96,20 +96,26 @@ fn coord_system(mut args: Args) -> Obj {
                 .iter()
                 .filter_map(|s| match s {
                     Obj::Expr(e) if e.symbol_data().is_some() => Some(coords::canonical_symbol(e)),
-                    Obj::Str(n) => Some(real(n)),
+                    Obj::Str(n) => {
+                        crate::ctx::warn_deprecated();
+                        Some(real(n))
+                    }
                     _ => None,
                 })
                 .collect(),
         ),
-        (None, Some(v)) => Some(
-            dispatch::iterate(&v)
-                .iter()
-                .map(|n| match n {
-                    Obj::Str(n) => real(n),
-                    _ => type_error("name should be a string"),
-                })
-                .collect(),
-        ),
+        (None, Some(v)) => {
+            crate::ctx::warn_deprecated();
+            Some(
+                dispatch::iterate(&v)
+                    .iter()
+                    .map(|n| match n {
+                        Obj::Str(n) => real(n),
+                        _ => type_error("name should be a string"),
+                    })
+                    .collect(),
+            )
+        }
         (None, None) => None,
     };
     let items: Vec<(Obj, Obj)> = match relations {
@@ -379,6 +385,7 @@ fn system_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "coord_tuple_transform_to" => {
             let [sys, c] = args.bind(["to_sys", "coords"], 2);
+            crate::ctx::warn_deprecated();
             let (sys, c) = (basic(sys, "to_sys"), coordinates(&required(c)));
             if *e == sys {
                 return matobj::wrap(c);
