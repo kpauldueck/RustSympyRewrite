@@ -232,7 +232,14 @@ pub(crate) fn together(_e: &Expr) -> Expr {
 /// `check_assumptions(e, **like.assumptions0)`.
 fn check_assumptions(e: &Expr, like: &Expr) -> Option<bool> {
     let mut known = Some(true);
-    let wanted = &like.symbol_data().expect("a Symbol").assumptions0;
+    let Some(like) = like.symbol_data() else {
+        if matches!(like.cls(), C::Indexed | C::IndexedBase) {
+            not_ported("assumptions0 of an Indexed");
+        }
+        // Basic.assumptions0 (of an Idx) is empty
+        return known;
+    };
+    let wanted = &like.assumptions0;
     for (fact, v) in wanted.items(false) {
         let Some(v) = v else { continue };
         match e.is(fact) {
