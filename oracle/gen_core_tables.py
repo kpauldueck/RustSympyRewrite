@@ -22,9 +22,14 @@ import pathlib
 import subprocess
 
 import sympy as sp
+import sympy.physics.paulialgebra
+import sympy.physics.vector
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.external.gmpy import GROUND_TYPES
+
+# (importing sympy.physics.quantum renames this class to "Dagger")
+sp.adjoint.__name__ = "adjoint"
 
 assert sp.__version__ == "1.14.0", sp.__version__
 assert GROUND_TYPES == "python", "set SYMPY_GROUND_TYPES=python"
@@ -208,6 +213,8 @@ CLASSES = [
     ("PowerSet", sp.PowerSet),
     ("Contains", sp.Contains),
     ("Dict", sp.Dict),
+    ("CoordinateSym", sp.physics.vector.frame.CoordinateSym),
+    ("Pauli", sp.physics.paulialgebra.Pauli),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

@@ -1,0 +1,602 @@
+//! Python objects that are not SymPy expressions: an instance of a class
+//! with attributes that methods may change (a `ReferenceFrame`, a
+//! `RigidBody`, a `FreeGroup`).
+//!
+//! An [`Inst`] is what CPython holds: the class, the attributes by name in
+//! the order they were set, and for a class that derives from `tuple`,
+//! `list`, `dict` or `str`, that value (`base`). Objects are shared by
+//! reference and compared as their class says, by identity if it does not
+//! say. `list`s and `dict`s in the attributes are shared the same way
+//! ([`Obj::List`] and [`Obj::Dict`] are references), so
+//! `frame._dlist[0] is frame._dcm_dict` holds here too.
+//!
+//! Ported classes are Rust functions, one for each Python method, that take
+//! the object: [`super::objects`] connects them. The table
+//! `generated_objects.rs` knows every class's bases and members, so a member
+//! that is not ported says so instead of looking like a missing attribute.
+//!
+//! The text form is the recorder's (`oracle/suite/codec.py`):
+//! `New_(7, 'path.Class', base, {'name': value, ...})`, where 7 is the
+//! object's number, and `Ref_(7)` is the same object again. `Shared_(8,
+//! {...})` numbers a list, dict or set that is in several places. [`Decoder`]
+//! state lasts for one event (until [`reset`]), since a number means the same
+//! object in all of its texts.
+
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::fmt;
+use std::rc::Rc;
+
+use rsympy_num::Int;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+
+use super::eval::type_name;
+use super::generated_objects::OBJECT_CLASSES;
+use super::pyobj::Obj;
+
+/// A row of the table of classes.
+pub struct ClassRow {
+    /// `module.qualname`.
+    pub path: &'static str,
+    /// The paths of `cls.__mro__`, itself first, without `object`.
+    pub mro: &'static [&'static str],
+    /// Whether it has abstract methods, so that it cannot be called.
+    pub is_abstract: bool,
+    /// The names in the class's own `__dict__`, sorted.
+    pub members: &'static [(&'static str, Member)],
+}
+
+/// What a name in a class's `__dict__` is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Member {
+    Method,
+    Property,
+    Static,
+    Class,
+    /// A `__slots__` attribute.
+    Slot,
+    /// A named tuple's field.
+    Field(usize),
+    None,
+    Bool(bool),
+    Int(i64),
+    Str(&'static str),
+    /// Another class value.
+    Other,
+}
+
+/// The table's row of a class.
+pub fn class_row(path: &str) -> Option<&'static ClassRow> {
+    OBJECT_CLASSES
+        .binary_search_by(|r| r.path.cmp(path))
+        .ok()
+        .map(|i| &OBJECT_CLASSES[i])
+}
+
+/// The class of an [`Inst`].
+#[derive(Clone)]
+pub enum ObjClass {
+    Known(&'static ClassRow),
+    /// A class that SymPy makes as it runs (each `FreeGroup` has its own
+    /// class of elements).
+    Made(Rc<MadeClass>),
+}
+
+/// A class made at run time by `type(name, bases, attributes)`.
+pub struct MadeClass {
+    pub id: u64,
+    pub name: String,
+    pub bases: Vec<&'static ClassRow>,
+    pub attrs: RefCell<Vec<(Rc<str>, Obj)>>,
+}
+
+impl ObjClass {
+    /// `cls.__name__`.
+    pub fn name(&self) -> &str {
+        match self {
+            ObjClass::Known(r) => r.path.rsplit('.').next().expect("a name"),
+            ObjClass::Made(m) => &m.name,
+        }
+    }
+
+    /// `module.qualname` (of the first base, for a class made at run time).
+    pub fn path(&self) -> &'static str {
+        match self {
+            ObjClass::Known(r) => r.path,
+            ObjClass::Made(m) => m.bases[0].path,
+        }
+    }
+
+    /// `cls.__mro__` without a run-time class itself and without `object`.
+    pub fn mro(&self) -> impl Iterator<Item = &'static str> + '_ {
+        let rows: Vec<&'static ClassRow> = match self {
+            ObjClass::Known(r) => vec![*r],
+            ObjClass::Made(m) => m.bases.clone(),
+        };
+        rows.into_iter().flat_map(|r| r.mro.iter().copied())
+    }
+
+    /// Looks `name` up along the `__mro__`: the path of the class whose
+    /// `__dict__` has it, and what it is.
+    pub fn lookup(&self, name: &str) -> Option<(&'static str, Member)> {
+        self.mro().find_map(|p| {
+            let row = class_row(p)?;
+            let i = row.members.binary_search_by(|(n, _)| (*n).cmp(name)).ok()?;
+            Some((p, row.members[i].1))
+        })
+    }
+
+    fn same(&self, other: &ObjClass) -> bool {
+        match (self, other) {
+            (ObjClass::Known(a), ObjClass::Known(b)) => std::ptr::eq(*a, *b),
+            (ObjClass::Made(a), ObjClass::Made(b)) => Rc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+}
+
+/// An instance of a Python class.
+pub struct Inst {
+    /// Tells objects apart, like `id(obj)`; never used twice.
+    pub id: u64,
+    pub class: ObjClass,
+    /// What a subclass of `tuple`, `list`, `dict`, `str`, ... holds as one;
+    /// else `None`.
+    base: RefCell<Obj>,
+    attrs: RefCell<Vec<(Rc<str>, Obj)>>,
+}
+
+impl Inst {
+    /// `object.__new__(cls)`.
+    pub fn new(path: &str) -> Rc<Inst> {
+        Inst::with_base(path, Obj::None)
+    }
+
+    /// `cls.__new__(cls, base)` for a class that derives from `base`'s.
+    pub fn with_base(path: &str, base: Obj) -> Rc<Inst> {
+        let row = class_row(path).unwrap_or_else(|| not_ported(format!("objects of {path}")));
+        Inst::of_class(ObjClass::Known(row), base)
+    }
+
+    pub fn of_class(class: ObjClass, base: Obj) -> Rc<Inst> {
+        let inst = Rc::new(Inst {
+            id: next_id(),
+            class,
+            base: RefCell::new(base),
+            attrs: RefCell::default(),
+        });
+        INSTANCES.with(|t| t.borrow_mut().insert(inst.id, Rc::downgrade(&inst)));
+        inst
+    }
+
+    /// The live object whose [`Inst::id`] this is.
+    pub fn by_id(id: u64) -> Option<Rc<Inst>> {
+        INSTANCES.with(|t| t.borrow().get(&id)?.upgrade())
+    }
+
+    pub fn path(&self) -> &'static str {
+        self.class.path()
+    }
+
+    pub fn base(&self) -> Obj {
+        self.base.borrow().clone()
+    }
+
+    /// `isinstance(self, cls)`, for the class's dotted path.
+    pub fn is_instance(&self, path: &str) -> bool {
+        self.class.mro().any(|p| p == path)
+    }
+
+    /// `self.__dict__[name]`.
+    pub fn get(&self, name: &str) -> Option<Obj> {
+        let attrs = self.attrs.borrow();
+        attrs
+            .iter()
+            .find(|(k, _)| &**k == name)
+            .map(|(_, v)| v.clone())
+    }
+
+    /// `self.name` for an attribute the object itself holds; an
+    /// `AttributeError` if it was never set.
+    pub fn attr(&self, name: &str) -> Obj {
+        self.get(name).unwrap_or_else(|| self.no_attribute(name))
+    }
+
+    /// `self.name = value`, not through a property.
+    pub fn set(&self, name: &str, value: Obj) {
+        let mut attrs = self.attrs.borrow_mut();
+        match attrs.iter_mut().find(|(k, _)| &**k == name) {
+            Some(slot) => slot.1 = value,
+            None => attrs.push((Rc::from(name), value)),
+        }
+    }
+
+    /// `del self.name`.
+    pub fn delete(&self, name: &str) {
+        let mut attrs = self.attrs.borrow_mut();
+        match attrs.iter().position(|(k, _)| &**k == name) {
+            Some(i) => drop(attrs.remove(i)),
+            None => {
+                drop(attrs);
+                self.no_attribute(name)
+            }
+        }
+    }
+
+    /// `list(self.__dict__.items())`.
+    pub fn attributes(&self) -> Vec<(Rc<str>, Obj)> {
+        self.attrs.borrow().clone()
+    }
+
+    pub fn no_attribute(&self, name: &str) -> ! {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", self.class.name()),
+        )
+    }
+}
+
+impl fmt::Debug for Inst {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "<{} object {}>", self.path(), self.id)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// per-thread state
+
+/// Where the numbers of new frames start, above any in a recorded event.
+const FIRST_COUNT: i64 = 7_310_000;
+
+thread_local! {
+    static NEXT_ID: Cell<u64> = const { Cell::new(1) };
+    static INSTANCES: RefCell<HashMap<u64, std::rc::Weak<Inst>>> = RefCell::default();
+    /// Objects that an expression refers to ([`keep`]).
+    static KEPT: RefCell<HashMap<u64, Rc<Inst>>> = RefCell::default();
+    static FRAME_COUNT: Cell<i64> = const { Cell::new(FIRST_COUNT) };
+    static DECODED: RefCell<HashMap<u64, Obj>> = RefCell::default();
+    static WRITER: RefCell<Writer> = RefCell::default();
+}
+
+fn next_id() -> u64 {
+    NEXT_ID.with(|c| {
+        c.set(c.get() + 1);
+        c.get()
+    })
+}
+
+/// Keeps an object alive until [`reset`]: an [`Expr`] can only hold its
+/// number (a `CoordinateSym` names its `ReferenceFrame`), because
+/// expressions are shared between threads and these objects are not.
+pub fn keep(inst: &Rc<Inst>) {
+    KEPT.with(|k| k.borrow_mut().insert(inst.id, inst.clone()));
+}
+
+/// `ReferenceFrame._count += 1`, giving the number before.
+pub fn next_frame_count() -> i64 {
+    FRAME_COUNT.with(|c| c.replace(c.get() + 1))
+}
+
+/// Forgets the objects read from texts and the running counts.
+pub fn reset() {
+    let kept = KEPT.with(|k| std::mem::take(&mut *k.borrow_mut()));
+    let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
+    drop((kept, decoded));
+    INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
+    FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
+    begin_answer();
+}
+
+// ---------------------------------------------------------------------------
+// reading
+
+/// The object with this number in the texts read since [`reset`].
+pub(crate) fn decoded(n: u64) -> Option<Obj> {
+    DECODED.with(|d| d.borrow().get(&n).cloned())
+}
+
+pub(crate) fn set_decoded(n: u64, o: Obj) {
+    DECODED.with(|d| d.borrow_mut().insert(n, o));
+}
+
+// ---------------------------------------------------------------------------
+// writing
+
+/// The numbers given to objects in the texts of one answer.
+#[derive(Default)]
+struct Writer {
+    numbers: HashMap<(u8, u64), u64>,
+    /// Written in the text at hand.
+    written: HashSet<u64>,
+    /// How often each list, dict and set comes in the text at hand; with
+    /// `sharing`, those that come more than once are numbered.
+    places: HashMap<usize, usize>,
+    sharing: bool,
+    depth: usize,
+    /// Writes objects without numbers, to sort a set by.
+    blank: bool,
+}
+
+const INSTANCE: u8 = 0;
+const CONTAINER: u8 = 1;
+const MADE: u8 = 2;
+
+impl Writer {
+    /// The object's number in this answer, and whether the text has it
+    /// already.
+    fn number(&mut self, kind: u8, id: u64) -> (u64, bool) {
+        let next = self.numbers.len() as u64 + 1;
+        let n = *self.numbers.entry((kind, id)).or_insert(next);
+        (n, !self.written.insert(n))
+    }
+}
+
+fn writer<T>(f: impl FnOnce(&mut Writer) -> T) -> T {
+    WRITER.with(|w| f(&mut w.borrow_mut()))
+}
+
+/// Starts the numbers of objects over.
+pub fn begin_answer() {
+    writer(|w| *w = Writer::default());
+}
+
+/// Runs `f`, which writes one text, with the writer set up for it: twice,
+/// the first time only to see which containers come more than once.
+pub(crate) fn one_text(f: &dyn Fn() -> String) -> String {
+    if writer(|w| w.depth) > 0 {
+        return f();
+    }
+    struct Leave;
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            writer(|w| w.depth = 0);
+        }
+    }
+    let _leave = Leave;
+    let numbers = writer(|w| {
+        w.depth = 1;
+        w.sharing = false;
+        w.blank = false;
+        w.places.clear();
+        w.written.clear();
+        w.numbers.clone()
+    });
+    let text = f();
+    if !writer(|w| w.places.values().any(|n| *n > 1)) {
+        return text;
+    }
+    writer(|w| {
+        w.numbers = numbers;
+        w.written.clear();
+        w.sharing = true;
+    });
+    f()
+}
+
+/// The text of an object in the recorder's form.
+pub fn encode(o: &Obj) -> String {
+    one_text(&|| {
+        let mut out = String::new();
+        write(&mut out, o);
+        out
+    })
+}
+
+/// Writes `Ref_(n)` if this list, dict or set was in the text before; else
+/// `body`, as `Shared_(n, ...)` if it comes again.
+fn container(out: &mut String, at: usize, body: impl FnOnce(&mut String)) {
+    let shared = writer(|w| {
+        if w.blank {
+            return None;
+        }
+        if !w.sharing {
+            *w.places.entry(at).or_insert(0) += 1;
+            return None;
+        }
+        (w.places.get(&at).copied() > Some(1)).then(|| w.number(CONTAINER, at as u64))
+    });
+    match shared {
+        Some((n, true)) => out.push_str(&format!("Ref_({n})")),
+        Some((n, false)) => {
+            out.push_str(&format!("Shared_({n}, "));
+            body(out);
+            out.push(')');
+        }
+        None => body(out),
+    }
+}
+
+fn separated<T>(out: &mut String, items: &[T], mut f: impl FnMut(&mut String, &T)) {
+    for (i, x) in items.iter().enumerate() {
+        if i > 0 {
+            out.push_str(", ");
+        }
+        f(out, x);
+    }
+}
+
+fn write(out: &mut String, o: &Obj) {
+    match o {
+        Obj::None => out.push_str("None"),
+        Obj::Bool(b) => out.push_str(if *b { "True" } else { "False" }),
+        Obj::Int(i) => out.push_str(&i.to_string()),
+        Obj::Float(x) => out.push_str(&format!("float('{}')", super::pyrepr::float_repr(*x))),
+        Obj::Str(s) => out.push_str(&super::pyrepr::str_repr(s)),
+        Obj::Tuple(t) => {
+            out.push('(');
+            for x in t.iter() {
+                write(out, x);
+                out.push_str(", ");
+            }
+            out.push(')');
+        }
+        Obj::List(l) => container(out, Rc::as_ptr(l) as *const u8 as usize, |out| {
+            out.push('[');
+            separated(out, &l.borrow(), write);
+            out.push(']');
+        }),
+        Obj::Dict(d) => container(out, Rc::as_ptr(d) as *const u8 as usize, |out| {
+            out.push('{');
+            separated(out, &d.borrow(), |out, (k, v)| {
+                write(out, k);
+                out.push_str(": ");
+                write(out, v);
+            });
+            out.push('}');
+        }),
+        Obj::Set(v) => container(out, Rc::as_ptr(v) as *const u8 as usize, |out| {
+            out.push_str("Set_([");
+            let mut items: Vec<(String, &Obj)> = v.iter().map(|x| (anonymous(x), x)).collect();
+            items.sort_by(|a, b| a.0.cmp(&b.0));
+            separated(out, &items, |out, (_, x)| write(out, x));
+            out.push_str("])");
+        }),
+        Obj::Expr(e) => out.push_str(&crate::testing::encode(e)),
+        Obj::UndefFunction(f) => out.push_str(&crate::testing::encode_function(f)),
+        Obj::Inst(i) => write_instance(out, i),
+        Obj::MadeClass(c) => write_made_class(out, c),
+        Obj::Method(m) => {
+            out.push_str("Method_(");
+            write(out, &m.0);
+            out.push_str(&format!(", {})", super::pyrepr::str_repr(&m.1)));
+        }
+        Obj::Entry(e) if e.target.starts_with("sympy.") || e.target.starts_with("builtins.") => {
+            // a class or function in an attribute: its name, dotted unless
+            // `from sympy import *` has it
+            let short = super::namespace::default_global(e.name)
+                .is_some_and(|own| own.target == e.target && o.is_type());
+            out.push_str(if short { e.name } else { e.target });
+        }
+        o => not_ported(format!("writing a {}", type_name(o))),
+    }
+}
+
+/// A short text without numbers, to sort by.
+fn anonymous(o: &Obj) -> String {
+    let old = writer(|w| std::mem::replace(&mut w.blank, true));
+    let mut out = String::new();
+    write(&mut out, o);
+    writer(|w| w.blank = old);
+    out
+}
+
+fn write_instance(out: &mut String, i: &Rc<Inst>) {
+    if writer(|w| w.blank) {
+        out.push_str(&format!("{}(", i.class.path()));
+        write(out, &i.base());
+        let name = match i.get("name") {
+            Some(Obj::Str(s)) => s.to_string(),
+            Some(o) => format!("{o:?}"),
+            None => "None".to_string(),
+        };
+        out.push_str(&format!(", {name})"));
+        return;
+    }
+    let (n, old) = writer(|w| w.number(INSTANCE, i.id));
+    if old {
+        out.push_str(&format!("Ref_({n})"));
+        return;
+    }
+    out.push_str(&format!("New_({n}, "));
+    match &i.class {
+        ObjClass::Known(r) => out.push_str(&format!("'{}'", r.path)),
+        ObjClass::Made(m) => write_made_class(out, m),
+    }
+    out.push_str(", ");
+    write(out, &i.base());
+    out.push_str(", {");
+    let frame = i.path() == "sympy.physics.vector.frame.ReferenceFrame";
+    separated(out, &i.attrs.borrow(), |out, (k, v)| {
+        out.push_str(&super::pyrepr::str_repr(k));
+        out.push_str(": ");
+        match v {
+            Obj::Int(c) if frame && &**k == "index" => out.push_str(&format!("Count_({c})")),
+            v => write(out, v),
+        }
+    });
+    out.push_str("})");
+}
+
+/// `New_(...)` or `Ref_(...)` for an expression that has more state than its
+/// constructor's text gives. `id` tells the object apart.
+pub(crate) fn write_expr_state(
+    out: &mut String,
+    id: usize,
+    path: &str,
+    args: &[Expr],
+    attributes: &[(&str, Obj)],
+) {
+    let (n, old) = writer(|w| w.number(CONTAINER, id as u64));
+    if old {
+        out.push_str(&format!("Ref_({n})"));
+        return;
+    }
+    out.push_str(&format!("New_({n}, '{path}', ("));
+    for a in args {
+        write(out, &Obj::Expr(a.clone()));
+        out.push_str(", ");
+    }
+    out.push_str("), {");
+    separated(out, attributes, |out, (k, v)| {
+        out.push_str(&format!("'{k}': "));
+        write(out, v);
+    });
+    out.push_str("})");
+}
+
+/// `Ref_(n)` or `New_(...)` for the object with this id.
+pub(crate) fn obj_by_id(id: u64) -> Obj {
+    Inst::by_id(id).map_or_else(
+        || not_ported("an expression whose object is gone"),
+        Obj::Inst,
+    )
+}
+
+fn write_made_class(out: &mut String, c: &Rc<MadeClass>) {
+    if writer(|w| w.blank) {
+        out.push_str(&c.name);
+        return;
+    }
+    let (n, old) = writer(|w| w.number(MADE, c.id));
+    if old {
+        out.push_str(&format!("Ref_({n})"));
+        return;
+    }
+    out.push_str(&format!("Class_({n}, '{}', (", c.name));
+    for b in &c.bases {
+        out.push_str(&format!("'{}', ", b.path));
+    }
+    out.push_str("), {");
+    let mut attrs = c.attrs.borrow().clone();
+    attrs.sort_by(|a, b| a.0.cmp(&b.0));
+    separated(out, &attrs, |out, (k, v)| {
+        out.push_str(&format!("{}: ", super::pyrepr::str_repr(k)));
+        write(out, v);
+    });
+    out.push_str("})");
+}
+
+/// A class made at run time, before its attributes are set.
+pub fn made_class(name: &str, bases: &[String]) -> Rc<MadeClass> {
+    Rc::new(MadeClass {
+        id: next_id(),
+        name: name.to_string(),
+        bases: bases
+            .iter()
+            .map(|b| class_row(b).unwrap_or_else(|| not_ported(format!("the class {b}"))))
+            .collect(),
+        attrs: RefCell::default(),
+    })
+}
+
+/// `type(a) is type(b)`.
+pub fn same_class(a: &Inst, b: &Inst) -> bool {
+    a.class.same(&b.class)
+}
+
+/// A Python `int`.
+pub fn int(i: i64) -> Obj {
+    Obj::Int(Int::from(i))
+}

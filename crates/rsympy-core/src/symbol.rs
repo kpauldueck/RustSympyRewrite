@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::basic::Pattern;
 use crate::ctx;
 use crate::error::{ErrorKind, raise};
-use crate::expr::{Data, Expr, SymbolData, WildData, WildProperty};
+use crate::expr::{Data, Expr, SymbolData, SymbolExtra, WildData, WildProperty};
 use crate::facts::{Fact, Kb};
 use crate::generated::ClassId as C;
 
@@ -43,6 +43,7 @@ fn make_symbol(
         assumptions_orig: orig,
         dummy_index,
         wild,
+        extra: None,
     };
     Expr::make_with_kb(cls, Data::Sym(Arc::new(data)), vec![], kb)
 }
@@ -103,6 +104,25 @@ pub fn wild_with(
         })
     });
     make_symbol(C::Wild, name, assumptions, None, data)
+}
+
+/// An object of a class that derives from `Symbol`.
+pub fn symbol_subclass(
+    cls: C,
+    name: &str,
+    assumptions: &[(Fact, bool)],
+    extra: SymbolExtra,
+) -> Expr {
+    let (kb, orig) = canonical(assumptions);
+    let data = SymbolData {
+        name: Arc::from(name),
+        assumptions0: kb,
+        assumptions_orig: orig,
+        dummy_index: None,
+        wild: None,
+        extra: Some(Arc::new(extra)),
+    };
+    Expr::make_with_kb(cls, Data::Sym(Arc::new(data)), vec![], kb)
 }
 
 /// `Symbol._eval_subs(old, new)`: a symbol is a power with exponent 1 when

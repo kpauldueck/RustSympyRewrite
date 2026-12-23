@@ -75,6 +75,19 @@ pub struct SymbolData {
     pub dummy_index: Option<u64>,
     /// A `Wild`'s `exclude` and `properties` (`None` when both are empty).
     pub wild: Option<Arc<WildData>>,
+    /// What an object of a subclass of `Symbol` holds besides.
+    pub extra: Option<Arc<SymbolExtra>>,
+}
+
+/// The attributes of the classes that derive from `Symbol`, which are part
+/// of what makes two of them equal.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum SymbolExtra {
+    /// `CoordinateSym._id`: its `ReferenceFrame`, by
+    /// [`crate::parsing::instance::Inst::id`], and 0, 1 or 2.
+    Coordinate { frame: u64, index: i64 },
+    /// `Pauli.i` and `Pauli.label`.
+    Pauli { i: i64, label: Arc<str> },
 }
 
 impl PartialEq for SymbolData {
@@ -83,6 +96,7 @@ impl PartialEq for SymbolData {
             && self.assumptions0 == other.assumptions0
             && self.dummy_index == other.dummy_index
             && self.wild == other.wild
+            && self.extra == other.extra
     }
 }
 
@@ -94,6 +108,7 @@ impl Hash for SymbolData {
         self.assumptions0.hash(state);
         self.dummy_index.hash(state);
         self.wild.hash(state);
+        self.extra.hash(state);
     }
 }
 
@@ -334,6 +349,11 @@ impl Expr {
     /// `a is b`: the same node.
     pub fn ptr_eq(&self, other: &Expr) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// `id(self)`.
+    pub(crate) fn address(&self) -> usize {
+        Arc::as_ptr(&self.0) as *const u8 as usize
     }
 
     pub(crate) fn hash_value(&self) -> u64 {

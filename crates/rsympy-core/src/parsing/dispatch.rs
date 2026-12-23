@@ -157,6 +157,13 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
+        Obj::Inst(i) => super::objects::iterate(i),
+        Obj::Set(v) => {
+            if v.len() > 1 {
+                not_ported("iterating over a set");
+            }
+            v.to_vec()
+        }
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),

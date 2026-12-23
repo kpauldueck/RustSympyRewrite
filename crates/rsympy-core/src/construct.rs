@@ -2,9 +2,12 @@
 
 use crate::assume::fuzzy_and;
 use crate::error::not_ported;
-use crate::expr::{Data, Expr};
+use crate::expr::{Data, Expr, SymbolExtra};
 use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
+use crate::parsing::Obj;
+use crate::parsing::objects::referred;
+use crate::symbol::symbol_subclass;
 
 /// A node with its class's default assumptions and `is_commutative` set
 /// as an attribute, the way `AssocOp` and `Pow` store it (outside
@@ -170,4 +173,52 @@ fn missing_arguments(e: &Expr) -> ! {
             e.class_name()
         ),
     )
+}
+
+/// The object that `New_(n, path, args, attributes)` writes: a `Basic` that
+/// its args do not rebuild.
+pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -> Expr {
+    let class = path.rsplit('.').next().unwrap_or_default();
+    let get = |name: &str| attrs.iter().find(|(k, _)| k == name).map(|(_, v)| v);
+    let unknown = || -> ! { not_ported(format!("class {class} in an encoded expression")) };
+    let assumptions = || -> Vec<(Fact, bool)> {
+        let Some(Obj::Dict(d)) = get("_assumptions_orig") else {
+            unknown()
+        };
+        d.borrow()
+            .iter()
+            .map(|(k, v)| match (k, v) {
+                (Obj::Str(k), Obj::Bool(v)) => {
+                    (Fact::from_name(k).unwrap_or_else(|| unknown()), *v)
+                }
+                _ => unknown(),
+            })
+            .collect()
+    };
+    match (path, get("name")) {
+        ("sympy.physics.vector.frame.CoordinateSym", Some(Obj::Str(name))) if args.is_empty() => {
+            let Some(Obj::Tuple(id)) = get("_id") else {
+                unknown()
+            };
+            let (Obj::Inst(frame), Obj::Int(index)) = (&id[0], &id[1]) else {
+                unknown()
+            };
+            let extra = SymbolExtra::Coordinate {
+                frame: referred(frame),
+                index: index.as_i64().unwrap_or_else(|| unknown()),
+            };
+            symbol_subclass(C::CoordinateSym, name, &assumptions(), extra)
+        }
+        ("sympy.physics.paulialgebra.Pauli", Some(Obj::Str(name))) if args.is_empty() => {
+            let (Some(Obj::Int(i)), Some(Obj::Str(label))) = (get("i"), get("label")) else {
+                unknown()
+            };
+            let extra = SymbolExtra::Pauli {
+                i: i.as_i64().unwrap_or_else(|| unknown()),
+                label: std::sync::Arc::from(&**label),
+            };
+            symbol_subclass(C::Pauli, name, &assumptions(), extra)
+        }
+        _ => unknown(),
+    }
 }

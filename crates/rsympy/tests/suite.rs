@@ -16,6 +16,8 @@
 //!   --top N            how many reasons to list (default 25)
 //!   --wrong            print every wrong answer in full
 //!   --test NAME        print what happens to each event of these tests
+//!   --round-trip       only read every object written with its state
+//!                      (`New_(...)`) and write it again: what differs
 //!   --reason TEXT      list the events that stop at this reason
 //! ```
 //!
@@ -38,7 +40,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use rsympy::core::parsing::{Obj, dispatch, pyrepr};
+use rsympy::core::parsing::{Obj, dispatch, instance, objects, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -179,6 +181,9 @@ fn decode(j: &Json) -> Obj {
     match tag.as_str() {
         "expr" => {
             let text = text();
+            if text.contains("_(") {
+                return testing::parse_object(text);
+            }
             // Function('f'), not applied
             if let Some(f) = text
                 .starts_with("Function(")
@@ -213,7 +218,14 @@ fn decode(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => unported("a frozenset"),
         "bytes" => unported("bytes"),
-        "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
+        "obj" => {
+            let (class, text) = (&v[0], v[1].as_str().expect("text"));
+            if text.starts_with("New_") || text.starts_with("Ref_") || text.starts_with("Class_") {
+                testing::parse_object(text)
+            } else {
+                unported(format!("objects of {}", class.as_str().expect("a type")))
+            }
+        }
         _ => panic!("unknown value tag {tag}"),
     }
 }
@@ -261,6 +273,8 @@ fn encode(o: &Obj) -> Json {
             };
             json!({ if o.is_type() { "class" } else { "global" }: name })
         }
+        Obj::Inst(i) => json!({"obj": [i.path(), instance::encode(o)]}),
+        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::encode(o)]}),
         Obj::Bytes(_) | Obj::Slice(_) | Obj::Lambda(_) | Obj::Method(_) => {
             unported(format!("the answer {o:?}"))
         }
@@ -268,6 +282,8 @@ fn encode(o: &Obj) -> Json {
 }
 
 const KEY: &str = "dummy_index=";
+/// A `ReferenceFrame`'s running count, which is treated the same way.
+const FRAME_KEY: &str = "Count_(";
 
 /// The number `text` starts with, and its length.
 fn leading_number(text: &str) -> (u64, usize) {
@@ -278,22 +294,22 @@ fn leading_number(text: &str) -> (u64, usize) {
 }
 
 /// The indices of the Dummies in an event's inputs.
-fn input_dummies(ev: &Json) -> HashSet<u64> {
+fn input_numbers(ev: &Json, key: &str) -> HashSet<u64> {
     let text = json!([ev["f"], ev["a"], ev["k"]]).to_string();
-    text.match_indices(KEY)
-        .map(|(i, _)| leading_number(&text[i + KEY.len()..]).0)
+    text.match_indices(key)
+        .map(|(i, _)| leading_number(&text[i + key.len()..]).0)
         .collect()
 }
 
 /// Numbers the Dummies an answer brings in as the recorder does: from
 /// 1000000, in the order they appear.
-fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
+fn renumber(text: &str, key: &str, inputs: &HashSet<u64>) -> String {
     const NEW: u64 = 1_000_000;
     let mut seen: Vec<u64> = Vec::new();
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(i) = rest.find(KEY) {
-        let (head, tail) = rest.split_at(i + KEY.len());
+    while let Some(i) = rest.find(key) {
+        let (head, tail) = rest.split_at(i + key.len());
         out.push_str(head);
         let (n, end) = leading_number(tail);
         if inputs.contains(&n) {
@@ -309,6 +325,12 @@ fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// [`renumber`] for the Dummies and the frames.
+fn renumber_all(text: &str, ev: &Json) -> String {
+    let text = renumber(text, KEY, &input_numbers(ev, KEY));
+    renumber(&text, FRAME_KEY, &input_numbers(ev, FRAME_KEY))
 }
 
 /// Whether two recorded values are the same: the same text, or the same
@@ -328,7 +350,14 @@ fn same(got: &Json, want: &Json) -> bool {
     ) {
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
             (Json::Array(x), Json::Array(y)) => {
+                if a == "obj" {
+                    let text = |v: &[Json]| v[1].as_str().unwrap_or_default().to_string();
+                    return x[0] == y[0] && same_text(&text(x), &text(y));
+                }
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
+            }
+            (Json::String(x), Json::String(y)) if a == "expr" && x.contains("New_(") => {
+                same_text(x, y)
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
                 match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {
@@ -345,6 +374,27 @@ fn same(got: &Json, want: &Json) -> bool {
         },
         _ => false,
     }
+}
+
+/// Whether two texts with objects in them are the same but for how the digits
+/// of a Float are written.
+fn same_text(x: &str, y: &str) -> bool {
+    fn split(t: &str) -> (Vec<&str>, Vec<&str>) {
+        let (mut rest, mut between, mut floats) = (t, Vec::new(), Vec::new());
+        while let Some(i) = rest.find("Float('") {
+            let end = i + rest[i..].find(')').expect("a closed call") + 1;
+            between.push(&rest[..i]);
+            floats.push(&rest[i..end]);
+            rest = &rest[end..];
+        }
+        between.push(rest);
+        (between, floats)
+    }
+    let ((a, p), (b, q)) = (split(x), split(y));
+    a == b
+        && p.iter()
+            .zip(&q)
+            .all(|(p, q)| p == q || testing::parse(p) == testing::parse(q))
 }
 
 /// An event's keyword arguments in the order they were given, which
@@ -422,6 +472,10 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
         "iter" => Obj::list(dispatch::iterate(&args[0])),
+        "setitem" => {
+            objects::setitem(&args[0], &args[1], args[2].clone());
+            Obj::None
+        }
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
@@ -445,6 +499,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
         })
     });
+    instance::begin_answer();
     let answer = encode(&answer);
     // An operation that changes its object: `m` is the object afterwards.
     if let Some(m) = ev.get("m") {
@@ -494,8 +549,7 @@ fn replay(line: &str) -> Outcome {
     if got.get("set").is_some() && want.get("fset").is_some() {
         return Outcome::NotPorted("answers that are a frozenset".to_string());
     }
-    let got: Json =
-        serde_json::from_str(&number_dummies(&got.to_string(), &input_dummies(&ev))).expect("JSON");
+    let got: Json = serde_json::from_str(&renumber_all(&got.to_string(), &ev)).expect("JSON");
     match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
         Ok(true) => Outcome::Pass,
         _ => Outcome::Wrong(got.to_string()),
@@ -823,12 +877,106 @@ fn main() -> ExitCode {
         println!("no recordings here; make them with ./ci.sh suite-record");
         return ExitCode::FAILURE;
     }
+    if std::env::args().any(|a| a == "--round-trip") {
+        return round_trip(&paths);
+    }
     let start = Instant::now();
     let reports = run_all(&paths);
     print_details(&reports, &opts);
     print_tables(&reports, &opts);
     println!("replayed in {:.0} s", start.elapsed().as_secs_f64());
     gate(&reports, &opts, opts.files.is_empty())
+}
+
+/// Numbers what `New_`, `Ref_`, `Shared_` and `Class_` number from 1 in the
+/// order they appear.
+fn renumber_objects(text: &str) -> String {
+    let mut seen: Vec<u64> = Vec::new();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("_(") {
+        let (head, tail) = rest.split_at(i + 2);
+        out.push_str(head);
+        rest = tail;
+        if ["New_(", "Ref_(", "Shared_(", "Class_("]
+            .iter()
+            .any(|k| head.ends_with(k))
+        {
+            let (n, end) = leading_number(tail);
+            let at = seen.iter().position(|x| *x == n).unwrap_or_else(|| {
+                seen.push(n);
+                seen.len() - 1
+            });
+            out.push_str(&(at + 1).to_string());
+            rest = &tail[end..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Reads each text with `New_` in it and writes it again.
+fn round_trip(paths: &[(String, PathBuf)]) -> ExitCode {
+    fn texts(j: &Json, out: &mut Vec<String>) {
+        match j {
+            Json::Object(o) => o.iter().for_each(|(_, v)| texts(v, out)),
+            Json::Array(a) => a.iter().for_each(|v| texts(v, out)),
+            Json::String(s) if s.starts_with("New_(") || s.contains(" New_(") => {
+                out.push(s.clone());
+            }
+            _ => {}
+        }
+    }
+    let paths = paths.to_vec();
+    let work = move || {
+        std::panic::set_hook(Box::new(|_| {}));
+        let (mut good, mut bad) = (0, 0);
+        let mut missing: BTreeMap<String, usize> = BTreeMap::new();
+        for (file, path) in &paths {
+            let mut all = Vec::new();
+            for line in load(path).events {
+                texts(&serde_json::from_str(&line).expect("JSON"), &mut all);
+            }
+            all.sort();
+            all.dedup();
+            for t in all {
+                ctx::reset();
+                let again = std::panic::catch_unwind(AssertUnwindSafe(|| {
+                    catch(|| instance::encode(&testing::parse_object(&t)))
+                }));
+                match again {
+                    Ok(Ok(a)) if same_text(&renumber_objects(&a), &renumber_objects(&t)) => {
+                        good += 1;
+                    }
+                    Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => {
+                        *missing.entry(e.message).or_default() += 1;
+                    }
+                    other => {
+                        bad += 1;
+                        if bad <= 5 {
+                            println!("{file}\n  {}\n  {:?}", clip(&t, 3000), other.ok());
+                        }
+                    }
+                }
+            }
+        }
+        println!("{good} texts come back the same, {bad} differ");
+        for (what, n) in missing {
+            println!("{n:7}  {}", clip(&what, 100));
+        }
+        bad == 0
+    };
+    let ok = std::thread::Builder::new()
+        .stack_size(STACK)
+        .spawn(work)
+        .expect("a thread")
+        .join()
+        .expect("the thread");
+    if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }
 
 fn run_all(paths: &[(String, PathBuf)]) -> Vec<Report> {
@@ -1183,8 +1331,9 @@ fn self_test() {
         "not_ported",
     );
     assert_eq!(
-        number_dummies(
+        renumber(
             "a dummy_index=7) dummy_index=1000009) dummy_index=1000004)",
+            KEY,
             &HashSet::from([7])
         ),
         "a dummy_index=7) dummy_index=1000000) dummy_index=1000001)"

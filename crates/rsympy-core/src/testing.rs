@@ -21,6 +21,7 @@
 //! `oracle/exprenc.py`.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
 
 use rsympy_num::Int;
@@ -31,6 +32,8 @@ use crate::expr::{Data, Expr, WildData, WildProperty};
 use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::instance::{self, Inst, ObjClass};
+use crate::parsing::{Obj, dispatch, namespace};
 use crate::symbol;
 
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
@@ -41,6 +44,7 @@ pub fn parse(text: &str) -> Expr {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        unmade: Vec::new(),
     };
     let v = p.expr();
     p.skip_ws();
@@ -50,12 +54,30 @@ pub fn parse(text: &str) -> Expr {
     v
 }
 
+/// Parses the text of any Python object in the recorder's form
+/// (`oracle/suite/codec.py`): what [`parse`] reads, containers, and objects
+/// written with their state.
+pub fn parse_object(text: &str) -> Obj {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+        unmade: Vec::new(),
+    };
+    let v = p.value();
+    p.skip_ws();
+    if p.pos != p.src.len() {
+        p.fail("trailing text");
+    }
+    p.object(v)
+}
+
 /// Parses `Function('f', ...)` on its own: the undefined function itself.
 /// `None` if the text goes on, applying it.
 pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        unmade: Vec::new(),
     };
     match p.value() {
         Val::Class(Pattern::Undef(f)) => Some(f),
@@ -77,9 +99,16 @@ pub fn class_by_name(name: &str) -> Option<C> {
 
 /// Encodes `e` the way the oracle does (see the module docs).
 pub fn encode(e: &Expr) -> String {
-    let mut out = String::new();
-    write_expr(&mut out, e);
-    out
+    if e.is_Atom() && e.symbol_data().is_none_or(|d| d.extra.is_none()) {
+        let mut out = String::new();
+        write_expr(&mut out, e);
+        return out;
+    }
+    instance::one_text(&|| {
+        let mut out = String::new();
+        write_expr(&mut out, e);
+        out
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -144,6 +173,9 @@ enum Val {
     Property(WildProperty),
     /// A Python tuple, `(1,)` or `(1, 2)`.
     Tuple(Vec<Val>),
+    /// Any other Python object: a list, a dict, or an object written with
+    /// its state ([`crate::parsing::instance`]).
+    Obj(Obj),
 }
 
 struct Arg {
@@ -154,6 +186,9 @@ struct Arg {
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
+    /// The objects whose class is being read, by number, and where the
+    /// class's text starts: its attributes can hold the object itself.
+    unmade: Vec<(u64, usize)>,
 }
 
 impl Parser<'_> {
@@ -331,6 +366,12 @@ impl Parser<'_> {
                     }
                 }
             }
+            Some(b'[') => Val::Obj(self.list()),
+            Some(b'{') => {
+                let d = Obj::dict(vec![]);
+                self.dict_items(&d);
+                Val::Obj(d)
+            }
             Some(b'\'' | b'"') => Val::Str(self.string()),
             Some(c) if c.is_ascii_digit() => Val::Int(self.int()),
             Some(b'-') if self.src.get(self.pos + 1).is_some_and(u8::is_ascii_digit) => {
@@ -343,6 +384,61 @@ impl Parser<'_> {
                         "True" => return Val::Bool(true),
                         "False" => return Val::Bool(false),
                         "None" => return Val::None,
+                        "float" => {
+                            self.expect(b'(');
+                            let x = self.string();
+                            self.expect(b')');
+                            let x = x.parse().unwrap_or_else(|_| self.fail("a float"));
+                            return Val::Obj(Obj::Float(x));
+                        }
+                        "Count_" => {
+                            self.expect(b'(');
+                            let n = self.int();
+                            self.expect(b')');
+                            return Val::Int(n);
+                        }
+                        "Set_" => {
+                            self.expect(b'(');
+                            let Obj::List(items) = self.list() else {
+                                unreachable!("a list")
+                            };
+                            self.expect(b')');
+                            return Val::Obj(Obj::Set(Rc::new(items.borrow().clone())));
+                        }
+                        "Method_" => {
+                            self.expect(b'(');
+                            let v = self.value();
+                            let of = self.object(v);
+                            self.expect(b',');
+                            let name = self.string();
+                            self.expect(b')');
+                            return Val::Obj(Obj::Method(Rc::new((of, name))));
+                        }
+                        name @ ("New_" | "Ref_" | "Shared_" | "Class_") => {
+                            return match self.numbered(name) {
+                                Obj::Expr(e) => Val::Expr(e),
+                                o => Val::Obj(o),
+                            };
+                        }
+                        "sympy" | "builtins" if self.src.get(self.pos) == Some(&b'.') => {
+                            // a class or function by its dotted name, unless
+                            // it is called
+                            while self.src.get(self.pos) == Some(&b'.') {
+                                self.pos += 1;
+                                self.ident();
+                            }
+                            if self.peek() != Some(b'(') {
+                                let path = std::str::from_utf8(&self.src[save..self.pos])
+                                    .expect("ascii")
+                                    .trim();
+                                let name = path.rsplit('.').next().expect("a name");
+                                let class = name
+                                    .trim_start_matches('_')
+                                    .starts_with(|c: char| c.is_ascii_uppercase());
+                                return Val::Obj(dispatch::object(path, class));
+                            }
+                            self.pos = save;
+                        }
                         "Function" => {
                             let args = self.args();
                             if self.peek() != Some(b'(') {
@@ -416,17 +512,11 @@ impl Parser<'_> {
             }
             not_ported(format!("the object {name} in an encoded expression"));
         }
-        if name == "New_" {
-            // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
-            self.expect(b'(');
-            self.int();
-            self.expect(b',');
-            let class = match self.peek() {
-                Some(b'\'') => self.string(),
-                _ => "an object of a class made at run time".to_string(),
+        if matches!(name.as_str(), "New_" | "Ref_") {
+            return match self.numbered(&name) {
+                Obj::Expr(e) => e,
+                o => not_ported(format!("{o:?} among the args of an expression")),
             };
-            let class = class.rsplit('.').next().unwrap_or_default();
-            not_ported(format!("class {class} in an encoded expression"));
         }
         const BUILDERS: [&str; 9] = [
             "Integer",
@@ -531,6 +621,309 @@ impl Parser<'_> {
         }
     }
 
+    /// `[a, b]`.
+    fn list(&mut self) -> Obj {
+        let list = Obj::list(vec![]);
+        self.list_items(&list);
+        list
+    }
+
+    fn list_items(&mut self, list: &Obj) {
+        let Obj::List(items) = list else {
+            unreachable!("a list")
+        };
+        self.expect(b'[');
+        while !self.eat(b']') {
+            let v = self.value();
+            let v = self.object(v);
+            items.borrow_mut().push(v);
+            self.eat(b',');
+        }
+    }
+
+    fn dict_items(&mut self, dict: &Obj) {
+        let Obj::Dict(items) = dict else {
+            unreachable!("a dict")
+        };
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let k = self.value();
+            let k = self.object(k);
+            self.expect(b':');
+            let v = self.value();
+            let v = self.object(v);
+            items.borrow_mut().push((k, v));
+            self.eat(b',');
+        }
+    }
+
+    fn object(&self, v: Val) -> Obj {
+        match v {
+            Val::Expr(e) => Obj::Expr(e),
+            Val::Int(i) => Obj::Int(i),
+            Val::Str(t) => Obj::str(&t),
+            Val::Bool(b) => Obj::Bool(b),
+            Val::None => Obj::None,
+            Val::Class(Pattern::Undef(f)) => Obj::UndefFunction(f),
+            Val::Class(Pattern::Class(c)) => {
+                let name = CLASSES[c as usize].name;
+                namespace::default_global_obj(name)
+                    .unwrap_or_else(|| not_ported(format!("the class {name} as a value")))
+            }
+            Val::Class(_) | Val::Property(_) => not_ported("a class or function as a value"),
+            Val::Tuple(items) => Obj::tuple(items.into_iter().map(|x| self.object(x)).collect()),
+            Val::Obj(o) => o,
+        }
+    }
+
+    /// `New_(...)`, `Ref_(...)`, `Shared_(...)` or `Class_(...)`, after the
+    /// name. An object must exist before its attributes are read, since they
+    /// can refer to it.
+    fn numbered(&mut self, name: &str) -> Obj {
+        self.expect(b'(');
+        let n = self
+            .int()
+            .as_i64()
+            .and_then(|n| u64::try_from(n).ok())
+            .unwrap_or_else(|| self.fail("an object's number"));
+        let known = instance::decoded(n);
+        if name == "Ref_" {
+            self.expect(b')');
+            return known
+                .or_else(|| self.make_early(n))
+                .unwrap_or_else(|| self.fail("a number without an object"));
+        }
+        self.expect(b',');
+        let out = match name {
+            "Shared_" => {
+                let o = match self.peek() {
+                    Some(b'[') => Obj::list(vec![]),
+                    Some(b'{') => Obj::dict(vec![]),
+                    _ => {
+                        let v = self.value();
+                        let o = self.object(v);
+                        self.expect(b')');
+                        instance::set_decoded(n, o.clone());
+                        return known.unwrap_or(o);
+                    }
+                };
+                if known.is_none() {
+                    instance::set_decoded(n, o.clone());
+                }
+                match &o {
+                    Obj::List(_) => self.list_items(&o),
+                    _ => self.dict_items(&o),
+                }
+                o
+            }
+            "Class_" => {
+                let class = self.string();
+                self.expect(b',');
+                let Val::Tuple(bases) = self.value() else {
+                    self.fail("a tuple of bases")
+                };
+                let bases: Vec<String> = bases
+                    .into_iter()
+                    .map(|b| match b {
+                        Val::Str(b) => b,
+                        _ => self.fail("a class's name"),
+                    })
+                    .collect();
+                self.expect(b',');
+                let made = instance::made_class(&class, &bases);
+                let o = Obj::MadeClass(made.clone());
+                if known.is_none() {
+                    instance::set_decoded(n, o.clone());
+                }
+                for (k, v) in self.attributes() {
+                    made.attrs.borrow_mut().push((Rc::from(k), v));
+                }
+                o
+            }
+            _ => self.new_object(n, known.is_none()),
+        };
+        self.expect(b')');
+        known.unwrap_or(out)
+    }
+
+    /// `{'name': value, ...}`.
+    fn attributes(&mut self) -> Vec<(String, Obj)> {
+        let mut out = Vec::new();
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let k = self.string();
+            self.expect(b':');
+            let v = self.value();
+            out.push((k, self.object(v)));
+            self.eat(b',');
+        }
+        out
+    }
+
+    /// `New_`'s class, base and attributes.
+    fn new_object(&mut self, n: u64, first: bool) -> Obj {
+        let class = match self.peek() {
+            Some(b'\'') => {
+                let path = self.string();
+                match instance::class_row(&path) {
+                    Some(row) => ObjClass::Known(row),
+                    None => {
+                        // a Basic that its args do not rebuild
+                        self.expect(b',');
+                        let Val::Tuple(args) = self.value() else {
+                            not_ported(format!("objects of {path}"))
+                        };
+                        let args = args
+                            .into_iter()
+                            .map(|a| match self.object(a) {
+                                Obj::Expr(e) => e,
+                                o => not_ported(format!("{o:?} among the args of an expression")),
+                            })
+                            .collect();
+                        self.expect(b',');
+                        self.unmade.push((n, self.pos));
+                        let attrs = self.attributes();
+                        self.unmade.pop();
+                        if let Some(e) = instance::decoded(n).filter(|_| first) {
+                            return e; // made early
+                        }
+                        let e = crate::construct::with_state(&path, args, &attrs);
+                        if first {
+                            instance::set_decoded(n, Obj::Expr(e.clone()));
+                        }
+                        return Obj::Expr(e);
+                    }
+                }
+            }
+            _ => {
+                self.unmade.push((n, self.pos));
+                let v = self.value();
+                self.unmade.pop();
+                match self.object(v) {
+                    Obj::MadeClass(c) => ObjClass::Made(c),
+                    _ => self.fail("a class"),
+                }
+            }
+        };
+        // (a class's attributes can hold an object of the class itself)
+        if let Some(o) = instance::decoded(n).filter(|_| first) {
+            return self.skip_state(o);
+        }
+        self.expect(b',');
+        // lists and dicts are filled later, like the attributes
+        let base = match self.peek() {
+            Some(b'[') => Obj::list(vec![]),
+            Some(b'{') => Obj::dict(vec![]),
+            _ => {
+                let v = self.value();
+                self.object(v)
+            }
+        };
+        let inst = Inst::of_class(class, base.clone());
+        if first {
+            instance::set_decoded(n, Obj::Inst(inst.clone()));
+        }
+        match &base {
+            Obj::List(l) if l.borrow().is_empty() => self.list_items(&base),
+            Obj::Dict(d) if d.borrow().is_empty() => self.dict_items(&base),
+            _ => {}
+        }
+        self.expect(b',');
+        for (k, v) in self.attributes() {
+            inst.set(&k, v);
+        }
+        Obj::Inst(inst)
+    }
+
+    /// Reads past a base and attributes that are known already.
+    fn skip_state(&mut self, known: Obj) -> Obj {
+        self.expect(b',');
+        self.value();
+        self.expect(b',');
+        for (k, v) in self.attributes() {
+            if let Obj::Inst(i) = &known {
+                i.set(&k, v);
+            }
+        }
+        known
+    }
+
+    /// Makes an object that its own class refers to, from the base that its
+    /// text gives after the class.
+    fn make_early(&mut self, n: u64) -> Option<Obj> {
+        let (_, start) = *self.unmade.iter().find(|(m, _)| *m == n)?;
+        let back = std::mem::replace(&mut self.pos, start);
+        if self.peek() == Some(b'{') {
+            let e = self.coordinate_early();
+            self.pos = back;
+            instance::set_decoded(n, Obj::Expr(e.clone()));
+            return Some(Obj::Expr(e));
+        }
+        // Class_(2, ...): made already, since its attributes are being read
+        let class = self.ident();
+        self.expect(b'(');
+        let number = self.int().as_i64().and_then(|n| u64::try_from(n).ok());
+        let Some(Obj::MadeClass(c)) = number.and_then(instance::decoded) else {
+            self.fail(&format!("the class {class}"))
+        };
+        self.skip_to_close();
+        self.expect(b',');
+        let base = self.value();
+        let base = self.object(base);
+        self.pos = back;
+        let o = Obj::Inst(Inst::of_class(ObjClass::Made(c), base));
+        instance::set_decoded(n, o.clone());
+        Some(o)
+    }
+
+    /// Reads past the bracket that closes the one just read.
+    fn skip_to_close(&mut self) {
+        let mut open = 1;
+        while open > 0 {
+            match self.src.get(self.pos) {
+                Some(b'(' | b'[' | b'{') => open += 1,
+                Some(b')' | b']' | b'}') => open -= 1,
+                Some(b'\'' | b'"') => {
+                    self.string();
+                    continue;
+                }
+                None => self.fail("an open bracket"),
+                _ => {}
+            }
+            self.pos += 1;
+        }
+    }
+
+    /// A `CoordinateSym` whose frame's attributes, which hold it, are being
+    /// read: from its own attributes `{'name': ..., '_id': (New_(2, ...), 0, )}`.
+    fn coordinate_early(&mut self) -> Expr {
+        self.expect(b'{');
+        let mut attrs = Vec::new();
+        loop {
+            let k = self.string();
+            self.expect(b':');
+            if k == "_id" {
+                break;
+            }
+            let v = self.value();
+            attrs.push((k, self.object(v)));
+            self.expect(b',');
+        }
+        self.expect(b'(');
+        self.ident();
+        self.expect(b'(');
+        let frame = self.int().as_i64().and_then(|n| u64::try_from(n).ok());
+        let Some(frame) = frame.and_then(instance::decoded) else {
+            self.fail("the frame of a coordinate")
+        };
+        self.skip_to_close();
+        self.expect(b',');
+        let index = Obj::Int(self.int());
+        attrs.push(("_id".to_string(), Obj::tuple(vec![frame, index])));
+        let path = "sympy.physics.vector.frame.CoordinateSym";
+        crate::construct::with_state(path, vec![], &attrs)
+    }
+
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
         args.into_iter()
             .map(|a| match a {
@@ -543,6 +936,9 @@ impl Parser<'_> {
                     val: Val::Str(_),
                 } => not_ported("a Python string among the args of an object"),
                 Arg { key: Some(k), .. } => not_ported(format!("an object written with {k}=")),
+                Arg {
+                    val: Val::Obj(o), ..
+                } => not_ported(format!("{o:?} among the args of an expression")),
                 _ => self.fail("expected an expression argument"),
             })
             .collect()
@@ -680,8 +1076,12 @@ fn write_expr(out: &mut String, e: &Expr) {
         C::Pi => "pi",
         C::BooleanTrue => "true",
         C::BooleanFalse => "false",
-        C::Symbol | C::Dummy | C::Wild => {
+        C::Symbol | C::Dummy | C::Wild | C::CoordinateSym | C::Pauli => {
             let d = e.symbol_data().expect("a symbol");
+            if let Some(x) = &d.extra {
+                write_symbol_state(out, e, d, x);
+                return;
+            }
             out.push_str(e.class_name());
             out.push('(');
             out.push_str(&crate::py::repr_str(&d.name));
@@ -732,6 +1132,48 @@ fn write_expr(out: &mut String, e: &Expr) {
     if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
         write_args(out, e.args());
     }
+}
+
+/// A symbol of a subclass with attributes of its own: `New_(...)`.
+fn write_symbol_state(
+    out: &mut String,
+    e: &Expr,
+    d: &crate::expr::SymbolData,
+    extra: &crate::expr::SymbolExtra,
+) {
+    use crate::expr::SymbolExtra as X;
+    let py = |v: bool| Obj::Bool(v);
+    let orig = d
+        .assumptions_orig
+        .iter()
+        .map(|(f, v)| (Obj::str(f.name()), py(*v)))
+        .collect();
+    // sorted(assumptions.items()) without the ones that are None
+    let all = crate::generated::ALL_FACTS
+        .into_iter()
+        .filter_map(|f| {
+            let v = d.assumptions0.get(f)?;
+            Some(Obj::tuple(vec![Obj::str(f.name()), py(v)]))
+        })
+        .collect();
+    let mut attrs = vec![
+        ("name", Obj::str(&d.name)),
+        ("_assumptions_orig", Obj::dict(orig)),
+        ("_assumptions0", Obj::tuple(all)),
+    ];
+    let path = match extra {
+        X::Coordinate { frame, index } => {
+            let id = vec![instance::obj_by_id(*frame), instance::int(*index)];
+            attrs.push(("_id", Obj::tuple(id)));
+            "sympy.physics.vector.frame.CoordinateSym"
+        }
+        X::Pauli { i, label } => {
+            attrs.push(("i", instance::int(*i)));
+            attrs.push(("label", Obj::str(label)));
+            "sympy.physics.paulialgebra.Pauli"
+        }
+    };
+    instance::write_expr_state(out, e.address(), path, &[], &attrs);
 }
 
 /// `below_fermi` and other keywords that SymPy stores without knowing them as

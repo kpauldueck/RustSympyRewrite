@@ -1927,6 +1927,28 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_Dict",
     },
+    // CoordinateSym
+    CompareInfo {
+        class_key: (2, 0, "CoordinateSym"),
+        sort_key: "Symbol.sort_key",
+        hashable_content: "Symbol._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Atom._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Symbol",
+    },
+    // Pauli
+    CompareInfo {
+        class_key: (2, 0, "Pauli"),
+        sort_key: "Symbol.sort_key",
+        hashable_content: "Pauli._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Atom._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Symbol",
+    },
 ];
 
 /// `funcs` in `Function.class_key`: `class_key()[1]` by class name.

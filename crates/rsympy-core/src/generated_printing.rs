@@ -956,7 +956,7 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     },
     // Adjoint
     PrintInfo {
-        repr_print: "_print_Function",
+        repr_print: "adjoint._sympyrepr",
         latex_print: "adjoint._latex",
         latex_exp: true,
         precedence: Precedence::Value(70),
@@ -1414,6 +1414,22 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Dict",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CoordinateSym
+    PrintInfo {
+        repr_print: "_print_Symbol",
+        latex_print: "_print_Symbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Pauli
+    PrintInfo {
+        repr_print: "_print_Symbol",
+        latex_print: "_print_Symbol",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,

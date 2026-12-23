@@ -46,6 +46,7 @@ use super::eval::{
     sympify_strict, type_error, type_name,
 };
 use super::namespace::{NsEntry, NsKind};
+use super::objects;
 use super::pyobj::Obj;
 
 fn expr(e: Expr) -> Obj {
@@ -243,10 +244,13 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
                 not_ported(format!("isinstance of {}", e.target))
             }
             (_, Obj::Expr(_)) => false,
+            (_, Obj::Inst(i)) => i.is_instance(e.target),
             (name, o) => type_name(o) == name,
         };
     }
     match o {
+        Obj::Inst(i) => i.is_instance(e.target),
+        Obj::Expr(_) if super::instance::class_row(e.target).is_some() => false,
         Obj::Expr(x) => class_pattern(e).isinstance(x),
         Obj::Entry(_) | Obj::UndefFunction(_) => {
             // (a class is an instance of its metaclass)
@@ -1141,6 +1145,42 @@ fn term_specs(o: &Obj) -> Vec<boolalg::TermSpec> {
 
 /// Python's own functions on SymPy objects.
 fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let [Obj::Inst(i)] = args.pos.as_slice()
+        && args.kw.is_empty()
+    {
+        let special = |method: &str| objects::special(i, method, vec![]);
+        let v = match name {
+            "str" => Some(objects::text(i, "__str__")),
+            "repr" => Some(objects::text(i, "__repr__")),
+            "type" => Some(objects::class_of(i)),
+            "abs" => Some(objects::unary("__abs__", i)),
+            "bool" => Some(Obj::Bool(objects::truthy(i))),
+            "len" => special("__len__").or_else(|| match i.base() {
+                Obj::None => type_error(format!(
+                    "object of type '{}' has no len()",
+                    type_name(&args.pos[0])
+                )),
+                base => Some(dispatch::call(
+                    &dispatch::object("builtins.len", false),
+                    vec![base],
+                    vec![],
+                )),
+            }),
+            "list" => Some(Obj::list(objects::iterate(i))),
+            "tuple" => Some(Obj::tuple(objects::iterate(i))),
+            _ => None,
+        };
+        if let Some(v) = v {
+            return Ok(v);
+        }
+    }
+    if let ("hasattr", [Obj::Inst(i), Obj::Str(attribute)]) = (name, args.pos.as_slice()) {
+        return Ok(Obj::Bool(match catch(|| objects::getattr(i, attribute)) {
+            Ok(_) => true,
+            Err(e) if e.kind == ErrorKind::AttributeError => false,
+            Err(e) => crate::error::reraise(e),
+        }));
+    }
     let one = |args: &Args| -> Obj {
         match args.pos.as_slice() {
             [o] if args.kw.is_empty() => o.clone(),

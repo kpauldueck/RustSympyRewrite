@@ -14,6 +14,7 @@ use crate::expr::{Expr, UndefData};
 use crate::generated::Tag;
 
 use super::generated_namespace::CALLABLE_CLASSES;
+use super::instance::{Inst, MadeClass};
 use super::namespace::{NsEntry, NsKind, Truth};
 
 /// A Python object.
@@ -48,6 +49,10 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// An object of a class that is not `Basic`.
+    Inst(Rc<Inst>),
+    /// A class made at run time.
+    MadeClass(Rc<MadeClass>),
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +79,8 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::Inst(i) => write!(f, "{i:?}"),
+            Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
         }
     }
 }
@@ -89,6 +96,10 @@ impl Obj {
 
     pub fn tuple(v: Vec<Obj>) -> Obj {
         Obj::Tuple(Rc::new(v))
+    }
+
+    pub fn dict(v: Vec<(Obj, Obj)>) -> Obj {
+        Obj::Dict(Rc::new(RefCell::new(v)))
     }
 
     /// The namespace entry's object: a Basic instance rsympy models is
@@ -123,7 +134,8 @@ impl Obj {
             Obj::Set(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::MadeClass(_) => true,
+            Obj::Inst(i) => super::objects::truthy(i),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,
@@ -137,7 +149,8 @@ impl Obj {
         match self {
             Obj::Entry(e) => e.callable,
             Obj::Expr(e) => CALLABLE_CLASSES.contains(&e.info().name),
-            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::MadeClass(_) => true,
+            Obj::Inst(i) => i.class.lookup("__call__").is_some(),
             _ => false,
         }
     }
@@ -165,8 +178,15 @@ impl Obj {
     pub fn is_type(&self) -> bool {
         match self {
             Obj::Entry(e) => e.kind == NsKind::Type,
-            Obj::UndefFunction(_) => true,
+            Obj::UndefFunction(_) | Obj::MadeClass(_) => true,
             _ => false,
+        }
+    }
+
+    pub fn as_inst(&self) -> Option<&Rc<Inst>> {
+        match self {
+            Obj::Inst(i) => Some(i),
+            _ => None,
         }
     }
 
