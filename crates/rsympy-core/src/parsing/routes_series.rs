@@ -2,7 +2,7 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::generated::Tag;
+use crate::generated::{Method, Tag};
 use crate::numbers::s;
 use crate::series::protocol;
 
@@ -137,7 +137,11 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 .map_or(Obj::None, expr)
         }
         "_eval_nseries" => {
-            let [x, n, logx, cdir] = args.bind(["x", "n", "logx", "cdir"], 3);
+            // these three have a default for logx
+            let owner = e.method_owner(Method::EvalNseries);
+            let optional_logx = matches!(owner, "loggamma" | "SingularityFunction" | "Integral");
+            let required = if optional_logx { 2 } else { 3 };
+            let [x, n, logx, cdir] = args.bind(["x", "n", "logx", "cdir"], required);
             let (n, logx, cdir) = (sympified(n), optional(logx), or_zero(cdir));
             expr(protocol::eval_nseries_to(
                 e,
