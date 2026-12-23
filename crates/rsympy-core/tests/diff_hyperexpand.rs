@@ -35,7 +35,9 @@ fn exprs(v: &Value) -> Vec<Expr> {
 }
 
 fn hyper(v: &Value) -> HyperFunction {
-    let [ap, bq] = items(v) else { panic!("(ap, bq)") };
+    let [ap, bq] = items(v) else {
+        panic!("(ap, bq)")
+    };
     HyperFunction::new(&exprs(ap), &exprs(bq))
 }
 
@@ -112,14 +114,8 @@ fn named_list(l: &[Expr]) -> Value {
 
 fn op(o: &Operator) -> Value {
     let one = |e: &Expr| vec![Value::Expr(e.clone())];
-    let hyper = |p: &HyperParams| {
-        vec![
-            list(&p.ap),
-            list(&p.bq),
-            int(p.i),
-            Value::Expr(p.z.clone()),
-        ]
-    };
+    let hyper =
+        |p: &HyperParams| vec![list(&p.ap), list(&p.bq), int(p.i), Value::Expr(p.z.clone())];
     let meijer = |p: &MeijerParams| {
         let mut v = [&p.an, &p.ap, &p.bm, &p.bq].map(|l| list(l)).to_vec();
         v.extend([int(p.i), Value::Expr(p.z.clone())]);
@@ -286,10 +282,9 @@ fn vectors() {
                     Value::List(vec![named_list(&f.func.ap), named_list(&f.func.bq)])
                 })
             }
-            "lookup" => or_none(
-                FormulaCollection::new().lookup_origin(&hyper(a(0))),
-                |f| formula(&f),
-            ),
+            "lookup" => or_none(FormulaCollection::new().lookup_origin(&hyper(a(0))), |f| {
+                formula(&f)
+            }),
             "instantiations" => {
                 let c = FormulaCollection::new();
                 let e = &c.formulae[entry_index(&c, &hyper(a(0)))];
