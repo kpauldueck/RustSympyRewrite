@@ -4,7 +4,7 @@
 
 use super::basisdependent::{self as bd, Family};
 use super::coordsys::{self, Names, Options};
-use super::{dyadic, express, operators, orienters, point, scalar, tmp_matrix, vector};
+use super::{deps, dyadic, express, operators, orienters, point, scalar, tmp_matrix, vector};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions};
 use crate::expr::Expr;
