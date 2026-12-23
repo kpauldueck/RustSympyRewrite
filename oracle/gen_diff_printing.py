@@ -44,7 +44,7 @@ from sympy.printing.repr import srepr
 from sympy.printing.str import sstr, sstrrepr
 
 from exprenc import _raw, dec, enc, value, vector, write
-from gen_core_tables import CLASSES
+from gen_core_tables import CORE_CLASSES as CLASSES
 
 warnings.simplefilter("ignore", sp.utilities.exceptions.SymPyDeprecationWarning)
 MODELLED = {cls for _, cls in CLASSES}

@@ -75,7 +75,9 @@ def takes_exp(cls, method):
 
 
 def precedence_entry(cls):
-    assert not hasattr(cls, "precedence"), cls
+    if hasattr(cls, "precedence"):
+        assert isinstance(cls.precedence, int), cls
+        return f"Precedence::Value({cls.precedence})"
     for c in cls.mro():
         n = c.__name__
         if n in PRECEDENCE_FUNCTIONS:
@@ -128,7 +130,7 @@ def lines():
     out.append("}")
     out.append("")
     out.append("/// Indexed by `ClassId`.")
-    out.append("pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [")
+    out.append("pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [")
     for name, cls in CLASSES:
         method = print_method(LatexPrinter, cls)
         if method == "_print_Function":

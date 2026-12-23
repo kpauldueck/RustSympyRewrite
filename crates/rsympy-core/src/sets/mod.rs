@@ -108,6 +108,14 @@ pub(crate) fn min_max(args: Vec<Expr>, max: bool) -> Expr {
 
 /// The implementation `dispatcher(a, b)` runs, by its signature.
 pub(crate) fn dispatch(d: &'static Dispatcher, a: &Expr, b: &Expr) -> &'static str {
+    if a.info().area || b.info().area {
+        not_ported(format!(
+            "{} of a {} and a {}",
+            d.name,
+            a.class_name(),
+            b.class_name()
+        ));
+    }
     let digit = |c: u8| (c as char).to_digit(36).map(|i| i as usize);
     digit(d.first.as_bytes()[a.cls() as usize])
         .and_then(|row| digit(d.second[row].as_bytes()[b.cls() as usize]))
@@ -135,6 +143,9 @@ fn no_attribute(e: &Expr, name: &str) -> ! {
 }
 
 fn not_implemented(e: &Expr, name: &str) -> ! {
+    if e.info().area {
+        not_ported(format!("{}.{name}", e.class_name()));
+    }
     raise(
         ErrorKind::NotImplementedError,
         format!("{}.{name}", e.class_name()),
