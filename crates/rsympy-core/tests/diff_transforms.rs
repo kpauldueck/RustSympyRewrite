@@ -85,5 +85,5 @@ fn eval(v: &Vector) -> Value {
 /// functions, exponential integrals, `lowergamma`, or roots of a polynomial.
 #[test]
 fn transforms() {
-    run_partial("transforms", 45, eval);
+    run_partial("transforms", 6, eval);
 }

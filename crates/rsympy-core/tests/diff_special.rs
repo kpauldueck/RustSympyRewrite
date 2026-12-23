@@ -165,5 +165,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn special_matches_sympy() {
-    run_partial("special", 15, dispatch);
+    run_partial("special", 12, dispatch);
 }
