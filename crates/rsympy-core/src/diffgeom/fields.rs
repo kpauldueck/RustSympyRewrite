@@ -285,10 +285,7 @@ pub fn check_wrt(wrt: &Expr) {
 /// `ImmutableDenseNDimArray`.
 pub fn covar_derivative_op(wrt: &Expr, christoffel: &Expr) -> Expr {
     check_wrt(wrt);
-    node(
-        C::CovarDerivativeOp,
-        vec![wrt.clone(), christoffel.clone()],
-    )
+    node(C::CovarDerivativeOp, vec![wrt.clone(), christoffel.clone()])
 }
 
 // ---------------------------------------------------------------------------
@@ -363,7 +360,12 @@ fn call_scalar_field(e: &Expr, args: &[Option<Expr>]) -> Expr {
 /// derived.
 fn dummy_functions(fields: &[Expr], x: &Expr) -> Vec<Expr> {
     (0..fields.len())
-        .map(|i| call_undefined(&undefined_function(&format!("_#_{i}"), &[]), vec![x.clone()]))
+        .map(|i| {
+            call_undefined(
+                &undefined_function(&format!("_#_{i}"), &[]),
+                vec![x.clone()],
+            )
+        })
         .collect()
 }
 
@@ -526,9 +528,8 @@ fn call_lie_derivative(e: &Expr, args: &[Option<Expr>]) -> Expr {
     let args: Vec<&Expr> = args
         .iter()
         .map(|a| {
-            a.as_ref().unwrap_or_else(|| {
-                value_error("Only commutators of vector fields are supported.")
-            })
+            a.as_ref()
+                .unwrap_or_else(|| value_error("Only commutators of vector fields are supported."))
         })
         .collect();
     let rest = (0..args.len())

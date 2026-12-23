@@ -2,9 +2,7 @@
 //! curves. A `Matrix` or an array of the result is its entries here.
 
 use super::coords::{Rows, base_scalars, base_vectors, point, sys_dim};
-use super::fields::{
-    contravariant_order, covariant_order, find_coords, is_vector_field, simplify,
-};
+use super::fields::{contravariant_order, covariant_order, find_coords, is_vector_field, simplify};
 use crate::add::add;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -187,9 +185,7 @@ pub fn metric_to_ricci_components(e: &Expr) -> Rows {
 
 /// `reduce(lambda s, v: v.rcall(s), [vector_field, ]*i, scalar_field)`.
 fn iter_vfield(vector_field: &Expr, scalar_field: &Expr, i: usize) -> Expr {
-    (0..i).fold(scalar_field.clone(), |s, _| {
-        rcall(vector_field, &[Some(s)])
-    })
+    (0..i).fold(scalar_field.clone(), |s, _| rcall(vector_field, &[Some(s)]))
 }
 
 /// `intcurve_series(vector_field, param, start_point, n, coord_sys)`: for

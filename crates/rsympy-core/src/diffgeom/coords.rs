@@ -81,7 +81,11 @@ pub(crate) fn dim(manifold: &Expr) -> usize {
             ),
         )
     };
-    usize::try_from(n.as_i64().unwrap_or_else(|| not_ported("this many dimensions"))).unwrap_or(0)
+    usize::try_from(
+        n.as_i64()
+            .unwrap_or_else(|| not_ported("this many dimensions")),
+    )
+    .unwrap_or(0)
 }
 
 /// `range(sys.dim)`'s length.
@@ -94,7 +98,7 @@ pub fn sys_dim(sys: &Expr) -> usize {
 
 /// `Symbol(s.name, **s._assumptions.generator)`: the generator holds what
 /// `s` was made with, and its commutativity.
-fn canonical_symbol(s: &Expr) -> Expr {
+pub(crate) fn canonical_symbol(s: &Expr) -> Expr {
     crate::symbol::symbol_with(s.name().expect("a Symbol"), &generator(s))
 }
 
@@ -110,8 +114,8 @@ pub(crate) fn generator(s: &Expr) -> Vec<(Fact, bool)> {
 
 /// `CoordSystem(name, patch, symbols, relations)`: `name` and the names of
 /// the systems in the relations are `Str`s. A relation is ((from, to),
-/// (the variables, the expressions)). With no symbols, they are named after
-/// the system.
+/// (the variables, the expressions)). `symbols` are Symbols made anew by
+/// [`canonical_symbol`]; with none, they are named after the system.
 #[allow(clippy::type_complexity)]
 pub fn coord_system(
     name: Expr,
@@ -119,7 +123,6 @@ pub fn coord_system(
     symbols: Option<Vec<Expr>>,
     relations: Vec<((Expr, Expr), (Vec<Expr>, Vec<Expr>))>,
 ) -> Expr {
-    // canonicallize the symbols
     let symbols = match symbols {
         None => (0..dim(patch.arg(1)))
             .map(|i| {
@@ -127,7 +130,7 @@ pub fn coord_system(
                 crate::symbol::symbol_with(&name, &[(Fact::Real, true)])
             })
             .collect(),
-        Some(v) => v.iter().map(canonical_symbol).collect(),
+        Some(v) => v,
     };
     let tuple = crate::containers::tuple;
     // canonicallize the relations
@@ -167,7 +170,8 @@ pub(crate) fn symbol_name<'a>(sys: &'a Expr, index: &Expr) -> &'a str {
 pub fn transformation(from: &Expr, to: &Expr) -> (Vec<Expr>, Vec<Expr>) {
     let signature = from.arg(2).args().to_vec();
     let relations = from.arg(3);
-    let key = |a: &Expr, b: &Expr| crate::containers::tuple(vec![a.arg(0).clone(), b.arg(0).clone()]);
+    let key =
+        |a: &Expr, b: &Expr| crate::containers::tuple(vec![a.arg(0).clone(), b.arg(0).clone()]);
     let expr = if from == to {
         symbols(from)
     } else if let Some(r) = crate::containers::dict_get(relations, &key(from, to)) {
@@ -183,7 +187,11 @@ pub fn transformation(from: &Expr, to: &Expr) -> (Vec<Expr>, Vec<Expr>) {
 /// `CoordSystem._solve_inverse(sym1, sym2, exprs, sys1_name, sys2_name)`:
 /// the values of `sym1`.
 fn solve_inverse(sym1: &[Expr], sym2: &[Expr], exprs: &[Expr], _names: [&Expr; 2]) -> Vec<Expr> {
-    let _equations: Vec<Expr> = sym2.iter().zip(exprs).map(|(a, b)| ops::sub(a, b)).collect();
+    let _equations: Vec<Expr> = sym2
+        .iter()
+        .zip(exprs)
+        .map(|(a, b)| ops::sub(a, b))
+        .collect();
     let _ = sym1;
     not_ported("sympy.solvers.solvers.solve")
 }
@@ -465,14 +473,11 @@ pub(crate) fn rebuild(cls: C, args: Vec<Expr>) -> Expr {
             if name.is_cls(C::Str) && symbols.is_cls(C::Tuple) && r.is_cls(C::Dict) =>
         {
             let symbols = symbols.args().iter().filter(|s| s.symbol_data().is_some());
-            let symbols = Some(symbols.cloned().collect());
+            let symbols = Some(symbols.map(canonical_symbol).collect());
             coord_system(name.clone(), patch.clone(), symbols, relations(r))
         }
         (
-            C::DiffgeomPoint
-            | C::BaseScalarField
-            | C::BaseVectorField
-            | C::BaseCovarDerivativeOp,
+            C::DiffgeomPoint | C::BaseScalarField | C::BaseVectorField | C::BaseCovarDerivativeOp,
             _,
         ) => node(cls, args),
         (C::DiffgeomCommutator, [a, b]) => f::commutator(a, b),

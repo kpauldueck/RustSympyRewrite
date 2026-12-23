@@ -77,15 +77,14 @@ fn is_expr(o: &Obj, cls: C) -> bool {
 /// `CoordSystem(name, patch, symbols, relations, names=names)`.
 fn coord_system(mut args: Args) -> Obj {
     let names = given(args.take("names"));
-    let [name, patch, symbols, relations] =
-        args.bind(["name", "patch", "symbols", "relations"], 2);
+    let [name, patch, symbols, relations] = args.bind(["name", "patch", "symbols", "relations"], 2);
     let real = |n: &str| crate::symbol::symbol_with(n, &[(crate::facts::Fact::Real, true)]);
     let symbols = match (given(symbols), names) {
         (Some(v), _) => Some(
             dispatch::iterate(&v)
                 .iter()
                 .filter_map(|s| match s {
-                    Obj::Expr(e) if e.symbol_data().is_some() => Some(e.clone()),
+                    Obj::Expr(e) if e.symbol_data().is_some() => Some(coords::canonical_symbol(e)),
                     Obj::Str(n) => Some(real(n)),
                     _ => None,
                 })
@@ -111,7 +110,8 @@ fn coord_system(mut args: Args) -> Obj {
             .collect(),
         Some(o) => not_ported(format!("relations in a {}", type_name(&o))),
     };
-    let sequence = |o: &Obj| -> Vec<Expr> { dispatch::iterate(o).iter().map(sympify_expr).collect() };
+    let sequence =
+        |o: &Obj| -> Vec<Expr> { dispatch::iterate(o).iter().map(sympify_expr).collect() };
     let relations = items
         .iter()
         .map(|(k, v)| {
@@ -262,7 +262,14 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "intcurve_series" => {
             let [v, param, start, n, sys, coeffs] = args.bind(
-                ["vector_field", "param", "start_point", "n", "coord_sys", "coeffs"],
+                [
+                    "vector_field",
+                    "param",
+                    "start_point",
+                    "n",
+                    "coord_sys",
+                    "coeffs",
+                ],
                 3,
             );
             let n = n.map_or(6, |n| small(&n, "n"));
@@ -412,11 +419,18 @@ fn call_object(e: &Expr, args: &Args) -> Obj {
     if e.is_cls(C::Differential) && args.pos.is_empty() {
         return Obj::Int(0.into());
     }
-    expr(call_expr(e, &args.pos.iter().map(field).collect::<Vec<_>>()))
+    expr(call_expr(
+        e,
+        &args.pos.iter().map(field).collect::<Vec<_>>(),
+    ))
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let Obj::Expr(e) = obj else { return None };
+    // (Basic.rcall is of use to these objects only)
+    if name == "rcall" {
+        return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    }
     if !e.info().path.starts_with(MODULE) {
         return None;
     }
@@ -477,7 +491,9 @@ pub(crate) static AREA: Area = Area {
         }
         // expr.rewrite(coord_system)
         Obj::Expr(e)
-            if name == "rewrite" && args.pos.len() == 1 && is_expr(&args.pos[0], C::CoordSystem) =>
+            if name == "rewrite"
+                && args.pos.len() == 1
+                && is_expr(&args.pos[0], C::CoordSystem) =>
         {
             args.no_more_keywords();
             Ok(expr(coords::rewrite(e, &sympify_expr(&args.pos.remove(0)))))

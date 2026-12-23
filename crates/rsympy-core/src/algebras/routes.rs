@@ -13,7 +13,7 @@ use crate::ops;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{Args, index, sympify_expr, type_error, type_name};
+use crate::parsing::eval::{Args, index, sympify_expr, sympify_strict, type_error, type_name};
 use crate::parsing::namespace;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, flag, fuzzy};
@@ -367,7 +367,10 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     };
     let [a, b] = [a, b].map(|o| match o {
         Obj::Expr(e) => e.clone(),
-        Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) | Obj::Str(_) => sympify_expr(o),
+        Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => sympify_expr(o),
+        Obj::Str(_) if op == Kind::Add => sympify_expr(o),
+        // Quaternion.__mul__ and __rmul__: _sympify(other)
+        Obj::Str(_) if op == Kind::Mult => sympify_strict(o),
         o => not_ported(format!("a Quaternion and a {} as operands", type_name(o))),
     });
     Some(expr(f(&a, &b)))

@@ -7,7 +7,9 @@
 
 use std::sync::LazyLock;
 
-use super::coords::{base_oneforms, base_scalars, base_vectors, coord_system, str_node};
+use super::coords::{
+    base_oneforms, base_scalars, base_vectors, canonical_symbol, coord_system, str_node,
+};
 use crate::expr::{AttrValue, Expr};
 use crate::facts::Fact;
 use crate::functions::call;
@@ -108,7 +110,7 @@ fn systems(name: &str, dim: i64, coordinates: &[(&str, Vec<Expr>)]) -> Vec<Expr>
             flag(&coord_system(
                 str_node(name),
                 patch.clone(),
-                Some(v.clone()),
+                Some(v.iter().map(canonical_symbol).collect()),
                 relations.clone(),
             ))
         })
