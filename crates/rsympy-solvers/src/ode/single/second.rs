@@ -1,6 +1,6 @@
 //! The solvers of second order equations by special functions.
 
-use rsympy_core::error::{ErrorKind, raise};
+use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;
 use rsympy_core::functions::misc::cbrt;
 use rsympy_core::s;
@@ -160,6 +160,9 @@ impl Solver {
         let (c2, c1) = (cs.remove(1), cs.remove(0));
         // Rational(1-c4, 2)
         let power = &one - &c4;
+        if power.is_Float() {
+            not_ported("2nd_linear_bessel: Rational() of a Float");
+        }
         if !power.is_Rational() {
             raise(ErrorKind::TypeError, format!("invalid input: {power}"));
         }
