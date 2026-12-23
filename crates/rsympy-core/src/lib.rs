@@ -21,6 +21,7 @@
 //! | [`nsimplify`](mod@nsimplify), [`nc_simplify`](mod@nc_simplify) | `simplify.simplify`: these two functions |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
+//! | [`trigsimp`] | `simplify.trigsimp` |
 //! | [`epathtools`] | `simplify.epathtools` |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
@@ -33,6 +34,7 @@
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
 //! | [`sets`] | `sympy.sets` |
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
+//! | [`discrete`] | `sympy.discrete` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`random`] | `core.random`, and `core.numbers.comp` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
@@ -62,6 +64,7 @@ pub mod containers;
 pub mod cse;
 pub mod ctx;
 pub mod derivative;
+pub mod discrete;
 mod doit;
 pub mod epathtools;
 pub mod error;
@@ -89,6 +92,7 @@ pub mod matching;
 pub mod methods;
 pub mod mul;
 pub mod nc_simplify;
+pub mod nfloat;
 pub mod nsimplify;
 pub mod numbers;
 pub mod ops;
@@ -118,6 +122,7 @@ pub mod symbol;
 pub mod sympify;
 pub mod testing;
 pub mod traversal;
+pub mod trigsimp;
 pub mod univariate;
 
 pub use error::{ErrorKind, SympyError, SympyResult, catch};

@@ -1418,6 +1418,134 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // EmptySequence
+    PrintInfo {
+        repr_print: "_print_EmptySequence",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqExpr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqPer
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqPer",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqFormula
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqFormula",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RecursiveSeq
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqExprOp
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqAdd
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqAdd",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqMul
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqMul",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FourierSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FourierSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FiniteFourierSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FourierSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FiniteFormalPowerSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeriesProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeriesCompose
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeriesInverse
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Coeff
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

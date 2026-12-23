@@ -155,6 +155,17 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        C::FourierSeries
+        | C::FiniteFormalPowerSeries
+        | C::FormalPowerSeriesProduct
+        | C::FormalPowerSeriesCompose
+        | C::FormalPowerSeriesInverse => raw(e.cls(), args),
+        C::FormalPowerSeries => crate::series::formal::from_args(args),
+        C::FiniteFourierSeries => match args.as_slice() {
+            [f, limits, exprs] => crate::series::fourier::finite_fourier_series(f, limits, exprs),
+            _ => missing_arguments(e),
+        },
+        cls if e.is_a(Tag::SeqBase) => crate::series::sequences::rebuild(cls, &args),
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

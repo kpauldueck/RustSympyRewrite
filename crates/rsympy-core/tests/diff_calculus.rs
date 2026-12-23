@@ -3,9 +3,10 @@
 
 mod common;
 
-use common::{Value, Vector, run};
-use rsympy_core::calculus::{euler, finite_diff, util};
+use common::{Value, Vector, load_answers, run};
+use rsympy_core::calculus::{euler, finite_diff, singularities, util};
 use rsympy_core::derivative::Points;
+use rsympy_core::polyhooks::with_answers;
 use rsympy_core::{Expr, accumbounds, ctx, functions, power, s, testing};
 
 /// The items of a list argument.
@@ -28,6 +29,13 @@ fn optional(v: &Vector, i: usize) -> Option<Expr> {
 }
 
 fn dispatch(v: &Vector) -> Value {
+    // f(expression, symbol, domain)
+    let over =
+        |f: fn(&Expr, &Expr, &Expr) -> Expr| Value::Expr(f(&v.expr(0), &v.expr(1), &v.expr(2)));
+    // f(expression, interval, symbol)
+    let monotonic = |f: fn(&Expr, &Expr, Option<&Expr>) -> Option<bool>| {
+        f(&v.expr(0), &v.expr(1), Some(&v.expr(2))).map_or(Value::None, Value::Bool)
+    };
     match v.op.as_str() {
         "function" => {
             let bounds = accumbounds::new(&v.expr(0), &v.expr(1));
@@ -67,6 +75,32 @@ fn dispatch(v: &Vector) -> Value {
                 v.args[5] == Value::Bool(true),
             ))
         }
+        "periodicity" => {
+            let check = v.args[2] == Value::Bool(true);
+            util::periodicity(&v.expr(0), &v.expr(1), check).map_or(Value::None, Value::Expr)
+        }
+        "is_convex" => Value::Bool(util::is_convex(&v.expr(0), &[v.expr(1)], &v.expr(2))),
+        "continuous_domain" => over(util::continuous_domain),
+        "function_range" => over(util::function_range),
+        "stationary_points" => over(util::stationary_points),
+        "maximum" => over(util::maximum),
+        "minimum" => over(util::minimum),
+        "singularities" => {
+            let domain = optional(v, 2);
+            Value::Expr(singularities::singularities(
+                &v.expr(0),
+                &v.expr(1),
+                domain.as_ref(),
+            ))
+        }
+        "is_increasing" => monotonic(singularities::is_increasing),
+        "is_strictly_increasing" => monotonic(singularities::is_strictly_increasing),
+        "is_decreasing" => monotonic(singularities::is_decreasing),
+        "is_strictly_decreasing" => monotonic(singularities::is_strictly_decreasing),
+        "is_monotonic" => monotonic(singularities::is_monotonic),
+        "not_empty_in" => {
+            util::not_empty_in(&v.expr(0), &items(v, 1)).map_or(Value::None, Value::Expr)
+        }
         "exp_is_pow" => {
             ctx::with_exp_is_pow(true, || Value::Expr(power::pow(&s::exp1(), &v.expr(0))))
         }
@@ -76,5 +110,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn matches_sympy() {
-    run("calculus", dispatch);
+    with_answers(load_answers("calculus"), || run("calculus", dispatch));
 }

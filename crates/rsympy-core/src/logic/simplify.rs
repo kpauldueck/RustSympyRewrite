@@ -2,16 +2,13 @@
 //! (`sympy/core/relational.py`) and of the Boolean functions, with the
 //! relational patterns they apply (`sympy/logic/boolalg.py`).
 //!
-//! `simplify()` of an expression that is not an atom is not ported, so a
-//! relational is simplified as far as its sides are atoms. `measure` is
-//! `count_ops` and `ratio` 1.7, the defaults of `simplify`.
+//! `simplify` itself is [`crate::simplify`].
 
 use std::sync::LazyLock;
 
 use crate::basic::SubsArgs;
 use crate::compare::ordered;
 use crate::construct::raw;
-use crate::error::not_ported;
 use crate::evalf::{EvalfOptions, n_with};
 use crate::expr::Expr;
 use crate::functions::piecewise::{intervals, piecewise_with};
@@ -23,38 +20,26 @@ use crate::logic::boolalg::{
 };
 use crate::numbers::{num_prec, s};
 use crate::ops;
+use crate::polyhooks;
 use crate::py::PyDict;
 use crate::relational::{canonical, equality, eval_relation, negated, new_rel, reversed, strict};
-use crate::simptools::count_ops;
+use crate::simplify::{SimplifyOptions, simplify_with};
+use crate::univariate::{NoCoeffs, poly_coeffs};
 
-const RATIO: f64 = 1.7;
-
-/// `measure(new) < ratio*measure(old)`.
-fn is_simpler(new: &Expr, old: &Expr) -> bool {
-    (count_ops(new) as f64) < RATIO * count_ops(old) as f64
-}
-
-/// `measure(new) <= ratio*measure(old)`.
-fn is_no_worse(new: &Expr, old: &Expr) -> bool {
-    count_ops(new) as f64 <= RATIO * count_ops(old) as f64
-}
-
-/// `simplify(e)`: atoms, Relationals and Boolean functions.
+/// `simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
-    // no routine for Expr needs to check for is_zero
-    if e.is_a(Tag::Expr) && e.is_zero() == Some(true) {
-        return if e.is_Number() { e.clone() } else { s::zero() };
-    }
-    if e.is_Atom() {
-        return e.clone();
-    }
+    crate::simplify::simplify(e)
+}
+
+/// `e._eval_simplify(**kwargs)` for a Relational or a Boolean function.
+pub(crate) fn eval_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
     match e.cls() {
-        C::Equality => equality_simplify(e),
+        C::Equality => equality_simplify(e, opts),
         C::Unequality => {
             // simplify as an equality
             let eq = equality(e.arg(0), e.arg(1));
             let eq = if eq.is_cls(C::Equality) {
-                equality_simplify(&eq)
+                equality_simplify(&eq, opts)
             } else {
                 eq
             };
@@ -64,14 +49,11 @@ pub fn simplify(e: &Expr) -> Expr {
             }
             negated(&eq) // result of Ne is the negated Eq
         }
-        _ if e.is_a(Tag::Relational) => relational_simplify(e),
-        C::And => and_simplify(e),
-        C::Or => or_simplify(e),
-        C::Xor => xor_simplify(e),
-        _ if e.is_a(Tag::BooleanFunction) => boolean_function_simplify(e),
-        // ExprCondPair._eval_simplify
-        C::ExprCondPair => e.func(e.args().iter().map(simplify).collect()),
-        _ => not_ported(format!("simplify of a {}", e.class_name())),
+        _ if e.is_a(Tag::Relational) => relational_simplify(e, opts),
+        C::And => and_simplify(e, opts),
+        C::Or => or_simplify(e, opts),
+        C::Xor => xor_simplify(e, opts),
+        _ => boolean_function_simplify(e, opts),
     }
 }
 
@@ -106,19 +88,73 @@ fn equals_zero(dif: &Expr) -> bool {
     crate::relational::equals(dif, &s::zero()) == Some(true)
 }
 
-/// `gcd(numbers)` for a list of at least two rational numbers.
-fn gcd_list(numbers: &[Expr]) -> Expr {
-    if !numbers.iter().all(Expr::is_Rational) {
-        not_ported("Relational._eval_simplify: gcd of coefficients that are not rational");
+/// The part of `Relational._eval_simplify` for a side that is no linear
+/// function of the only symbol `x`: `r` with the constant term on the right
+/// and the gcd of the others divided out.
+fn simplify_polynomial(r: &Expr, x: &Expr) -> Expr {
+    let dif = ops::sub(r.arg(0), r.arg(1));
+    let mut c = match poly_coeffs(&dif, x) {
+        Ok(c) if !c.is_empty() => c
+            .iter()
+            .map(|c| Expr::rational(c.numer().clone(), c.denom().clone()))
+            .collect(),
+        Err(NoCoeffs::NotPolynomial) => return r.clone(),
+        _ => match float_coeffs(&dif, x) {
+            Some(c) => c,
+            None => {
+                let c = polyhooks::poly_all_coeffs(&dif, x);
+                c.map_or_else(Vec::new, |c| c.into_iter().rev().collect())
+            }
+        },
+    };
+    if c.is_empty() {
+        return r.clone();
     }
-    let mut it = numbers.iter();
-    let first = it.next().expect("coefficients").clone();
-    it.fold(first, |g, n| crate::numbers::number_gcd(&g, n))
+    // (the constant term comes first here)
+    let constant = std::mem::replace(&mut c[0], s::zero());
+    let highest_first: Vec<Expr> = c.iter().rev().cloned().collect();
+    let scale = polyhooks::gcd_list(&highest_first);
+    let terms = c.iter().enumerate().rev().map(|(i, c)| {
+        let c = ops::div(c, &scale);
+        ops::mul(&c, &ops::pow(x, &Expr::integer(i as i64)))
+    });
+    let polynomial = crate::add::add(terms.filter(|t| t.truthy()).collect());
+    let value = ops::div(&ops::neg(&constant), &scale);
+    new_rel(r.cls(), &polynomial, &value)
+}
+
+/// `poly(e, x).all_coeffs()`, the constant term first, for a sum of Floats
+/// and Rationals times different powers of `x`: no two are added.
+fn float_coeffs(e: &Expr, x: &Expr) -> Option<Vec<Expr>> {
+    let mut found: Vec<(usize, Expr)> = Vec::new();
+    for term in e.add_args() {
+        let (c, power) = term.as_coeff_Mul(false);
+        let (base, exp) = crate::exprtools::decompose_power(&power);
+        let exp = match power.is_cls(C::One) {
+            true => 0,
+            false if base == *x => usize::try_from(exp).ok()?,
+            false => return None,
+        };
+        if !(c.is_Float() || c.is_Rational()) || found.iter().any(|(i, _)| *i == exp) {
+            return None;
+        }
+        found.push((exp, c));
+    }
+    let precisions = found.iter().filter_map(|(_, c)| Some(c.as_float()?.1));
+    let prec = precisions.max()?;
+    let float =
+        |c: &Expr| crate::numbers::float_new(crate::numbers::as_mpf_val(c, prec), prec, false);
+    let degree = found.iter().map(|(i, _)| *i).max()?;
+    let mut out = vec![float(&s::zero()); degree + 1];
+    for (i, c) in &found {
+        out[*i] = float(c);
+    }
+    Some(out)
 }
 
 /// `Relational._eval_simplify()`.
-fn relational_simplify(e: &Expr) -> Expr {
-    let mut r = e.func(e.args().iter().map(simplify).collect());
+fn relational_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
+    let mut r = e.func(e.args().iter().map(|a| simplify_with(a, opts)).collect());
     if r.is_Relational() {
         if !r.arg(0).is_a(Tag::Expr) || !r.arg(1).is_a(Tag::Expr) {
             return r;
@@ -150,21 +186,23 @@ fn relational_simplify(e: &Expr) -> Expr {
         if free.len() == 1 {
             let x = &free[0];
             let dif = ops::sub(r.arg(0), r.arg(1));
-            let Some(mb) = linear_coeffs(&dif, &free) else {
-                not_ported("Relational._eval_simplify: Poly of a side that is not linear");
-            };
-            let (m, b) = (&mb[0], &mb[1]);
-            if m.is_zero() == Some(false) {
-                let value = ops::div(&ops::neg(b), m);
-                r = if m.is_negative() == Some(true) {
-                    // Dividing with a negative number, so change order of arguments
-                    // canonical will put the symbol back on the lhs later
-                    new_rel(r.cls(), &value, x)
+            if let Some(mb) = linear_coeffs(&dif, &free) {
+                let (m, b) = (&mb[0], &mb[1]);
+                if m.is_zero() == Some(false) {
+                    let value = ops::div(&ops::neg(b), m);
+                    r = if m.is_negative() == Some(true) {
+                        // Dividing with a negative number, so change order of arguments
+                        // canonical will put the symbol back on the lhs later
+                        new_rel(r.cls(), &value, x)
+                    } else {
+                        new_rel(r.cls(), x, &value)
+                    };
                 } else {
-                    new_rel(r.cls(), x, &value)
-                };
+                    r = new_rel(r.cls(), b, &s::zero());
+                }
             } else {
-                r = new_rel(r.cls(), b, &s::zero());
+                // maybe not a linear function, try polynomial
+                r = simplify_polynomial(&r, x);
             }
         } else if free.len() >= 2 {
             r = simplify_linear(&r, ordered(free));
@@ -172,7 +210,7 @@ fn relational_simplify(e: &Expr) -> Expr {
     }
     // Did we get a simplified result?
     let r = canonical(&r);
-    if is_simpler(&r, e) { r } else { e.clone() }
+    if opts.is_simpler(&r, e) { r } else { e.clone() }
 }
 
 /// The part of `Relational._eval_simplify` for two or more symbols.
@@ -182,7 +220,7 @@ fn simplify_linear(r: &Expr, free: Vec<Expr>) -> Expr {
         return r.clone(); // ValueError
     };
     let constant = m.pop().expect("the constant");
-    let scale = gcd_list(&m);
+    let scale = polyhooks::gcd_list(&m);
     let mut nzm: Vec<Expr> = Vec::new(); // the products i*j
     for (mtmp, f) in m.iter().zip(&free) {
         let i = ops::div(mtmp, &scale);
@@ -209,9 +247,9 @@ fn unevaluated_difference(e: &Expr) -> Expr {
 }
 
 /// `Equality._eval_simplify()`.
-fn equality_simplify(eq: &Expr) -> Expr {
+fn equality_simplify(eq: &Expr, opts: &SimplifyOptions) -> Expr {
     // standard simplify
-    let mut e = relational_simplify(eq);
+    let mut e = relational_simplify(eq, opts);
     if !e.is_cls(C::Equality) {
         return e;
     }
@@ -228,7 +266,7 @@ fn equality_simplify(eq: &Expr) -> Expr {
         } else {
             equality(&ops::mul(m, x), &ops::neg(b))
         };
-        if is_no_worse(&enew, &e) {
+        if opts.is_no_worse(&enew, &e) {
             e = enew;
         }
     }
@@ -301,19 +339,19 @@ fn simplify_univariate(expr: &Expr) -> Expr {
 }
 
 /// `BooleanFunction._eval_simplify()`.
-fn boolean_function_simplify(e: &Expr) -> Expr {
+fn boolean_function_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
     let rv = simplify_univariate(e);
     if !rv.is_a(Tag::BooleanFunction) {
-        return simplify(&rv);
+        return simplify_with(&rv, opts);
     }
-    let rv = rv.func(rv.args().iter().map(simplify).collect());
+    let rv = rv.func(rv.args().iter().map(|a| simplify_with(a, opts)).collect());
     simplify_logic(&rv, None, true, false)
 }
 
 /// `And._eval_simplify()`.
-fn and_simplify(e: &Expr) -> Expr {
+fn and_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
     // standard simplify
-    let mut rv = boolean_function_simplify(e);
+    let mut rv = boolean_function_simplify(e, opts);
     if !rv.is_cls(C::And) {
         return rv;
     }
@@ -329,16 +367,16 @@ fn and_simplify(e: &Expr) -> Expr {
     }
     let (eqs, other): (Vec<Expr>, Vec<Expr>) = rel.into_iter().partition(|i| i.is_cls(C::Equality));
     if !eqs.is_empty() {
-        let mut args = substitute_equalities(eqs, other);
+        let mut args = substitute_equalities(eqs, other, opts);
         args.extend(non_rel);
         rv = and(args);
     }
-    apply_patterns(&rv, &AND, Some(false), Some(&AND3))
+    apply_patterns(&rv, &AND, Some(false), Some(&AND3), opts)
 }
 
 /// The part of `And._eval_simplify` that puts the value an equality gives
 /// a symbol into the other relationals.
-fn substitute_equalities(eqs: Vec<Expr>, other: Vec<Expr>) -> Vec<Expr> {
+fn substitute_equalities(eqs: Vec<Expr>, other: Vec<Expr>, opts: &SimplifyOptions) -> Vec<Expr> {
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     // group by length of free symbols
     // (`ordered` on pairs of a set of symbols and an equality)
@@ -368,7 +406,7 @@ fn substitute_equalities(eqs: Vec<Expr>, other: Vec<Expr>) -> Vec<Expr> {
                 && let Some(mb) = linear_coeffs(&unevaluated_difference(&e), &free)
             {
                 let enew = equality(x, &ops::div(&ops::neg(&mb[1]), &mb[0]));
-                if is_no_worse(&enew, &e) {
+                if opts.is_no_worse(&enew, &e) {
                     e = enew;
                 } else {
                     eqs.push(e);
@@ -405,7 +443,7 @@ fn substitute_equalities(eqs: Vec<Expr>, other: Vec<Expr>) -> Vec<Expr> {
 }
 
 /// `Or._eval_simplify()`.
-fn or_simplify(e: &Expr) -> Expr {
+fn or_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
     let lege = e.atoms_where(|i| matches!(i.cls(), C::LessThan | C::GreaterThan));
     if !lege.is_empty() {
         let reps: PyDict<Expr, Expr> = lege
@@ -415,27 +453,27 @@ fn or_simplify(e: &Expr) -> Expr {
                 (i, split)
             })
             .collect();
-        return simplify(&e.xreplace(&reps));
+        return simplify_with(&e.xreplace(&reps), opts);
     }
     // standard simplify
-    let rv = boolean_function_simplify(e);
+    let rv = boolean_function_simplify(e, opts);
     if !rv.is_cls(C::Or) {
         return rv;
     }
-    apply_patterns(&rv, &OR, Some(true), None)
+    apply_patterns(&rv, &OR, Some(true), None, opts)
 }
 
 /// `Xor._eval_simplify()`.
-fn xor_simplify(e: &Expr) -> Expr {
+fn xor_simplify(e: &Expr, opts: &SimplifyOptions) -> Expr {
     // as standard simplify uses simplify_logic which writes things as
     // And and Or, we only simplify the partial expressions before using
     // patterns
-    let rv = e.func(e.args().iter().map(simplify).collect());
+    let rv = e.func(e.args().iter().map(|a| simplify_with(a, opts)).collect());
     let rv = to_anf_method(&rv, true);
     if !rv.is_cls(C::Xor) {
         return rv; // This shouldn't really happen here
     }
-    apply_patterns(&rv, &XOR, None, None)
+    apply_patterns(&rv, &XOR, None, None, opts)
 }
 
 // ===========================================================================
@@ -469,6 +507,7 @@ fn apply_patterns(
     patterns: &[(Expr, Expr)],
     dominating: Option<bool>,
     threeterm: Option<&[(Expr, Expr)]>,
+    opts: &SimplifyOptions,
 ) -> Expr {
     // Use replacement patterns for Relationals
     let (rel, non_rel): (Vec<Expr>, Vec<Expr>) = rv
@@ -487,10 +526,10 @@ fn apply_patterns(
         && rel.len() >= 3
     {
         // Use only > or >=
-        rel = apply_n_term(rel, threeterm, rv.cls(), dominating, 3);
+        rel = apply_n_term(rel, threeterm, rv.cls(), dominating, 3, opts);
     }
     // Use only < or <=
-    rel = apply_n_term(rel, patterns, rv.cls(), dominating, 2);
+    rel = apply_n_term(rel, patterns, rv.cls(), dominating, 2, opts);
     let mut args: Vec<Expr> = ordered(rel).iter().map(canonical_relationals).collect();
     args.extend(non_rel);
     args.extend(non_real_rel);
@@ -521,6 +560,7 @@ fn apply_n_term(
     func: C,
     dominating: Option<bool>,
     terms: usize,
+    opts: &SimplifyOptions,
 ) -> Vec<Expr> {
     let boolean = |b: bool| if b { s::true_() } else { s::false_() };
     let turned = |r: &Expr| match r.cls() {
@@ -550,7 +590,7 @@ fn apply_n_term(
             })
             .collect();
         // The possible replacement that saves the most, the first of equals
-        let mut best: Option<(i64, Vec<usize>, Expr)> = None;
+        let mut best: Option<(f64, Vec<usize>, Expr)> = None;
         // Try all combinations of possibly reversed relational
         for idx in index_tuples(rel.len(), terms) {
             let mut exprs: Vec<Vec<Expr>> = vec![vec![]];
@@ -591,8 +631,8 @@ fn apply_n_term(
                         continue;
                     }
                     let old = new_boolfunc(func, oldexpr.args().to_vec(), None);
-                    let costsaving = count_ops(&old) - count_ops(&np);
-                    if costsaving > 0 && best.as_ref().is_none_or(|b| costsaving > b.0) {
+                    let costsaving = opts.measure(&old) - opts.measure(&np);
+                    if costsaving > 0.0 && best.as_ref().is_none_or(|b| costsaving > b.0) {
                         best = Some((costsaving, idx.clone(), np));
                     }
                 }

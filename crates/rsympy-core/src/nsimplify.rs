@@ -166,6 +166,9 @@ pub fn nsimplify(expr: &Expr, options: &NsimplifyOptions) -> Expr {
         }
     }
 
+    // identify takes them from a dict in this order
+    constants.sort_by(|a, b| a.0.cmp(&b.0));
+
     let chop = EvalfOptions {
         chop: Chop::Yes,
         ..EvalfOptions::default()
@@ -215,7 +218,7 @@ pub fn nsimplify(expr: &Expr, options: &NsimplifyOptions) -> Expr {
 }
 
 /// `x._to_mpmath(prec)` as an mpmath number.
-fn mpmath_value(x: &Expr, prec: i64) -> Value {
+pub(crate) fn mpmath_value(x: &Expr, prec: i64) -> Value {
     match to_mpmath(x, prec, true) {
         Mpm::Int(i) => mp::convert_int(&i),
         Mpm::Mpf(m) => Value::Mpf(m),

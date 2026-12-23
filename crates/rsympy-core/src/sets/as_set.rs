@@ -7,16 +7,18 @@
 
 use super::arith::{quadratic_roots, rational_coeffs};
 use super::{
-    complement, finite_set, intersection, interval_with, reals, union, universal_set,
-    whole_interval,
+    as_relational, complement, finite_set, intersection, interval_with, reals, union,
+    universal_set, whole_interval,
 };
-use crate::basic::{Pattern, atoms};
-use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::basic::{Pattern, SubsArgs, atoms, subs};
+use crate::calculus::util::periodicity;
+use crate::error::{ErrorKind, catch_kind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::{ClassId as C, Tag};
-use crate::numbers::s;
+use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::polyhooks::solve_univariate_inequality;
 use crate::py::PyDict;
 use crate::relational::{lhs, new_rel, rhs};
 use crate::symbol::dummy;
@@ -43,13 +45,37 @@ pub fn as_set(e: &Expr) -> Expr {
     };
     if x.is_commutative() == Some(true) {
         // x.kind is NumberKind
+        let mut reps = Vec::new();
         for r in atoms(e, &[Pattern::Tag(Tag::Relational)]) {
-            // periodicity(r, x) is None
-            if !not_periodic(&r, x) {
-                not_ported("periodicity of a relation that is not a polynomial one");
+            if not_periodic(&r, x)
+                || periodicity(&r, x, false).is_none_or(|p| py_eq(&p, &s::zero()))
+            {
+                continue;
             }
+            let set = eval_as_set(&r, x);
+            if set.is_cls(C::EmptySet) || set.is_cls(C::UniversalSet) || set == reals() {
+                reps.push((r, as_relational(&set, std::slice::from_ref(x))));
+                continue;
+            }
+            raise(
+                ErrorKind::NotImplementedError,
+                "as_set is not implemented for relationals with periodic solutions",
+            );
+        }
+        if !reps.is_empty() {
+            let new = subs(e, SubsArgs::Unordered(reps), false);
+            return if new.cls() != e.cls() {
+                as_set(&new) // restart with new obj
+            } else {
+                eval_as_set(&new, x)
+            };
         }
     }
+    eval_as_set(e, x)
+}
+
+/// `e._eval_as_set()`; a relation's symbol is `x`.
+fn eval_as_set(e: &Expr, x: &Expr) -> Expr {
     let each = || e.args().iter().map(as_set).collect::<Vec<Expr>>();
     match e.cls() {
         C::And => intersection(each()),
@@ -82,7 +108,18 @@ fn not_periodic(r: &Expr, x: &Expr) -> bool {
     rational_coeffs(&a, x).is_some() && rational_coeffs(&b, x).is_some()
 }
 
-/// `solve_univariate_inequality(expr, gen, relational=False)`.
+/// `Relational._eval_as_set` for a relation that [`relational`] leaves to
+/// the solvers.
+fn other_relational(e: &Expr, x: &Expr) -> Expr {
+    catch_kind(ErrorKind::NotImplementedError, || {
+        solve_univariate_inequality(e, x, false, &reals())
+    })
+    // unsolvable
+    .unwrap_or_else(|| super::conditionset::new(x, e, &reals()))
+}
+
+/// `solve_univariate_inequality(expr, gen, relational=False)` where the two
+/// sides differ by a polynomial of degree two or less.
 fn relational(e: &Expr, gen_: &Expr) -> Expr {
     if gen_.is_extended_real() == Some(false) {
         return s::empty_set();
@@ -126,16 +163,17 @@ fn relational(e: &Expr, gen_: &Expr) -> Expr {
         };
     }
     let Some(p) = rational_coeffs(&diff, &x) else {
-        not_ported("solve_univariate_inequality");
+        return other_relational(e, gen_);
     };
     // the solutions of diff == 0, in order
     let roots: Vec<Expr> = match p.as_slice() {
         [c, b] => vec![Expr::from_rational(
             &-&c.div(b).expect("a nonzero coefficient"),
         )],
-        _ => quadratic_roots(&p).unwrap_or_else(|| {
-            not_ported("solve_univariate_inequality of a higher degree or a constant")
-        }),
+        _ => match quadratic_roots(&p) {
+            Some(roots) => roots,
+            None => return other_relational(e, gen_),
+        },
     };
     // the sign of diff in the i-th of the intervals between the roots
     let lead = p.last().expect("not a constant").signum();

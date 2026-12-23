@@ -135,6 +135,10 @@ fn decode(j: &Json) -> Value {
 /// Loads `oracle/diff/core_<area>.json`, or the file of that name in
 /// `$RSYMPY_DIFF_DIR` (for throwaway comparisons outside the repository).
 pub fn load(area: &str) -> Vec<Json> {
+    load_field(area, "vectors")
+}
+
+fn load_field(area: &str, field: &str) -> Vec<Json> {
     let dir = std::env::var_os("RSYMPY_DIFF_DIR").map_or_else(
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../oracle/diff"),
         std::path::PathBuf::from,
@@ -143,7 +147,18 @@ pub fn load(area: &str) -> Vec<Json> {
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}; run oracle/gen_diff_{area}.py", path.display()));
     let body: Json = serde_json::from_str(&text).expect("valid JSON");
-    body["vectors"].as_array().expect("vectors").clone()
+    body[field].as_array().expect("a list").clone()
+}
+
+/// The answers `oracle/polyrec.py` recorded in `core_<area>.json`, for
+/// `polyhooks::with_answers`.
+pub fn load_answers(area: &str) -> std::rc::Rc<rsympy_core::polyhooks::Answers> {
+    let text = |j: &Json| j.as_str().expect("text").to_string();
+    let answers = load_field(area, "polys").into_iter().map(|j| {
+        let out = j[2].as_array().expect("answers").iter().map(text).collect();
+        ((text(&j[0]), text(&j[1])), out)
+    });
+    std::rc::Rc::new(answers.collect())
 }
 
 /// Replays every vector of `area` through `f` and fails listing the
