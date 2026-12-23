@@ -232,7 +232,7 @@ fn sorted_keys(d: &[(Obj, Obj)]) -> Vec<&(Obj, Obj)> {
 /// The items of a `Tuple` the printers index or unpack, of which they
 /// need `at_least` this many.
 fn items(e: &Expr, at_least: usize) -> &[Expr] {
-    if !matches!(e.cls(), C::Tuple | C::ExprCondPair) {
+    if !matches!(e.cls(), C::Tuple | C::TupleArg | C::ExprCondPair) {
         raise(
             ErrorKind::TypeError,
             format!("'{}' object is not subscriptable", e.class_name()),

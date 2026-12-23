@@ -70,7 +70,7 @@ impl Node {
 /// `list(expr)` if `iterable(expr)`.
 fn items(e: &Expr) -> Option<Vec<Expr>> {
     match e.cls() {
-        C::Tuple | C::ExprCondPair | C::FiniteSet => Some(e.args().to_vec()),
+        C::Tuple | C::TupleArg | C::ExprCondPair | C::FiniteSet => Some(e.args().to_vec()),
         C::Dict => Some(e.args().iter().map(|p| p.arg(0).clone()).collect()),
         C::Range | C::Naturals | C::Naturals0 | C::Integers | C::Rationals | C::ProductSet => {
             not_ported("cse of an iterable set")

@@ -93,6 +93,7 @@ pub mod methods;
 pub mod mul;
 pub mod number_methods;
 pub mod numbers;
+pub mod numerically;
 pub mod ops;
 pub mod order;
 pub mod parsing;

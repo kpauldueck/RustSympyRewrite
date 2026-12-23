@@ -1,5 +1,5 @@
 //! `sympy.functions.special.polynomials`: `chebyshevt` and `chebyshevu`.
-//! (The rewrites to `Sum` are not ported.)
+//! (The rewrites are in [`super::special::orthogonal`].)
 
 use crate::expr::Expr;
 use crate::functions::exponential::argument_index_error;
@@ -23,7 +23,15 @@ impl ChebyshevHead {
         if !(yes(n.is_integer()) && ops::ge(n, &s::zero()).truthy()) {
             return None;
         }
-        let n = small(&number_int(n).expect("a Number"), "a Chebyshev polynomial");
+        let n = small(
+            &number_int(n).unwrap_or_else(|| {
+                crate::error::raise(
+                    crate::error::ErrorKind::TypeError,
+                    format!("Cannot convert {n} to int"),
+                )
+            }),
+            "a Chebyshev polynomial",
+        );
         let d = crate::symbol::dummy(Some("x"), &[]);
         let p = if self.0 == C::Chebyshevt {
             named_polys::chebyshevt(n)

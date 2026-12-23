@@ -2,7 +2,10 @@
 //! through the `_eval_rewrite_as_<rule>` methods of its nodes; and the
 //! methods of that kind that `Pow` and `Exp1` have.
 
+use std::cell::Cell;
+
 use crate::basic::{Pattern, has};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::functions::{
     Hints, call_with, eval_rewrite_as_of, eval_rewrite_of, exp, exponential, log,
@@ -31,8 +34,38 @@ pub fn rewrite(expr: &Expr, pattern: &[Pattern], rule: &str, deep: bool, hints: 
     if !pattern.is_empty() && present.is_empty() {
         return expr.clone();
     }
+    let _nested = Nested::enter();
     // hereafter, empty pattern is interpreted as all pattern.
     rewrite_node(expr, &present, rule, deep, hints)
+}
+
+/// Counts the `rewrite` calls that `_eval_rewrite_as_*` methods make inside
+/// each other: some never end (`besseli(n, x).rewrite(jn)` for an integer
+/// `n`), which Python stops.
+struct Nested;
+
+thread_local! {
+    static NESTED: Cell<u32> = const { Cell::new(0) };
+}
+
+impl Nested {
+    fn enter() -> Nested {
+        let depth = NESTED.get();
+        if depth == 60 {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        NESTED.set(depth + 1);
+        Nested
+    }
+}
+
+impl Drop for Nested {
+    fn drop(&mut self) {
+        NESTED.set(NESTED.get() - 1);
+    }
 }
 
 /// `Basic._rewrite(pattern, rule, method, deep=deep, **hints)`. (The

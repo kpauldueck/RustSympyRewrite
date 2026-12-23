@@ -29,6 +29,7 @@ mod routes_misc;
 mod routes_numbers;
 mod routes_printing;
 mod routes_simplify;
+mod routes_special;
 mod routes_tensor;
 mod routes_util;
 

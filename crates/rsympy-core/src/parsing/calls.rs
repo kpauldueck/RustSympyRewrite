@@ -42,7 +42,9 @@ const METHODS: [&str; 9] = [
 
 /// Whether [`call_method`] knows the method `name`.
 pub(super) fn has_method(name: &str) -> bool {
-    METHODS.contains(&name) || routes::METHODS.contains(&name)
+    METHODS.contains(&name)
+        || routes::METHODS.contains(&name)
+        || super::routes_special::METHODS.contains(&name)
 }
 
 /// The `AttributeError` of `e.name` for a class without that attribute.

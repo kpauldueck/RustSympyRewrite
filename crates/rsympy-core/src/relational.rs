@@ -938,9 +938,10 @@ fn side_equals(side: &Expr, other: &Expr) -> Option<bool> {
     equals(side, other)
 }
 
-/// `Expr.equals(self, other)`, as far as the difference simplifies to
-/// itself: an atom or a rational multiple of a symbol.
-fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
+/// `Expr.equals(self, other)`, as far as the difference is known to be
+/// zero, has no `Add` to simplify, evaluates to a number other than zero,
+/// or takes different values at 0 and 1 (what `is_constant` tries first).
+pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
     if !other.is_a(Tag::Expr) {
         return Some(false);
     }
@@ -956,12 +957,47 @@ fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
             && diff.args().len() == 2
             && diff.arg(0).is_Rational()
             && diff.arg(1).is_Symbol());
-    if !simple {
+    if !simple && !takes_nonzero_value(&diff) {
         not_ported("Expr.equals: simplify of the difference");
     }
     // if there is no expanding to be done after simplifying
     // then this can't be a zero
     Some(false)
+}
+
+/// Whether numerical evaluation tells that `diff` is not (identically)
+/// zero: a number with a significant value, or an expression whose values
+/// with 0 and with 1 for all its symbols differ.
+pub(crate) fn takes_nonzero_value(diff: &Expr) -> bool {
+    let nonzero = |d: &Expr| {
+        let v = crate::evalf::evalf(d, 2);
+        if d.is_comparable() {
+            return v.is_comparable() && v.is_zero() != Some(true);
+        }
+        // (a precision of 1: no significant digit)
+        let significant = |x: &Expr| {
+            x.is_zero() != Some(true)
+                && x.is_finite() == Some(true)
+                && crate::numbers::num_prec(x) != 1
+        };
+        crate::evalf::pure_complex(&v, false)
+            .is_some_and(|(re, im)| significant(&re) || significant(&im))
+    };
+    if diff.is_number() {
+        return nonzero(diff);
+    }
+    let free = diff.free_symbols();
+    if free.iter().any(|x| x.is_commutative() != Some(true)) {
+        return false;
+    }
+    let at = |v: &Expr| {
+        let rule = free.iter().map(|x| (x.clone(), v.clone())).collect();
+        diff.xreplace(&rule)
+    };
+    match crate::error::catch(|| ops::sub(&at(&s::zero()), &at(&s::one()))) {
+        Ok(d) => d.is_number() && nonzero(&d),
+        Err(_) => false,
+    }
 }
 
 /// `self._eval_simplify()` / `simplify(self)`.

@@ -25,6 +25,8 @@ pub enum ErrorKind {
     NameError,
     /// `UnboundLocalError` (a `NameError` subclass).
     UnboundLocalError,
+    /// `mpmath.libmp.NoConvergence`.
+    NoConvergence,
     SyntaxError,
     /// `IndentationError` (a `SyntaxError` subclass).
     IndentationError,
@@ -92,6 +94,7 @@ impl ErrorKind {
             ErrorKind::AttributeError => "AttributeError",
             ErrorKind::NameError => "NameError",
             ErrorKind::UnboundLocalError => "UnboundLocalError",
+            ErrorKind::NoConvergence => "NoConvergence",
             ErrorKind::SyntaxError => "SyntaxError",
             ErrorKind::IndentationError => "IndentationError",
             ErrorKind::TabError => "TabError",
@@ -165,6 +168,7 @@ pub fn raise_mpf(e: rsympy_mpf::MpfError) -> ! {
         M::ComplexResult(_) => ErrorKind::ComplexResult,
         M::Value(_) => ErrorKind::ValueError,
         M::NotImplemented => ErrorKind::NotImplementedError,
+        M::UnboundLocal(_) => ErrorKind::UnboundLocalError,
     };
     raise(kind, e.to_string())
 }
@@ -178,7 +182,8 @@ pub fn raise_ctx(e: rsympy_mpf::ctx::CtxError) -> ! {
         X::Attribute(_) => ErrorKind::AttributeError,
         X::NotImplemented(_) => ErrorKind::NotImplementedError,
         X::Recursion => ErrorKind::RecursionError,
-        X::NoConvergence(_) | X::NotPorted(_) => ErrorKind::NotPortedYet,
+        X::NoConvergence(_) => ErrorKind::NoConvergence,
+        X::NotPorted(_) => ErrorKind::NotPortedYet,
     };
     raise(kind, e.to_string())
 }

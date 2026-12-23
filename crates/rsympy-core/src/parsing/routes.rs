@@ -1075,6 +1075,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Ok(v) => return Ok(v),
                 Err(args) => args,
             };
+            let args = match super::routes_special::call_function(target, args) {
+                Ok(v) => return Ok(v),
+                Err(args) => args,
+            };
             return routes_gaps::function(target, args);
         }
     })
@@ -1655,6 +1659,7 @@ const OF_BASIC: [&str; 11] = [
 /// Whether `e.name` can be handed out as a bound method.
 pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
     METHODS.contains(&name) && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+        || super::routes_special::is_method_of(e, name)
 }
 
 /// `{key: value}` of a Python dict of expressions.
@@ -1985,6 +1990,9 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             whole.unwrap_or_else(|| expr(e.xreplace(&rule(&r, name))))
         }
+        _ if super::routes_special::METHODS.contains(&name) => {
+            super::routes_special::call_method(e, name, &mut args)
+        }
         _ => not_ported(format!("the method {name}")),
     }
 }
@@ -2027,7 +2035,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         };
         return Some(expr(f(e)));
     }
-    None
+    super::routes_special::attribute(e, name)
 }
 
 /// The class attributes `is_Add`, `is_Symbol`, ...

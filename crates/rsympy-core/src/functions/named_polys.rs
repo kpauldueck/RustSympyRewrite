@@ -117,3 +117,80 @@ pub fn chebyshevt(n: i64) -> Coeffs {
 pub fn chebyshevu(n: i64) -> Coeffs {
     chebyshev(n, 2)
 }
+
+/// `p_i = (a_i*x + b_i)*p_(i-1) - c_i*p_(i-2)` for `i` from 2, up to `n`.
+fn three_term(n: i64, p1: Coeffs, step: impl Fn(i64) -> (Rational, Rational, Rational)) -> Coeffs {
+    let (mut m2, mut m1) = (vec![q(1)], p1);
+    if n < 1 {
+        return m2;
+    }
+    for i in 2..=n {
+        let (a, b, c) = step(i);
+        let mut next = vec![q(0)];
+        next.extend(m1.iter().map(|t| t * &a));
+        for (t, u) in next.iter_mut().zip(&m1) {
+            *t = &*t + &(u * &b);
+        }
+        for (t, u) in next.iter_mut().zip(&m2) {
+            *t = &*t - &(u * &c);
+        }
+        m2 = std::mem::replace(&mut m1, next);
+    }
+    m1
+}
+
+fn ratio(p: i64, d: i64) -> Rational {
+    Rational::new(Int::from(p), Int::from(d)).expect("a positive denominator")
+}
+
+/// `dup_hermite(n)`.
+pub fn hermite(n: i64) -> Coeffs {
+    three_term(n, vec![q(0), q(2)], |i| (q(2), q(0), q(2 * (i - 1))))
+}
+
+/// `dup_hermite_prob(n)`.
+pub fn hermite_prob(n: i64) -> Coeffs {
+    three_term(n, vec![q(0), q(1)], |i| (q(1), q(0), q(i - 1)))
+}
+
+/// `dup_legendre(n)`.
+pub fn legendre(n: i64) -> Coeffs {
+    three_term(n, vec![q(0), q(1)], |i| {
+        (ratio(2 * i - 1, i), q(0), ratio(i - 1, i))
+    })
+}
+
+/// `dup_laguerre(n, 0)`.
+pub fn laguerre(n: i64) -> Coeffs {
+    three_term(n, vec![q(1), q(-1)], |i| {
+        (ratio(-1, i), ratio(2 * i - 1, i), ratio(i - 1, i))
+    })
+}
+
+/// `dup_spherical_bessel_fn(n)`, or `dup_spherical_bessel_fn_minus(-n)`
+/// for a negative `n`.
+pub fn spherical_bessel_fn(n: i64) -> Coeffs {
+    if n < 0 {
+        // m2, m1 = x, 0
+        let (mut m2, mut m1) = (vec![q(0), q(1)], vec![]);
+        for i in 2..=-n {
+            let mut next = vec![q(0)];
+            next.extend(m1.iter().map(|c| c * &q(3 - 2 * i)));
+            next.resize(next.len().max(m2.len()), q(0));
+            for (t, u) in next.iter_mut().zip(&m2) {
+                *t = &*t - u;
+            }
+            m2 = std::mem::replace(&mut m1, next);
+        }
+        return m1;
+    }
+    let mut p = three_term(n, vec![q(0), q(1)], |i| (q(2 * i - 1), q(0), q(1)));
+    p.insert(0, q(0));
+    p
+}
+
+/// `dup_diff(p, 1)`.
+pub fn diff(p: &[Rational]) -> Coeffs {
+    let terms = p.iter().enumerate().skip(1);
+    terms.map(|(k, c)| c * &q(k as i64)).collect()
+}

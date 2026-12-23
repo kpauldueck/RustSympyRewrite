@@ -769,8 +769,14 @@ impl Expr {
     }
 
     /// `self.extract_branch_factor()`: `self` as `exp_polar(2*pi*I*n)*z`,
-    /// returned as `(z, n)`. (The keyword `allow_half` is not ported.)
+    /// returned as `(z, n)`.
     pub fn extract_branch_factor(&self) -> (Expr, Expr) {
+        self.extract_branch_factor_with(false)
+    }
+
+    /// `self.extract_branch_factor(allow_half)`: with `allow_half`, `n` may
+    /// be a half-integer.
+    pub fn extract_branch_factor_with(&self, allow_half: bool) -> (Expr, Expr) {
         let mut res = s::one();
         let mut exps = Vec::new();
         for arg in self.mul_args() {
@@ -809,8 +815,13 @@ impl Expr {
         // round down to nearest multiple of 2
         let half = crate::ops::sub(&crate::ops::div(&coeff, &Expr::integer(2)), &s::half());
         let branchfact = crate::functions::call(C::Ceiling, vec![half]) * 2;
-        let n = &branchfact / 2;
-        let mut c = vec![coeff - branchfact];
+        let mut n = &branchfact / 2;
+        let mut c = coeff - branchfact;
+        if allow_half && let Some(nc) = c.extract_additively(&s::one()) {
+            n = n + s::half();
+            c = nc;
+        }
+        let mut c = vec![c];
         c.extend(tail);
         let newexp = ipi * crate::add::add(c) + crate::add::add(extras);
         if !newexp.is_cls(C::Zero) {
