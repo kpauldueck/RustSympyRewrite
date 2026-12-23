@@ -26,6 +26,7 @@ import pathlib
 import random
 
 import sympy as sp
+from sympy.concrete.expr_with_limits import ExprWithLimits
 from sympy.core.function import AppliedUndef, UndefinedFunction
 from sympy.external.gmpy import GROUND_TYPES
 from sympy.printing.repr import ReprPrinter
@@ -107,6 +108,10 @@ class _Encoder(ReprPrinter):
         kw = "".join(f", {k}={v!r}" for k, v in sorted(expr._kwargs.items()))
         return f"Function({expr.__name__!r}{kw})"
 
+    def _print_Heaviside(self, expr):
+        # srepr leaves out the second argument when it is 1/2
+        return self.emptyPrinter(expr)
+
 
 def _namespace():
     ns = {}
@@ -125,7 +130,8 @@ def _namespace():
               StrictLessThan=StrictLessThan, LessThan=LessThan,
               StrictGreaterThan=StrictGreaterThan, GreaterThan=GreaterThan,
               ExprCondPair=ExprCondPair, true=sp.true, false=sp.false,
-              EmptySet=sp.S.EmptySet, **PROPERTIES)
+              EmptySet=sp.S.EmptySet, AccumulationBounds=sp.AccumBounds,
+              **PROPERTIES)
     return ns
 
 
@@ -146,7 +152,22 @@ def _raw(cls):
         # (its __eq__ needs the `_expr` that __new__ sets; __new__ does not
         # evaluate, and `enc` checks that the args come back)
         return sp.Subs
+    if cls in (sp.IndexedBase, sp.Indexed):
+        # (likewise the assumptions they take from the label)
+        return cls
+    if issubclass(cls, ExprWithLimits):
+        return _raw_with_limits(cls)
     return lambda *args: sp.Basic.__new__(cls, *args)
+
+
+def _raw_with_limits(cls):
+    """Integral, Sum and Product get their `is_commutative` in `__new__`."""
+    def build(*args):
+        obj = sp.Basic.__new__(cls, *args)
+        if args:
+            obj.is_commutative = args[0].is_commutative
+        return obj
+    return build
 
 
 def _raw_argset(cls):

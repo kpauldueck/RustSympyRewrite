@@ -78597,6 +78597,21 @@
    "args": [
     {
      "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "Heaviside",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "Heaviside(Symbol('x'), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
     },
     {
      "expr": "Symbol('y')"
@@ -78629,6 +78644,21 @@
    },
    "out": {
     "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "Heaviside",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "Heaviside(Float('1.5', precision=53), Rational(1, 2))"
    }
   },
   {
@@ -80089,6 +80119,776 @@
    },
    "out": {
     "expr": "Exclusive(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "exp_polar"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "0"
+     },
+     {
+      "str": "exp_polar"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "exp_polar"
+   },
+   "out": {
+    "str": "Naturals0"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "exp_polar",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "exp_polar()"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "exp_polar",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "exp_polar(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "exp_polar",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "exp_polar(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "exp_polar",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "exp_polar(Symbol('x'), Symbol('y'), Symbol('z'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "exp_polar",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "exp_polar(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "LambertW"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "LambertW"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "LambertW"
+   },
+   "out": {
+    "str": "{1, 2}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "LambertW",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "LambertW",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "LambertW(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "LambertW",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "LambertW(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "LambertW",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "LambertW",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "LambertW(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "transpose"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "transpose"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "transpose"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "transpose",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "transpose",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "transpose(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "transpose",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "transpose",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "transpose",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "transpose(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "adjoint"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "adjoint"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "adjoint"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "adjoint",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "adjoint",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "adjoint(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "adjoint",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "adjoint",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "adjoint",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "adjoint(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "polar_lift"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "polar_lift"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "polar_lift"
+   },
+   "out": {
+    "str": "{1}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "polar_lift",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "polar_lift",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "polar_lift(Symbol('x'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "polar_lift",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "polar_lift",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "polar_lift",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "polar_lift(Float('1.5', precision=53))"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "periodic_argument"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "periodic_argument"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "periodic_argument"
+   },
+   "out": {
+    "str": "{2}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "periodic_argument",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "periodic_argument",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "periodic_argument",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "periodic_argument(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "periodic_argument",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "periodic_argument",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "class_key",
+   "args": [],
+   "params": {
+    "cls": "principal_branch"
+   },
+   "out": {
+    "tuple": [
+     {
+      "int": "4"
+     },
+     {
+      "int": "10000"
+     },
+     {
+      "str": "principal_branch"
+     }
+    ]
+   }
+  },
+  {
+   "op": "class_nargs",
+   "args": [],
+   "params": {
+    "cls": "principal_branch"
+   },
+   "out": {
+    "str": "{2}"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [],
+   "params": {
+    "cls": "principal_branch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "cls": "principal_branch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    }
+   ],
+   "params": {
+    "cls": "principal_branch",
+    "evaluate": false
+   },
+   "out": {
+    "expr": "principal_branch(Symbol('x'), Symbol('y'))"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Symbol('y')"
+    },
+    {
+     "expr": "Symbol('z')"
+    }
+   ],
+   "params": {
+    "cls": "principal_branch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "defined_call",
+   "args": [
+    {
+     "expr": "Float('1.5', precision=53)"
+    }
+   ],
+   "params": {
+    "cls": "principal_branch",
+    "evaluate": false
+   },
+   "out": {
+    "error": "TypeError"
    }
   },
   {

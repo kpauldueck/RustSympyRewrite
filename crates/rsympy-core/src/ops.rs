@@ -43,14 +43,17 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) {
             ),
         );
     }
-    for x in [a, b] {
+    for (x, other) in [(a, b), (b, a)] {
         if x.is_a(Tag::BooleanAtom) {
             raise(
                 ErrorKind::TypeError,
                 "BooleanAtom not allowed in this context.",
             );
         }
-        if !x.is_a(Tag::Expr) && !x.is_a(Tag::Boolean) {
+        // Sets and Tuples take each other for + and -, and are NotImplemented
+        // against anything else.
+        let scalar = |y: &Expr| y.is_a(Tag::Expr) || y.is_a(Tag::Boolean) || y.is_cls(C::Str);
+        if !scalar(x) && !(matches!(op, "add" | "sub") && scalar(other)) {
             not_ported(format!("{}.__{op}__ / __r{op}__", x.class_name()));
         }
     }
@@ -65,14 +68,11 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) {
 }
 
 /// Python's unary operators (`-a`, `abs(a)`) on a non-`Expr`: `Expr`
-/// defines `__neg__` and `__abs__`, `Boolean` (BooleanAtom, Relational,
-/// And, ...) and `Tuple` do not, so Python raises TypeError.
+/// defines `__neg__` and `__abs__`, no other class of the class table does,
+/// so Python raises TypeError.
 fn check_unary(a: &Expr, op: &str) {
     if a.is_a(Tag::Expr) {
         return;
-    }
-    if !a.is_a(Tag::Boolean) && !a.is_cls(C::Tuple) {
-        not_ported(format!("{}.__{op}__", a.class_name()));
     }
     raise(
         ErrorKind::TypeError,
@@ -165,6 +165,9 @@ pub fn neg(a: &Expr) -> Expr {
         | C::ComplexInfinity => numbers::neg(a),
         C::Add => crate::add::neg(a),
         C::Mul => crate::mul::neg(a),
+        // Order.__neg__
+        C::Order => a.clone(),
+        C::AccumulationBounds => not_ported("AccumulationBounds.__neg__"),
         // Expr.__neg__: a 2-arg Mul with -1 in the coefficient slot.
         _ => crate::mul::from_args(vec![s::negative_one(), a.clone()], Some(a.is_commutative())),
     }

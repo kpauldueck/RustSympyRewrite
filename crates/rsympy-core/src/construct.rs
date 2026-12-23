@@ -3,6 +3,7 @@
 use crate::assume::fuzzy_and;
 use crate::error::not_ported;
 use crate::expr::{Data, Expr};
+use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
 
 /// A node with its class's default assumptions and `is_commutative` set
@@ -46,6 +47,25 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             crate::power::from_args(&b, &e)
         }
         C::WildFunction => crate::functions::application::wild_function_raw(args),
+        // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
+        // and a property of ExprCondPair.
+        C::ExprCondPair | C::Integral | C::Sum | C::Product if !args.is_empty() => {
+            let c = args[0].is_commutative();
+            node_with_commutative(cls, args, c)
+        }
+        // IndexedBase._set_assumptions(obj, args[0].assumptions0)
+        C::IndexedBase | C::Indexed if !args.is_empty() => {
+            let mut facts = match args[0].cls() {
+                C::Symbol | C::Dummy | C::Wild | C::IndexedBase => {
+                    args[0].assumptions_kb().items(false)
+                }
+                _ => Vec::new(),
+            };
+            if !facts.iter().any(|(f, _)| *f == Fact::Commutative) {
+                facts.push((Fact::Commutative, Some(true)));
+            }
+            Expr::make_with_kb(cls, Data::None, args, Kb::deduced(&facts))
+        }
         _ => Expr::make(cls, Data::None, args),
     }
 }

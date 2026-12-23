@@ -21,7 +21,7 @@
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
 //! | [`evalf`], [`rounding`] | `core.evalf`; `Expr.round`, `__int__`, `__float__`, `__complex__` |
-//! | [`printing`] | `printing.str`, `printing.repr`, `printing.precedence` |
+//! | [`printing`] | `printing.printer`, `printing.str`, `printing.repr`, `printing.latex`, `printing.precedence`, `printing.conventions` |
 //! | [`parsing`], [`sympify`] | `parsing.sympy_parser`, `core.sympify` |
 //! | [`relational`] | `core.relational`: `Eq`, `Lt`, ..., the fuzzy comparisons (`is_ge`, `is_eq`, ...) and Python's `<`, `<=`, ... |
 //! | [`logic`] | `logic.boolalg`: `And`, `Or`, `Not`, ..., `to_nnf`, `to_cnf`, ... |
@@ -52,10 +52,12 @@ pub mod expand;
 pub mod expr;
 pub mod exprtools;
 pub mod facts;
+mod free_symbols;
 pub mod functions;
 mod generated;
 mod generated_compare;
 mod generated_function;
+mod generated_printing;
 mod generated_relational;
 pub mod logic;
 pub mod matching;
@@ -70,6 +72,7 @@ pub mod printing;
 pub mod py;
 pub mod relational;
 pub mod rounding;
+mod sets_range;
 pub mod simplify;
 pub mod simptools;
 pub mod subs_class;

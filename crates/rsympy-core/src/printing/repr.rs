@@ -1,12 +1,162 @@
 //! `sympy.printing.repr.ReprPrinter`.
-//!
-//! SKELETON: signature is the contract; body to be ported.
 
+use rsympy_mpf as mlib;
+
+use super::{Obj, str_of, wild_function_name};
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::generated_printing::PRINT_INFO;
+use crate::py::repr_str;
+
+/// `ReprPrinter._default_settings`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReprSettings {
+    /// `order`: as [`super::str::StrSettings::order`].
+    pub order: Option<String>,
+    pub perm_cyclic: bool,
+}
+
+impl Default for ReprSettings {
+    fn default() -> Self {
+        ReprSettings {
+            order: None,
+            perm_cyclic: true,
+        }
+    }
+}
+
+/// A `ReprPrinter(settings)`.
+pub struct ReprPrinter {
+    pub settings: ReprSettings,
+}
+
+#[allow(non_snake_case)]
+impl ReprPrinter {
+    pub fn new(settings: ReprSettings) -> ReprPrinter {
+        ReprPrinter { settings }
+    }
+
+    /// `self.doprint(expr)`.
+    pub fn doprint(&self, e: &Expr) -> String {
+        self.print(e)
+    }
+
+    /// `self._print(expr)`.
+    pub fn print(&self, e: &Expr) -> String {
+        match PRINT_INFO[e.cls() as usize].repr_print {
+            "emptyPrinter" => self.call(e.class_name(), e.args()),
+            "_print_Integer" => format!("Integer({})", super::py_int_str(&e.p())),
+            "_print_Rational" => {
+                let (p, q) = (super::py_int_str(&e.p()), super::py_int_str(&e.q()));
+                format!("Rational({p}, {q})")
+            }
+            "_print_Half" => "Rational(1, 2)".to_string(),
+            "_print_Float" => {
+                let (m, prec) = e.as_float().expect("a Float");
+                let r = mlib::to_str(m, mlib::repr_dps(prec), true, None, None, false);
+                format!("Float('{r}', precision={prec})")
+            }
+            "_print_NaN" => "nan".to_string(),
+            "_print_AtomicExpr" | "_print_NumberSymbol" => str_of(e),
+            "_print_BooleanTrue" => "true".to_string(),
+            "_print_BooleanFalse" => "false".to_string(),
+            "_print_EmptySet" => "EmptySet".to_string(),
+            "_print_Str" => format!("Str({})", repr_str(e.name().expect("a Str"))),
+            "_print_Symbol" => self.print_Symbol(e),
+            "_print_Add" => {
+                let args = super::as_ordered_terms(self.settings.order.as_deref(), e, None);
+                self.call("Add", &args)
+            }
+            "_print_Mul" => {
+                let args = if !matches!(self.settings.order.as_deref(), Some("old" | "none")) {
+                    crate::compare::as_ordered_factors(e, None)
+                } else {
+                    e.mul_args()
+                };
+                self.call("Mul", &args)
+            }
+            "_print_Function" => {
+                let name = match e.undef_data() {
+                    Some(u) => undefined_function(&u.name),
+                    None => e.class_name().to_string(),
+                };
+                self.call(&name, e.args())
+            }
+            "_print_Heaviside" => self.call("Heaviside", super::pargs(e)),
+            "_print_WildFunction" => {
+                format!("WildFunction('{}')", wild_function_name(e, false))
+            }
+            m => not_ported(format!("ReprPrinter.{m}")),
+        }
+    }
+
+    /// `name(arg, arg, ...)`.
+    fn call(&self, name: &str, args: &[Expr]) -> String {
+        let l: Vec<String> = args.iter().map(|a| self.print(a)).collect();
+        format!("{name}({})", l.join(", "))
+    }
+
+    /// `_print_Symbol`.
+    pub fn print_Symbol(&self, e: &Expr) -> String {
+        let d = e.symbol_data().expect("a symbol");
+        let mut out = format!("{}({}", e.class_name(), repr_str(&d.name));
+        for &(k, v) in &d.assumptions_orig {
+            let v = if v { "True" } else { "False" };
+            out.push_str(&format!(", {}={v}", k.name()));
+        }
+        // print the dummy_index like it was an assumption
+        if let Some(i) = d.dummy_index {
+            out.push_str(&format!(", dummy_index={i}"));
+        }
+        out.push(')');
+        out
+    }
+
+    /// `self._print(expr)` for any Python object.
+    pub fn print_obj(&self, o: &Obj) -> String {
+        let all = |v: &[Obj]| -> String {
+            let l: Vec<String> = v.iter().map(|x| self.print_obj(x)).collect();
+            l.join(", ")
+        };
+        match o {
+            Obj::Expr(e) => self.print(e),
+            Obj::Str(s) => repr_str(s),
+            Obj::List(v) => format!("[{}]", all(v)),
+            Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),
+            Obj::Tuple(v) => format!("({})", all(v)),
+            Obj::Dict(d) => {
+                let l: Vec<String> = d
+                    .iter()
+                    .map(|(k, v)| format!("{}: {}", self.print_obj(k), self.print_obj(v)))
+                    .collect();
+                format!("{{{}}}", l.join(", "))
+            }
+            Obj::Set(v) if v.is_empty() => "set()".to_string(),
+            Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
+            Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
+            Obj::UndefFunction(u) => undefined_function(&u.name),
+            // _print_FunctionClass, and emptyPrinter: str(expr)
+            o => o.py_str(),
+        }
+    }
+}
+
+/// `_print_FunctionClass` for an undefined function.
+fn undefined_function(name: &str) -> String {
+    format!("Function({})", repr_str(name))
+}
 
 /// `srepr(expr)`.
 pub fn srepr(e: &Expr) -> String {
-    let _ = e;
-    not_ported("ReprPrinter")
+    srepr_with(e, ReprSettings::default())
+}
+
+/// `srepr(expr, **settings)`.
+pub fn srepr_with(e: &Expr, settings: ReprSettings) -> String {
+    ReprPrinter::new(settings).doprint(e)
+}
+
+/// `srepr(obj, **settings)` for any Python object.
+pub fn srepr_obj(o: &Obj, settings: ReprSettings) -> String {
+    ReprPrinter::new(settings).print_obj(o)
 }

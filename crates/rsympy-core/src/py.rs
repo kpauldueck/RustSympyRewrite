@@ -15,7 +15,6 @@ use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash};
 
-use crate::error::not_ported;
 use crate::expr::FxHasher;
 
 type FxBuild = BuildHasherDefault<FxHasher>;
@@ -33,6 +32,12 @@ pub struct PyDict<K, V> {
 impl<K: Hash + Eq + Clone, V> Default for PyDict<K, V> {
     fn default() -> Self {
         PyDict::new()
+    }
+}
+
+impl<K: Hash + Eq + Clone + std::fmt::Debug, V: std::fmt::Debug> std::fmt::Debug for PyDict<K, V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_map().entries(self.iter()).finish()
     }
 }
 
@@ -349,47 +354,8 @@ impl FromIterator<rsympy_num::Int> for PyIntSet {
 }
 
 /// `repr(s)` for a Python `str`.
-///
-/// Exact for ASCII, letters, digits, whitespace and control characters.
-/// Python's notion of "printable" for other non-ASCII characters needs the
-/// Unicode category tables, so those raise `NotPortedYet`.
 pub fn repr_str(s: &str) -> String {
-    let quote = if s.contains('\'') && !s.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push(quote);
-    for ch in s.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '\t' => out.push_str("\\t"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            c if c == quote => {
-                out.push('\\');
-                out.push(c);
-            }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                out.push_str(&format!("\\x{:02x}", c as u32));
-            }
-            c if c.is_ascii() || c.is_alphanumeric() => out.push(c),
-            c if c.is_control() || c.is_whitespace() => {
-                let n = c as u32;
-                if n <= 0xff {
-                    out.push_str(&format!("\\x{n:02x}"));
-                } else if n <= 0xffff {
-                    out.push_str(&format!("\\u{n:04x}"));
-                } else {
-                    out.push_str(&format!("\\U{n:08x}"));
-                }
-            }
-            c => not_ported(format!("repr() of the character U+{:04X}", c as u32)),
-        }
-    }
-    out.push(quote);
-    out
+    crate::parsing::pyrepr::str_repr(s)
 }
 
 #[cfg(test)]

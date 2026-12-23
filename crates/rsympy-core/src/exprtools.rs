@@ -618,7 +618,7 @@ fn sorting_can_fail(e: &Expr) -> bool {
 /// `del d[k]`.
 fn del(d: &mut PyDict<Expr, Exponent>, k: &Expr) {
     if d.remove(k).is_none() {
-        raise(ErrorKind::KeyError, format!("{k:?}"));
+        raise(ErrorKind::KeyError, format!("{k}"));
     }
 }
 
@@ -626,7 +626,7 @@ fn del(d: &mut PyDict<Expr, Exponent>, k: &Expr) {
 fn getitem(d: &PyDict<Expr, Exponent>, k: &Expr) -> Exponent {
     d.get(k)
         .cloned()
-        .unwrap_or_else(|| raise(ErrorKind::KeyError, format!("{k:?}")))
+        .unwrap_or_else(|| raise(ErrorKind::KeyError, format!("{k}")))
 }
 
 impl Factors {
@@ -680,7 +680,7 @@ impl Factors {
                 } else {
                     raise(
                         ErrorKind::ValueError,
-                        format!("Expected Float|Rational|Integer, not {n:?}"),
+                        format!("Expected Float|Rational|Integer, not {n}"),
                     );
                 }
             }
@@ -807,7 +807,7 @@ impl Factors {
                     } else {
                         raise(
                             ErrorKind::ValueError,
-                            format!("unexpected factor in i1: {a:?}"),
+                            format!("unexpected factor in i1: {a}"),
                         );
                     }
                 }
@@ -1104,7 +1104,7 @@ impl Factors {
         }
         raise(
             ErrorKind::ValueError,
-            format!("expected non-negative integer, got {other:?}"),
+            format!("expected non-negative integer, got {other}"),
         )
     }
 
@@ -1112,7 +1112,7 @@ impl Factors {
     pub fn pow_expr(&self, other: &Expr) -> Factors {
         raise(
             ErrorKind::ValueError,
-            format!("expected non-negative integer, got {other:?}"),
+            format!("expected non-negative integer, got {other}"),
         )
     }
 
@@ -1833,9 +1833,8 @@ pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
             if ex.is_negative() == Some(true) {
                 if ex.is_cls(C::NegativeOne) {
                     denom.push(b);
-                } else if exact && !ex.is_number() && !ex.free_symbols().is_empty() {
-                    // (any other exponent `is_constant()`)
-                    not_ported("fraction(exact=True): Expr.is_constant");
+                } else if exact && !negative_exponent_is_constant(&ex) {
+                    numer.push(term);
                 } else {
                     denom.push(crate::power::pow(&b, &ops::neg(&ex)));
                 }
@@ -1863,6 +1862,51 @@ pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
         crate::mul::mul_with(numer, !exact),
         crate::mul::mul_with(denom, !exact),
     )
+}
+
+/// `ex.is_constant()` for the negative exponents [`fraction`] meets.
+///
+/// `Expr.is_constant` simplifies, then evaluates at 0, at 1 and at random
+/// points until two values differ. A polynomial in the free symbols that has
+/// a nonconstant term cannot pass that as a constant, so for those the
+/// answer is `False` without the search; other expressions need `simplify`.
+fn negative_exponent_is_constant(ex: &Expr) -> bool {
+    if ex.is_number() {
+        return true;
+    }
+    // Symbol.is_constant() with no `wrt`: False
+    if ex.is_symbol() && ex.is_Symbol() {
+        return false;
+    }
+    if ex.free_symbols().is_empty() {
+        return true;
+    }
+    // The monomials' powers of symbols, each with a nonzero coefficient.
+    let mut monomials: Vec<Vec<(Expr, Int)>> = Vec::new();
+    for term in ex.add_args() {
+        let mut powers: Vec<(Expr, Int)> = Vec::new();
+        for f in term.mul_args() {
+            let (b, n) = match f.args() {
+                [b, n] if f.is_Pow() && n.is_Integer() && n.p() > Int::ZERO => (b.clone(), n.p()),
+                _ => (f.clone(), Int::ONE),
+            };
+            if b.is_Symbol() && b.is_commutative() == Some(true) {
+                match powers.iter_mut().find(|(s, _)| *s == b) {
+                    Some((_, m)) => *m = &*m + &n,
+                    None => powers.push((b, n)),
+                }
+            } else if !((f.is_Rational() || f.is_NumberSymbol()) && f.is_zero() == Some(false)) {
+                not_ported("fraction(exact=True): Expr.is_constant (needs simplify)");
+            }
+        }
+        powers.sort_by(|a, b| crate::compare::compare(&a.0, &b.0));
+        if !powers.is_empty() && monomials.contains(&powers) {
+            not_ported("fraction(exact=True): Expr.is_constant (needs simplify)");
+        }
+        monomials.push(powers);
+    }
+    // (some monomial has a symbol: the free symbols are not empty)
+    false
 }
 
 /// `numer(expr)`.

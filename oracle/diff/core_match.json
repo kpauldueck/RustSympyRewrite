@@ -469496,6 +469496,28 @@
    "op": "count_ops_visual",
    "args": [
     {
+     "expr": "Add(Mul(Integer(2), Symbol('x'), Pow(Add(Integer(1), Symbol('x')), Integer(-1))), Integral(Symbol('x'), Tuple(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('DIV'), Symbol('INTEGRAL'), Symbol('MUL'), Mul(Integer(2), Symbol('ADD')))"
+   }
+  },
+  {
+   "op": "count_ops_visual",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Symbol('x'), Pow(Add(Integer(1), Symbol('x')), Integer(-1))), Sum(Symbol('x'), Tuple(Symbol('x'), Integer(1), Add(Integer(1), Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('DIV'), Symbol('MUL'), Symbol('SUM'), Mul(Integer(3), Symbol('ADD')))"
+   }
+  },
+  {
+   "op": "count_ops_visual",
+   "args": [
+    {
      "expr": "StrictGreaterThan(Symbol('x'), Symbol('y'))"
     }
    ],

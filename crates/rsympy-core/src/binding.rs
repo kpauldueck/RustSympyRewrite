@@ -1,6 +1,5 @@
 //! Bound symbols: `bound_symbols`, `Basic.canonical_variables`,
-//! `Basic.as_dummy`, `Basic.dummy_eq`, and the `free_symbols` of the
-//! classes that bind (`ExprWithLimits`, `Subs`, `Derivative`).
+//! `Basic.as_dummy` and `Basic.dummy_eq`.
 //!
 //! Ported from `sympy/core/basic.py`, `core/function.py` and
 //! `concrete/expr_with_limits.py`. SymPy's sets are lists in first-seen
@@ -40,63 +39,6 @@ fn update(set: &mut Vec<Expr>, items: Vec<Expr>) {
     for i in items {
         if !set.contains(&i) {
             set.push(i);
-        }
-    }
-}
-
-/// `e.free_symbols` for an `ExprWithLimits`, a `Subs` or a `Derivative`.
-pub(crate) fn free_symbols(e: &Expr) -> Vec<Expr> {
-    match e.cls() {
-        C::Derivative => {
-            let mut ret = e.arg(0).free_symbols();
-            // Add symbolic counts to free_symbols
-            for vc in &e.args()[1..] {
-                update(&mut ret, vc.arg(1).free_symbols());
-            }
-            ret
-        }
-        C::Subs => {
-            let variables = e.arg(1).args();
-            let mut ret = e.arg(0).free_symbols();
-            ret.retain(|s| !variables.contains(s));
-            update(&mut ret, e.arg(2).free_symbols());
-            ret
-        }
-        _ => {
-            let limits = &e.args()[1..];
-            // mask off non-symbol integration variables that have
-            // more than themself as a free symbol
-            let mut reps: PyDict<Expr, Expr> = PyDict::new();
-            for i in limits {
-                let v = i.arg(0);
-                let masked = if v.free_symbols() == [v.clone()] {
-                    v.clone()
-                } else {
-                    dummy(None, &[])
-                };
-                reps.insert(v.clone(), masked);
-            }
-            let mut isyms = xreplace(e.arg(0), &reps).free_symbols();
-            for xab in limits {
-                let v = reps.get(xab.arg(0)).expect("a limit's variable").clone();
-                if xab.args().len() == 1 {
-                    update(&mut isyms, vec![v]);
-                    continue;
-                }
-                // take out the target symbol
-                isyms.retain(|s| *s != v);
-                // add in the new symbols
-                for i in &xab.args()[1..] {
-                    update(&mut isyms, i.free_symbols());
-                }
-            }
-            let back: PyDict<Expr, Expr> = reps.into_iter().map(|(k, v)| (v, k)).collect();
-            let mut out = Vec::new();
-            for s in isyms {
-                let s = back.get(&s).cloned().unwrap_or(s);
-                update(&mut out, vec![s]);
-            }
-            out
         }
     }
 }

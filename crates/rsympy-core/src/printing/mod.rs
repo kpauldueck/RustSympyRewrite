@@ -1,10 +1,274 @@
-//! `sympy.printing`: the str and repr printers.
+//! `sympy.printing`: the str, repr and LaTeX printers.
+//!
+//! - [`str`]: `StrPrinter` (`sstr`, `str(expr)`), `StrReprPrinter`;
+//! - [`repr`]: `ReprPrinter` (`srepr`);
+//! - [`latex`]: `LatexPrinter` (`latex`), `translate`, `latex_escape`;
+//! - [`precedence`], [`conventions`]: their helpers.
+//!
+//! `Printer._print` picks the first `_print_<Class>` method along a class's
+//! MRO. That lookup is done by the generators
+//! (`oracle/gen_tables_compare.py`, `oracle/gen_tables_printing.py`), and
+//! each printer matches on the method name found. This module holds what
+//! the printers share: the Python objects they accept ([`Obj`]) and
+//! `Printer._as_ordered_terms`.
 
+pub mod conventions;
+pub mod latex;
 pub mod precedence;
 pub mod repr;
 pub mod str;
 
+use std::cmp::Ordering;
+use std::sync::Arc;
+
 use rsympy_num::Int;
+
+use crate::compare::{self, SortKey};
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::{Expr, UndefData, WildFunctionName};
+use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s as S;
+
+/// A Python object handed to a printer: `sstr`, `srepr` and `latex` also
+/// print Python's containers and numbers, and classes.
+#[derive(Clone, Debug)]
+pub enum Obj {
+    Expr(Expr),
+    None,
+    Bool(bool),
+    Int(Int),
+    Float(f64),
+    Str(String),
+    List(Vec<Obj>),
+    Tuple(Vec<Obj>),
+    /// A `dict`'s items in insertion order.
+    Dict(Vec<(Obj, Obj)>),
+    /// A `set` (or `frozenset`), without repeated items.
+    Set(Vec<Obj>),
+    /// `Function('f')` itself.
+    UndefFunction(Arc<UndefData>),
+    /// A function class such as `sin` (an `Application` subclass).
+    Class(C),
+}
+
+impl Obj {
+    /// `str(obj)` for what the printers have no method for.
+    pub(crate) fn py_str(&self) -> String {
+        match self {
+            Obj::Expr(e) => str_of(e),
+            Obj::None => "None".to_string(),
+            Obj::Bool(true) => "True".to_string(),
+            Obj::Bool(false) => "False".to_string(),
+            Obj::Int(i) => py_int_str(i),
+            Obj::Float(x) => crate::parsing::pyrepr::float_repr(*x),
+            Obj::Str(s) => s.clone(),
+            // FunctionClass.__repr__: cls.__name__
+            Obj::UndefFunction(u) => u.name.to_string(),
+            Obj::Class(c) => {
+                let info = &crate::generated::CLASSES[*c as usize];
+                if info.tags >> Tag::Application as u8 & 1 == 0 {
+                    not_ported(format!("str() of the class {}", info.name));
+                }
+                info.name.to_string()
+            }
+            Obj::List(v) => format!("[{}]", comma_reprs(v)),
+            Obj::Tuple(v) if v.len() == 1 => format!("({},)", v[0].py_repr()),
+            Obj::Tuple(v) => format!("({})", comma_reprs(v)),
+            Obj::Dict(d) => {
+                let items: Vec<String> = d
+                    .iter()
+                    .map(|(k, v)| format!("{}: {}", k.py_repr(), v.py_repr()))
+                    .collect();
+                format!("{{{}}}", items.join(", "))
+            }
+            Obj::Set(_) => not_ported("str() of a set: Python's set order"),
+        }
+    }
+
+    /// `repr(obj)`: `str(obj)`, but for strings.
+    pub(crate) fn py_repr(&self) -> String {
+        match self {
+            Obj::Str(s) => crate::py::repr_str(s),
+            o => o.py_str(),
+        }
+    }
+}
+
+/// `", ".join(map(repr, v))`.
+fn comma_reprs(v: &[Obj]) -> String {
+    let v: Vec<String> = v.iter().map(Obj::py_repr).collect();
+    v.join(", ")
+}
+
+/// `str(e)`: `sstr(e, order=None)` with a printer of its own.
+pub(crate) fn str_of(e: &Expr) -> String {
+    str::sstr(e)
+}
+
+/// `default_sort_key(item)` for a Python object.
+fn obj_sort_key(o: &Obj) -> SortKey {
+    // (cls_index, 0, item.__class__.__name__), args, S.One.sort_key(), S.One
+    let key = |index: i64, class: &str, args: Vec<SortKey>| {
+        SortKey::Tuple(vec![
+            SortKey::Tuple(vec![
+                SortKey::Int(index),
+                SortKey::Int(0),
+                SortKey::Str(class.to_string()),
+            ]),
+            SortKey::Tuple(vec![SortKey::Int(args.len() as i64), SortKey::Tuple(args)]),
+            compare::default_sort_key(&S::one(), None),
+            SortKey::Num(S::one()),
+        ])
+    };
+    let plain = |class: &str, o: &Obj| key(0, class, vec![SortKey::Str(o.py_str())]);
+    let container = |class: &str, args: Vec<SortKey>| key(10, class, args);
+    let sorted = |mut keys: Vec<SortKey>| {
+        compare::py_sort_by(&mut keys, compare::key_lt);
+        keys
+    };
+    match o {
+        Obj::Expr(e) => compare::default_sort_key(e, None),
+        Obj::Int(i) => compare::default_sort_key(&Expr::integer(i.clone()), None),
+        Obj::Bool(true) => compare::default_sort_key(&S::true_(), None),
+        Obj::Bool(false) => compare::default_sort_key(&S::false_(), None),
+        Obj::Float(x) => compare::default_sort_key(&crate::numbers::float_from_f64(*x), None),
+        Obj::Str(_) => plain("str", o),
+        Obj::None => plain("NoneType", o),
+        Obj::UndefFunction(_) => plain("UndefinedFunction", o),
+        Obj::Class(_) => plain("FunctionClass", o),
+        Obj::List(v) => container("list", v.iter().map(obj_sort_key).collect()),
+        Obj::Tuple(v) => container("tuple", v.iter().map(obj_sort_key).collect()),
+        // the items' keys, sorted
+        Obj::Set(v) => container("set", sorted(v.iter().map(obj_sort_key).collect())),
+        Obj::Dict(d) => {
+            let item =
+                |(k, v): &(Obj, Obj)| container("tuple", vec![obj_sort_key(k), obj_sort_key(v)]);
+            container("dict", sorted(d.iter().map(item).collect()))
+        }
+    }
+}
+
+fn sort_by_key<T>(v: &[T], key: impl Fn(&T) -> SortKey) -> Vec<&T> {
+    let mut keyed: Vec<(SortKey, &T)> = v.iter().map(|x| (key(x), x)).collect();
+    compare::py_sort_by(&mut keyed, |a, b| compare::key_lt(&a.0, &b.0));
+    keyed.into_iter().map(|(_, x)| x).collect()
+}
+
+/// `sorted(objs, key=default_sort_key)`.
+fn sorted_objs(v: &[Obj]) -> Vec<&Obj> {
+    sort_by_key(v, obj_sort_key)
+}
+
+/// `sorted(d.keys(), key=default_sort_key)`, with each key's value.
+fn sorted_keys(d: &[(Obj, Obj)]) -> Vec<&(Obj, Obj)> {
+    sort_by_key(d, |(k, _)| obj_sort_key(k))
+}
+
+/// The items of a `Tuple` the printers index or unpack, of which they
+/// need `at_least` this many.
+fn items(e: &Expr, at_least: usize) -> &[Expr] {
+    if !matches!(e.cls(), C::Tuple | C::ExprCondPair) {
+        raise(
+            ErrorKind::TypeError,
+            format!("'{}' object is not subscriptable", e.class_name()),
+        );
+    }
+    if e.args().len() < at_least {
+        raise(ErrorKind::IndexError, "tuple index out of range");
+    }
+    e.args()
+}
+
+/// `Heaviside.pargs`: the args without a default second argument.
+fn pargs(e: &Expr) -> &[Expr] {
+    let args = e.args();
+    match args.get(1) {
+        None => raise(ErrorKind::IndexError, "tuple index out of range"),
+        Some(h) if h.is_cls(C::Half) => &args[..1],
+        Some(_) => args,
+    }
+}
+
+/// `str(expr.name)` for a WildFunction. `concat`: for `expr.name + '_'`,
+/// which only a `str` name supports.
+pub(crate) fn wild_function_name(e: &Expr, concat: bool) -> String {
+    let d = e.wild_function_data().expect("a WildFunction");
+    match &d.name {
+        WildFunctionName::Str(t) => t.to_string(),
+        WildFunctionName::Expr(x) if concat => raise(
+            ErrorKind::TypeError,
+            format!(
+                "unsupported operand type(s) for +: '{}' and 'str'",
+                x.class_name()
+            ),
+        ),
+        WildFunctionName::Expr(x) => str_of(x),
+        WildFunctionName::Unset => raise(
+            ErrorKind::AttributeError,
+            "'WildFunction' object has no attribute 'name'",
+        ),
+    }
+}
+
+/// `bool(x < 0)`.
+fn lt_zero(x: &Expr) -> bool {
+    crate::ops::lt(x, &S::zero()).truthy()
+}
+
+/// `-x`.
+fn neg(x: &Expr) -> Expr {
+    crate::ops::neg(x)
+}
+
+/// `Printer._as_ordered_terms(expr, order)` of a printer whose `order`
+/// setting is `setting`.
+fn as_ordered_terms(setting: Option<&str>, e: &Expr, order: Option<&str>) -> Vec<Expr> {
+    // order = order or self.order
+    let order = order.filter(|o| !o.is_empty()).or(setting);
+    match order {
+        Some("old") => {
+            let mut v = e.add_args();
+            compare::py_sort_by(&mut v, |a, b| compare_pretty(a, b) == Ordering::Less);
+            v
+        }
+        Some("none") => e.args().to_vec(),
+        order => compare::as_ordered_terms(e, order),
+    }
+}
+
+/// `Printer._compare_pretty(a, b)`: used when `order='old'` is selected for
+/// printing. This puts Order last, orders Rationals according to value,
+/// puts terms in order wrt the power of the last power appearing in a term.
+/// Ties are broken using `Basic.compare`.
+fn compare_pretty(a: &Expr, b: &Expr) -> Ordering {
+    match (a.is_cls(C::Order), b.is_cls(C::Order)) {
+        (true, false) => return Ordering::Greater,
+        (false, true) => return Ordering::Less,
+        _ => {}
+    }
+    if a.is_a(Tag::Rational) && b.is_a(Tag::Rational) {
+        let l = &a.p() * &b.q();
+        let r = &b.p() * &a.q();
+        return l.cmp(&r);
+    }
+    if let Some(a3) = match_last_power(a)
+        && let Some(b3) = match_last_power(b)
+    {
+        let c = compare::compare(&a3, &b3);
+        if c != Ordering::Equal {
+            return c;
+        }
+    }
+    // break ties
+    compare::compare(a, b)
+}
+
+/// `e.match(p1 * p2**p3)[p3]` for `Wild`s p1, p2 and p3.
+fn match_last_power(e: &Expr) -> Option<Expr> {
+    let [p1, p2, p3] = ["p1", "p2", "p3"].map(|name| crate::symbol::wild(name, &[]));
+    let r = e.match_(&crate::ops::mul(&p1, &crate::power::pow(&p2, &p3)))?;
+    r.get(&p3).cloned()
+}
 
 /// `str(i)` for a Python int: CPython 3.13 refuses to convert an int of
 /// more than `sys.get_int_max_str_digits()` (default 4300) decimal digits.
@@ -12,8 +276,8 @@ pub(crate) fn py_int_str(i: &Int) -> String {
     let s = i.to_string();
     let digits = s.len() - usize::from(s.starts_with('-'));
     if digits > 4300 {
-        crate::error::raise(
-            crate::error::ErrorKind::ValueError,
+        raise(
+            ErrorKind::ValueError,
             "Exceeds the limit (4300 digits) for integer string conversion; use \
              sys.set_int_max_str_digits() to increase the limit",
         );

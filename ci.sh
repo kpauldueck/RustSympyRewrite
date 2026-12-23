@@ -63,10 +63,10 @@ oracle_checks() {
         PYTHONHASHSEED=$seed "$py" oracle/gen_cases.py
         PYTHONHASHSEED=$seed "$py" oracle/gen_diff.py
         PYTHONHASHSEED=$seed "$py" oracle/gen_core_tables.py
-        for gen in oracle/gen_diff_*.py oracle/gen_tables_*.py; do
-            [[ -e "$gen" ]] || continue
-            PYTHONHASHSEED=$seed "$py" "$gen"
-        done
+        # Independent of each other, so one per CPU at a time.
+        printf '%s\n' oracle/gen_diff_*.py oracle/gen_tables_*.py \
+            | PYTHONHASHSEED=$seed xargs -P "$(nproc)" -n 1 "$py" \
+            || fail "a generator failed (seed $seed)"
         local generated=(oracle/cases oracle/diff ':(glob)crates/**/generated*.rs')
         git diff --exit-code --stat -- "${generated[@]}" \
             || fail "regenerated answers differ from the committed ones (seed $seed); see git diff"

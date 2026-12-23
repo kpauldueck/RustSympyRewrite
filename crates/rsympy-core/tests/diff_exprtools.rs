@@ -356,10 +356,10 @@ fn canon_renumbers_dummies() {
 // (expand_power_exp, polys factor).
 #[test]
 fn exprtools_matches_sympy() {
-    run_partial("exprtools", 107, dispatch);
+    run_partial("exprtools", 151, dispatch);
 }
 
 #[test]
 fn exprtools_review_matches_sympy() {
-    run_partial("exprtools_review", 5, dispatch);
+    run_partial("exprtools_review", 4, dispatch);
 }

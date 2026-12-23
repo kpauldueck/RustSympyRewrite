@@ -644,8 +644,7 @@ fn write_expr(out: &mut String, e: &Expr) {
             let d = e.wild_function_data().expect("a WildFunction");
             let name = match &d.name {
                 N::Str(t) => t.to_string(),
-                N::Expr(x) if x.is_Symbol() => x.name().expect("a Symbol's name").to_string(),
-                N::Expr(x) => not_ported(format!("str({x:?}) as a WildFunction name")),
+                N::Expr(x) => x.to_string(),
                 N::Unset => raise(
                     ErrorKind::AttributeError,
                     "'WildFunction' object has no attribute 'name'",

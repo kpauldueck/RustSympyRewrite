@@ -135,7 +135,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 
 use rsympy_num::Int;
 
-use crate::assume::fuzzy_and;
+use crate::assume::{fuzzy_and, torf};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
@@ -327,6 +327,10 @@ pub trait Head: Send + Sync {
     fn as_base_exp(&self, e: &Expr) -> (Expr, Expr) {
         match hook_owner(self, Hook::AsBaseExp) {
             "Expr" => (e.clone(), s::one()),
+            "" => raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'as_base_exp'", e.class_name()),
+            ),
             o => not_ported(format!("{o}.as_base_exp")),
         }
     }
@@ -626,6 +630,16 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
         Some("Expr._eval_is_extended_positive" | "Expr._eval_is_extended_negative") => {
             expr_eval_is_extended_positive_negative(e, fact == Fact::ExtendedPositive)
         }
+        Some("Derivative._eval_is_commutative" | "Subs._eval_is_commutative") => {
+            e.arg(0).is_commutative()
+        }
+        // `_eval_is_<fact> = lambda s: _torf(i.is_<fact> for i in s.args)`
+        Some("MinMaxBase.<lambda>") => torf(e.args().iter().map(|a| a.is(fact))),
+        // Piecewise._eval_template_is_attr('is_<fact>')
+        Some("Piecewise.<lambda>") if !e.args().is_empty() => {
+            torf(e.args().iter().map(|ec| ec.arg(0).is(fact)))
+        }
+        Some("Piecewise.<lambda>") => None,
         Some(owner) => not_ported(owner),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
     }
@@ -718,7 +732,7 @@ pub fn default_fdiff<H: Head + ?Sized>(h: &H, e: &Expr, argindex: usize) -> Expr
             if !(1 <= argindex && argindex <= e.args().len()) {
                 raise(
                     ErrorKind::ArgumentIndexError,
-                    format!("Invalid operation with argument number {argindex} for Function {e:?}"),
+                    format!("Invalid operation with argument number {argindex} for Function {e}"),
                 );
             }
             not_ported("Function.fdiff (needs Derivative and Subs)")
