@@ -228,8 +228,8 @@
     3491
   ],
   "core/tests/test_arit.py": [
-    88,
-    4958
+    89,
+    4964
   ],
   "core/tests/test_assumptions.py": [
     66,
@@ -320,8 +320,8 @@
     130
   ],
   "core/tests/test_power.py": [
-    32,
-    1601
+    33,
+    1604
   ],
   "core/tests/test_priority.py": [
     0,
@@ -496,8 +496,8 @@
     190
   ],
   "functions/special/tests/test_tensor_functions.py": [
-    0,
-    97
+    1,
+    98
   ],
   "functions/special/tests/test_zeta_functions.py": [
     7,
@@ -573,7 +573,7 @@
   ],
   "integrals/tests/test_laplace.py": [
     0,
-    1846
+    1847
   ],
   "integrals/tests/test_lineintegrals.py": [
     0,
@@ -620,8 +620,8 @@
     201
   ],
   "liealgebras/tests/test_cartan_matrix.py": [
-    0,
-    4
+    1,
+    6
   ],
   "liealgebras/tests/test_cartan_type.py": [
     1,
@@ -632,40 +632,40 @@
     2
   ],
   "liealgebras/tests/test_root_system.py": [
-    0,
-    12
+    1,
+    13
   ],
   "liealgebras/tests/test_type_A.py": [
-    0,
-    11
+    1,
+    12
   ],
   "liealgebras/tests/test_type_B.py": [
-    0,
-    10
+    1,
+    11
   ],
   "liealgebras/tests/test_type_C.py": [
-    0,
-    12
+    1,
+    13
   ],
   "liealgebras/tests/test_type_D.py": [
-    0,
-    9
+    1,
+    10
   ],
   "liealgebras/tests/test_type_E.py": [
-    0,
-    12
+    1,
+    13
   ],
   "liealgebras/tests/test_type_F.py": [
-    0,
-    16
+    1,
+    17
   ],
   "liealgebras/tests/test_type_G.py": [
-    0,
-    9
+    1,
+    10
   ],
   "liealgebras/tests/test_weyl_group.py": [
     0,
-    28
+    33
   ],
   "logic/tests/test_boolalg.py": [
     73,
@@ -732,8 +732,8 @@
     180
   ],
   "matrices/expressions/tests/test_indexing.py": [
-    10,
-    470
+    11,
+    471
   ],
   "matrices/expressions/tests/test_inverse.py": [
     6,
@@ -761,7 +761,7 @@
   ],
   "matrices/expressions/tests/test_permutation.py": [
     0,
-    73
+    111
   ],
   "matrices/expressions/tests/test_sets.py": [
     1,
@@ -784,8 +784,8 @@
     78
   ],
   "matrices/tests/test_commonmatrix.py": [
-    7,
-    510
+    8,
+    575
   ],
   "matrices/tests/test_decompositions.py": [
     6,
@@ -805,7 +805,7 @@
   ],
   "matrices/tests/test_graph.py": [
     0,
-    35
+    37
   ],
   "matrices/tests/test_immutable.py": [
     7,
@@ -817,15 +817,15 @@
   ],
   "matrices/tests/test_matrices.py": [
     91,
-    3608
+    3609
   ],
   "matrices/tests/test_matrixbase.py": [
-    114,
-    3894
+    115,
+    3897
   ],
   "matrices/tests/test_normalforms.py": [
     0,
-    1603
+    1604
   ],
   "matrices/tests/test_reductions.py": [
     7,
@@ -1361,7 +1361,7 @@
   ],
   "polys/domains/tests/test_domains.py": [
     29,
-    2219
+    2319
   ],
   "polys/domains/tests/test_polynomialring.py": [
     0,
@@ -1560,8 +1560,8 @@
     1834
   ],
   "polys/tests/test_polytools.py": [
-    123,
-    5113
+    127,
+    5121
   ],
   "polys/tests/test_polyutils.py": [
     8,
@@ -1612,8 +1612,8 @@
     155
   ],
   "printing/pretty/tests/test_pretty.py": [
-    102,
-    2242
+    105,
+    2274
   ],
   "printing/tests/test_c.py": [
     28,
@@ -1645,7 +1645,7 @@
   ],
   "printing/tests/test_glsl.py": [
     29,
-    387
+    388
   ],
   "printing/tests/test_gtk.py": [
     0,
@@ -1668,8 +1668,8 @@
     89
   ],
   "printing/tests/test_latex.py": [
-    112,
-    2851
+    118,
+    2887
   ],
   "printing/tests/test_maple.py": [
     33,
@@ -1712,8 +1712,8 @@
     287
   ],
   "printing/tests/test_repr.py": [
-    32,
-    261
+    33,
+    262
   ],
   "printing/tests/test_rust.py": [
     21,
@@ -1725,7 +1725,7 @@
   ],
   "printing/tests/test_str.py": [
     76,
-    1105
+    1110
   ],
   "printing/tests/test_tableform.py": [
     0,
@@ -1808,8 +1808,8 @@
     977
   ],
   "sets/tests/test_conditionset.py": [
-    8,
-    351
+    9,
+    354
   ],
   "sets/tests/test_contains.py": [
     5,
@@ -2017,7 +2017,7 @@
   ],
   "stats/tests/test_stochastic_process.py": [
     0,
-    612
+    615
   ],
   "stats/tests/test_symbolic_multivariate.py": [
     0,
@@ -2152,16 +2152,16 @@
     26
   ],
   "utilities/tests/test_codegen.py": [
-    19,
-    251
+    23,
+    259
   ],
   "utilities/tests/test_codegen_julia.py": [
-    22,
-    136
+    28,
+    145
   ],
   "utilities/tests/test_codegen_octave.py": [
-    22,
-    138
+    28,
+    147
   ],
   "utilities/tests/test_codegen_rust.py": [
     17,

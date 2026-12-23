@@ -255,7 +255,7 @@ impl MathMlPrinter {
         match (self.presentation, o) {
             (_, Obj::Expr(e)) => self.print(e),
             (_, Obj::Matrix(m)) => self.print_mat(m),
-            (_, Obj::Polys(_)) => not_ported("mathml of a sympy.polys object"),
+            (_, Obj::Other(_)) => not_ported("mathml of a sympy.polys object"),
             (true, Obj::Int(i)) => text("mn", i.to_string()),
             (false, Obj::Int(i)) => text("cn", i.to_string()),
             // the class bool is an int

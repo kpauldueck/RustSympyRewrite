@@ -193,7 +193,7 @@ impl StrPrinter {
                     .collect();
                 format!("{{{}}}", args.join(", "))
             }
-            Obj::Polys(o) => self.print_polys(o),
+            Obj::Other(o) => self.print_polys(o),
             // _print_int, and emptyPrinter: str(expr)
             o => o.py_str(),
         }

@@ -142,7 +142,7 @@ impl Default for LatexSettings {
 pub struct LatexPrinter {
     pub settings: LatexSettings,
     /// `_settings['mul_symbol_latex']`.
-    mul_symbol_latex: String,
+    pub(super) mul_symbol_latex: String,
     /// `_settings['mul_symbol_latex_numbers']`.
     mul_symbol_latex_numbers: String,
     /// `_settings['imaginary_unit_latex']`.
@@ -349,7 +349,7 @@ impl LatexPrinter {
     // ----- helpers -----
 
     /// `self._add_parens(s)`.
-    fn add_parens(&self, s: &str) -> String {
+    pub(super) fn add_parens(&self, s: &str) -> String {
         format!(r"\left({s}\right)")
     }
 
@@ -847,6 +847,7 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
+            "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             m => self
                 .print_matrix_expr(m, e)
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
@@ -867,7 +868,7 @@ impl LatexPrinter {
         let all =
             |v: Vec<&Obj>| -> Vec<String> { v.into_iter().map(|x| self.print_obj(x)).collect() };
         match o {
-            Obj::Polys(_) => not_ported("LatexPrinter for sympy.polys objects"),
+            Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
             Obj::Matrix(m) => self.print_mat(m),
             Obj::Int(i) => py_int_str(i),

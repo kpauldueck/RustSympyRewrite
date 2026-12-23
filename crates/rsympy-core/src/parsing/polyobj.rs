@@ -1313,7 +1313,20 @@ pub(super) fn order(a: &Obj, b: &Obj) -> Option<Ordering> {
             };
             Some(k.cmp(&side(a)?, &side(b)?))
         }
-        Dom::FF(_) => not_ported("SymPyDeprecationWarning"),
+        // _compare_deprecated
+        Dom::FF(_) => {
+            let side = |o: &Obj| match o {
+                Obj::Elem(e) if e.0 == *k => Some(e.1.clone()),
+                o => Some(k.from_int(try_convert(&Dom::ZZ, o)?.as_int())),
+            };
+            let (x, y) = (side(a)?, side(b)?);
+            crate::ctx::warn_deprecated();
+            match (&x, &y) {
+                // the residues in 0..p, whether or not GF(p) is symmetric
+                (El::Ff(x), El::Ff(y)) => Some(x.cmp(y)),
+                _ => None,
+            }
+        }
         Dom::RR(p) => {
             let side = |o: &Obj| match own_domain(o)? {
                 (k0 @ (Dom::ZZ | Dom::RR(_)), v) => {

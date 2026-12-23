@@ -227,7 +227,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
         Obj::Dict(d) => !d.is_empty(),
         Obj::Expr(e) => e.truthy(),
         Obj::UndefFunction(_) | Obj::Class(_) => true,
-        Obj::Polys(o) => o.truthy(),
+        Obj::Other(o) => o.truthy(),
         Obj::Matrix(m) => !m.is_empty(),
     }
 }
@@ -1156,7 +1156,7 @@ impl Derived for CodePrinter {
             Obj::Set(_) => &["set"],
             Obj::None => &["NoneType"],
             Obj::UndefFunction(_) | Obj::Class(_) => &["FunctionClass"],
-            Obj::Polys(_) => not_ported("code printers for sympy.polys objects"),
+            Obj::Other(_) => not_ported("code printers for sympy.polys objects"),
             Obj::Matrix(_) => not_ported("code printers for matrices"),
         };
         let Some(f) = names.iter().find_map(|n| self.find_method(n)) else {

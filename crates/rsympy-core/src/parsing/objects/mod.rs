@@ -14,7 +14,7 @@ mod groups;
 mod lie;
 mod logic;
 mod nt;
-mod perm;
+pub(crate) mod perm;
 mod random;
 mod small;
 mod unify;

@@ -165,6 +165,9 @@ fn parts(c: Vec<Expr>, nc: Vec<Expr>, order: Option<Vec<(Expr, Expr)>>) -> Obj {
 
 /// `cls.name` for a class.
 pub(super) fn class_attribute(cls: C, name: &str) -> Option<Obj> {
+    if cls == C::Permutation && name == "print_cyclic" {
+        return Some(Obj::None);
+    }
     if name != "nargs"
         || crate::generated::CLASSES[cls as usize].tags >> Tag::Application as u8 & 1 == 0
     {

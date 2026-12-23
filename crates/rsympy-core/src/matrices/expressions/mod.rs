@@ -17,6 +17,7 @@ pub mod matadd;
 pub mod matmul;
 pub mod matpow;
 pub mod others;
+pub(crate) mod permutation;
 pub mod special;
 
 use crate::construct::raw;
@@ -176,7 +177,10 @@ pub fn shape(e: &Expr) -> (Expr, Expr) {
             };
             (size(e.arg(1)), size(e.arg(2)))
         }
-        C::PermutationMatrix => not_ported("PermutationMatrix.shape: Permutation"),
+        C::PermutationMatrix => {
+            let n = number(permutation::array(e).len());
+            (n.clone(), n)
+        }
         C::CompanionMatrix => not_ported("CompanionMatrix.shape: Poly"),
         _ if is_matrix(e) => raise(ErrorKind::NotImplementedError, ""),
         _ => raise(
@@ -262,7 +266,9 @@ pub fn is_identity(e: &Expr) -> Option<bool> {
         C::Identity | C::GenericIdentity => Some(true),
         C::OneMatrix => Some(is_true(&special::is_1x1(e))),
         C::BlockMatrix | C::BlockDiagMatrix => Some(blockmatrix::is_identity(e)),
-        C::PermutationMatrix => not_ported("PermutationMatrix.is_Identity"),
+        C::PermutationMatrix => Some(crate::combinatorics::perm::is_identity(permutation::array(
+            e,
+        ))),
         _ if is_matrix(e) => None,
         _ => Some(false),
     }
@@ -401,6 +407,8 @@ pub(crate) fn doit_with(e: &Expr, hints: &Hints) -> Expr {
             hadamard::hadamard_power_new(&v[0], &v[1])
         }
         C::HadamardPower => e.clone(),
+        C::PermutationMatrix => permutation::doit(e),
+        C::MatrixPermute => permutation::permute_doit(e, deep, hints),
         _ => not_ported(format!("{}.doit", e.class_name())),
     }
 }
@@ -497,6 +505,11 @@ pub(crate) fn try_construct(cls: C, args: Vec<Expr>) -> Option<Expr> {
         C::MatrixSet => {
             count(3, 3);
             others::matrix_set(&args[0], &args[1], &args[2])
+        }
+        C::PermutationMatrix => permutation::matrix(one()),
+        C::MatrixPermute => {
+            count(2, 3);
+            permutation::permute(&args[0], &args[1], args.get(2).unwrap_or(&s::zero()))
         }
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
             return explicit_from_args(cls, &args);
@@ -596,7 +609,7 @@ pub(crate) fn eval_transpose(e: &Expr) -> Option<Expr> {
         C::ElementwiseApplyFunction => {
             others::elementwise(e.arg(0), &doit(&transpose_node(e.arg(1))))
         }
-        C::PermutationMatrix => not_ported("PermutationMatrix._eval_transpose"),
+        C::PermutationMatrix => permutation::inverse(e),
         // Trace: self
         C::MatTrace => e.clone(),
         _ => transpose_node(e),
@@ -645,7 +658,7 @@ pub(crate) fn eval_adjoint(e: &Expr) -> Option<Expr> {
         )),
         C::BlockMatrix => blockmatrix::block_matrix(&blockmatrix::blocks(e).adjoint()),
         C::BlockDiagMatrix => blockmatrix::block_matrix(&blockmatrix::blocks(e).adjoint()),
-        C::PermutationMatrix => not_ported("PermutationMatrix._eval_adjoint"),
+        C::PermutationMatrix => permutation::inverse(e),
         _ => adjoint_node(e),
     })
 }
@@ -724,7 +737,7 @@ pub fn inverse(e: &Expr) -> Expr {
             }
             raw(C::BlockDiagMatrix, e.args().iter().map(inverse).collect())
         }
-        C::PermutationMatrix => not_ported("PermutationMatrix._eval_inverse"),
+        C::PermutationMatrix => permutation::inverse(e),
         _ => inverse_node(e),
     }
 }
@@ -755,7 +768,10 @@ pub(crate) fn eval_power(e: &Expr, exp: &Expr) -> Expr {
             }
             mat_pow(e, exp)
         }
-        C::PermutationMatrix => not_ported("PermutationMatrix._eval_power"),
+        C::PermutationMatrix => match exp.is_Integer() {
+            true => permutation::doit(&permutation::power(e, &exp.p())),
+            false => not_ported("a power of a Permutation that is no Integer"),
+        },
         _ => mat_pow(e, exp),
     }
 }
@@ -847,7 +863,7 @@ fn eval_determinant(e: &Expr) -> Expr {
                 s::zero()
             }
         }
-        C::PermutationMatrix => not_ported("PermutationMatrix._eval_determinant"),
+        C::PermutationMatrix => permutation::determinant(e),
         _ => determinant(e),
     }
 }
@@ -981,6 +997,11 @@ pub(crate) fn entry(e: &Expr, i: &Expr, j: &Expr, o: EntryOptions<'_>) -> Expr {
         C::HadamardProduct => crate::mul::mul(e.args().iter().map(|a| entry(a, i, j, o)).collect()),
         C::MatMul => matmul::entry(e, i, j, o),
         C::MatPow | C::MatInverse => matpow::entry(e, i, j),
+        C::PermutationMatrix => delta(vec![
+            crate::combinatorics::perm::apply(e.arg(0), i),
+            j.clone(),
+        ]),
+        C::MatrixPermute => permutation::permute_entry(e, i, j),
         C::MatTranspose => entry(
             e.arg(0),
             j,

@@ -1,15 +1,20 @@
-//! `StrPrinter` for the objects of `sympy.polys`.
+//! The printers for the objects of `sympy.polys`, and for a `Cycle`.
 
 use std::sync::Arc;
 
 use rsympy_poly::{Dom, El, FracElem, Order, PolyElem, PolyRing, Sign};
 
+use super::latex::LatexPrinter;
 use super::precedence::{PREC_ADD, PREC_ATOM, PREC_MUL};
-use super::str::StrPrinter;
+use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
+use super::str::{StrPrinter, StrSettings};
+use super::stringpict::Pict;
+use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
+use crate::parsing::objects::perm::{cycle_array, cycle_text};
 use crate::polys::domains::{self, to_sympy, unwrap_all};
 use crate::polys::poly::Poly;
 
@@ -119,57 +124,28 @@ impl StrPrinter {
     /// `parenthesize(c, level, strict=True)`.
     fn parenthesize_elem(&self, k: &Dom, c: &El, level: i32) -> String {
         let s = self.print_elem(k, c);
-        if elem_precedence(k, c) < f64::from(level) {
-            format!("({s})")
-        } else {
-            s
+        match elem_precedence(k, c) < f64::from(level) {
+            true => format!("({s})"),
+            false => s,
         }
     }
 
     /// `_print_PolyElement`: `poly.str(self, PRECEDENCE, "%s**%s", "*")`.
     fn print_PolyElement(&self, p: &PolyElem) -> String {
-        let k = &p.ring.domain;
-        if p.is_zero() {
-            return self.print_elem(k, &k.zero());
-        }
-        let symbols: Vec<String> = (unwrap_all(&p.ring.symbols).iter())
-            .map(|s| self.parenthesize(s, PREC_ATOM, true))
-            .collect();
-        let mut out = String::new();
-        for (i, (m, c)) in p.terms(None).into_iter().enumerate() {
-            let negative = k.sign(Sign::Negative, &c);
-            out.push_str(match (i, negative) {
-                (0, true) => "-",
-                (0, false) => "",
-                (_, true) => " - ",
-                (_, false) => " + ",
-            });
-            let mut factors = vec![];
-            if m.iter().all(|e| *e == 0) {
-                let s = self.print_elem(k, &c);
-                factors.push(match s.strip_prefix('-') {
-                    Some(t) if negative => t.to_string(),
-                    _ => s,
-                });
-            } else {
-                let c = if negative { k.neg(&c) } else { c };
-                if !k.is_one(&c) {
-                    factors.push(self.parenthesize_elem(k, &c, PREC_MUL));
-                }
-            }
-            for (e, s) in m.iter().zip(&symbols) {
-                match e {
-                    0 => {}
-                    1 => factors.push(s.clone()),
-                    e if *e < 0 => factors.push(format!("{s}**({e})")),
-                    e => factors.push(format!("{s}**{e}")),
-                }
-            }
-            out.push_str(&factors.join("*"));
-        }
-        out
+        poly_text(
+            p,
+            &Printer {
+                elem: &|k, c| self.print_elem(k, c),
+                parens: &|s| format!("({s})"),
+                symbol: &|s| self.parenthesize(s, PREC_ATOM, true),
+                power: &|s, e| match e {
+                    e if e < 0 => format!("{s}**({e})"),
+                    e => format!("{s}**{e}"),
+                },
+                mul: "*",
+            },
+        )
     }
-
     /// `_print_FracElement`.
     fn print_FracElement(&self, f: &FracElem) -> String {
         if f.denom.is_one() {
@@ -206,9 +182,69 @@ impl StrPrinter {
                     domains::name(&p.dom)
                 )
             }
-            _ => not_ported("printing this object of sympy.polys"),
+            // _print_Cycle
+            o => match cycle_text(o) {
+                Some(t) => t.replace(',', ""),
+                None => not_ported("printing this object of sympy.polys"),
+            },
         }
     }
+}
+
+/// How a printer writes the parts of a `PolyElement`.
+pub(super) struct Printer<'a> {
+    /// `printer._print(c)`.
+    pub(super) elem: &'a dyn Fn(&Dom, &El) -> String,
+    /// The text in parentheses.
+    pub(super) parens: &'a dyn Fn(&str) -> String,
+    pub(super) symbol: &'a dyn Fn(&Expr) -> String,
+    pub(super) power: &'a dyn Fn(&str, i64) -> String,
+    pub(super) mul: &'a str,
+}
+
+/// `poly.str(printer, PRECEDENCE, exp_pattern, mul_symbol)`.
+pub(super) fn poly_text(p: &PolyElem, how: &Printer<'_>) -> String {
+    let k = &p.ring.domain;
+    if p.is_zero() {
+        return (how.elem)(k, &k.zero());
+    }
+    let symbols: Vec<String> = unwrap_all(&p.ring.symbols).iter().map(how.symbol).collect();
+    let mut out = String::new();
+    for (i, (m, c)) in p.terms(None).into_iter().enumerate() {
+        let negative = k.sign(Sign::Negative, &c);
+        out.push_str(match (i, negative) {
+            (0, true) => "-",
+            (0, false) => "",
+            (_, true) => " - ",
+            (_, false) => " + ",
+        });
+        let mut factors = vec![];
+        if m.iter().all(|e| *e == 0) {
+            let s = (how.elem)(k, &c);
+            factors.push(match s.strip_prefix('-') {
+                Some(t) if negative => t.to_string(),
+                _ => s,
+            });
+        } else {
+            let c = if negative { k.neg(&c) } else { c };
+            if !k.is_one(&c) {
+                let s = (how.elem)(k, &c);
+                factors.push(match elem_precedence(k, &c) < f64::from(PREC_MUL) {
+                    true => (how.parens)(&s),
+                    false => s,
+                });
+            }
+        }
+        for (e, s) in m.iter().zip(&symbols) {
+            match e {
+                0 => {}
+                1 => factors.push(s.clone()),
+                e => factors.push((how.power)(s, *e)),
+            }
+        }
+        out.push_str(&factors.join(how.mul));
+    }
+    out
 }
 
 /// `precedence(c)` for an element of `k`.
@@ -236,5 +272,189 @@ fn elem_precedence(k: &Dom, c: &El) -> f64 {
         }
         // (no class of theirs is in PRECEDENCE_VALUES; an int is an Atom too)
         _ => f64::from(PREC_ATOM),
+    }
+}
+
+/// The objects of `sympy.polys` in LaTeX.
+#[allow(non_snake_case)]
+impl LatexPrinter {
+    fn latex_elem(&self, k: &Dom, c: &El) -> String {
+        match c {
+            El::Int(n) => n.to_string(),
+            El::Ex(_) if !k.is_ex() => self.print(&to_sympy(k, c)),
+            El::Poly(p) => poly_text(
+                p,
+                &Printer {
+                    elem: &|k, c| self.latex_elem(k, c),
+                    parens: &|s| self.add_parens(s),
+                    symbol: &|s| self.parenthesize(s, PREC_ATOM, true),
+                    power: &|s, e| format!("{{{s}}}^{{{e}}}"),
+                    mul: &self.mul_symbol_latex,
+                },
+            ),
+            El::Frac(f) => {
+                let ring = Dom::Poly(Arc::clone(&f.ring));
+                let part = |p: &PolyElem| self.latex_elem(&ring, &El::Poly(Box::new(p.clone())));
+                match f.denom.is_one() {
+                    true => part(&f.numer),
+                    false => format!(r"\frac{{{}}}{{{}}}", part(&f.numer), part(&f.denom)),
+                }
+            }
+            _ => not_ported("LatexPrinter for this element of a domain"),
+        }
+    }
+
+    fn latex_domain(&self, k: &Dom) -> String {
+        let over = |r: &PolyRing| {
+            let v: Vec<String> = (unwrap_all(&r.symbols).iter())
+                .map(|s| self.print(s))
+                .collect();
+            (self.latex_domain(&r.domain), v.join(", "))
+        };
+        match k {
+            Dom::FF(f) => format!(r"\mathbb{{F}}_{{{}}}", f.modulus),
+            Dom::ZZ => r"\mathbb{Z}".to_string(),
+            Dom::QQ => r"\mathbb{Q}".to_string(),
+            Dom::RR(_) => r"\mathbb{R}".to_string(),
+            Dom::CC(_) => r"\mathbb{C}".to_string(),
+            Dom::Poly(r) => {
+                let (k, v) = over(r);
+                format!(r"{k}\left[{v}\right]")
+            }
+            Dom::Frac(r) => {
+                let (k, v) = over(r);
+                format!(r"{k}\left({v}\right)")
+            }
+            _ => not_ported("LatexPrinter for this domain"),
+        }
+    }
+
+    /// The text of a domain, an element or a `Cycle`.
+    pub(super) fn print_other(&self, o: &Obj) -> String {
+        match o {
+            Obj::Domain(k) => self.latex_domain(k),
+            Obj::Elem(e) => self.latex_elem(&e.0, &e.1),
+            // _print_Cycle
+            o => match cycle_array(o) {
+                Some(a) => perm::cycles_latex(&a),
+                None => not_ported("LatexPrinter for this object of sympy.polys"),
+            },
+        }
+    }
+
+    /// `_print_Poly`.
+    pub(super) fn print_Poly(&self, p: &Poly) -> String {
+        let mut terms: Vec<String> = Vec::new();
+        let mut push = |sign: &str, t: &str| terms.extend([sign.to_string(), t.to_string()]);
+        for (monom, coeff) in p.terms(None) {
+            let s_monom: String = (monom.iter().zip(&p.gens))
+                .filter(|(e, _)| **e > 0)
+                .map(|(e, g)| match e {
+                    1 => self.print(g),
+                    e => self.print(&crate::ops::pow(g, &Expr::integer(*e))),
+                })
+                .collect();
+            let mut s_term = self.print(&coeff);
+            if !s_monom.is_empty() {
+                if coeff.is_Add() {
+                    s_term = self.add_parens(&s_term);
+                } else if coeff.is_cls(C::One) {
+                    push("+", &s_monom);
+                    continue;
+                } else if coeff.is_cls(C::NegativeOne) {
+                    push("-", &s_monom);
+                    continue;
+                }
+                s_term = format!("{s_term} {s_monom}");
+            }
+            match s_term.strip_prefix('-') {
+                Some(t) => push("-", t),
+                None => push("+", &s_term),
+            }
+        }
+        if terms.remove(0) == "-" {
+            terms[0].insert(0, '-');
+        }
+        let mut args = vec![terms.join(" ")];
+        args.extend(p.gens.iter().map(|g| self.print(g)));
+        args.push(format!("domain={}", self.latex_domain(&p.dom())));
+        let class = if p.pure { "PurePoly" } else { "Poly" };
+        format!(
+            r"\operatorname{{{class}}}{{\left( {} \right)}}",
+            args.join(", ")
+        )
+    }
+}
+
+/// The objects of `sympy.polys` in two dimensions.
+impl PrettyPrinter {
+    fn pretty_domain(&self, k: &Dom) -> Pict {
+        let (sym, unicode) = (self.sym, self.sym.unicode);
+        let atom = |name: &str, ascii: &'static str| match unicode {
+            true => sym.atom_or(name, ""),
+            false => ascii,
+        };
+        let float = |name: &str, ascii: &'static str, precision: i64| match precision {
+            53 => Pict::from(atom(name, ascii)),
+            p => Pict::from(sym.pretty_symbol(&format!("{}_{p}", atom(name, ascii)), false)),
+        };
+        let over = |r: &PolyRing, left: &'static str, right: &'static str| {
+            let symbols = unwrap_all(&r.symbols);
+            let mut args: Vec<Item<'_>> = symbols.iter().map(Item::E).collect();
+            if r.order != Order::Lex {
+                let order = Pict::from("order=").right(Pict::from(order_str(&r.order)));
+                args.push(Item::P(order));
+            }
+            let how = Seq { left, right, ..SEQ };
+            self.print_seq(args, &how)
+                .left(self.pretty_domain(&r.domain))
+        };
+        match k {
+            Dom::FF(f) => {
+                let name = match unicode {
+                    true => format!("{}_{}", atom("Integers", ""), f.modulus),
+                    false => format!("GF({})", f.modulus),
+                };
+                Pict::from(sym.pretty_symbol(&name, false))
+            }
+            Dom::ZZ => Pict::from(atom("Integers", "ZZ")),
+            Dom::QQ => Pict::from(atom("Rationals", "QQ")),
+            Dom::RR(p) => float("Reals", "RR", *p),
+            Dom::CC(p) => float("Complexes", "CC", *p),
+            Dom::Poly(r) => over(r, "[", "]"),
+            Dom::Frac(r) => over(r, "(", ")"),
+            _ => not_ported("PrettyPrinter for this domain"),
+        }
+    }
+
+    /// `_print_Cycle` for the array form of what the `Cycle` is.
+    pub(super) fn pretty_cycle(&self, a: &[usize]) -> Pict {
+        let cycles = perm::cyclic_form(a);
+        if cycles.is_empty() {
+            let last = a
+                .len()
+                .checked_sub(1)
+                .map_or(String::new(), |n| n.to_string());
+            return Pict::from(last).parens(self.sym);
+        }
+        let text = |c: &Vec<usize>| {
+            let v: Vec<String> = c.iter().map(ToString::to_string).collect();
+            format!("({})", v.join(" "))
+        };
+        Pict::from(cycles.iter().map(text).collect::<String>())
+    }
+
+    /// The text of a domain, a ring, an element or a `Cycle`.
+    pub(super) fn print_other(&self, o: &Obj) -> Pict {
+        match o {
+            Obj::Domain(k) => self.pretty_domain(k),
+            Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Elem(_) => {
+                Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
+            }
+            o => match cycle_array(o) {
+                Some(a) => self.pretty_cycle(&a),
+                None => not_ported("PrettyPrinter for this object of sympy.polys"),
+            },
+        }
     }
 }

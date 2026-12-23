@@ -86,6 +86,14 @@ pub fn warn_deprecated() {
     WARNED.with(|w| w.set(true));
 }
 
+/// Runs `f`, which stands for no Python call: its warnings do not count.
+pub fn without_warnings<T>(f: impl FnOnce() -> T) -> T {
+    let before = warned();
+    let answer = f();
+    WARNED.with(|w| w.set(before));
+    answer
+}
+
 /// Whether [`warn_deprecated`] was called since [`reset`].
 pub fn warned() -> bool {
     WARNED.with(Cell::get)

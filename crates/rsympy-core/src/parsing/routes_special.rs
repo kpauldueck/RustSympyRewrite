@@ -363,6 +363,10 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let arg = |i: usize| Some(Obj::Expr(e.arg(i).clone()));
     let params = |v: &[Expr]| Some(Obj::Expr(tuple(v.to_vec())));
     match (e.cls(), name) {
+        (C::KroneckerDelta, "delta_range") => match e.args().get(2) {
+            Some(r) => Some(Obj::Expr(r.clone())),
+            None => Some(Obj::None),
+        },
         (C::Hyper, _) => match name {
             "argument" => arg(2),
             "ap" => params(e.arg(0).args()),

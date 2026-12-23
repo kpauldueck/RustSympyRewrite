@@ -1,11 +1,12 @@
 //! `liealgebras`: the Cartan types with their roots and diagrams, root
-//! systems and Weyl groups. What gives a `Matrix` is not ported yet.
+//! systems and Weyl groups.
 
 use rsympy_num::Rational;
 
 use super::super::routes::expr;
 use super::*;
 use crate::expr::Expr;
+use crate::matrices::{Mat, MatClass};
 
 const TYPE: &str = "sympy.liealgebras.type_";
 const STANDARD: &str = "sympy.liealgebras.cartan_type.Standard_Cartan";
@@ -46,8 +47,9 @@ struct Cartan {
 /// A list of numbers; the root is in the order of its entries.
 type Root = Vec<Obj>;
 
-fn matrix() -> ! {
-    not_ported("the matrices of liealgebras")
+fn matrix(m: &Square) -> Obj {
+    let v = m.v.iter().map(Expr::from_rational).collect();
+    super::super::matobj::wrap(Mat::new(MatClass::Dense, m.n, m.n, v))
 }
 
 fn atom(path: &str, attributes: Vec<(&str, Obj)>) -> Obj {
@@ -341,6 +343,53 @@ impl Cartan {
         }
     }
 
+    fn cartan_matrix(self) -> Square {
+        let n = self.n;
+        match self.series {
+            'F' => Square::of(
+                1,
+                &[
+                    &[2, -1, 0, 0],
+                    &[-1, 2, -2, 0],
+                    &[0, -1, 2, -1],
+                    &[0, 0, -1, 2],
+                ],
+            ),
+            'G' => Square::of(1, &[&[2, -1], &[-3, 2]]),
+            series => {
+                let mut v: Vec<(i64, i64, i64)> = (0..n).map(|i| (i, i, 2)).collect();
+                let inner = match series {
+                    'D' => 1..n - 2,
+                    'E' => 3..n - 1,
+                    _ => 1..n - 1,
+                };
+                for i in inner {
+                    v.extend([(i, i + 1, -1), (i, i - 1, -1)]);
+                }
+                match series {
+                    'A' => v.extend([(0, 1, -1), (n - 1, n - 2, -1)]),
+                    'B' => v.extend([(0, 1, -1), (n - 2, n - 1, -2), (n - 1, n - 2, -1)]),
+                    'C' => v.extend([(0, 1, -1), (n - 1, n - 2, -2)]),
+                    'D' => v.extend([
+                        (n - 2, n - 3, -1),
+                        (n - 3, n - 1, -1),
+                        (n - 1, n - 3, -1),
+                        (0, 1, -1),
+                    ]),
+                    _ => v.extend([
+                        (0, 2, -1),
+                        (2, 0, -1),
+                        (1, 3, -1),
+                        (3, 1, -1),
+                        (2, 3, -1),
+                        (n - 1, n - 2, -1),
+                    ]),
+                }
+                Square::with(n, &v)
+            }
+        }
+    }
+
     fn lie_algebra(self) -> String {
         match self.series {
             'A' => format!("su({})", self.n + 1),
@@ -428,7 +477,7 @@ pub(super) fn call(name: &str, args: &mut Args) -> Option<Obj> {
             if is_none(&t) {
                 attribute_error(&t, "cartan_matrix");
             }
-            matrix()
+            matrix(&Cartan::read(&t).cartan_matrix())
         }
         "root_system.RootSystem" | "weyl_group.WeylGroup" => {
             let [t] = args.bind(["cartantype"], 1);
@@ -490,7 +539,7 @@ pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
         "basis" => t.basis(),
         "lie_algebra" => Obj::str(&t.lie_algebra()),
         "dynkin_diagram" => Obj::str(&t.dynkin_diagram()),
-        "cartan_matrix" => matrix(),
+        "cartan_matrix" => matrix(&t.cartan_matrix()),
         _ => return None,
     })
 }
@@ -551,7 +600,7 @@ fn root_system(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
                 Obj::str("The sum of these two roots is not a root")
             }
         }
-        "cartan_matrix" => matrix(),
+        "cartan_matrix" => matrix(&c.cartan_matrix()),
         "dynkin_diagram" => Obj::str(&c.dynkin_diagram()),
         _ => return None,
     })
@@ -688,6 +737,13 @@ fn reflections(o: &Obj) -> Vec<String> {
     letters.into_iter().skip(1).step_by(3).collect()
 }
 
+/// The product of the reflections.
+fn matrix_form(c: Cartan, reflections: &[String]) -> Square {
+    reflections.iter().fold(Square::eye(c.dimension()), |m, x| {
+        m.mul(&reflection(c, parse_int(x).as_i64().expect("a digit")))
+    })
+}
+
 fn element_order(c: Cartan, elt: &Obj) -> Obj {
     let r = reflections(elt);
     if c.series == 'G' {
@@ -710,9 +766,7 @@ fn element_order(c: Cartan, elt: &Obj) -> Obj {
         };
     }
     let one = Square::eye(c.dimension());
-    let a = r.iter().fold(one.clone(), |m, x| {
-        m.mul(&reflection(c, parse_int(x).as_i64().expect("a digit")))
-    });
+    let a = matrix_form(c, &r);
     let mut power = a.clone();
     let mut order = 1;
     while power != one {
@@ -764,7 +818,10 @@ fn weyl_group(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
                 .collect();
             Obj::list(delete_doubles(&v).iter().map(|s| Obj::str(s)).collect())
         }
-        "matrix_form" => matrix(),
+        "matrix_form" => {
+            let [w] = args.bind(["weylelt"], 1);
+            matrix(&matrix_form(c, &reflections(&required(w))))
+        }
         "coxeter_diagram" => Obj::str(&match c.series {
             'B' | 'C' => format!("{}===0\n{}", nodes(n - 1), labels(1..n + 1)),
             'F' => format!("0---0===0---0\n{}", labels(1..5)),

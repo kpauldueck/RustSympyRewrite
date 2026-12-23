@@ -22,6 +22,9 @@ pub fn pow_with(b: &Expr, e: &Expr, evaluate: bool) -> Expr {
     if b.is_a(Tag::Relational) || e.is_a(Tag::Relational) {
         raise(ErrorKind::TypeError, "Relational cannot be used in Pow");
     }
+    if !b.is_a(Tag::Expr) || !e.is_a(Tag::Expr) {
+        crate::ctx::warn_deprecated();
+    }
     let mut base = b.clone();
     let exp = e.clone();
     if evaluate {

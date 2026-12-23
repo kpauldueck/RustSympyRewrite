@@ -1043,7 +1043,8 @@ pub fn list_gens(opt: &Options) {
 /// `reflected` for `__radd__` and the like.
 pub fn binary(op: char, f: &Poly, g: &Expr, reflected: bool) -> Expr {
     let Some(g) = polify(op, f, g) else {
-        // the method of f.as_expr(), with a SymPyDeprecationWarning
+        // the method of f.as_expr()
+        crate::ctx::warn_deprecated();
         let e = &f.as_expr();
         let (a, b) = if reflected { (g, e) } else { (e, g) };
         if op == '/' && reflected && e.is_Integer() {

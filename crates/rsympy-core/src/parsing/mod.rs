@@ -20,7 +20,7 @@ mod generated_namespace;
 mod lexer;
 pub mod matobj;
 mod matrix_tools;
-mod objects;
+pub(crate) mod objects;
 mod poly_dense;
 mod polyobj;
 mod routes;

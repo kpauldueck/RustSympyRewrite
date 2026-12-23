@@ -172,8 +172,12 @@ fn unported(what: impl std::fmt::Display) -> ! {
     rsympy::core::error::not_ported(what.to_string())
 }
 
-/// The object of a recorded value.
+/// The object of a recorded value. Making it is no Python call.
 fn decode(j: &Json) -> Obj {
+    ctx::without_warnings(|| decode_value(j))
+}
+
+fn decode_value(j: &Json) -> Obj {
     let (tag, v) = j
         .as_object()
         .and_then(|o| o.iter().next())

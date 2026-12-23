@@ -11,6 +11,7 @@ use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated_printing::PRINT_INFO;
+use crate::parsing::objects::perm::cycle_text;
 use crate::polys::domains;
 use crate::py::repr_str;
 
@@ -193,7 +194,7 @@ impl ReprPrinter {
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
             Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
             Obj::UndefFunction(u) => undefined_function(&u.name),
-            Obj::Polys(p) => self.print_polys(p).unwrap_or_else(|| o.py_str()),
+            Obj::Other(p) => self.print_polys(p).unwrap_or_else(|| o.py_str()),
             // _print_FunctionClass, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
@@ -227,6 +228,7 @@ impl ReprPrinter {
                 ),
                 _ => return None,
             },
+            o if let Some(t) = cycle_text(o) => format!("Cycle{t}"),
             O::Dmp(_) => not_ported("ReprPrinter._print_DMP"),
             _ => return None,
         })
@@ -261,7 +263,7 @@ impl ReprPrinter {
                 El::Alg(_) | El::Real(_) | El::Cplx(_) => not_ported("repr of this coefficient"),
                 _ => {
                     let c = crate::parsing::Obj::Elem(std::rc::Rc::new((k.clone(), c)));
-                    self.print_obj(&Obj::Polys(c))
+                    self.print_obj(&Obj::Other(c))
                 }
             };
             format!("(({}{comma}), {c})", m.join(", "))

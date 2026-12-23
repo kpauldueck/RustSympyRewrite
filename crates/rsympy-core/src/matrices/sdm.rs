@@ -58,6 +58,11 @@ pub fn is_zero_value(e: &Expr) -> bool {
     e.is_cls(C::Zero)
 }
 
+/// `element == 0`, true for a zero `Poly` too.
+fn equals_zero(e: &Expr) -> bool {
+    is_zero_value(e) || crate::polys::poly::Poly::of(e).is_some_and(|p| p.rep.is_zero())
+}
+
 impl Dom {
     /// Runs domain arithmetic: ZZ and QQ do not look at `evaluate(False)`.
     fn run<T>(self, f: impl FnOnce() -> T) -> T {
@@ -128,7 +133,7 @@ impl Sdm {
         let dom = Dom::of(items.iter().map(|(_, e)| e));
         let mut m = Sdm::zeros(rows, cols, dom);
         for ((i, j), e) in items {
-            if !is_zero_value(&e) {
+            if !equals_zero(&e) {
                 m.put(i, j, e);
             }
         }

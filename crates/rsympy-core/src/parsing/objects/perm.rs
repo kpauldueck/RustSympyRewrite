@@ -178,6 +178,29 @@ impl Cycle {
     }
 }
 
+/// The array form of what a `Cycle` is, empty for `Cycle()`; `None` for
+/// other objects.
+pub(crate) fn cycle_array(o: &Obj) -> Option<Af> {
+    match o {
+        Obj::Inst(i) if i.is(CYCLE) => {
+            let c = Cycle::read(i);
+            Some(match c.0.is_empty() {
+                true => Vec::new(),
+                false => c.list(None),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// `repr(o)` of a `Cycle` without the name.
+pub(crate) fn cycle_text(o: &Obj) -> Option<String> {
+    match o {
+        Obj::Inst(i) if i.is(CYCLE) => Some(Cycle::read(i).text()),
+        _ => None,
+    }
+}
+
 pub(super) fn cycle_str(i: &Instance) -> String {
     Cycle::read(i).text().replace(',', "")
 }

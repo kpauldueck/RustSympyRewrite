@@ -206,7 +206,7 @@ impl PrettyPrinter {
                 self.print_seq(all(sorted_objs(v)), &SEQ)
                     .brackets(self.sym, "{", "}", true)
             }),
-            Obj::Polys(_) => not_ported("PrettyPrinter for sympy.polys objects"),
+            Obj::Other(o) => self.print_other(o),
             Obj::Matrix(m) => self.nested(|| self.print_mat(m, "[", "]")),
             // _print_FunctionClass
             Obj::UndefFunction(u) => Pict::from(self.sym.pretty_symbol(&u.name, false)),
@@ -557,6 +557,19 @@ impl PrettyPrinter {
                 } else {
                     Pict::from(sstr(e))
                 }
+            }
+            "_print_Permutation" => {
+                let a = e.permutation().expect("a Permutation");
+                if !self.settings.perm_cyclic {
+                    let column = |(u, l): (usize, &usize)| {
+                        let column = Pict::from(u.to_string()).below(Pict::from(l.to_string()));
+                        if u == 0 { column } else { column.left(" ") }
+                    };
+                    let row = |row: Pict, c: Pict| row.right(c);
+                    let columns = a.iter().enumerate().map(column);
+                    return columns.reduce(row).unwrap_or(Pict::from("")).parens(sym);
+                }
+                self.pretty_cycle(a)
             }
             m => self
                 .matrix_method(m, e)

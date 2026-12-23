@@ -30,7 +30,7 @@ use std::sync::Arc;
 
 use crate::error::{ErrorKind, raise};
 use crate::expr::{Data, Expr};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 
 pub use sdm::{Dom, Sdm};
@@ -218,6 +218,9 @@ impl Mat {
     /// `cls._new(rows, cols, flat_list)`.
     pub fn new(cls: MatClass, rows: usize, cols: usize, flat: Vec<Expr>) -> Mat {
         assert_eq!(flat.len(), rows * cols);
+        if flat.iter().any(|e| !e.is_a(Tag::Expr)) {
+            crate::ctx::warn_deprecated();
+        }
         let rep = if cls.is_sparse() {
             // SparseRepMatrix._handle_creation_inputs leaves out the zeros
             let items = flat
@@ -311,6 +314,9 @@ impl Mat {
 
     /// `self[i, j] = e`.
     pub fn set(&mut self, i: usize, j: usize, e: Expr) {
+        if !e.is_a(Tag::Expr) {
+            crate::ctx::warn_deprecated();
+        }
         self.rep.set(i, j, e);
     }
 

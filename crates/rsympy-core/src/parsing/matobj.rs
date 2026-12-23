@@ -110,6 +110,13 @@ pub(super) fn isinstance(o: &Obj, class: &NsEntry) -> Option<bool> {
             m?;
             mutable == Some(false)
         }
+        // _MatrixDeprecatedMeta.__instancecheck__
+        t if t.starts_with("sympy.matrices.common.Matrix")
+            || t.starts_with("sympy.matrices.matrices.Matrix") =>
+        {
+            crate::ctx::warn_deprecated();
+            m.is_some()
+        }
         t => {
             m?;
             if mutable == Some(true) && t.starts_with("sympy.") {
@@ -1755,10 +1762,12 @@ fn elementary_op(m: &Mat, by_row: bool, mut args: Args) -> Obj {
 
 /// `self.permute(perm, orientation, direction)`.
 fn permute(m: &Mat, perm: &Obj, by_row: bool, forward: bool) -> Obj {
-    if let Obj::Expr(e) = perm {
-        not_ported(format!("permute with a {}", e.class_name()));
-    }
-    let Some(perm) = sequence(perm) else {
+    let array = match perm {
+        Obj::Expr(e) => e.permutation(),
+        _ => None,
+    };
+    let ints = |a: &[usize]| a.iter().map(|&i| Obj::Int((i as i64).into())).collect();
+    let Some(perm) = array.map(ints).or_else(|| sequence(perm)) else {
         raise(ErrorKind::ValueError, "perm must be a list");
     };
     let size = if by_row { m.rows() } else { m.cols() };

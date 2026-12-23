@@ -209,11 +209,10 @@ pub fn factor_in_front(e: &Expr) -> Expr {
 }
 
 fn combine_permutations(e: &Expr) -> Expr {
-    let perm = |a: &Expr| a.is_cls(C::PermutationMatrix);
-    if e.args().windows(2).any(|w| perm(&w[0]) && perm(&w[1])) {
-        not_ported("combine_permutations");
+    match e.args().len() {
+        0 | 1 => e.clone(),
+        _ => mat_mul(super::permutation::combine(e.args())),
     }
-    e.clone()
 }
 
 /// `canonicalize(e)`.

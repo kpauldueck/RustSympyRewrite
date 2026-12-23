@@ -32,6 +32,9 @@ pub(crate) fn assoc_new(
             format!("Relational cannot be used in {name}"),
         );
     }
+    if args.iter().any(|a| !a.is_a(Tag::Expr)) {
+        crate::ctx::warn_deprecated();
+    }
     let post = crate::matrices::expressions::postprocess;
     if !evaluate {
         return post(crate::construct::assoc_from_args(cls, args, None));
