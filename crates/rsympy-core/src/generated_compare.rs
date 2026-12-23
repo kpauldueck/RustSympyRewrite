@@ -640,6 +640,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_LatticeOp",
     },
+    // Rem
+    CompareInfo {
+        class_key: (4, 10000, "Rem"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Function",
+    },
     // Asinh
     CompareInfo {
         class_key: (4, 10000, "asinh"),

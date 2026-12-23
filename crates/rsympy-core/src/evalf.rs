@@ -1192,6 +1192,20 @@ fn evalf_subs(prec: i64, subs: &PyDict<Expr, Expr>) -> SubsArgs {
     )
 }
 
+/// `evalf_piecewise(expr, prec, options)`.
+fn evalf_piecewise(expr: &Expr, prec: i64, options: &Options) -> Res {
+    let Some(subs) = &options.subs else {
+        // We still have undefined symbols
+        not_implemented();
+    };
+    let expr = crate::basic::subs(expr, evalf_subs(prec, subs), false);
+    let mut newopts = Options {
+        subs: None,
+        ..options.clone()
+    };
+    evalf_(&expr, prec, &mut newopts)
+}
+
 /// `evalf_symbol(x, prec, options)`; `None` is the `KeyError` of a symbol
 /// that `subs` does not have.
 fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
@@ -1255,7 +1269,8 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Im => Some(get_complex_part(x.arg(0), 1, prec, options)),
         C::Floor => Some(get_integer_part(x.arg(0), -1, options)),
         C::Ceiling => Some(get_integer_part(x.arg(0), 1, options)),
-        // Integral, Sum, Product, Piecewise
+        C::Piecewise => Some(evalf_piecewise(x, prec, options)),
+        // Integral, Sum, Product
         c if FUNCTION_INFO[c as usize].in_evalf_table => {
             not_ported(format!("evalf_table[{}]", x.class_name()))
         }

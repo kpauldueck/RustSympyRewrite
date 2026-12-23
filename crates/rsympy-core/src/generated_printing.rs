@@ -482,6 +482,14 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // Rem
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
     // Asinh
     PrintInfo {
         repr_print: "_print_Function",

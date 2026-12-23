@@ -938,8 +938,7 @@ fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
 
 /// `self._eval_simplify()` / `simplify(self)`.
 pub fn simplify(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("Relational._eval_simplify (needs simplify)")
+    crate::logic::simplify::simplify(e)
 }
 
 // ===========================================================================

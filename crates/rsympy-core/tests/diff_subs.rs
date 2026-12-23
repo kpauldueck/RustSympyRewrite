@@ -426,5 +426,5 @@ fn subs_matches_sympy() {
 
 #[test]
 fn subs_review_matches_sympy() {
-    run_partial("subs_review", 353, dispatch);
+    run_partial("subs_review", 336, dispatch);
 }

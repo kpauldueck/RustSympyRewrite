@@ -234,6 +234,7 @@ fn class_eval_subs(e: &Expr, old: &FunctionClass, new: &SubsItem) -> Option<Expr
             }
             None
         }
+        "Piecewise" => Some(crate::functions::piecewise::piecewise_subs(e, &sub)),
         "And" | "Or" => Some(crate::logic::subs::and_or(e, &sub, None)),
         "exp" => {
             // if old is exp and not new.is_Function
@@ -305,6 +306,16 @@ fn new_class_subs(e: &Expr, old: &Expr, new: &FunctionClass) -> SubsItem {
                 class_as_arg(e, new, true)
             };
             return SubsItem::Expr(new.call(vec![arg]));
+        }
+        "And" | "Or" => {
+            return SubsItem::Expr(crate::logic::subs::and_or_class(
+                e,
+                old,
+                &|i| match new_class_subs(i, old, new) {
+                    SubsItem::Expr(i) => Some(i),
+                    SubsItem::Class(_) => None,
+                },
+            ));
         }
         "Basic" | "Application" | "Infinity" | "NegativeInfinity" => {}
         _ => {

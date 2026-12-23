@@ -1450,9 +1450,22 @@ fn to_normal_form(expr: &Expr, simplify: bool, force: bool, cnf: bool) -> Expr {
     }
 }
 
-/// `simplify_logic(expr, form, deep, force)` (no `dontcare`); `deep` with
-/// Relationals in `expr` needs their `simplify`.
+/// `simplify_logic(expr, form, deep, force)`: the smallest sum of products
+/// or product of sums; with `deep`, the Relationals in `expr` are
+/// simplified first.
 pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) -> Expr {
+    simplify_logic_dontcare(expr, form, deep, force, None)
+}
+
+/// `simplify_logic(expr, form, deep, force, dontcare)`: the value of `expr`
+/// does not matter where `dontcare` is true.
+pub fn simplify_logic_dontcare(
+    expr: &Expr,
+    form: Option<&str>,
+    deep: bool,
+    force: bool,
+    dontcare: Option<&Expr>,
+) -> Expr {
     if !matches!(form, None | Some("cnf" | "dnf")) {
         raise(ErrorKind::ValueError, "form can be cnf or dnf only");
     }
@@ -1468,10 +1481,16 @@ pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) 
             return expr.clone();
         }
     }
-    // `expr.atoms(Relational)`; with none, `expr.xreplace({})` is `expr`
-    if deep && expr.has_a(Tag::Relational) {
-        not_ported("simplify_logic: simplify of the Relationals (simplify, xreplace)");
+    let relationals_of = |e: &Expr| e.atoms_where(|e| e.is_a(Tag::Relational));
+    let mut expr = expr.clone();
+    if deep {
+        let simplified: PyDict<Expr, Expr> = relationals_of(&expr)
+            .into_iter()
+            .map(|r| (r.clone(), super::simplify::simplify(&r)))
+            .collect();
+        expr = expr.xreplace(&simplified);
     }
+    let expr = &expr;
     if !expr.is_a(Tag::BooleanFunction) {
         return expr.clone();
     }
@@ -1480,7 +1499,11 @@ pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) 
     // order, and any answer that shows it, is not determined.)
     let mut repl: PyDict<Expr, Expr> = PyDict::new();
     let mut undo: PyDict<Expr, Expr> = PyDict::new();
-    let mut relationals = ordered(expr.atoms_where(|e| e.is_a(Tag::Relational)));
+    let mut relationals = relationals_of(expr);
+    for r in dontcare.map(relationals_of).unwrap_or_default() {
+        set_add(&mut relationals, r);
+    }
+    let mut relationals = ordered(relationals);
     relationals.reverse();
     while let Some(var) = relationals.pop() {
         let d = crate::symbol::dummy(None, &[]);
@@ -1492,10 +1515,22 @@ pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) 
         }
     }
     let expr = &crate::basic::xreplace(expr, &repl);
+    let mut dontcare = dontcare.map(|d| d.xreplace(&repl));
     // Get new variables after replacing
-    let variables = find_predicates(expr);
+    let mut variables = find_predicates(expr);
     if !force && variables.len() > 8 {
         return crate::basic::xreplace(expr, &undo);
+    }
+    if let Some(d) = &dontcare {
+        // Add variables from dontcare
+        for v in find_predicates(d) {
+            set_add(&mut variables, v);
+        }
+        // if too many restore to variables only
+        if !force && variables.len() > 8 {
+            variables = find_predicates(expr);
+            dontcare = None;
+        }
     }
     // group into constants and variable values
     let (mut c, v): (Vec<Expr>, Vec<Expr>) =
@@ -1504,14 +1539,19 @@ pub fn simplify_logic(expr: &Expr, form: Option<&str>, deep: bool, force: bool) 
     let cbits: Vec<i64> = c.iter().map(|i| i64::from(eq_py_bool(i, true))).collect();
     c.extend(v.iter().cloned());
     let variables = c;
-    let truthtable = get_truthtable(&v, expr, &cbits);
+    let mut truthtable = get_truthtable(&v, expr, &cbits);
+    let dctruthtable = match &dontcare {
+        Some(d) => get_truthtable(&v, d, &cbits),
+        None => Vec::new(),
+    };
+    truthtable.retain(|t| !dctruthtable.contains(t));
     // big = len(truthtable) >= 2 ** (len(variables) - 1)
     let big = 2.0 * (truthtable.len() as f64) >= 2f64.powi(variables.len() as i32);
     let rv = if form == Some("dnf") || (form.is_none() && big) {
-        sop_form_bits(&variables, truthtable, Vec::new())
+        sop_form_bits(&variables, truthtable, dctruthtable)
     } else {
-        let minterms: Vec<TermSpec> = truthtable.into_iter().map(TermSpec::Bits).collect();
-        pos_form(&variables, &minterms, &[])
+        let bits = |t: Vec<Vec<i64>>| t.into_iter().map(TermSpec::Bits).collect::<Vec<_>>();
+        pos_form(&variables, &bits(truthtable), &bits(dctruthtable))
     };
     crate::basic::xreplace(&rv, &undo)
 }
@@ -1582,7 +1622,7 @@ pub fn to_anf(expr: &Expr, deep: bool) -> Expr {
 }
 
 /// `expr.to_anf(deep=deep)`, dispatched on its class.
-fn to_anf_method(e: &Expr, deep: bool) -> Expr {
+pub(crate) fn to_anf_method(e: &Expr, deep: bool) -> Expr {
     let args = e.args();
     match e.method_owner(Method::ToAnf) {
         "And" => {
@@ -1747,7 +1787,7 @@ fn check_pair(minterm1: &[i64], minterm2: &[i64]) -> Option<usize> {
 }
 
 /// `_convert_to_varsSOP(minterm, variables)`.
-fn convert_to_vars_sop(minterm: &[i64], variables: &[Expr]) -> Expr {
+pub(crate) fn convert_to_vars_sop(minterm: &[i64], variables: &[Expr]) -> Expr {
     let temp = minterm
         .iter()
         .enumerate()
@@ -1761,7 +1801,7 @@ fn convert_to_vars_sop(minterm: &[i64], variables: &[Expr]) -> Expr {
 }
 
 /// `_convert_to_varsPOS(maxterm, variables)`.
-fn convert_to_vars_pos(maxterm: &[i64], variables: &[Expr]) -> Expr {
+pub(crate) fn convert_to_vars_pos(maxterm: &[i64], variables: &[Expr]) -> Expr {
     let temp = maxterm
         .iter()
         .enumerate()
@@ -2032,7 +2072,7 @@ fn input_to_binlist(inputlist: &[TermSpec], variables: &[Expr]) -> Vec<Vec<i64>>
 }
 
 /// `itertools.product((0, 1), repeat=n)`, in its order.
-fn product01(n: usize) -> Vec<Vec<i64>> {
+pub(crate) fn product01(n: usize) -> Vec<Vec<i64>> {
     let mut out = vec![vec![]];
     for _ in 0..n {
         out = out
