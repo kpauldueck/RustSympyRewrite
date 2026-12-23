@@ -10,6 +10,7 @@ use crate::functions::{
     Head, Hints, conjugate, default_eval_is, eval_expand_of, eval_rewrite_as_of,
 };
 use crate::generated::ClassId as C;
+use crate::generated_function::FUNCTION_INFO;
 use crate::numbers::s;
 use crate::ops;
 
@@ -82,6 +83,18 @@ pub(super) fn expand_trig(e: &Expr, hints: &Hints) -> Expr {
 /// when the reciprocal's rewrite returns it unmodified.
 pub(super) fn rewrite(e: &Expr, target: &str, arg: &Expr) -> Option<Expr> {
     let o = reciprocal_of(e.cls(), e.arg(0));
+    if o.is_Pow()
+        && FUNCTION_INFO[C::Pow as usize]
+            .rewrites
+            .iter()
+            .any(|(t, _)| *t == target)
+    {
+        // cosh(asinh(x)) = sqrt(x**2 + 1)
+        raise(
+            ErrorKind::TypeError,
+            format!("Pow._eval_rewrite_as_{target}() missing 1 required positional argument"),
+        );
+    }
     let args = std::slice::from_ref(arg);
     let t = eval_rewrite_as_of(&o, target, args, &Hints::default())
         .unwrap_or_else(|| no_method(&o, &format!("_eval_rewrite_as_{target}")))?;
