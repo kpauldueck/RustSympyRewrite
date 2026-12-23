@@ -232,7 +232,7 @@ pub(crate) fn lcm(f: &Expr, g: &Expr) -> Expr {
 }
 
 /// Flags of `solve`: SymPy's defaults are `Default`.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct SolveFlags {
     /// None when it is not given, which is not `force=False`: `_tsolve` and
     /// `checksol` then take it as true.
@@ -240,15 +240,6 @@ pub(crate) struct SolveFlags {
     /// `rational=True`, `False`, or `None`: the default, which solves with
     /// rationals and makes the answer's Floats again.
     pub(crate) rational: Option<bool>,
-}
-
-impl Default for SolveFlags {
-    fn default() -> Self {
-        SolveFlags {
-            force: None,
-            rational: None,
-        }
-    }
 }
 
 /// `solve(f, symbol, **flags)` for one expression and one symbol (or
