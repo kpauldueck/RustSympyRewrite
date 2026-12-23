@@ -113,3 +113,8 @@ pub fn simplify(_e: &Expr) -> Expr {
 pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
     not_ported("solveset (sympy.solvers)")
 }
+
+/// `e.gammasimp()`.
+pub fn gammasimp(_e: &Expr) -> Expr {
+    not_ported("gammasimp (sympy.simplify)")
+}
