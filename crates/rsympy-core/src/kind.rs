@@ -72,6 +72,9 @@ fn elements(entries: &[Expr]) -> Kind {
 
 /// `e.kind`.
 pub fn kind(e: &Expr) -> Kind {
+    if e.info().area && crate::stats::matrix::shape(e).is_some() {
+        return Kind::Matrix(Box::new(Kind::Number));
+    }
     e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));
     let args = || e.args().iter().map(kind);

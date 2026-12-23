@@ -240,6 +240,8 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "name" => Some(Obj::str(&crate::printing::str::sstr(e.arg(0)))),
             "symbol" => Some(expr(e.arg(0).clone())),
             "pspace" => Some(expr(e.arg(1).clone())),
+            "is_commutative" => Some(crate::parsing::routes::fuzzy(e.is_commutative())),
+            "is_symbol" => Some(Obj::Bool(true)),
             "free_symbols" => {
                 let mut free = st::key(e).free_symbols();
                 free.push(e.clone());

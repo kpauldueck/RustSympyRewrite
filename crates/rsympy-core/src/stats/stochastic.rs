@@ -407,6 +407,9 @@ pub(crate) fn bernoulli_process(
 
 /// `PoissonProcess(sym, lamda)`.
 pub(crate) fn poisson_process(sym: &Obj, lamda: &Obj) -> Expr {
+    if matches!(lamda, Obj::Str(_)) {
+        type_error("'>' not supported between instances of 'str' and 'int'");
+    }
     let lamda = sympify_strict(lamda);
     value_check(
         &ops::gt(&lamda, &int(0)),
@@ -1570,6 +1573,10 @@ fn process_of(rv: &Expr) -> Expr {
 }
 
 fn first_key(arg: &Expr) -> Expr {
+    if arg.args().is_empty() {
+        // `x.args[0]` of true
+        raise(ErrorKind::IndexError, "tuple index out of range");
+    }
     key(arg.arg(0))
 }
 

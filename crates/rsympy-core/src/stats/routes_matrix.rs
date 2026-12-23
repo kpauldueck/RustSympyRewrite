@@ -249,7 +249,11 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let e = obj.as_expr()?;
     let i = match (e.cls(), name) {
-        (C::MatrixPSpace | C::RandomMatrixPSpace | C::RandomMatrixSymbol, "symbol") => 0,
+        (C::MatrixPSpace | C::RandomMatrixSymbol, "symbol") => 0,
+        (C::RandomMatrixPSpace, "symbol" | "distribution") => raise(
+            ErrorKind::AttributeError,
+            format!("'RandomMatrixPSpace' object has no attribute '{name}'"),
+        ),
         (C::MatrixPSpace, "distribution") => 1,
         (C::MatrixPSpace, "domain") => return Some(expr(rv::domain(e))),
         (C::MatrixPSpace, "value") => return Some(expr(rv::value(e))),
@@ -261,6 +265,9 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         (C::RandomMatrixSymbol, "shape") => return Some(pair(e.arg(1).clone(), e.arg(2).clone())),
         (C::RandomMatrixSymbol, "rows") => 1,
         (C::RandomMatrixSymbol, "cols") => 2,
+        (C::RandomMatrixSymbol, "free_symbols") => {
+            return Some(Obj::Set(std::rc::Rc::new(vec![obj.clone()])));
+        }
         (C::ExpectationMatrix | C::VarianceMatrix | C::CrossCovarianceMatrix, _) => {
             let (n, m) = match name {
                 "shape" | "rows" | "cols" => sm::shape(e),
@@ -291,7 +298,13 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 "set" => expr(matrix::distribution_set(e)),
                 "dimension" => {
                     let (n, m) = matrix::dimension(e);
-                    pair(n, m)
+                    match (n.as_int(), m.as_int()) {
+                        // the ints of an explicit matrix's shape
+                        (Some(n), Some(m)) if matrix::is_dimension_explicit(e) => {
+                            Obj::tuple(vec![Obj::Int(n.clone()), Obj::Int(m.clone())])
+                        }
+                        _ => pair(n, m),
+                    }
                 }
                 _ => expr(rv::named_arg(e, name)?),
             });

@@ -200,6 +200,9 @@ fn circular_joint(m: &Expr, beta: &Expr) -> Expr {
 
 /// `mat.pspace.model`, of a RandomMatrixSymbol.
 fn model_of(mat: &Expr) -> Expr {
+    if !rv::is_random_symbol(mat) {
+        raise(ErrorKind::AttributeError, "no attribute 'pspace'");
+    }
     let ps = rv::pspace_of(mat);
     if !ps.is_cls(C::RandomMatrixPSpace) {
         raise(ErrorKind::AttributeError, "no attribute 'model'");

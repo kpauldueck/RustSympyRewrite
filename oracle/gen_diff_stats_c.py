@@ -5,23 +5,28 @@ and the random matrices of `sympy.stats`.
 
 Writes oracle/diff/core_stats_c.json, replayed by
 crates/rsympy-core/tests/diff_stats_c.rs. Each vector is one Python
-expression, written as a tree of calls in the parameter `run`; its names are
-those of `NAMES` and of the variables of `SETUP`, whose expressions are put in
-their place. A Dummy in an answer (the index of a Sum) is written as the
-Symbol `<name>_dummy`.
+expression; its names are those of `NAMES` and of the variables of `SETUP`,
+which the first vector lists. A Dummy in an answer (the index of a Sum) is
+written as the Symbol `<name>_dummy`.
 """
 
 import ast
+import os
 import signal
 import sys
+import warnings
 
-from sympy import Dummy
+from sympy import Dummy, Symbol
 from sympy.core.basic import Basic
-from sympy.printing.repr import ReprPrinter
+from sympy.matrices.matrixbase import MatrixBase
+import sympy.stats.matrix_distributions  # noqa: F401
 import sympy.stats.random_matrix_models  # noqa: F401
+import sympy.stats.symbolic_multivariate_probability  # noqa: F401
 
-import exprenc
 from exprenc import vector, write
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "suite"))
+from codec import _Text  # noqa: E402
 
 STATS = "sympy.stats."
 PROCESSES = STATS + "stochastic_process_types."
@@ -34,9 +39,9 @@ NAMES = {
         "BernoulliProcess", "PoissonProcess", "WienerProcess", "GammaProcess",
         "DiscreteMarkovChain", "ContinuousMarkovChain", "StochasticProcess",
         "DiscreteTimeStochasticProcess", "ContinuousTimeStochasticProcess",
-        "StochasticStateSpaceOf")},
+        "StochasticStateSpaceOf", "TransitionMatrixOf", "GeneratorMatrixOf")},
     **{n: JOINT + n for n in (
-        "JointRV", "MultivariateNormal", "MultivariateT", "NormalGamma",
+        "JointRV", "MultivariateNormal", "MultivariateLaplace", "MultivariateT", "NormalGamma",
         "GeneralizedMultivariateLogGamma", "GeneralizedMultivariateLogGammaOmega",
         "Multinomial", "MultivariateBeta", "MultivariateEwens", "NegativeMultinomial",
         "MultivariateBetaDistribution", "MultivariateEwensDistribution",
@@ -49,6 +54,17 @@ NAMES = {
         "joint_eigen_distribution", "level_spacing_distribution",
         "GaussianUnitaryEnsembleModel", "GaussianOrthogonalEnsembleModel",
         "GaussianSymplecticEnsembleModel")},
+    **{n: STATS + "matrix_distributions." + n for n in (
+        "MatrixGamma", "Wishart", "MatrixNormal", "MatrixStudentT")},
+    **{n: STATS + "symbolic_multivariate_probability." + n for n in (
+        "ExpectationMatrix", "VarianceMatrix", "CrossCovarianceMatrix")},
+    **{n: STATS + "symbolic_probability." + n for n in (
+        "Expectation", "Variance", "Covariance", "Probability")},
+    "Matrix": "sympy.matrices.dense.MutableDenseMatrix",
+    "ImmutableMatrix": "sympy.matrices.immutable.ImmutableDenseMatrix",
+    "MatrixSymbol": "sympy.matrices.expressions.matexpr.MatrixSymbol",
+    "Range": "sympy.sets.fancysets.Range",
+    "RandomMatrixSymbol": RV + "RandomMatrixSymbol",
     "marginal_distribution": JOINT + "marginal_distribution",
     "JointPSpace": STATS + "joint_rv.JointPSpace",
     "MarginalDistribution": STATS + "joint_rv.MarginalDistribution",
@@ -91,6 +107,28 @@ SETUP = {
     "GU": "GaussianUnitaryEnsemble('U', 2)", "GO": "GaussianOrthogonalEnsemble('U', 2)",
     "GS": "GaussianSymplecticEnsemble('U', 2)", "GE": "GaussianEnsemble('U', 3)",
     "CU": "CircularUnitaryEnsemble('U', 2)", "CO": "CircularOrthogonalEnsemble('U', 2)",
+    # chains
+    "T2": "Matrix([[S('1/2'), S('1/2')], [S('1/4'), S('3/4')]])",
+    "T3": "Matrix([[1, 0, 0], [S('1/3'), S('1/3'), S('1/3')], [0, S('1/4'), S('3/4')]])",
+    "T4": "Matrix([[0, 1, 0, 0], [1, 0, 0, 0], [S('1/2'), 0, S('1/4'), S('1/4')], [0, 0, 0, 1]])",
+    "TF": "Matrix([[0.5, 0.2, 0.3], [0.2, 0.5, 0.3], [0.2, 0.3, 0.5]])",
+    "TS": "MatrixSymbol('T', 3, 3)", "TX": "Matrix([[p, 1 - p], [1, 0]])",
+    "Y2": "DiscreteMarkovChain('Y', [0, 1], T2)", "Y3": "DiscreteMarkovChain('Y', [0, 1, 2], T3)",
+    "Y4": "DiscreteMarkovChain('Y', trans_probs=T4)", "YF": "DiscreteMarkovChain('Y', [0, 1, 2], TF)",
+    "YS": "DiscreteMarkovChain('Y', [0, 1, 2], TS)", "YX": "DiscreteMarkovChain('Y', [1, 5], TX)",
+    "YN": "DiscreteMarkovChain('Y')",
+    "GM": "Matrix([[-1, 1], [2, -2]])", "GZ": "Matrix([[-1, 1, 0], [1, -1, 0], [0, 1, -1]])",
+    "C2": "ContinuousMarkovChain('C', [0, 1], GM)", "C3": "ContinuousMarkovChain('C', [0, 1, 2], GZ)",
+    "CN": "ContinuousMarkovChain('C')",
+    # vectors and matrices
+    "I2": "Matrix([[1, 0], [0, 1]])", "Q2": "Matrix([[2, 1], [1, 3]])",
+    "MN": "MultivariateNormal('M', [1, 2], I2)", "MQ": "MultivariateNormal('M', [0, x], Q2)",
+    "ML": "MultivariateLaplace('M', [0, 0], I2)", "MT": "MultivariateT('M', [0, 0], I2, 2)",
+    "WG": "MatrixGamma('X', 2, 1, I2)", "WW": "Wishart('X', 3, Q2)",
+    "WN": "MatrixNormal('X', I2, I2, Q2)", "WT": "MatrixStudentT('X', 1, I2, I2, Q2)",
+    "A": "MatrixSymbol('A', k, k)", "D": "MatrixSymbol('D', k, k)", "v": "MatrixSymbol('v', k, 1)",
+    "X": "RandomMatrixSymbol('X', k, 1)", "Z": "RandomMatrixSymbol('Z', k, 1)",
+    "V": "RandomMatrixSymbol('V', k, k)", "R2": "RandomMatrixSymbol('R', 2, 2)",
     "CS": "CircularSymplecticEnsemble('U', 2)", "CE": "CircularEnsemble('U', 2)",
 }
 
@@ -223,47 +261,96 @@ def programs():
     add("joint_eigen_distribution(<m>)", m=matrices + ["x", "GaussianUnitaryEnsemble('U', k)"])
     add("level_spacing_distribution(<m>)", m=matrices + ["x"])
     add("density(<m>)", m=matrices)
+    matrix_programs(add)
     return list(dict.fromkeys(out))
 
 
+def matrix_programs(add):
+    # Markov chains
+    for c in ("DiscreteMarkovChain", "ContinuousMarkovChain"):
+        add(f"{c}('Y', <s>, <t>)", s=["[0, 1]", "[0, 1, 2]", "None", "(x, y)", "[1, 1]", "Range(0, 2)",
+                                      "FiniteSet(3, 4)", "Range(n)", "['a', 'b']"],
+            t=["T2", "TS", "GM", "Matrix([[1, 2]])", "MatrixSymbol('T', n, n)", "x", "None"])
+    chains = ["Y2", "Y3", "Y4", "YF", "YS", "YX", "YN"]
+    add("<y>.<a>", y=chains + ["C2", "C3", "CN"], a=[
+        "state_space", "index_of", "number_of_states", "transition_probabilities", "generator_matrix",
+        "index_set", "args", "symbol", "limiting_distribution"])
+    add("<y>.<m>", y=chains, m=[
+        "communication_classes()", "canonical_form()", "decompose()", "fundamental_matrix()",
+        "absorbing_probabilities()", "is_regular()", "is_ergodic()", "is_absorbing_chain()",
+        "is_absorbing_state(0)", "is_absorbing_state(1)", "is_absorbing_state(7)",
+        "stationary_distribution()", "stationary_distribution(condition_set=True)",
+        "fixed_row_vector()", "expected_reward()"])
+    add("<y>.<m>", y=["C2", "C3", "CN"], m=["stationary_distribution()", "transition_probabilities(t)"])
+    add("<y>[<i>]", y=chains, i=["0", "1", "n", "k", "x", "-1", "S('1/2')"])
+    add("<y>(<i>)", y=["C2", "CN"], i=["0", "1", "t", "x", "n"])
+    for r in ("Eq(<y>[<i>], <s>)", "<y>[<i>] > <s>", "<y>[<i>] <= <s>", "Ne(<y>[<i>], <s>)"):
+        add(f"P({r}, Eq(<y>[1], <g>))", y=["Y2", "Y3", "YF", "YS"], i=["2", "3"], s=["0", "1"], g=["0", "1"])
+        add(f"P({r}, <g>)", y=["Y3"], i=["2", "0"], s=["1", "5"],
+            g=["Y3[1] > 0", "Eq(Y3[1], 7)", "Eq(Y3[1], 0) | Eq(Y3[1], 1)", "Eq(Y3[4], 1)", "S(True)",
+               "Eq(Y3[1], 1) & Eq(P(Eq(Y3[1], 1)), S('1/2'))"])
+        add(f"P({r})", y=["Y2", "Y3", "YN"], i=["2"], s=["1"])
+    add("P(Eq(Y3[3], 2) & Eq(Y3[2], <s>), Eq(Y3[1], 1))", s=["0", "1", "2"])
+    add("P(Eq(Y3[1], 1) & Eq(Y3[2], 1), Eq(Y3[0], 1) & Eq(P(Eq(Y3[0], 1)), S('1/3')))")
+    add("P(Eq(YN[2], 1), Eq(YN[1], 0) & <c>)", c=[
+        "TransitionMatrixOf(YN, T2)", "TransitionMatrixOf(YN, T3) & StochasticStateSpaceOf(YN, [0, 1, 2])",
+        "TransitionMatrixOf(YN, T3) & StochasticStateSpaceOf(YN, [0, 1])", "StochasticStateSpaceOf(YN, [0, 1])"])
+    add("<c>", c=["TransitionMatrixOf(YN, T2)", "TransitionMatrixOf(YN, TS)", "TransitionMatrixOf(B, T2)",
+                  "TransitionMatrixOf(YN, x)", "GeneratorMatrixOf(CN, GM)", "GeneratorMatrixOf(YN, GM)",
+                  "StochasticStateSpaceOf(YN, [0, 1])", "StochasticStateSpaceOf(YN, 2)",
+                  "StochasticStateSpaceOf(x, [0, 1])"])
+    add("E(<e>, Eq(Y3[1], <g>))", e=["Y3[2]", "Y3[3]**2", "2*Y3[2] + 1", "Y3[1]"], g=["0", "1", "2", "9"])
+    add("E(YF[3], Eq(YF[2], <g>))", g=["0", "1", "6"])
+    add("P(Eq(C2(<t>), 1), Eq(C2(<s>), 0))", t=["1", "2"], s=["0", "1"])
+
+    # vectors
+    add("<d>('M', <m>, <s>)", d=["MultivariateNormal", "MultivariateLaplace", "Normal"],
+        m=["[1, 2]", "[1, 2, 3]", "Matrix([1, x])", "[[1], [2]]", "MatrixSymbol('m', 2, 1)", "1"],
+        s=["I2", "Q2", "[[1, 0], [0, 1]]", "[[1, 2], [2, 1]]", "[[1, 2], [3, 4]]",
+           "MatrixSymbol('s', 2, 2)", "[[1, 0]]"])
+    add("MultivariateT('M', <m>, <s>, <n>)", m=["[1, 2]", "[1]"], s=["I2", "[[1, 2], [2, 1]]"], n=["1", "k", "0", "-1", "x"])
+    vectors = ["MN", "MQ", "ML", "MT"]
+    add("<j>.pspace.<a>", j=vectors, a=["set", "distribution", "component_count", "pdf"])
+    add("<j>.pspace.distribution.<a>", j=vectors, a=["set", "args", "is_Continuous"])
+    add("density(<j>)(<v>)", j=vectors, v=["0, 0", "1, 2", "x, y", "1", "x, 0"])
+    add("marginal_distribution(<j>, <i>)", j=vectors[:2], i=["0", "1", "0, 1", "5"])
+    add("GeneralizedMultivariateLogGammaOmega('M', <o>, 1, [1, 2], [1, 2])",
+        o=["Matrix([[1, S('1/2')], [S('1/2'), 1]])", "Matrix([[1, 2], [2, 1]])", "Q2", "I2"])
+
+    # matrix distributions
+    add("MatrixGamma('X', <a>, <b>, <s>)", a=["1", "k", "-1"], b=["2", "0", "x"],
+        s=["I2", "Q2", "[[1, 2], [2, 1]]", "[[1, 0]]", "MatrixSymbol('s', 2, 2)", "V", "1"])
+    add("Wishart('X', <n>, <s>)", n=["1", "k", "0"], s=["I2", "[[1, 2], [2, 1]]", "MatrixSymbol('s', 2, 2)"])
+    add("MatrixNormal('X', <m>, <s>, <t>)", m=["I2", "[[1, 2]]", "MatrixSymbol('m', 2, 2)"],
+        s=["I2", "[[1]]", "[[1, 2], [2, 1]]"], t=["Q2", "[[0, 1], [1, 0]]", "MatrixSymbol('t', 2, 2)"])
+    add("MatrixStudentT('X', <n>, <m>, I2, <t>)", n=["1", "x", "-1"], m=["I2", "[[1, 2]]"], t=["Q2", "[[1]]"])
+    dists = ["WG", "WW", "WN", "WT"]
+    add("<w>.<a>", w=dists, a=["shape", "symbol", "name", "rows", "args", "T", "is_square", "free_symbols"])
+    add("<w>.pspace.<a>", w=dists, a=["distribution", "domain", "symbol", "args", "value"])
+    add("<w>.pspace.distribution.<a>", w=dists, a=["dimension", "set", "args"])
+    add("density(<w>)(<m>)", w=dists, m=[
+        "I2", "Q2", "MatrixSymbol('x', 2, 2)", "[[1, 0], [0, x]]", "1", "MatrixSymbol('x', 2, 1)"])
+    add("density(<w>)", w=dists)
+    add("<w>[<i>]", w=dists + ["R2"], i=["0, 0", "1, 0", "n, 0", "5, 0", "0"])
+
+    # symbolic expectations of matrices
+    exprs = ["X", "v", "A*X", "X + Z", "A*X + D*Z", "A*X + v", "2*X", "A*D*X", "X.T", "v.T", "A*V*D", "A*V", "V",
+             "X*Z.T", "(X + Z)*(X - Z).T"]
+    for f in ("Expectation", "ExpectationMatrix", "Variance", "VarianceMatrix"):
+        add(f"{f}(<e>)", e=exprs)
+        add(f"{f}(<e>).<a>", e=exprs, a=["expand()", "shape"])
+    for f in ("Covariance", "CrossCovarianceMatrix"):
+        pairs = ["X, Z", "X, X", "Z, X", "v, X", "v, v", "A*X, Z", "X, A*Z", "A*X, D*Z", "X + Z, X", "A*X + D*Z, Z",
+                 "A*X + v, D.T*Z + v", "X, V", "X.T, Z.T", "v.T, v.T", "2*X, 3*Z"]
+        add(f"{f}(<p>)", p=pairs)
+        add(f"{f}(<p>).<a>", p=pairs, a=["expand()", "shape"])
+    add("<a> <o> <b>", a=["X", "ExpectationMatrix(X)", "VarianceMatrix(X)", "CrossCovarianceMatrix(X, Z)", "V"],
+        o=["+", "-", "*"], b=["X", "V", "2", "x", "v.T", "VarianceMatrix(X)"])
+    add("<w><a>", w=["V", "VarianceMatrix(X)"], a=["**2", ".T", ".I", "*A", "/2", ".is_square", "[0, 0]"])
+
+
 # ---------------------------------------------------------------------------
-# the programs as trees, and their values
-
-SIGNS = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/", ast.Pow: "**", ast.BitAnd: "&",
-         ast.BitOr: "|", ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">=",
-         ast.USub: "-", ast.Invert: "~"}
-
-
-def tree(node):
-    match node:
-        case ast.Constant(value=v):
-            return exprenc.value(v)
-        case ast.Name(id=n) if n in SETUP:
-            return tree(ast.parse(SETUP[n], mode="eval").body)
-        case ast.Name(id=n):
-            return {"name": NAMES[n]}
-        case ast.List(elts=v):
-            return {"list": [tree(x) for x in v]}
-        case ast.Tuple(elts=v):
-            return {"tuple": [tree(x) for x in v]}
-        case ast.Attribute(value=v, attr=a):
-            return {"attribute": a, "of": tree(v)}
-        case ast.Subscript(value=v, slice=i):
-            return {"item": tree(i), "of": tree(v)}
-        case ast.BinOp(left=a, op=op, right=b):
-            return {"binary": SIGNS[type(op)], "of": [tree(a), tree(b)]}
-        case ast.Compare(left=a, ops=[op], comparators=[b]):
-            return {"binary": SIGNS[type(op)], "of": [tree(a), tree(b)]}
-        case ast.UnaryOp(op=ast.USub(), operand=ast.Constant(value=v)):
-            return exprenc.value(-v)
-        case ast.UnaryOp(op=op, operand=a):
-            return {"unary": SIGNS[type(op)], "of": tree(a)}
-        case ast.Call(func=ast.Attribute(value=v, attr=a), args=args, keywords=[]):
-            return {"method": a, "of": tree(v), "args": [tree(x) for x in args]}
-        case ast.Call(func=f, args=args, keywords=kw):
-            return {"call": tree(f), "args": [tree(x) for x in args],
-                    "kw": {k.arg: tree(k.value) for k in kw}}
-    raise TypeError(ast.dump(node))
+# the values of the programs
 
 
 def lookup(path):
@@ -275,6 +362,8 @@ SPACE = {n: lookup(p) for n, p in NAMES.items()}
 
 
 class Expand(ast.NodeTransformer):
+    """Puts the expressions of the variables of SETUP in their place."""
+
     def visit_Name(self, node):
         if node.id in SETUP:
             return self.visit(ast.parse(SETUP[node.id], mode="eval").body)
@@ -288,65 +377,46 @@ def evaluate(text):
 
 
 def plain(v):
+    """The value in the form that `text` of diff_stats_c.rs gives it."""
     if isinstance(v, (list, tuple)):
-        return type(v)(plain(x) for x in v)
+        return [plain(x) for x in v]
     if isinstance(v, (set, frozenset)):
         return sorted(map(plain, v), key=str)
-    if isinstance(v, Basic):
-        # (compared as text on neither side: Dummies are named)
-        return v.xreplace({d: exprenc.sp.Symbol(d.name + "_dummy") for d in v.atoms(Dummy)})
-    return v
+    if isinstance(v, dict):
+        return [[plain(k), plain(x)] for k, x in v.items()]
+    if isinstance(v, (Basic, MatrixBase)):
+        v = v.xreplace({d: Symbol(d.name + "_dummy") for d in v.atoms(Dummy)})
+        try:
+            return _Text()._print(v)
+        except Exception as exc:  # noqa: BLE001
+            raise Skip(f"no encoding: {exc}") from None
+    if isinstance(v, str):
+        return "'" + v
+    if v is None or isinstance(v, (bool, int, float)):
+        return v
+    raise Skip(f"no encoding for {type(v).__name__}")
 
 
-# ---------------------------------------------------------------------------
-# the text of the objects of sympy.stats: classes by their whole path
-
-
-class Path:
-    def __init__(self, path):
-        self.path = path
-
-    def __getattr__(self, name):
-        path = f"{self.path}.{name}"
-        if path in sys.modules:
-            return Path(path)
-        return exprenc._raw(getattr(sys.modules[self.path], name))
-
-
-exprenc._RAW_NS["sympy"] = Path("sympy")
-
-
-def empty_printer(self, e):
-    t = type(e)
-    if t.__module__.startswith(STATS):
-        return f"{t.__module__}.{t.__name__}({', '.join(map(self._print, e.args))})"
-    return ReprPrinter.emptyPrinter(self, e)
-
-
-exprenc._Encoder.emptyPrinter = empty_printer
-
-
-class TooLong(BaseException):
-    pass
+class Skip(BaseException):
+    """No answer of SymPy: too slow, or without an encoding."""
 
 
 def alarm(*_):
-    raise TooLong
+    raise Skip("too long")
 
 
 def main():
+    warnings.simplefilter("ignore")
     signal.signal(signal.SIGALRM, alarm)
-    vs = []
+    names = {n: [p, isinstance(SPACE[n], type)] for n, p in NAMES.items()}
+    vs = [vector("names", [], lambda: None, names=names, setup=SETUP)]
     skipped = {}
     for text in programs():
         signal.alarm(4)
         try:
-            v = vector("run", [], lambda text=text: evaluate(text), python=text,
-                       run=tree(ast.parse(text, mode="eval").body))
-        except TooLong:
-            skipped.setdefault("too long", []).append(text)
-        except Exception as exc:  # noqa: BLE001: an answer without an encoding
-            skipped.setdefault(f"{type(exc).__name__}: {exc}"[:90], []).append(text)
+            v = vector("eval", [text], evaluate)
+        except Skip as why:
+            skipped.setdefault(str(why), []).append(text)
         else:
             vs.append(v)
         finally:

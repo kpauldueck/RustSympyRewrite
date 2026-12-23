@@ -80,9 +80,13 @@ pub(crate) static AREA: Area = Area {
 };
 
 /// The methods of the classes of `sympy.stats`.
-const METHODS: [&str; 17] = [
+const METHODS: [&str; 39] = [
+    "absorbing_probabilities",
     "as_boolean",
+    "canonical_form",
     "check",
+    "communication_classes",
+    "component_domain",
     "compute_cdf",
     "compute_characteristic_function",
     "compute_density",
@@ -90,13 +94,31 @@ const METHODS: [&str; 17] = [
     "compute_moment_generating_function",
     "compute_quantile",
     "conditional_space",
+    "decompose",
+    "density",
+    "distribution",
     "doit",
     "evaluate_integral",
     "evaluate_sum",
     "expand",
+    "expectation",
+    "fixed_row_vector",
+    "fundamental_matrix",
+    "is_absorbing_chain",
+    "is_absorbing_state",
+    "is_ergodic",
+    "is_regular",
+    "joint_distribution",
+    "limiting_distribution",
+    "marginal_distribution",
+    "pdf",
     "pmf",
     "probability",
     "sample",
+    "simple_rv",
+    "split",
+    "stationary_distribution",
+    "transition_probabilities",
     "where",
 ];
 
@@ -195,6 +217,7 @@ pub(crate) fn dict_obj(d: &crate::py::PyDict<Expr, Expr>, ints: bool) -> Obj {
 fn moment_answer(e: Expr, x: &Expr, cond: Option<&Expr>, kw: &Kwargs) -> Obj {
     if e.is_cls(C::Zero)
         && cond.is_some()
+        && !x.has_cls(C::RandomIndexedSymbol)
         && let Given::Expr(x) = rv::given(x, cond, kw)
         && rv::is_random(&x)
         && rv::is_finite(&rv::pspace(&x)) == Some(true)

@@ -4,7 +4,7 @@
 use super::rv;
 use super::stochastic::symbol_converter;
 use super::{joint, joint_types};
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::areas::Area;
@@ -189,6 +189,12 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
 }
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    if name == "is_commutative"
+        && let Some(x) = obj.as_expr().filter(|e| e.is_cls(C::JointRandomSymbol))
+    {
+        // RandomSymbol.is_commutative
+        return Some(crate::parsing::routes::fuzzy(x.arg(0).is_commutative()));
+    }
     if let Some(ps) = joint_space(obj) {
         return Some(expr(match name {
             "symbol" => ps.arg(0).clone(),
@@ -221,6 +227,11 @@ fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     args.no_more_keywords();
+    if d.is_cls(C::MultivariateNormalDistribution)
+        && let [Obj::Int(_) | Obj::Float(_) | Obj::Str(_)] = &args.pos[..]
+    {
+        raise(ErrorKind::AttributeError, "no attribute 'is_Matrix'");
+    }
     let v: Vec<Expr> = args
         .pos
         .iter()

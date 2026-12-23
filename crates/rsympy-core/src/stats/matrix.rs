@@ -156,6 +156,11 @@ fn shape_matrix(d: &Expr) -> &Expr {
     }
 }
 
+/// Whether `dist.dimension` is the shape of an explicit matrix.
+pub(crate) fn is_dimension_explicit(d: &Expr) -> bool {
+    mx::is_explicit(shape_matrix(d))
+}
+
 /// `dist.dimension`.
 pub(crate) fn dimension(d: &Expr) -> (Expr, Expr) {
     mx::shape(shape_matrix(d))
