@@ -1224,6 +1224,9 @@ fn write_expr(out: &mut String, e: &Expr) {
                         attrs.iter().map(|(k, v)| (*k, v.to_obj())).collect();
                     instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
                 }
+                _ if needs_state(e) => {
+                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+                }
                 _ => write_area_node(out, e),
             }
             return;
@@ -1279,6 +1282,25 @@ fn write_symbol_state(
         }
     };
     instance::write_expr_state(out, e.address(), path, &[], &attrs);
+}
+
+/// The recorder's `needs_state`, for a class outside its namespace: calling
+/// the class on the args does not give the object back.
+fn needs_state(e: &Expr) -> bool {
+    match e.data() {
+        Data::Attrs(_) => {
+            if !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D) {
+                return true;
+            }
+        }
+        _ if matches!(e.cls(), C::CoordinateSym | C::Pauli) => return true,
+        _ => {}
+    }
+    // (the constructor's fourth parameter is `w`, the fourth arg is `n`)
+    if e.is_cls(C::BeamParameter) && *e.arg(3) != crate::numbers::s::one() {
+        return true;
+    }
+    e.args().iter().any(needs_state)
 }
 
 /// The inverse of `Parser::area_node`.

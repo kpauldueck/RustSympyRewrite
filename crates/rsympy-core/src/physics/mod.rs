@@ -12,6 +12,7 @@ pub(crate) mod hep;
 pub(crate) mod mechanics;
 pub(crate) mod optics;
 pub(crate) mod paulialgebra;
+pub(crate) mod pyval;
 pub(crate) mod quantum;
 pub(crate) mod secondquant;
 pub(crate) mod single;
