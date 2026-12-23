@@ -75,6 +75,9 @@ pub fn eval_nseries_to(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: 
 pub fn eval_as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Option<Expr> {
     Some(match e.method_owner(Method::EvalAsLeadingTerm) {
         "Expr" | "AppliedUndef" => e.clone(),
+        "FourierSeries" | "FormalPowerSeries" => {
+            return super::series_class::eval_as_leading_term(e);
+        }
         "Add" => super::add::eval_as_leading_term(e, x, logx, cdir),
         "Mul" => super::mul::eval_as_leading_term(e, x, logx, cdir),
         "Pow" => super::power::eval_as_leading_term(e, x, logx, cdir),

@@ -563,10 +563,13 @@ pub(super) fn is_plain(e: &Expr) -> bool {
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
+    let left = matches!(a, Obj::Expr(_));
+    if e.is_a(Tag::SeqBase) && !(op == Kind::Mod && !left) {
+        return super::routes_sequences::mixed_operator(op == Kind::Sub && !left, e, o);
+    }
     if !is_plain(e) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
-    let left = matches!(a, Obj::Expr(_));
     if e.is_Integer() {
         // Integer.__rfloordiv__ is Integer(Integer(other).p // self.p).
         if op == Kind::FloorDiv && !left {
@@ -884,7 +887,10 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
         return Obj::Bool(!a.truthy());
     }
     if let Obj::Expr(e) = a {
-        if !is_plain(e) {
+        if e.is_a(Tag::SeqBase) && op == Kind::USub {
+            return Obj::Expr(ops::neg(e)); // (it has no other)
+        }
+        if !is_plain(e) && !e.is_a(Tag::SeqBase) {
             not_ported(format!("a unary operator on a {}", e.class_name()));
         }
         return Obj::Expr(match op {
@@ -939,14 +945,14 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
             Obj::Bool(v) => boolalg::eq_py_bool(e, *v),
             Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
-                if !is_plain(e) {
+                if !is_plain(e) && !e.is_a(Tag::SeqBase) {
                     not_ported(format!("{} == a Python number", e.class_name()));
                 }
                 numbers::py_eq(e, &sympify_strict(o))
             }
             // Equal to nothing that sympify makes no expression of.
             Obj::None | Obj::Str(_) | Obj::List(_) | Obj::Ellipsis | Obj::UndefFunction(_)
-                if is_plain(e) =>
+                if is_plain(e) || e.is_a(Tag::SeqBase) =>
             {
                 false
             }
@@ -1062,6 +1068,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) => super::dispatch::iterate(container)
+            .iter()
+            .any(|x| py_eq(x, item)),
         Obj::Expr(e) if crate::accumbounds::is_bounds(e) => {
             crate::accumbounds::contains(e, &sympify_strict(item))
         }
@@ -1227,6 +1236,7 @@ fn singleton(name: &str) -> Obj {
         "true" | "BooleanTrue" => s::true_(),
         "false" | "BooleanFalse" => s::false_(),
         "EmptySet" => s::empty_set(),
+        "EmptySequence" => crate::series::sequences::empty_sequence(),
         "IdentityFunction" => functions::misc::identity_function(),
         "UniversalSet" | "Naturals" | "Naturals0" | "Integers" | "Rationals" | "Reals"
         | "Complexes" => crate::sets::singleton(
@@ -1257,6 +1267,9 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Str(s) => {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
+        }
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) || e.is_a(Tag::SeriesBase) => {
+            super::routes_sequences::subscript(e, idx)
         }
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {
