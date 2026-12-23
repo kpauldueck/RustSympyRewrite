@@ -125,7 +125,7 @@ fn evaluate_hint(hints: &Hints) -> bool {
 pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
     match e.cls() {
         C::Probability => probability_doit(e, hints),
-        C::Expectation => expectation_doit(e, hints),
+        C::Expectation | C::ExpectationMatrix => expectation_doit(e, hints),
         C::Moment | C::CentralMoment => to(e, "Expectation").doit(hints),
         _ => not_ported(format!("{}.doit", e.class_name())),
     }
@@ -200,6 +200,11 @@ fn probability_doit(e: &Expr, hints: &Hints) -> Expr {
     }
 }
 
+/// `isinstance(e, Expectation)`.
+fn is_expectation(e: &Expr) -> bool {
+    matches!(e.cls(), C::Expectation | C::ExpectationMatrix)
+}
+
 fn expectation_doit(e: &Expr, hints: &Hints) -> Expr {
     let deep = hints.get("deep").is_none() || hints.is_set("deep");
     let condition = condition_of(e);
@@ -208,7 +213,7 @@ fn expectation_doit(e: &Expr, hints: &Hints) -> Expr {
     if deep {
         expr = expr.doit(hints);
     }
-    if !is_random(&expr) || expr.is_cls(C::Expectation) {
+    if !is_random(&expr) || is_expectation(&expr) {
         // expr isn't random?
         return expr;
     }
@@ -231,7 +236,7 @@ fn expectation_doit(e: &Expr, hints: &Hints) -> Expr {
             .iter()
             .map(|arg| {
                 let v = expectation(arg, condition);
-                if arg.is_cls(C::Expectation) {
+                if is_expectation(arg) {
                     v
                 } else {
                     v.doit(hints)
@@ -239,7 +244,8 @@ fn expectation_doit(e: &Expr, hints: &Hints) -> Expr {
             })
             .collect());
     }
-    if expr.is_Mul() && !atoms(&expr, &[Pattern::Class(C::Expectation)]).is_empty() {
+    let expectations = [C::Expectation, C::ExpectationMatrix].map(Pattern::Class);
+    if expr.is_Mul() && !atoms(&expr, &expectations).is_empty() {
         return expr;
     }
     let ps = pspace(&expr);

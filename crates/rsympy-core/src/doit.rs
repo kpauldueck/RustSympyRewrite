@@ -31,7 +31,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         C::DotProduct,
         C::MatrixElement,
     ];
-    if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
+    if e.is_a(Tag::MatrixExpr) && !e.info().area || matrices.contains(&e.cls()) {
         return crate::matrices::expressions::doit_with(e, hints);
     }
     let deep = crate::derivative::is_deep(hints);

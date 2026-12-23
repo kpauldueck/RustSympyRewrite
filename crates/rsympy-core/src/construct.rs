@@ -59,9 +59,8 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             node_with_commutative(cls, args, c)
         }
         // RandomSymbol.is_commutative: the symbol's
-        C::RandomSymbol | C::JointRandomSymbol | C::RandomIndexedSymbol | C::RandomMatrixSymbol
-            if !args.is_empty() =>
-        {
+        // (a RandomMatrixSymbol has the False of its class)
+        C::RandomSymbol | C::JointRandomSymbol | C::RandomIndexedSymbol if !args.is_empty() => {
             let c = args[0].is_commutative();
             node_with_commutative(cls, args, c)
         }
