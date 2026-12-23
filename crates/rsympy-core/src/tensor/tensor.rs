@@ -11,14 +11,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::combinatorics::perm_af::{Perm, identity};
 use crate::combinatorics::tensor_can::{
-    self, Bsgs, Component, Dummies, Sym, bsgs_direct_product, canonicalize,
-    get_symmetric_group_sgs,
+    self, Bsgs, Component, Dummies, Sym, bsgs_direct_product, canonicalize, get_symmetric_group_sgs,
 };
 use crate::compare::{default_sort_key, key_lt, py_sort_by};
 use crate::containers::tuple;
-use crate::doit::Hints as DoitHints;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
+use crate::functions::Hints;
 use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
@@ -293,7 +292,11 @@ fn sorted_by_position(free: &[(Expr, usize)]) -> Vec<Expr> {
 /// `metric_symmetry_to_msym(typ.metric)`: the symmetry of the metric as
 /// `canonicalize` takes it.
 fn metric_symmetry_to_msym(typ: &Expr) -> Sym {
-    symmetry_to_msym(head_symmetry(&metric(typ)))
+    let metric = metric(typ);
+    if metric.is_py_none() {
+        return None;
+    }
+    symmetry_to_msym(head_symmetry(&metric))
 }
 
 fn symmetry_to_msym(sym: &Expr) -> Sym {
@@ -359,7 +362,7 @@ impl Manager {
         comm[1].insert(2, None);
         Manager {
             comm,
-            symbols: (0..3).map(s::int).collect(),
+            symbols: (0..3).map(Expr::integer).collect(),
         }
     }
 
@@ -392,6 +395,16 @@ pub fn comm_symbols2i(i: &Expr) -> usize {
 /// `TensorManager._comm_symbols2i`, in order: the item at `n` has number `n`.
 pub fn manager_symbols() -> Vec<Expr> {
     MANAGER.with_borrow(|m| m.symbols.clone())
+}
+
+/// `TensorManager.comm`, each row in the order of the keys.
+pub fn manager_comm() -> Vec<Vec<(usize, Sym)>> {
+    let row = |r: &HashMap<usize, Sym>| {
+        let mut v: Vec<(usize, Sym)> = r.iter().map(|(k, c)| (*k, *c)).collect();
+        v.sort_by_key(|x| x.0);
+        v
+    };
+    MANAGER.with_borrow(|m| m.comm.iter().map(row).collect())
 }
 
 /// `TensorManager.comm_i2symbol(i)`.
@@ -554,12 +567,12 @@ pub struct IndexTypeOptions {
 
 /// `TensorIndexType(name, ...)`; names are Symbols already.
 pub fn tensor_index_type(name: &Expr, o: IndexTypeOptions) -> Expr {
-    let dummy_name = o.dummy_name.unwrap_or_else(|| {
-        match name.to_string().chars().next() {
+    let dummy_name = o
+        .dummy_name
+        .unwrap_or_else(|| match name.to_string().chars().next() {
             Some(c) => symbol(&c.to_string()),
             None => raise(ErrorKind::IndexError, "string index out of range"),
-        }
-    });
+        });
     let dim = o.dim.unwrap_or_else(|| {
         let Some(n) = dummy_name.name() else {
             no_attribute(&dummy_name, "name")
@@ -610,7 +623,10 @@ pub fn dim(typ: &Expr) -> &Expr {
 
 /// `typ.metric`.
 pub fn metric(typ: &Expr) -> Expr {
-    let symmetry = match typ.arg(4).as_int().and_then(|i| i.to_i64()) {
+    if typ.arg(4).is_py_none() {
+        return Expr::py_none();
+    }
+    let symmetry = match typ.arg(4).as_int().and_then(|i| i.as_i64()) {
         Some(0) => no_symmetry(2),
         Some(1) => fully_symmetric(2),
         Some(-1) => fully_symmetric(-2),
@@ -619,7 +635,12 @@ pub fn metric(typ: &Expr) -> Expr {
             "cannot access local variable 'symmetry'",
         ),
     };
-    tensor_head(typ.arg(5), &[typ.clone(), typ.clone()], Some(&symmetry), None)
+    tensor_head(
+        typ.arg(5),
+        &[typ.clone(), typ.clone()],
+        Some(&symmetry),
+        None,
+    )
 }
 
 /// `typ.delta`.
@@ -635,7 +656,7 @@ pub fn delta(typ: &Expr) -> Expr {
 /// `typ.epsilon`.
 pub fn epsilon(typ: &Expr) -> Option<Expr> {
     let n = typ.arg(3).as_int()?;
-    let Some(n) = n.to_i64().filter(|n| n.abs() < 1000) else {
+    let Some(n) = n.as_i64().filter(|n| n.abs() < 1000) else {
         not_ported("TensorIndexType.epsilon in this many dimensions")
     };
     let types = vec![typ.clone(); n.max(0) as usize];
@@ -664,7 +685,7 @@ pub fn tensor_index_sym(name: &Expr, typ: &Expr, up: bool) -> Expr {
     Expr::make(
         C::TensorIndex,
         Data::None,
-        vec![name.clone(), typ.clone(), s::boolean(up)],
+        vec![name.clone(), typ.clone(), boolean(up)],
     )
 }
 
@@ -676,8 +697,8 @@ pub fn wild_tensor_index(name: &Expr, typ: &Expr, up: bool, ignore_updown: bool)
         vec![
             name.clone(),
             typ.clone(),
-            s::boolean(up),
-            s::boolean(ignore_updown),
+            boolean(up),
+            boolean(ignore_updown),
         ],
     )
 }
@@ -748,7 +769,7 @@ pub(crate) fn permutation(p: Perm) -> Expr {
 
 /// `TensorSymmetry(base, generators)`.
 pub fn tensor_symmetry((base, gens): &Bsgs) -> Expr {
-    let base = base.iter().map(|&i| s::int(i as i64)).collect();
+    let base = base.iter().map(|&i| Expr::integer(i as i64)).collect();
     let gens = gens.iter().cloned().map(permutation).collect();
     tensor_symmetry_args(tuple(base), tuple(gens))
 }
@@ -876,7 +897,7 @@ pub fn wild_tensor_head(
             tuple(index_types.to_vec()),
             symmetry,
             comm.cloned().unwrap_or_else(s::zero),
-            s::boolean(unordered_indices),
+            boolean(unordered_indices),
         ],
     )
 }
@@ -1055,7 +1076,11 @@ pub fn dum(t: &Expr) -> Vec<(usize, usize)> {
 pub fn free_args(t: &Expr) -> Vec<Expr> {
     if t.is_cls(C::TensAdd) {
         let a = first_arg(t);
-        return if is_tens_expr(a) { free_args(a) } else { vec![] };
+        return if is_tens_expr(a) {
+            free_args(a)
+        } else {
+            vec![]
+        };
     }
     if !matches!(t.cls(), C::Tensor | C::WildTensor | C::TensMul) {
         no_attribute(t, "free_args");
@@ -1097,12 +1122,12 @@ pub fn is_canon_bp(t: &Expr) -> bool {
 }
 
 /// `t.doit(deep=deep)`.
-pub fn doit(t: &Expr, hints: &DoitHints) -> Expr {
+pub fn doit(t: &Expr, hints: &Hints) -> Expr {
     match t.cls() {
         C::Tensor | C::WildTensor => tensor_doit(t),
-        C::TensMul if !hints.deep => mul_doit(t),
+        C::TensMul if !crate::derivative::is_deep(hints) => mul_doit(t),
         C::TensMul => mul_doit_deep(t, hints),
-        C::TensAdd if !hints.deep => add_doit(t),
+        C::TensAdd if !crate::derivative::is_deep(hints) => add_doit(t),
         C::TensAdd => add_doit_args(t.args().iter().map(|a| a.doit(hints)).collect()),
         C::PartialDerivative => super::toperators::doit(t),
         _ => t.clone(),
@@ -1126,11 +1151,7 @@ pub fn replace_indices(t: &Expr, repl: &Repl) -> Expr {
             rebuild_tensor(t, new, false)
         }
         C::TensMul | C::TensAdd => {
-            let args = t
-                .args()
-                .iter()
-                .map(|a| replace_indices(a, repl))
-                .collect();
+            let args = t.args().iter().map(|a| replace_indices(a, repl)).collect();
             if t.is_cls(C::TensMul) {
                 tens_mul(args, false)
             } else {
@@ -1165,7 +1186,7 @@ pub fn canon_bp(p: &Expr) -> Expr {
                 return expr;
             }
             // make sure self.coeff is populated correctly
-            let expr = doit(&expr, &DoitHints::shallow());
+            let expr = doit(&expr, &shallow());
             let t = sorted_components(&expr);
             canonical(&t, &components(&t))
         }
@@ -1240,7 +1261,7 @@ fn set_indices(t: &Expr, indices: &[Expr], is_canon_bp: bool) -> Expr {
 
 /// `expr.expand()`.
 pub fn expand(e: &Expr) -> Expr {
-    e.expand(true, &crate::expand::Hints::default())
+    e.expand(true, &Hints::default())
 }
 
 /// `contract_metric(t, g)`.
@@ -1322,10 +1343,7 @@ pub fn call(t: &Expr, indices: &[Expr]) -> Expr {
     if indices == free_args {
         return t.clone();
     }
-    let pairs: Vec<(Expr, Expr)> = free_args
-        .into_iter()
-        .zip(indices.iter().cloned())
-        .collect();
+    let pairs: Vec<(Expr, Expr)> = free_args.into_iter().zip(indices.iter().cloned()).collect();
     if t.is_cls(C::TensAdd) {
         let a = t
             .args()
@@ -1403,8 +1421,7 @@ pub fn equals(t: &Expr, other: &Expr) -> bool {
         }
         C::TensAdd => {
             // `x.coeff == 0`: of a term that is no tensor that is a method
-            let all_zero =
-                |v: &[Expr]| v.iter().all(|x| is_tens_expr(x) && is_zero(&coeff(x)));
+            let all_zero = |v: &[Expr]| v.iter().all(|x| is_tens_expr(x) && is_zero(&coeff(x)));
             if other.is_cls(C::TensMul) && is_zero(&coeff(other)) {
                 return all_zero(t.args());
             }
@@ -1445,7 +1462,7 @@ fn parse_indices(head: &Expr, mut indices: Vec<Expr>) -> Vec<Expr> {
             *index = tensor_index_sym(index, type_at(i), true);
         } else if index.is_Mul() {
             let (c, e) = index.as_coeff_Mul(false);
-            if c != s::neg_one() || !e.is_Symbol() {
+            if c != s::negative_one() || !e.is_Symbol() {
                 raise(
                     ErrorKind::ValueError,
                     format!("index not understood: {index}"),
@@ -1490,7 +1507,7 @@ fn tensor_node(cls: C, head: &Expr, indices: Vec<Expr>, is_canon_bp: bool) -> Ex
 pub fn wild_tensor(head: &Expr, indices: Vec<Expr>, is_canon_bp: bool) -> Expr {
     match head.cls() {
         C::TensorHead => return tensor(head, indices, is_canon_bp),
-        C::_WildTensExpr => return super::wild::call_wild_tens_expr(head, &indices),
+        C::WildTensExpr => return super::wild::call_wild_tens_expr(head, &indices),
         C::WildTensorHead => {}
         _ => not_ported("a WildTensor whose head is no WildTensorHead"),
     }
@@ -1500,7 +1517,7 @@ pub fn wild_tensor(head: &Expr, indices: Vec<Expr>, is_canon_bp: bool) -> Expr {
         &symbol(head_name(head)),
         &index_types,
         None,
-        Some(&s::int(head_comm(head) as i64)),
+        Some(&Expr::integer(head_comm(head) as i64)),
         head.arg(4).truthy(),
     );
     tensor_node(C::WildTensor, &head, indices, is_canon_bp)
@@ -1517,7 +1534,7 @@ fn rebuild_tensor(t: &Expr, indices: Vec<Expr>, is_canon_bp: bool) -> Expr {
 /// `Tensor.doit()`.
 fn tensor_doit(t: &Expr) -> Expr {
     if !is_tensor(t) {
-        return t.doit(&DoitHints::default());
+        return t.doit(&Hints::default());
     }
     let mut v = contract_indices(vec![t.clone()], true).args;
     v.pop().expect("one arg")
@@ -1723,7 +1740,7 @@ fn mul_doit(t: &Expr) -> Expr {
     mul_doit_args(t.args().to_vec(), mul_state(t).is_canon_bp)
 }
 
-fn mul_doit_deep(t: &Expr, hints: &DoitHints) -> Expr {
+fn mul_doit_deep(t: &Expr, hints: &Hints) -> Expr {
     // args.doit(), without conflicts between their dummy indices:
     // `_dedupe_indices_in_rule`
     let mut rule: PyDict<Expr, Expr> = PyDict::new();
@@ -1864,7 +1881,7 @@ pub fn args_for_printer(t: &Expr) -> (bool, Vec<Expr>) {
         return (false, args);
     }
     // expressions like "-A(a)"
-    if args[0] == s::neg_one() {
+    if args[0] == s::negative_one() {
         args.remove(0);
     } else {
         args[0] = ops::neg(&args[0]);
@@ -1941,7 +1958,7 @@ pub fn sorted_components(t: &Expr) -> Expr {
 
 /// `TensMul.contract_metric(g)`.
 fn mul_contract_metric(t: &Expr, g: &Expr) -> Expr {
-    let expr = doit(&expand(t), &DoitHints::shallow());
+    let expr = doit(&expand(t), &shallow());
     if *t != expr {
         return contract_metric(&canon_bp(&expr), g);
     }
@@ -2052,7 +2069,7 @@ fn mul_contract_metric(t: &Expr, g: &Expr) -> Expr {
         .map(|(p0, p1)| (p0 - shifts[pos_map[p0]], p1 - shifts[pos_map[p1]]))
         .collect();
     let res = ops::mul(&sign, &tens_mul(args, false));
-    let res = res.doit(&DoitHints::shallow());
+    let res = res.doit(&shallow());
     if !is_tens_expr(&res) {
         return res;
     }
@@ -2101,7 +2118,7 @@ pub fn tens_add(args: Vec<Expr>) -> Expr {
 
 /// `TensAdd(*args).doit(deep=False)`.
 pub fn add_of(args: Vec<Expr>) -> Expr {
-    tens_add(args).doit(&DoitHints::shallow())
+    tens_add(args).doit(&shallow())
 }
 
 /// `t.doit(deep=False)` of what `TensAdd(...)` gave.
@@ -2109,7 +2126,7 @@ fn add_doit(t: &Expr) -> Expr {
     if t.is_cls(C::TensAdd) {
         add_doit_args(t.args().to_vec())
     } else {
-        t.doit(&DoitHints::shallow())
+        t.doit(&shallow())
     }
 }
 
@@ -2138,7 +2155,9 @@ fn add_doit_args(mut args: Vec<Expr>) -> Expr {
     let mut scalars = zero.clone();
     for arg in &args {
         if is_tens_expr(arg) {
-            terms.setdefault_with(nocoeff(arg), Vec::new).push(coeff(arg));
+            terms
+                .setdefault_with(nocoeff(arg), Vec::new)
+                .push(coeff(arg));
         } else {
             if !free[0].is_empty() {
                 raise(ErrorKind::ValueError, "wrong valence");
@@ -2206,11 +2225,11 @@ pub fn join_terms(terms: &[String]) -> String {
 pub fn neg(t: &Expr) -> Expr {
     if t.is_cls(C::TensMul) {
         mul_doit(&tens_mul(
-            vec![s::neg_one(), t.clone()],
+            vec![s::negative_one(), t.clone()],
             mul_state(t).is_canon_bp,
         ))
     } else {
-        mul_of(vec![t.clone(), s::neg_one()])
+        mul_of(vec![t.clone(), s::negative_one()])
     }
 }
 
@@ -2234,9 +2253,9 @@ pub fn riemann_cyclic_replace(t_r: &Expr) -> Expr {
             "a tensor with another number of free indices than 4",
         )
     };
-    let third = s::rational(1, 3);
+    let third = Expr::rational(1, 3);
     let pair = |a: &Expr, b: &Expr| (a.clone(), b.clone());
-    let t0 = ops::mul(t_r, &s::rational(2, 3));
+    let t0 = ops::mul(t_r, &Expr::rational(2, 3));
     let t1 = substitute_indices(t_r, &[pair(m, m), pair(n, q), pair(p, n), pair(q, p)]);
     let t1 = ops::mul(&ops::neg(&t1), &third);
     let t2 = substitute_indices(t_r, &[pair(m, m), pair(n, p), pair(p, n), pair(q, q)]);
@@ -2260,4 +2279,564 @@ pub fn riemann_cyclic(t2: &Expr) -> Expr {
         })
         .collect();
     canon_bp(&add_of(a3))
+}
+
+/// `get_lines(ex, index_type)`: `(lines, traces, rest)`, positions in
+/// `ex.args`.
+pub fn get_lines(ex: &Expr, typ: &Expr) -> (Vec<Vec<usize>>, Vec<Vec<usize>>, Vec<usize>) {
+    let arguments = ex.args();
+    let mut dt: PyDict<Expr, Vec<usize>> = PyDict::new();
+    for c in arguments {
+        if !is_tens_expr(c) || dt.contains_key(c) {
+            continue;
+        }
+        // (types are compared with `is`; two equal ones that are different
+        // objects are rare enough)
+        let types = index_types(c);
+        let a: Vec<usize> = (0..types.len()).filter(|&i| types[i] == *typ).collect();
+        if a.len() > 2 {
+            raise(
+                ErrorKind::ValueError,
+                format!("at most two indices of type {} allowed", type_name(typ)),
+            );
+        }
+        if a.len() == 2 {
+            dt.insert(c.clone(), a);
+        }
+    }
+    let mut lines: Vec<Vec<usize>> = vec![];
+    let mut traces: Vec<Vec<usize>> = vec![];
+    let mut traces1: Vec<Vec<usize>> = vec![];
+    for (p0, p1, c0, c1) in dum_in_args(ex) {
+        let Some(ta0) = dt.get(&arguments[c0]) else {
+            continue;
+        };
+        if c0 == c1 {
+            traces.push(vec![c0]);
+            continue;
+        }
+        let ta1 = dt
+            .get(&arguments[c1])
+            .unwrap_or_else(|| raise(ErrorKind::KeyError, arguments[c1].to_string()));
+        let Some(i0) = ta0.iter().position(|x| *x == p0) else {
+            continue;
+        };
+        let Some(i1) = ta1.iter().position(|x| *x == p1) else {
+            raise(ErrorKind::ValueError, format!("{p1} is not in list"))
+        };
+        if i0 == i1 {
+            raise(ErrorKind::NotImplementedError, "");
+        }
+        let (b0, b1) = if p0 == ta0[1] { (c0, c1) } else { (c1, c0) };
+        // (`lines1` shares its lists with `lines`)
+        let mut new = true;
+        for line in &mut lines {
+            if line.last() == Some(&b0) {
+                if line[0] == b1 {
+                    let least = line.iter().min().expect("not empty");
+                    let n = line.iter().position(|x| x == least).expect("is there");
+                    traces1.push(line.clone());
+                    traces.push([&line[n..], &line[..n]].concat());
+                } else {
+                    line.push(b1);
+                }
+                new = false;
+                break;
+            } else if line[0] == b1 {
+                line.insert(0, b0);
+                new = false;
+                break;
+            }
+        }
+        if new {
+            lines.push(vec![b0, b1]);
+        }
+        lines.retain(|x| !traces1.contains(x));
+        join_lines(&mut lines);
+    }
+    let rest = (0..arguments.len())
+        .filter(|x| !lines.iter().chain(&traces).any(|l| l.contains(x)))
+        .collect();
+    (lines, traces, rest)
+}
+
+/// `_join_lines(a)` of `get_lines`.
+fn join_lines(a: &mut Vec<Vec<usize>>) {
+    let mut i = 0;
+    while i < a.len() {
+        let mut hit = true;
+        while hit {
+            hit = false;
+            // (`continue` goes on with the next j, past the item that took
+            // the place of the one that is gone)
+            let mut j = i + 1;
+            while j < a.len() {
+                let (start, end) = (a[i][0], a[i][a[i].len() - 1]);
+                let (first, last) = (a[j][0], a[j][a[j].len() - 1]);
+                if first == end {
+                    let x = a.remove(j);
+                    a[i].extend_from_slice(&x[1..]);
+                    hit = true;
+                } else if first == start {
+                    // reversed(...) + list
+                    raise(
+                        ErrorKind::TypeError,
+                        "unsupported operand type(s) for +: 'list_reverseiterator' and 'list'",
+                    );
+                } else if last == end {
+                    let x = a.remove(j);
+                    a[i].extend(x[..x.len() - 1].iter().rev());
+                    hit = true;
+                } else if last == start {
+                    let mut x = a.remove(j);
+                    x.pop();
+                    x.extend_from_slice(&a[i]);
+                    a[i] = x;
+                    hit = true;
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// more attributes
+
+/// `t.index_types`.
+pub fn index_types(t: &Expr) -> Vec<Expr> {
+    match state(t) {
+        Some(TensState::Tensor { .. }) => head_index_types(t.arg(0)),
+        Some(TensState::TensMul(m)) => m.structure.index_types.clone(),
+        _ => no_attribute(t, "index_types"),
+    }
+}
+
+/// `(self._get_position_offset_for_indices(), self._get_indices_to_args_pos())`.
+fn arg_positions(t: &Expr) -> Vec<(usize, usize)> {
+    let mut v = vec![];
+    for (i, arg) in t.args().iter().enumerate() {
+        if is_tens_expr(arg) {
+            let start = v.len();
+            v.extend(std::iter::repeat_n((start, i), ext_rank(arg)));
+        }
+    }
+    v
+}
+
+/// `t.dum_in_args`.
+pub fn dum_in_args(t: &Expr) -> Vec<(usize, usize, usize, usize)> {
+    if is_tensor(t) {
+        return dum(t).into_iter().map(|(a, b)| (a, b, 0, 0)).collect();
+    }
+    if !t.is_cls(C::TensMul) {
+        no_attribute(t, "dum_in_args");
+    }
+    let pos = arg_positions(t);
+    dum(t)
+        .into_iter()
+        .map(|(a, b)| (a - pos[a].0, b - pos[b].0, pos[a].1, pos[b].1))
+        .collect()
+}
+
+/// `t.free_in_args`.
+pub fn free_in_args(t: &Expr) -> Vec<(Expr, usize, usize)> {
+    if is_tensor(t) {
+        return free(t).into_iter().map(|(i, p)| (i, p, 0)).collect();
+    }
+    if !t.is_cls(C::TensMul) {
+        no_attribute(t, "free_in_args");
+    }
+    let pos = arg_positions(t);
+    free(t)
+        .into_iter()
+        .map(|(i, p)| (i, p - pos[p].0, pos[p].1))
+        .collect()
+}
+
+/// Which indices `iterate_indices` gives.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Which {
+    All,
+    Free,
+    Dummy,
+}
+
+/// `t._iterate_indices`, `t._iterate_free_indices` and
+/// `t._iterate_dummy_indices`: the indices with their place in the tree.
+pub fn iterate_indices(t: &Expr, which: Which) -> Vec<(Expr, Vec<usize>)> {
+    // _get_free_indices_set, _get_dummy_indices_set
+    fn set(t: &Expr, which: Which, out: &mut Vec<Expr>) {
+        match state(t) {
+            Some(TensState::Tensor { .. } | TensState::TensMul(_)) => out.extend(match which {
+                Which::Dummy => get_dummy_indices(t),
+                _ => get_free_indices(t),
+            }),
+            _ => {
+                for a in t.args().iter().filter(|a| is_tens_expr(a)) {
+                    set(a, which, out);
+                }
+            }
+        }
+    }
+    fn walk(e: &Expr, pos: &mut Vec<usize>, out: &mut Vec<(Expr, Vec<usize>)>) {
+        if is_index(e) {
+            out.push((e.clone(), pos.clone()));
+        } else if e.is_cls(C::Tuple) || is_tens_expr(e) {
+            for (p, a) in e.args().iter().enumerate() {
+                pos.push(p);
+                walk(a, pos, out);
+                pos.pop();
+            }
+        }
+    }
+    let mut out = vec![];
+    walk(t, &mut vec![], &mut out);
+    if which != Which::All {
+        let mut indices = vec![];
+        set(t, which, &mut indices);
+        out.retain(|x| indices.contains(&x.0));
+    }
+    out
+}
+
+/// `get_coeff(t)`.
+pub fn get_coeff(t: &Expr) -> Expr {
+    match t.cls() {
+        C::Tensor | C::WildTensor => s::one(),
+        C::TensMul => coeff(t),
+        _ if is_tens_expr(t) => raise(
+            ErrorKind::ValueError,
+            "no coefficient associated to this tensor expression",
+        ),
+        _ => t.clone(),
+    }
+}
+
+/// `tensorsymmetry(*args)` for lists of numbers.
+pub fn tensorsymmetry(args: &[Vec<i64>]) -> Expr {
+    let tableau = |a: &[i64]| -> Bsgs {
+        match a {
+            [n] => get_symmetric_group_sgs((*n).max(0) as usize, true),
+            _ if a.iter().all(|x| *x == 1) => get_symmetric_group_sgs(a.len(), false),
+            [2, 2] => tensor_can::riemann_bsgs(),
+            _ => raise(ErrorKind::NotImplementedError, ""),
+        }
+    };
+    let Some((first, rest)) = args.split_first() else {
+        return tensor_symmetry(&(vec![], vec![identity(2)]));
+    };
+    let (mut base, mut sgs) = tableau(first);
+    for a in rest {
+        let (b2, g2) = tableau(a);
+        (base, sgs) = bsgs_direct_product(&base, &sgs, &b2, &g2, true);
+    }
+    tensor_symmetry(&(base, sgs))
+}
+
+// ---------------------------------------------------------------------------
+// TensorElement
+
+/// `TensorElement(expr, index_map)`.
+pub fn tensor_element(e: &Expr, index_map: &[(Expr, Expr)]) -> Expr {
+    if !is_tensor(e) {
+        if !is_tens_expr(e) {
+            raise(
+                ErrorKind::TypeError,
+                format!("{e} is not a tensor expression"),
+            );
+        }
+        return e.func(
+            e.args()
+                .iter()
+                .map(|a| tensor_element(a, index_map))
+                .collect(),
+        );
+    }
+    let free = get_free_indices(e);
+    let mut map: Repl = PyDict::new();
+    for (index, value) in index_map {
+        // (the last index with that name)
+        let index = free
+            .iter()
+            .rev()
+            .find(|i| i.arg(0) == index)
+            .unwrap_or(index);
+        map.insert(index.clone(), value.clone());
+    }
+    let items: Vec<Expr> = map
+        .iter()
+        .filter(|(i, _)| free.contains(i))
+        .map(|(i, v)| tuple(vec![i.clone(), v.clone()]))
+        .collect();
+    if items.is_empty() {
+        return e.clone();
+    }
+    let rest = free
+        .iter()
+        .filter(|i| !map.contains_key(i))
+        .cloned()
+        .collect();
+    node(
+        C::TensorElement,
+        vec![e.clone(), crate::containers::dict(items)],
+        TensState::Element(rest),
+    )
+}
+
+// ---------------------------------------------------------------------------
+// rewriting as Indexed
+
+/// `t._check_add_Sum(expr, index_symbols)`.
+fn check_add_sum(t: &Expr, e: Expr, symbols: &[Expr]) -> Expr {
+    let indices = get_indices(t);
+    let limits: Vec<Expr> = dum(t)
+        .into_iter()
+        .map(|(i, _)| {
+            let last = ops::sub(dim(index_type(&indices[i])), &s::one());
+            tuple(vec![symbols[i].clone(), s::zero(), last])
+        })
+        .collect();
+    if limits.is_empty() {
+        e
+    } else {
+        crate::concrete::with_limits(C::Sum, &e, &limits)
+    }
+}
+
+fn index_symbols(t: &Expr) -> Vec<Expr> {
+    get_indices(t).iter().map(|i| i.arg(0).clone()).collect()
+}
+
+/// `Tensor._eval_rewrite_as_Indexed(tens, indices)`.
+pub fn tensor_rewrite_indexed(t: &Expr, args: &[Expr], _: &Hints) -> Option<Expr> {
+    let symbols = index_symbols(t);
+    // Indexed(name, *symbols): the name becomes an IndexedBase
+    let base = crate::construct::raw(C::IndexedBase, vec![args[0].arg(0).clone()]);
+    let mut v = vec![base];
+    v.extend_from_slice(&symbols);
+    if symbols.is_empty() {
+        raise(ErrorKind::IndexError, "Indexed needs at least one index.");
+    }
+    Some(check_add_sum(
+        t,
+        crate::construct::raw(C::Indexed, v),
+        &symbols,
+    ))
+}
+
+/// `TensMul._eval_rewrite_as_Indexed(*args)`.
+pub fn mul_rewrite_indexed(t: &Expr, args: &[Expr], _: &Hints) -> Option<Expr> {
+    let args = args
+        .iter()
+        .map(|a| if a.is_cls(C::Sum) { a.arg(0) } else { a }.clone())
+        .collect();
+    Some(check_add_sum(t, crate::mul::mul(args), &index_symbols(t)))
+}
+
+/// `TensAdd._eval_rewrite_as_Indexed(*args)`.
+pub fn add_rewrite_indexed(_: &Expr, args: &[Expr], _: &Hints) -> Option<Expr> {
+    Some(crate::add::add(args.to_vec()))
+}
+
+// ---------------------------------------------------------------------------
+// what the core asks
+
+fn shallow() -> Hints {
+    Hints::flags(&[("deep", false)])
+}
+
+fn boolean(b: bool) -> Expr {
+    if b { s::true_() } else { s::false_() }
+}
+
+/// `TensMul._eval_expand_mul(**hints)`.
+pub fn eval_expand_mul_hints(t: &Expr, _: &Hints) -> Expr {
+    eval_expand_mul(t)
+}
+
+/// `TensMul._eval_subs(old, new)`: if `new` is an index that is a dummy in
+/// `t`, the dummies get other names.
+pub fn eval_subs(t: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
+    if !is_index(new) {
+        return None;
+    }
+    let renamed = dedupe_indices(t, std::slice::from_ref(new))?;
+    Some(crate::basic::_subs(&renamed, old, new).doit(&shallow()))
+}
+
+/// The operators of `TensExpr` (its `_op_priority` is above that of the
+/// others), `TensorHead` and `_WildTensExpr`: `a <op> b`.
+pub(crate) fn binary(op: &str, a: &Expr, b: &Expr) -> Option<Expr> {
+    if a.is_cls(C::TensorHead) || a.is_cls(C::WildTensorHead) {
+        if op == "pow" {
+            // (`data` is deprecated, and never there)
+            raise(ErrorKind::ValueError, "No power on abstract tensors.");
+        }
+        return None;
+    }
+    if a.is_cls(C::WildTensExpr) || b.is_cls(C::WildTensExpr) {
+        return Some(match op {
+            "add" => super::wild::add_wild_tens_expr(a, b),
+            "sub" if a.is_cls(C::WildTensExpr) => super::wild::add_wild_tens_expr(a, &ops::neg(b)),
+            _ => not_ported("this operator of a _WildTensExpr"),
+        });
+    }
+    let (ta, tb) = (is_tens_expr(a), is_tens_expr(b));
+    if !ta && !tb || !a.is_a(crate::generated::Tag::Expr) || !b.is_a(crate::generated::Tag::Expr) {
+        return None;
+    }
+    Some(match op {
+        "add" => add_of(vec![a.clone(), b.clone()]),
+        "sub" => add_of(vec![a.clone(), ops::neg(b)]),
+        "mul" => mul_of(vec![a.clone(), b.clone()]),
+        "truediv" => div(a, b),
+        "pow" if tb => raise(ErrorKind::NotImplementedError, ""),
+        "pow" => raise(ErrorKind::ValueError, "No power without ndarray data."),
+        _ => return None,
+    })
+}
+
+/// `-a` for the classes here that have it.
+pub(crate) fn unary_minus(a: &Expr) -> Option<Expr> {
+    Some(match a.cls() {
+        C::WildTensExpr => super::wild::neg_wild_tens_expr(a),
+        _ if is_index(a) => neg_index(a),
+        _ if is_tens_expr(a) => neg(a),
+        _ => return None,
+    })
+}
+
+/// Whether [`construct`] makes the objects of `cls`.
+pub(crate) fn owns(cls: C) -> bool {
+    matches!(
+        cls,
+        C::TensorIndexType
+            | C::TensorIndex
+            | C::WildTensorIndex
+            | C::TensorSymmetry
+            | C::TensorHead
+            | C::WildTensorHead
+            | C::Tensor
+            | C::WildTensor
+            | C::TensMul
+            | C::TensAdd
+            | C::TensorElement
+            | C::WildTensExpr
+            | C::PartialDerivative
+    )
+}
+
+/// `cls(*args)` as `oracle/suite/codec.py` reads an object back: if that
+/// gives another class or raises, the object is `Basic.__new__(cls, *args)`.
+pub(crate) fn raw(cls: C, args: Vec<Expr>) -> Expr {
+    match crate::error::catch(|| construct(cls, &args)) {
+        Ok(e) if e.is_cls(cls) && e.args() == args => e,
+        Err(e) if e.kind == ErrorKind::NotPortedYet => crate::error::reraise(e),
+        _ => Expr::make(cls, Data::None, args),
+    }
+}
+
+/// `cls(*args)`.
+pub(crate) fn construct(cls: C, args: &[Expr]) -> Expr {
+    let count = |min: usize, max: usize| {
+        if args.len() < min || args.len() > max {
+            raise(
+                ErrorKind::TypeError,
+                "__new__() takes another number of arguments",
+            );
+        }
+    };
+    let get = |i: usize| args.get(i);
+    // a Tuple of index types, or what else has items
+    let types = |i: usize| -> &[Expr] {
+        match args.get(i) {
+            None => &[],
+            Some(t) if t.is_cls(C::Tuple) => t.args(),
+            Some(_) => not_ported("a TensorHead with other index_types than a Tuple"),
+        }
+    };
+    match cls {
+        C::TensorIndexType => {
+            count(1, 6);
+            let given = |i: usize| args.get(i).filter(|e| !e.is_py_none()).cloned();
+            tensor_index_type(
+                &args[0],
+                IndexTypeOptions {
+                    dummy_name: given(1),
+                    dim: given(2),
+                    eps_dim: given(3),
+                    metric_symmetry: get(4).cloned(),
+                    metric_name: get(5).cloned(),
+                },
+            )
+        }
+        C::TensorIndex | C::WildTensorIndex => {
+            count(2, if cls == C::TensorIndex { 3 } else { 4 });
+            if !args[0].is_Symbol() {
+                raise(ErrorKind::ValueError, "invalid name");
+            }
+            let mut v = args.to_vec();
+            if v.len() == 2 {
+                v.push(s::true_());
+            }
+            if v.len() == 3 && cls == C::WildTensorIndex {
+                v.push(s::false_());
+            }
+            Expr::make(cls, Data::None, v)
+        }
+        C::TensorSymmetry => match args {
+            [b, g] if b.is_cls(C::Tuple) && g.is_cls(C::Tuple) => {
+                tensor_symmetry_args(b.clone(), g.clone())
+            }
+            [t] if t.is_cls(C::Tuple) && t.args().len() == 2 => construct(cls, t.args()),
+            [_] | [_, _] => not_ported("TensorSymmetry of these objects"),
+            _ => raise(
+                ErrorKind::TypeError,
+                "bsgs required, either two separate parameters or one tuple",
+            ),
+        },
+        C::TensorHead => {
+            count(2, 4);
+            tensor_head(&args[0], types(1), get(2), get(3))
+        }
+        C::WildTensorHead => {
+            count(1, 5);
+            wild_tensor_head(
+                &args[0],
+                types(1),
+                get(2),
+                get(3),
+                get(4).is_some_and(Expr::truthy),
+            )
+        }
+        C::Tensor | C::WildTensor => {
+            count(2, 2);
+            if !args[1].is_cls(C::Tuple) {
+                not_ported("a Tensor with other indices than a Tuple");
+            }
+            let indices = args[1].args().to_vec();
+            if cls == C::Tensor {
+                tensor(&args[0], indices, false)
+            } else {
+                wild_tensor(&args[0], indices, false)
+            }
+        }
+        C::TensMul => tens_mul(args.to_vec(), false),
+        C::TensAdd => tens_add(args.to_vec()),
+        C::TensorElement => {
+            count(2, 2);
+            if !args[1].is_cls(C::Dict) {
+                not_ported("a TensorElement with another index_map than a dict");
+            }
+            tensor_element(&args[0], &crate::containers::dict_items(&args[1]))
+        }
+        C::WildTensExpr => {
+            count(1, 1);
+            super::wild::wild_tens_expr(&args[0])
+        }
+        C::PartialDerivative => super::toperators::from_args(args),
+        _ => unreachable!("not a class of sympy.tensor.tensor"),
+    }
 }

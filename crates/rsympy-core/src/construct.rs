@@ -46,6 +46,7 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             let [b, e] = <[Expr; 2]>::try_from(args).expect("Pow has two args");
             crate::power::from_args(&b, &e)
         }
+        _ if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::raw(cls, args),
         C::Subs => crate::subs_node::raw(args),
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
@@ -155,6 +156,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        cls if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::construct(cls, &args),
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),
     }

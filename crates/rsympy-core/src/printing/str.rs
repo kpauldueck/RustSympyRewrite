@@ -10,7 +10,9 @@ use std::cell::Cell;
 
 use rsympy_mpf as mlib;
 
-use super::precedence::{PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_NOT, prec};
+use super::precedence::{
+    PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_MUL, PREC_NOT, prec,
+};
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -268,6 +270,15 @@ impl StrPrinter {
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
+            "_print_Permutation" => crate::combinatorics::permutation_str(e, &self.settings),
+            "_print_TensorIndex" | "_print_TensorHead" | "_print_Tensor" | "_print_TensAdd" => {
+                crate::tensor::printing::own_str(e)
+            }
+            "_print_TensMul" => {
+                let (minus, args) = crate::tensor::tensor::args_for_printer(e);
+                let sign = if minus { "-" } else { "" };
+                format!("{sign}{}", self.stringify(&args, "*", PREC_MUL))
+            }
             m => not_ported(format!("StrPrinter.{m}")),
         }
     }

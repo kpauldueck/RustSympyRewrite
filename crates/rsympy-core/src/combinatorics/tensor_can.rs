@@ -704,7 +704,10 @@ pub fn canonicalize_naive(g: &Perm, dummies: &Dummies, v: &[Component]) -> Optio
         .iter()
         .flat_map(|s| {
             let h = af_rmul(g, s);
-            dlist.iter().map(move |d| af_rmul(d, &h)).collect::<Vec<_>>()
+            dlist
+                .iter()
+                .map(move |d| af_rmul(d, &h))
+                .collect::<Vec<_>>()
         })
         .collect();
     a.sort();

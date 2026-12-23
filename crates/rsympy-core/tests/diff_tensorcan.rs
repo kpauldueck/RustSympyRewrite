@@ -105,7 +105,9 @@ fn tensorcan() {
                 flag(&a[4]),
             )),
             "minimal" => Value::Bool(is_minimal_bsgs(&nums(&a[0]), &lists(&a[1]))),
-            "get_minimal" => get_minimal_bsgs(&nums(&a[0]), &lists(&a[1])).map_or(Value::None, bsgs),
+            "get_minimal" => {
+                get_minimal_bsgs(&nums(&a[0]), &lists(&a[1])).map_or(Value::None, bsgs)
+            }
             "transversals" => Value::List(
                 get_transversals(&nums(&a[0]), &lists(&a[1]))
                     .iter()
@@ -119,8 +121,7 @@ fn tensorcan() {
                     .collect(),
             ),
             "tensor_gens" => {
-                let (n, b, g) =
-                    tensor_gens(&nums(&a[0]), &lists(&a[1]), &lists(&a[2]), sym(&a[3]));
+                let (n, b, g) = tensor_gens(&nums(&a[0]), &lists(&a[1]), &lists(&a[2]), sym(&a[3]));
                 Value::Tuple(vec![int(n), list(&b), list2(&g)])
             }
             "canonical_free" => list(&canonical_free(

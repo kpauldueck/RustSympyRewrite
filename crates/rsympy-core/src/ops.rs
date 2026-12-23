@@ -23,6 +23,9 @@ use crate::numbers::{self, s};
 /// define none, so Python raises TypeError itself. Tuples and sets have their own
 /// operators, whose result is returned.
 fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    if let r @ Some(_) = crate::tensor::tensor::binary(op, a, b) {
+        return r;
+    }
     if a.is_a(Tag::Expr) && b.is_a(Tag::Expr) {
         return crate::accumbounds::binary(op, a, b);
     }
@@ -197,6 +200,9 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a`.
 pub fn neg(a: &Expr) -> Expr {
+    if let Some(r) = crate::tensor::tensor::unary_minus(a) {
+        return r;
+    }
     check_unary(a, "neg");
     match a.cls() {
         C::Integer
@@ -223,6 +229,10 @@ pub fn neg(a: &Expr) -> Expr {
 /// `abs(a)`.
 pub fn abs(a: &Expr) -> Expr {
     check_unary(a, "abs");
+    if crate::tensor::tensor::is_tens_expr(a) {
+        // TensExpr.__abs__
+        raise(ErrorKind::NotImplementedError, "");
+    }
     if a.is_cls(C::AccumulationBounds) {
         return crate::accumbounds::abs(a);
     }

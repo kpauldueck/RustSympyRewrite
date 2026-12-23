@@ -471,7 +471,8 @@ impl Parser<'_> {
             let class = class.rsplit('.').next().unwrap_or_default();
             not_ported(format!("class {class} in an encoded expression"));
         }
-        const BUILDERS: [&str; 9] = [
+        const BUILDERS: [&str; 10] = [
+            "Permutation",
             "Integer",
             "Rational",
             "Float",
@@ -534,6 +535,29 @@ impl Parser<'_> {
                 ] => Expr::make(C::Str, Data::Str(Arc::from(t.as_str())), vec![]),
                 _ => self.fail("Str('name')"),
             },
+            // Permutation([1, 0, 2], 3): the array form and the size
+            "Permutation" => match args.as_slice() {
+                [
+                    Arg {
+                        key: None,
+                        val: Val::List(v),
+                    },
+                    Arg {
+                        key: None,
+                        val: Val::Int(_),
+                    },
+                ] => {
+                    let p = v.iter().map(|i| match i {
+                        Val::Int(i) => i.as_u64().map(|i| i as usize),
+                        _ => None,
+                    });
+                    let p = p.collect::<Option<Vec<usize>>>();
+                    crate::combinatorics::permutation(
+                        p.unwrap_or_else(|| self.fail("Permutation([array form], size)")),
+                    )
+                }
+                _ => self.fail("Permutation([array form], size)"),
+            },
             "Symbol" | "Dummy" => self.symbol(&name, &args),
             "Wild" => self.wild(args),
             "WildFunction" => match args.as_slice() {
@@ -583,6 +607,7 @@ impl Parser<'_> {
         for a in args {
             match (a.key, a.val) {
                 (None, Val::Expr(e)) => exprs.push(e),
+                (None, Val::None) => exprs.push(Expr::py_none()),
                 (None, Val::Str(t)) => strings.push(AttrValue::Str(Arc::from(t.as_str()))),
                 (Some(k), Val::List(items)) => {
                     let items = items.into_iter().map(|v| match v {
@@ -781,6 +806,15 @@ fn write_expr(out: &mut String, e: &Expr) {
                 out.push_str(&format!(", dummy_index={i}"));
             }
             out.push(')');
+            return;
+        }
+        C::Str if e.is_py_none() => {
+            out.push_str("None");
+            return;
+        }
+        C::Permutation => {
+            let p = crate::combinatorics::array_form(e);
+            out.push_str(&format!("Permutation({p:?}, {})", p.len()));
             return;
         }
         C::Str => {

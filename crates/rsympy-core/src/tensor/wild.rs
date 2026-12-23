@@ -78,7 +78,7 @@ fn get_wilds(expr: &Expr) -> Vec<Expr> {
         C::WildTensorIndex,
         C::WildTensorHead,
     ];
-    crate::basic::atoms(expr, &types.map(Pattern::Cls))
+    crate::basic::atoms(expr, &types.map(Pattern::Class))
 }
 
 /// `pattern.matches(expr, repl_dict, old)` for the classes of
@@ -146,7 +146,10 @@ fn symmetrized_forms(this: &Expr) -> Vec<Expr> {
                 .zip(p[..rank].iter().map(|&i| inds[i].clone()))
                 .collect();
             let new = replace_indices(tens, &map);
-            let new = mul_of(vec![s::int(if p[rank] == rank { 1 } else { -1 }), new]);
+            let new = mul_of(vec![
+                Expr::integer(if p[rank] == rank { 1 } else { -1 }),
+                new,
+            ]);
             if !forms.contains(&new) {
                 forms.push(new);
             }
@@ -432,7 +435,7 @@ fn tens_mul_matches(this: &Expr, expr: &Expr, repl_dict: Option<&Repl>, old: boo
     if let Some(q_tensor) = query_tensors.first() {
         for q_tens in symmetrized_forms(q_tensor) {
             for e in &expr_tensors {
-                let sign = s::int(if q_tens.is_cls(C::TensMul) { -1 } else { 1 });
+                let sign = Expr::integer(if q_tens.is_cls(C::TensMul) { -1 } else { 1 });
                 // (the sign is put into rem_query)
                 let positive = ops::mul(&sign, &q_tens);
                 if !is_tensor(&positive) {
@@ -453,10 +456,7 @@ fn tens_mul_matches(this: &Expr, expr: &Expr, repl_dict: Option<&Repl>, old: boo
                 };
                 // contracted indices must not be mapped to different ones
                 let consistent = rem_m.iter().all(|(k, v)| {
-                    !is_index(k)
-                        || rem_m
-                            .get(&neg_index(k))
-                            .is_none_or(|x| *x == neg_index(v))
+                    !is_index(k) || rem_m.get(&neg_index(k)).is_none_or(|x| *x == neg_index(v))
                 });
                 if consistent {
                     update(&mut repl_dict, rem_m);

@@ -1028,6 +1028,21 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 /// target, function).
 pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Mod", "floor", core_mod::eval_rewrite_as_floor),
+    (
+        "Tensor",
+        "Indexed",
+        crate::tensor::tensor::tensor_rewrite_indexed,
+    ),
+    (
+        "TensMul",
+        "Indexed",
+        crate::tensor::tensor::mul_rewrite_indexed,
+    ),
+    (
+        "TensAdd",
+        "Indexed",
+        crate::tensor::tensor::add_rewrite_indexed,
+    ),
     ("Pow", "exp", crate::rewrite::pow_rewrite_exp),
     ("Exp1", "sin", crate::rewrite::exp1_rewrite_sin),
     ("Exp1", "cos", crate::rewrite::exp1_rewrite_cos),
@@ -1249,6 +1264,11 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
     ("AddWithLimits", "basic", crate::concrete::expand_basic),
     ("Expr", "complex", crate::expand::expr_eval_expand_complex),
     ("Mul", "mul", crate::expand::mul_eval_expand_mul),
+    (
+        "TensMul",
+        "mul",
+        crate::tensor::tensor::eval_expand_mul_hints,
+    ),
     (
         "Pow",
         "multinomial",

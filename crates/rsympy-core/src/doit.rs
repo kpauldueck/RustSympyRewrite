@@ -74,6 +74,9 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Sum" => crate::concrete::sum_doit(e, hints),
         "Product" => crate::concrete::product_doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
+        "Tensor" | "TensMul" | "TensAdd" | "PartialDerivative" => {
+            crate::tensor::tensor::doit(e, hints)
+        }
         o => not_ported(format!("{o}.doit")),
     }
 }
