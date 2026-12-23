@@ -698,6 +698,18 @@ one_argument! {
     sin => Sin,
     /// `cos(x)`.
     cos => Cos,
+    /// `tan(x)`.
+    tan => Tan,
+    /// `cot(x)`.
+    cot => Cot,
+    /// `sinh(x)`.
+    sinh => Sinh,
+    /// `cosh(x)`.
+    cosh => Cosh,
+    /// `tanh(x)`.
+    tanh => Tanh,
+    /// `coth(x)`.
+    coth => Coth,
     /// `floor(x)`.
     floor => Floor,
     /// `ceiling(x)`.

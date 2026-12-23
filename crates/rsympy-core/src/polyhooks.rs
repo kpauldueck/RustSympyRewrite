@@ -131,6 +131,12 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
         Some([one]) => testing::parse(one),
         Some(_) => panic!("the recorded answer of {name} is no expression"),
         None => not_ported(format!("{name} ({module})")),
+/// A hook that takes expressions and gives one.
+fn hook(name: &str, args: &[Expr]) -> Expr {
+    match recorded(name, args, &[]).as_deref() {
+        Some([one]) => testing::parse(one),
+        Some(_) => panic!("the recorded answer of {name} is no expression"),
+        None => not_ported(format!("{name} (sympy.polys)")),
     }
 }
 
@@ -257,6 +263,12 @@ pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
     })
 }
 
+/// `reduced(f, g, field=True, expand=False)`: the quotients and the
+/// remainder; `None` for ComputationFailed.
+pub fn reduced(_f: &Expr, _g: &[Expr]) -> Option<(Vec<Expr>, Expr)> {
+    not_ported("reduced (sympy.polys)")
+}
+
 /// `together(e, deep=True)`.
 pub fn together_deep(e: &Expr) -> Expr {
     hook("together_deep", std::slice::from_ref(e))
@@ -310,6 +322,30 @@ pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
             None => not_ported("solve (sympy.solvers)"),
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::symbol::{dummy, symbol};
+
+    #[test]
+    fn recorded_answers_keep_the_dummies_of_the_question() {
+        crate::ctx::reset();
+        let key = "Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1))";
+        let answers = HashMap::from([(
+            ("factor".to_string(), key.to_string()),
+            vec!["Dummy('Dummy_0', dummy_index=1)".to_string()],
+        )]);
+        let d = dummy(None, &[]);
+        let e = crate::add::from_args(vec![symbol("x"), d.clone()], None);
+        with_answers(Rc::new(answers), || {
+            assert_eq!(factor(&e), d);
+            let unknown = crate::catch(|| factor(&d)).unwrap_err();
+            assert_eq!(unknown.kind, ErrorKind::NotPortedYet);
+        });
+        assert!(crate::catch(|| factor(&e)).is_err());
+    }
 }
 
 #[cfg(test)]

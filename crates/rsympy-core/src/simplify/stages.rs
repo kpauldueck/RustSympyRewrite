@@ -40,16 +40,6 @@ pub fn quantity_simplify(e: &Expr) -> Expr {
     e.clone()
 }
 
-/// `trigsimp(e, deep=True)`.
-pub fn trigsimp_deep(_e: &Expr) -> Expr {
-    not_ported("trigsimp")
-}
-
-/// `exptrigsimp(e)`.
-pub fn exptrigsimp(_e: &Expr) -> Expr {
-    not_ported("exptrigsimp")
-}
-
 /// `nc_simplify(e)`.
 pub fn nc_simplify(_e: &Expr) -> Expr {
     not_ported("nc_simplify")
