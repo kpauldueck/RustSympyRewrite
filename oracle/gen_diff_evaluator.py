@@ -67,6 +67,12 @@ CODES = [
     "Number([1])", "Rational([1], 2)", "Rational(f)", "Rational(Symbol)", "Rational(2, S)",
     "Integer('1_000')", "Integer('1__0')", "Integer('_1')", "Integer(' - 5')", "Integer('- 5')",
     "Integer('+7')", "Integer('0x1F')", "Integer('')", "Integer('-')",
+    # subs with pairs, attributes of Python numbers, complex powers
+    "(x + y).subs({x: y, y: x})", "(x*y).subs({'x': 2, y: '1 + 1'})", "(x + y).subs([(x, y), (y, 3)])",
+    "(x + y).subs(((y, 3), [x, y]))", "x.subs([])", "x.subs({})", "x.subs([(x,)])", "x.subs([(x, 1, 2)])",
+    "(x**2 + x).subs({x: 0, x**2: y})", "(x + y).subs({x: oo, y: 1})", "x.subs(x + y, 2)", "x.subs(2)",
+    "x.subs({x: [1]})", "(2).subs(x, 1)", "(2.5).expand()", "(1j).foo", "True.nope", "(2).is_positive",
+    "(-7)**0.5", "(-2.5)**0.75", "(-8)**(1/3)", "(-2.0)**-1.5", "(-1e300)**1.5", "x + (-4)**0.5",
     # factorint
     "factorint(12)", "factorint(1)", "factorint(0)", "factorint(-12)", "factorint(Integer(360))",
     "factorint(12, visual=True)", "factorint(-12, visual=True)", "factorint(1, visual=True)",

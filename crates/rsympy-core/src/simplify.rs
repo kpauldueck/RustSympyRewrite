@@ -256,7 +256,10 @@ fn logcombine_node(rv: &Expr, force: bool) -> Expr {
                 std::mem::swap(&mut num, &mut den);
             }
             let ln = combined.remove(&num).expect("a key");
-            let ld = combined.remove(&den).expect("a key");
+            // (`zoo` is its own negative, so SymPy pops it twice)
+            let ld = combined.remove(&den).unwrap_or_else(|| {
+                crate::error::raise(crate::error::ErrorKind::KeyError, "a key popped twice")
+            });
             other.push(ops::mul(
                 &num,
                 &unevaluated_log(ops::div(ln.arg(0), ld.arg(0))),

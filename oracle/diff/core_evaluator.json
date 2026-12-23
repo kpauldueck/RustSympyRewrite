@@ -14696,6 +14696,294 @@
    "op": "eval",
    "args": [
     {
+     "str": "(x + y).subs({x: y, y: x})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('x'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(x*y).subs({'x': 2, y: '1 + 1'})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Integer(4)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(x + y).subs([(x, y), (y, 3)])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Integer(6)"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(x + y).subs(((y, 3), [x, y]))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Integer(3), Symbol('y'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x.subs([])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x.subs({})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x.subs([(x,)])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x.subs([(x, 1, 2)])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(x**2 + x).subs({x: 0, x**2: y})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Symbol('y')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(x + y).subs({x: oo, y: 1})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x.subs(x + y, 2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x.subs(2)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x.subs({x: [1]})"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "SympifyError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(2).subs(x, 1)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(2.5).expand()"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(1j).foo"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "True.nope"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(2).is_positive"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(-7)**0.5"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "complex 1.6200554372175822e-16 2.6457513110645907"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(-2.5)**0.75"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "complex -1.4058533129758726 1.4058533129758728"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(-8)**(1/3)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "complex 1.0000000000000002 1.7320508075688772"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(-2.0)**-1.5"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "complex -6.4946704217662e-17 0.3535533905932738"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "(-1e300)**1.5"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "OverflowError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "x + (-4)**0.5"
+    }
+   ],
+   "params": {},
+   "out": {
+    "expr": "Add(Float('1.2246467991473532e-16', precision=53), Symbol('x'), Mul(Float('2.0', precision=53), I))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
      "str": "factorint(12)"
     }
    ],

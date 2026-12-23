@@ -585,19 +585,13 @@ fn combine_bases(expr: &Expr) -> Expr {
             // here is a new joined base
             nonneg.append(&mut neg);
             let new_base = expr.func(nonneg);
-            // SymPy multiplies `new_base` out (expand_mul, not deep) and
-            // factors the result if that has fewer terms than expected. A
-            // sum stays as it is; a product with at most one sum, a flat
-            // one, has the expected number of terms.
-            let expected = terms(&new_base);
-            let sums = new_base.mul_args().into_iter().filter(Expr::is_Add);
-            let sums: Vec<usize> = sums.map(|a| a.args().len()).collect();
-            if new_base.is_Add() && new_base.args().len() < expected {
-                crate::exprtools::factor_terms(&new_base, false, false, false, true)
-            } else if sums.len() <= 1 && sums.first().copied().unwrap_or(1) == expected {
-                new_base
+            // if there are positive parts they will just get separated
+            // again unless some change is made
+            let expanded = crate::expand::expand_mul(&new_base, false);
+            if expanded.add_args().len() < terms(&new_base) {
+                crate::exprtools::factor_terms(&expanded, false, false, false, true)
             } else {
-                not_ported("powsimp of a product of sums to a common power: expand_mul")
+                new_base
             }
         };
         c_powers.setdefault_with(new_base, Vec::new).push(e.clone());

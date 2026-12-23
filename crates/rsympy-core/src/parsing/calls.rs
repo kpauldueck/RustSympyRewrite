@@ -7,6 +7,7 @@ use std::rc::Rc;
 use rsympy_ntheory::{FactorOpts, factorint};
 use rsympy_num::Int;
 
+use crate::basic::SubsArgs;
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions, evalf_with, n_with};
@@ -115,7 +116,25 @@ pub(super) fn number_attribute(o: &Obj, name: &str) -> Obj {
         (Obj::Complex(_, y), "imag") => Some(Obj::Float(*y)),
         _ => None,
     };
-    v.unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(o))))
+    // (Every other public attribute of int, float and complex.)
+    const UNPORTED: [&str; 9] = [
+        "as_integer_ratio",
+        "bit_count",
+        "bit_length",
+        "conjugate",
+        "from_bytes",
+        "fromhex",
+        "hex",
+        "is_integer",
+        "to_bytes",
+    ];
+    v.unwrap_or_else(|| {
+        let what = format!("the attribute {name} of a {}", type_name(o));
+        if name.starts_with('_') || UNPORTED.contains(&name) {
+            not_ported(what);
+        }
+        raise(ErrorKind::AttributeError, what)
+    })
 }
 
 /// `S.<name>` for a name the evaluator does not know.
@@ -146,22 +165,56 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             }
         }
         "subs" => {
-            if args.pos.len() != 2 || !args.kw.is_empty() {
-                not_ported("subs called with other than (old, new)");
+            if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
+                not_ported("subs called with other than (old, new) or (pairs)");
             }
-            let new = args.pos.pop().expect("two arguments");
             let strict = |o: &Obj| {
+                if matches!(o, Obj::List(_)) {
+                    raise(ErrorKind::SympifyError, "a list");
+                }
                 convert(o).unwrap_or_else(|| not_ported(format!("subs with a {}", type_name(o))))
             };
-            let old = match &args.pos[0] {
+            let old = |o: &Obj| match o {
                 Obj::Str(s) => crate::basic::sympify_old_str(s),
                 o => strict(o),
             };
-            let new = match &new {
+            let new = |o: &Obj| match o {
                 Obj::Str(s) => crate::basic::sympify_new_str(s),
                 o => strict(o),
             };
-            Obj::Expr(e.subs(&old, &new))
+            let items = |o: &Obj| match o {
+                Obj::Tuple(v) => v.to_vec(),
+                Obj::List(v) => v.borrow().clone(),
+                _ => not_ported(format!("subs with the items of a {}", type_name(o))),
+            };
+            let pair = |o: &Obj| match items(o).as_slice() {
+                [o, n] => (old(o), new(n)),
+                _ => raise(ErrorKind::ValueError, "not two values to unpack"),
+            };
+            let pairs = match args.pos.as_slice() {
+                [o, n] => SubsArgs::Pair(old(o), new(n)),
+                [Obj::Dict(d)] => {
+                    let pairs = d.borrow();
+                    SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
+                }
+                [Obj::Expr(o)] => {
+                    return Obj::Expr(crate::basic::subs_single(e, o, false));
+                }
+                [
+                    Obj::None
+                    | Obj::Str(_)
+                    | Obj::Int(_)
+                    | Obj::Bool(_)
+                    | Obj::Float(_)
+                    | Obj::Complex(..),
+                ] => raise(
+                    ErrorKind::ValueError,
+                    "a single argument that is no iterable",
+                ),
+                [o] => SubsArgs::Sequence(items(o).iter().map(pair).collect()),
+                _ => unreachable!("checked above"),
+            };
+            Obj::Expr(crate::basic::subs(e, pairs, false))
         }
         "n" | "evalf" => {
             let [n, subs, maxn, chop, strict, _quad, _verbose] = args.bind(

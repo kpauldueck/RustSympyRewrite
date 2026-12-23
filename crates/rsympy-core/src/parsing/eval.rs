@@ -845,7 +845,7 @@ fn float_binop(op: Kind, x: f64, y: f64, a: &Obj, b: &Obj) -> Obj {
                 zero_division("0.0 cannot be raised to a negative power");
             }
             if x < 0.0 && x.is_finite() && y.is_finite() && y != y.floor() {
-                not_ported("a complex result of a Python float power");
+                return float_pow_complex(x, y);
             }
             let r = x.powf(y);
             if r.is_infinite() && x.is_finite() && y.is_finite() {
@@ -1882,4 +1882,16 @@ fn pow_mod(base: &Obj, exp: &Obj, m: &Obj) -> Obj {
     } else {
         Obj::Int(r)
     }
+}
+
+/// `_Py_c_pow` for a negative `x` and a fractional `y`: what `float_pow`
+/// hands to complex.
+fn float_pow_complex(x: f64, y: f64) -> Obj {
+    let len = x.abs().powf(y);
+    let phase = 0f64.atan2(x) * y;
+    let (re, im) = (len * phase.cos(), len * phase.sin());
+    if re.is_infinite() || im.is_infinite() {
+        raise(ErrorKind::OverflowError, "complex exponentiation");
+    }
+    Obj::Complex(re, im)
 }
