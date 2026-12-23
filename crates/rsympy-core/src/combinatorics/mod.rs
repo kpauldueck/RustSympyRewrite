@@ -7,3 +7,6 @@
 //! answers, so every loop here runs in SymPy's order.
 
 pub mod perm;
+pub mod group;
+pub mod pyset;
+pub mod named;

@@ -614,7 +614,13 @@ pub(super) fn perm_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "inversions" => point_obj(pm::inversions(a)),
         "commutator" => af_obj(pm::commutator(a, &other(args))),
         "signature" => int(1 - 2 * pm::parity(a) as i64),
-        "order" => Obj::Int(pm::order(a)),
+        "order" => {
+            let o = pm::order(a);
+            if pm::is_identity(a) {
+                return Obj::Int(o);
+            }
+            expr(Expr::integer(o))
+        }
         "length" => point_obj(pm::support(a).len()),
         "index" => point_obj(descents(a).iter().sum()),
         "runs" => lists(runs(a)),

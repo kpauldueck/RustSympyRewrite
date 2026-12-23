@@ -7,6 +7,7 @@
 
 mod crypto;
 mod discrete;
+mod groups;
 mod nt;
 mod perm;
 mod random;
@@ -28,7 +29,7 @@ use super::namespace::NsKind;
 use super::pyobj::Obj;
 
 /// The classes whose objects are written as `path(*args)`.
-pub(super) const PLAIN: &[&str] = &[];
+pub(super) const PLAIN: &[&str] = &[groups::GROUP, groups::COSET, groups::SYMMETRIC];
 
 pub(super) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
@@ -162,6 +163,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.combinatorics.permutations.") {
         return perm::call(name, args);
     }
+    if let Some(name) = target.strip_prefix("sympy.combinatorics.") {
+        return groups::call(name, args);
+    }
     Err(args)
 }
 
@@ -190,6 +194,9 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         _ if global(o).is_some() => nt::global_method(global(o).unwrap_or(""), name, args),
         Obj::Inst(i) if i.path().starts_with("sympy.ntheory.") => nt::method(i, name, args),
         Obj::Inst(i) if i.is(CYCLE) => perm::method(i, name, args),
+        Obj::Inst(i) if i.path().starts_with("sympy.combinatorics.perm_groups.") => {
+            groups::method(i, name, args)
+        }
         _ => None,
     };
     r.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))))
@@ -210,6 +217,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(int(perm::Cycle::read(i).size() as i64));
     }
     if let Obj::Inst(i) = o
+        && i.path().starts_with("sympy.combinatorics.perm_groups.")
+        && let Some(v) = groups::attribute(i, name)
+    {
+        return Some(v);
+    }
+    if let Obj::Inst(i) = o
         && let Some(v) = i.find(name)
     {
         return Some(v);
@@ -222,6 +235,9 @@ pub(super) fn subscript(o: &Obj, i: &Obj) -> Obj {
         && c.is(CYCLE)
     {
         return perm::cycle_item(c, i);
+    }
+    if groups::is_group(o) {
+        return super::eval::subscript(&Obj::list(items(o)), i);
     }
     if let Obj::Expr(_) = o {
         type_error("'Permutation' object is not subscriptable");
@@ -247,6 +263,9 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         && !matches!((a, b), (_, Obj::Inst(_)) | (Obj::Inst(_), _))
     {
         return perm::binop(op, a, b);
+    }
+    if op == Kind::Mult && (groups::is_group(a) || groups::is_group(b)) {
+        return Some(groups::mul(a, b));
     }
     not_ported(format!(
         "{op:?} of a {} and a {}",
@@ -280,6 +299,9 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         if x.is(CYCLE) && y.is(CYCLE) {
             return super::eval::py_eq(&x.base(), &y.base());
         }
+        if is_basic(&x.path()) && PLAIN.contains(&x.path().as_str()) {
+            return x.path() == y.path() && super::eval::py_eq(&x.base(), &y.base());
+        }
     }
     not_ported(format!(
         "comparing a {} with a {}",
@@ -300,6 +322,11 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
     if perm::array_form(o).is_some() {
         return iterate(o).iter().any(|i| super::eval::py_eq(i, x));
     }
+    if let Obj::Inst(i) = o
+        && i.path().starts_with("sympy.combinatorics.perm_groups.")
+    {
+        return groups::contains(i, x);
+    }
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
         Some(_) => nt::cache_contains(x),
@@ -315,6 +342,11 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
         && i.is(CYCLE)
     {
         return ints(perm::Cycle::read(i).list(None).iter().map(|&i| i as i64));
+    }
+    if let Obj::Inst(i) = o
+        && i.path().starts_with("sympy.combinatorics.perm_groups.")
+    {
+        return groups::iterate(i);
     }
     if global(o) == Some("Sieve") {
         // (it never ends)
@@ -332,6 +364,7 @@ pub(super) fn len(o: &Obj) -> Obj {
         _ if matches!(o, Obj::Expr(_)) => {
             type_error("object of type 'Permutation' has no len()")
         }
+        _ if groups::is_group(o) => int(items(o).len() as i64),
         _ if matches!(o, Obj::Inst(i) if i.is(CYCLE)) => match o {
             Obj::Inst(i) => int(items(&i.base()).len() as i64),
             _ => unreachable!(),
@@ -346,6 +379,9 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return i.base().truthy();
     }
+    if groups::is_group(o) {
+        return true;
+    }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 
@@ -355,6 +391,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Expr(e) => return e.to_string(),
         Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
+        o if groups::is_group(o) => {
+            let gens: Vec<String> = items(o).iter().map(|g| format!("    {}", py_str(g, false))).collect();
+            return format!("PermutationGroup([\n{}])", gens.join(",\n"));
+        }
         _ => {}
     }
     not_ported(format!("str() of a {}", type_name(o)))
