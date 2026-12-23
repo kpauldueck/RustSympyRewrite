@@ -59,6 +59,15 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.printing.codeprinter.PrintMethodNotImplementedError` (a
+    /// `NotImplementedError` subclass).
+    PrintMethodNotImplementedError,
+    /// `sympy.printing.codeprinter.AssignmentError`.
+    AssignmentError,
+    /// `sympy.tensor.index_methods.IndexConformanceException`.
+    IndexConformanceException,
+    /// `sympy.tensor.indexed.IndexException`.
+    IndexException,
     NotPortedYet,
 }
 
@@ -94,6 +103,10 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::PrintMethodNotImplementedError => "PrintMethodNotImplementedError",
+            ErrorKind::AssignmentError => "AssignmentError",
+            ErrorKind::IndexConformanceException => "IndexConformanceException",
+            ErrorKind::IndexException => "IndexException",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -116,6 +129,10 @@ impl ErrorKind {
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
+                    | (
+                        ErrorKind::PrintMethodNotImplementedError,
+                        ErrorKind::NotImplementedError
+                    )
             )
     }
 }

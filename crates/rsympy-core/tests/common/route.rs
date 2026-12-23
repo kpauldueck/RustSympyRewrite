@@ -1,14 +1,13 @@
-//! Calls of rsympy by SymPy's names, the way the evaluator and the replay of
-//! SymPy's tests make them (`parsing::dispatch`).
+//! The arguments and answers of a vector as the Python objects
+//! `parsing::dispatch` calls rsympy with.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use rsympy_core::error::{ErrorKind, catch, reraise};
-use rsympy_core::parsing::{Obj, dispatch, pyrepr};
+use rsympy_core::parsing::{Obj, pyrepr};
 use rsympy_core::testing;
 
-use super::common::{Value, Vector};
+use super::common::Value;
 
 pub fn to_obj(v: &Value) -> Obj {
     let all = |v: &[Value]| v.iter().map(to_obj).collect();
@@ -49,51 +48,5 @@ pub fn to_value(o: &Obj) -> Value {
             Value::List(v)
         }
         o => panic!("the answer {o:?}"),
-    }
-}
-
-/// The first argument: `kind` says when it is a set or a class.
-fn first(v: &Vector) -> Obj {
-    match v.params["kind"].as_str() {
-        None => to_obj(&v.args[0]),
-        Some("set") => match to_obj(&v.args[0]) {
-            Obj::Tuple(items) => Obj::Set(items),
-            other => panic!("{other:?} as a set"),
-        },
-        Some("undef") => Obj::UndefFunction(
-            testing::parse_function(&format!("Function({:?})", v.str(0))).expect("a function"),
-        ),
-        Some("class") => dispatch::object(v.str(0), true),
-        Some(kind) => panic!("kind {kind}"),
-    }
-}
-
-/// `target(args[0], **args[1])`.
-pub fn call_with_settings(target: &str, v: &Vector) -> Value {
-    let Value::Dict(settings) = &v.args[1] else {
-        panic!("settings are a dict")
-    };
-    let settings = settings
-        .iter()
-        .map(|(k, x)| match k {
-            Value::Str(k) => (k.clone(), to_obj(x)),
-            k => panic!("{k:?} as a setting"),
-        })
-        .collect();
-    let f = dispatch::object(target, false);
-    to_value(&dispatch::call(&f, vec![first(v)], settings))
-}
-
-/// One entry of a `report`: the answer, or `!TypeError`.
-pub fn entry(target: &str, e: &Obj, settings: &[(&str, Obj)]) -> Value {
-    let settings = settings
-        .iter()
-        .map(|(k, x)| (k.to_string(), x.clone()))
-        .collect();
-    let f = dispatch::object(target, false);
-    match catch(|| to_value(&dispatch::call(&f, vec![e.clone()], settings))) {
-        Ok(v) => v,
-        Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
-        Err(e) => Value::Str(format!("!{}", e.kind.python_name())),
     }
 }

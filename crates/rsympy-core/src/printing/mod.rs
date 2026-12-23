@@ -14,6 +14,8 @@
 //! the printers share: the Python objects they accept ([`Obj`]) and
 //! `Printer._as_ordered_terms`.
 
+pub mod c;
+pub mod codeprinter;
 pub mod conventions;
 pub mod latex;
 pub mod precedence;
@@ -83,6 +85,13 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             None => not_ported(format!("printing {o:?}")),
         },
         _ => not_ported(format!("printing {o:?}")),
+    }
+}
+
+impl std::fmt::Display for Obj {
+    /// `str(obj)`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.py_str())
     }
 }
 

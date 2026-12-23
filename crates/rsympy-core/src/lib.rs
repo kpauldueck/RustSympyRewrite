@@ -66,6 +66,7 @@ mod free_symbols;
 pub mod functions;
 mod generated;
 mod generated_boolalg;
+mod generated_codeprinters;
 mod generated_compare;
 mod generated_function;
 mod generated_pretty;
