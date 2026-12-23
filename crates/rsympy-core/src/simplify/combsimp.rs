@@ -8,10 +8,9 @@ use crate::functions::{Hints, call};
 use crate::generated::ClassId as C;
 use crate::mul::mul;
 use crate::ops;
+use crate::polyhooks;
 use crate::simptools::count_ops;
 use crate::traversal::bottom_up;
-
-use super::stages;
 
 /// `combsimp(expr)`: simplifies combinatorial expressions (factorials,
 /// binomials, Pochhammer symbols, ...).
@@ -23,9 +22,9 @@ pub fn combsimp(expr: &Expr) -> Expr {
         .iter()
         .any(|node| node.is_cls(C::Gamma) && node.arg(0).is_integer() != Some(true))
     {
-        return stages::gammasimp(&expr);
+        return polyhooks::gammasimp(&expr);
     }
-    gamma_as_comb(&stages::gammasimp_as_comb(&expr))
+    gamma_as_comb(&polyhooks::gammasimp_as_comb(&expr))
 }
 
 /// `_gamma_as_comb(expr)`: the expression in terms of factorials and

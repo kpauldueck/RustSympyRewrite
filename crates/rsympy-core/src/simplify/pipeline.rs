@@ -10,8 +10,10 @@ use crate::functions::Hints;
 use crate::functions::piecewise::piecewise_fold;
 use crate::generated::{ClassId as C, Tag};
 use crate::matching::replace_filter;
-use crate::mul::{mul, unevaluated_mul};
+use crate::mul::mul;
 use crate::numbers::s;
+use crate::polyhooks::{cancel, together_deep};
+use crate::radsimp::{collect_abs, radsimp};
 use crate::ops;
 use crate::powsimp::{Combine, powsimp, powsimp_deep_exp};
 use crate::py::PyDict;
@@ -101,7 +103,7 @@ impl SimplifyOptions {
         } else {
             e.clone()
         };
-        let collected = stages::collect_abs(&rv);
+        let collected = collect_abs(&rv);
         self.shorter(vec![rv, collected])
     }
 }
@@ -125,22 +127,6 @@ fn factored(e: &Expr) -> Expr {
     factor_terms(e, false, false, false, true)
 }
 
-/// `Expr.normal()`: the expression as a fraction `a/b`. (Other objects are
-/// returned as they are: `getattr(w, 'normal', lambda: w)()`.)
-fn normal(w: &Expr) -> Expr {
-    if !w.is_a(Tag::Expr) {
-        return w.clone();
-    }
-    let (n, d) = w.as_numer_denom();
-    if d.is_cls(C::One) {
-        n
-    } else if d.is_Number() {
-        unevaluated_mul(vec![n, ops::div(&s::one(), &d)])
-    } else {
-        ops::div(&n, &d)
-    }
-}
-
 /// `simplify(expr, **kwargs)`.
 pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
     // no routine for Expr needs to check for is_zero
@@ -156,7 +142,7 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
         return rv;
     }
 
-    let original_expr = stages::collect_abs(&signsimp(expr, None));
+    let original_expr = collect_abs(&signsimp(expr, None));
     let mut expr = original_expr.clone();
     if expr.args().is_empty() {
         return expr;
@@ -213,7 +199,7 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
         powsimp(&expr, Combine::All),
         expr,
     ]);
-    let cancelled = stages::cancel(&short);
+    let cancelled = cancel(&short);
     let short = opts.shorter(vec![short, cancelled]);
     let other = [
         factored(&short),
@@ -242,15 +228,15 @@ pub fn simplify_with(expr: &Expr, opts: &SimplifyOptions) -> Expr {
 /// The part of `simplify` that brings `expr` over a common denominator and
 /// takes out common factors.
 fn combine_fractions(expr: &Expr, opts: &SimplifyOptions) -> Expr {
-    let expr = bottom_up(expr, &normal, false);
+    let expr = bottom_up(expr, &Expr::normal, false);
     let (content, primitive) = powsimp(&expr, Combine::All).as_content_primitive(false, true);
     let expr = mul(vec![content, primitive]);
-    let e = stages::cancel(&expr);
-    let expanded = stages::cancel(&mexpand(&e));
+    let e = cancel(&expr);
+    let expanded = cancel(&mexpand(&e));
     let expr1 = opts.shorter(vec![e, expanded]); // issue 6829
     let expr2 = opts.shorter(vec![
-        stages::together_deep(&expr),
-        stages::together_deep(&expr1),
+        together_deep(&expr),
+        together_deep(&expr1),
     ]);
     let expr = if opts.ratio == f64::INFINITY {
         expr2
@@ -362,7 +348,7 @@ fn finish_fraction(short: &Expr) -> Expr {
     let (numer, denom) = expr.as_numer_denom();
     if denom.is_Add() {
         let (n, d) = fraction(
-            &stages::radsimp_one_term(&ops::div(&s::one(), &denom)),
+            &radsimp(&ops::div(&s::one(), &denom), false, 1),
             false,
         );
         if !n.is_cls(C::One) {

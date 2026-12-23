@@ -17,6 +17,7 @@ use crate::numbers::s;
 use crate::ops;
 use crate::powsimp::powsimp_deep_exp;
 use crate::relational::equality;
+use crate::sqrtdenest::sqrtdenest;
 use crate::traversal::bottom_up;
 
 use super::pipeline::{SimplifyOptions, simplify_with};
@@ -206,7 +207,7 @@ fn nthroot_solve(p: &Expr, n: &Expr) -> Option<Expr> {
     let mut n = n.p();
     let half = Expr::rational(1, 2);
     while !n.is_odd() {
-        p = stages::sqrtdenest(&ops::pow(&p, &half));
+        p = sqrtdenest(&ops::pow(&p, &half), 3);
         n = n.floor_div(&2.into()).expect("2 is not 0");
     }
     if n.is_one() {

@@ -5,6 +5,7 @@ use std::rc::Rc;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::py::PyDict;
 use crate::simplify::constant::{self, Constancy, ConstantFlags, Equality};
 use crate::simplify::separate::{self, SeparateBy, VarKey};
 use crate::simplify::sums::{self, CombineBy};
@@ -88,7 +89,7 @@ fn simplify(mut args: Args) -> Obj {
     expr(simplify_with(&e, &opts))
 }
 
-fn restore(d: separate::Restore) -> Obj {
+fn restore(d: PyDict<Expr, Expr>) -> Obj {
     dict(d.into_iter().map(|(k, v)| (k, expr(v))), expr)
 }
 
@@ -98,7 +99,7 @@ fn posify(e: Obj) -> Obj {
         Obj::Tuple(t) => t.to_vec(),
         Obj::Set(_) | Obj::Dict(_) => not_ported("posify of a set or dict"),
         _ => {
-            let (e, reps) = separate::posify(&sympify_expr(&e));
+            let (e, reps) = crate::simplify::posify(&sympify_expr(&e));
             return Obj::tuple(vec![expr(e), restore(reps)]);
         }
     };
