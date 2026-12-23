@@ -5,7 +5,7 @@
 //! product of powers of the variables, with exponents free of them, and
 //! anything without them. The rest raises `NotPortedYet`.
 
-use rsympy_num::Rational;
+use rsympy_num::{Int, Rational};
 
 use crate::basic::{Pattern, SubsArgs, has, subs};
 use crate::compare::{default_sort_key, key_eq, key_lt, py_sort_by};
@@ -207,12 +207,18 @@ fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
     let depend: Vec<Expr> = expr.mul_args().into_iter().filter(|f| !free(f)).collect();
     let power = |f: &Expr| {
         args.contains(f)
+            || args.len() == 1 && undefined(f)
             || f.is_Pow()
                 && args.contains(f.arg(0))
                 && free(f.arg(1))
                 && (f.is_commutative() == Some(true) || !expr.is_Mul())
     };
     if expr.is_Add() || depend.is_empty() || !depend.iter().all(power) {
+        if let [x] = args
+            && let Some(power) = leading_power(expr, x)
+        {
+            return power;
+        }
         not_ported("Order of what is not a monomial (as_leading_term)");
     }
     if expr.is_zero() == Some(true) {
@@ -220,6 +226,76 @@ fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
     }
     // (what Expr.as_leading_term does to each result)
     crate::powsimp::powsimp_deep_exp(&crate::mul::mul(depend))
+}
+
+/// The exponent and the coefficient of the leading term at `x` -> 0 of a sum
+/// of integer powers of `x`, times powers of exp, sin and cos of such sums
+/// that vanish at 0. The coefficients are polynomials in other symbols (for
+/// them, "expands to zero" decides whether they vanish). SymPy factors a
+/// sum and multiplies the leading terms, which gives the same power.
+fn leading(expr: &Expr, x: &Expr) -> Option<(Int, Expr)> {
+    let plain = |e: &Expr| e.expand(true, &crate::functions::Hints::default());
+    let mut lowest: Option<(Int, Vec<Expr>)> = None;
+    for term in plain(expr).add_args() {
+        let mut n = Int::from(0);
+        let mut coeff = Vec::new();
+        for f in term.mul_args() {
+            let (base, k) = if f.is_Pow() && f.arg(1).is_Integer() {
+                (f.arg(0).clone(), f.arg(1).p())
+            } else {
+                (f.clone(), Int::from(1))
+            };
+            if base == *x {
+                n = &n + &k;
+            } else if matches!(base.cls(), C::Exp | C::Sin | C::Cos) {
+                let (m, c) = leading(base.arg(0), x)?;
+                if m < Int::from(1) {
+                    return None;
+                }
+                if base.is_cls(C::Sin) {
+                    n = &n + &(&m * &k);
+                    coeff.push(ops::pow(&c, &Expr::integer(k)));
+                }
+            } else if f.is_commutative() == Some(true)
+                && !f.free_symbols().contains(x)
+                && f.is_polynomial(&[]) == Some(true)
+            {
+                coeff.push(f);
+            } else {
+                return None;
+            }
+        }
+        let c = crate::mul::mul(coeff);
+        match &mut lowest {
+            Some((m, cs)) if *m == n => cs.push(c),
+            Some((m, _)) if *m < n => {}
+            _ => lowest = Some((n, vec![c])),
+        }
+    }
+    let (n, cs) = lowest?;
+    let c = plain(&crate::add::add(cs));
+    // (a symbol can be known to be zero)
+    (c != s::zero() && c.is_zero() != Some(true)).then_some((n, c))
+}
+
+/// The leading power of `x` in `expr`: Rational powers of `x` times what
+/// [`leading`] takes.
+fn leading_power(expr: &Expr, x: &Expr) -> Option<Expr> {
+    let (powers, rest): (Vec<Expr>, Vec<Expr>) = expr
+        .mul_args()
+        .into_iter()
+        .partition(|f| f.is_Pow() && f.arg(0) == x && f.arg(1).is_Rational());
+    let (n, _) = leading(&crate::mul::mul(rest), x)?;
+    let mut all = powers;
+    all.push(ops::pow(x, &Expr::integer(n)));
+    Some(crate::mul::mul(all))
+}
+
+/// Whether `f` is a function with an undefined class, or an integer power
+/// of one: it is its own leading term, and has no limits.
+fn undefined(f: &Expr) -> bool {
+    let is_undef = |e: &Expr| e.is_a(Tag::AppliedUndef);
+    is_undef(f) || f.is_Pow() && is_undef(f.arg(0)) && f.arg(1).is_Integer()
 }
 
 /// The exponents of a monomial with Rational exponents in `vars`, times a
@@ -316,6 +392,15 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
         let ratio = crate::powsimp::powsimp_deep_exp(&ops::div(slf, other));
         if ratio == s::zero() {
             return Some(false);
+        }
+        if let [x] = all.as_slice()
+            && ratio.mul_args().iter().any(undefined)
+            && ratio.mul_args().iter().all(|f| {
+                undefined(f) || exponents(f, &all).is_some() || !f.free_symbols().contains(x)
+            })
+        {
+            // the Limit stays unevaluated
+            return None;
         }
         let Some(exps) = exponents(&ratio, &all) else {
             not_ported("Order.contains (needs limits)")

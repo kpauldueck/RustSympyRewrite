@@ -22,6 +22,8 @@ mod need;
 pub mod ode;
 pub mod pde;
 pub mod polysys;
+#[doc(hidden)]
+pub mod recorded;
 pub mod recurr;
 pub mod simplex;
 pub mod solvers;

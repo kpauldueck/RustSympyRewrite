@@ -688,11 +688,14 @@ pub fn pde_separate(eq: &Expr, fun: &Expr, sep: &[Expr], strategy: &str) -> Opti
 }
 
 /// The recursive call of `pde_separate`, whose `Eq(..., 0)` may have
-/// evaluated to a truth value: then `Eq(true, 0)` is formed again and
-/// again.
+/// evaluated to a truth value: then `Eq(true, 0)`, which is false, is formed
+/// again and again until Python gives up.
 fn pde_separate_again(eq: &Expr, fun: &Expr, sep: &[Expr], strategy: &str) -> Option<[Expr; 2]> {
     if !eq.is_cls(C::Equality) {
-        not_ported("pde_separate of an equation that is true or false");
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
     }
     pde_separate(eq, fun, sep, strategy)
 }
