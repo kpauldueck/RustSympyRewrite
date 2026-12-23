@@ -795,6 +795,7 @@ impl LatexPrinter {
         let all =
             |v: Vec<&Obj>| -> Vec<String> { v.into_iter().map(|x| self.print_obj(x)).collect() };
         match o {
+            Obj::Polys(_) => not_ported("LatexPrinter for sympy.polys objects"),
             Obj::Expr(e) => self.print(e),
             Obj::Int(i) => py_int_str(i),
             Obj::Float(x) => self.print(&crate::numbers::float_from_f64(*x)),

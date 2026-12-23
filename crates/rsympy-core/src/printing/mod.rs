@@ -17,6 +17,7 @@ pub mod latex;
 pub mod precedence;
 pub mod repr;
 pub mod str;
+mod str_polys;
 
 use std::cmp::Ordering;
 use std::sync::Arc;
@@ -49,6 +50,8 @@ pub enum Obj {
     UndefFunction(Arc<UndefData>),
     /// A function class such as `sin` (an `Application` subclass).
     Class(C),
+    /// A domain of `sympy.polys`, a ring, or an element of one.
+    Polys(crate::parsing::Obj),
 }
 
 /// The object the evaluator made, for a printer. Python objects the
@@ -77,6 +80,9 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             Some(c) => Obj::Class(c),
             None => not_ported(format!("printing {o:?}")),
         },
+        Py::Domain(_) | Py::Ring(_) | Py::Field(_) | Py::Order(_) | Py::Elem(_) | Py::Dmp(_) => {
+            Obj::Polys(o.clone())
+        }
         _ => not_ported(format!("printing {o:?}")),
     }
 }
@@ -111,6 +117,10 @@ impl Obj {
                     .collect();
                 format!("{{{}}}", items.join(", "))
             }
+            Obj::Polys(crate::parsing::Obj::Elem(e)) if e.0.is_ff() => {
+                not_ported("repr() of an element of GF(p)")
+            }
+            Obj::Polys(o) => str::StrPrinter::new(str::StrSettings::default()).print_polys(o),
             Obj::Set(_) => not_ported("str() of a set: Python's set order"),
         }
     }
@@ -166,6 +176,7 @@ fn obj_sort_key(o: &Obj) -> SortKey {
         Obj::None => plain("NoneType", o),
         Obj::UndefFunction(_) => plain("UndefinedFunction", o),
         Obj::Class(_) => plain("FunctionClass", o),
+        Obj::Polys(_) => not_ported("default_sort_key of an object of sympy.polys"),
         Obj::List(v) => container("list", v.iter().map(obj_sort_key).collect()),
         Obj::Tuple(v) => container("tuple", v.iter().map(obj_sort_key).collect()),
         // the items' keys, sorted

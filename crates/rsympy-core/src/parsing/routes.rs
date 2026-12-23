@@ -794,6 +794,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             expr(powsimp::powdenest(&sympified(e)))
         }
+        "sympy.simplify.ratsimp.ratsimp" => {
+            let [e] = args.bind(["expr"], 1);
+            Obj::Expr(crate::polys::polytools::ratsimp(&sympify_expr(
+                &e.expect("required"),
+            )))
+        }
         "sympy.simplify.simplify.signsimp" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = given(evaluate).map(|v| v.truthy());

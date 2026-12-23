@@ -313,6 +313,11 @@ pub(super) fn getattr(e: &Expr, name: &str) -> Option<Obj> {
         "func" => super::namespace::default_global(if p.pure { "PurePoly" } else { "Poly" })
             .map(Obj::Entry),
         "is_Poly" | "is_commutative" => b(true),
+        "is_number" => b(false),
+        "unit" => raise(
+            ErrorKind::AttributeError,
+            "'DMP_Python' object has no attribute 'unit'",
+        ),
         "is_zero" => b(p.rep.is_zero()),
         "is_one" => b(p.rep.is_one()),
         "is_sqf" => b(p.rep.is_sqf()),
@@ -566,7 +571,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "match" => {
             return super::dispatch::method(&x(p.as_expr()), name, args.pos, args.kw);
         }
-        "has" | "atoms" | "subs" | "xreplace" | "has_free" | "has_xfree" => {
+        "has" | "subs" => return super::calls::call_method(&Obj::Expr(e.clone()), name, args),
+        "atoms" | "xreplace" | "has_free" | "has_xfree" => {
             return super::routes::call_method(e, name, args);
         }
         _ => args.no_more_keywords(),

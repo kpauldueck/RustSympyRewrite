@@ -5,7 +5,7 @@
 use rsympy_num::Int;
 use rsympy_poly::{Dom, El, Order};
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::polys::constructor::construct_domain;
@@ -44,11 +44,36 @@ pub(super) fn is_class(o: &Obj) -> bool {
 /// `obj.name`.
 pub(super) fn getattr(o: &Obj, name: &str) -> Obj {
     let found = match o {
-        Obj::Expr(e) => rp::getattr(e, name),
+        Obj::Expr(e) => {
+            let found = rp::getattr(e, name);
+            if found.is_none() {
+                super::calls::check_attribute(e, name);
+            }
+            found
+        }
         Obj::Dmp(p) => rp::dmp_getattr(p, name),
         o => rd::getattr(o, name),
     };
-    found.unwrap_or_else(|| Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))))
+    if let Some(v) = found {
+        return v;
+    }
+    let method = Obj::Method(std::rc::Rc::new((o.clone(), name.to_string())));
+    if matches!(o, Obj::Expr(_)) || name.starts_with("__") {
+        return method;
+    }
+    let class = super::polyobj::type_name(o);
+    let known = super::generated_attributes::POLYS_ATTRIBUTES
+        .iter()
+        .find(|(c, ..)| *c == class);
+    match known {
+        Some((_, methods, _)) if methods.binary_search(&name).is_ok() => method,
+        Some((_, _, others)) if others.binary_search(&name).is_err() => raise(
+            ErrorKind::AttributeError,
+            format!("'{class}' object has no attribute '{name}'"),
+        ),
+        Some(_) => not_ported(format!("the attribute {class}.{name}")),
+        None => method,
+    }
 }
 
 /// `obj[index]`.
@@ -333,11 +358,18 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
         "gcd" | "lcm" | "gcd_list" | "lcm_list" => gcd_or_lcm(name, args),
         "degree" => {
             let [f, g] = args.bind(["f", "gen"], 1);
+            let f = f.map(|f| Obj::Expr(super::eval::sympify_strict(&f)));
             let g = g.map_or_else(|| Expr::integer(0), |g| sympify_expr(&g));
             x(pt::degree(&sympify_expr(&f.expect("required")), &g))
         }
         "total_degree" => {
             args.no_more_keywords();
+            if let Some(o @ (Obj::Tuple(_) | Obj::List(_) | Obj::Str(_))) = args.pos.first() {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("{o:?} has no attribute 'is_Poly'"),
+                );
+            }
             let v: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
             let Some((f, gens)) = v.split_first() else {
                 type_error("total_degree() missing 1 required positional argument: 'f'");
@@ -451,12 +483,26 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
                     "{name}() missing 1 required positional argument: 'f'"
                 ));
             };
-            let f = match f {
-                Obj::List(_) | Obj::Dict(_) => return Err(args),
-                f => sympify_expr(f),
-            };
             let mut opt = Options::build(gens, &args.kw);
             opt.fraction = Some(fraction);
+            let f = match super::eval::sympify(f) {
+                Obj::List(v) if !deep => {
+                    // expr.__class__([_symbolic_factor(arg, opt, method) for arg in expr])
+                    let method = if name == "sqf" {
+                        Method::Sqf
+                    } else {
+                        Method::Factor
+                    };
+                    let v = v.borrow();
+                    let each = v.iter().map(|e| match e {
+                        Obj::Expr(e) => x(pt::generic_factor(e, &opt, method)),
+                        _ => not_ported("factoring this object"),
+                    });
+                    return Ok(Obj::list(each.collect()));
+                }
+                Obj::Expr(e) => e,
+                _ => not_ported("factoring this object"),
+            };
             x(if name == "sqf" {
                 pt::generic_factor(&f, &opt, Method::Sqf)
             } else if deep {
@@ -489,9 +535,22 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
                 type_error("cancel() missing 1 required positional argument: 'f'");
             };
             let f = sympify_expr(f);
-            let opt = Options::build(gens, &args.kw);
             if !f.is_cls(C::Tuple) {
-                return Ok(x(pt::cancel_with(&f, &opt, signsimp)));
+                let f = if signsimp {
+                    crate::simplify::signsimp(&f, None)
+                } else {
+                    f
+                };
+                if f.is_Number() || f.is_a(Tag::Relational) || !f.is_a(Tag::Expr) {
+                    return Ok(x(f)); // the options are not looked at
+                }
+                // (nor for a Piecewise)
+                let opt = if pt::has_piecewise(&f) {
+                    Options::default()
+                } else {
+                    Options::build(gens, &args.kw)
+                };
+                return Ok(x(pt::cancel_with(&f, &opt, false)));
             }
             cancel_pair(&f, gens, &args.kw, signsimp)
         }
@@ -543,16 +602,21 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
                 type_error("poly() missing 1 required positional argument: 'expr'");
             };
             let mut kw = args.kw.clone();
-            let expand = flag(take(&mut kw, "expand"), true);
-            let opt = Options::build(gens, &args.kw);
+            if !kw.iter().any(|(k, _)| k == "expand") {
+                kw.push(("expand".into(), Obj::Bool(false)));
+            }
             let f = sympify_expr(f);
             if let Some(p) = Poly::of(&f) {
-                return Ok(node(Poly::from_poly(p, &opt)));
+                return Ok(node(Poly::from_poly(p, &Options::build(gens, &args.kw))));
             }
-            if !expand {
-                return Ok(node(Poly::from_expr(&f, &opt)));
+            let opt = Options::build(gens, &kw);
+            if !f.is_a(Tag::Expr) && !f.is_cls(C::Equality) {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'expand'", f.class_name()),
+                );
             }
-            node(pt::poly(&crate::polys::polyutils::expand(&f), &opt))
+            node(pt::poly(&f, &opt))
         }
         "ground_roots" | "nth_power_roots_poly" => {
             let n = (name == "nth_power_roots_poly").then(|| {
@@ -599,7 +663,23 @@ fn cancel_pair(f: &Expr, gens: &[Obj], kw: &Keywords, signsimp: bool) -> Obj {
         own.push(("domain".into(), Obj::Domain(a.dom().clone())));
         polys = Some(polys.unwrap_or(true));
     }
-    let ((c, p, q, symbols), found) = pt::cancel_pair(p, q, &opt);
+    if !f
+        .args()
+        .iter()
+        .all(|a| a.is_a(Tag::Expr) || Poly::of(a).is_some())
+    {
+        raise(ErrorKind::AttributeError, "no attribute 'as_expr'");
+    }
+    let ((c, p, q, symbols), found) = if f.is_commutative() == Some(true) {
+        pt::cancel_pair(p, q, &opt)
+    } else {
+        match catch_any(&[ErrorKind::PolynomialError], || {
+            pt::cancel_pair(p, q, &opt)
+        }) {
+            Ok(r) => r,
+            Err(_) => return Obj::Expr(pt::cancel_parts(&f)),
+        }
+    };
     let x = Obj::Expr;
     if !found {
         // `return S.One, p, q`

@@ -149,6 +149,7 @@ impl StrPrinter {
                     .collect();
                 format!("{{{}}}", args.join(", "))
             }
+            Obj::Polys(o) => self.print_polys(o),
             // _print_int, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
@@ -262,6 +263,7 @@ impl StrPrinter {
                 format!("ConditionSet({})", args.join(", "))
             }
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
+            "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             // An object printing itself.
             "Indexed._sympystr" => {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();

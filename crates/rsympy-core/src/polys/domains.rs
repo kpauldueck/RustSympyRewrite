@@ -403,9 +403,7 @@ pub fn coercion_failed(k: &Dom, e: &Expr) -> ! {
 /// `K.convert(e)` of a SymPy object.
 pub fn convert_expr(k: &Dom, e: &Expr) -> El {
     if k.is_exraw() {
-        if not_a_coeff(e) {
-            coercion_failed(k, e);
-        }
+        // `K.of_type(e)`, whatever it is
         return ex_el(e);
     }
     if not_a_coeff(e) {
@@ -503,6 +501,9 @@ fn gaussian(x: El, y: El) -> El {
 fn number_mpf(n: &Expr, prec: i64) -> rsympy_mpf::Mpf {
     let m = match n.as_float() {
         Some((m, _)) => m.clone(),
+        None if !n.is_Rational() => {
+            crate::error::raise(ErrorKind::TypeError, format!("cannot create mpf from {n}"))
+        }
         None => numbers::as_mpf_val(n, prec),
     };
     rsympy_mpf::mpf_pos(&m, prec, rsympy_mpf::Rnd::Nearest)
@@ -513,6 +514,14 @@ fn alg_from_sympy(k: &Dom, f: &AlgField, e: &Expr) -> El {
         return alg_el(vec![v]);
     }
     if !e.free_symbols().is_empty() {
+        if e.as_numer_denom()
+            .1
+            .free_symbols()
+            .iter()
+            .any(|s| s.is_Symbol())
+        {
+            not_ported(format!("to_number_field({e}, {})", unwrap(&f.ext)));
+        }
         coercion_failed(k, e);
     }
     // The terms of `e` as rational multiples of the powers of `ext`: what
@@ -651,7 +660,21 @@ fn field_rebuild(
             }
         }
         if x.is_Integer() && x != s::one() {
-            return field_rebuild(r, &b, mapping, powers).pow(exponent(&x));
+            let n = exponent(&x);
+            if n < 0
+                && matches!(r.domain, Dom::Poly(_))
+                && catch_any(&[ErrorKind::ValueError, ErrorKind::CoercionFailed], || {
+                    convert_expr(&r.domain, &b)
+                })
+                .is_ok()
+            {
+                // the base is an element of the domain, a PolyElement
+                raise(
+                    ErrorKind::ValueError,
+                    format!("exponent must be a non-negative integer, got {n}"),
+                );
+            }
+            return field_rebuild(r, &b, mapping, powers).pow(n);
         }
     } else if e.is_a(Tag::Expr)
         && let Some(g) = mapping.get(&ops::div(&s::one(), e))

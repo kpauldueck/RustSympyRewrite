@@ -1562,6 +1562,13 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
                 },
             };
         }
+        "builtins.divmod" => {
+            let a = positional_only::<2>(args);
+            if a.iter().any(polyobj::is_ours) {
+                return polyobj::divmod(&a[0], &a[1]);
+            }
+            not_ported("divmod of these objects")
+        }
         "builtins.pow" => {
             let [base, exp, modulus] = args.bind(["base", "exp", "mod"], 2);
             let (base, exp) = (base.expect("required"), exp.expect("required"));

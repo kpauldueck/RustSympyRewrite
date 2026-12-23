@@ -1081,7 +1081,15 @@ pub fn dmp_factor_list(f: &[El], u: usize, k0: &Dom) -> (El, FactorList) {
             }
             (c, factors)
         } else {
-            factor_over_ring(&f, u, &k, &k)
+            let r = factor_over_ring(&f, u, &k, &k);
+            if !k0.is_exact() && cont.truthy() {
+                // `coeff*cont`: an element of QQ[x] times one of RR[x]
+                raise(
+                    Kind::TypeError,
+                    "unsupported operand type(s) for *: 'PolyElement' and 'PolyElement'",
+                );
+            }
+            r
         }
     };
     if u == 0 {

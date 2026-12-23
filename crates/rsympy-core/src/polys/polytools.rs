@@ -526,13 +526,15 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
         };
         let mut own: Symbolic = own
             .into_iter()
-            .map(|(f, k)| (
+            .map(|(f, k)| {
+                (
                     PolyOr::Poly(f),
                     Exp {
                         value: Expr::integer(k),
                         is_int: true,
                     },
-                ))
+                )
+            })
             .collect();
         if c != one {
             if exp.is_Integer() {
@@ -546,7 +548,10 @@ fn symbolic_factor_list(e: &Expr, opt: &Options, method: Method) -> (Expr, Symbo
         if exp == one {
             factors.extend(own);
         } else if exp.is_integer() == Some(true) {
-            factors.extend(own.into_iter().map(|(f, k)| (f, symbolic(ops::mul(&k.value, &exp)))));
+            factors.extend(
+                own.into_iter()
+                    .map(|(f, k)| (f, symbolic(ops::mul(&k.value, &exp)))),
+            );
         } else {
             let mut other = Vec::new();
             for (f, k) in own {
@@ -592,10 +597,7 @@ fn symbolic_factor(e: &Expr, opt: &Options, method: Method) -> Expr {
         let e = together(e, false, opt.fraction.unwrap_or(true));
         let (c, v) = symbolic_factor_list(&e, opt, method);
         keep_coeff(&c, &factors_product(&v), true, false)
-    } else if e.args().is_empty() || Poly::of(e).is_some() {
-        if Poly::of(e).is_some() {
-            not_ported("factor(Poly)");
-        }
+    } else if e.args().is_empty() {
         e.clone()
     } else {
         e.func(
@@ -759,7 +761,7 @@ pub fn sring(exprs: &[Expr], opt: &Options) -> (Arc<PolyRing>, Vec<PolyElem>, Op
     (ring, polys, opt)
 }
 
-fn has_piecewise(e: &Expr) -> bool {
+pub fn has_piecewise(e: &Expr) -> bool {
     crate::basic::has(e, &[crate::basic::Pattern::Class(C::Piecewise)])
 }
 
@@ -819,21 +821,26 @@ pub fn cancel_with(f: &Expr, opt: &Options, signsimp: bool) -> Expr {
                 args.extend(nc.iter().map(cancel));
                 return f.func(args);
             }
-            let mut reps = PyDict::new();
-            let mut pot = crate::traversal::preorder_traversal(&f, crate::traversal::Keys::None);
-            pot.next();
-            while let Some(e) = pot.next() {
-                if e.is_a(Tag::BooleanAtom) || !e.is_a(Tag::Expr) {
-                    continue;
-                }
-                if let Ok(c) = catch_any(&[ErrorKind::NotImplementedError], || cancel(&e)) {
-                    reps.insert(e, c);
-                    crate::traversal::PreorderTraversal::skip(&mut pot); // this was handled successfully
-                }
-            }
-            f.xreplace(&reps)
+            cancel_parts(&f)
         }
     }
+}
+
+/// `f` with each part of it that `cancel` can handle cancelled.
+pub fn cancel_parts(f: &Expr) -> Expr {
+    let mut reps = PyDict::new();
+    let mut pot = crate::traversal::preorder_traversal(f, crate::traversal::Keys::None);
+    pot.next();
+    while let Some(e) = pot.next() {
+        if e.is_a(Tag::BooleanAtom) || !e.is_a(Tag::Expr) {
+            continue;
+        }
+        if let Ok(c) = catch_any(&[ErrorKind::NotImplementedError], || cancel(&e)) {
+            reps.insert(e, c);
+            crate::traversal::PreorderTraversal::skip(&mut pot); // this was handled successfully
+        }
+    }
+    f.xreplace(&reps)
 }
 
 /// `cancel((p, q), *gens, **args)`: `(1, P, Q)`, the generators found,

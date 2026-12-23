@@ -1822,7 +1822,13 @@ pub fn factor_nc(e: &Expr) -> Expr {
     if !rep.is_empty() {
         return via::subs_dict(&crate::polys::polytools::factor(&expr), &rep);
     }
-    let make_args = |x: &Expr, is: bool| if is { x.args().to_vec() } else { vec![x.clone()] };
+    let make_args = |x: &Expr, is: bool| {
+        if is {
+            x.args().to_vec()
+        } else {
+            vec![x.clone()]
+        }
+    };
     let mut args: Vec<(Vec<Expr>, Vec<Expr>)> = make_args(&expr, expr.is_Add())
         .iter()
         .map(|a| a.args_cnc(true))

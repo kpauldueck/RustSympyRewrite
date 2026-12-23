@@ -542,6 +542,9 @@ impl Poly {
                 "can only eject front or back generators",
             )
         };
+        if rest.is_empty() && !self.rep.is_zero() {
+            raise(ErrorKind::IndexError, "tuple index out of range"); // monom[k]
+        }
         let dom = d.inject(&domains::wrap_all(gens));
         self.per_gens(self.rep.eject(&dom, front), rest.to_vec())
     }
@@ -1039,34 +1042,22 @@ pub fn list_gens(opt: &Options) {
 /// `f.<op>(g)` behind `_polifyit`: `op` is one of `+ - * // %`, and
 /// `reflected` for `__radd__` and the like.
 pub fn binary(op: char, f: &Poly, g: &Expr, reflected: bool) -> Expr {
-    let made;
-    let own = |p: Poly| Poly { pure: f.pure, ..p };
-    let g = match Poly::of(g) {
-        Some(g) => g,
-        None if g.is_Integer() => {
-            made = own(Poly::with_domain(g, &f.gens, f.dom()));
-            &made
+    let Some(g) = polify(op, f, g) else {
+        // the method of f.as_expr(), with a SymPyDeprecationWarning
+        let e = &f.as_expr();
+        let (a, b) = if reflected { (g, e) } else { (e, g) };
+        if op == '/' && reflected && e.is_Integer() {
+            not_number(g); // Integer(other)
         }
-        None if g.is_a(Tag::Expr) => {
-            match catch_any(&[ErrorKind::PolynomialError], || {
-                Poly::with_gens(g, &f.gens)
-            }) {
-                Ok(p) => {
-                    made = own(p);
-                    &made
-                }
-                Err(_) => not_ported("SymPyDeprecationWarning: Poly with a non-polynomial"),
-            }
-        }
-        None => raise(
-            ErrorKind::TypeError,
-            format!(
-                "unsupported operand type(s) for {op}: 'Poly' and '{}'",
-                g.class_name()
-            ),
-        ),
+        return match op {
+            '+' => ops::add(a, b),
+            '-' => ops::sub(a, b),
+            '*' => ops::mul(a, b),
+            '/' => ops::floordiv(a, b),
+            _ => ops::rem(a, b),
+        };
     };
-    let (a, b) = if reflected { (g, f) } else { (f, g) };
+    let (a, b) = if reflected { (&g, f) } else { (f, &g) };
     match op {
         '+' => a.add(b),
         '-' => a.sub(b),
@@ -1076,6 +1067,47 @@ pub fn binary(op: char, f: &Poly, g: &Expr, reflected: bool) -> Expr {
         _ => unreachable!("one of the operators above"),
     }
     .expr()
+}
+
+fn not_number(g: &Expr) -> ! {
+    raise(ErrorKind::TypeError, format!("argument {g} is no number"))
+}
+
+/// `divmod(f, g)` and, `reflected`, `divmod(g, f)`.
+pub fn divmod(f: &Poly, g: &Expr, reflected: bool) -> (Expr, Expr) {
+    let Some(g) = polify('/', f, g) else {
+        if f.as_expr().is_Number() {
+            not_number(g); // Number(other)
+        }
+        return (binary('/', f, g, reflected), binary('%', f, g, reflected));
+    };
+    let (q, r) = if reflected {
+        g.div(f, true)
+    } else {
+        f.div(&g, true)
+    };
+    (q.expr(), r.expr())
+}
+
+/// `_polifyit`: `g` as a polynomial, `None` where it is none in `f`'s
+/// generators.
+fn polify(op: char, f: &Poly, g: &Expr) -> Option<Poly> {
+    let own = |p: Poly| Poly { pure: f.pure, ..p };
+    Some(match Poly::of(g) {
+        Some(g) => g.clone(),
+        None if g.is_Integer() => own(Poly::with_domain(g, &f.gens, f.dom())),
+        None if g.is_a(Tag::Expr) => catch_any(&[ErrorKind::PolynomialError], || {
+            own(Poly::with_gens(g, &f.gens))
+        })
+        .ok()?,
+        None => raise(
+            ErrorKind::TypeError,
+            format!(
+                "unsupported operand type(s) for {op}: 'Poly' and '{}'",
+                g.class_name()
+            ),
+        ),
+    })
 }
 
 /// `f**n`.

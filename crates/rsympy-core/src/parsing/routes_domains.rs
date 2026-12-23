@@ -346,6 +346,12 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 }
                 ("mod", Dom::FF(f)) => Obj::Int(f.modulus.clone()),
                 ("precision", Dom::RR(p) | Dom::CC(p)) => int(*p),
+                ("rep", Dom::FF(_)) => Obj::str("FF"),
+                ("alias", Dom::FF(_)) => Obj::str("FF"),
+                ("alias", Dom::Alg(_)) => return None,
+                ("alias", Dom::ZZ | Dom::QQ) => Obj::str(&k.name()),
+                ("alias", _) => Obj::None,
+                ("rep", Dom::Poly(_) | Dom::Frac(_) | Dom::Alg(_)) => Obj::None,
                 ("rep", _) => Obj::str(&domains::name(k)),
                 _ => return None,
             }
@@ -555,7 +561,14 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
                 }
             });
         }
-        "almosteq" => not_ported("almosteq"),
+        "almosteq" => {
+            let [a, b, tol] = args.bind(["a", "b", "tolerance"], 2);
+            if given(tol).is_some() || k.is_rr() || k.is_cc() {
+                not_ported("almosteq with a tolerance");
+            }
+            let (a, b) = (a.expect("required"), b.expect("required"));
+            return Obj::Bool(super::eval::py_eq(&a, &b));
+        }
         _ => {}
     }
     args.no_more_keywords();
@@ -579,6 +592,17 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
         }
         "from_sympy" => match one(pos) {
             Obj::Expr(x) => e(from_sympy(k, x)),
+            Obj::Int(_) | Obj::Float(_) if matches!(k, Dom::Poly(_) | Dom::Frac(_)) => {
+                // ring.from_expr sympifies
+                e(from_sympy(k, &super::eval::sympify_strict(one(pos))))
+            }
+            Obj::Int(_) | Obj::Float(_) if !k.is_ex() && !k.is_exraw() => raise(
+                ErrorKind::AttributeError,
+                format!(
+                    "'{}' object has no attribute 'is_Integer'",
+                    type_name(one(pos))
+                ),
+            ),
             o => not_ported(format!("from_sympy of a {}", type_name(o))),
         },
         "to_sympy" => Obj::Expr(to_sympy(k, &a())),
@@ -657,6 +681,26 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
             let (h, p, q) = k.cofactors(&a, &b);
             Obj::tuple(vec![e(h), e(p), e(q)])
         }
+        "log" => match (k, ab()) {
+            (Dom::ZZ, (El::Int(a), El::Int(b))) => {
+                // int(math.log(int(a), b))
+                let of = |n: &Int| {
+                    if n.signum() <= 0 {
+                        raise(ErrorKind::ValueError, "expected a positive input");
+                    }
+                    n.to_f64()
+                        .filter(|x| x.is_finite())
+                        .unwrap_or_else(|| not_ported("the logarithm of a large integer"))
+                        .ln()
+                };
+                let (a, b) = (of(&a), of(&b));
+                if b == 0.0 {
+                    raise(ErrorKind::ZeroDivisionError, "division by zero");
+                }
+                int((a / b) as i64)
+            }
+            _ => raise(ErrorKind::NotImplementedError, ""),
+        },
         "sum" => {
             let v = items(one(pos)).unwrap_or_else(|| not_ported("sum of this object"));
             e(k.sum(&v.iter().map(|o| own(k, o)).collect::<Vec<_>>()))
@@ -891,6 +935,26 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
     let c = |a| elem(k, a);
     let tuple = Obj::tuple;
     match name {
+        "sort_key" => {
+            args.no_more_keywords();
+            let terms = p.terms(None).into_iter();
+            return tuple(vec![
+                int(p.d.len() as i64),
+                Obj::list(
+                    terms
+                        .map(|(m, a)| tuple(vec![monom_obj(&m), c(a)]))
+                        .collect(),
+                ),
+            ]);
+        }
+        "as_expr_dict" => {
+            args.no_more_keywords();
+            let items = p.d.iter();
+            let d = items
+                .map(|(m, a)| (monom_obj(m), Obj::Expr(to_sympy(&r.domain, a))))
+                .collect();
+            return Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(d)));
+        }
         "terms" | "coeffs" | "monoms" => {
             let [order] = args.bind(["order"], 0);
             let order = given(order).map(|o| options::monomial_key(&o));
@@ -1123,7 +1187,13 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
         "mul_ground" => poly_elem(p.mul_ground(&own(k, one(pos)))),
         "quo_ground" => poly_elem(p.quo_ground(&own(k, one(pos)))),
         "trunc_ground" | "rem_ground" => poly_elem(p.trunc_ground(&own(k, one(pos)))),
-        "mul_monom" => poly_elem(p.mul_term(&monom(one(pos)), &k.one())),
+        "mul_monom" => {
+            let m = monom(one(pos));
+            if m.len() != r.ngens() && !p.is_zero() {
+                raise(ErrorKind::ValueError, "values to unpack");
+            }
+            poly_elem(p.mul_term(&m, &k.one()))
+        }
         "mul_term" | "quo_term" => match items(one(pos)).as_deref() {
             Some([m, a]) => {
                 let (m, a) = (monom(m), own(k, a));
@@ -1226,7 +1296,10 @@ fn frac_method(o: &Obj, f: &rsympy_poly::FracElem, name: &str, mut args: Args) -
         if is_member(r, g, true) {
             ring_index(r, Some(&poly_elem(frac_poly(g))))
         } else {
-            not_ported("a generator of this type")
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'to_poly'", type_name(g)),
+            )
         }
     };
     match name {

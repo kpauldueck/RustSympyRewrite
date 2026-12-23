@@ -12,7 +12,7 @@ use rsympy_poly::{Dom, El, FracElem, Monom, PolyElem, PolyRing, Sign, fields};
 
 use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
-use crate::generated::Tag;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers;
 use crate::ops;
 use crate::polys::domains::{self, convert_expr, ex, ex_el, to_sympy, wrap};
@@ -20,7 +20,7 @@ use crate::polys::poly::{self, Poly};
 use crate::testing;
 
 use super::ast::Kind;
-use super::eval::{self, index, num, type_error};
+use super::eval::{self, Num, index, num, type_error};
 use super::pyobj::Obj;
 
 /// The objects [`binop`] and the other operators here are for.
@@ -165,6 +165,9 @@ pub(super) fn convert(k: &Dom, o: &Obj) -> El {
             // parent = RealField(); parent(element)
             not_ported("converting a number of another precision");
         }
+        if k0.is_ex() && !k.is_exraw() {
+            return domains::from_sympy(k, &ex(&a));
+        }
         return k.convert_from(&a, &k0);
     }
     match o {
@@ -196,7 +199,8 @@ fn int_of(o: &Obj) -> Int {
             _ => not_ported("int() of this element"),
         },
         Obj::Expr(e) => {
-            numbers::number_int(e).unwrap_or_else(|| not_ported("int() of an expression"))
+            let n = eval::new_integer(&Obj::Expr(e.clone()));
+            n.as_int().expect("an Integer").clone()
         }
         Obj::Str(t) => super::calls::int_of_str(t),
         o => type_error(format!(
@@ -278,6 +282,11 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
                     El::Cplx(Box::new((part(&Obj::Float(*x)), part(&Obj::Float(*y)))))
                 }
                 [Obj::Elem(e)] if e.0.is_cc() => k.convert_from(&e.1, &e.0),
+                [Obj::Expr(e)] if e.is_a(Tag::Expr) && !e.is_Number() => {
+                    // mpc(real): real._mpc_ or its two parts
+                    let (x, y) = e.as_real_imag();
+                    El::Cplx(Box::new((part(&Obj::Expr(x)), part(&Obj::Expr(y)))))
+                }
                 [x] => El::Cplx(Box::new((part(x), FZERO))),
                 [x, y] => El::Cplx(Box::new((part(x), part(y)))),
                 _ => type_error("expected one or two arguments"),
@@ -288,7 +297,7 @@ pub(super) fn call_domain(k: &Dom, args: &[Obj]) -> Obj {
                 let v = l.borrow().iter().map(|c| convert(&Dom::QQ, c)).collect();
                 k.convert_from(&El::Alg(v), k)
             }
-            a => convert(k, a),
+            a => k.convert_from(&convert(&Dom::QQ, a), &Dom::QQ),
         },
         Dom::Poly(r) => return ring_new(r, one()),
         Dom::Frac(r) => return field_new(r, one()),
@@ -312,7 +321,8 @@ fn real(k: &Dom, o: &Obj) -> El {
             k.convert_from(&a, &k0)
         }
         Obj::Elem(e) if matches!(e.0, Dom::RR(_)) => k.convert_from(&e.1, &e.0),
-        Obj::Expr(e) if e.is_Number() => convert_expr(k, e),
+        Obj::Expr(e) if e.as_float().is_some() || e.is_Rational() => convert_expr(k, e),
+        Obj::Expr(e) => type_error(format!("cannot create mpf from {e}")),
         Obj::Str(_) => {
             let r = eval::call_global("Float", vec![o.clone(), Obj::Int(Int::from(40))], vec![]);
             let _ = r;
@@ -478,6 +488,13 @@ fn method(op: Kind, own: &Obj, other: &Obj, reflected: bool) -> Option<Obj> {
             None => {
                 // Expr.__add__(self, sympify(other, strict=True))
                 let o = sympified(other)?;
+                match op {
+                    Kind::FloorDiv if reflected => {
+                        return Some(Obj::Expr(ops::reflected::floordiv(&o, e)));
+                    }
+                    Kind::Mod if reflected => return Some(Obj::Expr(ops::reflected::rem(&o, e))),
+                    _ => {}
+                }
                 let (a, b) = if reflected { (&o, e) } else { (e, &o) };
                 Some(eval::binop(
                     op,
@@ -578,6 +595,14 @@ fn arithmetic(op: Kind) -> bool {
     )
 }
 
+/// `exp < 0` of a symbol; other exponents are `what`.
+fn no_truth(exp: &Obj, what: &str) -> ! {
+    match exp {
+        Obj::Expr(e) if e.is_Symbol() => type_error("cannot determine truth value of Relational"),
+        _ => not_ported(what),
+    }
+}
+
 fn mpq_method(op: Kind, a: &El, other: &Obj, reflected: bool) -> Option<Obj> {
     let k = &Dom::QQ;
     if op == Kind::Pow {
@@ -586,7 +611,7 @@ fn mpq_method(op: Kind, a: &El, other: &Obj, reflected: bool) -> Option<Obj> {
         }
         return match exponent(other) {
             Some(n) => Some(elem(k, k.pow(a, n))),
-            None => not_ported("a PythonMPQ with this exponent"),
+            None => no_truth(other, "a PythonMPQ with this exponent"),
         };
     }
     if !matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div) {
@@ -608,7 +633,7 @@ fn ff_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Option<
         }
         return match exponent(other) {
             Some(n) => Some(elem(k, k.pow(a, n))),
-            None => not_ported("a ModularInteger with this exponent"),
+            None => no_truth(other, "a ModularInteger with this exponent"),
         };
     }
     if !matches!(
@@ -617,15 +642,18 @@ fn ff_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Option<
     ) {
         return None;
     }
+    if reflected && op == Kind::Div && !a.truthy() {
+        k.div(&k.one(), a); // self.invert().__mul__(other)
+    }
     let val = match other {
-        Obj::Elem(e) if e.0 == *k => e.1.clone(),
-        _ => {
-            let n = try_convert(&Dom::ZZ, other)?;
-            if op == Kind::Mod {
-                not_ported("% of a ModularInteger and an integer");
-            }
-            k.from_int(n.as_int())
+        // (GF(5) and GF(5, symmetric=False) are equal, with other classes)
+        Obj::Elem(e)
+            if e.0 == *k
+                && matches!((&e.0, k), (Dom::FF(f), Dom::FF(g)) if f.symmetric == g.symmetric) =>
+        {
+            e.1.clone()
         }
+        _ => El::Ff(try_convert(&Dom::ZZ, other)?.as_int().clone()),
     };
     let (x, y) = swap(a, &val, reflected);
     if op == Kind::Mod {
@@ -637,7 +665,11 @@ fn ff_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Option<
         }
         return Some(elem(k, k.from_int(&x.div_mod(y).expect("not zero").1)));
     }
-    Some(elem(k, basic_op(op, k, x, y)))
+    let of = |v: &El| match v {
+        El::Ff(n) => k.from_int(n),
+        _ => unreachable!("elements of GF(p)"),
+    };
+    Some(elem(k, basic_op(op, k, &of(x), &of(y))))
 }
 
 fn gaussian_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Option<Obj> {
@@ -645,7 +677,15 @@ fn gaussian_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> O
         if reflected {
             return None;
         }
-        let n = exponent(other)?;
+        let n = match (exponent(other), num(other)) {
+            (Some(n), _) => n,
+            // the loop halves with //, and any remainder is true
+            (None, Some(Num::F(x))) if x.is_finite() && x.abs() < 1e6 => {
+                let n = 2 * (x.abs() / 2.0).floor() as i64 + 1;
+                if x < 0.0 { -n } else { n }
+            }
+            _ => no_truth(other, "a Gaussian number with this exponent"),
+        };
         if n < 0 && matches!(k, Dom::ZZI) {
             let q = Dom::QQI;
             return Some(elem(&q, q.pow(&q.convert_from(a, k), n)));
@@ -655,10 +695,27 @@ fn gaussian_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> O
     if !arithmetic(op) {
         return None;
     }
-    // GaussianInteger.__truediv__: QQ_I.convert(self)/other
-    let to_field = op == Kind::Div && matches!(k, Dom::ZZI);
-    let own = if to_field { Dom::QQI } else { k.clone() };
+    if op == Kind::Div && matches!(k, Dom::ZZI) && !reflected {
+        // GaussianInteger.__truediv__: QQ_I.convert(self)/other
+        return Some(binop(
+            op,
+            &elem(&Dom::QQI, Dom::QQI.convert_from(a, k)),
+            other,
+        ));
+    }
+    let own = if op == Kind::Div { Dom::QQI } else { k.clone() };
     let a = &own.convert_from(a, k);
+    let first = match k {
+        Dom::ZZI => op != Kind::Div,
+        _ => op == Kind::Div,
+    };
+    if first
+        && !reflected
+        && matches!(op, Kind::Div | Kind::FloorDiv | Kind::Mod)
+        && !other.truthy()
+    {
+        raise(ErrorKind::ZeroDivisionError, "division by zero");
+    }
     let b = match other {
         Obj::Elem(e) if e.0 == own => e.1.clone(),
         o => try_convert(&own, o)?,
@@ -678,13 +735,24 @@ fn mpf_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Option
         Obj::Elem(_) | Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             own_domain(other)?
         }
+        Obj::Expr(e) if e.is_Integer() => (Dom::ZZ, El::Int(e.p().clone())),
+        Obj::Expr(e) if e.is_Rational() => {
+            let q = Rational::new(e.p(), e.q()).expect("q != 0");
+            (k.clone(), k.convert_from(&El::Rat(q), &Dom::QQ))
+        }
+        Obj::Expr(e) if e.is_cls(C::ImaginaryUnit) || e.as_float().is_some() => {
+            not_ported("a number of SymPy and an mpmath number")
+        }
         _ => return None,
     };
     if !matches!(k0, Dom::ZZ | Dom::RR(_) | Dom::CC(_)) {
         return None;
     }
-    if !matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div) {
-        not_ported("this operator on mpmath numbers");
+    if op == Kind::FloorDiv || op == Kind::Mod && k.is_cc() {
+        return None;
+    }
+    if op == Kind::Mod && k0.is_cc() {
+        raise(ErrorKind::NotImplementedError, "complex modulo");
     }
     let same = |p: i64| match k0 {
         Dom::RR(q) | Dom::CC(q) => p == q,
@@ -753,10 +821,10 @@ fn ring_method(op: Kind, p1: &PolyElem, other: &Obj, reflected: bool) -> Option<
     if !reflected && matches!(op, Kind::Div | Kind::FloorDiv | Kind::Mod) && !other.truthy() {
         raise(ErrorKind::ZeroDivisionError, "polynomial division");
     }
-    if !other.truthy() && op == Kind::Mult {
+    if op == Kind::Mult && (!other.truthy() || p1.is_zero() && !reflected) {
         return Some(poly_elem(p1.ring.zero()));
     }
-    if !other.truthy() && !reflected {
+    if !other.truthy() && (op == Kind::Add || op == Kind::Sub && !reflected) {
         return Some(poly_elem(p1.clone()));
     }
     let r = match ring_operand(p1, other)? {
@@ -780,9 +848,15 @@ fn ring_method(op: Kind, p1: &PolyElem, other: &Obj, reflected: bool) -> Option<
                 (Kind::Mult, _) => p1.mul_ground(&c),
                 (Kind::Div | Kind::FloorDiv, false) => p1.quo_ground(&c),
                 (Kind::Mod, false) => {
+                    // p1.rem_ground(p2), which is trunc_ground
                     let mut p = p1.ring.zero();
                     for (m, v) in p1.d.iter() {
-                        let v = k.pymod(v, &c);
+                        let mut v = k.pymod(v, &c);
+                        if let (El::Int(a), El::Int(n)) = (&v, &c)
+                            && *a > n.floor_div(&Int::from(2)).expect("not zero")
+                        {
+                            v = El::Int(a - n);
+                        }
                         if v.truthy() {
                             p.d.insert(m.clone(), v);
                         }
@@ -815,14 +889,20 @@ fn field_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Opti
         }
         return match exponent(other) {
             Some(n) => Some(frac_elem(f.pow(n))),
-            None => match other {
-                Obj::Expr(e) if !e.is_number() => type_error("cannot determine truth value"),
-                _ => not_ported("a FracElement with this exponent"),
+            None => match num(other) {
+                Some(_) => type_error("exponent must be an integer"),
+                None => no_truth(other, "a FracElement with this exponent"),
             },
         };
     }
     if !matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div) {
         return None;
+    }
+    if reflected && op == Kind::Div && f.is_zero() {
+        raise(ErrorKind::ZeroDivisionError, "");
+    }
+    if !reflected && op == Kind::Mult && f.is_zero() {
+        return Some(elem(k, k.zero()));
     }
     if !reflected && !other.truthy() {
         return Some(match op {
@@ -844,6 +924,10 @@ fn field_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Opti
             El::Frac(g) if g.ring == *r => (**g).clone(),
             El::Poly(p) if p.ring == *r => fields::from_poly(r, p),
             El::Frac(g) if !matches!(&r.domain, Dom::Frac(d) if *d == g.ring) => return None,
+            // g.__radd__(f)
+            El::Poly(p) if !reflected && !matches!(&r.domain, Dom::Poly(d) if *d == p.ring) => {
+                return None;
+            }
             _ => extract_ground(r, other)?,
         },
         _ => extract_ground(r, other)?,
@@ -890,11 +974,25 @@ fn ex_method(op: Kind, k: &Dom, a: &El, other: &Obj, reflected: bool) -> Option<
     if reflected && op == Kind::Pow {
         return None;
     }
-    let b = to_ex(other)?;
+    let b = if reflected {
+        // f.__class__(g): what sympify raises is not caught
+        match other {
+            Obj::Elem(e) if e.0.is_ex() => e.1.clone(),
+            o => match eval::sympify(o) {
+                Obj::Expr(e) => ex_el(&e),
+                _ => not_ported("an element of EX that is no expression"),
+            },
+        }
+    } else {
+        to_ex(other)?
+    };
     if op == Kind::Pow {
         return match exponent(&Obj::Expr(ex(&b))) {
             Some(n) => Some(elem(k, k.pow(a, n))),
-            None => not_ported("a power of an element of EX with this exponent"),
+            None => {
+                let p = ops::pow(&ex(a), &ex(&b));
+                Some(elem(k, ex_el(&domains::ex_simplify(&p))))
+            }
         };
     }
     let (x, y) = swap(a, &b, reflected);
@@ -936,7 +1034,15 @@ fn poly_method(op: Kind, f: &Poly, other: &Obj, reflected: bool) -> Option<Obj> 
     let g = match other {
         Obj::Expr(e) => e.clone(),
         o if num(o).is_some() => eval::sympify_strict(o),
-        o => sympified(o)?,
+        o => match sympified(o) {
+            Some(e) => e,
+            // @_sympifyit there, and _sympify in @_polifyit
+            None if matches!(op, Kind::Div | Kind::Pow) => return None,
+            None => raise(
+                ErrorKind::SympifyError,
+                format!("SympifyError: {}", eval::type_name(o)),
+            ),
+        },
     };
     if g.is_a(Tag::Expr) || is_poly(&g) {
     } else {
@@ -968,6 +1074,53 @@ fn poly_method(op: Kind, f: &Poly, other: &Obj, reflected: bool) -> Option<Obj> 
     Some(Obj::Expr(r))
 }
 
+/// `divmod(a, b)` with an object of `sympy.polys` among the two.
+pub(super) fn divmod(a: &Obj, b: &Obj) -> Obj {
+    let has = |o: &Obj| match o {
+        Obj::Expr(e) => is_poly(e),
+        Obj::Elem(e) => match &e.0 {
+            Dom::Poly(_) | Dom::ZZI | Dom::QQI => true,
+            Dom::Alg(_) => not_ported("divmod of ANP"),
+            _ => false,
+        },
+        Obj::Dmp(_) => not_ported("divmod of DMP"),
+        _ => false,
+    };
+    let refuses = |o: &Obj| matches!(o, Obj::Elem(e) if !has(o) && !e.0.is_frac());
+    let plain = |o: &Obj| matches!(o, Obj::Expr(e) if !is_poly(e));
+    let ring = |o: &Obj| matches!(o, Obj::Elem(e) if e.0.is_poly());
+    if has(a) || has(b) {
+        if ring(a) && matches!(b, Obj::Expr(e) if is_poly(e)) {
+            // PolyElement.__divmod__ comes first
+            if let (Some(q), Some(r)) = (
+                method(Kind::FloorDiv, a, b, false),
+                method(Kind::Mod, a, b, false),
+            ) {
+                return Obj::tuple(vec![q, r]);
+            }
+        }
+        if plain(a) && !matches!(b, Obj::Expr(_)) || ring(a) && plain(b) {
+            type_error("unsupported operand type(s) for divmod()");
+        }
+        for (own, other, reflected) in [(a, b, false), (b, a, true)] {
+            if let Obj::Expr(e) = own
+                && let Some(p) = Poly::of(e)
+            {
+                let (q, r) = poly::divmod(p, &eval::sympify_strict(other), reflected);
+                return Obj::tuple(vec![Obj::Expr(q), Obj::Expr(r)]);
+            }
+        }
+        return Obj::tuple(vec![binop(Kind::FloorDiv, a, b), binop(Kind::Mod, a, b)]);
+    }
+    if refuses(a) || refuses(b) {
+        if plain(a) || plain(b) {
+            not_ported("divmod of a domain element and an expression");
+        }
+        type_error("unsupported operand type(s) for divmod()")
+    }
+    not_ported("divmod of these objects")
+}
+
 /// `-a`, `+a`.
 pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     let bad = || -> ! {
@@ -980,6 +1133,7 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
         (Kind::USub, Obj::Expr(e)) if let Some(p) = Poly::of(e) => Obj::Expr(p.neg().expr()),
         (Kind::USub, Obj::Expr(e)) => Obj::Expr(ops::neg(e)),
         (Kind::USub, Obj::Int(n)) => Obj::Int(-n.clone()),
+        (Kind::USub, Obj::Float(x)) => Obj::Float(-x),
         (Kind::USub, Obj::Elem(e)) => elem(&e.0, e.0.neg(&e.1)),
         (Kind::USub, Obj::Dmp(p)) => Obj::Dmp(Rc::new(p.neg())),
         (Kind::UAdd, Obj::Elem(e)) if !e.0.is_ex() => a.clone(),
@@ -994,7 +1148,10 @@ pub(super) fn abs(a: &Obj) -> Obj {
         Obj::Elem(e) if matches!(e.0, Dom::QQ | Dom::EX(_) | Dom::RR(_)) => {
             elem(&e.0, e.0.abs(&e.1))
         }
-        Obj::Elem(e) if e.0.is_cc() => not_ported("abs() of a complex number"),
+        Obj::Elem(e) if let (Dom::CC(p), El::Cplx(z)) = (&e.0, &e.1) => elem(
+            &Dom::RR(*p),
+            El::Real(rsympy_mpf::mpc_abs(z, *p, rsympy_mpf::Rnd::Nearest)),
+        ),
         Obj::Dmp(p) => Obj::Dmp(Rc::new(p.abs())),
         _ => type_error(format!(
             "bad operand type for abs(): '{}'",
@@ -1005,6 +1162,12 @@ pub(super) fn abs(a: &Obj) -> Obj {
 
 /// `a == b`.
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
+    if let (Obj::Expr(e), Obj::Elem(x)) = (a, b)
+        && e.is_cls(C::ImaginaryUnit)
+        && x.0.is_cc()
+    {
+        return eq_method(b, a) == Some(true);
+    }
     // a PolyElement on the left asks for its own way; the rest is symmetric
     if let Some(r) = eq_method(a, b) {
         return r;
@@ -1025,7 +1188,8 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
             match (Poly::of(e), Poly::of(&g)) {
                 (Some(p), Some(q)) if p.pure != q.pure && !p.pure => Some(q.py_eq(e)),
                 (Some(p), _) => Some(p.py_eq(&g)),
-                (None, Some(q)) => Some(q.py_eq(e)),
+                // Expr.__eq__: a Poly is no Expr
+                (None, Some(_)) => Some(false),
                 (None, None) => Some(numbers::py_eq(e, &g)),
             }
         }
@@ -1058,6 +1222,23 @@ fn eq_method(own: &Obj, other: &Obj) -> Option<bool> {
                     _ => None,
                 },
                 Dom::RR(_) | Dom::CC(_) => {
+                    if let Obj::Expr(e) = other
+                        && e.is_cls(C::ImaginaryUnit)
+                    {
+                        if k.is_cc() {
+                            // I has _mpc_, and mpc.__eq__ asks for its real
+                            raise(
+                                ErrorKind::AttributeError,
+                                "'ImaginaryUnit' object has no attribute 'real'",
+                            );
+                        }
+                        return Some(false);
+                    }
+                    if let Obj::Expr(e) = other
+                        && e.as_float().is_some()
+                    {
+                        not_ported("a number of SymPy == an mpmath number");
+                    }
                     let (k0, b) = own_domain(other)?;
                     if !matches!(k0, Dom::ZZ | Dom::RR(_) | Dom::CC(_)) {
                         return None;

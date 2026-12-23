@@ -17,9 +17,9 @@ use crate::functions::gamma::{digamma_of, gamma, lowergamma, uppergamma};
 use crate::functions::piecewise::piecewise;
 use crate::functions::{Head, HintValue, Hints, call, default_eval_is, exp, rewrite};
 use crate::generated::ClassId as C;
-use crate::polys::poly::Poly;
 use crate::numbers::{py_eq, s};
 use crate::ops::{self, reflected};
+use crate::polys::poly::Poly;
 use crate::symbol::dummy;
 
 /// Python's `if x.is_foo:`.
