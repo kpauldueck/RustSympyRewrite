@@ -1,7 +1,7 @@
 //! `sympy.functions.special.gamma_functions`: `gamma`, `loggamma`,
 //! `polygamma`, `digamma`, `trigamma`, `lowergamma` and `uppergamma`.
 //!
-//! Not ported: the series methods, `_eval_is_meromorphic`, `multigamma`,
+//! Not ported: `multigamma`,
 //! and results that need `erf`, `erfc`, `Ei`, `expint`, `meijerg`, a
 //! derivative of `zeta` or a `Sum` over a Dummy.
 

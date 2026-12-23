@@ -513,6 +513,13 @@ impl LatexPrinter {
                 format!(r"\left\lceil{{{}}}\right\rceil", self.print(arg(e, 0))),
                 exp,
             ),
+            "_print_frac" => with_exp(
+                format!(
+                    r"\operatorname{{frac}}{{\left({}\right)}}",
+                    self.print(arg(e, 0))
+                ),
+                exp,
+            ),
             "_print_factorial" => with_exp(
                 format!("{}!", self.parenthesize(arg(e, 0), PREC_FUNC, false)),
                 exp,

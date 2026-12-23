@@ -155,6 +155,25 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
     eval::unary(op, a)
 }
 
+/// `next(iterator)` for a generator: `None` at its end.
+pub fn next(iterator: &Obj) -> Option<Obj> {
+    match iterator {
+        Obj::Iter(i) => i.borrow_mut().next(),
+        o => not_ported(format!("next of a {}", eval::type_name(o))),
+    }
+}
+
+/// The first `count` items `for x in obj` gives: a set need not end.
+pub fn iterate_some(obj: &Obj, count: usize) -> Vec<Obj> {
+    match obj {
+        Obj::Expr(e) if e.is_a(Tag::Set) => crate::sets::iter::iter(e)
+            .take(count)
+            .map(Obj::Expr)
+            .collect(),
+        obj => iterate(obj),
+    }
+}
+
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     match obj {
@@ -166,6 +185,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Expr(e) if e.is_cls(C::FiniteFourierSeries) => {
             series_class::terms(e).map(Obj::Expr).collect()
         }
+        Obj::Expr(e) if e.is_a(Tag::Set) => super::routes_sets::items(e),
         Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
             not_ported("iterating over a series that never ends")
         }

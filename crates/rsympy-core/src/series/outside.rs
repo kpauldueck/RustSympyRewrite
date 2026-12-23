@@ -4,13 +4,12 @@
 use crate::basic::Pattern;
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::functions::{HintValue, Hints};
+use crate::functions::Hints;
 use crate::numbers::s;
 
 /// `e.limit(x, x0, dir)`.
 pub(crate) fn limit(e: &Expr, x: &Expr, x0: &Expr, dir: &str) -> Expr {
-    let hints = Hints(vec![("deep".to_string(), HintValue::Bool(false))]);
-    crate::limit::limit(e, x, x0, dir).doit(&hints)
+    crate::limit::compute_limit(e, x, x0, dir)
 }
 
 /// `e.limit(x, 0)`.
