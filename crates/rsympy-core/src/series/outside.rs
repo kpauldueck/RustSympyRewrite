@@ -5,7 +5,6 @@ use crate::basic::Pattern;
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
-use crate::generated::Tag;
 use crate::numbers::s;
 
 /// `e.limit(x, x0, dir)`.
