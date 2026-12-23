@@ -949,6 +949,10 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Ok(o) => return Ok(o),
                 Err(args) => args,
             };
+            let args = match super::routes_sets::call_function(target, args) {
+                Ok(o) => return Ok(o),
+                Err(args) => args,
+            };
             return Err(args);
         }
     })
@@ -1159,6 +1163,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         "bool" => Obj::Bool(one(&args).truthy()),
         "len" => match one(&args) {
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
+            Obj::Expr(e) if e.is_a(Tag::Set) => Obj::Int(crate::sets::iter::len(&e)),
             Obj::Expr(e) if is_plain(&e) || e.is_a(Tag::SeqBase) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
             }
@@ -1534,7 +1539,12 @@ const OF_BASIC: [&str; 13] = [
 
 /// Whether `e.name` can be handed out as a bound method.
 pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
-    is_method(name) && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+    let of_class = if e.is_a(Tag::Set) {
+        super::routes_sets::METHODS.contains(&name)
+    } else {
+        e.is_a(Tag::Expr)
+    };
+    is_method(name) && (of_class || OF_BASIC.contains(&name))
 }
 
 /// `{key: value}` of a Python dict of expressions.
@@ -1576,6 +1586,9 @@ pub(super) fn query(o: &Obj) -> ReplaceQuery<'static> {
 
 /// `e.name(*args, **kwargs)` for [`METHODS`].
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    if e.is_a(Tag::Set) && super::routes_sets::METHODS.contains(&name) {
+        return super::routes_sets::call_method(e, name, args);
+    }
     let none = |args: &mut Args| {
         args.bind::<0>([], 0);
     };
@@ -1939,6 +1952,7 @@ pub(super) fn is_method(name: &str) -> bool {
         || super::routes_sequences::METHODS.contains(&name)
         || super::routes_calculus::METHODS.contains(&name)
         || super::routes_hooks::METHODS.contains(&name)
+        || super::routes_sets::METHODS.contains(&name)
 }
 
 /// The class attributes `is_Add`, `is_Symbol`, ...

@@ -98,7 +98,13 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if let Some(o) = super::routes_sequences::own_attribute(e, name) {
         return o;
     }
-    if !is_plain(e) && !e.is_a(Tag::SeqBase) && !(e.is_cls(C::Indexed) && name == "subs") {
+    if e.is_a(Tag::Set)
+        && let Some(o) = super::routes_sets::attribute(e, name)
+    {
+        return o;
+    }
+    let known = is_plain(e) || e.is_a(Tag::SeqBase) || e.is_a(Tag::Set) || e.is_cls(C::Tuple);
+    if !known && !(e.is_cls(C::Indexed) && name == "subs") {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {

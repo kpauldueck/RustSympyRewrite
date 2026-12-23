@@ -1096,6 +1096,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         "KroneckerDelta",
         piecewise::rewrite_kronecker_delta,
     ),
+    (
+        "PowerSet",
+        "FiniteSet",
+        crate::sets::power_set_rewrite_finite_set,
+    ),
+    (
+        "FiniteSet",
+        "PowerSet",
+        crate::sets::finite_set_rewrite_power_set,
+    ),
     ("And", "Nor", boolmap::and_rewrite_nor),
     ("Or", "Nand", boolmap::or_rewrite_nand),
     ("Xor", "Or", boolmap::xor_rewrite_or),

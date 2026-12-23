@@ -5,7 +5,7 @@
 use crate::ctx;
 use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::functions::{FunctionClass, complexes, exponential, misc, piecewise};
+use crate::functions::{FunctionClass, complexes, exponential, lambda, misc, piecewise};
 use crate::generated::{CLASSES, ClassId as C, Tag};
 use crate::numbers::s;
 use crate::{ops, relational};
@@ -14,7 +14,7 @@ use super::calls::{expand_hints, new_float};
 use super::eval::Args;
 use super::namespace::NsKind;
 use super::pyobj::Obj;
-use super::routes::{basic, dict, expr, flag, given, pair, pattern, sympified};
+use super::routes::{basic, dict, expr, exprs, flag, given, pair, pattern, sympified};
 
 /// `evaluate=...` where None means the default.
 fn evaluate(o: Option<Obj>) -> Option<bool> {
@@ -90,6 +90,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
 /// The methods of [`call_method`].
 pub(super) const METHODS: &[&str] = &[
     "as_expr_set_pairs",
+    "as_set",
     "epsilon_eq",
     "inverse",
     "period",
@@ -99,6 +100,11 @@ pub(super) const METHODS: &[&str] = &[
 pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
     match name {
         "rewrite" => rewrite(e, args),
+        "as_set" => {
+            args.bind::<0>([], 0);
+            super::calls::check_attribute(e, name);
+            expr(crate::sets::as_set::as_set(e))
+        }
         "inverse" => {
             let [i] = args.bind(["argindex"], 0);
             let i = i.map_or(1, |i| super::routes::small(&i, "inverse with an argindex"));
@@ -176,6 +182,14 @@ fn rewrite(e: &Expr, mut args: Args) -> Obj {
 
 /// `e.name` for the attributes of this area.
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    if matches!(e.cls(), C::Lambda | C::IdentityFunction) {
+        return Some(match name {
+            "expr" => expr(lambda::expr(e)),
+            "signature" => expr(e.arg(0).clone()),
+            "variables" | "bound_symbols" => Obj::tuple(exprs(lambda::variables(e))),
+            _ => return None,
+        });
+    }
     Some(expr(match (e.cls(), name) {
         (C::Exp | C::ExpPolar, "exp") => e.arg(0).clone(),
         (C::Exp, "base") => s::exp1(),

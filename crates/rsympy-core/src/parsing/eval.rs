@@ -566,6 +566,12 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
     if e.is_a(Tag::SeqBase) && !(op == Kind::Mod && !left) {
         return super::routes_sequences::mixed_operator(op == Kind::Sub && !left, e, o);
     }
+    if e.is_a(Tag::Set) {
+        return match super::routes_sets::mixed_binop(op, e, o, matches!(a, Obj::Expr(_))) {
+            Some(r) => Obj::Expr(r),
+            None => unsupported(op, a, b),
+        };
+    }
     if !is_plain(e) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
@@ -961,9 +967,14 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 false
             }
             // Tuple.__eq__: self.args == other
-            Obj::Tuple(t) if e.is_cls(C::Tuple) => {
+            Obj::Tuple(t) if matches!(e.cls(), C::Tuple | C::ExprCondPair) => {
                 let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
                 seq_eq(&args, t)
+            }
+            // FiniteSet.__eq__: self._args_set == other
+            Obj::Set(v) if e.is_cls(C::FiniteSet) => {
+                let has = |x: &Expr| v.iter().any(|y| py_eq(&Obj::Expr(x.clone()), y));
+                e.args().len() == v.len() && e.args().iter().all(has)
             }
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
@@ -1074,6 +1085,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             crate::accumbounds::contains(e, &sympify_strict(item))
         }
         Obj::Expr(e) if e.is_Order() => crate::order::is_in(&sympify_expr(item), e),
+        Obj::Expr(e) if e.is_a(Tag::Set) => crate::sets::is_in(&sympify_strict(item), e),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("membership in a {}", e.class_name())),
         Obj::Entry(e) if basic_class(e).is_some() => {
             type_error("argument of type 'type' is not iterable")
@@ -1284,6 +1296,7 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Expr(e) if e.is_a(Tag::SeqBase) || e.is_a(Tag::SeriesBase) => {
             super::routes_sequences::subscript(e, idx)
         }
+        Obj::Expr(e) if e.is_a(Tag::Set) => super::routes_sets::subscript(e, idx),
         Obj::Expr(e) if !is_plain(e) => not_ported(format!("indexing a {}", e.class_name())),
         Obj::Dict(d) => {
             check_hashable(idx);

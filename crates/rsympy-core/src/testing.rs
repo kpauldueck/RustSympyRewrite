@@ -100,6 +100,12 @@ static CLASS_BY_PATH: LazyLock<HashMap<&'static str, C>> = LazyLock::new(|| {
         .zip(ALL_CLASSES)
         .filter(|(c, _)| c.encoded.contains('.'))
         .map(|(c, id)| (c.encoded, id))
+        // (exprenc knows it by its name alone, the recordings of SymPy's
+        // tests are older than that)
+        .chain([(
+            "sympy.sets.fancysets.CartesianComplexRegion",
+            C::CartesianComplexRegion,
+        )])
         .collect()
 });
 
