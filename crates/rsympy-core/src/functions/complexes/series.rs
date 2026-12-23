@@ -1,6 +1,6 @@
 //! The series methods of `sign`, `Abs` and `arg`.
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, raise};
 use crate::facts::Fact;
 use crate::functions::{log, re, sign};
 use crate::order::order;
@@ -33,7 +33,12 @@ pub(super) fn abs_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Ex
     let log_x = log(x);
     if direction.has(&log_x) {
         let Some(logx) = logx else {
-            not_ported("Abs._eval_nseries: a direction with log(x), without logx")
+            // direction.subs(log(x), None)
+            raise(
+                ErrorKind::ValueError,
+                "\nWhen a single argument is passed to subs it should be a dictionary of\n\
+                 old: new pairs or an iterable of (old, new) tuples.",
+            )
         };
         direction = direction.subs(&log_x, logx);
     }
