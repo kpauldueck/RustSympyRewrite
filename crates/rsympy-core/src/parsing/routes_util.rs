@@ -54,6 +54,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.tensor.") {
         return super::routes_tensor::call_function(target, args);
     }
+    if target.starts_with("sympy.calculus.") {
+        return super::routes_calculus::call_function(target, args);
+    }
     super::routes_assumptions::call_function(target, args)
 }
 

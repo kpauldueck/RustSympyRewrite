@@ -50,6 +50,7 @@ pub mod assume;
 pub mod assumptions;
 pub mod basic;
 pub mod binding;
+pub mod calculus;
 pub mod compare;
 pub mod complexparts;
 pub mod concrete;

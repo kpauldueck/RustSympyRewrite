@@ -32,7 +32,7 @@ pub(super) fn permutations(v: &[Obj], r: usize) -> Vec<Vec<Obj>> {
 }
 
 /// `itertools.combinations(v, r)`, or `combinations_with_replacement`.
-pub(super) fn combinations<T: Clone>(v: &[T], r: usize, repeat: bool) -> Vec<Vec<T>> {
+pub(crate) fn combinations<T: Clone>(v: &[T], r: usize, repeat: bool) -> Vec<Vec<T>> {
     let mut out = Vec::new();
     let mut p = Vec::new();
     fn go<T: Clone>(
