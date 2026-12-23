@@ -6,19 +6,24 @@
 
 use rsympy_num::{Int, Rational};
 
+use crate::add::add;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{EvalfOptions, evalf_with, n_with};
 use crate::expr::Expr;
 use crate::functions::factorials::math_factorial;
 use crate::functions::misc::sqrt;
-use crate::functions::{Head, re};
+use crate::functions::{self, Head, re};
 use crate::generated::ClassId as C;
 use crate::numbers::s;
+use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::areas::Area;
-use crate::parsing::eval::{Args, sympify_expr};
+use crate::parsing::ast::Kind;
+use crate::parsing::eval::{Args, binop, call_global, sympify_expr, unary};
+use crate::parsing::instance::int;
 use crate::parsing::objects::ObjectArea;
 use crate::parsing::routes::{as_int, small};
+use crate::symbol::dummy;
 
 /// The `Basic` classes and the functions.
 pub(crate) static AREA: Area = Area {
@@ -79,6 +84,18 @@ fn int_or_halfint(value: &Expr) -> Twice {
             format!("expecting integer or half-integer, got {value}"),
         )
     })
+}
+
+/// `_int_or_halfint` as Python gets the values: its message has a float as
+/// Python writes it.
+fn check_halves<'a>(v: impl Iterator<Item = &'a Obj>) {
+    for value in v {
+        if twice(&sympify_expr(value)).is_none() {
+            let text = crate::printing::obj_from_py(value).py_str();
+            let message = format!("expecting integer or half-integer, got {text}");
+            raise(ErrorKind::ValueError, message);
+        }
+    }
 }
 
 /// `(-1)**n`
@@ -325,6 +342,88 @@ fn real_gaunt(v: [i64; 6], prec: Option<i64>) -> Expr {
     ugnt
 }
 
+/// `dot_rot_grad_Ynm(j, p, l, m, theta, phi)`
+fn dot_rot_grad_ynm([j, p, l, m, theta, phi]: &[Expr; 6]) -> Expr {
+    let k = &dummy(Some("k"), &[]);
+    let one_more = |n: &Expr| Expr::integer(2) * n + 1;
+    let zero = s::zero;
+    let w = |args: [Expr; 6]| functions::call(C::Wigner3j, args.to_vec());
+    let of = |v: [&Expr; 6]| w(v.map(Clone::clone));
+    let size = one_more(l) * one_more(j) * one_more(k) / (Expr::integer(4) * s::pi());
+    let alpha = sqrt(&size, None)
+        * of([j, l, k, &zero(), &zero(), &zero()])
+        * of([j, l, k, p, m, &(-m - p)]);
+    let harmonic = [k, &(m + p), theta, phi].map(|e| Obj::Expr(e.clone()));
+    let harmonic = sympify_expr(&call_global("Ynm", harmonic.to_vec(), vec![]));
+    let last = k.powi(2) - j.powi(2) - l.powi(2) + k - j - l;
+    let term = harmonic * alpha / 2 * last;
+    let limits = [k.clone(), ops::abs(&(l - j)), l + j].map(Obj::Expr);
+    let args = vec![Obj::Expr(term), Obj::tuple(limits.to_vec())];
+    let sum = sympify_expr(&call_global("Sum", args, vec![]));
+    s::negative_one().pow(&(m + p)) * sum
+}
+
+/// The entries of `wigner_d_small(J, beta)`; `jj` is twice J.
+fn wigner_d_entries(jj: Twice, beta: &Obj) -> Vec<Vec<Expr>> {
+    // (beta may be a Python number: 0/2 is 0.0)
+    let half = sympify_expr(&binop(Kind::Div, beta, &int(2)));
+    let cos = functions::call(C::Cos, vec![half.clone()]);
+    let sin = functions::call(C::Sin, vec![half]);
+    let factorial = |n: Twice| Expr::integer(fact(n / 2));
+    let binomial = |n: Twice, k: i64| {
+        functions::call(C::Binomial, vec![Expr::integer(n / 2), Expr::integer(k)])
+    };
+    // Mi and Mj, doubled
+    let row = |mi: Twice| (0..=jj).map(move |j| (mi, jj - 2 * j));
+    let entry = |(mi, mj): (Twice, Twice)| {
+        let sigmamax = (jj - mi).min(jj - mj) / 2;
+        let sigmamin = (-(mi + mj) / 2).max(0);
+        let dij = factorial(jj + mi) * factorial(jj - mi) / factorial(jj + mj) / factorial(jj - mj);
+        let terms = (sigmamin..=sigmamax).map(|s| {
+            let left = (jj - mi) / 2 - s;
+            Expr::integer(minus_one_to(left))
+                * binomial(jj + mj, left)
+                * binomial(jj - mj, s)
+                * cos.powi(2 * s + (mi + mj) / 2)
+                * sin.powi(jj - 2 * s - (mj + mi) / 2)
+        });
+        sqrt(&dij, None) * add(terms.collect())
+    };
+    (0..=jj)
+        .map(|i| row(jj - 2 * i).map(entry).collect())
+        .collect()
+}
+
+/// `ImmutableMatrix(rows)`
+fn immutable_matrix(rows: Vec<Vec<Expr>>) -> Obj {
+    let list = |row: Vec<Expr>| Obj::list(row.into_iter().map(Obj::Expr).collect());
+    let rows = Obj::list(rows.into_iter().map(list).collect());
+    call_global("ImmutableMatrix", vec![rows], vec![])
+}
+
+/// The entries of `wigner_d(J, alpha, beta, gamma)`.
+fn wigner_d(jj: Twice, alpha: &Expr, beta: &Obj, gamma: &Expr) -> Vec<Vec<Expr>> {
+    let phase = |i: usize, angle: &Expr| {
+        let m = Expr::rational(jj - 2 * i as i64, 2);
+        functions::call(C::Exp, vec![s::imaginary_unit() * m * angle])
+    };
+    let rows = wigner_d_entries(jj, beta).into_iter().enumerate();
+    let rows = rows.map(|(i, row)| {
+        let row = row.into_iter().enumerate();
+        row.map(|(j, d)| phase(i, alpha) * d * phase(j, gamma))
+            .collect()
+    });
+    rows.collect()
+}
+
+/// Twice the J of `wigner_d_small`.
+fn doubled_j(j: Option<Obj>) -> Twice {
+    let j = sympify_expr(&j.expect("required"));
+    twice(&j)
+        .filter(|n| j.is_Rational() && *n >= 0)
+        .unwrap_or_else(|| not_ported(format!("wigner_d_small with J = {j}")))
+}
+
 /// The head of `Wigner3j`, a function that only `doit` evaluates.
 pub struct Wigner3jHead;
 
@@ -345,8 +444,18 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     };
     const J: [&str; 6] = ["j_1", "j_2", "j_3", "m_1", "m_2", "m_3"];
     Ok(Obj::Expr(match name {
-        "wigner_3j" => wigner_3j(&args.bind(J, 6).map(of)),
-        "clebsch_gordan" => clebsch_gordan(&args.bind(J, 6).map(of)),
+        "wigner_3j" => {
+            let v = args.bind(J, 6);
+            check_halves(v.iter().flatten());
+            wigner_3j(&v.map(of))
+        }
+        "clebsch_gordan" => {
+            let v = args.bind(J, 6);
+            check_halves(v[..5].iter().flatten());
+            check_halves(v[5].as_ref().map(|m| unary(Kind::USub, m)).iter());
+            clebsch_gordan(&v.map(of))
+        }
+        "Wigner3j" if args.kw.is_empty() => functions::call(C::Wigner3j, args.sympify_strict()),
         "racah" | "wigner_6j" => {
             let names = if name == "racah" {
                 ["aa", "bb", "cc", "dd", "ee", "ff", "prec"]
@@ -384,6 +493,21 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let f = if name == "gaunt" { gaunt } else { real_gaunt };
             f(v, precision(&prec))
         }
+        "dot_rot_grad_Ynm" => {
+            let names = ["j", "p", "l", "m", "theta", "phi"];
+            dot_rot_grad_ynm(&args.bind(names, 6).map(of))
+        }
+        "wigner_d_small" => {
+            let [j, beta] = args.bind(["J", "beta"], 2);
+            let d = wigner_d_entries(doubled_j(j), &beta.expect("required"));
+            return Ok(immutable_matrix(d));
+        }
+        "wigner_d" => {
+            let [j, alpha, beta, gamma] = args.bind(["J", "alpha", "beta", "gamma"], 4);
+            let beta = beta.expect("required");
+            let d = wigner_d(doubled_j(j), &of(alpha), &beta, &of(gamma));
+            return Ok(immutable_matrix(d));
+        }
         _ => return Err(args),
     }))
 }
@@ -400,5 +524,44 @@ fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
             Ok(Obj::Expr(wigner_3j(v)))
         }
         _ => Err(args),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn texts(rows: &[Vec<Expr>]) -> Vec<String> {
+        rows.concat().iter().map(Expr::to_string).collect()
+    }
+
+    #[test]
+    fn symbols() {
+        let n = |v: [i64; 6]| v.map(Expr::integer);
+        assert_eq!(
+            wigner_3j(&n([2, 6, 4, 0, 0, 0])).to_string(),
+            "sqrt(715)/143"
+        );
+        assert_eq!(wigner_6j([6; 6], None), Expr::rational(-1, 14));
+        assert_eq!(
+            wigner_9j([2, 2, 2, 2, 2, 2, 2, 2, 0], None),
+            Expr::rational(1, 18)
+        );
+        assert_eq!(
+            gaunt([1, 0, 1, 1, 0, -1], None).to_string(),
+            "-1/(2*sqrt(pi))"
+        );
+        let w = functions::call(C::Wigner3j, n([1, 1, 0, 0, 0, 0]).to_vec());
+        assert_eq!(
+            w.doit(&functions::Hints::default()).to_string(),
+            "-sqrt(3)/3"
+        );
+    }
+
+    #[test]
+    fn rotation() {
+        let d = wigner_d_entries(1, &Obj::Expr(s::pi() / 2));
+        let half = "sqrt(2)/2";
+        assert_eq!(texts(&d), [half, half, "-sqrt(2)/2", half]);
     }
 }

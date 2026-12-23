@@ -11,12 +11,17 @@ use crate::ops;
 use crate::parsing::Obj;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
-use crate::parsing::eval::{Args, binop, call_global, compare_op, py_eq, sympify_expr};
+use crate::parsing::eval::{Args, binop, call_global, compare_op, py_eq, sympify_expr, unary};
 use crate::parsing::instance::int;
 use crate::parsing::objects::ObjectArea;
+use crate::parsing::routes::small;
 
 /// The `Basic` classes and the functions.
-pub(crate) static AREA: Area = Area { call, ..Area::NONE };
+pub(crate) static AREA: Area = Area {
+    call,
+    subscript,
+    ..Area::NONE
+};
 
 /// The classes that are not `Basic`.
 pub(crate) static OBJECTS: ObjectArea = ObjectArea {
@@ -135,6 +140,93 @@ fn sho_r_nl(n: &Expr, l: &Expr, nu: &Expr, r: &Expr) -> Expr {
     c * r.pow(l) * exp(&(-nu * r.powi(2))) * global("assoc_laguerre", &args)
 }
 
+/// `Matrix(rows)`
+pub(crate) fn matrix(rows: Vec<Vec<Obj>>) -> Obj {
+    let rows = rows.into_iter().map(Obj::tuple).collect();
+    call_global("Matrix", vec![Obj::tuple(rows)], vec![])
+}
+
+/// The entries of the gamma and sigma matrices: 0, 1, -1, and `I` as 2.
+fn units<const N: usize>(rows: [[i64; N]; N]) -> Obj {
+    let entry = |n: i64| match n {
+        2 => Obj::Expr(s::imaginary_unit()),
+        -2 => Obj::Expr(-s::imaginary_unit()),
+        n => int(n),
+    };
+    matrix(rows.iter().map(|r| r.map(entry).to_vec()).collect())
+}
+
+/// `matrices.msigma(i)`
+fn msigma(i: &Obj) -> Obj {
+    match (1..=3).find(|n| py_eq(i, &int(*n))) {
+        Some(1) => units([[0, 1], [1, 0]]),
+        Some(2) => units([[0, -2], [2, 0]]),
+        Some(3) => units([[1, 0], [0, -1]]),
+        _ => raise(ErrorKind::IndexError, "Invalid Pauli index"),
+    }
+}
+
+/// `matrices.pat_matrix(m, dx, dy, dz)`
+fn pat_matrix(m: &Obj, dx: &Obj, dy: &Obj, dz: &Obj) -> Obj {
+    let minus = |a: &Obj, b: &Obj| binop(Kind::Mult, &unary(Kind::USub, a), b);
+    let square = |a: &Obj| binop(Kind::Pow, a, &int(2));
+    let sum = |a: &Obj, b: &Obj| binop(Kind::Add, a, b);
+    let (dxdy, dydz, dzdx) = (minus(dx, dy), minus(dy, dz), minus(dz, dx));
+    let (dxdx, dydy, dzdz) = (square(dx), square(dy), square(dz));
+    let mat = matrix(vec![
+        vec![sum(&dydy, &dzdz), dxdy.clone(), dzdx.clone()],
+        vec![dxdy, sum(&dxdx, &dzdz), dydz.clone()],
+        vec![dzdx, dydz, sum(&dydy, &dxdx)],
+    ]);
+    binop(Kind::Mult, m, &mat)
+}
+
+/// `matrices.mgamma(mu, lower)`
+fn mgamma(mu: &Obj, lower: bool) -> Obj {
+    let mu = [0, 1, 2, 3, 5].into_iter().find(|n| py_eq(mu, &int(*n)));
+    let m = units(match mu {
+        Some(0) => [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, 0], [0, 0, 0, -1]],
+        Some(1) => [[0, 0, 0, 1], [0, 0, 1, 0], [0, -1, 0, 0], [-1, 0, 0, 0]],
+        Some(2) => [[0, 0, 0, -2], [0, 0, 2, 0], [0, 2, 0, 0], [-2, 0, 0, 0]],
+        Some(3) => [[0, 0, 1, 0], [0, 0, 0, -1], [-1, 0, 0, 0], [0, 1, 0, 0]],
+        Some(_) => [[0, 0, 1, 0], [0, 0, 0, 1], [1, 0, 0, 0], [0, 1, 0, 0]],
+        None => raise(ErrorKind::IndexError, "Invalid Dirac index"),
+    });
+    if lower && mu != Some(0) {
+        unary(Kind::USub, &m)
+    } else {
+        m
+    }
+}
+
+/// `matrices.mdft(n)`: the entries of `DFT(n)`.
+fn mdft(n: &Obj) -> Obj {
+    crate::ctx::warn_deprecated();
+    let n = match n {
+        Obj::Int(n) if n.signum() > 0 => small(&Obj::Int(n.clone()), "a matrix size"),
+        _ => crate::error::not_ported("mdft of a size that is no positive int"),
+    };
+    // DFT._entry
+    let w = exp(&(Expr::integer(-2) * s::pi() * s::imaginary_unit() / n));
+    let entry = |i: i64, j: i64| Obj::Expr(w.powi(i * j) / root(&Expr::integer(n)));
+    matrix(
+        (0..n)
+            .map(|i| (0..n).map(|j| entry(i, j)).collect())
+            .collect(),
+    )
+}
+
+/// `matrices.minkowski_tensor[index]`
+fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
+    match obj {
+        Obj::Entry(e) if e.target.ends_with("minkowski_tensor") => {
+            let m = units([[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0], [0, 0, 0, -1]]);
+            Some(crate::parsing::eval::subscript(&m, index))
+        }
+        _ => None,
+    }
+}
+
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     let of = |v: Option<Obj>| sympify_expr(&v.expect("required"));
     let or_one = |v: Option<Obj>| v.map_or_else(s::one, |v| sympify_expr(&v));
@@ -164,6 +256,24 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             let spin_up = spin_up.unwrap_or(Obj::Bool(true));
             e_nl_dirac(&of(n), &of(l), &spin_up, &or_one(z), &c)
+        }
+        "matrices.msigma" => {
+            let [i] = args.bind(["i"], 1);
+            return Ok(msigma(&i.expect("required")));
+        }
+        "matrices.pat_matrix" => {
+            let v = args.bind(["m", "dx", "dy", "dz"], 4);
+            let [m, dx, dy, dz] = v.map(|v| v.expect("required"));
+            return Ok(pat_matrix(&m, &dx, &dy, &dz));
+        }
+        "matrices.mgamma" => {
+            let [mu, lower] = args.bind(["mu", "lower"], 1);
+            let lower = lower.is_some_and(|v| v.truthy());
+            return Ok(mgamma(&mu.expect("required"), lower));
+        }
+        "matrices.mdft" => {
+            let [n] = args.bind(["n"], 1);
+            return Ok(mdft(&n.expect("required")));
         }
         "qho_1d.psi_n" => {
             let [n, x, m, omega] = args.bind(["n", "x", "m", "omega"], 4).map(of);

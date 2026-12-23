@@ -165,6 +165,22 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [e] = args.bind(["e"], 1);
             states::apply_operators(&expr(e))
         }
+        "matrix_rep" => {
+            let [op, basis] = args.bind(["op", "basis"], 2);
+            let (op, basis) = (expr(op), required(basis));
+            let states: Vec<Expr> = match &basis {
+                Obj::Inst(i) if i.path().starts_with(OBJECTS.prefix) => {
+                    let states = dispatch::iterate(&i.attr("basis"));
+                    states.iter().map(sympify_expr).collect()
+                }
+                _ => crate::error::not_ported("matrix_rep on something other than a basis"),
+            };
+            let entry = |a: &Expr, b: &Expr| {
+                Obj::Expr(states::apply_operators(&(operators::dagger(a) * &op * b)))
+            };
+            let row = |a: &Expr| states.iter().map(|b| entry(a, b)).collect();
+            return Ok(super::single::matrix(states.iter().map(row).collect()));
+        }
         "_sort_anticommuting_fermions" if args.kw.is_empty() => {
             let [string1] = args.bind(["string1"], 1);
             let ops = dispatch::iterate(&required(string1));
