@@ -802,6 +802,19 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let val_inf = int_arg(&val_inf.expect("required"));
             Obj::Bool(check_necessary_conds(val_inf, &ints(muls)))
         }
+        "construct_c_case_3" => {
+            let [] = args.bind([], 0);
+            Obj::list(vec![Obj::list(vec![Obj::Int(1.into())])])
+        }
+        "construct_d_case_4" => {
+            let [ser, n] = args.bind(["ser", "N"], 2);
+            let n = int_arg(&n.expect("required"));
+            vectors_obj(construct_d_case_4(&series_arg(ser), n))
+        }
+        "construct_d_case_5" => {
+            let [ser] = args.bind(["ser"], 1);
+            vectors_obj(construct_d_case_5(&series_arg(ser)))
+        }
         "get_gen_sol_from_part_sol" => {
             let [sols, a, x] = args.bind(["part_sols", "a", "x"], 3);
             let Some(Obj::List(sols)) = sols else {
@@ -832,4 +845,20 @@ fn int_arg(o: &Obj) -> i64 {
     rsympy_core::parsing::eval::index(o)
         .and_then(|i| i.as_i64())
         .unwrap_or_else(|| not_ported("riccati: an int of this type or size"))
+}
+
+/// A Laurent series from a dict.
+fn series_arg(o: Option<Obj>) -> Series {
+    let Some(Obj::Dict(d)) = o else {
+        not_ported("a Laurent series that is no dict");
+    };
+    let d = d.borrow();
+    d.iter()
+        .map(|(k, v)| (int_arg(k), expr_arg(Some(v.clone()), "a series")))
+        .collect()
+}
+
+fn vectors_obj(v: Vec<Vec<Expr>>) -> Obj {
+    let list = |v: Vec<Expr>| Obj::list(v.into_iter().map(Obj::Expr).collect());
+    Obj::list(v.into_iter().map(list).collect())
 }

@@ -78,7 +78,8 @@ impl Solver {
         );
 
         // Restore derivatives in solution afterwards
-        let restore = |args: &[Expr]| Some(derivative::derivative(&args[0], &[var.clone()]));
+        let restore =
+            |args: &[Expr]| Some(derivative::derivative(&args[0], std::slice::from_ref(&var)));
         let unreplace = |e: &Expr| {
             e.replace(
                 &ReplaceQuery::Type(Pattern::Undef(diffx.clone())),
