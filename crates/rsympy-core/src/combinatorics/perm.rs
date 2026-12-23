@@ -76,10 +76,7 @@ pub fn invert(a: &[usize]) -> Af {
     for (i, &ai) in a.iter().enumerate() {
         match inv.get_mut(ai) {
             Some(slot) => *slot = i,
-            None => raise(
-                ErrorKind::IndexError,
-                "list assignment index out of range",
-            ),
+            None => raise(ErrorKind::IndexError, "list assignment index out of range"),
         }
     }
     inv
@@ -410,7 +407,11 @@ pub fn rank_trotterjohnson(a: &[usize]) -> Int {
     }
     let mut rank = Int::ZERO;
     for j in 1..a.len() {
-        let k = 1 + a.iter().take_while(|&&x| x != j).filter(|&&x| x < j).count();
+        let k = 1 + a
+            .iter()
+            .take_while(|&&x| x != j)
+            .filter(|&&x| x < j)
+            .count();
         let base = &big(j + 1) * &rank;
         rank = if rank.is_even() {
             &base + &big(j + 1 - k)
@@ -538,7 +539,10 @@ pub fn resize(a: &[usize], n: usize) -> Af {
             if max >= n {
                 value_error(format!(
                     "The permutation cannot be resized to {n} because the cycle ({}) may break.",
-                    c.iter().map(usize::to_string).collect::<Vec<_>>().join(", ")
+                    c.iter()
+                        .map(usize::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ));
             }
             cycles.push(c);

@@ -18,8 +18,8 @@ mod small;
 
 pub(super) use nt::{factor_product, visual_factors};
 
-use rsympy_num::Int;
 use rsympy_ntheory::{NtError, NtResult};
+use rsympy_num::Int;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -271,7 +271,10 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if i.is(CYCLE) => perm::method(i, name, args),
         Obj::Inst(i) if i.path().starts_with("sympy.combinatorics.perm_groups.") => {
             let mut args = args;
-            match i.is(groups::GROUP).then(|| fp::group_method(i, name, &mut args)) {
+            match i
+                .is(groups::GROUP)
+                .then(|| fp::group_method(i, name, &mut args))
+            {
                 Some(Some(v)) => Some(v),
                 _ => groups::method(i, name, args),
             }
@@ -303,7 +306,10 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         && let Some(class) = e.target.split('.').nth(3)
         && crate::combinatorics::named::galois(class, name).is_some()
     {
-        return Some(super::dispatch::object(&format!("{}.{name}", e.target), false));
+        return Some(super::dispatch::object(
+            &format!("{}.{name}", e.target),
+            false,
+        ));
     }
     if let Obj::Inst(i) = o
         && i.is(CYCLE)
@@ -534,9 +540,7 @@ pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
 pub(super) fn len(o: &Obj) -> Obj {
     match global(o) {
         Some("FactorCache") => int(crate::ctx::with_nt(|nt| nt.factor_cache.len()) as i64),
-        _ if matches!(o, Obj::Expr(_)) => {
-            type_error("object of type 'Permutation' has no len()")
-        }
+        _ if matches!(o, Obj::Expr(_)) => type_error("object of type 'Permutation' has no len()"),
         _ if groups::is_group(o) => int(items(o).len() as i64),
         _ if matches!(o, Obj::Inst(i) if free::ours(i)) => match o {
             Obj::Inst(i) => int(free::len(i) as i64),
@@ -588,7 +592,10 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
         Obj::Inst(i) if i.is(CYCLE) && repr => return perm::cycle_repr(i),
         Obj::Inst(i) if i.is(CYCLE) => return perm::cycle_str(i),
         o if groups::is_group(o) => {
-            let gens: Vec<String> = items(o).iter().map(|g| format!("    {}", py_str(g, false))).collect();
+            let gens: Vec<String> = items(o)
+                .iter()
+                .map(|g| format!("    {}", py_str(g, false)))
+                .collect();
             return format!("PermutationGroup([\n{}])", gens.join(",\n"));
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),

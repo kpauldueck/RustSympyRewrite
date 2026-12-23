@@ -102,7 +102,8 @@ impl Rewriting {
         };
         let identity = free::identity();
         for r in relators {
-            s.add_rule(r, &identity, false).unwrap_or_else(|e| e.raise());
+            s.add_rule(r, &identity, false)
+                .unwrap_or_else(|e| e.raise());
         }
         s.remove_redundancies();
         let mut alphabet = generators.to_vec();
@@ -202,7 +203,9 @@ impl Rewriting {
                     add(s2.clone());
                 }
             } else if d < 3 {
-                self.add_rule(&s1, &s2, check)?.into_iter().for_each(&mut add);
+                self.add_rule(&s1, &s2, check)?
+                    .into_iter()
+                    .for_each(&mut add);
             }
         }
         while len(&w1) - len(&w2) > -1 {
@@ -218,7 +221,9 @@ impl Rewriting {
                     add(w2.clone());
                 }
             } else if d < 3 {
-                self.add_rule(&w1, &w2, check)?.into_iter().for_each(&mut add);
+                self.add_rule(&w1, &w2, check)?
+                    .into_iter()
+                    .for_each(&mut add);
             }
         }
         Ok(keys)

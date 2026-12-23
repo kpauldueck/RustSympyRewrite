@@ -117,9 +117,8 @@ fn the_word(g: &Inst, o: &Obj) -> W {
 
 /// The column of a letter in a coset table.
 fn column(g: &Inst, o: &Obj) -> usize {
-    (the_word(g, o).as_letter()).unwrap_or_else(|| {
-        raise(ErrorKind::KeyError, "a word that is no generator")
-    })
+    (the_word(g, o).as_letter())
+        .unwrap_or_else(|| raise(ErrorKind::KeyError, "a word that is no generator"))
 }
 
 fn optional<T>(v: &Option<T>, f: impl FnOnce(&T) -> Obj) -> Obj {
@@ -191,7 +190,11 @@ fn write_table(i: &Inst, c: &CosetTable) {
     );
     let grp = inst(&i.get("_grp"), super::free::GROUP).clone();
     let row = |r: &Vec<Option<W>>| {
-        Obj::list(r.iter().map(|w| optional(w, |w| word_obj(&grp, w))).collect())
+        Obj::list(
+            r.iter()
+                .map(|w| optional(w, |w| word_obj(&grp, w)))
+                .collect(),
+        )
     };
     i.set("P", Obj::list(c.words.iter().map(row).collect()));
     i.set(
@@ -223,7 +226,10 @@ fn new_table(group: &Inst, subgroup: Option<Obj>, c: &CosetTable) -> Inst {
         Obj::None,
         vec![
             ("fp_group", Obj::Inst(group.clone())),
-            ("subgroup", subgroup.unwrap_or_else(|| words_obj(&g, &c.subgroup))),
+            (
+                "subgroup",
+                subgroup.unwrap_or_else(|| words_obj(&g, &c.subgroup)),
+            ),
             ("coset_table_limit", point_obj(c.limit)),
             ("p", Obj::None),
             ("A", Obj::list(a.clone())),
@@ -248,11 +254,17 @@ fn read_rules(g: &Inst, o: &Obj) -> Dict<W, W> {
         not_ported("rules that are no dict");
     };
     let d = d.borrow();
-    (d.iter()).map(|(a, b)| (the_word(g, a), the_word(g, b))).collect()
+    (d.iter())
+        .map(|(a, b)| (the_word(g, a), the_word(g, b)))
+        .collect()
 }
 
 fn rules_obj(g: &Inst, d: &Dict<W, W>) -> Obj {
-    dict(d.iter().map(|(a, b)| (word_obj(g, a), word_obj(g, b))).collect())
+    dict(
+        d.iter()
+            .map(|(a, b)| (word_obj(g, a), word_obj(g, b)))
+            .collect(),
+    )
 }
 
 fn read_name(g: &Inst, o: &Obj) -> Name {
@@ -401,9 +413,8 @@ fn write_rewriting(g: &Inst, i: &Inst, r: &Rewriting) {
 
 impl Session {
     fn fp(&self, i: &Inst) -> FpGroup {
-        let known = |v: &[(Inst, FpGroup)]| {
-            (v.iter().find(|p| Rc::ptr_eq(&p.0, i))).map(|p| p.1.clone())
-        };
+        let known =
+            |v: &[(Inst, FpGroup)]| (v.iter().find(|p| Rc::ptr_eq(&p.0, i))).map(|p| p.1.clone());
         if let Some(g) = known(&self.groups.borrow()) {
             return g;
         }
@@ -414,8 +425,8 @@ impl Session {
         g.standardized.set(i.get("_is_standardized").truthy());
         *g.order.borrow_mut() = maybe(i, "_order").map(|o| read_order(&o));
         *g.table.borrow_mut() = maybe(i, "_coset_table").map(|c| read_table(inst(&c, TABLE)));
-        *g.rewriting.borrow_mut() = maybe(i, "_rewriting_system")
-            .map(|r| read_rewriting(&free, inst(&r, REWRITING)));
+        *g.rewriting.borrow_mut() =
+            maybe(i, "_rewriting_system").map(|r| read_rewriting(&free, inst(&r, REWRITING)));
         if let Some(t) = maybe(i, "_perm_isomorphism") {
             let t = self.hom(inst(&t, HOM));
             let Gp::Perm(p) = &t.codomain else {
@@ -631,7 +642,10 @@ impl Session {
             vec![
                 ("domain", self.gp_obj(&t.domain)),
                 ("codomain", self.gp_obj(&t.codomain)),
-                ("images", self.pairs_obj(&t.domain, &t.codomain, &t.data.images)),
+                (
+                    "images",
+                    self.pairs_obj(&t.domain, &t.codomain, &t.data.images),
+                ),
                 ("_inverses", Obj::None),
                 ("_kernel", Obj::None),
                 ("_image", Obj::None),
@@ -782,8 +796,15 @@ fn unwrap_perm(g: &Gp, name: &str, what: &str) -> crate::combinatorics::group::G
 fn fp_attribute(z: &Session, i: &Inst, name: &str) -> Option<Obj> {
     if !matches!(
         name,
-        "identity" | "is_group" | "is_FpGroup" | "is_PermutationGroup" | "is_abelian"
-            | "is_nilpotent" | "is_solvable" | "is_cyclic" | "elements"
+        "identity"
+            | "is_group"
+            | "is_FpGroup"
+            | "is_PermutationGroup"
+            | "is_abelian"
+            | "is_nilpotent"
+            | "is_solvable"
+            | "is_cyclic"
+            | "elements"
     ) {
         return None;
     }
@@ -854,7 +875,10 @@ fn fp_method(z: &Session, i: &Inst, name: &str, args: &mut Args) -> Option<Obj> 
             if !gens.iter().all(|x| super::free::word(x).is_some()) {
                 value_error("Generators must be `FreeGroupElement`s");
             }
-            let Some(gens) = gens.iter().map(|x| word_in(&free, x)).collect::<Option<Vec<W>>>()
+            let Some(gens) = gens
+                .iter()
+                .map(|x| word_in(&free, x))
+                .collect::<Option<Vec<W>>>()
             else {
                 value_error("Given generators are not members of the group");
             };
@@ -927,9 +951,7 @@ fn fp_method(z: &Session, i: &Inst, name: &str, args: &mut Args) -> Option<Obj> 
             Obj::tuple(vec![groups::obj(&p), z.hom_obj(&t)])
         }
         "derived_series" => list_of(perm().derived_series().iter().map(back).collect()),
-        "lower_central_series" => {
-            list_of(perm().lower_central_series().iter().map(back).collect())
-        }
+        "lower_central_series" => list_of(perm().lower_central_series().iter().map(back).collect()),
         "center" => back(&perm().center()),
         "derived_subgroup" => back(&perm().derived_subgroup()),
         "centralizer" => {
@@ -962,7 +984,11 @@ fn letters(g: &Inst, o: Option<Obj>) -> Vec<usize> {
 
 fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
     let mut c = read_table(i);
-    let g = inst(&inst(&i.get("fp_group"), FP_GROUP).get("free_group"), super::free::GROUP).clone();
+    let g = inst(
+        &inst(&i.get("fp_group"), FP_GROUP).get("free_group"),
+        super::free::GROUP,
+    )
+    .clone();
     let grp = inst(&i.get("_grp"), super::free::GROUP).clone();
     let full = |r: Result<(), coset::Full>| {
         if let Err(e) = r {
@@ -981,15 +1007,17 @@ fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
     let r = match name {
         "copy" => {
             let group = inst(&i.get("fp_group"), FP_GROUP).clone();
-            return Some(Obj::Inst(new_table(&group, Some(i.get("subgroup")), &c.copy())));
+            return Some(Obj::Inst(new_table(
+                &group,
+                Some(i.get("subgroup")),
+                &c.copy(),
+            )));
         }
         "is_complete" => return Some(Obj::Bool(c.is_complete())),
         "conjugates" => {
             let [r] = args.bind(["R"], 1);
             let sets = c.conjugates(&words(&g, &required(r)));
-            let set = |v: &Vec<W>| {
-                Obj::Set(Rc::new(v.iter().map(|w| word_obj(&g, w)).collect()))
-            };
+            let set = |v: &Vec<W>| Obj::Set(Rc::new(v.iter().map(|w| word_obj(&g, w)).collect()));
             return Some(Obj::list(sets.iter().map(set).collect()));
         }
         "coset_representative" => {
@@ -1020,7 +1048,9 @@ fn table_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
         "scan" => {
             let [alpha, w, y, fill, modified] =
                 args.bind(["alpha", "word", "y", "fill", "modified"], 2);
-            let y = given(y).filter(|_| flag(modified, false)).map(|y| the_word(&grp, &y));
+            let y = given(y)
+                .filter(|_| flag(modified, false))
+                .map(|y| the_word(&grp, &y));
             let alpha = point(&required(alpha));
             full(c.scan(alpha, &letters(&g, w), y.as_ref(), flag(fill, false)));
             Obj::None
@@ -1196,7 +1226,10 @@ fn read_collector(i: &Inst) -> (Inst, Collector) {
     };
     let c = Collector {
         pcgs: ps(&i.get("pcgs")),
-        series: items(&i.get("pc_series")).iter().map(groups::group).collect(),
+        series: items(&i.get("pc_series"))
+            .iter()
+            .map(groups::group)
+            .collect(),
         relative_order: items(&i.get("relative_order")).iter().map(small).collect(),
         free: space(&free).free.clone(),
         gens: space(&free).gens.clone(),
@@ -1241,9 +1274,8 @@ fn relators_obj(free: &Inst, c: &Collector) -> Obj {
 }
 
 fn pc_group_obj(pcgs: Obj, series: Obj, relative: Obj, collector: Option<Obj>) -> Obj {
-    let collector = collector.unwrap_or_else(|| {
-        collector_obj(pcgs.clone(), series.clone(), relative.clone(), None)
-    });
+    let collector = collector
+        .unwrap_or_else(|| collector_obj(pcgs.clone(), series.clone(), relative.clone(), None));
     Obj::Inst(Instance::new(
         PC_GROUP,
         Obj::None,
@@ -1273,9 +1305,7 @@ fn collector_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
     Some(match name {
         "exponent_vector" => int_list(c.exponent_vector(&element(args))),
         "depth" => point_obj(c.depth(&element(args))),
-        "leading_exponent" => {
-            c.leading_exponent(&element(args)).map_or(Obj::None, int)
-        }
+        "leading_exponent" => c.leading_exponent(&element(args)).map_or(Obj::None, int),
         "minimal_uncollected_subword" => {
             let [w] = args.bind(["word"], 1);
             c.uncollected(&word(w)).map_or(Obj::None, |v| sylls(&v))
@@ -1302,7 +1332,9 @@ fn collector_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj> {
                     (c.presentation.iter())
                         .filter(|(k, _)| (k.0.len() == 1) == power)
                         .map(|(k, w)| {
-                            let w = w.as_ref().map_or(Obj::tuple(vec![]), |w| word_obj(&free, w));
+                            let w = w
+                                .as_ref()
+                                .map_or(Obj::tuple(vec![]), |w| word_obj(&free, w));
                             (word_obj(&free, k), w)
                         })
                         .collect(),
@@ -1349,13 +1381,16 @@ pub(super) fn attribute(i: &Inst, name: &str) -> Option<Obj> {
             "max_stack_size" => Some(int(100)),
             _ => None,
         },
-        REWRITING if name == "is_confluent" => {
-            rewriting_method(&z, i, name, &mut Args {
+        REWRITING if name == "is_confluent" => rewriting_method(
+            &z,
+            i,
+            name,
+            &mut Args {
                 name: name.to_string(),
                 pos: vec![],
                 kw: vec![],
-            })
-        }
+            },
+        ),
         PC_GROUP if matches!(name, "is_group" | "is_solvable") => Some(Obj::Bool(true)),
         _ => None,
     };
@@ -1375,7 +1410,8 @@ pub(super) fn method(i: &Inst, name: &str, mut args: Args) -> Option<Obj> {
         PC_GROUP => match name {
             "length" => Some(point_obj(items(&i.get("pcgs")).len())),
             "is_prime_order" => Some(Obj::Bool(
-                (items(&i.get("relative_order")).iter()).all(|n| rsympy_ntheory::isprime(&as_int(n))),
+                (items(&i.get("relative_order")).iter())
+                    .all(|n| rsympy_ntheory::isprime(&as_int(n))),
             )),
             _ => None,
         },
@@ -1462,7 +1498,9 @@ pub(super) fn group_method(i: &Inst, name: &str, args: &mut Args) -> Option<Obj>
             if !rsympy_ntheory::isprime(&q) {
                 value_error("p must be a prime");
             }
-            let q = q.as_usize().unwrap_or_else(|| not_ported("so large a prime"));
+            let q = q
+                .as_usize()
+                .unwrap_or_else(|| not_ported("so large a prime"));
             groups::obj(&homs::sylow_subgroup(&g, q))
         }
         "_p_elements_group" => {
@@ -1517,7 +1555,11 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             let parent = z.a_gp(&g);
             let v = words(&group_for(&parent.free()), &required(gens));
             let normal = normal.unwrap_or(Obj::Bool(false));
-            z.sub_obj(&Sub::Fp(Rc::new(FpSubgroup::new(&parent, &v, normal.truthy()))))
+            z.sub_obj(&Sub::Fp(Rc::new(FpSubgroup::new(
+                &parent,
+                &v,
+                normal.truthy(),
+            ))))
         }
         ("fp_groups", "low_index_subgroups") => {
             let [g, n, y] = a.bind(["G", "N", "Y"], 2);
@@ -1526,7 +1568,9 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             let (free, r) = parts(g);
             let y = y.map(|y| words(&free, &y)).unwrap_or_default();
             let v = coset::low_index_subgroups(&space(&free).free, &r, point(&required(n)), &y);
-            let one = |c: &CosetTable| Obj::Inst(new_table(g, Some(Obj::list(vec![])), c));
+            // (the copies of a table share its subgroup)
+            let subgroup = Obj::list(vec![]);
+            let one = |c: &CosetTable| Obj::Inst(new_table(g, Some(subgroup.clone()), c));
             Obj::list(v.iter().map(one).collect())
         }
         ("fp_groups", "simplify_presentation") => {
@@ -1615,7 +1659,14 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             "coset_enumeration_r" | "coset_enumeration_c" | "modified_coset_enumeration_r",
         ) => {
             let [g, y, max, draft, incomplete, modified] = a.bind(
-                ["fp_grp", "Y", "max_cosets", "draft", "incomplete", "modified"],
+                [
+                    "fp_grp",
+                    "Y",
+                    "max_cosets",
+                    "draft",
+                    "incomplete",
+                    "modified",
+                ],
                 2,
             );
             let (g, y) = (required(g), required(y));
@@ -1643,12 +1694,12 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             let Some(codomain) = z.gp(&h) else {
                 type_error("The codomain must be a group");
             };
-            let gens: Option<Vec<El>> =
-                items(&required(gens)).iter().map(|x| z.el(&domain, x)).collect();
+            let gens: Option<Vec<El>> = items(&required(gens))
+                .iter()
+                .map(|x| z.el(&domain, x))
+                .collect();
             let Some(gens) = gens else {
-                value_error(
-                    "The supplied generators must be a subset of the domain's generators",
-                );
+                value_error("The supplied generators must be a subset of the domain's generators");
             };
             let images = images.map(|v| items(&v)).unwrap_or_default();
             let images: Option<Vec<El>> = images.iter().map(|x| z.el(&codomain, x)).collect();
@@ -1664,8 +1715,9 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
         ("homomorphisms", "group_isomorphism" | "is_isomorphic") => {
             let [g, h, iso] = a.bind(["G", "H", "isomorphism"], 2);
             let group = |o: Option<Obj>| {
-                z.gp(&required(o))
-                    .unwrap_or_else(|| type_error("The group must be a PermutationGroup or an FpGroup"))
+                z.gp(&required(o)).unwrap_or_else(|| {
+                    type_error("The group must be a PermutationGroup or an FpGroup")
+                })
             };
             let (g, h) = (group(g), group(h));
             let iso = f == "group_isomorphism" && flag(iso, true);
@@ -1687,13 +1739,21 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             })
         }
         ("pc_groups", "PolycyclicGroup") => {
-            let [g, series, relative, c] =
-                a.bind(["pc_sequence", "pc_series", "relative_order", "collector"], 3);
+            let [g, series, relative, c] = a.bind(
+                ["pc_sequence", "pc_series", "relative_order", "collector"],
+                3,
+            );
             pc_group_obj(required(g), required(series), required(relative), given(c))
         }
         ("pc_groups", "Collector") => {
             let [g, series, relative, free, _p] = a.bind(
-                ["pcgs", "pc_series", "relative_order", "free_group_", "pc_presentation"],
+                [
+                    "pcgs",
+                    "pc_series",
+                    "relative_order",
+                    "free_group_",
+                    "pc_presentation",
+                ],
                 3,
             );
             let free = given(free);

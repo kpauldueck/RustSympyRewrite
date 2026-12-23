@@ -379,9 +379,7 @@ impl Int {
             let upper = (self >> (k * n)).nth_root_floor(n);
             let mut x = (&upper + 1) << k;
             loop {
-                let q = self
-                    .floor_div(&x.pow(n - 1))
-                    .expect("a positive estimate");
+                let q = self.floor_div(&x.pow(n - 1)).expect("a positive estimate");
                 let next = (&(&x * &Int::from(n - 1)) + &q)
                     .floor_div(&Int::from(n))
                     .expect("n is not 0");

@@ -6,14 +6,14 @@
 //! (the order of generators, of transversals, of random numbers) show in its
 //! answers, so every loop here runs in SymPy's order.
 
-pub mod perm;
-pub mod group;
-pub mod pyset;
-pub mod named;
-pub mod tensor_can;
-pub mod free;
 pub mod coset;
-pub mod rewriting;
 pub mod fp;
+pub mod free;
+pub mod group;
 pub mod homs;
+pub mod named;
 pub mod pc;
+pub mod perm;
+pub mod pyset;
+pub mod rewriting;
+pub mod tensor_can;

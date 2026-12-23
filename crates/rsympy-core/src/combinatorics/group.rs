@@ -476,7 +476,10 @@ impl Group {
             let degree = degree.unwrap_or(max);
             for g in &mut gens {
                 if g.len() > degree {
-                    value_error(format!("max element should not exceed {}", degree as i64 - 1));
+                    value_error(format!(
+                        "max element should not exceed {}",
+                        degree as i64 - 1
+                    ));
                 }
                 if g.len() < degree {
                     let mut a = g.to_vec();
@@ -999,9 +1002,10 @@ impl Group {
         let mut out = Vec::new();
         for (i, j) in self.coset_factor(g).into_iter().enumerate() {
             for &s in &b.transversals[i].words[j] {
-                let s = b.strong_gens.get(s).unwrap_or_else(|| {
-                    value_error("the identity is not in list")
-                });
+                let s = b
+                    .strong_gens
+                    .get(s)
+                    .unwrap_or_else(|| value_error("the identity is not in list"));
                 if original {
                     out.extend(self.generator_product(s, true));
                 } else {
@@ -1405,7 +1409,10 @@ impl Group {
                 set.add(c);
             }
         }
-        self.normal_closure(&Group::new(set.to_vec().into_iter().map(Rc::new).collect()), 10)
+        self.normal_closure(
+            &Group::new(set.to_vec().into_iter().map(Rc::new).collect()),
+            10,
+        )
     }
 
     pub fn derived_series(&self) -> Vec<Group> {
@@ -1538,11 +1545,7 @@ impl Group {
         if let Some(a) = self.is_abelian.get() {
             return a;
         }
-        let a = (self.gens.iter()).all(|x| {
-            self.gens
-                .iter()
-                .all(|y| y <= x || pm::commutes(x, y))
-        });
+        let a = (self.gens.iter()).all(|x| self.gens.iter().all(|y| y <= x || pm::commutes(x, y)));
         self.is_abelian.set(Some(a));
         a
     }
@@ -1669,9 +1672,7 @@ impl Group {
     // -- centralizers -------------------------------------------------------
 
     pub fn center(&self) -> Group {
-        self.center
-            .get_or_init(|| self.centralizer(self))
-            .clone()
+        self.center.get_or_init(|| self.centralizer(self)).clone()
     }
 
     /// `centralizer(other)` for a group.
@@ -1728,8 +1729,7 @@ impl Group {
                 })
             })
             .collect();
-        let prop =
-            |g: &P| (other.gens.iter()).all(|x| pm::rmul(g, x) == pm::rmul(x, g));
+        let prop = |g: &P| (other.gens.iter()).all(|x| pm::rmul(g, x) == pm::rmul(x, g));
         self.subgroup_search(&prop, Some((base.clone(), strong)), Some(tests), None)
     }
 

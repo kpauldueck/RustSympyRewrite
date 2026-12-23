@@ -683,7 +683,10 @@ pub(super) fn binop(op: Kind, x: &Obj, y: &Obj) -> Option<Obj> {
         }
         Kind::BitXor => {
             if index(x).is_none() {
-                raise(ErrorKind::NotImplementedError, "i^p = p(i) when i is an integer");
+                raise(
+                    ErrorKind::NotImplementedError,
+                    "i^p = p(i) when i is an integer",
+                );
             }
             let args = Args {
                 name: String::new(),

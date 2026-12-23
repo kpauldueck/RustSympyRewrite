@@ -26,8 +26,17 @@ fn read(j: &Json) -> Obj {
 fn perform(v: &Json) -> String {
     let f = v["f"].as_str().expect("f");
     let mut args: Vec<Obj> = v["a"].as_array().expect("a").iter().map(read).collect();
+    if v.get("g").is_some() {
+        let class = dispatch::object("sympy.combinatorics.fp_groups.FpGroup", true);
+        let group = args.drain(..2).collect();
+        args.insert(0, dispatch::call(&class, group, vec![]));
+    }
     let keywords = v.get("k").and_then(Json::as_object);
-    let keywords = keywords.into_iter().flatten().map(|(k, x)| (k.clone(), read(x))).collect();
+    let keywords = keywords
+        .into_iter()
+        .flatten()
+        .map(|(k, x)| (k.clone(), read(x)))
+        .collect();
     let answer = match f.strip_prefix('.') {
         Some("__getattribute__") => {
             let Obj::Str(name) = &args[1] else {
@@ -60,7 +69,10 @@ fn perform(v: &Json) -> String {
             }
         }
         None => {
-            let class = f.rsplit('.').next().is_some_and(|n| n.starts_with(char::is_uppercase));
+            let class = f
+                .rsplit('.')
+                .next()
+                .is_some_and(|n| n.starts_with(char::is_uppercase));
             dispatch::call(&dispatch::object(f, class), args, keywords)
         }
     };
@@ -105,7 +117,11 @@ fn combi() {
             let clip = |j: &Json| j.to_string().chars().take(700).collect::<String>();
             failures.push(format!(
                 "#{i} {}({}) {}\n    expected {}\n         got {}",
-                v["f"], clip(&v["a"]), v.get("k").unwrap_or(&Json::Null), clip(&want), clip(&got)
+                v["f"],
+                clip(&v["a"]),
+                v.get("k").unwrap_or(&Json::Null),
+                clip(&want),
+                clip(&got)
             ));
         }
     }
@@ -116,13 +132,22 @@ fn combi() {
             println!("{n:6} {reason}");
         }
     }
-    let shown = if std::env::var_os("RSYMPY_DIFF_ALL").is_some() { usize::MAX } else { 20 };
+    let shown = if std::env::var_os("RSYMPY_DIFF_ALL").is_some() {
+        usize::MAX
+    } else {
+        20
+    };
     assert!(
         failures.is_empty(),
         "{} of {} vectors differ:\n{}",
         failures.len(),
         vectors.len(),
-        failures.iter().take(shown).cloned().collect::<Vec<_>>().join("\n")
+        failures
+            .iter()
+            .take(shown)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
     );
     println!("{} vectors, {missing} not ported", vectors.len());
     assert!(

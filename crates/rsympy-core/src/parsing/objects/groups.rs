@@ -13,7 +13,7 @@ use crate::generated::{ClassId as C, Tag};
 
 use super::super::eval::{Args, index, py_eq, sympify_strict, type_error};
 use super::super::routes::{as_int, expr, flag, given};
-use super::perm::{af, array_form, af_obj, point, point_obj, points, usizes};
+use super::perm::{af, af_obj, array_form, point, point_obj, points, usizes};
 use super::random::Random;
 use super::*;
 
@@ -61,7 +61,10 @@ pub(super) fn is_group(o: &Obj) -> bool {
 pub(super) fn group(o: &Obj) -> Group {
     match o {
         Obj::Inst(i) if i.is(GROUP) => read(i),
-        o => not_ported(format!("a {} where a PermutationGroup is due", type_name(o))),
+        o => not_ported(format!(
+            "a {} where a PermutationGroup is due",
+            type_name(o)
+        )),
     }
 }
 
@@ -344,7 +347,13 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             let (g, h) = (p(&a[0]), group(&a[1]));
             let right = matches!(attribute(i, "is_right_coset"), Some(Obj::Bool(true)));
             let v: Vec<P> = (h.elements().iter())
-                .map(|h| if right { gr::mul(h, &g) } else { gr::mul(&g, h) })
+                .map(|h| {
+                    if right {
+                        gr::mul(h, &g)
+                    } else {
+                        gr::mul(&g, h)
+                    }
+                })
                 .collect();
             ps_obj(&v)
         });
@@ -353,7 +362,9 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         return (name == "order").then(|| {
             let n = sympify_strict(&i.args()[0]);
             match n.is_a(Tag::Integer).then(|| n.p()) {
-                Some(n) if n >= Int::ZERO => expr(Expr::integer(pm::factorial(point(&Obj::Int(n))))),
+                Some(n) if n >= Int::ZERO => {
+                    expr(Expr::integer(pm::factorial(point(&Obj::Int(n)))))
+                }
                 _ => not_ported("the order of a group of a symbolic degree"),
             }
         });
@@ -606,16 +617,14 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             }
         }
         "random_pr" => {
-            let [gens, times, rp] =
-                args.bind(["gen_count", "iterations", "_random_prec"], 0);
+            let [gens, times, rp] = args.bind(["gen_count", "iterations", "_random_prec"], 0);
             let rp = given(rp).map(|o| prec(&o));
             p_obj(&g.random_pr(count(gens, 11), count(times, 50), rp))
         }
         "_random_pr_init" => {
             let [r, n, rp] = args.bind(["r", "n", "_random_prec_n"], 2);
             let n = count(n, 0);
-            let rp = given(rp)
-                .map(|o| (0..n).map(|k| prec(&entry(&o, &int(k as i64)))).collect());
+            let rp = given(rp).map(|o| (0..n).map(|k| prec(&entry(&o, &int(k as i64)))).collect());
             let rp: Option<Vec<Prec>> = rp;
             g.random_pr_init(count(r, 0), n, rp.as_deref());
             Obj::None
@@ -702,10 +711,8 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
             Obj::tuple(vec![points(&b), ps_obj(&s)])
         }
         "subgroup_search" => {
-            let [prop, base, strong, tests, init] = args.bind(
-                ["prop", "base", "strong_gens", "tests", "init_subgroup"],
-                1,
-            );
+            let [prop, base, strong, tests, init] =
+                args.bind(["prop", "base", "strong_gens", "tests", "init_subgroup"], 1);
             if given(tests).is_some() {
                 not_ported("subgroup_search with tests");
             }
@@ -999,10 +1006,8 @@ fn util(f: &str, a: &mut Args) -> Obj {
             ps_obj(&gr::strong_gens_from_distr(&distr(&required(d))))
         }
         "_orbits_transversals_from_bsgs" => {
-            let [base, d, only, slp] = a.bind(
-                ["base", "strong_gens_distr", "transversals_only", "slp"],
-                2,
-            );
+            let [base, d, only, slp] =
+                a.bind(["base", "strong_gens_distr", "transversals_only", "slp"], 2);
             let tr = gr::transversals_from_bsgs(&usizes(&required(base)), &distr(&required(d)));
             let dicts = Obj::list(tr.iter().map(transversal_obj).collect());
             if flag(only, false) {

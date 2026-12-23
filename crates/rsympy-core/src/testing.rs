@@ -852,7 +852,10 @@ pub fn number_objects(text: &str) -> String {
         rest = tail;
         if MARKS.iter().any(|m| head.ends_with(m)) && tail.starts_with(|c: char| c.is_ascii_digit())
         {
-            let (n, after) = tail.split_at(tail.find(|c: char| !c.is_ascii_digit()).unwrap_or(tail.len()));
+            let (n, after) = tail.split_at(
+                tail.find(|c: char| !c.is_ascii_digit())
+                    .unwrap_or(tail.len()),
+            );
             let next = seen.len() + 1;
             out.push_str(&seen.entry(n).or_insert(next).to_string());
             rest = after;

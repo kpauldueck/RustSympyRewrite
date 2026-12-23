@@ -263,7 +263,11 @@ fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Inst(i) if e.target.starts_with("sympy.") => {
             let basic = e.target == "sympy.core.basic.Basic";
             if !(i.is(e.target) || basic) {
-                not_ported(format!("isinstance of a {} and {}", i.class_name(), e.target));
+                not_ported(format!(
+                    "isinstance of a {} and {}",
+                    i.class_name(),
+                    e.target
+                ));
             }
             !basic || super::instance::is_basic(i)
         }
@@ -1190,9 +1194,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
         "len" => match one(&args) {
-            Obj::Expr(e) if e.is_cls(C::FiniteSet) => {
-                Obj::Int(Int::from(e.args().len() as i64))
-            }
+            Obj::Expr(e) if e.is_cls(C::FiniteSet) => Obj::Int(Int::from(e.args().len() as i64)),
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Expr(e) if is_plain(&e) => {
@@ -1302,9 +1304,8 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                         .into_iter()
                         .map(|o| (super::objects::default_sort_key(&o, None), o))
                         .collect::<Vec<_>>();
-                    let lt = |a: &(Obj, Obj), b: &(Obj, Obj)| {
-                        dispatch::binary("<", &a.0, &b.0).truthy()
-                    };
+                    let lt =
+                        |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
                     compare::py_sort_by(&mut v, lt);
                     Obj::list(v.into_iter().map(|p| p.1).collect())
                 }

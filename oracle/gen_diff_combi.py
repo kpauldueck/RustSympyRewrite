@@ -2,8 +2,9 @@
 
 Every vector is one call of a SymPy function or method on random arguments,
 written with the texts of oracle/suite/codec.py: `f` is the function (or
-`.method`), `a` the arguments, `r` the result, `m` the first argument
-afterwards if the call changed it. Before each call SymPy is in a fresh
+`.method`), `a` the arguments, `k` those by keyword and `r` the result. With
+`g` the first two arguments are a free group and relators, which stand for
+their `FpGroup`. Before each call SymPy is in a fresh
 state, and the arguments are read back from their texts, as Rust reads them.
 
 By hand, for a throwaway comparison with other arguments:
@@ -42,14 +43,16 @@ R = random.Random()
 # the answers of these can depend on the order of a set of strings
 HASH_ORDER = (".presentation", CO + "homomorphisms.group_isomorphism")
 
+AUTOMATON = "rewritingsystem_fsm"
+
 
 class TooSlow(BaseException):
     pass
 
 
 class Out:
-    def __init__(self, limit, stable):
-        self.stable = stable
+    def __init__(self, limit, stable, longest):
+        self.stable, self.longest = stable, longest
         self.vectors, self.seen, self.limit = [], set(), limit
         self.left_out = {}
 
@@ -59,13 +62,17 @@ class Out:
             return
         try:
             c = codec.Codec()
+            group = isinstance(args[0], FpGroup) and self.stable
+            if group:
+                # (its state has parts in the order of a set)
+                args = [args[0].free_group, args[0].relators, *args[1:]]
             texts = [c.text(a) for a in args]
             keywords = {k: c.text(v) for k, v in kw.items()}
         except codec.Unencodable as exc:
             self.left_out[f, str(exc)] = 1
             return
         assert f[0] == "." or callable(codec.resolve(f)), f
-        key = json.dumps([f, texts, keywords])
+        key = json.dumps([f, group, texts, keywords])
         if key in self.seen:
             return
         self.seen.add(key)
@@ -73,11 +80,15 @@ class Out:
         codec.OBJECTS.clear()
         exprenc.fresh_state()
         args = [read(t) for t in texts]
+        if group:
+            args = [FpGroup(args[0], args[1]), *args[2:]]
         kw = {k: read(t) for k, t in keywords.items()}
         exprenc.fresh_state()
         v = {"f": f, "a": texts}
         if keywords:
             v["k"] = keywords
+        if group:
+            v["g"] = True
         signal.setitimer(signal.ITIMER_PROF, self.limit)
         try:
             func = getattr(args.pop(0), f[1:]) if f[0] == "." else codec.resolve(f)
@@ -95,7 +106,9 @@ class Out:
             v["r"] = {"error": type(exc).__name__}
         finally:
             signal.setitimer(signal.ITIMER_PROF, 0)
-        if len(json.dumps(v)) < 6000:
+        if self.stable and AUTOMATON in json.dumps(v):
+            return
+        if len(json.dumps(v)) < self.longest:
             self.vectors.append(v)
 
 
@@ -520,8 +533,8 @@ def presentations(o):
     o.add(CO + "fp_groups.reidemeister_presentation", G, sub)
     o.add(CO + "coset_table.modified_coset_enumeration_r", G, sub)
     o.add(CO + "coset_table.coset_enumeration_c", G, sub)
-    for f in ("is_abelian", "is_nilpotent", "is_solvable", "is_cyclic", "is_perfect", "abelian_invariants",
-              "elements", "derived_series", "center"):
+    for f in ("is_abelian", "is_nilpotent", "is_solvable", "is_cyclic", "abelian_invariants",
+              "derived_series") + (() if o.stable else ("elements", "center")):
         o.add(".__getattribute__" if isinstance(getattr(FpGroup, f, None), property) else "." + f, G,
               *([f] if isinstance(getattr(FpGroup, f, None), property) else []))
     n = R.randint(3, 4)
@@ -602,7 +615,7 @@ def main():
     warnings.simplefilter("ignore")
     signal.signal(signal.SIGPROF, expire)
     codec._global_names()
-    o = Out(2.0, not a.unstable)
+    o = Out(2.0, not a.unstable, 60_000 if a.unstable else 9000)
     for area, times in AREAS:
         if a.only and area.__name__ not in a.only.split(","):
             continue

@@ -569,7 +569,10 @@ pub fn block_homomorphism(group: &Group, blocks: &[usize]) -> Hom {
     let b: Vec<usize> = (blocks.iter())
         .map(|k| {
             (p.iter().position(|x| x == k)).unwrap_or_else(|| {
-                raise(ErrorKind::TypeError, "the first point of a block is not in it")
+                raise(
+                    ErrorKind::TypeError,
+                    "the first point of a block is not in it",
+                )
             })
         })
         .collect();
@@ -585,8 +588,7 @@ pub fn block_homomorphism(group: &Group, blocks: &[usize]) -> Hom {
 
 /// `simplify_presentation(group)`.
 pub fn simplified(g: &FpGroup) -> Gp {
-    let (free, gens, rels) =
-        fp::simplify_presentation(&g.free, &g.generators, &g.relators, false);
+    let (free, gens, rels) = fp::simplify_presentation(&g.free, &g.generators, &g.relators, false);
     if gens.is_empty() {
         return Gp::Fp(FpGroup::new(&FreeGroup::named(&[]), vec![]));
     }
@@ -718,7 +720,9 @@ pub fn presentation(g: &Group) -> Gp {
             return Gp::of_free(&FreeGroup::named(&[]));
         }
         let f = FreeGroup::named(&["x".to_string()]);
-        let order = order.as_i64().unwrap_or_else(|| not_ported("so large an exponent"));
+        let order = order
+            .as_i64()
+            .unwrap_or_else(|| not_ported("so large an exponent"));
         return Gp::Fp(FpGroup::new(&f, vec![free::pow(&free::letter(0), order)]));
     }
     let half = if g.order() > Int::from(20) {
@@ -730,7 +734,10 @@ pub fn presentation(g: &Group) -> Gp {
     let h_p = presentation(&h);
     let len_h = h_p.generators().len();
     let Some(c) = g.coset_table(&h) else {
-        raise(ErrorKind::TypeError, "object of type 'NoneType' has no len()");
+        raise(
+            ErrorKind::TypeError,
+            "object of type 'NoneType' has no len()",
+        );
     };
     let n = c.len();
     let f = fp::x_group(len);
@@ -849,9 +856,9 @@ pub fn strong_presentation(g: &Group) -> Gp {
         );
     }
     while let Some(next) = stabs.pop() {
-        let alpha = base.pop().unwrap_or_else(|| {
-            raise(ErrorKind::IndexError, "pop from empty list")
-        });
+        let alpha = base
+            .pop()
+            .unwrap_or_else(|| raise(ErrorKind::IndexError, "pop from empty list"));
         let mut k = h;
         h = next;
         let mut new_gens: Vec<P> = (h.gens.iter())
@@ -880,11 +887,14 @@ pub fn strong_presentation(g: &Group) -> Gp {
                 let (mut rel, perm) = if k.contains(&z, true) {
                     (back(&z), z.clone())
                 } else {
-                    let t = k.orbit_rep(alpha, z[alpha], None).unwrap_or_else(|| {
-                        not_ported("a point that is in no orbit")
-                    });
+                    let t = k
+                        .orbit_rep(alpha, z[alpha], None)
+                        .unwrap_or_else(|| not_ported("a point that is in no orbit"));
                     let ti = gr::inv(&t);
-                    (free::mul(&back(&z), &free::inv(&back(&t))), gr::mul(&z, &ti))
+                    (
+                        free::mul(&back(&z), &free::inv(&back(&t))),
+                        gr::mul(&z, &ti),
+                    )
                 };
                 for g in k.generator_product(&perm, true) {
                     rel = free::mul(&rel, &free::inv(&back(&g)));
@@ -1081,14 +1091,24 @@ fn verify(h: &Group, k: &Group, phi: &Hom, z: &P, alpha: usize) -> Vec<W> {
 /// Whether the order is a power of `p`, as floats tell it, and the power.
 fn is_p_group(g: &Group, p: usize) -> (bool, u32) {
     let order = g.order();
-    if !order.py_mod(&Int::from(p as i64)).expect("a prime").is_zero() {
+    if !order
+        .py_mod(&Int::from(p as i64))
+        .expect("a prime")
+        .is_zero()
+    {
         return (false, 0);
     }
     // (m = m/p: a float from the first division on)
-    let m = order.floor_div(&Int::from(p as i64)).expect("a prime").to_f64();
+    let m = order
+        .floor_div(&Int::from(p as i64))
+        .expect("a prime")
+        .to_f64();
     let (mut m, mut n) = match m {
         Some(m) => (m, 1),
-        None => raise(ErrorKind::OverflowError, "integer division result too large for a float"),
+        None => raise(
+            ErrorKind::OverflowError,
+            "integer division result too large for a float",
+        ),
     };
     #[allow(clippy::float_cmp)]
     while m != 1.0 && m % p as f64 == 0.0 {
@@ -1242,9 +1262,9 @@ pub fn sylow_subgroup(g: &Group, p: usize) -> Group {
         let nu = orbit_homomorphism(g, &omega2.to_vec());
         return reduce(&mu, &nu);
     }
-    let blocks = g.minimal_blocks(true).unwrap_or_else(|| {
-        raise(ErrorKind::TypeError, "object of type 'bool' has no len()")
-    });
+    let blocks = g
+        .minimal_blocks(true)
+        .unwrap_or_else(|| raise(ErrorKind::TypeError, "object of type 'bool' has no len()"));
     if blocks.len() > 1 {
         let mu = block_homomorphism(g, &blocks[0]);
         let nu = block_homomorphism(g, &blocks[1]);

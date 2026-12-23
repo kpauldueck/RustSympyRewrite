@@ -1281,7 +1281,13 @@ fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> 
     }
     let (low, high) = if step > 0 { (0, len) } else { (-1, len - 1) };
     let bound = |o: &Obj, default: i64| {
-        part(o).map_or(default, |i| if i < 0 { (i + len).max(low) } else { i.min(high) })
+        part(o).map_or(default, |i| {
+            if i < 0 {
+                (i + len).max(low)
+            } else {
+                i.min(high)
+            }
+        })
     };
     let (start, stop) = if step > 0 {
         (bound(&s.0, low), bound(&s.1, high))

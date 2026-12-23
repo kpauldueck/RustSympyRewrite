@@ -180,7 +180,10 @@ fn minlex(seq: &[Obj], by_key: bool) -> Vec<Obj> {
     };
     let best = turned(seq.to_vec());
     let other = turned(seq.iter().rev().cloned().collect());
-    if lt(&key(&Obj::list(other.clone())), &key(&Obj::list(best.clone()))) {
+    if lt(
+        &key(&Obj::list(other.clone())),
+        &key(&Obj::list(best.clone())),
+    ) {
         other
     } else {
         best
@@ -537,11 +540,7 @@ fn partition_sort_key(i: &Instance, order: Option<&str>) -> Obj {
         compare::py_sort_by(&mut v, |&a, &b| lt(&keys[a], &keys[b]));
         m = v.into_iter().map(|k| m[k].clone()).collect();
     }
-    let parts = [
-        int(m.len() as i64),
-        Obj::tuple(m),
-        partition_rank(i),
-    ];
+    let parts = [int(m.len() as i64), Obj::tuple(m), partition_rank(i)];
     Obj::tuple(parts.iter().map(|x| default_sort_key(x, None)).collect())
 }
 
@@ -900,9 +899,8 @@ fn gray_n(i: &Instance) -> usize {
 }
 
 fn new_gray(n: &Obj, start: Option<Obj>, rank: Option<Obj>) -> Obj {
-    let n = index(n).unwrap_or_else(|| {
-        value_error("Gray code dimension must be a positive integer")
-    });
+    let n =
+        index(n).unwrap_or_else(|| value_error("Gray code dimension must be a positive integer"));
     if !n.is_positive() {
         value_error(format!(
             "Gray code dimension must be a positive integer, not {n}"
@@ -1129,7 +1127,10 @@ fn subset_static(name: &str, args: &mut Args) -> Option<Obj> {
         }
         "subset_indices" => {
             let [sub, sup] = args.bind(["subset", "superset"], 2);
-            int_list(subset_indices(&items(&required(sub)), &items(&required(sup))))
+            int_list(subset_indices(
+                &items(&required(sub)),
+                &items(&required(sup)),
+            ))
         }
         "unrank_binary" | "unrank_gray" => {
             let [rank, sup] = args.bind(["rank", "superset"], 2);
@@ -1358,7 +1359,10 @@ fn polyhedron_attribute(i: &Instance, name: &str) -> Option<Obj> {
                 let face = items(&face);
                 for k in 0..face.len() {
                     let before = if k == 0 { face.len() - 1 } else { k - 1 };
-                    out.push(tuple_of(&sorted(vec![face[k].clone(), face[before].clone()])));
+                    out.push(tuple_of(&sorted(vec![
+                        face[k].clone(),
+                        face[before].clone(),
+                    ])));
                 }
             }
             let e = Obj::Expr(finite_set(out));
@@ -1622,7 +1626,11 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
         }
         "dummy_sgs" => {
             let [d, m, n] = a.bind(["dummies", "sym", "n"], 3);
-            let v = tc::dummy_sgs(&usizes(&required(d)), sym(&required(m)), point(&required(n)));
+            let v = tc::dummy_sgs(
+                &usizes(&required(d)),
+                sym(&required(m)),
+                point(&required(n)),
+            );
             Obj::list(v.iter().map(|a| points(a)).collect())
         }
         "perm_af_direct_product" => {
@@ -1661,7 +1669,10 @@ fn tensor_can(f: &str, a: &mut Args) -> Obj {
         }
         "_is_minimal_bsgs" => {
             let [b, g] = a.bind(["base", "gens"], 2);
-            Obj::Bool(tc::is_minimal_bsgs(&usizes(&required(b)), &ps(&required(g))))
+            Obj::Bool(tc::is_minimal_bsgs(
+                &usizes(&required(b)),
+                &ps(&required(g)),
+            ))
         }
         "get_minimal_bsgs" => {
             let [_b, g] = a.bind(["base", "gens"], 2);
@@ -1753,7 +1764,9 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
                     _ => out.push((k, 1)),
                 }
             }
-            Some(dict(out.into_iter().map(|(k, v)| (int(k), int(v))).collect()))
+            Some(dict(
+                out.into_iter().map(|(k, v)| (int(k), int(v))).collect(),
+            ))
         }
         (INTEGER_PARTITION, "as_ferrers") => {
             let [c] = args.bind(["char"], 0);
@@ -1793,16 +1806,18 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         (GRAY, "unrank") => static_method(GRAY, name, args),
         (POLYHEDRON, "copy") => {
             let a = i.args();
-            Some(new_polyhedron(&a[0], Some(a[1].clone()), Some(a[2].clone())))
+            Some(new_polyhedron(
+                &a[0],
+                Some(a[1].clone()),
+                Some(a[2].clone()),
+            ))
         }
         (POLYHEDRON, "rotate") => {
             let [p] = args.bind(["perm"], 1);
             let p = required(p);
             let n = items(&i.get("_corners")).len();
             let a = match array_form(&p) {
-                Some(a) if a.len() != n => {
-                    value_error("Polyhedron and Permutation sizes differ.")
-                }
+                Some(a) if a.len() != n => value_error("Polyhedron and Permutation sizes differ."),
                 Some(a) => a.to_vec(),
                 None => af(&subscript(&i.get("_pgroup"), &p)),
             };
@@ -1879,7 +1894,10 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             parts.sort_by(|a, b| b.cmp(a));
             Obj::list(ints(parts.into_iter().flat_map(|(k, m)| {
-                std::iter::repeat_n(k, m.as_usize().unwrap_or_else(|| not_ported("so many parts")))
+                std::iter::repeat_n(
+                    k,
+                    m.as_usize().unwrap_or_else(|| not_ported("so many parts")),
+                )
             })))
         }
         ("partitions", "RGS_enum") => {
@@ -2031,6 +2049,5 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 }
 
 pub(super) fn py_str(i: &Rc<Instance>) -> Option<String> {
-    i.is(INTEGER_PARTITION)
-        .then(|| format!("{:?}", parts(i)))
+    i.is(INTEGER_PARTITION).then(|| format!("{:?}", parts(i)))
 }

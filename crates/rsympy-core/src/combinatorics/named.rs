@@ -406,9 +406,8 @@ pub fn rubik(n: usize) -> Vec<Af> {
 /// The groups of `combinatorics.galois`: what `<class>.<member>` and the
 /// functions of the module give.
 pub fn galois(class: &str, member: &str) -> Option<Group> {
-    let of = |size: usize, gens: &[&[&[usize]]]| {
-        group(gens.iter().map(|c| cycles(size, c)).collect())
-    };
+    let of =
+        |size: usize, gens: &[&[&[usize]]]| group(gens.iter().map(|c| cycles(size, c)).collect());
     let sym = |n: usize, g: Group| {
         symmetric_properties(&g, n);
         g
@@ -453,18 +452,11 @@ pub fn galois(class: &str, member: &str) -> Option<Group> {
         ("S6TransitiveSubgroups", "D6") => dihedral_group(6),
         ("S6TransitiveSubgroups", "A4") | ("", "A4_in_S6") => alt(
             4,
-            of(
-                6,
-                &[&[&[0, 4, 5], &[1, 3, 2]], &[&[0, 1, 2], &[3, 5, 4]]],
-            ),
+            of(6, &[&[&[0, 4, 5], &[1, 3, 2]], &[&[0, 1, 2], &[3, 5, 4]]]),
         ),
         ("S6TransitiveSubgroups", "G18") | ("", "G18") => of(
             6,
-            &[
-                &[&[0, 1, 2]],
-                &[&[3, 4, 5]],
-                &[&[0, 4], &[1, 5], &[2, 3]],
-            ],
+            &[&[&[0, 1, 2]], &[&[3, 4, 5]], &[&[0, 4], &[1, 5], &[2, 3]]],
         ),
         ("S6TransitiveSubgroups", "A4xC2") | ("", "A4xC2") => of(
             6,
@@ -474,14 +466,12 @@ pub fn galois(class: &str, member: &str) -> Option<Group> {
                 &[&[2, 4]],
             ],
         ),
-        ("S6TransitiveSubgroups", "S4m") | ("", "S4m") => sym(
-            4,
-            of(6, &[&[&[1, 4, 5, 3]], &[&[0, 4], &[1, 5], &[2, 3]]]),
-        ),
-        ("S6TransitiveSubgroups", "S4p") | ("", "S4p") => sym(
-            4,
-            of(6, &[&[&[0, 2, 4, 1], &[3, 5]], &[&[0, 3], &[4, 5]]]),
-        ),
+        ("S6TransitiveSubgroups", "S4m") | ("", "S4m") => {
+            sym(4, of(6, &[&[&[1, 4, 5, 3]], &[&[0, 4], &[1, 5], &[2, 3]]]))
+        }
+        ("S6TransitiveSubgroups", "S4p") | ("", "S4p") => {
+            sym(4, of(6, &[&[&[0, 2, 4, 1], &[3, 5]], &[&[0, 3], &[4, 5]]]))
+        }
         ("S6TransitiveSubgroups", "G36m") | ("", "G36m") => of(
             6,
             &[
@@ -503,10 +493,9 @@ pub fn galois(class: &str, member: &str) -> Option<Group> {
                 &[&[1, 4], &[3, 5]],
             ],
         ),
-        ("S6TransitiveSubgroups", "PSL2F5") | ("", "PSL2F5") => alt(
-            5,
-            of(6, &[&[&[0, 4, 5], &[1, 3, 2]], &[&[0, 4, 3, 1, 5]]]),
-        ),
+        ("S6TransitiveSubgroups", "PSL2F5") | ("", "PSL2F5") => {
+            alt(5, of(6, &[&[&[0, 4, 5], &[1, 3, 2]], &[&[0, 4, 3, 1, 5]]]))
+        }
         ("S6TransitiveSubgroups", "G72") | ("", "G72") => of(
             6,
             &[
@@ -659,9 +648,7 @@ pub fn groups_count(n: &Int, factors: &Factors) -> Int {
         let found = SMALL.iter().chain(&REST).find(|x| int(x.0) == *n);
         return match found {
             Some(&(_, c)) => int(c),
-            None => {
-                value_error("Number of groups of order n is unknown or not implemented")
-            }
+            None => value_error("Number of groups of order n is unknown or not implemented"),
         };
     }
     if factors.len() == 2 {

@@ -912,7 +912,7 @@ pub fn perfect_power_with(
         c.dedup();
         if n.is_even() {
             let e = bit_scan1(n).expect("n > 3");
-            c.retain(|i| e % i == 0);
+            c.retain(|i| e.is_multiple_of(*i));
         }
         if big {
             c.reverse();
@@ -1132,7 +1132,9 @@ pub fn math_log(n: &Int) -> f64 {
 /// `isqrt(n)`.
 pub fn integer_sqrt(n: &Int) -> NtResult<Int> {
     if n.is_negative() {
-        return Err(NtError::Value("isqrt() argument must be nonnegative".into()));
+        return Err(NtError::Value(
+            "isqrt() argument must be nonnegative".into(),
+        ));
     }
     Ok(isqrt(n))
 }

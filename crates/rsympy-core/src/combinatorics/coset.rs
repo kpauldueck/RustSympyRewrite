@@ -692,7 +692,10 @@ pub fn enumerate_c(free: &Free, relators: &Rc<Vec<W>>, y: &[W], o: &Options) -> 
             }
         }
     }
-    let reduced: Vec<W> = relators.iter().map(free::identity_cyclic_reduction).collect();
+    let reduced: Vec<W> = relators
+        .iter()
+        .map(free::identity_cyclic_reduction)
+        .collect();
     let r: Vec<Vec<Vec<usize>>> = c.conjugates(&reduced).iter().map(|v| columns(v)).collect();
     for w in y {
         if let Err(e) = c.scan_c(0, &w.letters(), true) {
@@ -737,7 +740,12 @@ struct Search {
 }
 
 /// `low_index_subgroups(G, N, Y)`.
-pub fn low_index_subgroups(free: &Free, relators: &Rc<Vec<W>>, n: usize, y: &[W]) -> Vec<CosetTable> {
+pub fn low_index_subgroups(
+    free: &Free,
+    relators: &Rc<Vec<W>>,
+    n: usize,
+    y: &[W],
+) -> Vec<CosetTable> {
     let mut c = CosetTable::new(free, relators, &[], None);
     let all = free::distinct(relators.iter().cloned());
     let (long, short): (Vec<W>, Vec<W>) = all.into_iter().partition(|w| w.len() > 5);

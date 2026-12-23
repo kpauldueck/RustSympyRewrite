@@ -311,12 +311,10 @@ fn decode_morse(msg: &str, sep: &str) -> Obj {
         .split(word_sep.as_str())
         .map(|w| {
             w.split(sep)
-                .map(
-                    |m| match MORSE.iter().find(|(x, _)| *x == m) {
-                        Some((_, c)) => *c,
-                        None => raise(ErrorKind::KeyError, format!("'{m}'")),
-                    },
-                )
+                .map(|m| match MORSE.iter().find(|(x, _)| *x == m) {
+                    Some((_, c)) => *c,
+                    None => raise(ErrorKind::KeyError, format!("'{m}'")),
+                })
                 .collect()
         })
         .collect();

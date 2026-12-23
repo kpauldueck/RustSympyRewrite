@@ -92,7 +92,10 @@ fn nodes(k: i64) -> String {
 
 /// The numbers under the nodes.
 fn labels(numbers: std::ops::Range<i64>) -> String {
-    numbers.map(|i| i.to_string()).collect::<Vec<_>>().join("   ")
+    numbers
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join("   ")
 }
 
 impl Cartan {
@@ -498,12 +501,25 @@ fn root_system(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
     let all = || {
         let v = c.positive_roots();
         let negative: Vec<Root> = (v.iter())
-            .map(|r| r.iter().map(|x| super::super::eval::unary(Kind::USub, x)).collect())
+            .map(|r| {
+                r.iter()
+                    .map(|x| super::super::eval::unary(Kind::USub, x))
+                    .collect()
+            })
             .collect();
-        v.into_iter().chain(negative).map(Obj::list).collect::<Vec<_>>()
+        v.into_iter()
+            .chain(negative)
+            .map(Obj::list)
+            .collect::<Vec<_>>()
     };
     let sum = |a: &Obj, b: &Obj| -> Obj {
-        Obj::list(items(a).iter().zip(&items(b)).map(|(a, b)| plus(a, b)).collect())
+        Obj::list(
+            items(a)
+                .iter()
+                .zip(&items(b))
+                .map(|(a, b)| plus(a, b))
+                .collect(),
+        )
     };
     Some(match name {
         "simple_roots" => dict(numbered(simple())),
@@ -552,12 +568,18 @@ impl Square {
     fn eye(n: i64) -> Square {
         let n = usize::try_from(n).unwrap_or(0);
         let one = |k: usize| Rational::from(i64::from(k.is_multiple_of(n + 1)));
-        Square { n, v: (0..n * n).map(one).collect() }
+        Square {
+            n,
+            v: (0..n * n).map(one).collect(),
+        }
     }
 
     fn of(den: i64, rows: &[&[i64]]) -> Square {
         let entry = |&x: &i64| Rational::new(Int::from(x), Int::from(den)).expect("not zero");
-        Square { n: rows.len(), v: rows.iter().flat_map(|r| r.iter().map(entry)).collect() }
+        Square {
+            n: rows.len(),
+            v: rows.iter().flat_map(|r| r.iter().map(entry)).collect(),
+        }
     }
 
     /// The unit matrix with these entries `m[i, j] = x`.
@@ -588,7 +610,10 @@ impl Square {
                 &s + &(&self.v[k / n * n + l] * &other.v[l * n + k % n])
             })
         };
-        Square { n, v: (0..n * n).map(entry).collect() }
+        Square {
+            n,
+            v: (0..n * n).map(entry).collect(),
+        }
     }
 }
 
@@ -613,7 +638,12 @@ fn reflection(c: Cartan, a: i64) -> Square {
         ('D', _) if a < n => Square::swap(n, a - 1, a),
         ('D', _) => Square::with(
             n,
-            &[(n - 2, n - 1, -1), (n - 2, n - 2, 0), (n - 1, n - 2, -1), (n - 1, n - 1, 0)],
+            &[
+                (n - 2, n - 1, -1),
+                (n - 2, n - 2, 0),
+                (n - 1, n - 2, -1),
+                (n - 1, n - 1, 0),
+            ],
         ),
         ('B' | 'C', 1) => Square::with(n, &[(0, 0, -1)]),
         ('B' | 'C', _) => Square::swap(n, a - 2, a - 1),
@@ -624,7 +654,12 @@ fn reflection(c: Cartan, a: i64) -> Square {
         ('F', 3) => Square::with(4, &[(3, 3, -1)]),
         ('F', _) => Square::of(
             2,
-            &[&[1, 1, 1, 1], &[1, 1, -1, -1], &[1, -1, 1, -1], &[1, -1, -1, 1]],
+            &[
+                &[1, 1, 1, 1],
+                &[1, 1, -1, -1],
+                &[1, -1, 1, -1],
+                &[1, -1, -1, 1],
+            ],
         ),
         (_, 1) => Square::of(
             4,
@@ -711,8 +746,9 @@ fn weyl_group(t: &Obj, name: &str, args: &mut Args) -> Option<Obj> {
             ('D', _) => format!("The symmetry group of the {n}-dimensional demihypercube."),
             ('E', _) => format!("The symmetry group of the {n}-polytope."),
             ('F', _) => "The symmetry group of the 24-cell, or icositetrachoron.".to_string(),
-            _ => "D6, the dihedral group of order 12, and symmetry group of the hexagon."
-                .to_string(),
+            _ => {
+                "D6, the dihedral group of order 12, and symmetry group of the hexagon.".to_string()
+            }
         }),
         "element_order" => {
             let [w] = args.bind(["weylelt"], 1);

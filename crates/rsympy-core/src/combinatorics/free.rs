@@ -376,7 +376,10 @@ pub fn eliminate_word(w: &W, generator: &W, by: &W, all: bool, inverse: bool) ->
     loop {
         rounds += 1;
         if rounds > 100_000 || w.len() > 1_000_000 {
-            raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
         }
         if !is_dependent(&w, generator) || generator == by {
             return w;
@@ -403,7 +406,10 @@ pub fn eliminate_word(w: &W, generator: &W, by: &W, all: bool, inverse: bool) ->
 fn eliminate_once(w: &W, generator: &W, by: &W, inverse: bool) -> Option<W> {
     let l = generator.len();
     if l == 0 {
-        raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
     }
     // what is left of the word, after the pieces that are done
     let mut done: Vec<W> = Vec::new();
@@ -523,10 +529,7 @@ pub fn power_of(w: &W, other: &W) -> bool {
             continue;
         }
         if l == 0 {
-            raise(
-                ErrorKind::ZeroDivisionError,
-                "integer modulo by zero",
-            );
+            raise(ErrorKind::ZeroDivisionError, "integer modulo by zero");
         }
         let n = w.len();
         if n < l || n % l != 0 {

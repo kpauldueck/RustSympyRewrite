@@ -44,7 +44,11 @@ pub fn polycyclic(g: &Group) -> (Vec<P>, Vec<Group>, Vec<i64>) {
                 series.insert(0, h.clone());
                 sequence.insert(0, g.clone());
                 let q = (series[0].order().floor_div(&series[1].order())).expect("an order");
-                relative.insert(0, q.as_i64().unwrap_or_else(|| not_ported("so large an order")));
+                relative.insert(
+                    0,
+                    q.as_i64()
+                        .unwrap_or_else(|| not_ported("so large an order")),
+                );
             }
         }
     }
@@ -61,7 +65,12 @@ fn exponent(i: i64) -> Int {
 
 impl Collector {
     /// `Collector(pcgs, pc_series, relative_order, free_group_)`.
-    pub fn new(pcgs: &[P], series: &[Group], relative: &[i64], free: Option<(Free, Vec<W>)>) -> Collector {
+    pub fn new(
+        pcgs: &[P],
+        series: &[Group],
+        relative: &[i64],
+        free: Option<(Free, Vec<W>)>,
+    ) -> Collector {
         let (free, gens) = free.unwrap_or_else(|| {
             let symbols = (0..pcgs.len()).map(|i| symbol(&format!("x{i}"))).collect();
             let free = Free::new(FreeGroup { symbols });

@@ -105,7 +105,10 @@ fn new_group(symbols: &[Expr]) -> Rc<Instance> {
     let i = Instance::new(
         GROUP,
         Obj::None,
-        vec![("_rank", point_obj(symbols.len())), ("dtype", dtype.clone())],
+        vec![
+            ("_rank", point_obj(symbols.len())),
+            ("dtype", dtype.clone()),
+        ],
     );
     (class.attributes.borrow_mut()).push(("group".to_string(), Obj::Inst(i.clone())));
     let gens: Vec<Obj> = (symbols.iter())
@@ -260,7 +263,9 @@ fn parse_symbols(o: &Obj) -> Vec<Expr> {
                 let f = dispatch::object("sympy.core.symbol.symbols", false);
                 return exprs(items(&dispatch::call(&f, vec![o.clone()], vec![])));
             }
-            if v.iter().all(|x| matches!(x, Obj::Expr(e) if e.is_a(Tag::Expr))) {
+            if v.iter()
+                .all(|x| matches!(x, Obj::Expr(e) if e.is_a(Tag::Expr)))
+            {
                 return exprs(v);
             }
             value_error("The type of `symbols` must be one of the following")
@@ -320,9 +325,9 @@ pub(super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
             "relators" => Obj::list(vec![]),
             "identity" => word_obj(i, &free::identity()),
             "elements" if rank == 0 => set(vec![word_obj(i, &free::identity())]),
-            "elements" => value_error(
-                "Group contains infinitely many elements, hence cannot be represented",
-            ),
+            "elements" => {
+                value_error("Group contains infinitely many elements, hence cannot be represented")
+            }
             _ => return None,
         });
     }
@@ -333,7 +338,12 @@ pub(super) fn attribute(i: &Rc<Instance>, name: &str) -> Option<Obj> {
         "is_assoc_word" => Obj::Bool(true),
         "is_identity" => Obj::Bool(w.is_identity()),
         "array_form" => i.base(),
-        "letter_form" => Obj::tuple(w.letters().iter().map(|&c| letter_expr(&s.free, c)).collect()),
+        "letter_form" => Obj::tuple(
+            w.letters()
+                .iter()
+                .map(|&c| letter_expr(&s.free, c))
+                .collect(),
+        ),
         "letter_form_elm" => Obj::list(
             (w.letters().iter())
                 .map(|&c| word_obj(&g, &free::letter(c)))
@@ -438,7 +448,12 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
                     .map(|a| (other(Some(a)), free::identity()))
                     .collect(),
             };
-            new(free::eliminate_words(&w, &v, flag(all, false), flag(inverse, true)))
+            new(free::eliminate_words(
+                &w,
+                &v,
+                flag(all, false),
+                flag(inverse, true),
+            ))
         }
         "subword" => {
             let [a, b, strict] = args.bind(["from_i", "to_j", "strict"], 2);

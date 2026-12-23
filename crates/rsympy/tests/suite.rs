@@ -323,7 +323,14 @@ fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
 /// The key that sorts the items of a set: the text without the numbers of its
 /// objects (`_set_key` in oracle/suite/codec.py).
 fn set_key(item: &Json) -> (String, String) {
-    const MARKS: [&str; 6] = ["dummy_index=", "New_(", "Class_(", "Shared_(", "Ref_(", "Count_("];
+    const MARKS: [&str; 6] = [
+        "dummy_index=",
+        "New_(",
+        "Class_(",
+        "Shared_(",
+        "Ref_(",
+        "Count_(",
+    ];
     let text = item.to_string();
     let mut key = String::with_capacity(text.len());
     let mut rest = text.as_str();

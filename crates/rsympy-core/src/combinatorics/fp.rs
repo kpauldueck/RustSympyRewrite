@@ -126,9 +126,8 @@ impl FpGroup {
     /// `f(group._rewriting_system)`.
     pub fn with_rewriting<T>(&self, f: impl FnOnce(&mut Rewriting) -> T) -> T {
         let mut r = self.rewriting.borrow_mut();
-        let r = r.get_or_insert_with(|| {
-            Rewriting::new(&self.generators, &self.relators, &self.text())
-        });
+        let r =
+            r.get_or_insert_with(|| Rewriting::new(&self.generators, &self.relators, &self.text()));
         f(r)
     }
 
@@ -228,7 +227,10 @@ impl FpGroup {
             return Order::Infinity;
         }
         let Some((gens, c)) = self.finite_index_subgroup() else {
-            raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
         };
         let index = Int::from(c.table.len() as i64);
         match self.subgroup(&gens, Some(c), false).0.order() {
@@ -303,7 +305,12 @@ impl FpGroup {
     }
 
     pub fn most_frequent_generator(&self) -> W {
-        let count = |g: &W| self.relators.iter().map(|r| r.generator_count(g)).sum::<i64>();
+        let count = |g: &W| {
+            self.relators
+                .iter()
+                .map(|r| r.generator_count(g))
+                .sum::<i64>()
+        };
         let counts: Vec<i64> = self.generators.iter().map(count).collect();
         let Some(max) = counts.iter().max() else {
             raise(ErrorKind::ValueError, "max() iterable argument is empty");
@@ -322,7 +329,10 @@ impl FpGroup {
         let mut r = free::identity();
         for _ in 0..2 + below(2) {
             if self.generators.is_empty() {
-                raise(ErrorKind::IndexError, "Cannot choose from an empty sequence");
+                raise(
+                    ErrorKind::IndexError,
+                    "Cannot choose from an empty sequence",
+                );
             }
             let g = &self.generators[below(self.generators.len())];
             r = free::mul(&r, &free::pow(g, [1, -1][below(2)]));
@@ -515,8 +525,9 @@ impl FpSubgroup {
             let c = self.table();
             let mut i = 0;
             for x in g.letters() {
-                i = c.table[i][x]
-                    .unwrap_or_else(|| raise(ErrorKind::TypeError, "list indices must be integers"));
+                i = c.table[i][x].unwrap_or_else(|| {
+                    raise(ErrorKind::TypeError, "list indices must be integers")
+                });
             }
             return i == 0;
         }
@@ -612,7 +623,9 @@ impl FpSubgroup {
 
     /// `to_FpGroup()` for a subgroup of a free group.
     pub fn free_names(&self) -> Free {
-        let names: Vec<String> = (0..self.generators.len()).map(|i| format!("x_{i}")).collect();
+        let names: Vec<String> = (0..self.generators.len())
+            .map(|i| format!("x_{i}"))
+            .collect();
         FreeGroup::named(&names)
     }
 
@@ -622,7 +635,11 @@ impl FpSubgroup {
             return format!("<fp subgroup with {n} generators>");
         }
         let free = self.parent.free();
-        let v: Vec<String> = self.generators.iter().map(|g| free::text(&free, g)).collect();
+        let v: Vec<String> = self
+            .generators
+            .iter()
+            .map(|g| free::text(&free, g))
+            .collect();
         format!("<fp subgroup on the generators [{}]>", v.join(", "))
     }
 }
@@ -770,10 +787,13 @@ pub fn elimination_technique_1(gens: &[W], rels: &[W]) -> (Vec<W>, Vec<W>) {
             }
         }
     }
-    let rels = rels.iter().filter(|r| !redundant_rels.contains(r)).map(|r| {
-        let r = free::eliminate_words(r, &redundant, true, true);
-        free::identity_cyclic_reduction(&r)
-    });
+    let rels = rels
+        .iter()
+        .filter(|r| !redundant_rels.contains(r))
+        .map(|r| {
+            let r = free::eliminate_words(r, &redundant, true, true);
+            free::identity_cyclic_reduction(&r)
+        });
     let mut rels = free::distinct(rels);
     if let Some(k) = rels.iter().position(|r| r.is_identity()) {
         rels.remove(k);

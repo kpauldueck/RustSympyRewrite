@@ -69,7 +69,11 @@ fn min_dummies(dummies: &[Vec<usize>], n: usize) -> Vec<usize> {
 fn dumx_remove(dumx: &mut [Vec<usize>], p0: usize) {
     for dx in dumx {
         if let Some(k) = dx.iter().position(|&x| x == p0) {
-            let pair = if k % 2 == 0 { dx.get(k + 1) } else { dx.get(k - 1) };
+            let pair = if k % 2 == 0 {
+                dx.get(k + 1)
+            } else {
+                dx.get(k - 1)
+            };
             let pair = *pair.unwrap_or_else(|| index_error());
             dx.retain(|&x| x != p0 && x != pair);
         }
@@ -142,7 +146,11 @@ pub fn double_coset_can_rep(
         };
         let at = |i: usize| *md.get(i).unwrap_or_else(|| index_error());
         let low = |h: &Af| deltab.iter().map(|&x| at(h[x])).min().expect("not empty");
-        let p_i = tab.iter().map(|t| low(&t.2)).min().unwrap_or_else(|| index_error());
+        let p_i = tab
+            .iter()
+            .map(|t| low(&t.2))
+            .min()
+            .unwrap_or_else(|| index_error());
         let dx: Option<Vec<Af>> = (!dsgs.is_empty()).then(|| {
             let t = Transversal::new(size, &dsgs, p_i);
             t.items().map(|(_, p)| pm::invert(p)).collect()
