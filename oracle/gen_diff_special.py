@@ -585,12 +585,25 @@ def numerical_vectors(vs):
 CORE_SLOW = {135, 1595}
 
 
+def renumbered(args):
+    """The arguments with their Dummies counted from 1: the numbers of a
+    process start at random."""
+    dummies = {d for a in args if isinstance(a, sp.Basic) for d in a.atoms(sp.Dummy)}
+    if not dummies:
+        return args
+    rule = {
+        d: sp.Dummy(re.sub(r"^Dummy_\d+$", "Dummy", d.name), dummy_index=i, **d._assumptions_orig)
+        for i, d in enumerate(sorted(dummies, key=lambda d: d.dummy_index), 1)}
+    return tuple(a.xreplace(rule) if isinstance(a, sp.Basic) else a for a in args)
+
+
 def core_vectors(find_slow=False):
     warnings.simplefilter("ignore")
     vs = el.Vectors(OPS, UNKNOWN)
     sp.core.random.seed(1)
     random.seed(1)
-    el.test_vectors(vs, el.traced_calls(HEADS, TEST_FILES, SLOW))
+    calls = el.traced_calls(HEADS, TEST_FILES, SLOW)
+    el.test_vectors(vs, [(op, renumbered(args), params) for op, args, params in calls])
     print(f"{len(vs.out)} vectors from SymPy's tests")
     draw = Draw(20251223)
     names = sorted(HEADS)

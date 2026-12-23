@@ -2236,7 +2236,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('k', dummy_index=5367005)"
+     "expr": "Dummy('k', dummy_index=1)"
     },
     {
      "expr": "Symbol('alpha')"
@@ -11090,7 +11090,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('k', dummy_index=5366978)"
+     "expr": "Dummy('k', dummy_index=1)"
     },
     {
      "expr": "Symbol('a')"
@@ -11824,7 +11824,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('Dummy_2737', positive=True, integer=True, dummy_index=5366975)"
+     "expr": "Dummy('Dummy', positive=True, integer=True, dummy_index=1)"
     },
     {
      "expr": "Integer(1)"
@@ -11847,7 +11847,7 @@
    "op": "call",
    "args": [
     {
-     "expr": "Dummy('k', dummy_index=5366972)"
+     "expr": "Dummy('k', dummy_index=1)"
     },
     {
      "expr": "Symbol('a')"
@@ -17045,21 +17045,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365312)"
-    }
-   ],
-   "params": {
-    "how": "expand"
-   },
-   "out": {
-    "str": "Dummy('x', positive=True, dummy_index=1)"
-   }
-  },
-  {
-   "op": "expand",
-   "args": [
-    {
-     "expr": "Dummy('x', positive=True, dummy_index=5365345)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "params": {
@@ -17101,7 +17087,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=5365312), Integer(5)), Add(Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2)))))"
+     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=1), Integer(5)), Add(Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2)))))"
     }
    ],
    "params": {
@@ -17115,7 +17101,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=5365345), Integer(5)), Add(Mul(Integer(-8), Symbol('n')), Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2))), Mul(Integer(24), Pow(Symbol('n'), Integer(2))), Mul(Integer(12), Symbol('m'), Symbol('n'))))"
+     "expr": "Mul(Rational(1, 120), Pow(Dummy('x', positive=True, dummy_index=1), Integer(5)), Add(Mul(Integer(-8), Symbol('n')), Mul(Integer(-4), Symbol('m')), Mul(Integer(9), Pow(Symbol('m'), Integer(2))), Mul(Integer(24), Pow(Symbol('n'), Integer(2))), Mul(Integer(12), Symbol('m'), Symbol('n'))))"
     }
    ],
    "params": {
@@ -17129,7 +17115,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 6), Pow(Dummy('x', positive=True, dummy_index=5365345), Integer(3)), Add(Symbol('m'), Mul(Integer(2), Symbol('n'))))"
+     "expr": "Mul(Rational(1, 6), Pow(Dummy('x', positive=True, dummy_index=1), Integer(3)), Add(Symbol('m'), Mul(Integer(2), Symbol('n'))))"
     }
    ],
    "params": {
@@ -17143,7 +17129,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Mul(Rational(1, 6), Symbol('m'), Pow(Dummy('x', positive=True, dummy_index=5365312), Integer(3)))"
+     "expr": "Mul(Rational(1, 6), Symbol('m'), Pow(Dummy('x', positive=True, dummy_index=1), Integer(3)))"
     }
    ],
    "params": {
@@ -17157,7 +17143,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=5365312), Symbol('m'))"
+     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
     }
    ],
    "params": {
@@ -17171,7 +17157,7 @@
    "op": "expand",
    "args": [
     {
-     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=5365345), Symbol('m'))"
+     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
     }
    ],
    "params": {
@@ -17213,10 +17199,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "Add(Mul(Integer(-1), li(Integer(2))), Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=5366523)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=5366523)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=5366523)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=5366523)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=5366523)), log(log(Dummy('x', positive=True, dummy_index=5366523))))"
+     "expr": "Add(Mul(Integer(-1), li(Integer(2))), Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=1)), log(log(Dummy('x', positive=True, dummy_index=1))))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366523)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     },
     {
      "expr": "Symbol('z')"
@@ -17332,10 +17318,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "Add(Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=5366380)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=5366380)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=5366380)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=5366380)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=5366380)), log(log(Dummy('x', positive=True, dummy_index=5366380))))"
+     "expr": "Add(Mul(Rational(1, 4), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(2))), Mul(Rational(1, 18), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(3))), Mul(Rational(1, 96), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(4))), Mul(Rational(1, 600), Pow(log(Dummy('x', positive=True, dummy_index=1)), Integer(5))), EulerGamma, log(Dummy('x', positive=True, dummy_index=1)), log(log(Dummy('x', positive=True, dummy_index=1))))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366380)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     },
     {
      "expr": "Symbol('z')"
@@ -17406,11 +17392,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366810)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Ci(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=5366810), Integer(-1))))"
+    "expr": "Ci(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=1), Integer(-1))))"
    }
   },
   {
@@ -17423,11 +17409,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366798)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Ci(Pow(Dummy('x', positive=True, dummy_index=5366798), Integer(-1)))"
+    "expr": "Ci(Pow(Dummy('x', positive=True, dummy_index=1), Integer(-1)))"
    }
   },
   {
@@ -17474,11 +17460,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366073)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Ei(Add(Integer(1), Dummy('x', positive=True, dummy_index=5366073)))"
+    "expr": "Ei(Add(Integer(1), Dummy('x', positive=True, dummy_index=1)))"
    }
   },
   {
@@ -17491,28 +17477,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366108)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Ei(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=5366108), Integer(-1))))"
-   }
-  },
-  {
-   "op": "subs",
-   "args": [
-    {
-     "expr": "Ei(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "expr": "Dummy('x', positive=True, dummy_index=5366123)"
-    }
-   ],
-   "out": {
-    "expr": "Ei(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=5366123), Integer(-1))))"
+    "expr": "Ei(Mul(Integer(-1), Pow(Dummy('x', positive=True, dummy_index=1), Integer(-1))))"
    }
   },
   {
@@ -17542,11 +17511,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366093)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Ei(Pow(Dummy('x', positive=True, dummy_index=5366093), Integer(-1)))"
+    "expr": "Ei(Pow(Dummy('x', positive=True, dummy_index=1), Integer(-1)))"
    }
   },
   {
@@ -17559,11 +17528,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366007)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Ei(Dummy('x', positive=True, dummy_index=5366007))"
+    "expr": "Ei(Dummy('x', positive=True, dummy_index=1))"
    }
   },
   {
@@ -17610,11 +17579,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366523)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Li(Dummy('x', positive=True, dummy_index=5366523))"
+    "expr": "Li(Dummy('x', positive=True, dummy_index=1))"
    }
   },
   {
@@ -17859,17 +17828,17 @@
    "op": "subs",
    "args": [
     {
-     "expr": "Pow(Dummy('x', positive=True, dummy_index=5366148), Integer(3))"
+     "expr": "Pow(Dummy('x', positive=True, dummy_index=1), Integer(3))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366148)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366235)"
+     "expr": "Dummy('x', positive=True, dummy_index=2)"
     }
    ],
    "out": {
-    "expr": "Pow(Dummy('x', positive=True, dummy_index=5366235), Integer(3))"
+    "expr": "Pow(Dummy('x', positive=True, dummy_index=2), Integer(3))"
    }
   },
   {
@@ -17899,11 +17868,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366687)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Si(Add(Integer(1), Dummy('x', positive=True, dummy_index=5366687)))"
+    "expr": "Si(Add(Integer(1), Dummy('x', positive=True, dummy_index=1)))"
    }
   },
   {
@@ -17916,11 +17885,11 @@
      "expr": "Symbol('x')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366706)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "Si(Pow(Dummy('x', positive=True, dummy_index=5366706), Integer(-1)))"
+    "expr": "Si(Pow(Dummy('x', positive=True, dummy_index=1), Integer(-1)))"
    }
   },
   {
@@ -17950,11 +17919,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366129)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "_eis(Pow(Dummy('x', positive=True, dummy_index=5366129), Integer(-1)))"
+    "expr": "_eis(Pow(Dummy('x', positive=True, dummy_index=1), Integer(-1)))"
    }
   },
   {
@@ -17967,11 +17936,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366148)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "_eis(Dummy('x', positive=True, dummy_index=5366148))"
+    "expr": "_eis(Dummy('x', positive=True, dummy_index=1))"
    }
   },
   {
@@ -17984,11 +17953,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365915)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "_erfs(Pow(Dummy('x', positive=True, dummy_index=5365915), Integer(-1)))"
+    "expr": "_erfs(Pow(Dummy('x', positive=True, dummy_index=1), Integer(-1)))"
    }
   },
   {
@@ -18001,11 +17970,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365328)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "elliptic_e(Mul(Integer(4), Pow(Add(Integer(1), Dummy('x', positive=True, dummy_index=5365328)), Integer(-1)), Dummy('x', positive=True, dummy_index=5365328)))"
+    "expr": "elliptic_e(Mul(Integer(4), Pow(Add(Integer(1), Dummy('x', positive=True, dummy_index=1)), Integer(-1)), Dummy('x', positive=True, dummy_index=1)))"
    }
   },
   {
@@ -18018,11 +17987,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365320)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=5365320))"
+    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=1))"
    }
   },
   {
@@ -18035,21 +18004,21 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365317)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=5365317), Symbol('m'))"
+    "expr": "elliptic_e(Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
    }
   },
   {
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=5365312), Symbol('m'))"
+     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365312)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     },
     {
      "expr": "Symbol('xi')"
@@ -18063,10 +18032,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=5365312), Symbol('m'))"
+     "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365312)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     },
     {
      "expr": "Integer(0)"
@@ -18086,11 +18055,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365312)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=5365312), Symbol('m'))"
+    "expr": "elliptic_f(Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
    }
   },
   {
@@ -18103,21 +18072,21 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365301)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "elliptic_k(Dummy('x', positive=True, dummy_index=5365301))"
+    "expr": "elliptic_k(Dummy('x', positive=True, dummy_index=1))"
    }
   },
   {
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=5365345), Symbol('m'))"
+     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365345)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     },
     {
      "expr": "Symbol('xi')"
@@ -18131,10 +18100,10 @@
    "op": "subs",
    "args": [
     {
-     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=5365345), Symbol('m'))"
+     "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365345)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     },
     {
      "expr": "Integer(0)"
@@ -18154,11 +18123,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5365345)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=5365345), Symbol('m'))"
+    "expr": "elliptic_pi(Symbol('n'), Dummy('x', positive=True, dummy_index=1), Symbol('m'))"
    }
   },
   {
@@ -18171,11 +18140,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366825)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "fresnels(Dummy('x', positive=True, dummy_index=5366825))"
+    "expr": "fresnels(Dummy('x', positive=True, dummy_index=1))"
    }
   },
   {
@@ -18205,11 +18174,11 @@
      "expr": "Symbol('z')"
     },
     {
-     "expr": "Dummy('x', positive=True, dummy_index=5366380)"
+     "expr": "Dummy('x', positive=True, dummy_index=1)"
     }
    ],
    "out": {
-    "expr": "li(Dummy('x', positive=True, dummy_index=5366380))"
+    "expr": "li(Dummy('x', positive=True, dummy_index=1))"
    }
   },
   {
