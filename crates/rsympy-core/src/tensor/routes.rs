@@ -625,9 +625,9 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         };
     }
     if name == "doit" {
-        args.pos.is_empty().then_some(()).unwrap_or_else(|| {
-            type_error("doit() takes 1 positional argument but more were given")
-        });
+        if !args.pos.is_empty() {
+            type_error("doit() takes 1 positional argument but more were given");
+        }
         return Ok(expr(e.doit(&hints(&mut args))));
     }
     if !t::is_tens_expr(e) {

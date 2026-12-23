@@ -30,6 +30,10 @@ pub type Repl = PyDict<Expr, Expr>;
 // ---------------------------------------------------------------------------
 // _IndexStructure
 
+/// The `free` and `dum` of an `_IndexStructure`: indices with their
+/// positions, and pairs of contracted positions.
+type FreeDum = (Vec<(Expr, usize)>, Vec<(usize, usize)>);
+
 /// `_IndexStructure`: the free indices with their positions, the pairs of
 /// positions (contravariant, covariant) of the dummy ones, and all indices.
 #[derive(Clone, Debug, PartialEq)]
@@ -136,7 +140,7 @@ impl IndexStructure {
     }
 
     /// `_IndexStructure._free_dum_from_indices(*indices)`.
-    fn free_dum_from_indices(indices: &[Expr]) -> (Vec<(Expr, usize)>, Vec<(usize, usize)>) {
+    fn free_dum_from_indices(indices: &[Expr]) -> FreeDum {
         if let [i] = indices {
             return (vec![(i.clone(), 0)], vec![]);
         }
