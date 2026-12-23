@@ -7,7 +7,7 @@ use crate::ctx;
 use crate::error::{ErrorKind, raise};
 use crate::expr::{Data, Expr, SymbolData, WildData, WildProperty};
 use crate::facts::{Fact, Kb};
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 
 /// SymPy draws `Dummy._base_dummy_index` from an unseeded RNG, so it
 /// differs between processes; rsympy fixes it.
@@ -156,4 +156,30 @@ pub fn parse_assumptions(kwargs: &[(&str, Option<bool>)]) -> Vec<(Fact, bool)> {
         }
     }
     out
+}
+
+/// `uniquely_named_symbol(name, expr)`: `Symbol(name)`, with a number added
+/// or increased while `expr` has a symbol or function of that name.
+pub fn uniquely_named_symbol(name: &str, expr: &Expr) -> Expr {
+    let taken: Vec<String> = expr
+        .preorder()
+        .iter()
+        .filter(|e| e.is_a(Tag::Symbol) || e.is_a(Tag::AppliedUndef))
+        .filter_map(|e| e.name().map(str::to_string))
+        .collect();
+    let mut name = name.to_string();
+    while taken.contains(&name) {
+        // numbered_string_incr
+        let stem = name.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        let number = match &name[stem..] {
+            "" => 0,
+            digits => digits.parse::<u64>().map_or_else(
+                |_| crate::error::not_ported("a symbol name with a huge number"),
+                |n| n + 1,
+            ),
+        };
+        name.truncate(stem);
+        name.push_str(&number.to_string());
+    }
+    symbol(&name)
 }

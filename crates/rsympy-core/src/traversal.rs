@@ -222,3 +222,20 @@ pub fn bottom_up(rv: &Expr, f: &dyn Fn(&Expr) -> Expr, atoms: bool) -> Expr {
     }
     rv
 }
+
+/// `use(expr, func, level)`: applies `f` to the subexpressions `level`
+/// steps below `expr`. An atom above that level stays as it is.
+pub fn use_at_level(expr: &Expr, f: &dyn Fn(&Expr) -> Expr, level: usize) -> Expr {
+    if level == 0 {
+        return f(expr);
+    }
+    if expr.is_Atom() {
+        return expr.clone();
+    }
+    expr.func(
+        expr.args()
+            .iter()
+            .map(|a| use_at_level(a, f, level - 1))
+            .collect(),
+    )
+}
