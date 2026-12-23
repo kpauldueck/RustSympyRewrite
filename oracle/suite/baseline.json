@@ -1597,7 +1597,7 @@
   ],
   "series/tests/test_approximants.py": [
     0,
-    412
+    415
   ],
   "series/tests/test_aseries.py": [
     0,
@@ -1620,16 +1620,16 @@
     650
   ],
   "series/tests/test_kauers.py": [
-    0,
-    71
+    2,
+    83
   ],
   "series/tests/test_limits.py": [
     63,
     2192
   ],
   "series/tests/test_limitseq.py": [
-    0,
-    246
+    4,
+    272
   ],
   "series/tests/test_lseries.py": [
     0,
@@ -1644,8 +1644,8 @@
     1692
   ],
   "series/tests/test_residues.py": [
-    0,
-    154
+    6,
+    178
   ],
   "series/tests/test_sequences.py": [
     0,
@@ -1653,7 +1653,7 @@
   ],
   "series/tests/test_series.py": [
     13,
-    1058
+    1059
   ],
   "sets/tests/test_conditionset.py": [
     4,
