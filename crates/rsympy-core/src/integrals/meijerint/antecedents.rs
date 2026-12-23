@@ -69,13 +69,7 @@ pub fn check_antecedents_1(g: &Expr, x: &Expr, helper: bool) -> Expr {
 
     if gt(&p, &q).truthy() {
         let tr = |l: &[Expr]| l.iter().map(|x| s::one() - x).collect();
-        let flipped = meijerg(
-            tr(&g.bm),
-            tr(&g.bother),
-            tr(&g.an),
-            tr(&g.aother),
-            x / &eta,
-        );
+        let flipped = meijerg(tr(&g.bm), tr(&g.bother), tr(&g.an), tr(&g.aother), x / &eta);
         // (without helper)
         return check_antecedents_1(&flipped, x, false);
     }
@@ -87,10 +81,7 @@ pub fn check_antecedents_1(g: &Expr, x: &Expr, helper: bool) -> Expr {
     let cond_3 = and(tmp);
     // (cond_3_star only goes into debugging output)
 
-    let cond_4 = gt(
-        &(-re(&g.nu()) + (&q + 1 - &p) / 2),
-        &(&q - &p),
-    );
+    let cond_4 = gt(&(-re(&g.nu()) + (&q + 1 - &p) / 2), &(&q - &p));
 
     let mut conds = Vec::new();
     let arg_eta = abs_arg(&eta);
@@ -139,11 +130,7 @@ pub fn check_antecedents_1(g: &Expr, x: &Expr, helper: bool) -> Expr {
         &extra3,
     ]));
     conds.push(and_all(&[
-        &[
-            le(&p, &(&q - 2)),
-            eq(&delta, &zero),
-            eq(&arg_eta, &zero),
-        ],
+        &[le(&p, &(&q - 2)), eq(&delta, &zero), eq(&arg_eta, &zero)],
         &extra3,
     ]));
 
@@ -274,10 +261,7 @@ pub fn check_antecedents(g1_: &Expr, g2_: &Expr, x: &Expr) -> Expr {
             le(&(&bstar - 1 + &cstar), &zero),
             or(vec![
                 and(vec![ne(&zos, &one), cond(&zos)]),
-                and(vec![
-                    one_plus(&(&mu + &rho + &v - &u)),
-                    eq(&zos, &one),
-                ]),
+                and(vec![one_plus(&(&mu + &rho + &v - &u)), eq(&zos, &one)]),
             ]),
         ]);
 
@@ -286,10 +270,7 @@ pub fn check_antecedents(g1_: &Expr, g2_: &Expr, x: &Expr) -> Expr {
             le(&(&cstar - 1 + &bstar), &zero),
             or(vec![
                 and(vec![ne(&zso, &one), cond(&zso)]),
-                and(vec![
-                    one_plus(&(&mu + &rho + &q - &p)),
-                    eq(&zso, &one),
-                ]),
+                and(vec![one_plus(&(&mu + &rho + &q - &p)), eq(&zso, &one)]),
             ]),
         ]);
 
@@ -394,14 +375,26 @@ pub fn check_antecedents(g1_: &Expr, g2_: &Expr, x: &Expr) -> Expr {
     case!(plt, t_pos, bstar_pos, cstar_ge, c1, c2, c3, c4, c10, c13); // 7
     case!(ugt, m_pos, cstar_pos, bstar_ge, c1, c2, c3, c7, c11, c12); // 8
     case!(ult, n_pos, cstar_pos, bstar_ge, c1, c2, c3, c6, c11, c12); // 9
-    case!(pgt, ueq, bstar0, cstar_ge, sigma_pos, re_rho, c1, c2, c3, c5, c13); // 10
-    case!(plt, ueq, bstar0, cstar_ge, sigma_pos, re_rho, c1, c2, c3, c4, c13); // 11
-    case!(peq, ugt, bstar_ge, cstar0, omega_pos, re_mu, c1, c2, c3, c7, c11); // 12
-    case!(peq, ult, bstar_ge, cstar0, omega_pos, re_mu, c1, c2, c3, c6, c11); // 13
+    case!(
+        pgt, ueq, bstar0, cstar_ge, sigma_pos, re_rho, c1, c2, c3, c5, c13
+    ); // 10
+    case!(
+        plt, ueq, bstar0, cstar_ge, sigma_pos, re_rho, c1, c2, c3, c4, c13
+    ); // 11
+    case!(
+        peq, ugt, bstar_ge, cstar0, omega_pos, re_mu, c1, c2, c3, c7, c11
+    ); // 12
+    case!(
+        peq, ult, bstar_ge, cstar0, omega_pos, re_mu, c1, c2, c3, c6, c11
+    ); // 13
     case!(plt, ugt, bstar_ge, cstar_ge, c1, c2, c3, c4, c7, c11, c13); // 14
     case!(pgt, ult, bstar_ge, cstar_ge, c1, c2, c3, c5, c6, c11, c13); // 15
-    case!(pgt, ugt, bstar_ge, cstar_ge, c1, c2, c3, c5, c7, c8, c11, c13, c14); // 16
-    case!(plt, ult, bstar_ge, cstar_ge, c1, c2, c3, c4, c6, c9, c11, c13, c14); // 17
+    case!(
+        pgt, ugt, bstar_ge, cstar_ge, c1, c2, c3, c5, c7, c8, c11, c13, c14
+    ); // 16
+    case!(
+        plt, ult, bstar_ge, cstar_ge, c1, c2, c3, c4, c6, c9, c11, c13, c14
+    ); // 17
     case!(t0, s_pos, bstar_pos, phi_pos, c1, c2, c10); // 18
     case!(s0, t_pos, bstar_pos, phi_neg, c1, c3, c10); // 19
     case!(n0, m_pos, cstar_pos, phi_neg, c1, c2, c12); // 20
@@ -441,46 +434,178 @@ pub fn check_antecedents(g1_: &Expr, g2_: &Expr, x: &Expr) -> Expr {
     let sigma_b = below(&arg_sigma, &bstar + 1);
 
     case!(
-        gt(&(&m + &n), &p), t0, phi0, s_pos, bstar_pos, cstar_neg, omega_p, c1, c2, c10, c14, c15
+        gt(&(&m + &n), &p),
+        t0,
+        phi0,
+        s_pos,
+        bstar_pos,
+        cstar_neg,
+        omega_p,
+        c1,
+        c2,
+        c10,
+        c14,
+        c15
     ); // 24
     case!(
-        gt(&(&m + &n), &q), s0, phi0, t_pos, bstar_pos, cstar_neg, omega_q, c1, c3, c10, c14, c15
+        gt(&(&m + &n), &q),
+        s0,
+        phi0,
+        t_pos,
+        bstar_pos,
+        cstar_neg,
+        omega_q,
+        c1,
+        c3,
+        c10,
+        c14,
+        c15
     ); // 25
     case!(
-        eq(&p, &(&q - 1)), t0, phi0, s_pos, bstar_pos, cstar_ge, omega_above, c1, c2, c10, c14, c15
+        eq(&p, &(&q - 1)),
+        t0,
+        phi0,
+        s_pos,
+        bstar_pos,
+        cstar_ge,
+        omega_above,
+        c1,
+        c2,
+        c10,
+        c14,
+        c15
     ); // 26
     case!(
-        eq(&p, &(&q + 1)), s0, phi0, t_pos, bstar_pos, cstar_ge, omega_above, c1, c3, c10, c14, c15
+        eq(&p, &(&q + 1)),
+        s0,
+        phi0,
+        t_pos,
+        bstar_pos,
+        cstar_ge,
+        omega_above,
+        c1,
+        c3,
+        c10,
+        c14,
+        c15
     ); // 27
     case!(
-        lt(&p, &(&q - 1)), t0, phi0, s_pos, bstar_pos, cstar_ge, omega_above, omega_p, c1, c2, c10,
-        c14, c15
+        lt(&p, &(&q - 1)),
+        t0,
+        phi0,
+        s_pos,
+        bstar_pos,
+        cstar_ge,
+        omega_above,
+        omega_p,
+        c1,
+        c2,
+        c10,
+        c14,
+        c15
     ); // 28
     case!(
-        gt(&p, &(&q + 1)), s0, phi0, t_pos, bstar_pos, cstar_ge, omega_above, omega_q, c1, c3, c10,
-        c14, c15
+        gt(&p, &(&q + 1)),
+        s0,
+        phi0,
+        t_pos,
+        bstar_pos,
+        cstar_ge,
+        omega_above,
+        omega_q,
+        c1,
+        c3,
+        c10,
+        c14,
+        c15
     ); // 29
     case!(
-        n0, phi0, gt(&(&s + &t), &zero), m_pos, cstar_pos, bstar_neg, sigma_u, c1, c2, c12, c14, c15
+        n0,
+        phi0,
+        gt(&(&s + &t), &zero),
+        m_pos,
+        cstar_pos,
+        bstar_neg,
+        sigma_u,
+        c1,
+        c2,
+        c12,
+        c14,
+        c15
     ); // 30
     case!(
-        m0, phi0, gt(&(&s + &t), &v), n_pos, cstar_pos, bstar_neg, sigma_v, c1, c3, c12, c14, c15
+        m0,
+        phi0,
+        gt(&(&s + &t), &v),
+        n_pos,
+        cstar_pos,
+        bstar_neg,
+        sigma_v,
+        c1,
+        c3,
+        c12,
+        c14,
+        c15
     ); // 31
     case!(
-        n0, phi0, eq(&u, &(&v - 1)), m_pos, cstar_pos, bstar_ge, sigma_above, sigma_b, c1, c2, c12,
-        c14, c15
+        n0,
+        phi0,
+        eq(&u, &(&v - 1)),
+        m_pos,
+        cstar_pos,
+        bstar_ge,
+        sigma_above,
+        sigma_b,
+        c1,
+        c2,
+        c12,
+        c14,
+        c15
     ); // 32
     case!(
-        m0, phi0, eq(&u, &(&v + 1)), n_pos, cstar_pos, bstar_ge, sigma_above, sigma_b, c1, c3, c12,
-        c14, c15
+        m0,
+        phi0,
+        eq(&u, &(&v + 1)),
+        n_pos,
+        cstar_pos,
+        bstar_ge,
+        sigma_above,
+        sigma_b,
+        c1,
+        c3,
+        c12,
+        c14,
+        c15
     ); // 33
     case!(
-        n0, phi0, lt(&u, &(&v - 1)), m_pos, cstar_pos, bstar_ge, sigma_above, sigma_u, c1, c2, c12,
-        c14, c15
+        n0,
+        phi0,
+        lt(&u, &(&v - 1)),
+        m_pos,
+        cstar_pos,
+        bstar_ge,
+        sigma_above,
+        sigma_u,
+        c1,
+        c2,
+        c12,
+        c14,
+        c15
     ); // 34
     case!(
-        m0, phi0, gt(&u, &(&v + 1)), n_pos, cstar_pos, bstar_ge, sigma_above, sigma_v, c1, c3, c12,
-        c14, c15
+        m0,
+        phi0,
+        gt(&u, &(&v + 1)),
+        n_pos,
+        cstar_pos,
+        bstar_ge,
+        sigma_above,
+        sigma_v,
+        c1,
+        c3,
+        c12,
+        c14,
+        c15
     ); // 35
 
     or(conds)
@@ -561,9 +686,7 @@ pub fn check_antecedents_inversion(g_: &Expr, x: &Expr) -> super::Cond {
     let delta = g.delta();
 
     // First check if the computation is valid.
-    if !(ge(&delta, &(&e / 2)).truthy()
-        || ge(&p, &one).truthy() && ge(&p, &q).truthy())
-    {
+    if !(ge(&delta, &(&e / 2)).truthy() || ge(&p, &one).truthy() && ge(&p, &q).truthy()) {
         return Cond::Py(false);
     }
 

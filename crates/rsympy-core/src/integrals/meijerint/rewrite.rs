@@ -332,17 +332,10 @@ fn my_integrator(f: &Expr, x: &Expr) -> Expr {
     };
     match meijerint_definite_4(f, x, true) {
         Some((res, cond)) => {
-            let res = crate::simplify::hyperexpand::hyperexpand(
-                &res,
-                false,
-                Some("nonrepsmall"),
-                None,
-            );
+            let res =
+                crate::simplify::hyperexpand::hyperexpand(&res, false, Some("nonrepsmall"), None);
             let res = my_unpolarify(&res);
-            piecewise(vec![
-                (res, cond.to_expr()),
-                (integral(), s::true_()),
-            ])
+            piecewise(vec![(res, cond.to_expr()), (integral(), s::true_())])
         }
         None => integral(),
     }

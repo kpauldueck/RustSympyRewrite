@@ -133,10 +133,7 @@ impl ErrorKind {
                         ErrorKind::IntegralTransformError,
                         ErrorKind::NotImplementedError
                     )
-                    | (
-                        ErrorKind::MellinTransformStripError,
-                        ErrorKind::ValueError
-                    )
+                    | (ErrorKind::MellinTransformStripError, ErrorKind::ValueError)
             )
     }
 }

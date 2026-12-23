@@ -169,4 +169,3 @@ pub(super) fn lookup(key: &[Pattern]) -> Option<Arc<Vec<Row>>> {
     parsed.insert(names, Arc::clone(&rows));
     Some(rows)
 }
-

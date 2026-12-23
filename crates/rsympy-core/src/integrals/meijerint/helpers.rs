@@ -269,7 +269,11 @@ fn two_part_partitions(gs: &[Expr]) -> Vec<(Vec<Expr>, Vec<Expr>)> {
                 break;
             }
         }
-        let second: Vec<usize> = elements.iter().zip(&first).map(|((_, n), f)| n - f).collect();
+        let second: Vec<usize> = elements
+            .iter()
+            .zip(&first)
+            .map(|((_, n), f)| n - f)
+            .collect();
         if first < second {
             return out;
         }

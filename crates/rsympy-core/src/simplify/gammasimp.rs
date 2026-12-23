@@ -363,7 +363,10 @@ fn run(coeffs: &mut Vec<Expr>) -> Option<(i64, Vec<Expr>)> {
             .collect();
         for (one, _) in &dj {
             if !one.is_Rational() {
-                raise(ErrorKind::AttributeError, "'Float' object has no attribute 'p'");
+                raise(
+                    ErrorKind::AttributeError,
+                    "'Float' object has no attribute 'p'",
+                );
             }
             if one.p() != 1 || one.q() == 1 {
                 continue;
@@ -443,10 +446,8 @@ fn mult_thm(gammas: &mut Vec<Expr>, numer: &mut Vec<Expr>) {
 
             // (2)
             numer.push(
-                ops::pow(
-                    &reflected_mul(2, &s::pi()),
-                    &(Expr::integer(n - 1) / 2),
-                ) * ops::pow(&Expr::integer(n), &(s::half() - &con)),
+                ops::pow(&reflected_mul(2, &s::pi()), &(Expr::integer(n - 1) / 2))
+                    * ops::pow(&Expr::integer(n), &(s::half() - &con)),
             );
             // (3)
             new.push(con);
@@ -596,9 +597,7 @@ impl Head for RfHead {
                     return Some(rf(&a_, b) * rf(&(&a_ + b), &c) / rf(&a_, &c));
                 } else if yes(c.is_negative()) {
                     let m = -&c;
-                    return Some(
-                        rf(&a_, b) * rf(&(&a_ + &c), &m) / rf(&(&a_ + b + &c), &m),
-                    );
+                    return Some(rf(&a_, b) * rf(&(&a_ + &c), &m) / rf(&(&a_ + b + &c), &m));
                 }
             }
         }

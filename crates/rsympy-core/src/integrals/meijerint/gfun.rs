@@ -156,13 +156,7 @@ impl G {
 }
 
 /// `meijerg(an, ap, bm, bq, z)`.
-pub(crate) fn meijerg(
-    an: Vec<Expr>,
-    ap: Vec<Expr>,
-    bm: Vec<Expr>,
-    bq: Vec<Expr>,
-    z: Expr,
-) -> Expr {
+pub(crate) fn meijerg(an: Vec<Expr>, ap: Vec<Expr>, bm: Vec<Expr>, bq: Vec<Expr>, z: Expr) -> Expr {
     let pair = |a, b| tuple(vec![tuple(a), tuple(b)]);
     call_named("meijerg", vec![pair(an, ap), pair(bm, bq), z])
 }

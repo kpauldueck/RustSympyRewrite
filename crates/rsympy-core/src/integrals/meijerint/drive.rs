@@ -9,8 +9,8 @@ use super::helpers::{
     is_analytic, rewrite_hyperbolics_as_exp, try_get_coeff_exp,
 };
 use super::rewrite::{
-    int_inversion, int0oo, int0oo_1, rewrite_inversion, rewrite_saxena, rewrite_saxena_1,
-    rewrite1, rewrite2, sorted_pairs,
+    int_inversion, int0oo, int0oo_1, rewrite_inversion, rewrite_saxena, rewrite_saxena_1, rewrite1,
+    rewrite2, sorted_pairs,
 };
 use crate::add::{self, add};
 use crate::basic::Pattern;
@@ -105,13 +105,25 @@ pub fn meijerint_indefinite_1(f: &Expr, x: &Expr) -> Option<Expr> {
         let (up, low) = (s::one() - &rho, ops::neg(&rho));
         // (the parameters are not shifted: hyperexpand gets the powers of t
         // from fac_)
-        let singular = tr(&g.bm).iter().any(|b| {
-            b.is_integer() == Some(true) && ops::le(b, &s::zero()).is_cls(C::BooleanTrue)
-        });
+        let singular = tr(&g.bm)
+            .iter()
+            .any(|b| b.is_integer() == Some(true) && ops::le(b, &s::zero()).is_cls(C::BooleanTrue));
         let r = if singular {
-            -meijerg(g.an, with(g.aother, up), with(g.bm, low), g.bother, t.clone())
+            -meijerg(
+                g.an,
+                with(g.aother, up),
+                with(g.bm, low),
+                g.bother,
+                t.clone(),
+            )
         } else {
-            meijerg(with(g.an, up), g.aother, g.bm, with(g.bother, low), t.clone())
+            meijerg(
+                with(g.an, up),
+                g.aother,
+                g.bm,
+                with(g.bother, low),
+                t.clone(),
+            )
         };
         // The antiderivative is most often expected to be defined
         // in the neighborhood of  x = 0.
