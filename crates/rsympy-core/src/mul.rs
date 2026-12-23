@@ -90,15 +90,12 @@ fn divmod(p: &Int, q: &Int) -> (Int, Int) {
     p.div_mod(q).expect("q != 0")
 }
 
-/// `Rational.gcd(other)` (`Number.gcd` for anything else goes to polys).
-fn number_gcd(a: &Expr, b: &Expr) -> Expr {
-    if !(a.is_Rational() && b.is_Rational()) {
-        not_ported("Number.gcd (polys gcd) of a non-Rational");
-    }
-    if b.is_cls(C::Zero) {
-        return b.clone();
-    }
-    Expr::rational(a.p().gcd(&b.p()), a.q().lcm(&b.q()))
+/// `Mul.flatten(seq)`: `(c_part, nc_part, order_symbols)`.
+#[allow(clippy::type_complexity)]
+pub fn flatten_parts(seq: Vec<Expr>) -> (Vec<Expr>, Vec<Expr>, Option<Vec<(Expr, Expr)>>) {
+    let mut order_symbols = None;
+    let (c, nc) = flatten(seq, &mut order_symbols);
+    (c, nc, order_symbols)
 }
 
 /// `Mul.flatten(seq)`. The third value it returns, the `(variable, point)`
@@ -296,7 +293,7 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
             // if a.is_commutative == False, but prohibits
             // a**x*a**y and x**a*x**b from combining (x,y commute).
             if b1 == b2 && !new_exp.is_Add() {
-                let o12 = pow(&b1, &new_exp);
+                let o12 = ops::pow(&b1, &new_exp);
                 // now o12 could be a commutative object
                 if o12.is_commutative() == Some(true) {
                     seq.push(Item::E(o12));
@@ -451,7 +448,7 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
         let mut grow = Vec::new();
         for slot in num_rat.iter_mut().skip(i + 1) {
             let (bj, ej) = slot.clone();
-            let g = number_gcd(&bi, &bj);
+            let g = crate::numbers::number_gcd(&bi, &bj);
             if !g.is_cls(C::One) {
                 // 4**r1*6**r2 -> 2**(r1+r2)  *  2**r1 *  3**r2
                 // this might have a gcd with something else
@@ -587,6 +584,9 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
         // 0
         // we know for sure the result will be 0 except the multiplicand
         // is infinity or a matrix
+        if nc_part.iter().any(crate::matrices::expressions::is_matrix) {
+            return (vec![coeff], nc_part);
+        }
         if c_part.iter().any(|c| c.is_finite() == Some(false)) {
             return nan();
         }

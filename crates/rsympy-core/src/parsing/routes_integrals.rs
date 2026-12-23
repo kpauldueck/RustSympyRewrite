@@ -6,8 +6,11 @@
 //! not one of its own, and `METHODS` lists the methods it adds with a test
 //! for the objects that have them.
 
+use std::rc::Rc;
+
 use crate::expr::Expr;
 
+use super::areas::Area;
 use super::eval::Args;
 use super::pyobj::Obj;
 
@@ -24,64 +27,64 @@ mod transforms;
 /// A method: its name and the objects that have it here.
 type Method = (&'static str, fn(&Expr) -> bool);
 
-/// An area: its functions, methods and attributes.
-struct Area {
+/// A group of names: its functions, methods and attributes.
+struct Group {
     functions: fn(&str, Args) -> Result<Obj, Args>,
     methods: &'static [Method],
     call_method: fn(&Expr, &str, Args) -> Obj,
     attribute: fn(&Expr, &str) -> Option<Obj>,
 }
 
-const AREAS: &[Area] = &[
-    Area {
+const GROUPS: &[Group] = &[
+    Group {
         functions: concrete::call_function,
         methods: concrete::METHODS,
         call_method: concrete::call_method,
         attribute: concrete::attribute,
     },
-    Area {
+    Group {
         functions: holonomic::call_function,
         methods: holonomic::METHODS,
         call_method: holonomic::call_method,
         attribute: holonomic::attribute,
     },
-    Area {
+    Group {
         functions: hyper::call_function,
         methods: hyper::METHODS,
         call_method: hyper::call_method,
         attribute: hyper::attribute,
     },
-    Area {
+    Group {
         functions: integrals::call_function,
         methods: integrals::METHODS,
         call_method: integrals::call_method,
         attribute: integrals::attribute,
     },
-    Area {
+    Group {
         functions: manual::call_function,
         methods: manual::METHODS,
         call_method: manual::call_method,
         attribute: manual::attribute,
     },
-    Area {
+    Group {
         functions: meijer::call_function,
         methods: meijer::METHODS,
         call_method: meijer::call_method,
         attribute: meijer::attribute,
     },
-    Area {
+    Group {
         functions: quad::call_function,
         methods: quad::METHODS,
         call_method: quad::call_method,
         attribute: quad::attribute,
     },
-    Area {
+    Group {
         functions: risch::call_function,
         methods: risch::METHODS,
         call_method: risch::call_method,
         attribute: risch::attribute,
     },
-    Area {
+    Group {
         functions: transforms::call_function,
         methods: transforms::METHODS,
         call_method: transforms::call_method,
@@ -89,8 +92,8 @@ const AREAS: &[Area] = &[
     },
 ];
 
-pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
-    for area in AREAS {
+fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    for area in GROUPS {
         args = match (area.functions)(target, args) {
             Ok(o) => return Ok(o),
             Err(args) => args,
@@ -99,29 +102,33 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Err(args)
 }
 
-fn area_of(e: &Expr, name: &str) -> Option<&'static Area> {
-    AREAS
+fn area_of(e: &Expr, name: &str) -> Option<&'static Group> {
+    GROUPS
         .iter()
         .find(|a| a.methods.iter().any(|(n, has)| *n == name && has(e)))
 }
 
-/// Whether some object has the method `name` here.
-pub(super) fn has_method(name: &str) -> bool {
-    AREAS
-        .iter()
-        .any(|a| a.methods.iter().any(|(n, _)| *n == name))
+fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    match obj {
+        Obj::Expr(e) if let Some(group) = area_of(e, name) => {
+            Ok((group.call_method)(e, name, args))
+        }
+        _ => Err(args),
+    }
 }
 
-/// Whether [`call_method`] knows the method `name` of `e`.
-pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
-    area_of(e, name).is_some()
+fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    let Obj::Expr(e) = obj else { return None };
+    if area_of(e, name).is_some() {
+        return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    }
+    GROUPS.iter().find_map(|a| (a.attribute)(e, name))
 }
 
-pub(super) fn call_method(e: &Expr, name: &str, args: Args) -> Obj {
-    let area = area_of(e, name).expect("is_method_of");
-    (area.call_method)(e, name, args)
-}
-
-pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
-    AREAS.iter().find_map(|a| (a.attribute)(e, name))
-}
+/// The hooks of these packages, for [`super::areas`].
+pub(crate) const AREA: Area = Area {
+    call: call_function,
+    method: call_method,
+    attribute,
+    ..Area::NONE
+};

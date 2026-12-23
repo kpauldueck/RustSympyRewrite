@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 rsympy-num = { path = "../rsympy-num" }
 rsympy-ntheory = { path = "../rsympy-ntheory" }
+rsympy-poly = { path = "../rsympy-poly" }
 rsympy-mpf = { path = "../rsympy-mpf" }
 
 [dev-dependencies]

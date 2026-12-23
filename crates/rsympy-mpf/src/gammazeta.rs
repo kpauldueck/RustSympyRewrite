@@ -920,7 +920,7 @@ fn ifac2(n: i64) -> Int {
 }
 
 /// `mpf_gamma_int(n, prec, rnd)`.
-fn mpf_gamma_int(n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
+pub(crate) fn mpf_gamma_int(n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     if n < SMALL_FACTORIAL_CACHE_SIZE {
         return Ok(from_int(&ifac(n as u64 - 1), prec, rnd));
     }
@@ -1412,10 +1412,20 @@ fn eta_factor(s: &Mpf, wp: i64) -> MpfResult<Mpf> {
 
 /// `mpf_zeta(s, prec, rnd)`.
 pub fn mpf_zeta(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
+    mpf_zeta_alt(s, prec, rnd, false)
+}
+
+/// `mpf_altzeta(s, prec, rnd)`.
+pub fn mpf_altzeta(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
+    mpf_zeta_alt(s, prec, rnd, true)
+}
+
+/// `mpf_zeta(s, prec, rnd, alt)`.
+fn mpf_zeta_alt(s: &Mpf, prec: i64, rnd: Rnd, alt: bool) -> MpfResult<Mpf> {
     let negative = s.sign == 1;
     if s.man.is_zero() {
         return Ok(if *s == FZERO {
-            mpf_neg(&FHALF, 0, D)
+            if alt { FHALF } else { mpf_neg(&FHALF, 0, D) }
         } else if *s == FINF {
             FONE
         } else {
@@ -1425,17 +1435,28 @@ pub fn mpf_zeta(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     let mut wp = prec + 20;
     // First term vanishes?
     if !negative && (s.exp + s.bc) as f64 > log2(wp) + 2.0 {
-        return Ok(mpf_perturb(&FONE, 0, prec, rnd));
+        return Ok(mpf_perturb(&FONE, u8::from(alt), prec, rnd));
     }
     // Optimize for integer arguments
     if s.exp >= 0 {
         let n = to_int(s, None)?
             .as_i64()
             .ok_or_else(|| MpfError::Value("zeta at a huge integer".into()))?;
+        if alt {
+            if n == 1 {
+                return Ok(mpf_ln2(prec, rnd));
+            }
+            let z = mpf_zeta_int(n, wp, rnd.negative())?;
+            return Ok(mpf_mul(&z, &eta_factor(s, wp)?, prec, rnd));
+        }
         return mpf_zeta_int(n, prec, rnd);
     }
     // Negative: use the reflection formula
     if negative {
+        if alt {
+            let q = eta_factor(s, wp)?;
+            return Ok(mpf_mul(&mpf_zeta(s, wp, D)?, &q, prec, rnd));
+        }
         let y = mpf_sub(&FONE, s, 10 * wp, D);
         let a = mpf_gamma(&y, wp, D, Gamma)?;
         let b = mpf_zeta(&y, wp, D)?;
@@ -1450,6 +1471,9 @@ pub fn mpf_zeta(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     let r = mpf_sub(&FONE, s, wp, D);
     let pole_dist = -2 * (r.exp + r.bc);
     if pole_dist > wp {
+        if alt {
+            return Ok(mpf_ln2(prec, rnd));
+        }
         let q = mpf_neg(&mpf_div(&FONE, &r, wp, D)?, 0, D);
         return Ok(mpf_add(&q, &mpf_euler(wp, D), prec, rnd));
     }
@@ -1468,15 +1492,28 @@ pub fn mpf_zeta(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
         t = if k & 1 == 1 { &t - &w } else { &t + &w };
     }
     let t = from_man_exp(&fdiv(&t, &-dn), -wp, wp, D);
+    if alt {
+        return Ok(mpf_pos(&t, prec, rnd));
+    }
     mpf_div(&t, &eta_factor(s, wp)?, prec, rnd)
 }
 
 /// `mpc_zeta(s, prec, rnd)`; `NotImplemented` for a large `s`, where the
 /// context switches to the Riemann-Siegel formula.
 pub fn mpc_zeta(s: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
+    mpc_zeta_alt(s, prec, rnd, false)
+}
+
+/// `mpc_altzeta(s, prec, rnd)`.
+pub fn mpc_altzeta(s: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
+    mpc_zeta_alt(s, prec, rnd, true)
+}
+
+/// `mpc_zeta(s, prec, rnd, alt)`.
+fn mpc_zeta_alt(s: &Mpc, prec: i64, rnd: Rnd, alt: bool) -> MpfResult<Mpc> {
     let (re, im) = s;
     if *im == FZERO {
-        return Ok((mpf_zeta(re, prec, rnd)?, FZERO));
+        return Ok((mpf_zeta_alt(re, prec, rnd, alt)?, FZERO));
     }
     // slow for large s
     if mpf_gt(&mpc_abs(s, 10, D), &int(prec)) {
@@ -1488,6 +1525,14 @@ pub fn mpc_zeta(s: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     let dist = mpc_abs(&r, 10, D);
     let pole_dist = -2 * (dist.exp + dist.bc);
     if pole_dist > wp {
+        if alt {
+            let q = mpf_ln2(wp, D);
+            let y = mpf_mul(&q, &mpf_euler(wp, D), wp, D);
+            let g = mpf_shift(&mpf_mul(&q, &q, wp, D), -1);
+            let g = mpf_sub(&y, &g, 0, D);
+            let z = mpc_mul_mpf(&r, &mpf_neg(&g, 0, D), wp, D);
+            return Ok(mpc_pos(&mpc_add_mpf(&z, &q, wp, D), prec, rnd));
+        }
         let q = mpc_neg(&mpc_div(&MPC_ONE, &r, wp, D)?, 0, D);
         let q = mpc_add_mpf(&q, &mpf_euler(wp, D), wp, D);
         return Ok(mpc_pos(&q, prec, rnd));
@@ -1495,6 +1540,11 @@ pub fn mpc_zeta(s: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
     wp += pole_dist.max(0);
     // Reflection formula
     if mpf_lt(re, &FZERO) {
+        if alt {
+            let p = mpc_pow(&MPC_TWO, &mpc_sub(&MPC_ONE, s, wp, D), wp, D)?;
+            let q = mpc_sub(&MPC_ONE, &p, wp, D);
+            return Ok(mpc_mul(&mpc_zeta(s, wp, D)?, &q, prec, rnd));
+        }
         let y = mpc_sub(&MPC_ONE, s, 10 * wp, D);
         let a = mpc_gamma(&y, wp, D, Gamma)?;
         let b = mpc_zeta(&y, wp, D)?;
@@ -1538,7 +1588,153 @@ pub fn mpc_zeta(s: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
         from_man_exp(&fdiv(&tre, &-dn), -wp, wp, D),
         from_man_exp(&fdiv(&tim, &-dn), -wp, wp, D),
     );
+    if alt {
+        return Ok(mpc_pos(&t, prec, rnd));
+    }
     // (mpmath uses `r`, which is 1 - s at the first precision)
     let q = mpc_sub(&MPC_ONE, &mpc_pow(&MPC_TWO, &r, wp, D)?, wp, D);
     mpc_div(&t, &q, prec, rnd)
+}
+
+// ---------------------------------------------------------------------
+// sums of k**(-s)
+// ---------------------------------------------------------------------
+
+/// `primesieve(n)`: for each `k <= n` its largest prime factor and that
+/// factor's multiplicity, and the primes.
+fn primesieve(n: i64) -> (Vec<i64>, Vec<i64>, Vec<usize>) {
+    let len = (n + 1) as usize;
+    let mut sieve = vec![0; len];
+    let mut mult = vec![0; len];
+    let primes = list_primes(n);
+    for &p in &primes {
+        for k in (p..=n).step_by(p as usize) {
+            sieve[k as usize] = p;
+        }
+    }
+    for i in 2..len {
+        let p = sieve[i];
+        let mut m = 1;
+        let mut n = i as i64 / p;
+        while n % p == 0 {
+            n /= p;
+            m += 1;
+        }
+        mult[i] = m;
+    }
+    (sieve, primes, mult)
+}
+
+/// `(a*c - b*d, b*c + a*d) >> wp`.
+fn fixed_complex_mul(x: &(Int, Int), t: &(Int, Int), wp: i64) -> (Int, Int) {
+    let w = wp as u64;
+    (
+        &(&(&x.0 * &t.0) - &(&x.1 * &t.1)) >> w,
+        &(&(&x.1 * &t.0) + &(&x.0 * &t.1)) >> w,
+    )
+}
+
+/// `mpc_zetasum(s, a, n, [d], False, prec)[0][0]`: the `d`th derivative of
+/// the sum of `k**(-s)` for `a <= k <= a + n`.
+pub fn mpc_zetasum(s: &Mpc, a: i64, n: i64, d: i64, prec: i64) -> Mpc {
+    let wp = prec + 10;
+    let critical_line = s.0 == FHALF;
+    let sre = to_fixed(&s.0, wp);
+    let sim = to_fixed(&s.1, wp);
+    let ln2 = ln2_fixed(wp);
+    let pi2 = pi_fixed(wp - 1);
+    let one_2wp = one_fixed(2 * wp);
+    // k**(-s), and log(k)
+    let power = |k: i64| {
+        let k = Int::from(k);
+        let log = log_int_fixed(&k, wp, Some(&ln2));
+        let (cos, sin) = cos_sin_fixed(&mulshift(&-&sim, &log, wp), wp, Some(&pi2));
+        let u = if critical_line {
+            fdiv(&one_2wp, &isqrt_fast(&(&k << (2 * wp) as u64)))
+        } else {
+            exp_fixed(&mulshift(&-&sre, &log, wp), wp, None)
+        };
+        ((mulshift(&u, &cos, wp), mulshift(&u, &sin, wp)), log)
+    };
+    let (mut xre, mut xim) = (Int::ZERO, Int::ZERO);
+    if a > 0 && n > 10 && d == 0 {
+        // zetasum_sieved
+        let (sieve, primes, mult) = primesieve(a + n);
+        let mut basic_powers = std::collections::HashMap::new();
+        for p in primes {
+            if p * 2 > a + n {
+                break;
+            }
+            let (pre, _) = power(p);
+            let mut t = pre.clone();
+            let mut powers = vec![pre.clone()];
+            let m = (((a + n) as f64).ln() / (p as f64).ln() + 0.01) as i64;
+            for _ in 1..=m {
+                t = fixed_complex_mul(&pre, &t, wp);
+                powers.push(t.clone());
+            }
+            basic_powers.insert(p, powers);
+        }
+        if a == 1 {
+            xre = one_fixed(wp);
+        }
+        for k in a.max(2)..=a + n {
+            let mut p = sieve[k as usize];
+            let t = if let Some(powers) = basic_powers.get(&p) {
+                let mut k = k;
+                let mut m = mult[k as usize];
+                let mut t = powers[m - 1].clone();
+                loop {
+                    k /= p.pow(m as u32);
+                    if k == 1 {
+                        break;
+                    }
+                    p = sieve[k as usize];
+                    m = mult[k as usize];
+                    t = fixed_complex_mul(&basic_powers[&p][m - 1], &t, wp);
+                }
+                t
+            } else {
+                power(k).0
+            };
+            xre = &xre + &t.0;
+            xim = &xim + &t.1;
+        }
+    } else {
+        for w in a..=a + n {
+            let ((mut re, mut im), log) = power(w);
+            if d != 0 {
+                let log = pow_fixed(&log, d, wp);
+                re = mulshift(&re, &log, wp);
+                im = mulshift(&im, &log, wp);
+            }
+            xre = &xre + &re;
+            xim = &xim + &im;
+        }
+        if d % 2 != 0 {
+            xre = -xre;
+            xim = -xim;
+        }
+    }
+    (
+        from_man_exp(&xre, -wp, prec, Rnd::Nearest),
+        from_man_exp(&xim, -wp, prec, Rnd::Nearest),
+    )
+}
+
+/// `pow_fixed(x, n, wp)`.
+fn pow_fixed(x: &Int, mut n: i64, wp: i64) -> Int {
+    if n == 1 {
+        return x.clone();
+    }
+    let mut y = one_fixed(wp);
+    let mut x = x.clone();
+    while n != 0 {
+        if n & 1 == 1 {
+            y = mulshift(&y, &x, wp);
+        }
+        x = mulshift(&x, &x, wp);
+        n /= 2;
+    }
+    y
 }
