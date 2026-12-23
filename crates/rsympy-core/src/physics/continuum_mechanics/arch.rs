@@ -284,7 +284,7 @@ fn apply_load(me: &V, order: &V, label: &V, start: &V, mag: &V, end: &V, angle: 
         add(me, "_moment_x", start, &f_x * (sym("y") - height));
         add(me, "_load_x", start, f_x);
         let arm = sym("x0") - start;
-        subtract(me, "_moment_y", start, &[f_y.clone()], arm);
+        subtract(me, "_moment_y", start, std::slice::from_ref(&f_y), arm);
         add(me, "_load_y", start, f_y);
         applied.put(label, "concentrated");
     }

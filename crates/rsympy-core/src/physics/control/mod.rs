@@ -1,5 +1,6 @@
 //! `sympy.physics.control`: linear time invariant systems.
 
+mod latex;
 mod lti;
 
 use crate::parsing::areas::Area;
@@ -34,6 +35,7 @@ pub(crate) static AREA: Area = Area {
         _ => None,
     },
     text: lti::text,
+    latex: |p, e, _| latex::latex(p, e),
     ..Area::NONE
 };
 
