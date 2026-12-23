@@ -51,7 +51,9 @@ fn perform(v: &Json) -> String {
                 "__ge__" => ">=",
                 _ => "",
             };
-            if sign.is_empty() {
+            if name == "__call__" {
+                dispatch::call(&me, args, keywords)
+            } else if sign.is_empty() {
                 dispatch::method(&me, name, args, keywords)
             } else {
                 dispatch::binary(sign, &me, &args[0])

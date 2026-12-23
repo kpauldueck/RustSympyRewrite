@@ -19,6 +19,7 @@ import signal
 import sys
 import types
 import warnings
+from math import factorial as ifac
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -63,6 +64,7 @@ class Out:
         except codec.Unencodable as exc:
             self.left_out[f, str(exc)] = 1
             return
+        assert f[0] == "." or callable(codec.resolve(f)), f
         key = json.dumps([f, texts, keywords])
         if key in self.seen:
             return
@@ -170,9 +172,9 @@ def ntheory(o):
     o.add(NT + "bbp_pi.pi_hex_digits", R.randint(-1, 300), R.randint(-1, 20))
     for f in ("factorint", "divisors", "proper_divisors", "divisor_count", "antidivisors", "antidivisor_count",
               "udivisors", "udivisor_count", "is_perfect", "is_abundant", "is_deficient", "is_carmichael",
-              "is_amicable", "drm", "dra", "multiplicity", "perfect_power", "trailing", "core", "primefactors",
+              "is_amicable", "drm", "dra", "multiplicity", "perfect_power", "core", "primefactors",
               "smoothness", "smoothness_p", "abundance", "mersenne_prime_exponent", "pollard_rho", "pollard_pm1",
-              "factorrat", "digits", "find_carmichael_numbers_in_range", "find_first_n_carmichaels",
+              "factorrat", "find_carmichael_numbers_in_range", "find_first_n_carmichaels",
               "multiplicity_in_factorial", "proper_divisor_count", "udivisor_count"):
         g = NT + "factor_." + f
         if f in ("is_amicable",):
@@ -257,8 +259,8 @@ def crypto(o):
     o.add(C + "dh_private_key", R.randint(3, 10))
     o.add(C + "dh_public_key", (101, 2, R.randint(1, 90)))
     o.add(C + "dh_shared_key", (101, 2, R.randint(1, 90)), R.randint(1, 90))
-    o.add(C + "goldwasser_micali_private_key", p, q)
-    o.add(C + "goldwasser_micali_public_key", p, q)
+    o.add(C + "gm_private_key", p, q)
+    o.add(C + "gm_public_key", p, q)
     o.add(C + "encipher_gm", R.randint(0, 30), (77, 6))
     o.add(C + "bg_private_key", p, q)
     o.add(C + "bg_public_key", p, q)
@@ -299,7 +301,7 @@ def permutations(o):
     P = CO + "permutations.Permutation."
     o.add(P + "unrank_lex", n, R.randint(0, 5040))
     o.add(P + "unrank_nonlex", n, R.randint(0, 5040))
-    o.add(P + "unrank_trotterjohnson", n, R.randint(0, 720))
+    o.add(P + "unrank_trotterjohnson", n, R.randrange(ifac(n)))
     o.add(P + "from_sequence", [R.randint(0, 9) for _ in range(n)])
     o.add(P + "from_inversion_vector", [R.randint(0, 2) for _ in range(n)])
     o.add(P + "josephus", R.randint(1, 5), R.randint(1, 9), R.randint(1, 3))
@@ -465,13 +467,14 @@ def words(o):
               "is_dependent", "is_independent", "is_cyclic_conjugate", "power_of"):
         o.add("." + f, a, R.choice([b, a, c]))
     for f in ("inverse", "is_cyclically_reduced",
-              "identity_cyclic_reduction", "order", "__len__"):
+              "identity_cyclic_reduction", "order"):
         o.add("." + f, a)
     o.add(".cyclic_reduction", a, R.random() < 0.5)
     for f in ("array_form", "letter_form", "letter_form_elm", "ext_rep", "is_identity"):
         o.add(".__getattribute__", a, f)
     o.add(".__pow__", a, R.randint(-4, 5))
-    o.add(".__str__", a)
+    o.add("builtins.str", a)
+    o.add("builtins.len", a)
     i, j = R.randint(-1, 9), R.randint(0, 12)
     o.add(".subword", a, i, j)
     o.add(".subword", a, i, j, False)
@@ -501,8 +504,8 @@ def presentations(o):
     rels = R.choice(RELATORS)(x, y)
     G = FpGroup(F, rels)
     o.add(CO + "fp_groups.FpGroup", F, rels)
-    for f in ("order", "random", "__str__"):
-        o.add("." + f, G)
+    for f in (".order", ".random", "builtins.str"):
+        o.add(f, G)
     sub = R.choice([[x], [y], [x*y], [x**2]])
     o.add(".coset_enumeration", G, sub, R.choice(["relator_based", "coset_table_based"]))
     o.add(".coset_table", G, sub)
@@ -532,15 +535,19 @@ def presentations(o):
     o.add(H + "group_isomorphism", D, R.choice([P, D, CyclicGroup(2*n)]))
     o.add(H + "is_isomorphic", D, R.choice([P, CyclicGroup(2*n), SymmetricGroup(3)]))
     pc = group()
-    if pc.is_solvable and pc.order() > 1:
+    o.add(".polycyclic_group", pc)
+    try:
         c = pc.polycyclic_group().collector
+        gens = c.free_group.generators
+    except Exception:  # noqa: BLE001: SymPy fails for some of them
+        return
+    if gens:
         g = member(pc)
         o.add(".exponent_vector", c, g)
         o.add(".depth", c, g)
         o.add(".leading_exponent", c, g)
         o.add(".pc_relators", c)
         o.add(".induced_pcgs", c, [g, member(pc)])
-        gens = c.free_group.generators
         w = c.free_group.identity
         for _ in range(R.randint(0, 6)):
             w *= R.choice(gens)**R.randint(-2, 3)

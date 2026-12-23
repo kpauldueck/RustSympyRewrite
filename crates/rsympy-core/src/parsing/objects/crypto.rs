@@ -123,12 +123,17 @@ fn az(v: &[char]) -> Text {
     check_and_join(upper, Some(&chars(UPPER)), true)
 }
 
+/// `AZ(text)`: the alphabet for an empty text.
+fn az_or_all(v: &[char]) -> Text {
+    if v.is_empty() { chars(UPPER) } else { az(v) }
+}
+
 /// `_prep(msg, key, alp, default)`.
 fn prep(msg: Text, key: Text, alp: Option<&Obj>, default: Option<&str>) -> (Text, Text, Text) {
     let (msg, key, alp) = match (alp.filter(|a| a.truthy()), default) {
         (Some(a), _) => (msg, key, joined(a)),
         (None, Some(d)) => (msg, key, chars(d)),
-        (None, None) => (az(&msg), az(&key), chars(UPPER)),
+        (None, None) => (az_or_all(&msg), az_or_all(&key), chars(UPPER)),
     };
     let key = check_and_join(key, Some(&alp), true);
     (check_and_join(msg, Some(&alp), true), key, alp)
@@ -550,7 +555,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [s] = args.bind(["s"], 0);
             match s.filter(|s| s.truthy()) {
                 None => Obj::str(UPPER),
-                Some(Obj::Str(t)) => text(az(&chars(&t))),
+                Some(Obj::Str(t)) => text(az_or_all(&chars(&t))),
                 Some(o) => Obj::list(items(&o).iter().map(|t| text(az(&joined(t)))).collect()),
             }
         }
