@@ -98,7 +98,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             e.clone()
         }
         // Tuple.__new__: Basic.__new__ of the (sympified) args
-        C::Tuple => raw(C::Tuple, args),
+        C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
         C::AppliedUndef => {
             let u = e

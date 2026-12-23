@@ -127,7 +127,8 @@
 //! - `gamma`, `zeta`, `delta`, `tensor`, `chebyshev`: the classes of
 //!   `functions.special`'s `gamma_functions`, `zeta_functions` (`zeta`),
 //!   `delta_functions`, `tensor_functions` and `polynomials` (`chebyshevt`,
-//!   `chebyshevu`); `named_polys` has the polynomials they evaluate to.
+//!   `chebyshevu`); `named_polys` has the polynomials they evaluate to;
+//! - `special`: the rest of `functions.special`.
 
 pub mod application;
 pub mod chebyshev;
@@ -146,6 +147,7 @@ pub mod misc;
 pub mod named_polys;
 pub mod piecewise;
 mod small_gcd;
+pub mod special;
 pub mod tensor;
 pub mod trigonometric;
 pub mod zeta;
@@ -565,7 +567,9 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
         ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
         ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
-        _ => crate::logic::boolmap::head(cls).unwrap_or(&GENERIC[cls as usize]),
+        _ => special::head(cls)
+            .or_else(|| crate::logic::boolmap::head(cls))
+            .unwrap_or(&GENERIC[cls as usize]),
     }
 }
 
@@ -1331,7 +1335,8 @@ pub fn default_eval_rewrite_as(
         trigonometric::REWRITES,
         hyperbolic::REWRITES,
     ];
-    match lookup(builtin, &EXTRA_REWRITES, owner, target) {
+    let found = lookup(builtin, &EXTRA_REWRITES, owner, target);
+    match found.or_else(|| lookup(special::REWRITES, &EXTRA_REWRITES, owner, target)) {
         Some(f) => Some(f(e, args, hints)),
         None => not_ported(format!("{owner}._eval_rewrite_as_{target}")),
     }
@@ -1353,7 +1358,8 @@ pub fn default_eval_expand(e: &Expr, hint: &str, hints: &Hints) -> Option<Expr> 
     let expands = FUNCTION_INFO[e.cls() as usize].expand_hints;
     let &(_, owner) = expands.iter().find(|(h, _)| *h == hint)?;
     let builtin = &[BUILTIN_EXPANDS, trigonometric::EXPANDS, hyperbolic::EXPANDS];
-    match lookup(builtin, &EXTRA_EXPANDS, owner, hint) {
+    let found = lookup(builtin, &EXTRA_EXPANDS, owner, hint);
+    match found.or_else(|| lookup(special::EXPANDS, &EXTRA_EXPANDS, owner, hint)) {
         Some(f) => Some(f(e, hints)),
         None => not_ported(format!("{owner}._eval_expand_{hint}")),
     }

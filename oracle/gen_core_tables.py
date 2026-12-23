@@ -284,6 +284,10 @@ CLASSES = [
     ("HyperRepLog2", sp.functions.special.hyper.HyperRep_log2),
     ("HyperRepCosasin", sp.functions.special.hyper.HyperRep_cosasin),
     ("HyperRepSinasin", sp.functions.special.hyper.HyperRep_sinasin),
+    ("Erfs", sp.functions.special.error_functions._erfs),
+    ("Eis", sp.functions.special.error_functions._eis),
+    ("BesseliScaled", sp.functions.special.bessel._besseli),
+    ("BesselkScaled", sp.functions.special.bessel._besselk),
 ]
 
 # Abstract classes code asks `isinstance` about. Each class row gets a bit

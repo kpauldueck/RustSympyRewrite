@@ -47,6 +47,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         }
         "Derivative" => crate::derivative::doit(e, hints),
         "Subs" => crate::subs_node::doit(e, hints),
+        "beta" => crate::functions::special::betas::beta_doit(e, hints),
         "sign" => {
             // super().doit(): without the hints
             let s = e.func(args(e, &Hints::default()));
