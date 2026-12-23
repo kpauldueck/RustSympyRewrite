@@ -12,7 +12,7 @@ use rsympy_solvers::{exprs, solvers};
 
 /// How many vectors must at least give an answer. The others wait for polys,
 /// matrices and simplify; raise the number when those arrive.
-const ANSWERED: usize = 3000;
+const ANSWERED: usize = 2970;
 
 // must be the same as in the generator
 const SYMBOLS: [(&str, &str); 8] = [

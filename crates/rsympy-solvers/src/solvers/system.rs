@@ -962,7 +962,11 @@ pub fn inv_quick(m: &Rows) -> Vec<Vec<Expr>> {
     // ret[j, i] = s*di/d
     let element = |j: usize, i: usize| {
         let di = det(&minor_submatrix(m, i, j));
-        let di = if (i + j) % 2 == 0 { di } else { di * -1 };
+        let di = if (i + j).is_multiple_of(2) {
+            di
+        } else {
+            di * -1
+        };
         di / &d
     };
     (0..n)

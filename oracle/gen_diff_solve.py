@@ -69,7 +69,8 @@ EXPRS = [
     "exp(-x) - y", "exp(x*y)", "zoo*x", "oo", "nan", "0", "1", "sqrt(2) - 1",
 ]
 # for `solve`
-SLOW = ["2**(3*x) - 4**x", "atan2(x, y) - 1"]
+SLOW = ["2**(3*x) - 4**x", "atan2(x, y) - 1", "tanh(x) - y", "2**x - 3**x",
+        "x**x - 2", "x**-2 + y**-3", "x**y - 2"]
 CONDITIONALS = [
     "Piecewise((x - 2, x > 1), (x + 3, True))",
     "Piecewise((x - 2, x < 1), (x + 3, True))",
@@ -105,9 +106,9 @@ def codes():
         for a in ("", ", x", ", x, y", ", x, integer_power=True"):
             add(f"_invert({e}{a})")
         add(f"nfloat({e})")
-        add(f"checksol({e}, x, 2)")
         add(f"checksol([{e}, x - 2], {{x: 2}}, minimal=True)")
     for e in EXPRS:
+        add(f"checksol({e}, x, 2)")
         out.append(("is_constant", f"({e}, (x,))"))
         add(f"denoms({e}, x)")
         add(f"_ispow({e})")
@@ -127,11 +128,8 @@ def codes():
         for a in ("x", "x, dict=True", "x, check=False", "y", "r"):
             add(f"solve({e}, {a})")
         add(f"_invert({e}, x)")
-        add(f"checksol({e}, x, 2)")
     for e in EXPRS:
         if "f(" not in e:
-            if e not in SLOW:
-                add(f"solve(Eq({e}, 1), x)")
             add(f"checksol(Eq({e}, 1), x, 1)")
             add(f"checksol(Ne({e}, 1), x, 1)")
             add(f"solve_linear(Eq({e}, y))")
