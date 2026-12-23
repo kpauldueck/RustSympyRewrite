@@ -15,6 +15,10 @@ copy, and the event is labelled `unstable`:
   (caches, random numbers, Dummy counts) or on state of an object that the
   recording does not hold.
 
+Two items of a set come out in the same order under two seeds half of the
+time. `--recheck` replays a verified file once more, under the hash seed of
+this run (PYTHONHASHSEED=3, say), and labels what then differs.
+
 So every event left without a label is one that SymPy, replayed from this
 recording, answers as recorded. That also proves that the recording itself
 loses nothing.
@@ -241,13 +245,15 @@ def main():
     p.add_argument("--limit", type=float, default=60)
     p.add_argument("--explain", action="store_true",
                    help="list the differences instead of labelling them")
+    p.add_argument("--recheck", action="store_true",
+                   help="replay a verified file under another hash seed")
     p.add_argument("--again", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args()
     warnings.simplefilter("ignore")
     codec._global_names()
     lines = read(args.rel)
     head = json.loads(lines[0])
-    if head.get("verified") and not args.explain:
+    if head.get("verified") and not (args.explain or args.recheck or args.again):
         return
     todo = [i for i in range(1, head["events"] + 1)
             if not lines[i].startswith('{"o"') or '"x":["' not in lines[i][:4000]

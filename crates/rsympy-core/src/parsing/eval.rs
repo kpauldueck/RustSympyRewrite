@@ -1263,6 +1263,36 @@ fn singleton(name: &str) -> Obj {
     })
 }
 
+/// `range(*slice.indices(len))`.
+fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
+    let len = i64::try_from(len).expect("a length");
+    let part = |o: &Obj| {
+        (!matches!(o, Obj::None)).then(|| {
+            let Some(i) = index(o) else {
+                type_error("slice indices must be integers or None or have an __index__ method")
+            };
+            let end = if i.is_negative() { -i64::MAX } else { i64::MAX };
+            i.as_i64().unwrap_or(end)
+        })
+    };
+    let step = part(&s.2).unwrap_or(1);
+    if step == 0 {
+        raise(ErrorKind::ValueError, "slice step cannot be zero");
+    }
+    let (low, high) = if step > 0 { (0, len) } else { (-1, len - 1) };
+    let bound = |o: &Obj, default: i64| {
+        part(o).map_or(default, |i| if i < 0 { (i + len).max(low) } else { i.min(high) })
+    };
+    let (start, stop) = if step > 0 {
+        (bound(&s.0, low), bound(&s.1, high))
+    } else {
+        (bound(&s.0, high), bound(&s.1, low))
+    };
+    std::iter::successors(Some(start), move |i| i.checked_add(step))
+        .take_while(move |i| if step > 0 { *i < stop } else { *i > stop })
+        .map(|i| usize::try_from(i).expect("in range"))
+}
+
 pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
     if objects::involved(obj) {
         return objects::subscript(obj, idx);
@@ -1277,6 +1307,18 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             _ => raise(ErrorKind::IndexError, "index out of range"),
         }
     };
+    if let Obj::Slice(s) = idx {
+        let some = |v: &[Obj]| slice_places(s, v.len()).map(|i| v[i].clone()).collect();
+        match obj {
+            Obj::Tuple(t) => return Obj::tuple(some(t)),
+            Obj::List(l) => return Obj::list(some(&l.borrow())),
+            Obj::Str(t) => {
+                let t: Vec<char> = t.chars().collect();
+                return Obj::str(&slice_places(s, t.len()).map(|i| t[i]).collect::<String>());
+            }
+            _ => {}
+        }
+    }
     match obj {
         Obj::Tuple(t) => t[pick(t.len())].clone(),
         Obj::List(l) => {

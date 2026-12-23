@@ -320,6 +320,16 @@ impl Reader<'_> {
         }
     }
 
+    /// The object `n` if an earlier text had it; its text, from `start` on, is
+    /// then passed over.
+    fn read_before(&mut self, n: u64, start: usize) -> Option<Obj> {
+        let v = READ.with(|r| r.borrow().get(&n).cloned())?;
+        self.pos = start;
+        self.pos = self.end();
+        self.objects.insert(n, v.clone());
+        Some(v)
+    }
+
     fn value(&mut self) -> Obj {
         if self.eat("(") {
             return Obj::tuple(self.items(")"));
@@ -355,10 +365,7 @@ impl Reader<'_> {
         if self.eat("New_(") {
             let start = self.pos - "New_(".len();
             let n = self.number();
-            if let Some(v) = READ.with(|r| r.borrow().get(&n).cloned()) {
-                self.pos = start;
-                self.pos = self.end();
-                self.objects.insert(n, v.clone());
+            if let Some(v) = self.read_before(n, start) {
                 return v;
             }
             self.expect(", ");
@@ -385,7 +392,11 @@ impl Reader<'_> {
             return Obj::Inst(v);
         }
         if self.eat("Class_(") {
+            let start = self.pos - "Class_(".len();
             let n = self.number();
+            if let Some(v) = self.read_before(n, start) {
+                return v;
+            }
             self.expect(", ");
             let name = self.string();
             self.expect(", ");

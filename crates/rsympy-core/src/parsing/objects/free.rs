@@ -577,6 +577,9 @@ pub(super) fn item(i: &Rc<Instance>, k: &Obj) -> Obj {
         let v = dispatch::subscript(&i.get("symbols"), k);
         return Obj::Inst(group_on(&if v.truthy() { v } else { i.get("symbols") }));
     }
+    if matches!(k, Obj::Slice(_)) {
+        attribute_error(&Obj::tuple(vec![]), "is_Symbol");
+    }
     let (g, w) = word(&Obj::Inst(i.clone())).expect("a word");
     word_obj(&g, &w.item(small(k)))
 }

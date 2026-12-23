@@ -25,6 +25,8 @@ pub struct CosetTable {
     pub deduction_stack: Vec<(usize, usize)>,
     /// The free group on a symbol for each generator of the subgroup.
     pub grp: Free,
+    /// `_grp.generators`.
+    pub grp_gens: Vec<W>,
     pub words: Vec<Vec<Option<W>>>,
     pub p_p: Vec<(usize, W)>,
 }
@@ -62,6 +64,7 @@ impl CosetTable {
     ) -> CosetTable {
         let names: Vec<String> = (0..subgroup.len()).map(|i| format!("a_{i}")).collect();
         let width = 2 * free.rank();
+        let grp = FreeGroup::named(&names);
         CosetTable {
             free: free.clone(),
             relators: relators.clone(),
@@ -70,7 +73,8 @@ impl CosetTable {
             p: vec![0],
             table: vec![vec![None; width]],
             deduction_stack: vec![],
-            grp: FreeGroup::named(&names),
+            grp_gens: super::fp::generators(&grp),
+            grp,
             words: vec![vec![None; width]],
             p_p: vec![],
         }
@@ -629,18 +633,16 @@ pub fn enumerate_r(free: &Free, relators: &Rc<Vec<W>>, y: &[W], o: &Options) -> 
         c.p = d.p.clone();
     }
     let r = columns(relators);
-    let identity = free::identity();
     for (i, w) in y.iter().enumerate() {
-        let by = o.modified.then(|| free::letter(2 * i));
+        let by = o.modified.then(|| c.grp_gens[i].clone());
         if let Err(e) = c.scan(0, &w.letters(), by.as_ref(), true) {
             e.raise();
         }
     }
-    let by = o.modified.then_some(&identity);
     let mut alpha = 0;
     while alpha < c.n() {
         if c.p[alpha] == alpha
-            && let Err(e) = fill_row(&mut c, alpha, &r, by)
+            && let Err(e) = fill_row(&mut c, alpha, &r, o.modified)
         {
             if o.incomplete {
                 return c;
@@ -656,10 +658,11 @@ fn fill_row(
     c: &mut CosetTable,
     alpha: usize,
     r: &[Vec<usize>],
-    by: Option<&W>,
+    modified: bool,
 ) -> Result<(), Full> {
     for w in r {
-        c.scan(alpha, w, by, true)?;
+        let by = modified.then(free::identity);
+        c.scan(alpha, w, by.as_ref(), true)?;
         if c.p[alpha] < alpha {
             break;
         }
@@ -667,7 +670,7 @@ fn fill_row(
     if c.p[alpha] == alpha {
         for x in 0..c.width() {
             if c.table[alpha][x].is_none() {
-                c.define(alpha, x, by.is_some())?;
+                c.define(alpha, x, modified)?;
             }
         }
     }

@@ -18,6 +18,8 @@ pub struct Collector {
     pub series: Vec<Group>,
     pub relative_order: Vec<i64>,
     pub free: Free,
+    /// `free_group.generators`.
+    pub gens: Vec<W>,
     /// `None` for the `()` that stands for the identity.
     pub presentation: Dict<W, Option<W>>,
 }
@@ -59,16 +61,19 @@ fn exponent(i: i64) -> Int {
 
 impl Collector {
     /// `Collector(pcgs, pc_series, relative_order, free_group_)`.
-    pub fn new(pcgs: &[P], series: &[Group], relative: &[i64], free: Option<Free>) -> Collector {
-        let free = free.unwrap_or_else(|| {
+    pub fn new(pcgs: &[P], series: &[Group], relative: &[i64], free: Option<(Free, Vec<W>)>) -> Collector {
+        let (free, gens) = free.unwrap_or_else(|| {
             let symbols = (0..pcgs.len()).map(|i| symbol(&format!("x{i}"))).collect();
-            Free::new(FreeGroup { symbols })
+            let free = Free::new(FreeGroup { symbols });
+            let gens = super::fp::generators(&free);
+            (free, gens)
         });
         let mut c = Collector {
             pcgs: pcgs.to_vec(),
             series: series.to_vec(),
             relative_order: relative.to_vec(),
             free,
+            gens,
             presentation: Dict::default(),
         };
         c.find_relators();
@@ -77,9 +82,9 @@ impl Collector {
 
     fn words(&self) -> Dict<P, W> {
         let mut d = Dict::default();
-        for (i, g) in self.pcgs.iter().take(self.free.rank()).enumerate() {
-            d.set(gr::inv(g), free::letter(2 * i + 1));
-            d.set(g.clone(), free::letter(2 * i));
+        for (g, s) in self.pcgs.iter().zip(&self.gens) {
+            d.set(gr::inv(g), free::inv(s));
+            d.set(g.clone(), s.clone());
         }
         d
     }

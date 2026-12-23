@@ -245,7 +245,7 @@ fn encode(o: &Obj) -> Json {
         Obj::List(l) => json!({"list": items(&l.borrow())}),
         Obj::Set(v) => {
             let mut v = items(v);
-            v.sort_by_key(Json::to_string);
+            v.sort_by_cached_key(set_key);
             json!({ "set": v })
         }
         Obj::Dict(d) => {
@@ -259,7 +259,7 @@ fn encode(o: &Obj) -> Json {
         Obj::Expr(e) => json!({"expr": testing::encode(e)}),
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::text(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::text(o)]}),
-        Obj::MadeClass(_) => json!({ "expr": instance::text(o) }),
+        Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::text(o)]}),
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {
             let name = match e.target {
@@ -318,6 +318,26 @@ fn number_dummies(text: &str, inputs: &HashSet<u64>) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// The key that sorts the items of a set: the text without the numbers of its
+/// objects (`_set_key` in oracle/suite/codec.py).
+fn set_key(item: &Json) -> (String, String) {
+    const MARKS: [&str; 6] = ["dummy_index=", "New_(", "Class_(", "Shared_(", "Ref_(", "Count_("];
+    let text = item.to_string();
+    let mut key = String::with_capacity(text.len());
+    let mut rest = text.as_str();
+    while let Some(i) = rest.find(['=', '(']) {
+        let (head, tail) = rest.split_at(i + 1);
+        key.push_str(head);
+        rest = tail;
+        if MARKS.iter().any(|m| head.ends_with(m)) {
+            rest = rest.strip_prefix('-').unwrap_or(rest);
+            rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+        }
+    }
+    key.push_str(rest);
+    (key, text)
 }
 
 /// Numbers the objects written with their state (`New_(7, ...)`) from 1, in
@@ -731,8 +751,9 @@ fn event_id(line: &str) -> String {
     format!("{h:016x}")
 }
 
+/// The start of a long text. RSYMPY_SUITE_FULL=1 keeps the whole of it.
 fn clip(s: &str, n: usize) -> String {
-    if s.chars().count() <= n {
+    if std::env::var_os("RSYMPY_SUITE_FULL").is_some() || s.chars().count() <= n {
         return s.to_string();
     }
     let head: String = s.chars().take(n).collect();

@@ -156,6 +156,7 @@ fn read_table(i: &Inst) -> CosetTable {
             _ => vec![],
         },
         grp: space(&grp).free.clone(),
+        grp_gens: space(&grp).gens.clone(),
     }
 }
 
@@ -215,6 +216,8 @@ fn new_table(group: &Inst, subgroup: Option<Obj>, c: &CosetTable) -> Inst {
                 .collect(),
         )
     };
+    let grp = group_for(&c.grp);
+    bind_generators(&grp, &c.grp_gens);
     let i = Instance::new(
         TABLE,
         Obj::None,
@@ -229,7 +232,7 @@ fn new_table(group: &Inst, subgroup: Option<Obj>, c: &CosetTable) -> Inst {
             ("A_dict", places(0)),
             ("A_dict_inv", places(1)),
             ("deduction_stack", Obj::None),
-            ("_grp", Obj::Inst(group_for(&c.grp))),
+            ("_grp", Obj::Inst(grp)),
             ("p_p", Obj::None),
         ],
     );
@@ -1196,16 +1199,19 @@ fn read_collector(i: &Inst) -> (Inst, Collector) {
         series: items(&i.get("pc_series")).iter().map(groups::group).collect(),
         relative_order: items(&i.get("relative_order")).iter().map(small).collect(),
         free: space(&free).free.clone(),
+        gens: space(&free).gens.clone(),
         presentation,
     };
     (free, c)
 }
 
-fn collector_obj(pcgs: Obj, series: Obj, relative: Obj, free: Option<Free>) -> Obj {
+fn collector_obj(pcgs: Obj, series: Obj, relative: Obj, free: Option<&Inst>) -> Obj {
     let series_of = |o: &Obj| -> Vec<_> { items(o).iter().map(groups::group).collect() };
     let orders: Vec<i64> = items(&relative).iter().map(small).collect();
+    let free = free.map(|g| (space(g).free.clone(), space(g).gens.clone()));
     let c = Collector::new(&ps(&pcgs), &series_of(&series), &orders, free);
     let free = group_for(&c.free);
+    bind_generators(&free, &c.gens);
     let index = (c.free.symbols.iter().enumerate())
         .map(|(k, s)| (expr(s.clone()), point_obj(k)))
         .collect();
@@ -1690,7 +1696,8 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
                 ["pcgs", "pc_series", "relative_order", "free_group_", "pc_presentation"],
                 3,
             );
-            let free = given(free).map(|g| space(inst(&g, super::free::GROUP)).free.clone());
+            let free = given(free);
+            let free = free.as_ref().map(|g| inst(g, super::free::GROUP));
             collector_obj(required(g), required(series), required(relative), free)
         }
         _ => return None,
