@@ -388,6 +388,16 @@ pub fn parallel_plane(e: &Expr, pt: &Expr) -> Expr {
 
 /// `self.perpendicular_line(pt)`.
 pub fn perpendicular_line(e: &Expr, pt: &Expr) -> Expr {
+    if pt.is_a(Tag::LinearEntity3D) {
+        raise(
+            ErrorKind::ValueError,
+            "A 2nd Point or keyword \"direction_ratio\" must be used.",
+        );
+    }
+    if pt.is_a(Tag::LinearEntity2D) {
+        // Line2D(pt, None, direction_ratio=...)
+        return super::line::line_of(pt);
+    }
     with_direction_ratio(C::Line3D, pt, normal_vector(e))
 }
 

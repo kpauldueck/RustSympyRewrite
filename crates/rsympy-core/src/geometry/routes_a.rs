@@ -14,13 +14,13 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::{self, s};
-use crate::ops;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, Args, py_eq, sympify_expr, type_error, type_name};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::pyrepr::float_repr;
 use crate::parsing::routes::{dict, expr, exprs, flag, fuzzy, given, small, sympified};
+use crate::{ops, sets};
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -41,8 +41,8 @@ pub(crate) static AREA: Area = Area {
 pub(crate) fn geo(o: &Obj) -> Expr {
     match o {
         Obj::Expr(e) => e.clone(),
-        Obj::List(l) => tuple(l.borrow().iter().map(sympify_expr).collect()),
-        Obj::Tuple(t) => tuple(t.iter().map(sympify_expr).collect()),
+        Obj::List(l) => tuple(l.borrow().iter().map(coordinate).collect()),
+        Obj::Tuple(t) => tuple(t.iter().map(coordinate).collect()),
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::Complex(..) => sympify_expr(o),
         Obj::Str(t) => text(t),
         Obj::None => text("None"),
@@ -62,6 +62,20 @@ fn need(o: Option<Obj>) -> Expr {
 
 fn optional(o: Option<Obj>) -> Option<Expr> {
     given(o).map(|o| geo(&o))
+}
+
+/// `Plane.are_concurrent(*planes)`.
+fn planes_concurrent(args: &Args) -> Obj {
+    let plane = |o: &&Obj| !matches!(o, Obj::Expr(e) if e.is_cls(C::Plane));
+    if let Some(o) = args.pos.iter().find(plane)
+        && o.as_expr().is_none()
+    {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'func'", type_name(o)),
+        );
+    }
+    Obj::Bool(plane::are_concurrent(&all(args)))
 }
 
 fn all(args: &Args) -> Vec<Expr> {
@@ -218,6 +232,14 @@ fn bind_some<const K: usize>(
     bound
 }
 
+/// An item of the `Tuple(*coords)` a Point makes.
+fn coordinate(o: &Obj) -> Expr {
+    match o {
+        Obj::Str(t) => crate::sympify::sympify_str(t, true),
+        o => geo(o),
+    }
+}
+
 fn new_point(cls: C, mut args: Args) -> Obj {
     let dim = given(args.take("dim")).map(|d| small(&d, "Point with a dim") as usize);
     let evaluate = args.take("evaluate").map(|e| e.truthy());
@@ -236,7 +258,7 @@ fn new_point(cls: C, mut args: Args) -> Obj {
     }
     let coords = match args.pos.as_slice() {
         [one] => geo(one),
-        _ => tuple(all(&args)),
+        many => tuple(many.iter().map(coordinate).collect()),
     };
     let dim = match cls {
         C::Point2D => Some(2),
@@ -446,7 +468,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         match (class, name) {
             ("Plane", "are_concurrent") => {
-                return Ok(Obj::Bool(plane::are_concurrent(&all(&args))));
+                return Ok(planes_concurrent(&args));
             }
             (_, "are_concurrent") => {
                 return Ok(Obj::Bool(line::are_concurrent(&all(&args))));
@@ -454,13 +476,12 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             _ => {}
         }
         if args.pos.is_empty() {
-            return Err(args);
+            not_ported(format!("{class}.{name} without a self"));
         }
         let slf = args.pos.remove(0);
         let ok = matches!(&slf, Obj::Expr(e) if is_entity(e));
         if !ok || name == "__new__" {
-            args.pos.insert(0, slf);
-            return Err(args);
+            not_ported(format!("{class}.{name} of a {}", type_name(&slf)));
         }
         if class == "Point" && name == "intersection" {
             let [o] = args.bind(["other"], 1).map(need);
@@ -475,7 +496,8 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported(format!("GeometryEntity.{name}")),
             });
         }
-        return method(&slf, name, args);
+        return Ok(method(&slf, name, args)
+            .unwrap_or_else(|_| not_ported(format!("{class}.{name} called on the class"))));
     }
     let Obj::Expr(e) = obj else {
         return Err(args);
@@ -557,10 +579,34 @@ fn entity_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             let v = entity::parameter_value(e, &need(other), &geo(&t));
             dict(v.into_iter().map(|(_, v)| ((), expr(v))), |()| t.clone())
         }
+        "is_disjoint" | "is_subset" | "is_superset" | "is_proper_subset" | "is_proper_superset"
+        | "union" | "intersect"
+            if e.is_a(Tag::GeometrySet) =>
+        {
+            if name.ends_with("set")
+                && matches!(args.pos.as_slice(), [Obj::Tuple(t)] if t.len() != 1)
+            {
+                // ("Unknown argument '%s'" % other)
+                type_error("not all arguments converted during string formatting");
+            }
+            let o = one(&mut args);
+            match name {
+                "union" => expr(sets::union(vec![e.clone(), o])),
+                "intersect" => expr(sets::intersection(vec![e.clone(), o])),
+                "is_disjoint" => {
+                    let v = sets::intersection(vec![e.clone(), o]);
+                    Obj::Bool(v.is_cls(C::EmptySet))
+                }
+                "is_subset" => fuzzy(sets::is_subset(e, &o)),
+                "is_superset" => fuzzy(sets::is_superset(e, &o)),
+                "is_proper_subset" => fuzzy(sets::is_proper_subset(e, &o)),
+                _ => fuzzy(sets::is_proper_superset(e, &o)),
+            }
+        }
         // (`Set.contains` gives a Boolean)
         "contains" if e.is_a(Tag::GeometrySet) => {
             let o = one(&mut args);
-            expr(crate::sets::boolean(entity::set_contains(e, &o)))
+            expr(sets::boolean(entity::set_contains(e, &o)))
         }
         _ => return Err(args),
     })
@@ -766,7 +812,7 @@ fn plane_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             expr(plane::arbitrary_point(e, u.as_ref(), v.as_ref()))
         }
-        "are_concurrent" => Obj::Bool(plane::are_concurrent(&all(&args))),
+        "are_concurrent" => planes_concurrent(&args),
         "equation" => {
             let v = args.bind(["x", "y", "z"], 0);
             let names = ["x", "y", "z"];
@@ -784,6 +830,19 @@ fn plane_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
         "perpendicular_line" => expr(plane::perpendicular_line(e, &p(&mut args))),
         "perpendicular_plane" => {
             args.no_more_keywords();
+            if let [o] = args.pos.as_slice() {
+                // pts[0] + Point3D(*dir)
+                let set = o
+                    .as_expr()
+                    .is_some_and(|o| o.is_a(Tag::Set) && !is_point(o));
+                match o {
+                    Obj::Tuple(_) | Obj::List(_) => type_error("can only concatenate tuple"),
+                    _ if set => type_error("unsupported operand type(s) for +"),
+                    Obj::None => entity::no_attribute(&text("None"), "__add__"),
+                    Obj::Expr(o) if o.is_cls(C::Plane) => entity::no_attribute(o, "__add__"),
+                    _ => {}
+                }
+            }
             expr(plane::perpendicular_plane(e, &all(&args)))
         }
         "parameter_value" => {
@@ -811,7 +870,18 @@ fn plane_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
 // attributes
 
 /// The public methods of the entities.
-const METHODS: [&str; 58] = [
+const METHODS: [&str; 69] = [
+    "__add__",
+    "__sub__",
+    "__mul__",
+    "__truediv__",
+    "intersect",
+    "is_disjoint",
+    "is_proper_subset",
+    "is_proper_superset",
+    "is_subset",
+    "is_superset",
+    "union",
     "affine_rank",
     "angle_between",
     "arbitrary_point",
@@ -873,6 +943,9 @@ const METHODS: [&str; 58] = [
 ];
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    if class_named(obj).is_some() && (METHODS.contains(&name) || name == "_normalize_dimension") {
+        return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
+    }
     let Obj::Expr(e) = obj else {
         return None;
     };
@@ -960,16 +1033,15 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     {
         return Some(expr(match op {
             Kind::Add => point::add(x, &geo(b)),
-            Kind::Sub => {
-                if matches!(b, Obj::Set(_) | Obj::Dict(_)) {
-                    not_ported("Point.__sub__ of this object");
-                }
-                point::sub(x, &geo(b))
-            }
+            Kind::Sub => point::sub(x, &subtrahend(b)),
             Kind::Mult => point::mul(x, &factor(b)),
             Kind::Div => point::div(x, &factor(b)),
             _ => unsupported(),
         }));
+    }
+    // a.__truediv__(b)
+    if op == Kind::Div && y.is_some() && a.as_expr().is_some_and(|e| e.is_a(Tag::Set)) {
+        entity::no_attribute(a.as_expr()?, "__truediv__");
     }
     // two sets, and the powers of one
     let is_set = |o: &Obj| o.as_expr().is_some_and(|e| e.is_a(Tag::Set));
@@ -1000,13 +1072,39 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
             _ => return Some(expr(point::mul(y?, &factor(a)))),
         }
     }
-    if matches!(a, Obj::Tuple(_) | Obj::List(_)) && matches!(op, Kind::Sub | Kind::Div) {
+    // a.__sub__(b)
+    let missing = match a {
+        Obj::Tuple(_) | Obj::List(_) | Obj::Str(_) => matches!(op, Kind::Sub | Kind::Div),
+        Obj::None => matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div),
+        Obj::Expr(e) if is_entity(e) && !e.is_a(Tag::Set) => {
+            matches!(op, Kind::Add | Kind::Sub | Kind::Mult | Kind::Div)
+        }
+        _ => false,
+    };
+    if y.is_some() && missing {
         raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute", type_name(a)),
         );
     }
     unsupported()
+}
+
+/// What `[-x for x in other]` in `Point.__sub__` reads.
+fn subtrahend(o: &Obj) -> Expr {
+    match o {
+        Obj::Set(_) | Obj::Dict(_) => not_ported("Point.__sub__ of this object"),
+        Obj::Expr(e) if e.is_a(Tag::Set) && !is_entity(e) => {
+            if !e.is_cls(C::EmptySet) && sets::is_iterable(e) != Some(true) {
+                type_error(format!("'{}' object is not iterable", e.class_name()));
+            }
+            if !matches!(e.cls(), C::FiniteSet | C::EmptySet) {
+                not_ported("Point.__sub__ of this set");
+            }
+            tuple(eval_items(o))
+        }
+        o => geo(o),
+    }
 }
 
 /// `sympify(factor)` of `Point.__mul__`.

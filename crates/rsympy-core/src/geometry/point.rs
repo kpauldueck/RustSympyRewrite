@@ -237,6 +237,10 @@ pub(crate) fn new_morph(
         );
     }
     let imaginary = |a: &Expr| {
+        if a.is_cls(C::Str) {
+            // (None)
+            entity::no_attribute(a, "is_number");
+        }
         a.is_number() && !a.is_Rational() && call(C::Im, vec![a.clone()]).is_zero() == Some(false)
     };
     if v.iter().any(imaginary) {

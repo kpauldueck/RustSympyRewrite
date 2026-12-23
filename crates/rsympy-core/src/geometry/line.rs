@@ -179,14 +179,8 @@ fn points_of(l: &Expr) -> (Expr, Expr) {
 
 /// `LinearEntity.__new__(cls, p1, p2)` for a class of any dimension.
 fn linear_nd(cls: C, p1: &Expr, p2: &Expr) -> Expr {
-    let (p1, p2) = (new(p1, None, None), new(p2, None, None));
-    if p1 != p2 && p1.args().len() != p2.args().len() {
-        raise(
-            ErrorKind::ValueError,
-            format!("{cls:?}.__new__ requires two Points of equal dimension."),
-        );
-    }
-    linear(cls, &p1, &p2)
+    let v = point::normalize_dimension(&[new(p1, None, None), new(p2, None, None)]);
+    linear(cls, &v[0], &v[1])
 }
 
 /// `cls(p1, p2)`.

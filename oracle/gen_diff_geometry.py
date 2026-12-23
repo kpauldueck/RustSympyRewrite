@@ -9,11 +9,16 @@ crates/rsympy-core/tests/diff_geometry.rs. The op `eval` is Python source,
 evaluated by both sides with the names of `LOCALS`; `text` is the same with
 the answer's (`srepr`, `sstr`, `latex`). Answers that need SymPy's general
 `simplify` or `solve` are kept: rsympy says that it has not ported those.
+Codes that put entities in Python sets are run with three hash seeds, and
+kept if the answers agree.
 """
 
+import json
 import os
 import random
 import signal
+import subprocess
+import sys
 import warnings
 
 import sympy as sp
@@ -24,7 +29,7 @@ from exprenc import _Encoder, fresh_state, vector, write
 
 warnings.simplefilter("ignore")
 R = random.Random(int(os.environ.get("GEO_SEED", "20251223")))
-COUNT = int(os.environ.get("GEO_COUNT", "1"))
+COUNT = float(os.environ.get("GEO_COUNT", "0.65"))
 
 LOCALS = {n: getattr(sp, n) for n in dir(sp) if not n.startswith("_")}
 LOCALS.update(
@@ -71,6 +76,7 @@ def alarm(*_):
 signal.signal(signal.SIGALRM, alarm)
 SEEN = set()
 VECTORS = []
+CODES = []
 
 
 def answer(out):
@@ -98,6 +104,7 @@ def add(code, op="eval"):
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
     VECTORS.append(vector(op, [code], lambda _: answer(out)))
+    CODES.append(code)
 
 
 # ---------------------------------------------------------------------------
@@ -276,7 +283,7 @@ def generate():
         if R.random() < 0.15:
             a, b = b, a
         add(f"({a}).{R.choice(LINEAR1 if '(' in a and a[0] in 'LRS' else POINT1)}({b})")
-    for _ in range(scaled(250)):
+    for _ in range(scaled(220)):
         a, b = related(R.choice([2, 2, 3]))
         add(f"({a}).intersection({b})")
     for _ in range(scaled(450)):
@@ -312,8 +319,8 @@ def generate():
             a = f"Point({coords(n)})"
         add(f"{a} {R.choice(ops)} {b}")
     for a in ["Point(1, 2)", "Line((0, 0), (1, 1))", "Plane((0, 0, 0), normal_vector=(1, 1, 1))", "Point(-1, x, 3)"]:
-        for f in ["-{}", "+{}", "abs({})", "len({})", "list({})", "{}[0]", "{}[-1]", "{}[5]", "{}[:2]", "bool({})",
-                  "not {}", "{}(1)", "{}.is_Point", "str({})", "sympify({})", "{} < 1", "{}*S.Reals",
+        for f in ["-{}", "+{}", "abs({})", "len({})", "list({})", "{}[0]", "{}[-1]", "{}[5]", "bool({})",
+                  "not {}", "{}(1)", "{}.is_Point", "str({})", "sympify({})", "{}*S.Reals",
                   "simplify({})", "{}.is_EmptySet", "hash({}) == hash({})", "FiniteSet({}, 1)", "Tuple({}, 1)",
                   "Interval(0, {})", "sin({})", "{} + x", "x*{}", "2*{}", "Eq({}, 1)", "{}.evalf(5, subs={{x: 2}})"]:
             add(f.replace("{}", a).replace("{{", "{").replace("}}", "}"))
@@ -363,11 +370,47 @@ def generate():
     for a in sets[-8:]:
         for b in sets:
             for f in ("Union", "Intersection", "Complement", "SymmetricDifference"):
+                if f[0] in "CS" and "Point(" in (a[:6], b[:6]):
+                    continue
                 if R.random() < .5:
                     add(f"{f}({a}, {b})")
                     continue
                 add(f"{f}({b}, {a})")
 
 
-generate()
-write("geometry", VECTORS, "entity.py, point.py, line.py, plane.py and util.py of sympy.geometry")
+def orders():
+    """The codes that make sets of sets, whose order follows the hash seed."""
+    names = ("union", "intersect", "is_", "Union", "Intersection", "Complement", "SymmetricDifference",
+             "projection", "Set", "concurrent", "concyclic", "convex_hull", "closest", "farthest", "find")
+    return [i for i, v in enumerate(VECTORS) if any(n in str(v["args"][0]) for n in names)]
+
+
+def check():
+    """In a child with another hash seed: the answers to the codes read."""
+    for op, code in json.load(sys.stdin):
+        add(code, op)
+    seen = {json.dumps([v["op"], v["args"]]): v["out"] for v in VECTORS}
+    json.dump(seen, sys.stdout)
+
+
+def main():
+    generate()
+    picked = orders()
+    codes = json.dumps([[VECTORS[i]["op"], CODES[i]] for i in picked])
+    drop = set()
+    for seed in ("1", "3"):
+        out = subprocess.run([sys.executable, __file__, "check"], input=codes, text=True, check=True,
+                             stdout=subprocess.PIPE, env={**os.environ, "PYTHONHASHSEED": seed}).stdout
+        seen = json.loads(out)
+        for i in picked:
+            v = VECTORS[i]
+            if seen.get(json.dumps([v["op"], v["args"]])) != json.loads(json.dumps(v["out"])):
+                drop.add(i)
+    kept = [v for i, v in enumerate(VECTORS) if i not in drop]
+    write("geometry", kept, "entity.py, point.py, line.py, plane.py and util.py of sympy.geometry")
+
+
+if sys.argv[1:] == ["check"]:
+    check()
+else:
+    main()

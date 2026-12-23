@@ -346,11 +346,11 @@ pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
         rows.push(c);
     }
     let n = syms.len();
+    // (a constant that could be zero: conditions on its symbols)
+    let numbers = rows.iter().all(|r| r[n].free_symbols().is_empty());
     let (rows, pivots) = rref(rows);
     if pivots.contains(&n) {
-        // (a constant that could be zero: conditions on its symbols)
-        let rhs: Vec<&Expr> = rows.iter().map(|r| &r[n]).collect();
-        if rhs.iter().any(|b| !b.free_symbols().is_empty()) {
+        if !numbers {
             unknown();
         }
         return None;

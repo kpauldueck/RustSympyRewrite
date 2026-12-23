@@ -126,9 +126,7 @@ pub(crate) trait Entity: Sync {
 pub(crate) fn class(e: &Expr) -> &'static dyn Entity {
     match e.cls() {
         C::Point | C::Point2D | C::Point3D => &point::PointClass,
-        C::Line2D | C::Ray2D | C::Segment2D | C::Line3D | C::Ray3D | C::Segment3D => {
-            &line::LinearClass
-        }
+        _ if line::is_linear(e) => &line::LinearClass,
         C::Plane => &plane::PlaneClass,
         C::Ellipse | C::Circle => &ellipse::EllipseClass,
         C::Polygon | C::RegularPolygon | C::Triangle => &polygon::PolygonClass,
