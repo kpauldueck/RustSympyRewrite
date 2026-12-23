@@ -191,3 +191,65 @@ pub(crate) fn factor_list(f: &Expr, gens: &[Expr]) -> (Expr, Vec<(Expr, usize)>)
     let _ = (f, gens);
     not_ported("factor_list")
 }
+
+/// `cse(e)`: the replacements and the one reduced expression.
+pub(crate) fn cse(e: &Expr) -> (Vec<(Expr, Expr)>, Expr) {
+    let _ = e;
+    not_ported("cse")
+}
+
+/// `terms_gcd(f, **args)`
+pub(crate) fn terms_gcd(f: &Expr, opts: Opts) -> Expr {
+    let _ = (f, opts);
+    not_ported("terms_gcd")
+}
+
+/// `collect_const(e)`
+pub(crate) fn collect_const(e: &Expr) -> Expr {
+    let _ = e;
+    not_ported("collect_const")
+}
+
+/// `lcm(f, g)`
+pub(crate) fn lcm(f: &Expr, g: &Expr) -> Expr {
+    let _ = (f, g);
+    not_ported("lcm")
+}
+
+/// Flags of `solve`: SymPy's defaults are `Default`.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SolveFlags {
+    pub(crate) force: bool,
+    /// `rational=True` (the default), `False` or `None`.
+    pub(crate) rational: Option<bool>,
+}
+
+impl Default for SolveFlags {
+    fn default() -> Self {
+        SolveFlags {
+            force: false,
+            rational: Some(true),
+        }
+    }
+}
+
+/// `solve(f, symbol, **flags)` for one expression and one symbol (or
+/// function, or derivative): the list of solutions.
+pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr> {
+    let _ = (f, symbol, flags);
+    not_ported("solve")
+}
+
+/// `solve([f1, f2, ...], symbols, dict=True)`: the solutions as dicts.
+/// (Without `dict=True` SymPy returns one dict for a linear system, a list
+/// of tuples for others; the callers here read either as dicts.)
+pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
+    let _ = (fs, symbols);
+    not_ported("solve")
+}
+
+/// `checksol(f, sol)` with a dict
+pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
+    let _ = (f, sol);
+    not_ported("checksol")
+}
