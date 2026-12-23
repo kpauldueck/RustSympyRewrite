@@ -339,9 +339,15 @@ pub(super) fn dual(m: &Mat) -> Mat {
         crate::functions::call(C::LeviCivita, at)
     };
     let term = |acum: &Expr, at: [usize; 4], e: Expr| ops::add(acum, &ops::mul(&sign(at), &e));
+    let entry = |i: usize, j: usize| {
+        if j >= m.cols() {
+            raise(ErrorKind::IndexError, format!("Index out of range: a[{j}]"));
+        }
+        m.get(i, j)
+    };
     for i in 1..n {
         for j in 1..n {
-            let acum = (1..n).fold(s::zero(), |a, k| term(&a, [i, j, 0, k], m.get(0, k)));
+            let acum = (1..n).fold(s::zero(), |a, k| term(&a, [i, j, 0, k], entry(0, k)));
             work.set(i, j, acum.clone());
             work.set(j, i, ops::neg(&acum));
         }
@@ -350,7 +356,7 @@ pub(super) fn dual(m: &Mat) -> Mat {
         let mut acum = s::zero();
         for a in 1..n {
             for b in 1..n {
-                acum = term(&acum, [0, l, a, b], m.get(a, b));
+                acum = term(&acum, [0, l, a, b], entry(a, b));
             }
         }
         let acum = ops::div(&acum, &Expr::integer(2));

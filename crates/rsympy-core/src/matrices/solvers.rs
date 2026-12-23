@@ -215,7 +215,7 @@ impl Mat {
             return x;
         }
         // (expand_mul gives immutable matrices)
-        let cls = if b.cls.is_sparse() {
+        let cls = if y.cls.is_sparse() {
             MatClass::ImmutableSparse
         } else {
             MatClass::ImmutableDense

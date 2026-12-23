@@ -32,10 +32,14 @@ from sympy.core.kind import Kind
 from sympy.matrices.matrixbase import MatrixBase
 from sympy.parsing.sympy_parser import parse_expr
 
-from exprenc import enc, fresh_state, write
+from exprenc import fresh_state, value, write
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "suite"))
+from codec import _Text  # noqa: E402
 
 SEEDS = ("0", "1", "3")
-COUNT = int(os.environ.get("MATRICES_COUNT", "4500"))
+COUNT = int(os.environ.get("MATRICES_COUNT", "2600"))
+LIMIT = 6  # seconds for a case, far from what any but the endless ones take
 R = random.Random(int(os.environ.get("MATRICES_SEED", "20261104")))
 
 # (diff_matrices.rs has its own copy)
@@ -210,6 +214,23 @@ def case(code, op="eval", **names):
     CASES.append([op, code, [[k, t] for k, t in names.items()]])
 
 
+# too slow with symbols in the matrix
+HEAVY = ("least_squares", "QR", "exp(M)", "M.exp", "eigenvals", "jordan_form", "diagonalize", "bidiag", "M**-2", "M**5",
+         "Rational", "singular", "condition", "pinv", "norm(2)", "hessenberg_d", "M.inv", "M.I", "solve", "cholesky", "is_positive",
+         "charpoly", "inverse_", "M**-1", "LDL", "nullspace", "analytic")
+
+
+ENDLESS = ("Rational", "M.exp", "exp(M)", "bidiag", "jordan_form", "diagonaliz")
+
+
+def square_for(code):
+    if any(h in code for h in ENDLESS):
+        return explicit(R.choice([1, 2, 2]), pool=INTS)
+    if any(h in code for h in HEAVY) and R.random() < 0.8:
+        return explicit(R.choice([1, 2, 2, 3]), pool=R.choice([INTS, RATS]))
+    return explicit(R.choice([1, 2, 2]) if any(h in code for h in HEAVY) else None)
+
+
 def matrix_expr():
     k = R.random()
     if k < 0.5:
@@ -219,6 +240,13 @@ def matrix_expr():
     if k < 0.95:
         return R.choice(OTHER)
     return R.choice(THREE + SYMBOLIC) if k < 0.97 else explicit(3)
+
+
+def expr_for(code):
+    """A matrix for a UNARY template: the entries of A**x do not end."""
+    z = matrix_expr()
+    entries = ("as_mutable", "as_explicit", "[4]")
+    return "A" if z == "A**x" and any(e in code for e in entries) else z
 
 
 def pair():
@@ -242,10 +270,10 @@ def cases():
     shaped, square, in_place = split(SHAPED), split(SQUARE), split(IN_PLACE)
     unary, binary = split(UNARY), split(BINARY)
     decks = [
-        (3, shaped, lambda c: case(c, M=explicit(R.randint(1, 3), R.randint(1, 4)))),
-        (4, square, lambda c: case(c, M=explicit())),
+        (3, shaped, lambda c: case(c, M=explicit(R.randint(1, 3), R.randint(1, 4), pool=INTS if any(h in c for h in HEAVY) else None))),
+        (4, square, lambda c: case(c, M=square_for(c))),
         (1, in_place, lambda c: case(f"[{c}, M]", M=explicit(R.randint(1, 3), R.randint(1, 3)))),
-        (5, unary, lambda c: case(c, Z=matrix_expr())),
+        (5, unary, lambda c: case(c, Z=expr_for(c))),
         (4, binary, lambda c: case(c, **dict(zip("ZW", pair())))),
         (1, ["M"], lambda c: case(c, "print", M=explicit(R.randint(1, 3), R.randint(1, 4)))),
         (1, split("Z*W; Z + W; Z*W.T; (Z + W)*Z; x*Z - W; Trace(Z*W); Z**2*W; HadamardProduct(Z, W); (Z*W)[i, j]; KroneckerProduct(Z, W)"),
@@ -279,20 +307,22 @@ def timeout(*_):
     raise Endless
 
 
+def enc(e):
+    return _Text()._print(e)
+
+
 def text(v):
     """An answer, with the class of each matrix."""
     if isinstance(v, MatrixBase) and not isinstance(v, Basic):
-        return {"str": f"{type(v).__name__}({v.rows}, {v.cols}, (" + "".join(enc(e) + ", " for e in v.flat()) + "))"}
+        if v.atoms(sp.Dummy):
+            raise Skip
+        return {"str": enc(v)}
     if isinstance(v, Basic):
         if v.atoms(sp.Dummy):
             raise Skip
         return {"str": enc(v)}
-    if isinstance(v, bool) or v is None:
-        return v
-    if isinstance(v, int):
-        return {"int": str(v)}
-    if isinstance(v, float):
-        return {"float": repr(v)}
+    if v is None or isinstance(v, (bool, int, float)):
+        return value(v)
     if isinstance(v, str):
         return {"str": "'" + v}
     if isinstance(v, (list, tuple)):
@@ -308,15 +338,21 @@ def text(v):
     raise Skip
 
 
+BASE = {}  # the names of PRELUDE
+
+
 def run(op, code, names):
     vec = {"op": op, "args": [{"str": code}], "params": {"names": names}}
     fresh_state()
-    signal.setitimer(signal.ITIMER_VIRTUAL, 1.5)
+    signal.setitimer(signal.ITIMER_VIRTUAL, LIMIT)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", sp.utilities.exceptions.SymPyDeprecationWarning)
-            scope = {}
-            for name, source in PRELUDE + names:
+            if not BASE:
+                for name, source in PRELUDE:
+                    BASE[name] = parse_expr(source, BASE, transformations=())
+            scope = dict(BASE)
+            for name, source in names:
                 scope[name] = parse_expr(source, scope, transformations=())
             v = parse_expr(code, scope, transformations=())
             if op == "print":

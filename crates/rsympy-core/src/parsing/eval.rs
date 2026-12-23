@@ -97,7 +97,6 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
         Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
             skip("a dict display with **");
         }
-        Kind::Slice => skip("a slice"),
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -173,6 +172,14 @@ impl Evaluator<'_> {
                 let obj = self.eval(&node.child("value"));
                 let index = self.eval(&node.child("slice"));
                 subscript(&obj, &index)
+            }
+            Kind::Slice => {
+                let mut end = |name: &str| match node.get(name).node() {
+                    Some(n) => self.eval(n),
+                    None => Obj::None,
+                };
+                let (lower, upper) = (end("lower"), end("upper"));
+                Obj::Slice(std::rc::Rc::new((lower, upper, end("step"))))
             }
             Kind::Tuple => Obj::tuple(self.eval_all(&node.children("elts"))),
             Kind::List => Obj::list(self.eval_all(&node.children("elts"))),
@@ -552,6 +559,9 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
         Kind::LShift => ops::shl,
         Kind::RShift => ops::shr,
         Kind::MatMult => {
+            if [a, b].iter().any(|e| operators::is_symbolic(e)) {
+                return operators::binary("matmul", a, b);
+            }
             if [a, b].iter().all(|e| is_plain(e)) {
                 unsupported(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()));
             }
@@ -1210,6 +1220,11 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         return matobj::attribute(obj, name);
     }
     match obj {
+        Obj::Entry(e)
+            if matobj::matrix_class(e.target).is_some() && matobj::is_class_method(name) =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
             if e.target == "sympy.sets.sets.Interval" && calls::interval_method(name).is_some() =>
@@ -1263,6 +1278,22 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         && operators::is_symbolic(e)
     {
         return routes_matrices::subscript(e, idx);
+    }
+    if let Obj::Slice(sl) = idx {
+        let all = |n| matobj::slice_items(sl, n).into_iter();
+        match obj {
+            Obj::Tuple(t) => return Obj::tuple(all(t.len()).map(|i| t[i].clone()).collect()),
+            Obj::List(l) => {
+                let l = l.borrow();
+                return Obj::list(all(l.len()).map(|i| l[i].clone()).collect());
+            }
+            Obj::Expr(e) if e.is_cls(crate::generated::ClassId::Tuple) => {
+                let items = all(e.args().len()).map(|i| e.arg(i).clone()).collect();
+                return Obj::Expr(crate::containers::tuple(items));
+            }
+            Obj::Str(_) => not_ported("a slice of a string"),
+            _ => {}
+        }
     }
     let pick = |len: usize| -> usize {
         let Some(i) = index(idx) else {
@@ -1422,7 +1453,9 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
-        Obj::Method(m) if matobj::is_matrix(&m.0) => matobj::method(&m.0, &m.1, args.pos, args.kw),
+        Obj::Method(m)
+            if matobj::is_matrix(&m.0)
+                || matches!(&m.0, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()) => matobj::method(&m.0, &m.1, args.pos, args.kw),
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;
@@ -1431,6 +1464,10 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        Obj::Expr(l) if l.is_cls(crate::generated::ClassId::Lambda) => {
+            args.no_more_keywords();
+            Obj::Expr(functions::lambda::call(l, &args.sympify()))
+        }
         Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),

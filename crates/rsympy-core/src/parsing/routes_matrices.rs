@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr};
-use crate::functions::Hints;
 use crate::generated::ClassId as C;
 use crate::kind::{self, Kind};
 use crate::matrices::expressions::{
@@ -238,6 +237,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "transpose" | "trace" | "det" | "per" | "block_collapse" | "deblock"
         | "combine_kronecker" | "diagonalize_vector" => {
             let [e] = args.bind(["expr"], 1);
+            if name == "block_collapse"
+                && let Some(m @ Obj::Matrix(_)) = &e
+            {
+                return Ok(super::matobj::method(m, "doit", vec![], vec![]));
+            }
             let e = required(e);
             match name {
                 "transpose" => mex::transpose(&e),
@@ -383,7 +387,7 @@ pub(super) fn subscript(e: &Expr, key: &Obj) -> Obj {
     }
 }
 
-const METHODS: [&str; 40] = [
+const METHODS: [&str; 39] = [
     "LDUdecomposition",
     "LUdecomposition",
     "UDLdecomposition",
@@ -402,7 +406,6 @@ const METHODS: [&str; 40] = [
     "diff",
     "doit",
     "equals",
-    "expand",
     "get_diag_blocks",
     "has",
     "has_matching_shape",
@@ -447,27 +450,10 @@ fn size(e: Expr) -> Obj {
     Obj::Expr(e)
 }
 
-/// Whether `e.rows` and `e.cols` are Python's ints: an explicit matrix's
-/// are, and some classes give the ones of their arg.
-fn int_shape(e: &Expr) -> bool {
-    match e.cls() {
-        C::MatTranspose | C::MatAdjoint | C::MatPow | C::MatInverse | C::HadamardPower
-        | C::MatAdd | C::HadamardProduct => int_shape(e.arg(0)),
-        C::ElementwiseApplyFunction => int_shape(e.arg(1)),
-        C::KroneckerProduct => e.args().iter().all(int_shape),
-        _ => e.as_mat().is_some(),
-    }
-}
-
 /// `(e.rows, e.cols)`.
 fn dims(e: &Expr) -> (Obj, Obj) {
     let (r, c) = mex::shape(e);
-    let (mut a, mut b) = (int_shape(e), int_shape(e));
-    if e.is_cls(C::MatMul) {
-        let mut m = e.args().iter().filter(|a| mex::is_matrix(a));
-        let first = m.next().expect("a matrix");
-        (a, b) = (int_shape(first), int_shape(m.last().unwrap_or(first)));
-    }
+    let (a, b) = mex::int_shape(e);
     let dim = |e: Expr, int: bool| match e.as_int() {
         Some(i) if int => Obj::Int(i.clone()),
         _ => Obj::Expr(e),
@@ -696,13 +682,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         "LDUdecomposition" | "UDLdecomposition" | "LUdecomposition" => {
             plain(args);
             Obj::tuple(all(blockmatrix::decomposition(e, name)))
-        }
-        "expand" => {
-            if args.pos.is_empty() && args.kw.is_empty() {
-                expr(mex::expand(e, true, &Hints::default()))
-            } else {
-                not_ported("expand of a matrix expression with hints")
-            }
         }
         _ => not_ported(format!("the method {name} of a matrix expression")),
     })

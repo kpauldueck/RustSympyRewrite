@@ -187,13 +187,48 @@ pub fn cols(e: &Expr) -> Expr {
     shape(e).1
 }
 
+/// Whether `e.rows` and `e.cols` are Python's ints: an explicit matrix's
+/// are, and most classes give the ones of an arg.
+pub fn int_shape(e: &Expr) -> (bool, bool) {
+    let swap = |(a, b)| (b, a);
+    match e.cls() {
+        C::MatTranspose | C::MatAdjoint | C::MatInverse => swap(int_shape(e.arg(0))),
+        C::MatPow | C::HadamardPower | C::MatAdd | C::HadamardProduct => int_shape(e.arg(0)),
+        C::ElementwiseApplyFunction => int_shape(e.arg(1)),
+        C::MatMul => {
+            let mut m = e.args().iter().filter(|a| is_matrix(a));
+            let first = m.next().expect("a matrix");
+            (int_shape(first).0, int_shape(m.last().unwrap_or(first)).1)
+        }
+        C::KroneckerProduct | C::BlockDiagMatrix => {
+            let all: Vec<_> = e.args().iter().map(int_shape).collect();
+            (all.iter().all(|s| s.0), all.iter().all(|s| s.1))
+        }
+        C::BlockMatrix => {
+            let blocks = e.arg(0).as_mat().expect("the blocks");
+            (
+                (0..blocks.rows()).all(|i| int_shape(&blocks.get(i, 0)).0),
+                (0..blocks.cols()).all(|j| int_shape(&blocks.get(0, j)).1),
+            )
+        }
+        _ => {
+            let int = e.as_mat().is_some_and(|m| !m.integer_size);
+            (int, int)
+        }
+    }
+}
+
 /// `e.is_square`.
 pub fn is_square(e: &Expr) -> Option<bool> {
     if matches!(e.cls(), C::Identity | C::GenericIdentity) {
         return Some(true);
     }
+    if let Some(m) = e.as_mat() {
+        return Some(m.is_square());
+    }
     let (r, c) = shape(e);
-    if r.is_Integer() && c.is_Integer() {
+    // isinstance(rows, Integer) and isinstance(cols, Integer)
+    if r.is_Integer() && c.is_Integer() && int_shape(e) == (false, false) {
         Some(r == c)
     } else {
         (r == c).then_some(true)
@@ -1118,11 +1153,4 @@ pub(crate) fn flatten(e: &Expr) -> Expr {
         }
     }
     raw(e.cls(), args)
-}
-
-/// `e.expand(**hints)`: `Expr.expand`, and for a sum or a product the
-/// `canonicalize` after it.
-pub(crate) fn expand(e: &Expr, deep: bool, hints: &Hints) -> Expr {
-    let _ = (deep, hints);
-    not_ported(format!("{}.expand", e.class_name()))
 }

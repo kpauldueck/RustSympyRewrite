@@ -236,7 +236,7 @@ fn slice_indices(sl: &(Obj, Obj, Obj), n: usize) -> (i64, i64, i64) {
 }
 
 /// `range(n)[slice]`.
-fn slice_items(sl: &(Obj, Obj, Obj), n: usize) -> Vec<usize> {
+pub(super) fn slice_items(sl: &(Obj, Obj, Obj), n: usize) -> Vec<usize> {
     let (mut i, stop, step) = slice_indices(sl, n);
     let mut out = Vec::new();
     while step > 0 && i < stop || step < 0 && i > stop {
@@ -619,7 +619,10 @@ pub(super) fn new(cls: MatClass, mut args: Args) -> Obj {
     if !args.kw.is_empty() {
         not_ported("a matrix with other keywords");
     }
-    wrap(new_from(cls, &args.pos, evaluate))
+    let mut m = new_from(cls, &args.pos, evaluate);
+    m.integer_size = matches!(args.pos.as_slice(), [Obj::Expr(e)]
+        if operators::is_symbolic(e) && mex::int_shape(e) == (false, false));
+    wrap(m)
 }
 
 fn new_from(cls: MatClass, pos: &[Obj], evaluate: bool) -> Mat {
@@ -721,6 +724,15 @@ fn full(m: &Mat) -> Smat {
 }
 
 /// The class methods; `None` for a name that is none.
+/// Whether [`class_method`] knows `name`.
+pub(super) fn is_class_method(name: &str) -> bool {
+    [
+        "eye", "zeros", "ones", "diag", "jordan_block", "wilkinson", "hstack", "vstack",
+        "irregular",
+    ]
+    .contains(&name)
+}
+
 fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> {
     let target = |args: &mut Args| match given(args.take("cls")) {
         Some(Obj::Entry(e)) if matrix_class(e.target).is_some() => {
@@ -1215,11 +1227,18 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     if let Some(v) = value_attribute(&m, name) {
         return v;
     }
+    if is_missing(m.cls, name) {
+        check_attribute(o, name);
+    }
     match (o, name) {
         (_, "__class__" | "func") if !(name == "func" && m.cls.is_mutable()) => class_obj(m.cls),
         (_, "D") if m.rows() == 4 => wrap(m.adjoint().matmul(&super::matrix_tools::gamma0())),
         (_, "D") if m.rows() != 4 => raise(ErrorKind::AttributeError, "D"),
-        _ if METHODS.contains(&name) || ELEMENTWISE.contains(&name) => {
+        _ if MORE.contains(&name)
+            || TOOLS.contains(&name)
+            || is_class_method(name)
+            || METHODS.contains(&name)
+            || ELEMENTWISE.contains(&name) => {
             Obj::Method(Rc::new((o.clone(), name.to_string())))
         }
         (Obj::Expr(e), _) => {
@@ -1240,26 +1259,53 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Obj {
     }
 }
 
-/// What only the mutable classes have.
-const IN_PLACE: [&str; 20] = [
-    "CL", "RL", "_mat", "_smat", "col_list", "col_op", "col_swap", "copyin_list",
-    "copyin_matrix", "fill", "liupc", "nnz", "row_add", "row_list", "row_mult", "row_op",
-    "row_structure_symbolic_cholesky", "row_swap", "scalar_multiply", "zip_row_op",
+/// What [`method`] answers itself.
+const TOOLS: [&str; 4] = [
+    "_eval_matrix_exp_jblock",
+    "_eval_matrix_log_jblock",
+    "dual",
+    "is_nilpotent",
 ];
+
+/// What only the mutable classes have.
+const IN_PLACE: [&str; 10] = [
+    "col_op", "col_swap", "copyin_list", "copyin_matrix", "fill", "row_add", "row_mult",
+    "row_op", "row_swap", "zip_row_op",
+];
+
+/// What only the sparse classes have.
+const SPARSE: [&str; 9] = [
+    "CL", "RL", "_smat", "col_list", "liupc", "nnz", "row_list",
+    "row_structure_symbolic_cholesky", "scalar_multiply",
+];
+
+/// Whether `cls` lacks what some other matrix class has.
+fn is_missing(cls: MatClass, name: &str) -> bool {
+    IN_PLACE.contains(&name) && !cls.is_mutable()
+        || SPARSE.contains(&name) && !cls.is_sparse()
+        || name == "_mat" && cls.is_sparse()
+}
 
 /// The `AttributeError` for a name that the class of `o` does not have.
 fn check_attribute(o: &Obj, name: &str) {
+    let m = matrix(o).expect("a matrix");
+    if is_missing(m.cls, name) {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute '{name}'", m.cls.name()),
+        );
+    }
     match o {
         Obj::Expr(e) => calls::check_attribute(e, name),
-        o => {
+        _ => {
             // (the tables only list the immutable classes, which have every
             // attribute of the mutable ones but the in-place operations)
-            let m = matrix(o).expect("a matrix");
             let e = m.to_expr();
             if !name.starts_with("__")
                 && catch_kind(ErrorKind::AttributeError, || calls::check_attribute(&e, name))
                     .is_none()
                 && !IN_PLACE.contains(&name)
+                && !SPARSE.contains(&name)
             {
                 raise(
                     ErrorKind::AttributeError,
@@ -1270,6 +1316,15 @@ fn check_attribute(o: &Obj, name: &str) {
     }
 }
 
+/// A number of rows or columns: see [`Mat::integer_size`].
+fn size(m: &Mat, n: usize) -> Obj {
+    if m.integer_size {
+        Obj::Expr(Expr::integer(n as i64))
+    } else {
+        int(n)
+    }
+}
+
 fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
     Some(match name {
         "_rep" => not_ported("the DomainMatrix of a matrix"),
@@ -1277,9 +1332,9 @@ fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
         "I" if !m.cls.is_mutable() => wrap(m.inv(None, false)),
-        "rows" => int(m.rows()),
-        "cols" => int(m.cols()),
-        "shape" => Obj::tuple(vec![int(m.rows()), int(m.cols())]),
+        "rows" => size(m, m.rows()),
+        "cols" => size(m, m.cols()),
+        "shape" => Obj::tuple(vec![size(m, m.rows()), size(m, m.cols())]),
         "is_square" => Obj::Bool(m.is_square()),
         "is_Matrix" => Obj::Bool(true),
         "is_MatrixExpr" => {
@@ -1516,6 +1571,9 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
             .unwrap_or_else(|_| not_ported(format!("{}.{name}", cls.name())));
     }
     let m = matrix(o).expect("a matrix");
+    if is_missing(m.cls, name) {
+        check_attribute(o, name);
+    }
     let mut args = match class_method(m.cls, name, args) {
         Ok(v) => return v,
         Err(args) => args,
@@ -1529,6 +1587,10 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
                 let _: [Option<Obj>; 0] = args.bind([], 0);
                 let log = name == "_eval_matrix_log_jblock";
                 return wrap(super::matrix_tools::jordan_block_function(&m, log));
+            }
+            "is_nilpotent" => {
+                let _: [Option<Obj>; 0] = args.bind([], 0);
+                return Obj::Bool(m.is_nilpotent());
             }
             "dual" => {
                 let _: [Option<Obj>; 0] = args.bind([], 0);

@@ -128,6 +128,10 @@ impl MatClass {
 pub struct Mat {
     pub cls: MatClass,
     pub rep: Sdm,
+    /// Whether `rows` and `cols` are `Integer`s, not Python's ints: the
+    /// constructor takes them from a matrix expression as they are. (What
+    /// is computed from such a matrix is taken to have ints.)
+    pub integer_size: bool,
 }
 
 /// The [`Mat`] of an immutable matrix's node. It says nothing that `args`
@@ -204,7 +208,11 @@ impl Mat {
     }
 
     pub fn from_rep(cls: MatClass, rep: Sdm) -> Mat {
-        Mat { cls, rep }
+        Mat {
+            cls,
+            rep,
+            integer_size: false,
+        }
     }
 
     /// `cls._new(rows, cols, flat_list)`.
@@ -222,7 +230,11 @@ impl Mat {
         } else {
             Sdm::from_flat(rows, cols, flat)
         };
-        Mat { cls, rep }
+        Mat {
+            cls,
+            rep,
+            integer_size: false,
+        }
     }
 
     /// `cls._new(rows, cols, entry)` with a function of the indices.
@@ -261,6 +273,7 @@ impl Mat {
         Mat {
             cls,
             rep: Sdm::from_items(rows, cols, dok),
+            integer_size: false,
         }
     }
 
@@ -276,6 +289,7 @@ impl Mat {
             MatClass::Dense => Mat {
                 cls: MatClass::ImmutableDense,
                 rep: self.rep.clone(),
+                integer_size: self.integer_size,
             },
             MatClass::Sparse => self.convert(MatClass::ImmutableSparse),
             _ => self.clone(),

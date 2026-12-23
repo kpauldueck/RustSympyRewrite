@@ -7,8 +7,8 @@ pub fn kronecker_product_new(args: Vec<Expr>) -> Expr {
     let identity = |a: &Expr| {
         if !a.is_a(Tag::MatrixExpr) {
             raise(
-                ErrorKind::TypeError,
-                "Mix of Matrix and Scalar symbols",
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'is_Identity'", a.class_name()),
             );
         }
         is_identity(a) == Some(true)

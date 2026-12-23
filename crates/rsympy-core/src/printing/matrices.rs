@@ -196,7 +196,8 @@ impl LatexPrinter {
         let env = match &self.settings.mat_str {
             Some(t) => t.as_str(),
             None if self.settings.mode == "inline" => "smallmatrix",
-            None if m.cols() <= 10 => "matrix",
+            // (`cols <= 10` of an Integer is SymPy's true, which is not True)
+            None if m.cols() <= 10 && !m.integer_size => "matrix",
             None => "array",
         };
         let columns = if env == "array" {

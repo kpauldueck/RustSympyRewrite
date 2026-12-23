@@ -55,6 +55,25 @@ impl Mat {
         self.all_zero_where(|i, j| i > j + 1)
     }
 
+    /// `self.is_nilpotent()`: whether the characteristic polynomial is
+    /// `x**n`, which over the rationals means that `self**n` is zero.
+    pub fn is_nilpotent(&self) -> bool {
+        if self.is_empty() {
+            return true;
+        }
+        if !self.is_square() {
+            raise(
+                ErrorKind::NonSquareMatrixError,
+                "Nilpotency is valid only for square matrices",
+            );
+        }
+        if !self.is_number_domain() {
+            not_ported("charpoly over a domain of expressions");
+        }
+        let power = (1..self.rows()).fold(self.clone(), |p, _| p.matmul(self));
+        power.flat().iter().all(super::sdm::is_zero_value)
+    }
+
     /// `self.is_zero_matrix`.
     pub fn is_zero_matrix(&self) -> Option<bool> {
         fuzzy_and(self.zeros_where(|_, _| true))

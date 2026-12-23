@@ -1205,6 +1205,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::str(&obj_from_py(&o).py_str())
         }
+        "slice" if args.kw.is_empty() && (1..=3).contains(&args.pos.len()) => {
+            let (start, stop, step) = match args.pos.as_slice() {
+                [stop] => (Obj::None, stop.clone(), Obj::None),
+                [start, stop] => (start.clone(), stop.clone(), Obj::None),
+                [start, stop, step] => (start.clone(), stop.clone(), step.clone()),
+                _ => unreachable!("checked above"),
+            };
+            Obj::Slice(Rc::new((start, stop, step)))
+        }
         "type" => match one(&args) {
             o if super::matobj::is_matrix(&o) => super::matobj::attribute(&o, "__class__"),
             Obj::Expr(e) => class_of(&e),
