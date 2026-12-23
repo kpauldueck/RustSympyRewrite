@@ -15,11 +15,11 @@ use std::sync::LazyLock;
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::Expr;
 use crate::expand::expand_log;
+use crate::expr::Expr;
 use crate::exprtools::py_lt;
-use crate::generated::ClassId as C;
 use crate::functions::call;
+use crate::generated::ClassId as C;
 use crate::mul::{keep_coeff, rational_multiplicity};
 use crate::numbers::{equal_valued, s};
 use crate::ops;

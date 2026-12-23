@@ -68,7 +68,12 @@ fn prepare(w: &Value) -> Prepared {
             .as_object()
             .expect("facts")
             .iter()
-            .map(|(k, v)| (Fact::from_name(k).expect("a fact"), v.as_bool().expect("a bool")))
+            .map(|(k, v)| {
+                (
+                    Fact::from_name(k).expect("a fact"),
+                    v.as_bool().expect("a bool"),
+                )
+            })
             .collect();
         symbols.insert(name.clone(), Obj::Expr(symbol_with(name, &facts)));
     }
@@ -226,7 +231,10 @@ fn prepare(w: &Value) -> Prepared {
                 "latex" => latex,
                 _ => srepr,
             };
-            done(count, Box::new(move || Out::Text(args.iter().map(f).collect())))
+            done(
+                count,
+                Box::new(move || Out::Text(args.iter().map(f).collect())),
+            )
         }
         "assume" => {
             let facts: Vec<Fact> = strings(&w["facts"])
@@ -367,9 +375,15 @@ fn main() {
         eprintln!("usage: bench WORKLOAD {{cold|warm}} [seconds]");
         std::process::exit(2);
     };
-    assert!(mode == "cold" || mode == "warm", "mode must be cold or warm");
+    assert!(
+        mode == "cold" || mode == "warm",
+        "mode must be cold or warm"
+    );
     let seconds = rest.first().map_or(1.0, |s| s.parse().expect("seconds"));
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../oracle/bench/workloads.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../oracle/bench/workloads.json"
+    );
     let text = std::fs::read_to_string(path).expect("workloads.json");
     let doc: Value = serde_json::from_str(&text).expect("valid JSON");
     let w = doc["workloads"]

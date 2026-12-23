@@ -38,8 +38,8 @@ use rsympy::core::symbol::symbol_with;
 use rsympy::num::Int;
 use rsympy::{
     ErrorKind, Expr, Fact, LatexSettings, StrSettings, SympifyOptions, SympyResult, Transformation,
-    catch, evalf, expand, expand_log, expand_trig, fraction, latex_obj, logcombine, parse_expr_with,
-    sstr, sstr_obj, sympify_str_with,
+    catch, evalf, expand, expand_log, expand_trig, fraction, latex_obj, logcombine,
+    parse_expr_with, sstr, sstr_obj, sympify_str_with,
 };
 use serde_json::Value;
 
@@ -96,10 +96,7 @@ fn dispatch(op: &str, args: &[&str], case: &Value) -> Option<Answer> {
                 ln_notation: case["options"]["ln_notation"].as_bool().unwrap_or(false),
                 ..LatexSettings::default()
             };
-            Obj::Str(latex_obj(
-                &obj_from_py(&locals.sympify(args[0])),
-                settings,
-            ))
+            Obj::Str(latex_obj(&obj_from_py(&locals.sympify(args[0])), settings))
         },
         // ------------------------------------------------ numbers
         ("gcd", 2) => &|| ex(integer_op(&e(0), &e(1), Int::gcd)),

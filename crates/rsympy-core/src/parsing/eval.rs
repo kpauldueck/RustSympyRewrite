@@ -22,8 +22,8 @@ use crate::ops;
 use crate::relational::{self, CmpOp};
 use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
-use super::calls;
 use super::ast::{Const, Kind, N, V};
+use super::calls;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::parser::parse_eval;
 use super::pyobj::Obj;
@@ -175,11 +175,7 @@ impl Evaluator<'_> {
             Kind::Set => new_set(self.eval_all(&node.children("elts"))),
             Kind::Dict => {
                 let mut pairs = Vec::new();
-                for (k, v) in node
-                    .children("keys")
-                    .iter()
-                    .zip(&node.children("values"))
-                {
+                for (k, v) in node.children("keys").iter().zip(&node.children("values")) {
                     pairs.push((self.eval(k), self.eval(v)));
                 }
                 new_dict(pairs)
@@ -381,7 +377,7 @@ pub(super) fn sympify(o: &Obj) -> Obj {
     match o {
         Obj::None | Obj::UndefFunction(_) => o.clone(),
         Obj::Str(s) => sympify_str_with(s, SympifyOptions::default()),
-        Obj::List(l) => Obj::list(l.borrow().iter().map(sympify).collect()),
+        Obj::List(l) => calls::sympify_items(o, &l.borrow(), &sympify),
         // A Basic class is returned as it is; other classes and functions
         // cannot be sympified.
         Obj::Entry(e) if e.kind == NsKind::Type => match basic_class(e) {
@@ -507,9 +503,14 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
         }
         _ => {}
     }
+    if [a, b]
+        .iter()
+        .all(|o| matches!(o, Obj::Dict(_) | Obj::Set(_)))
+    {
+        not_ported("operators on two dicts or sets");
+    }
     for o in [a, b] {
         match o {
-            Obj::Dict(_) | Obj::Set(_) => not_ported("operators on a dict or set"),
             Obj::Entry(e) if !is_opaque(e) => not_ported(format!("operators on {}", e.target)),
             _ => {}
         }
@@ -1134,8 +1135,7 @@ fn getattr(obj: &Obj, name: &str) -> Obj {
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
-            if e.target == "sympy.sets.sets.Interval"
-                && calls::interval_method(name).is_some() =>
+            if e.target == "sympy.sets.sets.Interval" && calls::interval_method(name).is_some() =>
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
@@ -1203,9 +1203,7 @@ fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             }
         }
         Obj::Bytes(_) => not_ported("indexing bytes"),
-        Obj::Entry(e) if basic_class(e).is_some() => {
-            type_error("type 'type' is not subscriptable")
-        }
+        Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
         Obj::Entry(e) if e.kind == NsKind::Type || !is_opaque(e) => {
             not_ported(format!("indexing {}", e.target))
         }
@@ -1243,7 +1241,11 @@ impl Args {
 
     /// Binds positional-or-keyword parameters: `required` of `names` must
     /// be given. Raises Python's `TypeError`s.
-    pub(super) fn bind<const K: usize>(&mut self, names: [&str; K], required: usize) -> [Option<Obj>; K] {
+    pub(super) fn bind<const K: usize>(
+        &mut self,
+        names: [&str; K],
+        required: usize,
+    ) -> [Option<Obj>; K] {
         if self.pos.len() > K {
             type_error(format!(
                 "{}() takes at most {K} arguments ({} given)",
@@ -1308,9 +1310,15 @@ fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             // cls._should_evalf(None): 'NoneType' object has no attribute ...
             if evaluate.is_none()
                 && crate::ctx::evaluate()
-                && args.pos.iter().any(|a| matches!(a, Obj::None | Obj::List(_)))
+                && args
+                    .pos
+                    .iter()
+                    .any(|a| matches!(a, Obj::None | Obj::List(_)))
             {
-                raise(ErrorKind::AttributeError, "object has no attribute 'is_Float'");
+                raise(
+                    ErrorKind::AttributeError,
+                    "object has no attribute 'is_Float'",
+                );
             }
             let exprs = args.sympify();
             Obj::Expr(functions::call_undefined_with(
@@ -1335,8 +1343,12 @@ fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
 
 /// `<name>(*args, **kwargs)` for a class or function of SymPy's namespace.
 pub fn call_global(name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
-    let f = namespace::default_global_obj(name)
-        .unwrap_or_else(|| raise(ErrorKind::NameError, format!("name '{name}' is not defined")));
+    let f = namespace::default_global_obj(name).unwrap_or_else(|| {
+        raise(
+            ErrorKind::NameError,
+            format!("name '{name}' is not defined"),
+        )
+    });
     call(&f, args, kwargs)
 }
 
@@ -1681,6 +1693,7 @@ pub(super) fn new_integer(i: &Obj) -> Expr {
             // Expr.__int__: "Cannot convert symbols to int"
             None if !e.is_a(Tag::Expr) && is_plain(e) => invalid(),
             None if is_plain(e) && !e.free_symbols().is_empty() => invalid(),
+            None if is_plain(e) => Expr::integer(crate::rounding::expr_int(e)),
             None => not_ported("Integer of a SymPy expression"),
         },
         Obj::None

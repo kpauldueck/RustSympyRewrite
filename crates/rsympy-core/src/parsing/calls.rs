@@ -23,7 +23,7 @@ use crate::sympify::{SympifyOptions, sympify_str_with};
 use super::eval::{
     Args, convert, index, is_plain, new_integer, sympify, sympify_error, type_error, type_name,
 };
-use super::generated_attributes::{ATTRIBUTES, SINGLETON_ATTRIBUTES};
+use super::generated_attributes::{ATTRIBUTES, CLASS_ATTRIBUTES, SINGLETON_ATTRIBUTES};
 use super::pyobj::Obj;
 
 /// The methods [`call_method`] knows.
@@ -41,34 +41,46 @@ const METHODS: [&str; 9] = [
 
 /// `getattr(e, name)` for a SymPy object.
 pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
-    if ATTRIBUTES.binary_search(&name).is_err() {
-        // Undefined functions' keywords become class attributes.
-        if e.is_a(Tag::AppliedUndef) {
-            not_ported(format!("the attribute {name} of a {}", e.class_name()));
-        }
+    if name == "name" && e.is_a(Tag::AppliedUndef) {
+        return Obj::str(&e.class_name()); // set on each undefined function
+    }
+    let has = ATTRIBUTES
+        .binary_search(&name)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
+    // (a WildFunction sets some of its attributes itself)
+    if !has && !e.is_cls(C::WildFunction) {
         raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute '{name}'", e.class_name()),
         );
     }
-    if e.is_a(Tag::Expr) && is_plain(e) {
+    if !is_plain(e) {
+        not_ported(format!("the attribute {name} of a {}", e.class_name()));
+    }
+    if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
+        return match e.is(fact) {
+            Some(b) => Obj::Bool(b),
+            None => Obj::None,
+        };
+    }
+    match name {
+        "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
+        "free_symbols" => {
+            return Obj::Set(Rc::new(
+                e.free_symbols().into_iter().map(Obj::Expr).collect(),
+            ));
+        }
+        "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
+        "has" | "n" | "evalf" | "expand" => {
+            return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+        }
+        _ => {}
+    }
+    if e.is_a(Tag::Expr) {
         if METHODS.contains(&name) {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
         }
-        if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
-            return match e.is(fact) {
-                Some(b) => Obj::Bool(b),
-                None => Obj::None,
-            };
-        }
         match name {
-            "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
-            "free_symbols" => {
-                return Obj::Set(Rc::new(
-                    e.free_symbols().into_iter().map(Obj::Expr).collect(),
-                ));
-            }
-            "is_number" => return Obj::Bool(e.is_number()),
             "p" if e.is_Rational() => return Obj::Int(e.p()),
             "q" if e.is_Rational() => return Obj::Int(e.q()),
             "name" if e.symbol_data().is_some() => {
@@ -171,6 +183,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 maxn: small(maxn, 100),
                 chop: match chop {
                     None | Some(Obj::Bool(false)) => Chop::No,
+                    Some(Obj::Bool(true)) => Chop::Yes,
                     _ => not_ported("evalf with chop in evaluated code"),
                 },
                 strict: strict.is_some_and(|v| v.truthy()),
@@ -184,11 +197,8 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             })
         }
         "expand" => {
-            if args.pos.len() > 2 {
-                type_error("expand() takes from 1 to 3 positional arguments");
-            }
             if !args.pos.is_empty() {
-                not_ported("expand with a modulus");
+                not_ported("expand with positional arguments");
             }
             let mut deep = true;
             let mut hints = Hints::default();
@@ -283,18 +293,20 @@ pub(super) fn call_sympify(mut args: Args) -> Obj {
     sympify_with(&a, &options, bad_locals)
 }
 
+/// `type(a)([sympify(x) for x in a])` in `sympify`: a `TypeError` in there
+/// means that `a` cannot be sympified.
+pub(super) fn sympify_items(a: &Obj, items: &[Obj], sympify: &dyn Fn(&Obj) -> Obj) -> Obj {
+    let all = || Obj::list(items.iter().map(sympify).collect());
+    crate::error::catch_kind(ErrorKind::TypeError, all).unwrap_or_else(|| sympify_error(a))
+}
+
 /// `sympify(a, **options)` without `strict`. `bad_locals`: they are not a
 /// dict, which `parse_expr` rejects.
 fn sympify_with(a: &Obj, options: &SympifyOptions, bad_locals: bool) -> Obj {
     match a {
         Obj::Str(_) if bad_locals => type_error("expecting local_dict to be a dict"),
         Obj::Str(text) => sympify_str_with(text, options.clone()),
-        Obj::List(l) if convert(a).is_none() => Obj::list(
-            l.borrow()
-                .iter()
-                .map(|x| sympify_with(x, options, bad_locals))
-                .collect(),
-        ),
+        Obj::List(l) => sympify_items(a, &l.borrow(), &|x| sympify_with(x, options, bad_locals)),
         a => sympify(a),
     }
 }
@@ -433,17 +445,7 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         "visual",
         "multiple",
     ];
-    let [
-        n,
-        limit,
-        trial,
-        rho,
-        pm1,
-        ecm,
-        verbose,
-        visual,
-        multiple,
-    ] = args.bind(names, 1);
+    let [n, limit, trial, rho, pm1, ecm, verbose, visual, multiple] = args.bind(names, 1);
     if verbose.is_some_and(|v| v.truthy()) {
         not_ported("factorint(verbose=True)");
     }
@@ -465,12 +467,8 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         Obj::Expr(e) if e.is_Mul() || !is_plain(&e) || matches!(e.cls(), C::Factorial) => {
             not_ported(format!("factorint of a {}", e.class_name()))
         }
-        o => index(&o).unwrap_or_else(|| {
-            raise(
-                ErrorKind::ValueError,
-                format!("{o:?} is not an integer"),
-            )
-        }),
+        o => index(&o)
+            .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
     };
     let factors = ctx::with_nt(|nt| factorint(nt, &n, &opts));
     if multiple.is_some_and(|v| v.truthy()) {
@@ -492,11 +490,7 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
             parts.push(s::negative_one());
         }
         for (p, e) in sorted {
-            parts.push(pow_with(
-                &Expr::integer(p),
-                &Expr::integer(e as i64),
-                false,
-            ));
+            parts.push(pow_with(&Expr::integer(p), &Expr::integer(e as i64), false));
         }
         return Obj::Expr(mul_with(parts, false));
     }
