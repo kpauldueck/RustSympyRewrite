@@ -47,6 +47,7 @@ pub fn install() {
     ext::register(route);
     ode::single::install();
     ext::register_reader(diophantine::read);
+    ext::register_reader(polysys::read);
 }
 
 fn route(target: &str, args: Args) -> Result<Obj, Args> {
@@ -57,11 +58,6 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     match module {
-        // (until rsympy-core has its own; no keywords yet)
-        "simplify.simplify" if name == "simplify" && args.pos.len() == 1 && args.kw.is_empty() => {
-            let e = sympify_expr(&args.pos[0]);
-            Ok(Obj::Expr(need::simplify(&e)))
-        }
         "polys.polyutils" if name == "_nsort" && args.kw.is_empty() => {
             let roots: Vec<Expr> = dispatch::iterate(&args.pos[0])
                 .iter()
@@ -70,6 +66,8 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
             let roots = need_systems::nsort(&roots);
             Ok(Obj::list(roots.into_iter().map(Obj::Expr).collect()))
         }
+        "simplify.simplify" if name.starts_with("hypersim") => need::combsimp::route(name, args),
+        "simplify.simplify" | "simplify.trigsimp" => need::simplify::route(name, args),
         "solvers.bivariate" => bivariate::route(name, args),
         "solvers.decompogen" => decompogen::route(name, args),
         "solvers.deutils" => deutils::route(name, args),
@@ -89,6 +87,7 @@ fn route(target: &str, args: Args) -> Result<Obj, Args> {
         "solvers.ode.single" => ode::single::route(name, args),
         "solvers.ode.subscheck" => ode::subscheck::route(name, args),
         "solvers.ode.systems" => ode::systems::route(name, args),
+        "simplify.combsimp" => need::combsimp::route(name, args),
         "utilities.iterables" => diophantine::iterables_route(name, args),
         _ => Err(args),
     }

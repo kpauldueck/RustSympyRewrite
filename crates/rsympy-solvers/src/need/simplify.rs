@@ -8,15 +8,20 @@
 //! `product_simplify`.
 
 use super::combsimp::combsimp;
+use super::trigsimp::{through_hyper_as_trig, trigsimp};
 use rsympy_core::basic::{Pattern, Transform, atoms, has, xreplace_with};
 use rsympy_core::error::not_ported;
 use rsympy_core::expand::{expand_log, expand_mul, expand_power_exp, mexpand};
 use rsympy_core::exprtools::{Exponent, factor_terms, fraction};
+use rsympy_core::functions::exponential::is_exp;
 use rsympy_core::functions::piecewise::piecewise_fold;
-use rsympy_core::functions::{Hints, call, exp};
+use rsympy_core::functions::{HintValue, Hints, call, exp};
 use rsympy_core::matching::replace_filter;
 use rsympy_core::mul::mul;
+use rsympy_core::nsimplify::{NsimplifyOptions, nsimplify};
 use rsympy_core::numbers::s;
+use rsympy_core::parsing::Obj;
+use rsympy_core::parsing::eval::Args;
 use rsympy_core::polys::polytools::cancel;
 use rsympy_core::polys::rationaltools::together;
 use rsympy_core::powsimp::{Combine, powsimp, powsimp_deep_exp};
@@ -24,8 +29,7 @@ use rsympy_core::py::PyDict;
 use rsympy_core::radsimp::{collect_abs, normal, radsimp};
 use rsympy_core::sets::finite_set;
 use rsympy_core::simplify::{logcombine, signsimp};
-use rsympy_core::simptools::{collect, count_ops};
-use rsympy_core::symbol::dummy;
+use rsympy_core::simptools::count_ops;
 use rsympy_core::traversal::{Keys, bottom_up, preorder_traversal};
 use rsympy_core::{ClassId as C, Expr, Tag, fu, ops, relational};
 
@@ -154,6 +158,14 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
         not_ported("nc_simplify");
     }
 
+    // (a condition has no method `normal`)
+    let normal = |w: &Expr| {
+        if w.is_a(Tag::Expr) {
+            normal(w)
+        } else {
+            w.clone()
+        }
+    };
     expr = bottom_up(&expr, &normal, false);
     let (c, p) = powsimp(&expr, Combine::All).as_content_primitive(false, true);
     expr = mul(vec![c, p]);
@@ -196,7 +208,7 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
         &expr,
         &[Tag::TrigonometricFunction, Tag::HyperbolicFunction],
     ) {
-        expr = trigsimp_deep(&expr);
+        expr = super::trigsimp(&expr);
     }
     if has_cls(&expr, &[C::Log]) {
         let logs = expand_log(&expr, true, false, false);
@@ -242,7 +254,8 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
             Tag::HyperbolicFunction,
             Tag::ExpBase,
         ],
-    ) {
+    ) || preorder_traversal(&short, Keys::None).any(|e| is_exp(&e))
+    {
         short = exptrigsimp(&short);
     }
 
@@ -283,13 +296,6 @@ pub(crate) fn simplify_with(expr: &Expr, ratio: f64) -> Expr {
     done(&expr)
 }
 
-/// `trigsimp(expr, deep=True)`
-fn trigsimp_deep(expr: &Expr) -> Expr {
-    let kw = vec![("deep".to_string(), rsympy_core::parsing::Obj::Bool(true))];
-    let r = super::call_by_name("sympy.simplify.trigsimp.trigsimp", &[expr], kw);
-    super::sympify_expr(&r)
-}
-
 const TRIGS: [Tag; 2] = [Tag::TrigonometricFunction, Tag::HyperbolicFunction];
 
 /// `signlog(expr)` of `exptrigsimp`: the sign and the exponent of
@@ -298,7 +304,7 @@ fn signlog(e: &Expr) -> Option<(i64, Expr)> {
     fn log(e: &Expr) -> Option<Expr> {
         if e.is_cls(C::Exp1) {
             Some(s::one())
-        } else if rsympy_core::functions::exponential::is_exp(e) {
+        } else if is_exp(e) {
             Some(e.arg(e.args().len() - 1).clone())
         } else {
             None
@@ -391,16 +397,7 @@ pub(crate) fn exptrigsimp(expr: &Expr) -> Expr {
 
     // sin/cos and sinh/cosh ratios to tan and tanh, respectively
     if has_tag(&newexpr, &[Tag::HyperbolicFunction]) {
-        // hyper_as_trig: mask off trig functions
-        let trigs = atoms(&newexpr, &[Pattern::Tag(Tag::TrigonometricFunction)]);
-        let reps: Vec<(Expr, Expr)> = trigs.into_iter().map(|t| (t, dummy(None, &[]))).collect();
-        let masked = newexpr.xreplace(&reps.iter().cloned().collect());
-        // get inversion substitutions in place
-        let back = reps.into_iter().map(|(t, d)| (d, t)).collect();
-        let d = dummy(None, &[]);
-        let trig = fu::tr2i(&fu::osborne(&masked, &d), false);
-        let trig = fu::osbornei(&trig, &d).xreplace(&back);
-        newexpr = collect(&signsimp(&trig, None), &[s::imaginary_unit()], None, false);
+        newexpr = through_hyper_as_trig(&newexpr, |e| fu::tr2i(e, false));
     }
     if has_tag(&newexpr, &[Tag::TrigonometricFunction]) {
         newexpr = fu::tr2i(&newexpr, false);
@@ -411,4 +408,147 @@ pub(crate) fn exptrigsimp(expr: &Expr) -> Expr {
         return expr.clone();
     }
     newexpr
+}
+
+/// `_separatevars(expr, force)`
+pub(crate) fn separatevars(expr: &Expr, force: bool) -> Expr {
+    let mut expr = expr.clone();
+    if expr.is_cls(C::Abs) {
+        let arg = expr.arg(0);
+        if arg.is_Mul() && !arg.is_number() {
+            return match separatevars_dict(&separatevars(arg, force), &[]) {
+                Some(s) => mul(s.values().map(|v| expr.func(vec![v.clone()])).collect()),
+                None => expr,
+            };
+        }
+    }
+
+    if expr.free_symbols().len() < 2 {
+        return expr;
+    }
+
+    // don't destroy a Mul since much of the work may already be done
+    if expr.is_Mul() {
+        // (SymPy gives `force` as `symbols` here)
+        let args: Vec<Expr> = expr.args().iter().map(|a| separatevars(a, false)).collect();
+        if args.as_slice() != expr.args() {
+            expr = expr.func(args);
+        }
+        return expr;
+    }
+
+    // get a Pow ready for expansion
+    if expr.is_Pow() {
+        expr = ops::pow(&separatevars(expr.arg(0), force), expr.arg(1));
+    }
+
+    // First try other expansion methods
+    let mut hints = Hints::default();
+    for (k, v) in [("mul", false), ("multinomial", false), ("force", force)] {
+        hints.0.push((k.into(), HintValue::Bool(v)));
+    }
+    expr = expr.expand(true, &hints);
+
+    let factored = |e: &Expr| {
+        if force {
+            let (e, reps) = super::posify(e);
+            crate::solvers::subs_dict(&super::factor(&e), &reps)
+        } else {
+            super::factor(e)
+        }
+    };
+    expr = factored(&expr);
+    if !expr.is_Add() {
+        return expr;
+    }
+
+    // Find any common coefficients to pull out
+    let args = expr.args();
+    let mut commonc = args[0].args_cnc(true).0;
+    for i in &args[1..] {
+        let c = i.args_cnc(true).0;
+        commonc.retain(|x| c.contains(x));
+    }
+    let commonc = mul(commonc).as_coeff_Mul(false).1; // ignore constants
+    let commonc_set = commonc.args_cnc(true).0;
+
+    // remove them
+    let args = args.iter().map(|a| {
+        let (c, nc) = a.args_cnc(true);
+        // (a set, but nothing is in a Mul twice)
+        let c = c.into_iter().filter(|x| !commonc_set.contains(x)).collect();
+        mul(c) * mul(nc)
+    });
+    let mut nonsepar = rsympy_core::add::add(args.collect());
+
+    if nonsepar.free_symbols().len() > 1 {
+        let e = factored(&nonsepar);
+        if !e.is_Add() {
+            nonsepar = e;
+        }
+    }
+    commonc * nonsepar
+}
+
+/// `_separatevars_dict(expr, symbols)`, with the key `Symbol('coeff')` for
+/// `'coeff'`. (Empty `symbols` are all the free ones.)
+pub(crate) fn separatevars_dict(expr: &Expr, symbols: &[Expr]) -> Option<PyDict<Expr, Expr>> {
+    let symbols = if symbols.is_empty() {
+        let free = expr.free_symbols();
+        if free.is_empty() {
+            return None;
+        }
+        free
+    } else {
+        if !symbols.iter().all(Expr::is_Atom) {
+            rsympy_core::error::raise(rsympy_core::ErrorKind::ValueError, "symbols must be Atoms.");
+        }
+        symbols.to_vec()
+    };
+    let coeff = rsympy_core::symbol::symbol("coeff");
+    let mut ret: PyDict<Expr, Vec<Expr>> = PyDict::new();
+    for s in symbols.iter().chain([&coeff]) {
+        ret.insert(s.clone(), vec![]);
+    }
+    for i in expr.mul_args() {
+        let expsym = i.free_symbols();
+        let mut found = expsym.iter().filter(|s| symbols.contains(s));
+        let key = match (found.next(), found.next()) {
+            (_, Some(_)) => return None,
+            // There are no symbols, so it is part of the coefficient
+            (None, _) => &coeff,
+            (Some(s), None) => s,
+        };
+        ret.get_mut(key).expect("a key").push(i);
+    }
+    // rebuild
+    Some(ret.into_iter().map(|(k, v)| (k, mul(v))).collect())
+}
+
+/// The functions of this file by name, for calls that they can answer.
+pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
+    let one = args.kw.is_empty() && args.pos.len() == 1;
+    let flag = |k: &str| args.kw.iter().any(|(n, v)| n == k && v.truthy());
+    let e = match args.pos.first() {
+        Some(Obj::Expr(e)) if e.is_a(Tag::Expr) => e.clone(),
+        _ => return Err(args),
+    };
+    Ok(Obj::Expr(match name {
+        "simplify" if one => simplify(&e),
+        "exptrigsimp" if one => exptrigsimp(&e),
+        "nsimplify" if one => nsimplify(&e, &NsimplifyOptions::default()),
+        "nsimplify" if args.pos.len() == 1 && args.kw.len() == 1 && flag("rational") => {
+            let options = NsimplifyOptions {
+                rational: Some(true),
+                ..NsimplifyOptions::default()
+            };
+            nsimplify(&e, &options)
+        }
+        "trigsimp" if one => trigsimp(&e),
+        "separatevars" if one => separatevars(&e, false),
+        "separatevars" if args.pos.len() == 1 && args.kw.len() == 1 && flag("force") => {
+            separatevars(&e, true)
+        }
+        _ => return Err(args),
+    }))
 }

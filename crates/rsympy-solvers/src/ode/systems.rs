@@ -1479,7 +1479,7 @@ fn second_order_to_first_order(
         a1 = Some(mats[1].clone());
         a0 = Some(mats[2].clone());
         b = Some(b_);
-        if mats[0].is_identity() != Some(true) {
+        if !mats[0].is_identity() {
             value_error("The system must be in its canonical form.");
         }
     }

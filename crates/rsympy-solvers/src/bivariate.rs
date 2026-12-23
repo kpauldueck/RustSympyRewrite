@@ -13,7 +13,7 @@ use rsympy_core::matching::ReplaceQuery;
 use rsympy_core::numbers::s;
 use rsympy_core::ops;
 use rsympy_core::parsing::Obj;
-use rsympy_core::parsing::eval::{Args, sympify_expr};
+use rsympy_core::parsing::eval::{Args, new_set, sympify_expr};
 use rsympy_core::powsimp::{Combine, powsimp};
 use rsympy_core::simptools::collect;
 use rsympy_core::symbol::dummy;
@@ -60,6 +60,16 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                 Some((g, p, u)) => Obj::tuple([g, p, u].map(Obj::Expr).to_vec()),
                 None => Obj::None,
             }
+        }
+        "_filtered_gens" => {
+            let [p, symbol] = args
+                .bind(["poly", "symbol"], 2)
+                .map(|o| sympify_expr(&o.expect("required")));
+            let Some(p) = rsympy_core::polys::poly::Poly::of(&p) else {
+                not_ported("_filtered_gens of this")
+            };
+            let gens = filtered_gens(Poly(p.clone()), &symbol);
+            new_set(gens.into_iter().map(Obj::Expr).collect())
         }
         "_solve_lambert" => {
             let [f, symbol, gens] = args.bind(["f", "symbol", "gens"], 3);
