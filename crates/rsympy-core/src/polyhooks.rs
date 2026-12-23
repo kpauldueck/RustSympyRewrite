@@ -147,6 +147,7 @@ pub fn cancel(e: &Expr) -> Expr {
     if let Some(known) = recorded_expr("cancel", std::slice::from_ref(e)) {
         return known;
     }
+    let e = &crate::simplify::signsimp(e, None);
     // built with evaluate=False: 1 + I*I
     if e.is_Add() && e.args().iter().all(is_gaussian) {
         let terms = e.args().iter().map(|t| match t.is_Mul() {
@@ -161,6 +162,14 @@ pub fn cancel(e: &Expr) -> Expr {
         || !e.has_cls(C::Piecewise) && is_cancelled(e)
     {
         return e.clone();
+    }
+    // SymPy factors, then the Poly expands: also inside of the generators
+    if e.is_commutative() == Some(true) && !e.has_cls(C::Piecewise) {
+        let f = factor_terms(e, true, false, false, true).expand(true, &Hints::default());
+        let is_function = |t: &Expr| is_term_of(t, true, &|_| true);
+        if is_function(&f) && f.expand(true, &Hints::default()) == f {
+            return f;
+        }
     }
     hook("cancel", std::slice::from_ref(e))
 }
@@ -203,18 +212,22 @@ fn is_gaussian(t: &Expr) -> bool {
 /// A rational times a product of rational powers of atoms and functions,
 /// each a polynomial generator.
 fn is_term(e: &Expr, denominators: bool) -> bool {
+    is_term_of(e, denominators, &|g| {
+        // a Poly expands its expression: log(4) is 2*log(2) there
+        g.expand(true, &Hints::default()) == *g
+            && g.args()
+                .iter()
+                .all(|a| a.is_a(Tag::Expr) && factor_terms(a, true, false, false, true) == *a)
+    })
+}
+
+/// [`is_term`] with a condition on the functions among the generators.
+fn is_term_of(e: &Expr, denominators: bool, stable: &dyn Fn(&Expr) -> bool) -> bool {
     let generator = |g: &Expr| {
         g.is_commutative() == Some(true)
             && !g.is_Number()
             && (g.is_Atom()
-                || g.is_Function()
-                    && !g.is_a(Tag::ExpBase)
-                    && !g.is_Piecewise()
-                    // a Poly expands its expression: log(4) is 2*log(2) there
-                    && g.expand(true, &Hints::default()) == *g
-                    && g.args().iter().all(|a| {
-                        a.is_a(Tag::Expr) && factor_terms(a, true, false, false, true) == *a
-                    }))
+                || g.is_Function() && !g.is_a(Tag::ExpBase) && !g.is_Piecewise() && stable(g))
     };
     e.mul_args().iter().all(|f| {
         let power = f.is_Pow()
