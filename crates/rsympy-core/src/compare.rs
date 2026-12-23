@@ -1592,13 +1592,13 @@ pub fn nodes(e: &Expr) -> f64 {
 /// `d = defaultdict(list); for a in seq: d[f(a)].append(a)` followed by
 /// `sorted(d.items())`, for keys that are all distinct after grouping (so
 /// that the item comparison reduces to the keys').
-fn group_and_sort<K>(
-    seq: Vec<Expr>,
-    f: impl Fn(&Expr) -> K,
+fn group_and_sort<T, K>(
+    seq: Vec<T>,
+    f: impl Fn(&T) -> K,
     eq: impl Fn(&K, &K) -> bool,
     lt: impl Fn(&K, &K) -> bool,
-) -> Vec<Vec<Expr>> {
-    let mut groups: Vec<(K, Vec<Expr>)> = Vec::new();
+) -> Vec<Vec<T>> {
+    let mut groups: Vec<(K, Vec<T>)> = Vec::new();
     for a in seq {
         let k = f(&a);
         match groups.iter_mut().find(|(g, _)| eq(g, &k)) {
@@ -1679,4 +1679,29 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
         }
     }
     out
+}
+
+/// `list(ordered(rows))` for tuples of one length; `items` gives the items
+/// of a row as SymPy objects (a Python int or bool sympified, as
+/// `default_sort_key` does).
+pub(crate) fn ordered_rows<T>(rows: Vec<T>, items: impl Fn(&T) -> Vec<Expr>) -> Vec<T> {
+    let size = |row: &T| items(row).iter().map(nodes).sum::<f64>();
+    let key = |row: &T| -> Vec<SortKey> {
+        items(row)
+            .iter()
+            .map(|e| default_sort_key(e, None))
+            .collect()
+    };
+    let eq = |a: &Vec<SortKey>, b: &Vec<SortKey>| a.iter().zip(b).all(|(x, y)| key_eq(x, y));
+    let lt = |a: &Vec<SortKey>, b: &Vec<SortKey>| {
+        a.iter()
+            .zip(b)
+            .find(|(x, y)| !key_eq(x, y))
+            .is_some_and(|(x, y)| key_lt(x, y))
+    };
+    group_and_sort(rows, size, |a, b| a == b, |a, b| a < b)
+        .into_iter()
+        .flat_map(|group| group_and_sort(group, key, eq, lt))
+        .flatten()
+        .collect()
 }

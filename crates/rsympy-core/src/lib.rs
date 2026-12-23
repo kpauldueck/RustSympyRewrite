@@ -18,6 +18,7 @@
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
+//! | [`fu`], [`strategies`] | `simplify.fu`, and the part of `sympy.strategies` it uses |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
 //! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
@@ -63,6 +64,7 @@ pub mod expr;
 pub mod exprtools;
 pub mod facts;
 mod free_symbols;
+pub mod fu;
 pub mod functions;
 mod generated;
 mod generated_boolalg;
@@ -96,6 +98,7 @@ pub mod series;
 pub mod simplify;
 pub mod simptools;
 pub mod specialpolys;
+pub mod strategies;
 pub mod subs_class;
 pub mod subs_node;
 pub mod symbol;
