@@ -769,10 +769,8 @@ impl Group {
                 let place: Vec<usize> = (gens.iter())
                     .map(|g| {
                         let i = out.strong_gens.iter().position(|s| s == g);
-                        i.unwrap_or_else(|| {
-                            // (the identity that filled the list up)
-                            usize::MAX
-                        })
+                        // (no index: the identity that filled the list up)
+                        i.unwrap_or(usize::MAX)
                     })
                     .collect();
                 for word in &mut t.words {
@@ -1256,7 +1254,9 @@ impl Group {
             return 1;
         }
         // n // (its least prime factor)
-        (2..=n.max(2)).find(|x| n % x == 0).map_or(1, |x| n / x)
+        (2..=n.max(2))
+            .find(|x| n.is_multiple_of(*x))
+            .map_or(1, |x| n / x)
     }
 
     /// `minimal_block(points)`; `None` for `False`.

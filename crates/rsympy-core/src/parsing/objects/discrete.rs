@@ -446,7 +446,7 @@ fn linrec_coeffs(c: &[Expr], n: &Int) -> Exprs {
     };
     // from the highest bits of n, as far as they are below k
     let mut shift = 0;
-    while (n >> shift) >= Int::from(k as i64) {
+    while (n >> shift) >= k as i64 {
         shift += 1;
     }
     let mut u = vec![s::zero(); k];

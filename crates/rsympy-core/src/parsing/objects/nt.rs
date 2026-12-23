@@ -374,7 +374,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             set(ok(with_nt(|c| nt::ecm(c, &n, &b1, &b2, &curves, &seed))))
         }
         "ecm.Point" => {
-            let v = (args.bind(["x_cord", "z_cord", "a_24", "mod"], 4)).map(|o| required(o));
+            let v = (args.bind(["x_cord", "z_cord", "a_24", "mod"], 4)).map(required);
             point(v)
         }
         "qs.qs" | "qs.qs_factor" => {
@@ -432,9 +432,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "qs._find_factor" => {
             let [n, relations, col] = args.bind(["N", "smooth_relations", "col"], 3);
-            let relations: Vec<qs::Relation> = (items(&required(relations)).iter())
-                .map(|r| relation(r))
-                .collect();
+            let relations: Vec<qs::Relation> =
+                (items(&required(relations)).iter()).map(relation).collect();
             int_list(qs::find_factor(
                 &whole(n),
                 &relations,

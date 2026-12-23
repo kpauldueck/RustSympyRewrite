@@ -100,7 +100,7 @@ fn labels(numbers: std::ops::Range<i64>) -> String {
 
 impl Cartan {
     /// `TypeX(n)`.
-    fn new(series: char, n: &Obj) -> Obj {
+    fn object(series: char, n: &Obj) -> Obj {
         let k = small(n);
         let bad = match series {
             'A' if k < 1 => "n cannot be less than 1",
@@ -154,13 +154,13 @@ impl Cartan {
         let k = n.as_i64().unwrap_or(i64::MAX);
         let n = Obj::Int(n);
         match letter.as_str() {
-            "A" => Cartan::new('A', &n),
-            "B" => Cartan::new('B', &n),
-            "C" => Cartan::new('C', &n),
-            "D" => Cartan::new('D', &n),
-            "E" if (6..=8).contains(&k) => Cartan::new('E', &n),
-            "F" if k == 4 => Cartan::new('F', &n),
-            "G" if k == 2 => Cartan::new('G', &n),
+            "A" => Cartan::object('A', &n),
+            "B" => Cartan::object('B', &n),
+            "C" => Cartan::object('C', &n),
+            "D" => Cartan::object('D', &n),
+            "E" if (6..=8).contains(&k) => Cartan::object('E', &n),
+            "F" if k == 4 => Cartan::object('F', &n),
+            "G" if k == 2 => Cartan::object('G', &n),
             _ => Obj::None,
         }
     }
@@ -439,7 +439,7 @@ pub(super) fn call(name: &str, args: &mut Args) -> Option<Obj> {
         _ => {
             let [n] = args.bind(["n"], 1);
             let series = name.strip_prefix("type_")?.chars().next()?;
-            Cartan::new(series.to_ascii_uppercase(), &required(n))
+            Cartan::object(series.to_ascii_uppercase(), &required(n))
         }
     })
 }

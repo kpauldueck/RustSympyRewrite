@@ -89,7 +89,7 @@ fn new(args: Vec<Obj>, dups: bool, degree: Option<usize>) -> Group {
     };
     let gens = (args.iter())
         .map(|a| match a {
-            Obj::Inst(i) if i.is(CYCLE) => Rc::new(super::perm::new(&[a.clone()], None)),
+            Obj::Inst(i) if i.is(CYCLE) => Rc::new(super::perm::new(std::slice::from_ref(a), None)),
             a => match array_form(a) {
                 Some(f) => Rc::new(f.to_vec()),
                 None => attribute_error(a, "size"),
