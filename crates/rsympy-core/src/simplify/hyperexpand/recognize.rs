@@ -16,7 +16,7 @@ use crate::ops;
 use crate::py::PyDict;
 use crate::symbol::dummy;
 
-use super::deps::{self, Poly, apart, lerchphi, simplify};
+use super::deps::{self, apart, lerchphi, poly_of, simplify};
 use super::formula::Formula;
 use super::functions::{
     HyperFunction, bucket, is_at_most_zero, is_lt, is_zero, range_len, sift_mod1, sort_by_value,
@@ -192,12 +192,11 @@ pub fn try_lerchphi(func: &HyperFunction) -> Option<Formula> {
     for arg in part.add_args() {
         let (numer, denom) = arg.as_numer_denom();
         if !denom.has(t) {
-            let p = Poly::new(&numer, t);
-            if !p.is_monomial() {
+            let terms = poly_of(&numer, t).terms(None);
+            let [(monom, a)] = terms.as_slice() else {
                 raise(ErrorKind::TypeError, "p should be monomial");
-            }
-            let (b, a) = p.leading_term();
-            monomials.push((a / &denom, b));
+            };
+            monomials.push((a / &denom, monom[0]));
             continue;
         }
         if numer.has(t) {
@@ -358,8 +357,8 @@ pub fn build_hypergeometric_formula(func: &HyperFunction) -> Formula {
     let x = &x();
     let afactors = product(ap, |a| x + a);
     let bfactors = product(bq, |b| x + b - 1);
-    let poly = Poly::new(&(x * bfactors - z * afactors), x);
-    let n = poly.degree();
+    let poly = poly_of(&(x * bfactors - z * afactors), x);
+    let n = poly.degree(0).map_or(0, |d| d as usize);
     let mut basis = Vec::new();
     let mut m = Mat::zeros(n);
     for k in 0..n {

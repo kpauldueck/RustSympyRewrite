@@ -2,18 +2,16 @@
 //! or a Meijer G-function (`Operator` and its subclasses), and the
 //! reduction of the order.
 
-use std::cell::OnceCell;
-
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
-use crate::functions::Hints;
 use crate::mul::mul;
 use crate::numbers::s;
 use crate::ops;
+use crate::polys::poly::Poly;
 use crate::symbol::{dummy, dummy_with_index};
 
-use super::deps::{Poly, simp_rational, subs_dict};
-use super::functions::{GFunction, HyperFunction, range_len, sort_by_default_key};
+use super::deps::{poly_from_list, poly_of, poly_plus, simp_rational, subs_dict};
+use super::functions::{GFunction, HyperFunction, is_zero, range_len, sort_by_default_key};
 use super::matrix::Mat;
 
 /// The module's `_x = Dummy('x')`, older than any Dummy a caller makes.
@@ -109,11 +107,11 @@ pub struct MeijerParams {
 }
 
 /// `Operator`: a polynomial in `z*d/dz`, which acts to the right of all its
-/// coefficients. The polynomial is worked out when it is first needed.
+/// coefficients.
 #[derive(Clone, Debug)]
 pub struct Operator {
     pub kind: Kind,
-    poly: OnceCell<Poly>,
+    poly: Poly,
 }
 
 /// `l.pop(i)`: the item and the others (`IndexError` past the end).
@@ -126,42 +124,10 @@ fn popped(l: &[Expr], i: usize) -> (Expr, Vec<Expr>) {
     (x, rest)
 }
 
-/// Whether a product of these factors is zero as a coefficient of a `Poly`.
-/// The coefficients live in an integral domain, so it is when a factor is.
-fn product_is_zero(factors: impl IntoIterator<Item = Expr>) -> bool {
-    let mut undecided = false;
-    for f in factors {
-        let f = f.expand(true, &Hints::default());
-        if super::functions::is_zero(&f) {
-            return true;
-        }
-        undecided |= !(is_polynomial_form(&f) || f.is_zero() == Some(false));
-    }
-    if undecided {
-        not_ported("Poly: whether a coefficient that is no polynomial is zero");
-    }
-    false
-}
-
-/// Whether an expanded expression is written as a polynomial with rational
-/// coefficients in symbols and constants, so that it is zero only as `0`.
-fn is_polynomial_form(e: &Expr) -> bool {
-    e.is_Rational()
-        || e.is_Symbol()
-        || e.is_cls(crate::generated::ClassId::Pi)
-        || (e.is_Add() || e.is_Mul()) && e.args().iter().all(is_polynomial_form)
-        || e.is_Pow()
-            && e.arg(1).is_Integer()
-            && e.arg(1).is_positive() == Some(true)
-            && is_polynomial_form(e.arg(0))
-}
-
 impl Operator {
     fn of(kind: Kind) -> Operator {
-        Operator {
-            kind,
-            poly: OnceCell::new(),
-        }
+        let poly = make_poly(&kind);
+        Operator { kind, poly }
     }
 
     /// `MultOperator(p)`.
@@ -171,7 +137,7 @@ impl Operator {
 
     /// `ShiftA(ai)`.
     pub fn shift_a(ai: &Expr) -> Operator {
-        if super::functions::is_zero(ai) {
+        if is_zero(ai) {
             raise(ErrorKind::ValueError, "Cannot increment zero upper index.");
         }
         Operator::of(Kind::ShiftA(ai.clone()))
@@ -187,17 +153,6 @@ impl Operator {
 
     /// `UnShiftA(ap, bq, i, z)`.
     pub fn unshift_a(ap: &[Expr], bq: &[Expr], i: usize, z: &Expr) -> Operator {
-        let ai = popped(ap, i).0 - 1;
-        if super::functions::is_zero(&ai) {
-            raise(ErrorKind::ValueError, "Cannot decrement unit upper index.");
-        }
-        // b0 = -n.nth(0) for n = D*prod(D + b - 1), D = ai*A - ai
-        if product_is_zero(bq.iter().map(|b| b - 1 - &ai)) {
-            raise(
-                ErrorKind::ValueError,
-                "Cannot decrement upper index: cancels with lower",
-            );
-        }
         Operator::of(Kind::UnShiftA(HyperParams {
             ap: ap.to_vec(),
             bq: bq.to_vec(),
@@ -208,17 +163,6 @@ impl Operator {
 
     /// `UnShiftB(ap, bq, i, z)`.
     pub fn unshift_b(ap: &[Expr], bq: &[Expr], i: usize, z: &Expr) -> Operator {
-        let bi = popped(bq, i).0 + 1;
-        if super::functions::is_zero(&bi) {
-            raise(ErrorKind::ValueError, "Cannot increment -1 lower index.");
-        }
-        // b0 = n.nth(0) for n = z*prod(D + a), D = (bi - 1)*B - bi + 1
-        if product_is_zero(ap.iter().map(|a| a - &bi + 1).chain([z.clone()])) {
-            raise(
-                ErrorKind::ValueError,
-                "Cannot increment index: cancels with upper",
-            );
-        }
         Operator::of(Kind::UnShiftB(HyperParams {
             ap: ap.to_vec(),
             bq: bq.to_vec(),
@@ -249,49 +193,21 @@ impl Operator {
 
     /// `MeijerUnShiftA(an, ap, bm, bq, i, z)`.
     pub fn meijer_unshift_a(p: MeijerParams) -> Operator {
-        let bi = popped(&p.bm, p.i).0 - 1;
-        if lower_cancels(&p, &bi) {
-            raise(
-                ErrorKind::ValueError,
-                "Cannot decrement upper b index (cancels)",
-            );
-        }
         Operator::of(Kind::MeijerUnShiftA(p))
     }
 
     /// `MeijerUnShiftB(an, ap, bm, bq, i, z)`.
     pub fn meijer_unshift_b(p: MeijerParams) -> Operator {
-        let ai = popped(&p.an, p.i).0 + 1;
-        if upper_cancels(&p, &ai) {
-            raise(
-                ErrorKind::ValueError,
-                "Cannot increment upper a index (cancels)",
-            );
-        }
         Operator::of(Kind::MeijerUnShiftB(p))
     }
 
     /// `MeijerUnShiftC(an, ap, bm, bq, i, z)`.
     pub fn meijer_unshift_c(p: MeijerParams) -> Operator {
-        let bi = popped(&p.bq, p.i).0 - 1;
-        if lower_cancels(&p, &bi) {
-            raise(
-                ErrorKind::ValueError,
-                "Cannot decrement lower b index (cancels)",
-            );
-        }
         Operator::of(Kind::MeijerUnShiftC(p))
     }
 
     /// `MeijerUnShiftD(an, ap, bm, bq, i, z)`.
     pub fn meijer_unshift_d(p: MeijerParams) -> Operator {
-        let ai = popped(&p.ap, p.i).0 + 1;
-        if upper_cancels(&p, &ai) {
-            raise(
-                ErrorKind::ValueError,
-                "Cannot increment lower a index (cancels)",
-            );
-        }
         Operator::of(Kind::MeijerUnShiftD(p))
     }
 
@@ -353,8 +269,8 @@ impl Operator {
     }
 
     /// `self._poly`.
-    pub(super) fn poly(&self) -> &Poly {
-        self.poly.get_or_init(|| make_poly(&self.kind))
+    pub fn poly(&self) -> &Poly {
+        &self.poly
     }
 
     /// `self.apply(obj, op)`: applies the operator to `obj`, with `op` as
@@ -374,36 +290,39 @@ impl Operator {
     }
 }
 
-/// `n.nth(0) == 0` in `MeijerUnShiftA` and `MeijerUnShiftC`: `n` is
-/// `z*prod(D + 1 - a for a in an)*prod(-D + a - 1 for a in ap)`, and `D` is
-/// `bi` there.
-fn lower_cancels(p: &MeijerParams, bi: &Expr) -> bool {
-    let factors = p.an.iter().chain(&p.ap).map(|a| bi + 1 - a);
-    product_is_zero(factors.chain([p.z.clone()]))
-}
-
-/// `n.nth(0) == 0` in `MeijerUnShiftB` and `MeijerUnShiftD`: `n` is
-/// `prod(-D + b for b in bm)*prod(D - b for b in bq)`, and `D` is `ai - 1`
-/// there.
-fn upper_cancels(p: &MeijerParams, ai: &Expr) -> bool {
-    product_is_zero(p.bm.iter().chain(&p.bq).map(|b| ai - 1 - b))
-}
-
-/// The product of `Poly(f, gen)` over the factors, times `Poly(first, gen)`.
-fn poly_product(first: &Expr, factors: impl IntoIterator<Item = Expr>, generator: &Expr) -> Poly {
-    factors
-        .into_iter()
-        .fold(Poly::new(first, generator), |acc, f| {
-            acc.times(&Poly::new(&f, generator))
-        })
-}
-
 /// `Poly(Poly(n.all_coeffs()[:-1], A).as_expr().subs(A, new), _x)`.
-fn shifted_down(n: &Poly, a: &Expr, new: &Expr) -> Poly {
+fn shifted_down(n: &Poly, new: &Expr) -> Poly {
+    let a = n.generator();
     let mut coeffs = n.all_coeffs();
     coeffs.pop();
-    let e = Poly::from_list(&coeffs, a).as_expr().subs(a, new);
-    Poly::new(&e, &x())
+    poly_of(&poly_from_list(&coeffs, a).as_expr().subs(a, new), &x())
+}
+
+/// `math.prod(Poly(f, gen) for f in factors)`: `None` for no factors.
+fn prod(factors: impl IntoIterator<Item = Poly>) -> Option<Poly> {
+    factors.into_iter().reduce(|acc, f| acc.mul(&f))
+}
+
+/// `start*prod(a)*prod(b)`.
+fn times(start: Poly, products: [Option<Poly>; 2]) -> Poly {
+    products
+        .into_iter()
+        .flatten()
+        .fold(start, |acc, p| acc.mul(&p))
+}
+
+/// `Poly((m - n)/b0, _x)`.
+fn quotient(m: &Poly, n: &Poly, b0: &Expr) -> Poly {
+    poly_of(&(m.sub(n).as_expr() / b0), &x())
+}
+
+/// `n.nth(0)`; a `ValueError` when it is zero.
+fn constant(n: &Poly, message: &str) -> Expr {
+    let b0 = n.nth(&[0]);
+    if is_zero(&b0) {
+        raise(ErrorKind::ValueError, message);
+    }
+    b0
 }
 
 /// The `_poly` each class's `__init__` works out.
@@ -411,106 +330,126 @@ fn make_poly(kind: &Kind) -> Poly {
     let x = &x();
     let one = &s::one();
     match kind {
-        Kind::Mult(p) | Kind::ReduceOrder { p, .. } | Kind::Inverted(p) => Poly::new(p, x),
-        Kind::ShiftA(ai) => Poly::new(&(x / ai + 1), x),
-        Kind::ShiftB(bi) => Poly::new(&(x / (bi - 1) + 1), x),
+        Kind::Mult(p) | Kind::ReduceOrder { p, .. } | Kind::Inverted(p) => poly_of(p, x),
+        Kind::ShiftA(ai) => poly_of(&(x / ai + 1), x),
+        Kind::ShiftB(bi) => poly_of(&(x / (bi - 1) + 1), x),
         Kind::UnShiftA(HyperParams { ap, bq, i, z }) => {
             let (ai, ap) = popped(ap, *i);
             let ai = &(ai - 1);
-            let m = poly_product(&(z * ai), ap.iter().map(|a| x + a), x);
-            let a = dummy(Some("A"), &[]);
-            let d = ai * &a - ai;
-            let n = poly_product(&d, bq.iter().map(|b| &d + (b - 1)), &a);
-            let b0 = -n.constant();
-            let n = shifted_down(&n, &a, &(x / ai + 1));
-            Poly::new(&n.minus_over(&m, &b0), x)
+            if is_zero(ai) {
+                raise(ErrorKind::ValueError, "Cannot decrement unit upper index.");
+            }
+            let m = (ap.iter()).fold(poly_of(&(z * ai), x), |m, a| m.mul(&poly_of(&(x + a), x)));
+            let a = &dummy(Some("A"), &[]);
+            let d = poly_of(&(ai * a - ai), a);
+            let n = (bq.iter()).fold(d.clone(), |n, b| n.mul(&d.add(&poly_of(&(b - 1), a))));
+            let b0 = -constant(&n, "Cannot decrement upper index: cancels with lower");
+            quotient(&shifted_down(&n, &(x / ai + 1)), &m, &b0)
         }
         Kind::UnShiftB(HyperParams { ap, bq, i, z }) => {
             let (bi, bq) = popped(bq, *i);
             let bi = &(bi + 1);
-            let m = poly_product(&(x * (bi - 1)), bq.iter().map(|b| x + b - 1), x);
-            let b = dummy(Some("B"), &[]);
-            let d = (bi - 1) * &b - bi + 1;
-            let n = poly_product(z, ap.iter().map(|a| &d + a), &b);
-            let b0 = n.constant();
-            let n = shifted_down(&n, &b, &(x / (bi - 1) + 1));
-            Poly::new(&m.minus_over(&n, &b0), x)
+            if is_zero(bi) {
+                raise(ErrorKind::ValueError, "Cannot increment -1 lower index.");
+            }
+            let m = (bq.iter()).fold(poly_of(&(x * (bi - 1)), x), |m, b| {
+                m.mul(&poly_of(&(x + b - 1), x))
+            });
+            let b = &dummy(Some("B"), &[]);
+            let d = poly_of(&((bi - 1) * b - bi + 1), b);
+            let n = (ap.iter()).fold(poly_of(z, b), |n, a| n.mul(&d.add(&poly_of(a, b))));
+            let b0 = constant(&n, "Cannot increment index: cancels with upper");
+            quotient(&m, &shifted_down(&n, &(x / (bi - 1) + 1)), &b0)
         }
-        Kind::MeijerShiftA(bi) => Poly::new(&(bi - x), x),
-        Kind::MeijerShiftB(bi) => Poly::new(&(one - bi + x), x),
-        Kind::MeijerShiftC(bi) => Poly::new(&(-bi + x), x),
-        Kind::MeijerShiftD(bi) => Poly::new(&(bi - 1 - x), x),
+        Kind::MeijerShiftA(bi) => poly_of(&(bi - x), x),
+        Kind::MeijerShiftB(bi) => poly_of(&(one - bi + x), x),
+        Kind::MeijerShiftC(bi) => poly_of(&(-bi + x), x),
+        Kind::MeijerShiftD(bi) => poly_of(&(bi - 1 - x), x),
         Kind::MeijerUnShiftA(p) => {
             let (bi, bm) = popped(&p.bm, p.i);
             let bi = &(bi - 1);
-            let factors = bm.iter().map(|b| b - x).chain(p.bq.iter().map(|b| x - b));
-            let m = poly_product(one, factors, x);
-            let a = dummy(Some("A"), &[]);
-            let d = bi - &a;
-            meijer_lower(p, &m, &a, &d, &(bi - x))
+            let a = &dummy(Some("A"), &[]);
+            let factors = [
+                prod(bm.iter().map(|b| poly_of(&(b - x), x))),
+                prod(p.bq.iter().map(|b| poly_of(&(x - b), x))),
+            ];
+            let m = times(poly_of(one, x), factors);
+            let d = poly_of(&(bi - a), a);
+            let factors = [
+                prod(p.an.iter().map(|a| upper(&d, a))),
+                prod(p.ap.iter().map(|a| lower(&d, a))),
+            ];
+            let n = times(poly_of(&p.z, a), factors);
+            let b0 = constant(&n, "Cannot decrement upper b index (cancels)");
+            quotient(&m, &shifted_down(&n, &(bi - x)), &b0)
         }
         Kind::MeijerUnShiftC(p) => {
             let (bi, bq) = popped(&p.bq, p.i);
             let bi = &(bi - 1);
-            let factors = p.bm.iter().map(|b| b - x).chain(bq.iter().map(|b| x - b));
-            let m = poly_product(one, factors, x);
-            let c = dummy(Some("C"), &[]);
-            let d = bi + &c;
-            meijer_lower(p, &m, &c, &d, &(x - bi))
+            let m = (p.bm.iter().map(|b| b - x))
+                .chain(bq.iter().map(|b| x - b))
+                .fold(poly_of(one, x), |m, f| m.mul(&poly_of(&f, x)));
+            let c = &dummy(Some("C"), &[]);
+            let d = poly_of(&(bi + c), c);
+            let n = (p.an.iter().map(|a| upper(&d, a)))
+                .chain(p.ap.iter().map(|a| lower(&d, a)))
+                .fold(poly_of(&p.z, c), |n, f| n.mul(&f));
+            let b0 = constant(&n, "Cannot decrement lower b index (cancels)");
+            quotient(&m, &shifted_down(&n, &(x - bi)), &b0)
         }
         Kind::MeijerUnShiftB(p) => {
             let (ai, an) = popped(&p.an, p.i);
             let ai = &(ai + 1);
             let b = dummy(Some("B"), &[]);
             let d = &b + ai - 1;
-            meijer_upper(p, (&an, &p.ap), &b, &d, &(one - ai + x))
+            let m = upper_poly(&p.z, &an, &p.ap);
+            let n = upper_shift(p, &poly_of(&d, &b));
+            let b0 = constant(&n, "Cannot increment upper a index (cancels)");
+            quotient(&m, &shifted_down(&n, &(one - ai + x)), &b0)
         }
         Kind::MeijerUnShiftD(p) => {
             let (ai, ap) = popped(&p.ap, p.i);
             let ai = &(ai + 1);
             let b = dummy(Some("B"), &[]);
             let d = ai - 1 - &b;
-            meijer_upper(p, (&p.an, &ap), &b, &d, &(ai - 1 - x))
+            let m = upper_poly(&p.z, &p.an, &ap);
+            let n = upper_shift(p, &poly_of(&d, &b));
+            let b0 = constant(&n, "Cannot increment lower a index (cancels)");
+            quotient(&m, &shifted_down(&n, &(ai - 1 - x)), &b0)
         }
     }
 }
 
-/// The end of `MeijerUnShiftA.__init__` and `MeijerUnShiftC.__init__`.
-fn meijer_lower(p: &MeijerParams, m: &Poly, shift: &Expr, d: &Expr, back: &Expr) -> Poly {
-    let factors =
-        p.an.iter()
-            .map(|a| d + 1 - a)
-            .chain(p.ap.iter().map(|a| -d + a - 1));
-    let n = poly_product(&p.z, factors, shift);
-    let b0 = n.constant();
-    let n = shifted_down(&n, shift, back);
-    Poly::new(&m.minus_over(&n, &b0), &x())
+/// `D + 1 - a`.
+fn upper(d: &Poly, a: &Expr) -> Poly {
+    poly_minus(&poly_plus(d, &s::one()), a)
 }
 
-/// `MeijerUnShiftB.__init__` and `MeijerUnShiftD.__init__` for the upper
-/// parameters `(an, ap)` that are left.
-fn meijer_upper(
-    p: &MeijerParams,
-    (an, ap): (&[Expr], &[Expr]),
-    shift: &Expr,
-    d: &Expr,
-    back: &Expr,
-) -> Poly {
+/// `-D + a - 1`.
+fn lower(d: &Poly, a: &Expr) -> Poly {
+    poly_minus(&poly_plus(&d.neg(), a), &s::one())
+}
+
+/// `f - e`.
+fn poly_minus(f: &Poly, e: &Expr) -> Poly {
+    f.sub(&poly_of(e, f.generator()))
+}
+
+/// `m` of `MeijerUnShiftB.__init__` and `MeijerUnShiftD.__init__` for the
+/// upper parameters that are left.
+fn upper_poly(z: &Expr, an: &[Expr], ap: &[Expr]) -> Poly {
     let x = &x();
     let one = &s::one();
-    let factors = an
-        .iter()
-        .map(|a| one - a + x)
-        .chain(ap.iter().map(|a| a - 1 - x));
-    let m = poly_product(&p.z, factors, x);
-    let factors =
-        p.bm.iter()
-            .map(|b| -d + b)
-            .chain(p.bq.iter().map(|b| d - b));
-    let n = poly_product(one, factors, shift);
-    let b0 = n.constant();
-    let n = shifted_down(&n, shift, back);
-    Poly::new(&m.minus_over(&n, &b0), x)
+    (an.iter().map(|a| one - a + x))
+        .chain(ap.iter().map(|a| a - 1 - x))
+        .fold(poly_of(z, x), |m, f| m.mul(&poly_of(&f, x)))
+}
+
+/// `n` there.
+fn upper_shift(p: &MeijerParams, d: &Poly) -> Poly {
+    (p.bm.iter().map(|b| poly_plus(&d.neg(), b)))
+        .chain(p.bq.iter().map(|b| poly_minus(d, b)))
+        .fold(poly_of(&s::one(), d.generator()), |n, f| n.mul(&f))
 }
 
 // ---------------------------------------------------------------------------
