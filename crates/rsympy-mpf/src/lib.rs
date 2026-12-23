@@ -15,19 +15,29 @@
 //! Later: the gamma-function part of `gammazeta`, and the context functions
 //! built on it with `lambertw` (`ctx_gamma`).
 //!
+//! Then the special functions: `libhyper` (erf, Ei, Ci, Si, Bessel J,
+//! elliptic K and E) and, on the Python-like numbers of `pynum`, mpmath's
+//! `functions/*.py` (`ctx_hyper`, `ctx_expint`, `ctx_bessel`, `ctx_zeta`,
+//! `ctx_elliptic`, `ctx_orthogonal`).
+//!
 //! The port follows mpmath's pure-Python backend operation for operation,
 //! at the same working precisions, so it produces the same digits.
 
 mod constants;
 pub mod ctx;
+pub mod ctx_bessel;
+pub mod ctx_expint;
 pub mod ctx_gamma;
+pub mod ctx_hyper;
 mod elefun;
 mod gammazeta;
 pub mod hyper;
 mod intmath;
+pub mod libhyper;
 mod mpc;
 mod mpf;
 mod pyfloat;
+pub mod pynum;
 
 pub use constants::*;
 pub use elefun::*;

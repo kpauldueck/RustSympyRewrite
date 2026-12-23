@@ -920,7 +920,7 @@ fn ifac2(n: i64) -> Int {
 }
 
 /// `mpf_gamma_int(n, prec, rnd)`.
-fn mpf_gamma_int(n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
+pub(crate) fn mpf_gamma_int(n: i64, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
     if n < SMALL_FACTORIAL_CACHE_SIZE {
         return Ok(from_int(&ifac(n as u64 - 1), prec, rnd));
     }
