@@ -778,6 +778,7 @@ impl LatexPrinter {
                 let [x, set] = unpack(e);
                 format!(r"{} \in {}", self.print(x), self.print(set))
             }
+            "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Range" => self.print_Range(e),
             "_print_Indexed" => format!(

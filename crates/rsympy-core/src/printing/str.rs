@@ -266,6 +266,7 @@ impl StrPrinter {
                 let args: Vec<String> = args.iter().map(|a| self.print(a)).collect();
                 format!("ConditionSet({})", args.join(", "))
             }
+            "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             // An object printing itself.
             "Indexed._sympystr" => {

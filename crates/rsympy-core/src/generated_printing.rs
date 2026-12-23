@@ -1418,6 +1418,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // UnevaluatedExpr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_UnevaluatedExpr",
+        latex_exp: false,
+        precedence: Precedence::UnevaluatedExpr,
+        traditional: None,
+    },
     // Curve
     PrintInfo {
         repr_print: "emptyPrinter",

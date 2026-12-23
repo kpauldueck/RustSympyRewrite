@@ -1733,6 +1733,10 @@ fn new_node(cls: C, mut args: Args) -> Expr {
     }
     let unknown = !args.kw.is_empty();
     match cls {
+        C::UnevaluatedExpr => {
+            let [e] = args.bind(["arg"], 1);
+            return raw(cls, vec![sympify_strict(&e.expect("required"))]);
+        }
         // (LatticeOp ignores its options)
         C::And | C::Or => return boolalg::new_boolfunc(cls, args.sympify_strict(), None),
         C::Not => {
