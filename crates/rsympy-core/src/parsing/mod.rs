@@ -20,6 +20,7 @@ mod generated_grammar;
 mod generated_namespace;
 mod lexer;
 pub(crate) mod routes;
+mod routes_sat;
 
 pub mod ast;
 pub mod dispatch;

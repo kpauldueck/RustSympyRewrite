@@ -32,6 +32,7 @@
 //! | [`accumbounds`] | `calculus.accumulationbounds` |
 //! | [`containers`] | `core.containers`: `Tuple` and `Dict` |
 //! | [`py`] | Python built-ins results depend on (`dict` order, `repr(str)`) |
+//! | [`pyhash`] | Python's `hash()` and the order of a `set`, under hash seed 0 |
 //! | [`testing`] | the oracle's expression encoding, for differential tests |
 //!
 //! Errors follow Python: see [`error`].
@@ -90,6 +91,7 @@ pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
+pub mod pyhash;
 pub mod relational;
 pub mod rewrite;
 pub mod rounding;

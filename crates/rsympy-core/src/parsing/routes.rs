@@ -1512,6 +1512,7 @@ pub(crate) const METHODS: &[&str] = &[
     "match",
     "matches",
     "primitive",
+    "refine",
     "replace",
     "round",
     "transpose",
@@ -1519,7 +1520,7 @@ pub(crate) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 11] = [
+const OF_BASIC: [&str; 12] = [
     "atoms",
     "compare",
     "count",
@@ -1529,6 +1530,7 @@ const OF_BASIC: [&str; 11] = [
     "has_free",
     "has_xfree",
     "match",
+    "refine",
     "replace",
     "xreplace",
 ];
@@ -1778,6 +1780,11 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "match" => {
             let [p, old] = args.bind(["pattern", "old"], 1);
             repl(e.match_with(&sympified(p), flag(old, false)))
+        }
+        "refine" => {
+            let [a] = args.bind(["assumption"], 0);
+            let a = a.map_or_else(s::true_, |a| sympify_expr(&a));
+            expr(crate::assumptions::refine::refine(e, &a))
         }
         "matches" => {
             let [x, d, old] = args.bind(["expr", "repl_dict", "old"], 1);
