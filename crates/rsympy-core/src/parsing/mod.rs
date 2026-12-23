@@ -22,6 +22,7 @@ mod routes;
 mod routes_classes;
 mod routes_gaps;
 mod routes_numbers;
+mod routes_simplify;
 
 pub mod ast;
 pub mod dispatch;

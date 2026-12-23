@@ -70,11 +70,11 @@ fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
 }
 
 /// A flag parameter with its default.
-fn flag(o: Option<Obj>, default: bool) -> bool {
+pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
@@ -799,8 +799,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.simplify.powsimp.powdenest" => {
             let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
-            if flag(force, false) || flag(polar, false) {
-                not_ported("powdenest with force or polar");
+            if flag(polar, false) {
+                not_ported("powdenest with polar");
+            }
+            if flag(force, false) {
+                return Ok(expr(powsimp::powdenest_force(&sympified(e))));
             }
             expr(powsimp::powdenest(&sympified(e)))
         }

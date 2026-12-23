@@ -368,3 +368,8 @@ pub fn all_close(e1: &Expr, e2: &Expr, rtol: &Expr, atol: &Expr) -> bool {
     }
     true
 }
+
+/// `polys.polytools.gcd(a, b)` for two Rationals (over ZZ or QQ).
+pub fn polys_gcd(a: &Expr, b: &Expr) -> Expr {
+    Expr::rational(Int::gcd(&a.p(), &b.p()), Int::lcm(&a.q(), &b.q()))
+}

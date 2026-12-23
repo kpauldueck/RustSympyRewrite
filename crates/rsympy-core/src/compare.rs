@@ -1640,13 +1640,13 @@ pub fn nodes(e: &Expr) -> f64 {
 /// `d = defaultdict(list); for a in seq: d[f(a)].append(a)` followed by
 /// `sorted(d.items())`, for keys that are all distinct after grouping (so
 /// that the item comparison reduces to the keys').
-fn group_and_sort<K>(
-    seq: Vec<Expr>,
-    f: impl Fn(&Expr) -> K,
+fn group_and_sort<T, K>(
+    seq: Vec<T>,
+    f: impl Fn(&T) -> K,
     eq: impl Fn(&K, &K) -> bool,
     lt: impl Fn(&K, &K) -> bool,
-) -> Vec<Vec<Expr>> {
-    let mut groups: Vec<(K, Vec<Expr>)> = Vec::new();
+) -> Vec<Vec<T>> {
+    let mut groups: Vec<(K, Vec<T>)> = Vec::new();
     for a in seq {
         let k = f(&a);
         match groups.iter_mut().find(|(g, _)| eq(g, &k)) {
@@ -1727,4 +1727,42 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
         }
     }
     out
+}
+
+/// The sort key of a Python tuple or list of expressions.
+fn sequence_sort_key(name: &str, items: Vec<SortKey>) -> SortKey {
+    tup(vec![
+        tup(vec![
+            SortKey::Int(10),
+            SortKey::Int(0),
+            SortKey::Str(name.to_string()),
+        ]),
+        tup(vec![SortKey::Int(items.len() as i64), tup(items)]),
+        one_sort_key(),
+        SortKey::Num(s::one()),
+    ])
+}
+
+/// `list(ordered(seq))` for `(tuple, list)` pairs of expressions, such as
+/// the items of `radsimp`'s `collected` dict.
+pub(crate) fn ordered_pairs(seq: Vec<(Vec<Expr>, Vec<Expr>)>) -> Vec<(Vec<Expr>, Vec<Expr>)> {
+    let count = |v: &[Expr]| 1.0 + v.iter().map(nodes).sum::<f64>();
+    let keys = |v: &[Expr]| v.iter().map(|e| default_sort_key(e, None)).collect();
+    let key = |p: &(Vec<Expr>, Vec<Expr>)| {
+        let items = vec![
+            sequence_sort_key("tuple", keys(&p.0)),
+            sequence_sort_key("list", keys(&p.1)),
+        ];
+        sequence_sort_key("tuple", items)
+    };
+    group_and_sort(
+        seq,
+        |p| count(&p.0) + count(&p.1),
+        |a, b| a == b,
+        |a, b| a < b,
+    )
+    .into_iter()
+    .flat_map(|g| group_and_sort(g, key, key_eq, key_lt))
+    .flatten()
+    .collect()
 }
