@@ -3,9 +3,7 @@
 use super::deps;
 use super::distribution::head_of;
 use super::rv::{self, Answer, DistributionOps, DomainOps, Kwargs, PSpaceOps};
-use super::value::{
-    V, abs, dummy, exp, factorial, ge, i, interval, le, oo, piecewise, v, zero,
-};
+use super::value::{V, abs, dummy, exp, factorial, ge, i, interval, le, oo, piecewise, v, zero};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
@@ -106,7 +104,11 @@ fn transform(d: &Expr, characteristic: bool) -> Expr {
     let (x, t) = (real_dummy("x"), real_dummy("t"));
     let pdf = h.pdf(d, &v(&x));
     let kernel = kernel(&t, &x, characteristic);
-    let f = deps::integrate(&(kernel * pdf).expr(), &[&x, &h.set(d).expr()], &Kwargs::default());
+    let f = deps::integrate(
+        &(kernel * pdf).expr(),
+        &[&x, &h.set(d).expr()],
+        &Kwargs::default(),
+    );
     lambda_of(&t, &v(f))
 }
 
@@ -283,7 +285,10 @@ fn conditional_expectation(
         if cond.is_cls(C::Equality) {
             // Add the appropriate Delta to the integrand
             let delta = ops::sub(cond.arg(0), cond.arg(1));
-            integrand = ops::mul(&integrand, &crate::functions::call(C::DiracDelta, vec![delta]));
+            integrand = ops::mul(
+                &integrand,
+                &crate::functions::call(C::DiracDelta, vec![delta]),
+            );
             continue;
         }
         let free = cond.free_symbols();
@@ -328,10 +333,9 @@ pub(crate) fn domain_as_boolean(domain: &Expr) -> Expr {
             sets::as_relational(domain.arg(1), std::slice::from_ref(domain.arg(0)))
         }
         C::ProductContinuousDomain => rv::product_domain_as_boolean(domain),
-        C::ConditionalContinuousDomain => crate::logic::boolalg::and(vec![
-            rv::as_boolean(domain.arg(0)),
-            domain.arg(1).clone(),
-        ]),
+        C::ConditionalContinuousDomain => {
+            crate::logic::boolalg::and(vec![rv::as_boolean(domain.arg(0)), domain.arg(1).clone()])
+        }
         _ => not_ported(format!("{}.as_boolean", domain.class_name())),
     }
 }
@@ -359,14 +363,20 @@ pub(crate) fn call_density(density: &Expr, args: &[V]) -> V {
         return lambda::call(density, &args).into();
     }
     let [x] = args else {
-        raise(ErrorKind::TypeError, "pdf() takes another number of arguments")
+        raise(
+            ErrorKind::TypeError,
+            "pdf() takes another number of arguments",
+        )
     };
     head_of(density).pdf(density, x)
 }
 
 /// `ps.set` of a SinglePSpace.
 pub(crate) fn pspace_set(ps: &Expr) -> Expr {
-    if !matches!(ps.cls(), C::SingleContinuousPSpace | C::SingleDiscretePSpace) {
+    if !matches!(
+        ps.cls(),
+        C::SingleContinuousPSpace | C::SingleDiscretePSpace
+    ) {
         raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute 'set'", ps.class_name()),
@@ -382,10 +392,7 @@ pub(crate) fn distribution_set(d: &Expr) -> Expr {
 
 /// `ContinuousPSpace.pdf`.
 pub(crate) fn pspace_pdf(ps: &Expr) -> V {
-    let symbols: Vec<V> = symbol_list(&rv::domain(ps))
-        .iter()
-        .map(V::from)
-        .collect();
+    let symbols: Vec<V> = symbol_list(&rv::domain(ps)).iter().map(V::from).collect();
     call_density(ps.arg(1), &symbols)
 }
 
@@ -608,11 +615,8 @@ pub(crate) fn where_(ps: &Expr, condition: &Expr) -> Expr {
 /// `ContinuousPSpace.conditional_space(condition)`.
 pub(crate) fn conditional_space(ps: &Expr, condition: &Expr, kwargs: &Kwargs) -> Expr {
     let condition = to_symbols(condition, &rv::values(ps));
-    let domain = rv::conditional_domain(
-        C::ConditionalContinuousDomain,
-        &rv::domain(ps),
-        &condition,
-    );
+    let domain =
+        rv::conditional_domain(C::ConditionalContinuousDomain, &rv::domain(ps), &condition);
     // create a clone of the variable, so that variables in nested integrals
     // are different from the variables outside the integral
     let mut replacement = crate::py::PyDict::new();
@@ -970,4 +974,29 @@ impl DistributionOps for Distributions {
         let args: Vec<V> = d.args().iter().map(V::from).collect();
         head_of(d).check(&args);
     }
+}
+
+/// `cls(*args)` for the classes of this module whose `__new__` does more
+/// than `Basic.__new__`; `None` for others.
+pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
+    Some(match (cls, args) {
+        (C::ContinuousDistributionHandmade, [pdf]) => distribution_handmade(pdf),
+        (C::ContinuousDistributionHandmade, [pdf, set]) => distribution_handmade_on(pdf, set),
+        (C::FrechetDistribution, [_] | [_, _] | [_, _, _]) => {
+            let defaults = [crate::numbers::s::one(), crate::numbers::s::zero()];
+            let mut args = args.to_vec();
+            args.extend_from_slice(&defaults[args.len() - 1..]);
+            crate::construct::raw(cls, args)
+        }
+        (C::ContinuousDistributionHandmade | C::FrechetDistribution, _) => wrong_count(cls),
+        _ => return None,
+    })
+}
+
+/// The `TypeError` of a `__new__` that takes another number of arguments.
+pub(crate) fn wrong_count(cls: C) -> ! {
+    raise(
+        ErrorKind::TypeError,
+        format!("{cls:?}.__new__() takes another number of arguments"),
+    )
 }

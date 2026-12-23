@@ -6,8 +6,6 @@
 //! any Python object, whose operators are Python's. Rust's `i64` stands for
 //! an `int` literal, and `x.pow(y)` for `x**y`.
 
-use crate::assume::fuzzy_and;
-use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::ClassId as C;
@@ -17,6 +15,8 @@ use crate::parsing::eval;
 use crate::parsing::pyobj::Obj;
 use crate::sets;
 use crate::symbol;
+
+pub(crate) use super::rv::value_check;
 
 /// A Python object with Python's operators.
 #[derive(Clone, Debug)]
@@ -272,13 +272,5 @@ pub(crate) fn truth(x: V) -> Option<bool> {
         Obj::Bool(b) => Some(*b),
         Obj::Expr(e) => sets::fuzzy_bool(e),
         _ => None,
-    }
-}
-
-/// `_value_check(conditions, message)`.
-pub(crate) fn value_check(conditions: &[Option<bool>], message: &str) -> bool {
-    match fuzzy_and(conditions.iter().copied()) {
-        Some(false) => raise(ErrorKind::ValueError, message),
-        t => t == Some(true),
     }
 }

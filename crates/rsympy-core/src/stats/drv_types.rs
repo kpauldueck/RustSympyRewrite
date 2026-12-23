@@ -12,9 +12,6 @@ use crate::sets;
 struct Handmade;
 
 impl SingleDistribution for Handmade {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["pdf"]
-    }
     fn set(&self, d: &Expr) -> V {
         v(d.arg(1))
     }
@@ -36,9 +33,6 @@ impl SingleDistribution for Handmade {
 struct FlorySchulz;
 
 impl SingleDistribution for FlorySchulz {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals()
     }
@@ -67,9 +61,6 @@ impl SingleDistribution for FlorySchulz {
 struct Geometric;
 
 impl SingleDistribution for Geometric {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["p"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals()
     }
@@ -98,9 +89,6 @@ impl SingleDistribution for Geometric {
 struct Hermite;
 
 impl SingleDistribution for Hermite {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a1", "a2"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals0()
     }
@@ -135,9 +123,6 @@ impl SingleDistribution for Hermite {
 struct Logarithmic;
 
 impl SingleDistribution for Logarithmic {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["p"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals()
     }
@@ -166,9 +151,6 @@ impl SingleDistribution for Logarithmic {
 struct NegativeBinomial;
 
 impl SingleDistribution for NegativeBinomial {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["r", "p"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals0()
     }
@@ -198,9 +180,6 @@ impl SingleDistribution for NegativeBinomial {
 struct Poisson;
 
 impl SingleDistribution for Poisson {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["lamda"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals0()
     }
@@ -244,9 +223,6 @@ impl SingleDistribution for Poisson {
 struct Skellam;
 
 impl SingleDistribution for Skellam {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu1", "mu2"]
-    }
     fn set(&self, _d: &Expr) -> V {
         integers()
     }
@@ -281,9 +257,6 @@ impl SingleDistribution for Skellam {
 struct YuleSimon;
 
 impl SingleDistribution for YuleSimon {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["rho"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals()
     }
@@ -319,9 +292,6 @@ impl SingleDistribution for YuleSimon {
 struct Zeta;
 
 impl SingleDistribution for Zeta {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["s"]
-    }
     fn set(&self, _d: &Expr) -> V {
         naturals()
     }

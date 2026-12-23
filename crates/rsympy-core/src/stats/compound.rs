@@ -3,15 +3,16 @@
 
 use super::crv::{self, call_density};
 use super::deps;
+use super::drv;
 use super::rv::{self, Answer, DistributionOps, DomainOps, Kwargs, PSpaceOps};
 use super::value::{V, v};
-use super::{drv, frv};
 use crate::construct::raw;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::lambda;
 use crate::generated::ClassId as C;
+use crate::py::PyDict;
 use crate::sets;
 use crate::symbol;
 
@@ -110,7 +111,10 @@ fn marginalise(expr: &V, r: &Expr, evaluate: bool) -> Expr {
     let Some(dist) = rv::distribution(ps) else {
         raise(
             ErrorKind::AttributeError,
-            format!("'{}' object has no attribute 'distribution'", ps.class_name()),
+            format!(
+                "'{}' object has no attribute 'distribution'",
+                ps.class_name()
+            ),
         )
     };
     let dens = if dist.is_cls(C::CompoundDistribution) {
@@ -152,7 +156,7 @@ fn new_pspace(ps: &Expr, evaluate: bool) -> Expr {
                     (k, p)
                 })
                 .collect();
-            let dist = frv::distribution_handmade(&density);
+            let dist = finite_handmade(&density);
             rv::single_pspace(C::SingleFinitePSpace, sym, &dist)
         }
         None => raise(
@@ -160,6 +164,11 @@ fn new_pspace(ps: &Expr, evaluate: bool) -> Expr {
             format!("Compound Distribution for {dist} is not implemented yet"),
         ),
     }
+}
+
+/// `FiniteDistributionHandmade(density)`.
+fn finite_handmade(_density: &PyDict<Expr, Expr>) -> Expr {
+    not_ported("FiniteDistributionHandmade.__new__")
 }
 
 /// The space without random parameters, and `expr` with its value for the
@@ -314,4 +323,14 @@ impl DistributionOps for Distributions {
             format!("'{}' object is not callable", d.class_name()),
         )
     }
+}
+
+/// `cls(*args)` for the classes of this module; `None` for others.
+pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
+    Some(match (cls, args) {
+        (C::CompoundPSpace, [s, d]) => compound_pspace(s, d),
+        (C::CompoundDistribution, [d]) => compound_distribution(d),
+        (C::CompoundPSpace | C::CompoundDistribution, _) => crv::wrong_count(cls),
+        _ => return None,
+    })
 }

@@ -2,8 +2,9 @@
 
 use super::crv::{
     self, Transform, call_density, cdf_lambda, complement, distribution_set, kernel, lambda_of,
-    moments, no_keywords, pspace_set, real_dummy, rebuild_relation, reduce_rational_inequalities_wrap,
-    sides, single_domain_contains, single_value, symbol_list, to_symbols, value_transform,
+    moments, no_keywords, pspace_set, real_dummy, rebuild_relation,
+    reduce_rational_inequalities_wrap, sides, single_domain_contains, single_value, symbol_list,
+    to_symbols, value_transform,
 };
 use super::deps;
 use super::distribution::head_of;
@@ -186,8 +187,7 @@ fn probability(ps: &Expr, condition: &Expr) -> Expr {
             Some(rv::probability_of(&space, &against, &Kwargs::default()))
         }
     };
-    let prob =
-        prob.unwrap_or_else(|| super::symbolic_probability::probability(&condition, None));
+    let prob = prob.unwrap_or_else(|| super::symbolic_probability::probability(&condition, None));
     if complement {
         ops::sub(&s::one(), &prob)
     } else {
@@ -206,9 +206,7 @@ fn eval_prob(ps: &Expr, domain: &Expr) -> Option<Expr> {
                 unreachable!("Range has three args")
             };
             // Basic.replace(sym, value), on the whole tree
-            let mut rule = crate::py::PyDict::new();
-            rule.insert(sym.clone(), ops::mul(&n, step));
-            let summand = deps::replace(&pspace_pdf(ps).expr(), &rule);
+            let summand = deps::replace(&pspace_pdf(ps).expr(), sym, &ops::mul(&n, step));
             let last = ops::sub(&ops::div(sup, step), &s::one());
             let r = deps::summation(
                 &summand,
@@ -414,10 +412,9 @@ impl DomainOps for Domains {
     fn as_boolean(&self, d: &Expr) -> Expr {
         match d.cls() {
             C::SingleDiscreteDomain => sets::contains_new(d.arg(0), d.arg(1), None),
-            C::ConditionalDiscreteDomain => crate::logic::boolalg::and(vec![
-                rv::as_boolean(d.arg(0)),
-                d.arg(1).clone(),
-            ]),
+            C::ConditionalDiscreteDomain => {
+                crate::logic::boolalg::and(vec![rv::as_boolean(d.arg(0)), d.arg(1).clone()])
+            }
             // And(*[domain.as_boolean for ...]): of the bound methods
             _ => raise(
                 ErrorKind::SympifyError,
@@ -477,4 +474,15 @@ impl DistributionOps for Distributions {
     fn check(&self, d: &Expr) {
         crv::Distributions.check(d);
     }
+}
+
+/// `cls(*args)` for the classes of this module whose `__new__` does more
+/// than `Basic.__new__`; `None` for others.
+pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
+    Some(match (cls, args) {
+        (C::DiscreteDistributionHandmade, [pdf]) => distribution_handmade(pdf),
+        (C::DiscreteDistributionHandmade, [pdf, set]) => distribution_handmade_on(pdf, set),
+        (C::DiscreteDistributionHandmade, _) => crv::wrong_count(cls),
+        _ => return None,
+    })
 }

@@ -13,9 +13,6 @@ use crate::generated::ClassId as C;
 /// A subclass of `SingleContinuousDistribution` or
 /// `SingleDiscreteDistribution`. `d` is the instance.
 pub(crate) trait SingleDistribution: Sync {
-    /// `cls._argnames`.
-    fn argnames(&self) -> &'static [&'static str];
-
     /// `d.set`.
     fn set(&self, d: &Expr) -> V;
 

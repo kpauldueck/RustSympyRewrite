@@ -24,7 +24,10 @@ fn normal_cdf(mean: impl Into<V>, std: impl Into<V>, at: impl Into<V>) -> V {
     let x = rv::single_rv(
         C::SingleContinuousPSpace,
         &symbol::symbol("x"),
-        &checked(C::NormalDistribution, vec![mean.into().expr(), std.into().expr()]),
+        &checked(
+            C::NormalDistribution,
+            vec![mean.into().expr(), std.into().expr()],
+        ),
     );
     let cdf = rv::cdf(&x, None, true, &Kwargs::default()).expr("a cdf");
     lambda::call(&cdf, &[at.into().expr()]).into()
@@ -35,9 +38,6 @@ fn normal_cdf(mean: impl Into<V>, std: impl Into<V>, at: impl Into<V>) -> V {
 struct Handmade;
 
 impl SingleDistribution for Handmade {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["pdf"]
-    }
     fn set(&self, d: &Expr) -> V {
         v(d.arg(1))
     }
@@ -58,9 +58,6 @@ impl SingleDistribution for Handmade {
 struct Arcsin;
 
 impl SingleDistribution for Arcsin {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "b"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [a, b] = &args(d);
         interval(a, b)
@@ -83,9 +80,6 @@ impl SingleDistribution for Arcsin {
 struct Benini;
 
 impl SingleDistribution for Benini {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "beta", "sigma"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [_, _, sigma] = &args(d);
         interval(sigma, oo())
@@ -122,9 +116,6 @@ impl SingleDistribution for Benini {
 struct Beta;
 
 impl SingleDistribution for Beta {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "beta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, 1)
     }
@@ -157,9 +148,6 @@ impl SingleDistribution for Beta {
 struct BetaNoncentral;
 
 impl SingleDistribution for BetaNoncentral {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "beta", "lamda"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, 1)
     }
@@ -193,9 +181,6 @@ impl SingleDistribution for BetaNoncentral {
 struct BetaPrime;
 
 impl SingleDistribution for BetaPrime {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "beta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -220,9 +205,6 @@ impl SingleDistribution for BetaPrime {
 struct BoundedPareto;
 
 impl SingleDistribution for BoundedPareto {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "left", "right"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [_, left, right] = &args(d);
         interval(left, right)
@@ -251,9 +233,6 @@ impl SingleDistribution for BoundedPareto {
 struct Cauchy;
 
 impl SingleDistribution for Cauchy {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["x0", "gamma"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -293,9 +272,6 @@ impl SingleDistribution for Cauchy {
 struct Chi;
 
 impl SingleDistribution for Chi {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["k"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -334,9 +310,6 @@ impl SingleDistribution for Chi {
 struct ChiNoncentral;
 
 impl SingleDistribution for ChiNoncentral {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["k", "l"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -366,9 +339,6 @@ impl SingleDistribution for ChiNoncentral {
 struct ChiSquared;
 
 impl SingleDistribution for ChiSquared {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["k"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -411,9 +381,6 @@ impl SingleDistribution for ChiSquared {
 struct Dagum;
 
 impl SingleDistribution for Dagum {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["p", "a", "b"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -440,9 +407,6 @@ impl SingleDistribution for Dagum {
 struct Davis;
 
 impl SingleDistribution for Davis {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["b", "n", "mu"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -467,9 +431,6 @@ impl SingleDistribution for Davis {
 struct ExGaussian;
 
 impl SingleDistribution for ExGaussian {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mean", "std", "rate"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -517,9 +478,6 @@ impl SingleDistribution for ExGaussian {
 struct Exponential;
 
 impl SingleDistribution for Exponential {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["rate"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -556,9 +514,6 @@ impl SingleDistribution for Exponential {
 struct ExponentialPower;
 
 impl SingleDistribution for ExponentialPower {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "alpha", "beta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -591,9 +546,6 @@ impl SingleDistribution for ExponentialPower {
 struct FDistribution;
 
 impl SingleDistribution for FDistribution {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["d1", "d2"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -625,9 +577,6 @@ impl SingleDistribution for FDistribution {
 struct FisherZ;
 
 impl SingleDistribution for FisherZ {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["d1", "d2"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -653,9 +602,6 @@ impl SingleDistribution for FisherZ {
 struct Frechet;
 
 impl SingleDistribution for Frechet {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "s", "m"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -684,9 +630,6 @@ impl SingleDistribution for Frechet {
 struct Gamma;
 
 impl SingleDistribution for Gamma {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["k", "theta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -720,9 +663,6 @@ impl SingleDistribution for Gamma {
 struct GammaInverse;
 
 impl SingleDistribution for GammaInverse {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "b"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -758,9 +698,6 @@ impl SingleDistribution for GammaInverse {
 struct Gumbel;
 
 impl SingleDistribution for Gumbel {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["beta", "mu", "minimum"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -812,9 +749,6 @@ impl SingleDistribution for Gumbel {
 struct Gompertz;
 
 impl SingleDistribution for Gompertz {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["b", "eta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -841,9 +775,6 @@ impl SingleDistribution for Gompertz {
 struct Kumaraswamy;
 
 impl SingleDistribution for Kumaraswamy {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "b"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -870,9 +801,6 @@ impl SingleDistribution for Kumaraswamy {
 struct Laplace;
 
 impl SingleDistribution for Laplace {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "b"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -909,9 +837,6 @@ impl SingleDistribution for Laplace {
 struct Levy;
 
 impl SingleDistribution for Levy {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "c"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [mu, _] = &args(d);
         interval(mu, oo())
@@ -948,9 +873,6 @@ impl SingleDistribution for Levy {
 struct LogCauchy;
 
 impl SingleDistribution for LogCauchy {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "sigma"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval_open(0, oo())
     }
@@ -991,9 +913,6 @@ impl SingleDistribution for LogCauchy {
 struct Logistic;
 
 impl SingleDistribution for Logistic {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "s"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -1033,9 +952,6 @@ impl SingleDistribution for Logistic {
 struct LogLogistic;
 
 impl SingleDistribution for LogLogistic {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "beta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1081,9 +997,6 @@ impl SingleDistribution for LogLogistic {
 struct LogitNormal;
 
 impl SingleDistribution for LogitNormal {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "s"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval_open(0, 1)
     }
@@ -1118,9 +1031,6 @@ impl SingleDistribution for LogitNormal {
 struct LogNormal;
 
 impl SingleDistribution for LogNormal {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mean", "std"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1154,9 +1064,6 @@ impl SingleDistribution for LogNormal {
 struct Lomax;
 
 impl SingleDistribution for Lomax {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "lamda"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1184,9 +1091,6 @@ impl SingleDistribution for Lomax {
 struct Maxwell;
 
 impl SingleDistribution for Maxwell {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1211,9 +1115,6 @@ impl SingleDistribution for Maxwell {
 struct Moyal;
 
 impl SingleDistribution for Moyal {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "sigma"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -1252,9 +1153,6 @@ impl SingleDistribution for Moyal {
 struct Nakagami;
 
 impl SingleDistribution for Nakagami {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "omega"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1291,9 +1189,6 @@ impl SingleDistribution for Nakagami {
 struct Normal;
 
 impl SingleDistribution for Normal {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mean", "std"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -1327,9 +1222,6 @@ impl SingleDistribution for Normal {
 struct GaussianInverse;
 
 impl SingleDistribution for GaussianInverse {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mean", "shape"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1370,9 +1262,6 @@ impl SingleDistribution for GaussianInverse {
 struct Pareto;
 
 impl SingleDistribution for Pareto {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["xm", "alpha"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [xm, _] = &args(d);
         interval(xm, oo())
@@ -1407,9 +1296,6 @@ impl SingleDistribution for Pareto {
 struct PowerFunction;
 
 impl SingleDistribution for PowerFunction {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "a", "b"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [_, a, b] = &args(d);
         interval(a, b)
@@ -1445,9 +1331,6 @@ impl SingleDistribution for PowerFunction {
 struct QuadraticU;
 
 impl SingleDistribution for QuadraticU {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "b"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [a, b] = &args(d);
         interval(a, b)
@@ -1487,9 +1370,6 @@ impl SingleDistribution for QuadraticU {
 struct RaisedCosine;
 
 impl SingleDistribution for RaisedCosine {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "s"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [mu, s] = &args(d);
         interval(mu - s, mu + s)
@@ -1532,9 +1412,6 @@ impl SingleDistribution for RaisedCosine {
 struct Rayleigh;
 
 impl SingleDistribution for Rayleigh {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["sigma"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1579,9 +1456,6 @@ impl SingleDistribution for Rayleigh {
 struct Reciprocal;
 
 impl SingleDistribution for Reciprocal {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "b"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [a, b] = &args(d);
         interval(a, b)
@@ -1604,9 +1478,6 @@ impl SingleDistribution for Reciprocal {
 struct ShiftedGompertz;
 
 impl SingleDistribution for ShiftedGompertz {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["b", "eta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1625,9 +1496,6 @@ impl SingleDistribution for ShiftedGompertz {
 struct StudentT;
 
 impl SingleDistribution for StudentT {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["nu"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(-oo(), oo())
     }
@@ -1667,9 +1535,6 @@ impl SingleDistribution for StudentT {
 struct Trapezoidal;
 
 impl SingleDistribution for Trapezoidal {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "b", "c", "d"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [a, _, _, d] = &args(d);
         interval(a, d)
@@ -1708,9 +1573,6 @@ impl SingleDistribution for Trapezoidal {
 struct Triangular;
 
 impl SingleDistribution for Triangular {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["a", "b", "c"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [a, b, _] = &args(d);
         interval(a, b)
@@ -1759,9 +1621,6 @@ impl SingleDistribution for Triangular {
 struct Uniform;
 
 impl SingleDistribution for Uniform {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["left", "right"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [left, right] = &args(d);
         interval(left, right)
@@ -1825,9 +1684,6 @@ impl SingleDistribution for Uniform {
 struct UniformSum;
 
 impl SingleDistribution for UniformSum {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["n"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [n] = &args(d);
         interval(0, n)
@@ -1878,9 +1734,6 @@ impl SingleDistribution for UniformSum {
 struct VonMises;
 
 impl SingleDistribution for VonMises {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["mu", "k"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, 2 * pi())
     }
@@ -1898,9 +1751,6 @@ impl SingleDistribution for VonMises {
 struct Weibull;
 
 impl SingleDistribution for Weibull {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["alpha", "beta"]
-    }
     fn set(&self, _d: &Expr) -> V {
         interval(0, oo())
     }
@@ -1919,9 +1769,6 @@ impl SingleDistribution for Weibull {
 struct WignerSemicircle;
 
 impl SingleDistribution for WignerSemicircle {
-    fn argnames(&self) -> &'static [&'static str] {
-        &["R"]
-    }
     fn set(&self, d: &Expr) -> V {
         let [r] = &args(d);
         interval(-r, r)
