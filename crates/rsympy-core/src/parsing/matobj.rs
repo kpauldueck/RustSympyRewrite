@@ -213,6 +213,11 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
             m.flat().into_iter().map(Obj::Expr).collect()
         }
         Obj::Dict(_) => not_ported("a dict as a sequence"),
+        Obj::Expr(e) => {
+            e.check_own("__iter__");
+            e.check_own("__getitem__");
+            return None;
+        }
         Obj::Entry(e) if e.kind == NsKind::Other => {
             not_ported(format!("{} as a sequence", e.target))
         }
@@ -282,6 +287,12 @@ fn make_explicit(o: &Obj) -> Obj {
                 || e.is_cls(C::MatrixSymbol) && e.args()[1..].iter().all(|a| a.is_Integer()) =>
         {
             wrap(mex::as_explicit(e))
+        }
+        Obj::Expr(e)
+            if e.info().area
+                && e.is_instance("sympy.matrices.expressions.matexpr.MatrixSymbol") =>
+        {
+            not_ported(format!("as_explicit of a {}", e.class_name()))
         }
         o => o.clone(),
     }
