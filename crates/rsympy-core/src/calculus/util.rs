@@ -5,6 +5,7 @@
 //! polys functions are reached through [`crate::polyhooks`].
 
 use crate::basic::{Pattern, atoms, has};
+use crate::calculus::singularities::singularities;
 use crate::derivative::diff;
 use crate::error::{ErrorKind, SympyError, catch_kind, not_ported, raise};
 use crate::expand;
@@ -17,8 +18,8 @@ use crate::limit::compute_limit;
 use crate::numbers::{equal_valued, py_eq, s};
 use crate::ops;
 use crate::polyhooks::{
-    compogen, decompogen, degree, equals, factor, lcm_list, simplify, singularities,
-    solve_univariate_inequality, solveset, solveset_real,
+    compogen, decompogen, degree, equals, factor, lcm_list, simplify, solve_univariate_inequality,
+    solveset, solveset_real,
 };
 use crate::relational::{lhs, rhs};
 use crate::sets::{

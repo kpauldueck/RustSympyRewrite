@@ -142,12 +142,6 @@ pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
     not_ported("Expr.equals")
 }
 
-/// `singularities(expression, symbol, domain)`; no `domain`: the Reals for
-/// a real symbol, else the Complexes.
-pub fn singularities(_e: &Expr, _symbol: &Expr, _domain: Option<&Expr>) -> Expr {
-    not_ported("singularities (sympy.calculus)")
-}
-
 /// `solveset(f, symbol, domain)`.
 pub fn solveset(_f: &Expr, _symbol: Option<&Expr>, _domain: &Expr) -> Expr {
     not_ported("solveset (sympy.solvers)")
