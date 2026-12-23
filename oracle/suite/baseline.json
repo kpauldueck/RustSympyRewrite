@@ -1636,12 +1636,12 @@
     81
   ],
   "series/tests/test_nseries.py": [
-    41,
-    1278
+    37,
+    1272
   ],
   "series/tests/test_order.py": [
     44,
-    1694
+    1692
   ],
   "series/tests/test_residues.py": [
     6,
@@ -1652,8 +1652,8 @@
     127
   ],
   "series/tests/test_series.py": [
-    15,
-    1062
+    13,
+    1059
   ],
   "sets/tests/test_conditionset.py": [
     4,
