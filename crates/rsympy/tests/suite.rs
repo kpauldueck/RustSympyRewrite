@@ -67,20 +67,25 @@ struct Shard {
     tests: Vec<Json>,
 }
 
-fn load(path: &Path) -> Shard {
-    let mut text = String::new();
+fn open(path: &Path) -> flate2::read::GzDecoder<std::fs::File> {
     let file = std::fs::File::open(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     flate2::read::GzDecoder::new(file)
+}
+
+/// Whether the recording is finished (`verify.py` ran on it).
+fn verified(path: &Path) -> bool {
+    let mut head = String::new();
+    BufReader::new(open(path)).read_line(&mut head).is_ok()
+        && serde_json::from_str::<Json>(&head).is_ok_and(|h| h["verified"] == json!(true))
+}
+
+fn load(path: &Path) -> Shard {
+    let mut text = String::new();
+    open(path)
         .read_to_string(&mut text)
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let mut lines = text.lines().map(str::to_string);
     let head: Json = serde_json::from_str(&lines.next().expect("a header")).expect("JSON");
-    assert_eq!(
-        head["verified"],
-        json!(true),
-        "{}: recorded but not verified",
-        path.display()
-    );
     let n = head["events"].as_u64().expect("events") as usize;
     let events: Vec<String> = lines.by_ref().take(n).collect();
     let tests = lines
@@ -740,6 +745,10 @@ fn main() -> ExitCode {
             }
         })
         .collect();
+    let (paths, unfinished): (Vec<_>, Vec<_>) = paths.into_iter().partition(|(_, p)| verified(p));
+    if !unfinished.is_empty() {
+        println!("{} unfinished recordings left out", unfinished.len());
+    }
     if paths.is_empty() {
         println!("no recordings here; make them with ./ci.sh suite-record");
         return if opts.files.is_empty() && !everything {
@@ -753,7 +762,7 @@ fn main() -> ExitCode {
     print_details(&reports, &opts);
     print_tables(&reports, &opts);
     println!("replayed in {:.0} s", start.elapsed().as_secs_f64());
-    gate(&reports, &opts)
+    gate(&reports, &opts, everything && opts.files.is_empty())
 }
 
 fn run_all(paths: &[(String, PathBuf)]) -> Vec<Report> {
@@ -979,12 +988,20 @@ fn write_json(name: &str, v: &Json) {
 
 /// Compares the replayed files with `baseline.json` (`{file: [tests,
 /// events]}` that pass) and `wrong.json` (`{file: {event id: what}}`).
-fn gate(reports: &[Report], opts: &Options) -> ExitCode {
+fn gate(reports: &[Report], opts: &Options, complete: bool) -> ExitCode {
     let mut baseline = read_json("baseline.json");
     let mut ledger = read_json("wrong.json");
     let mut problems = Vec::new();
     let mut better = 0;
     let mut known = 0;
+    if complete {
+        let there: HashSet<&str> = reports.iter().map(|r| r.shard.file.as_str()).collect();
+        for file in baseline.as_object().into_iter().flatten().map(|(f, _)| f) {
+            if !there.contains(file.as_str()) {
+                problems.push(format!("{file} is in the baseline but has no recording"));
+            }
+        }
+    }
     for r in reports {
         let file = &r.shard.file;
         let tests = r

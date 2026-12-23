@@ -587,9 +587,18 @@ def _namespace():
                                                      GaussianRational)
     from sympy.polys.domains.polynomialring import PolynomialRing
     from sympy.core.containers import TupleKind
+    from sympy.core.operations import LatticeOp
     from sympy.matrices.kind import MatrixKind
     from sympy.sets.sets import SetKind
     from sympy.tensor.array.ndim_array import ArrayKind
+
+    def lattice(cls):
+        # And, Or, Max, ...: make_args reads the `_argset` that __new__ sets
+        def build(*args):
+            v = Basic.__new__(cls, *args)
+            v._argset = frozenset(args)
+            return v
+        return build
 
     def array(cls):
         return lambda flat, shape: cls(list(flat), shape)
@@ -627,6 +636,8 @@ def _namespace():
         if isinstance(cls, type) and issubclass(cls, Basic) \
                 and not issubclass(cls, stateless):
             ns[name] = cls if isinstance(cls, Singleton) else _rebuild(cls, ns[name])
+        if isinstance(cls, type) and issubclass(cls, LatticeOp):
+            ns[name] = lattice(cls)
     for cls in (sp.MutableDenseMatrix, sp.ImmutableDenseMatrix,
                 sp.MutableSparseMatrix, sp.ImmutableSparseMatrix):
         ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
