@@ -313,7 +313,7 @@
   ],
   "core/tests/test_traversal.py": [
     0,
-    65
+    70
   ],
   "core/tests/test_truediv.py": [
     3,
@@ -1696,12 +1696,12 @@
     53
   ],
   "simplify/tests/test_epathtools.py": [
-    0,
-    43
+    1,
+    80
   ],
   "simplify/tests/test_fu.py": [
-    0,
-    1302
+    19,
+    1526
   ],
   "simplify/tests/test_function.py": [
     0,
