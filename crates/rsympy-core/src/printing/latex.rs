@@ -486,6 +486,7 @@ impl LatexPrinter {
             "EulerGamma._latex" => r"\gamma".to_string(),
             "Catalan._latex" => "G".to_string(),
             "ImaginaryUnit._latex" => self.imaginary_unit_latex.clone(),
+            "adjoint._latex" => self.adjoint_latex(e, exp),
 
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
@@ -1163,6 +1164,11 @@ impl LatexPrinter {
     }
 
     // ----- functions -----
+
+    /// `adjoint._latex`, which `Dagger` of sympy.physics.quantum inherits.
+    pub(crate) fn adjoint_latex(&self, e: &Expr, exp: Option<&str>) -> String {
+        do_exponent(format!(r"{}^{{\dagger}}", self.print(arg(e, 0))), exp)
+    }
 
     /// `_print_re` and `_print_im`.
     fn print_re_im(&self, e: &Expr, name: &str, gothic: &str, exp: Option<&str>) -> String {
