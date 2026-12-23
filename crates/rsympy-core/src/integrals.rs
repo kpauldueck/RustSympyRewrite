@@ -14,6 +14,7 @@ pub mod methods;
 pub(crate) mod needs;
 pub mod prde;
 pub mod quadrature;
+pub(crate) mod quadts;
 pub mod rationaltools;
 pub mod rde;
 pub mod risch;
@@ -22,6 +23,7 @@ pub mod transforms;
 pub mod trigonometry;
 
 pub(crate) use engine::doit;
+pub use needs::solve_inequality;
 
 use crate::concrete::{limits, with_limits};
 use crate::expr::Expr;

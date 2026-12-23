@@ -675,7 +675,7 @@ pub(super) fn is_opaque(e: &NsEntry) -> bool {
 }
 
 /// `operator.index(o)` for the objects that have `__index__`.
-pub(super) fn index(o: &Obj) -> Option<Int> {
+pub(crate) fn index(o: &Obj) -> Option<Int> {
     match o {
         Obj::Int(i) => Some(i.clone()),
         Obj::Bool(b) => Some(Int::from(i64::from(*b))),
