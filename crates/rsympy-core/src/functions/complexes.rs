@@ -298,7 +298,13 @@ fn sign_eval(arg: &Expr) -> Option<Expr> {
 /// `sign._eval_rewrite_as_Piecewise(arg)`.
 pub(crate) fn sign_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     if yes(args[0].is_extended_real()) {
-        not_ported("sign._eval_rewrite_as_Piecewise: Piecewise");
+        // Piecewise((1, arg > 0), (-1, arg < 0), (0, True))
+        let (a, zero) = (&args[0], s::zero());
+        return Some(super::piecewise::piecewise(vec![
+            (s::one(), ops::gt(a, &zero)),
+            (s::negative_one(), ops::lt(a, &zero)),
+            (zero, s::true_()),
+        ]));
     }
     None
 }
@@ -558,10 +564,23 @@ pub(crate) fn abs_rewrite_heaviside(_e: &Expr, args: &[Expr], _h: &Hints) -> Opt
 
 /// `Abs._eval_rewrite_as_Piecewise(arg)`.
 pub(crate) fn abs_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    if yes(args[0].is_extended_real()) || yes(args[0].is_imaginary()) {
-        not_ported("Abs._eval_rewrite_as_Piecewise: Piecewise");
+    let arg = &args[0];
+    let abs_by_sign = |a: Expr| {
+        let cond = ops::ge(&a, &s::zero());
+        Some(super::piecewise::piecewise(vec![
+            (a.clone(), cond),
+            (ops::neg(&a), s::true_()),
+        ]))
+    };
+    if yes(arg.is_extended_real()) {
+        // Piecewise((arg, arg >= 0), (-arg, True))
+        abs_by_sign(arg.clone())
+    } else if yes(arg.is_imaginary()) {
+        // Piecewise((I*arg, I*arg >= 0), (-I*arg, True))
+        abs_by_sign(ops::mul(&s::imaginary_unit(), arg))
+    } else {
+        None
     }
-    None
 }
 
 /// `Abs._eval_rewrite_as_sign(arg)`: `arg/sign(arg)`.

@@ -234,6 +234,7 @@ fn class_eval_subs(e: &Expr, old: &FunctionClass, new: &SubsItem) -> Option<Expr
             }
             None
         }
+        "Piecewise" => Some(crate::functions::piecewise::piecewise_subs(e, &sub)),
         "And" | "Or" => Some(crate::logic::subs::and_or(e, &sub, None)),
         "exp" => {
             // if old is exp and not new.is_Function

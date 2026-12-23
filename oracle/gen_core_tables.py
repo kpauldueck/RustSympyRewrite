@@ -88,6 +88,7 @@ CLASSES = [
     ("Mod", sp.Mod),
     ("Min", sp.Min),
     ("Max", sp.Max),
+    ("Rem", sp.Rem),
     ("Asinh", sp.asinh),
     ("Acosh", sp.acosh),
     ("Atanh", sp.atanh),

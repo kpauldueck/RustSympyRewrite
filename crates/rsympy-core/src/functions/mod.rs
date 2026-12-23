@@ -111,8 +111,9 @@
 //!   `Function`, `UndefinedFunction`, `AppliedUndef`, `WildFunction`;
 //! - `lambda`: `core.function.Lambda`;
 //! - `core_mod`: `core.mod.Mod`;
-//! - `misc`: `functions.elementary.miscellaneous` (`IdentityFunction`; later
-//!   `sqrt`, `root`, `Min`, `Max`);
+//! - `misc`: `functions.elementary.miscellaneous` (`IdentityFunction`,
+//!   `sqrt`, `root`, `real_root`, `Rem`), with `Min` and `Max` in `minmax`;
+//! - `piecewise`: `Piecewise`, `ExprCondPair`, `piecewise_fold`;
 //! - `exponential`: `exp`, `exp_polar`, `log`, `LambertW`;
 //! - `complexes`: `re`, `im`, `sign`, `Abs`, `arg`, `conjugate`,
 //!   `transpose`, `adjoint`, the polar numbers;
@@ -128,7 +129,9 @@ pub mod exponential;
 pub mod hyperbolic;
 pub mod integers;
 pub mod lambda;
+pub mod minmax;
 pub mod misc;
+pub mod piecewise;
 pub mod trigonometric;
 
 use std::sync::{Arc, LazyLock, RwLock};
@@ -141,6 +144,7 @@ use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
 use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};
 use crate::generated_function::{FUNCTION_INFO, FunctionInfo, Hook};
+use crate::logic::boolmap;
 use crate::numbers::{num_prec, s};
 
 pub use application::{FunctionClass, Nargs, NargsArg};
@@ -454,6 +458,10 @@ static GENERIC: LazyLock<Vec<GenericHead>> = LazyLock::new(|| {
 pub fn head(cls: ClassId) -> &'static dyn Head {
     match cls {
         ClassId::Mod => &core_mod::ModHead,
+        ClassId::Min => &minmax::MinHead,
+        ClassId::Max => &minmax::MaxHead,
+        ClassId::Rem => &misc::RemHead,
+        ClassId::Piecewise => &piecewise::PiecewiseHead,
         ClassId::WildFunction => &application::WildFunctionHead,
         ClassId::Exp => &exponential::ExpHead,
         ClassId::ExpPolar => &exponential::ExpPolarHead,
@@ -480,7 +488,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Atanh => &hyperbolic::AtanhHead,
         ClassId::Floor => &integers::FloorHead,
         ClassId::Ceiling => &integers::CeilingHead,
-        _ => &GENERIC[cls as usize],
+        _ => crate::logic::boolmap::head(cls).unwrap_or(&GENERIC[cls as usize]),
     }
 }
 
@@ -938,6 +946,22 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 /// target, function).
 pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Mod", "floor", core_mod::eval_rewrite_as_floor),
+    ("MinMaxBase", "Abs", minmax::rewrite_abs),
+    ("Min", "Heaviside", minmax::rewrite_heaviside),
+    ("Max", "Heaviside", minmax::rewrite_heaviside),
+    ("Min", "Piecewise", minmax::rewrite_piecewise),
+    ("Max", "Piecewise", minmax::rewrite_piecewise),
+    ("Piecewise", "ITE", piecewise::rewrite_ite),
+    (
+        "Piecewise",
+        "KroneckerDelta",
+        piecewise::rewrite_kronecker_delta,
+    ),
+    ("And", "Nor", boolmap::and_rewrite_nor),
+    ("Or", "Nand", boolmap::or_rewrite_nand),
+    ("Xor", "Or", boolmap::xor_rewrite_or),
+    ("Xor", "And", boolmap::xor_rewrite_and),
+    ("ITE", "Piecewise", boolmap::ite_rewrite_piecewise),
     ("exp", "sin", exponential::exp_rewrite_sin),
     ("exp", "cos", exponential::exp_rewrite_cos),
     ("exp", "tanh", exponential::exp_rewrite_tanh),
