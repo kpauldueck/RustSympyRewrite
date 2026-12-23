@@ -74,6 +74,10 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Sum" => crate::concrete::sum_doit(e, hints),
         "Product" => crate::concrete::product_doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
+        "Probability" | "Expectation" | "Moment" | "CentralMoment" => {
+            crate::stats::symbolic_probability::doit(e, hints)
+        }
+        "Density" => crate::stats::rv::density_doit_hints(e, hints).expr("Density.doit"),
         o => not_ported(format!("{o}.doit")),
     }
 }

@@ -25,3 +25,8 @@ pub(crate) fn summation(_f: &Expr, _limits: &[Limit]) -> Expr {
 pub(crate) fn linsolve_augmented(_system: &[Vec<Expr>]) -> Vec<Expr> {
     not_ported("solvers: linsolve")
 }
+
+/// `beta(x, y)` (`sympy.functions.special.beta_functions`).
+pub(crate) fn beta(_x: &Expr, _y: &Expr) -> Expr {
+    not_ported("functions: beta")
+}

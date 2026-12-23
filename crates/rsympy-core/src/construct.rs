@@ -54,6 +54,13 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             let c = args[0].is_commutative();
             node_with_commutative(cls, args, c)
         }
+        // RandomSymbol.is_commutative: the symbol's
+        C::RandomSymbol | C::JointRandomSymbol | C::RandomIndexedSymbol | C::RandomMatrixSymbol
+            if !args.is_empty() =>
+        {
+            let c = args[0].is_commutative();
+            node_with_commutative(cls, args, c)
+        }
         // IndexedBase._set_assumptions(obj, args[0].assumptions0)
         C::IndexedBase | C::Indexed if !args.is_empty() => {
             let mut facts = match args[0].cls() {
