@@ -5,10 +5,11 @@
 mod common;
 
 use common::{Value, Vector, run_partial};
-use rsympy_core::functions::head;
+use rsympy_core::facts::Fact;
+use rsympy_core::functions::{call, head};
 use rsympy_core::polyhooks::together;
 use rsympy_core::series::{meromorphic::is_meromorphic, protocol};
-use rsympy_core::{Expr, symbol, testing};
+use rsympy_core::{Expr, ops, relational, symbol, testing};
 
 fn small(v: &Vector, i: usize) -> i64 {
     v.int(i).as_i64().expect("a small int")
@@ -22,7 +23,7 @@ fn optional(v: &Vector, i: usize) -> Option<Expr> {
 #[test]
 fn hooks() {
     let x = symbol::symbol("x");
-    run_partial("hooks", 104, |v| {
+    run_partial("hooks", 107, |v| {
         Value::Expr(match v.op.as_str() {
             "taylor_term" => {
                 let previous: Vec<Expr> = (2..v.args.len()).map(|i| v.expr(i)).collect();
@@ -41,6 +42,27 @@ fn hooks() {
             }
             "is_meromorphic" => return Value::fuzzy(is_meromorphic(&v.expr(0), &x, &v.expr(1))),
             "dir" => protocol::dir(&v.expr(0), &x, &v.expr(1)),
+            "frac" => call(
+                testing::class_by_name("frac").expect("a class"),
+                vec![v.expr(0)],
+            ),
+            "rewrite" => v.expr(0).rewrite(v.param_str("target")),
+            "is" => {
+                return Value::fuzzy(
+                    v.expr(0)
+                        .is(Fact::from_name(v.param_str("fact")).expect("a fact")),
+                );
+            }
+            "compare" => {
+                let (a, b) = (v.expr(0), v.expr(1));
+                match v.param_str("sign") {
+                    "<" => ops::lt(&a, &b),
+                    "<=" => ops::le(&a, &b),
+                    ">" => ops::gt(&a, &b),
+                    _ => ops::ge(&a, &b),
+                }
+            }
+            "Eq" => relational::equality(&v.expr(0), &v.expr(1)),
             "together" => together(&v.expr(0)),
             _ => return v.unknown_op(),
         })

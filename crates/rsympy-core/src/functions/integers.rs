@@ -1,10 +1,11 @@
 //! `sympy.functions.elementary.integers`: `floor` and `ceiling`
-//! (`RoundFunction`): `eval` and the assumption handlers.
+//! (`RoundFunction`), and `frac` (`frac`). The comparison methods of `floor`
+//! and `ceiling` are in [`crate::relational`], the series methods in
+//! `series`.
 //!
 //! A numerical part is rounded with `get_integer_part` ([`crate::evalf`]).
-//! `frac`, the comparison
-//! methods and the series methods are not ported.
 
+pub(crate) mod frac;
 mod series;
 
 use rsympy_num::Int;

@@ -21,10 +21,12 @@ mod lexer;
 mod routes;
 mod routes_calculus;
 mod routes_cse;
+mod routes_hooks;
 mod routes_limits;
 mod routes_powrad;
 mod routes_sequences;
 mod routes_series;
+mod routes_sets;
 mod routes_simp;
 mod routes_trig;
 

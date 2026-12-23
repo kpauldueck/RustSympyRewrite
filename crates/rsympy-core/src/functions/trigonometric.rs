@@ -6,8 +6,8 @@
 //! `_eval_expand_trig` (`expand`), the rewrites (`rewrites`), values in
 //! square roots (`special`) and `period`.
 //!
-//! Not ported: results that need `AccumBounds`, `Piecewise` or a Bessel
-//! function, `taylor_term`, and the series methods.
+//! The series methods are in `series`. Not ported: results that need a
+//! Bessel function.
 
 mod series;
 

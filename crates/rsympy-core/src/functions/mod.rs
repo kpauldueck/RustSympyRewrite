@@ -122,7 +122,7 @@
 //! - `trigonometric`: the trigonometric functions and their inverses;
 //! - `hyperbolic`: the hyperbolic functions and their inverses;
 //! - `small_gcd`: the easy cases of the polys `gcd` that `Mod` calls;
-//! - `integers`: `floor`, `ceiling`;
+//! - `integers`: `floor`, `ceiling`, `frac`;
 //! - `factorials`: `functions.combinatorial.factorials`;
 //! - `combnumbers`: `functions.combinatorial.numbers`;
 //! - `gamma`, `zeta`, `delta`, `tensor`, `chebyshev`: the classes of
@@ -573,6 +573,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Acsch => &hyperbolic::AcschHead,
         ClassId::Floor => &integers::FloorHead,
         ClassId::Ceiling => &integers::CeilingHead,
+        ClassId::Frac => &integers::frac::FracHead,
         ClassId::Factorial => &factorials::FactorialHead,
         ClassId::Subfactorial => &factorials::SubfactorialHead,
         ClassId::Factorial2 => &factorials::Factorial2Head,
@@ -1112,6 +1113,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         "KroneckerDelta",
         piecewise::rewrite_kronecker_delta,
     ),
+    (
+        "PowerSet",
+        "FiniteSet",
+        crate::sets::power_set_rewrite_finite_set,
+    ),
+    (
+        "FiniteSet",
+        "PowerSet",
+        crate::sets::finite_set_rewrite_power_set,
+    ),
     ("And", "Nor", boolmap::and_rewrite_nor),
     ("Or", "Nand", boolmap::or_rewrite_nand),
     ("Xor", "Or", boolmap::xor_rewrite_or),
@@ -1137,6 +1148,10 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
+    ("floor", "frac", integers::frac::floor_as_frac),
+    ("ceiling", "frac", integers::frac::ceiling_as_frac),
+    ("frac", "floor", integers::frac::rewrite_as_floor),
+    ("frac", "ceiling", integers::frac::rewrite_as_ceiling),
     ("factorial", "gamma", factorials::factorial_rewrite_gamma),
     (
         "factorial",
