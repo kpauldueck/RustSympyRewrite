@@ -29,7 +29,7 @@ from exprenc import _Encoder, fresh_state, vector, write
 
 warnings.simplefilter("ignore")
 R = random.Random(int(os.environ.get("GEOB_SEED", "20251223")))
-COUNT = float(os.environ.get("GEOB_COUNT", "1"))
+COUNT = float(os.environ.get("GEOB_COUNT", "0.5"))
 SLOW = os.environ.get("GEOB_SLOW")
 
 LOCALS = {n: getattr(sp, n) for n in dir(sp) if not n.startswith("_")}
@@ -337,12 +337,12 @@ def relations():
         ev(f"{e}.is_tangent({o})")
         ev(f"{e}.intersection(Line({pt()}, {pt()}))")
         ev(f"{e}.tangent_lines({pt()})")
-    for e in PLAIN:
-        for l in pick(LINES, 2):
+    ev(f"{REGULAR[2]}.cut_section({LINES[3]})")
+    for e in POLYGONS + TRIANGLES:
+        for l in pick(LINES, 3):
             ev(f"{e}.cut_section({l})")
         for o in pick(POLYGONS + TRIANGLES, 1):
-            if e not in REGULAR:
-                ev(f"{e}.intersection({o})")
+            ev(f"{e}.intersection({o})")
     whole = POLYGONS + TRIANGLES[:3]
     for e, o in zip(whole, whole[3:] + whole[:3]):
         ev(f"{e}.distance({o}.translate(30, 40))")
