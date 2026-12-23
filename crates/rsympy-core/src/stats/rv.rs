@@ -754,6 +754,10 @@ pub(crate) fn is_random(x: &Expr) -> bool {
     if x.is_cls(C::Indexed) {
         return is_random(x.arg(0));
     }
+    if let Some(m) = x.as_mat() {
+        // is_random.register(MatrixBase)
+        return m.flat().iter().any(is_random);
+    }
     let atoms = x.free_symbols();
     if x.is_a(Tag::Expr) && atoms.len() == 1 && atoms[0] == *x {
         return false;

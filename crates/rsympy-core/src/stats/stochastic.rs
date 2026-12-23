@@ -18,7 +18,7 @@ use crate::basic::{self, Pattern, SubsArgs, atoms, has};
 use crate::compare::py_sort_by;
 use crate::concrete::{Limit, sum};
 use crate::construct::raw;
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{self, exp, piecewise::piecewise};
@@ -277,14 +277,17 @@ pub(crate) fn state_converter(itr: &Obj) -> Expr {
             states_tuple(&items)
         }
         Obj::Expr(r) if r.is_cls(C::Range) => {
-            let size = sets::range::size(r);
+            // (iterating a symbolic Range raises, and it is kept)
+            let size = catch_kind(ErrorKind::ValueError, || sets::range::size(r));
+            let Some(size) = size else {
+                return r.clone();
+            };
             if size.is_Integer() {
                 return crate::containers::tuple(set_iter::list(r));
             }
             if size.is_cls(C::Infinity) {
                 not_ported("the states of an infinite Range");
             }
-            // (iterating a symbolic Range raises, and it is kept)
             r.clone()
         }
         _ => type_error("not an instance of list/tuple/set/Range/Tuple/FiniteSet."),

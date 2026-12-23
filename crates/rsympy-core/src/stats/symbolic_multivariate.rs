@@ -108,6 +108,12 @@ pub(crate) fn shape(e: &Expr) -> (Expr, Expr) {
     }
 }
 
+/// Whether the shape of the CrossCovarianceMatrix `e` is the `(1, 1)` that
+/// its constructor writes itself.
+pub(crate) fn is_scalar(e: &Expr) -> bool {
+    shape_of(e.arg(0)).1 != s::one()
+}
+
 /// `e.expand()` for the classes of this module.
 pub(crate) fn expand(e: &Expr) -> Option<Expr> {
     Some(match e.cls() {

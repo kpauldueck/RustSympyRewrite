@@ -228,6 +228,7 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                 let [x] = args.bind(["x"], 1);
                 Obj::Bool(match x.expect("required") {
                     Obj::Expr(e) => rv::is_random(&e),
+                    Obj::Matrix(m) => m.borrow().flat().iter().any(rv::is_random),
                     _ => false,
                 })
             }

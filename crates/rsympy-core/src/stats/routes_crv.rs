@@ -150,6 +150,7 @@ pub(crate) fn construct(
         let list = |o: &Obj| matches!(o, Obj::List(_));
         let matrix = |o: &Obj| match o {
             Obj::Expr(e) => e.is_Matrix(),
+            Obj::Matrix(_) => true,
             Obj::Entry(_) => not_ported("a distribution of an object without a model"),
             _ => false,
         };

@@ -284,7 +284,8 @@ fn make_explicit(o: &Obj) -> Obj {
     match o {
         Obj::Expr(e)
             if matches!(e.cls(), C::BlockMatrix | C::BlockDiagMatrix)
-                || e.is_cls(C::MatrixSymbol) && e.args()[1..].iter().all(|a| a.is_Integer()) =>
+                || matches!(e.cls(), C::MatrixSymbol | C::RandomMatrixSymbol)
+                    && e.args()[1..3].iter().all(|a| a.is_Integer()) =>
         {
             wrap(mex::as_explicit(e))
         }

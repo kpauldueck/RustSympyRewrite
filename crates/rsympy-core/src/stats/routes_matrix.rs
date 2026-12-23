@@ -209,6 +209,14 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
                 "shape" | "rows" | "cols" => sm::shape(e),
                 _ => return None,
             };
+            let one = || Obj::Int(1.into());
+            if e.is_cls(C::CrossCovarianceMatrix) && sm::is_scalar(e) {
+                // (Python ints, not Integers)
+                return Some(match name {
+                    "shape" => Obj::tuple(vec![one(), one()]),
+                    _ => one(),
+                });
+            }
             return Some(match name {
                 "shape" => pair(n, m),
                 "rows" => expr(n),
