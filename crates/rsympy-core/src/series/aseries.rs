@@ -43,7 +43,38 @@ pub fn aseries(e: &Expr, x: Option<&Expr>, n: i64, bound: i64, hir: bool) -> Exp
         let xpos = dummy(Some("x"), &[(Fact::Positive, true)]);
         return aseries(&e.subs(x, &xpos), Some(&xpos), n, bound, hir).subs(&xpos, x);
     }
+    expand_about_infinity(e, x, n, bound, hir, &mut Vec::new())
+}
 
+/// [`aseries`] for an `x` with a known sign. `active` has the calls that
+/// wait for this one: `exp(x).aseries(x, bound=2)` comes back to itself, and
+/// SymPy recurses until Python gives up.
+fn expand_about_infinity(
+    e: &Expr,
+    x: &Expr,
+    n: i64,
+    bound: i64,
+    hir: bool,
+    active: &mut Vec<(Expr, i64, bool)>,
+) -> Expr {
+    let call = (e.clone(), bound, hir);
+    if active.contains(&call) {
+        raise(ErrorKind::RecursionError, "maximum recursion depth exceeded");
+    }
+    active.push(call);
+    let result = expand_leading(e, x, n, bound, hir, active);
+    active.pop();
+    result
+}
+
+fn expand_leading(
+    e: &Expr,
+    x: &Expr,
+    n: i64,
+    bound: i64,
+    hir: bool,
+    active: &mut Vec<(Expr, i64, bool)>,
+) -> Expr {
     let Some((om, exps)) = catch_kind(ErrorKind::PoleError, || mrv(e, x)) else {
         return e.clone();
     };
@@ -52,7 +83,7 @@ pub fn aseries(e: &Expr, x: Option<&Expr>, n: i64, bound: i64, hir: bool) -> Exp
     // computing the asymptotic series for f(exp(x)). Then asymptotic series
     // can be obtained by moving one-step back, by replacing x by ln(x).
     if om.vars.contains_key(x) {
-        let s = aseries(&e.subs(x, &exp(x)), Some(x), n, bound, hir).subs(x, &log(x));
+        let s = expand_about_infinity(&e.subs(x, &exp(x)), x, n, bound, hir, active).subs(x, &log(x));
         if get_o(&s).is_some() {
             let rest = ops::div(&s::one(), &ops::pow(x, &Expr::integer(n)));
             return ops::add(&s, &order_at(&rest, vec![(x.clone(), s::infinity())]));
@@ -71,7 +102,7 @@ pub fn aseries(e: &Expr, x: Option<&Expr>, n: i64, bound: i64, hir: bool) -> Exp
         if !is_exp(e) || !e.is_cls(C::Exp) {
             not_ported("Expr.aseries of a most rapidly varying power");
         }
-        let s = aseries(e.arg(0), Some(x), n, bound, false);
+        let s = expand_about_infinity(e.arg(0), x, n, bound, false, active);
         if s.args().is_empty() {
             raise(ErrorKind::TypeError, "a missing argument");
         }
@@ -112,7 +143,7 @@ pub fn aseries(e: &Expr, x: Option<&Expr>, n: i64, bound: i64, hir: bool) -> Exp
     for (_, t, coeff, expo) in terms {
         if has(&coeff, &[Pattern::Expr(x.clone())]) {
             // Recursive step
-            let snew = aseries(&coeff, Some(x), n, bound - 1, false);
+            let snew = expand_about_infinity(&coeff, x, n, bound - 1, false, active);
             if get_o(&snew).is_some() {
                 if has_ord {
                     break;

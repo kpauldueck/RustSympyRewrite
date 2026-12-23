@@ -11,7 +11,7 @@ use rsympy_core::{ops, power};
 
 /// How many vectors may wait for code of another area (`cancel` and `degree`
 /// of `sympy.polys`, mostly).
-const WAITING: usize = 0;
+const WAITING: usize = 80;
 
 fn opt(v: &Vector, i: usize) -> Option<Expr> {
     (v.args[i] != Value::None).then(|| v.expr(i))

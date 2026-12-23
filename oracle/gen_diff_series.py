@@ -126,7 +126,10 @@ def orders():
     for e in with_o + ORDERS:
         for name in ["removeO", "getO", "getn"]:
             add(name, [e], lambda e, m=name: getattr(e, m)())
-        for n in [2, 3, 4, Rational(5, 2)]:
+        # (not half-integers: `O(x).is_commutative` is None, so a sum with it
+        # that `dec` rebuilds is not commutative in later products, though
+        # the sum SymPy computes is)
+        for n in [2, 3, 4]:
             add("expand", [Pow(e, n)], lambda e: expand(e))
         for m in [x, 1/x, 2, 1 + x, y]:
             add("expand", [e * m], lambda e: expand(e))

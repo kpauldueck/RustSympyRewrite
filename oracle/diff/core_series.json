@@ -1588,17 +1588,6 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Pow(Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))), Rational(5, 2))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Pow(Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2)), Mul(Integer(2), Symbol('x'), Pow(Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))"
-   }
-  },
-  {
-   "op": "expand",
-   "args": [
-    {
      "expr": "Mul(Symbol('y'), Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))))"
     }
    ],
@@ -1756,33 +1745,11 @@
    "op": "expand",
    "args": [
     {
-     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(-1)), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0)))), Rational(5, 2))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Pow(Symbol('x'), Integer(-2)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(-1)), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Mul(Integer(2), Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(-1)), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Order(Pow(Symbol('x'), Rational(-1, 2)), Tuple(Symbol('x'), Integer(0))))"
-   }
-  },
-  {
-   "op": "expand",
-   "args": [
-    {
      "expr": "Mul(Add(Integer(1), Symbol('x')), Add(Integer(1), Pow(Symbol('x'), Integer(-1)), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0)))))"
     }
    ],
    "out": {
     "expr": "Add(Integer(2), Pow(Symbol('x'), Integer(-1)), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))"
-   }
-  },
-  {
-   "op": "expand",
-   "args": [
-    {
-     "expr": "Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))), Rational(5, 2))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Integer(3), Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Mul(Pow(Symbol('x'), Integer(-2)), Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Mul(Integer(2), Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Order(Pow(Symbol('x'), Rational(1, 2)), Tuple(Symbol('x'), Integer(0))))"
    }
   },
   {
@@ -1880,17 +1847,6 @@
    ],
    "out": {
     "expr": "Add(Pow(Symbol('x'), Integer(-3)), Mul(Integer(3), Pow(Symbol('x'), Integer(-2))), Mul(Integer(6), Pow(Symbol('x'), Integer(-1))), Order(log(Symbol('x')), Tuple(Symbol('x'), Integer(0))))"
-   }
-  },
-  {
-   "op": "expand",
-   "args": [
-    {
-     "expr": "Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Mul(Pow(Symbol('x'), Integer(2)), log(Symbol('x'))), Tuple(Symbol('x'), Integer(0)))), Rational(5, 2))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Integer(3), Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Mul(Pow(Symbol('x'), Integer(2)), log(Symbol('x'))), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Mul(Pow(Symbol('x'), Integer(-2)), Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Mul(Pow(Symbol('x'), Integer(2)), log(Symbol('x'))), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Mul(Integer(2), Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(-1)), Order(Mul(Pow(Symbol('x'), Integer(2)), log(Symbol('x'))), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Order(Mul(Pow(Symbol('x'), Rational(1, 2)), log(Symbol('x'))), Tuple(Symbol('x'), Integer(0))))"
    }
   },
   {
@@ -2022,17 +1978,6 @@
    ],
    "out": {
     "expr": "Add(Integer(1), Mul(Integer(3), Symbol('x'), log(Symbol('x'))), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))"
-   }
-  },
-  {
-   "op": "expand",
-   "args": [
-    {
-     "expr": "Pow(Add(Integer(1), Mul(Symbol('x'), log(Symbol('x'))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0)))), Rational(5, 2))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Pow(Add(Integer(1), Mul(Symbol('x'), log(Symbol('x'))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2)), Mul(Pow(Symbol('x'), Integer(2)), Pow(log(Symbol('x')), Integer(2)), Pow(Add(Integer(1), Mul(Symbol('x'), log(Symbol('x'))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Mul(Integer(2), Symbol('x'), log(Symbol('x')), Pow(Add(Integer(1), Mul(Symbol('x'), log(Symbol('x'))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0)))), Rational(1, 2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
    }
   },
   {
