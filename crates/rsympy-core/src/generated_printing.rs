@@ -1426,6 +1426,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // CategoryClass
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CategoryObject
     PrintInfo {
         repr_print: "_print_Symbol",

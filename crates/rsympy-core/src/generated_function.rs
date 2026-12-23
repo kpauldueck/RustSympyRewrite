@@ -8862,6 +8862,23 @@ pub(crate) static FUNCTION_INFO: [FunctionInfo; NUM_CLASSES] = [
         iterable: false,
         unbranched: false,
     },
+    // CategoryClass
+    FunctionInfo {
+        nargs: None,
+        instance_nargs: None,
+        supers: &[ClassId::Basic, ClassId::CategoryClass],
+        hooks: [
+            "Basic", "", "", "Basic", "", "", "Basic", "Set", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "Basic", "", "", "Basic", "", "", "", "", "", "", "", "Basic", "Basic",
+            "", "", "Basic", "Basic",
+        ],
+        rewrites: &[],
+        expand_hints: &[],
+        mpmath_func: "",
+        in_evalf_table: false,
+        iterable: false,
+        unbranched: false,
+    },
     // CategoryObject
     FunctionInfo {
         nargs: None,

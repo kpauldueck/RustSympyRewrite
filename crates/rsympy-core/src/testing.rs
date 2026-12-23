@@ -20,8 +20,8 @@
 //! is the inverse; `Debug` for [`Expr`] uses it. The oracle side is
 //! `oracle/exprenc.py`.
 
-use std::collections::HashMap;
-use std::sync::{Arc, LazyLock};
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use rsympy_num::Int;
 
@@ -41,6 +41,7 @@ pub fn parse(text: &str) -> Expr {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        objects: HashMap::new(),
     };
     let v = p.expr();
     p.skip_ws();
@@ -56,6 +57,7 @@ pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        objects: HashMap::new(),
     };
     match p.value() {
         Val::Class(Pattern::Undef(f)) => Some(f),
@@ -167,6 +169,69 @@ enum Val {
     Tuple(Vec<Val>),
     /// A Python list.
     List(Vec<Val>),
+    /// A Python dict.
+    Dict(Vec<(Val, Val)>),
+}
+
+/// `name` as the attribute names are kept: one copy for each.
+fn attribute_name(name: &str) -> &'static str {
+    static NAMES: LazyLock<Mutex<HashSet<&'static str>>> = LazyLock::new(Mutex::default);
+    let mut names = NAMES.lock().expect("no panic while it is held");
+    if let Some(n) = names.get(name) {
+        return n;
+    }
+    let n: &'static str = Box::leak(name.to_string().into_boxed_str());
+    names.insert(n);
+    n
+}
+
+fn attr_value(v: Val) -> AttrValue {
+    let all = |v: Vec<Val>| v.into_iter().map(attr_value).collect();
+    match v {
+        Val::Expr(e) => AttrValue::Expr(e),
+        Val::Int(i) => AttrValue::Int(i),
+        Val::Str(t) => AttrValue::Str(Arc::from(t.as_str())),
+        Val::Bool(b) => AttrValue::Bool(b),
+        Val::None => AttrValue::None,
+        Val::Tuple(v) => AttrValue::Tuple(all(v)),
+        Val::List(v) => AttrValue::List(all(v)),
+        Val::Dict(d) => AttrValue::Dict(
+            d.into_iter()
+                .map(|(k, v)| (attr_value(k), attr_value(v)))
+                .collect(),
+        ),
+        Val::Class(_) | Val::Property(_) => not_ported("a class as an attribute"),
+    }
+}
+
+fn write_attr(out: &mut String, v: &AttrValue) {
+    let mut all = |v: &[AttrValue], open: char, close: char| {
+        out.push(open);
+        for x in v {
+            write_attr(out, x);
+            out.push_str(", ");
+        }
+        out.push(close);
+    };
+    match v {
+        AttrValue::None => out.push_str("None"),
+        AttrValue::Bool(b) => out.push_str(py_bool(*b)),
+        AttrValue::Int(i) => out.push_str(&i.to_string()),
+        AttrValue::Str(t) => out.push_str(&crate::py::repr_str(t)),
+        AttrValue::Expr(e) => write_expr(out, e),
+        AttrValue::Tuple(v) => all(v, '(', ')'),
+        AttrValue::List(v) => all(v, '[', ']'),
+        AttrValue::Dict(d) => {
+            out.push('{');
+            for (k, v) in d {
+                write_attr(out, k);
+                out.push_str(": ");
+                write_attr(out, v);
+                out.push_str(", ");
+            }
+            out.push('}');
+        }
+    }
 }
 
 struct Arg {
@@ -177,6 +242,8 @@ struct Arg {
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
+    /// The objects written with a number, `New_(number, ...)`.
+    objects: HashMap<String, Expr>,
 }
 
 impl Parser<'_> {
@@ -366,6 +433,20 @@ impl Parser<'_> {
                 }
                 Val::List(items)
             }
+            Some(b'{') => {
+                self.pos += 1;
+                let mut items = Vec::new();
+                while !self.eat(b'}') {
+                    let k = self.value();
+                    self.expect(b':');
+                    items.push((k, self.value()));
+                    if !self.eat(b',') {
+                        self.expect(b'}');
+                        break;
+                    }
+                }
+                Val::Dict(items)
+            }
             Some(b'\'' | b'"') => Val::Str(self.string()),
             Some(c) if c.is_ascii_digit() => Val::Int(self.int()),
             Some(b'-') if self.src.get(self.pos + 1).is_some_and(u8::is_ascii_digit) => {
@@ -462,14 +543,33 @@ impl Parser<'_> {
         if name == "New_" {
             // New_(7, 'sympy.physics.vector.frame.ReferenceFrame', ...)
             self.expect(b'(');
-            self.int();
+            let number = self.int();
             self.expect(b',');
-            let class = match self.peek() {
+            let path = match self.peek() {
                 Some(b'\'') => self.string(),
                 _ => "an object of a class made at run time".to_string(),
             };
-            let class = class.rsplit('.').next().unwrap_or_default();
-            not_ported(format!("class {class} in an encoded expression"));
+            let Some(cls) = class_by_path(&path).filter(|c| CLASSES[*c as usize].area) else {
+                let class = path.rsplit('.').next().unwrap_or_default();
+                not_ported(format!("class {class} in an encoded expression"));
+            };
+            self.expect(b',');
+            let args = self.value();
+            self.expect(b',');
+            let attributes = self.value();
+            self.expect(b')');
+            let e = self.object_with_state(cls, args, attributes);
+            self.objects.insert(number.to_string(), e.clone());
+            return e;
+        }
+        if name == "Ref_" {
+            self.expect(b'(');
+            let number = self.int().to_string();
+            self.expect(b')');
+            return match self.objects.get(&number) {
+                Some(e) => e.clone(),
+                None => not_ported("an object that refers to itself"),
+            };
         }
         const BUILDERS: [&str; 9] = [
             "Integer",
@@ -572,6 +672,42 @@ impl Parser<'_> {
                 crate::construct::raw(cls, args)
             }
         }
+    }
+
+    /// `New_(number, class, args, attributes)`.
+    fn object_with_state(&self, cls: C, args: Val, attributes: Val) -> Expr {
+        let (Val::Tuple(args), Val::Dict(attributes)) = (args, attributes) else {
+            self.fail("New_(number, class, (args), {attributes})");
+        };
+        let args = args.into_iter().map(|a| match a {
+            Val::Expr(e) => e,
+            _ => not_ported("a Python object among the args of an object"),
+        });
+        let args: Vec<Expr> = args.collect();
+        let attributes: Vec<(&'static str, AttrValue)> = attributes
+            .into_iter()
+            .map(|(k, v)| match k {
+                Val::Str(k) => (attribute_name(&k), attr_value(v)),
+                _ => self.fail("the name of an attribute"),
+            })
+            .collect();
+        if cls == C::CategoryObject {
+            // a Symbol: _assumptions0 follows from _assumptions_orig
+            let get = |name: &str| attributes.iter().find(|(k, _)| *k == name).map(|(_, v)| v);
+            let (Some(AttrValue::Str(name)), Some(AttrValue::Dict(orig))) =
+                (get("name"), get("_assumptions_orig"))
+            else {
+                self.fail("the attributes of an Object");
+            };
+            if !orig.is_empty() {
+                not_ported("an Object with assumptions");
+            }
+            return symbol::of_class(cls, name, &[]);
+        }
+        if attributes.is_empty() {
+            return crate::construct::raw(cls, args);
+        }
+        Expr::make_with_attrs(cls, args, attributes)
     }
 
     /// A node of a class written with its module: args, then what
@@ -826,6 +962,33 @@ fn write_expr(out: &mut String, e: &Expr) {
 
 /// The inverse of `Parser::area_node`.
 fn write_area_node(out: &mut String, e: &Expr) {
+    if let Data::Attrs(a) = e.data()
+        && !matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D)
+    {
+        // (all have the number 1: nothing refers to them)
+        out.push_str(&format!("New_(1, '{}', (", e.info().path));
+        for x in e.args() {
+            write_expr(out, x);
+            out.push_str(", ");
+        }
+        out.push_str("), {");
+        for (k, v) in &a.0 {
+            out.push_str(&format!("{}: ", crate::py::repr_str(k)));
+            write_attr(out, v);
+            out.push_str(", ");
+        }
+        out.push_str("})");
+        return;
+    }
+    if e.is_cls(C::CategoryObject) {
+        let name = crate::py::repr_str(e.name().expect("a symbol"));
+        out.push_str(&format!(
+            "New_(1, '{}', (), {{'name': {name}, '_assumptions_orig': {{}}, \
+             '_assumptions0': (('commutative', True, ), )}})",
+            e.info().path
+        ));
+        return;
+    }
     out.push_str(e.info().path);
     out.push('(');
     let mut items: Vec<String> = e.args().iter().map(encode).collect();

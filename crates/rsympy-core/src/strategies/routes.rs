@@ -4,16 +4,47 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::generated::ClassId as C;
 use crate::py::PyDict;
 use crate::strategies::rl;
+use crate::strategies::util::basic_new_class;
+use crate::symbol;
 use crate::unify;
 
 use crate::parsing::areas::Area;
-use crate::parsing::eval::{self, Args, type_name};
+use crate::parsing::eval::{self, Args, type_error, type_name};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, dict, expr_items, given};
 
-pub(crate) static AREA: Area = Area { call, ..Area::NONE };
+pub(crate) static AREA: Area = Area {
+    call,
+    method,
+    ..Area::NONE
+};
+
+/// `Basic.__new__(cls, *args)`, and what the tests of these packages build
+/// their trees from: `Basic(*args)` and `Str(name)`.
+fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let (Obj::Entry(of), "__new__", Some(Obj::Entry(e))) = (obj, name, args.pos.first()) else {
+        return Err(args);
+    };
+    if of.target != "sympy.core.basic.Basic" || !args.kw.is_empty() {
+        return Err(args);
+    }
+    let Some(cls) = eval::basic_class(e) else {
+        return Err(args);
+    };
+    Ok(Obj::Expr(basic_new_class(cls, objects(&args.pos[1..]))))
+}
+
+/// The args of a node: SymPy objects.
+fn objects(args: &[Obj]) -> Vec<Expr> {
+    let args = args.iter().map(|a| match a {
+        Obj::Expr(e) => e.clone(),
+        a => not_ported(format!("a {} among the args of a Basic", type_name(a))),
+    });
+    args.collect()
+}
 
 /// `e` for a function that gives other objects back as they are.
 fn object(o: Option<Obj>, f: impl Fn(&Expr) -> Expr, what: &str) -> Obj {
@@ -24,6 +55,17 @@ fn object(o: Option<Obj>, f: impl Fn(&Expr) -> Expr, what: &str) -> Obj {
 /// is no route for it.
 fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
+        "sympy.core.basic.Basic" if args.kw.is_empty() => {
+            Obj::Expr(basic_new_class(C::Basic, objects(&args.pos)))
+        }
+        "sympy.core.symbol.Str" => {
+            let [name] = args.bind(["name"], 1);
+            match name.expect("required") {
+                Obj::Str(t) => Obj::Expr(symbol::str_(&t)),
+                Obj::Expr(e) if e.is_cls(C::Str) => Obj::Expr(e),
+                _ => type_error("name should be a string"),
+            }
+        }
         "sympy.strategies.rl.rebuild" => {
             let [e] = args.bind(["expr"], 1);
             object(e, rl::rebuild, "rebuild")

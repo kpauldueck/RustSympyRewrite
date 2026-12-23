@@ -3,6 +3,7 @@
 from sympy.categories import baseclasses
 
 CLASSES = [
+    ("CategoryClass", baseclasses.Class),
     ("CategoryObject", baseclasses.Object),
     ("NamedMorphism", baseclasses.NamedMorphism),
     ("IdentityMorphism", baseclasses.IdentityMorphism),

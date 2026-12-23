@@ -58,6 +58,16 @@ pub fn symbol_with(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Symbol, name, assumptions, None)
 }
 
+/// `Str(name)`.
+pub fn str_(name: &str) -> Expr {
+    Expr::make(C::Str, Data::Str(Arc::from(name)), vec![])
+}
+
+/// An object of a subclass of Symbol that adds nothing to it.
+pub(crate) fn of_class(cls: C, name: &str, assumptions: &[(Fact, bool)]) -> Expr {
+    make(cls, name, assumptions, None)
+}
+
 /// `Dummy(name, **assumptions)`.
 pub fn dummy(name: Option<&str>, assumptions: &[(Fact, bool)]) -> Expr {
     let count = ctx::next_dummy_index();

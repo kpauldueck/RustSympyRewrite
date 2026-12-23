@@ -1938,6 +1938,17 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_Basic",
     },
+    // CategoryClass
+    CompareInfo {
+        class_key: (5, 0, "Class"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
     // CategoryObject
     CompareInfo {
         class_key: (2, 0, "Object"),
