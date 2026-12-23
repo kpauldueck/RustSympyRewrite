@@ -64,6 +64,45 @@ pub(crate) enum Data {
     SubsUnknown,
 }
 
+/// The name of an assumption given to a `Symbol`. SymPy keeps every keyword
+/// (`Symbol('i', below_fermi=True)`), also those that no rule knows.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum AssumptionKey {
+    Fact(Fact),
+    Other(Arc<str>),
+}
+
+impl AssumptionKey {
+    pub fn new(name: &str) -> AssumptionKey {
+        match Fact::from_name(name) {
+            Some(f) => AssumptionKey::Fact(f),
+            None => AssumptionKey::Other(Arc::from(name)),
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        match self {
+            AssumptionKey::Fact(f) => f.name(),
+            AssumptionKey::Other(name) => name,
+        }
+    }
+}
+
+impl SymbolData {
+    /// `_assumptions0`: the items of `assumptions0`, sorted by name.
+    pub fn assumptions0_items(&self) -> Vec<(&str, bool)> {
+        let mut items: Vec<(&str, bool)> = self
+            .assumptions0
+            .items(false)
+            .into_iter()
+            .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
+            .chain(self.other_assumptions.iter().map(|(k, v)| (&**k, *v)))
+            .collect();
+        items.sort();
+        items
+    }
+}
+
 /// A `Symbol`, `Dummy` or `Wild`. Two are equal when their
 /// `_hashable_content` is: the deduced assumptions count, not the way they
 /// were given (`Symbol('x', even=True) == Symbol('x', integer=True,
@@ -74,7 +113,9 @@ pub struct SymbolData {
     /// `_assumptions0`: the deduced assumptions, as stored for hashing.
     pub assumptions0: Kb,
     /// `_assumptions_orig`: the assumptions as passed, for `srepr`.
-    pub assumptions_orig: Vec<(Fact, bool)>,
+    pub assumptions_orig: Vec<(AssumptionKey, bool)>,
+    /// The items of `_assumptions0` that are not facts, sorted by name.
+    pub other_assumptions: Vec<(Arc<str>, bool)>,
     /// `Dummy.dummy_index`.
     pub dummy_index: Option<u64>,
     /// A `Wild`'s `exclude` and `properties` (`None` when both are empty).
@@ -98,6 +139,7 @@ impl PartialEq for SymbolData {
     fn eq(&self, other: &SymbolData) -> bool {
         self.name == other.name
             && self.assumptions0 == other.assumptions0
+            && self.other_assumptions == other.other_assumptions
             && self.dummy_index == other.dummy_index
             && self.wild == other.wild
             && self.extra == other.extra
@@ -110,6 +152,7 @@ impl Hash for SymbolData {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.name.hash(state);
         self.assumptions0.hash(state);
+        self.other_assumptions.hash(state);
         self.dummy_index.hash(state);
         self.wild.hash(state);
         self.extra.hash(state);
@@ -531,6 +574,13 @@ impl Expr {
             AttrValue::Str(s) => Some(s),
             _ => None,
         }
+    }
+
+    /// `self.assumptions0.get(name)` for a `name` that is no fact
+    /// (`below_fermi`).
+    pub fn other_assumption(&self, name: &str) -> Option<bool> {
+        let other = &self.symbol_data()?.other_assumptions;
+        other.iter().find(|(k, _)| **k == *name).map(|(_, v)| *v)
     }
 
     pub fn symbol_data(&self) -> Option<&SymbolData> {

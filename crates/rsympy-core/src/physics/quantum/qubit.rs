@@ -351,7 +351,7 @@ fn matrix_to_density(m: &Mat) -> Obj {
         let x = items(&x);
         let value = expr(x[0].clone());
         for vector in items(&x[2]) {
-            if value.is_zero() != Some(true) {
+            if !crate::numbers::py_eq(&value, &s::zero()) {
                 let state = Obj::Expr(matrix_to_qubit(&to_mat(&vector)));
                 pairs.push(Obj::list(vec![state, Obj::Expr(value.clone())]));
             }

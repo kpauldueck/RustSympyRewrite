@@ -12,7 +12,7 @@ use rsympy_num::Int;
 
 use crate::construct::raw;
 use crate::error::{ErrorKind, not_ported, raise};
-use crate::expr::Expr;
+use crate::expr::{AssumptionKey, Expr};
 use crate::facts::Fact;
 use crate::functions::{self, head};
 use crate::generated::{CLASSES, ClassId as C, Tag};
@@ -1864,33 +1864,43 @@ fn new_symbol(mut args: Args) -> Expr {
     };
     if !matches!(name, Obj::Str(_)) {
         // (the assumptions that are there are looked at first)
-        let known = |(k, _): &&(String, Obj)| Fact::from_name(k).is_some();
-        assumptions(&args.kw.iter().filter(known).cloned().collect::<Vec<_>>());
+        assumptions(&args.kw);
         type_error(format!("name should be a string, not {}", type_name(&name)));
     }
     let assumptions = assumptions(&args.kw);
     match name {
-        Obj::Str(n) => crate::symbol::symbol_with(&n, &assumptions),
+        Obj::Str(n) => crate::symbol::symbol_keys(&n, &assumptions),
         _ => unreachable!("a string"),
     }
 }
 
 /// `Symbol._sanitize(assumptions)`.
-pub(crate) fn assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
-    let kw: Vec<(&str, Option<bool>)> = kw
-        .iter()
-        .map(|(k, v)| {
-            if Fact::from_name(k).is_none() {
-                not_ported(format!("a Symbol or Function with the keyword {k}"));
-            }
-            let v = match v {
-                Obj::None => None,
-                v => Some(v.truthy()),
-            };
-            (k.as_str(), v)
-        })
-        .collect();
-    crate::symbol::parse_assumptions(&kw)
+pub(crate) fn assumptions(kw: &[(String, Obj)]) -> Vec<(AssumptionKey, bool)> {
+    let mut out = vec![];
+    for (k, v) in kw {
+        match v {
+            Obj::None if k == "commutative" => raise(
+                ErrorKind::ValueError,
+                "commutativity must be True or False.",
+            ),
+            Obj::None => {}
+            v => out.push((AssumptionKey::new(k), v.truthy())),
+        }
+    }
+    out
+}
+
+/// The assumptions of a `Function`, which can only be facts so far.
+fn function_assumptions(kw: &[(String, Obj)]) -> Vec<(Fact, bool)> {
+    // (nargs=None is not the same as no nargs)
+    if let Some((k, _)) = kw.iter().find(|(k, _)| Fact::from_name(k).is_none()) {
+        not_ported(format!("a Function with the keyword {k}"));
+    }
+    let fact = |(k, v)| match k {
+        AssumptionKey::Fact(f) => Some((f, v)),
+        AssumptionKey::Other(_) => None,
+    };
+    assumptions(kw).into_iter().filter_map(fact).collect()
 }
 
 /// `Function(name, **assumptions)`.
@@ -1910,7 +1920,7 @@ fn new_function(args: Args) -> Obj {
     if !matches!(name, Obj::Str(_)) && !name.is_symbol_instance() {
         type_error("expecting string or Symbol for name");
     }
-    let assumptions = assumptions(&args.kw);
+    let assumptions = function_assumptions(&args.kw);
     Obj::UndefFunction(match name {
         Obj::Str(n) => functions::undefined_function(n, &assumptions),
         Obj::Expr(e) if e.symbol_data().is_some() => {

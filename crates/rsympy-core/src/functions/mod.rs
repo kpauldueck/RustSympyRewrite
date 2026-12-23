@@ -543,6 +543,8 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Heaviside => &delta::HeavisideHead,
         ClassId::KroneckerDelta => &tensor::KroneckerDeltaHead,
         ClassId::LeviCivita => &tensor::LeviCivitaHead,
+        ClassId::Wigner3j => &crate::physics::wigner::Wigner3jHead,
+        ClassId::SqCommutator => &crate::physics::secondquant::wick::CommutatorHead,
         ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
         ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
         ClassId::Fibonacci => &combnumbers::NumberHead(ClassId::Fibonacci),
