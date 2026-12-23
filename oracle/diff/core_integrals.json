@@ -28715,20 +28715,6 @@
    "op": "evalf",
    "args": [
     {
-     "expr": "Integral(Piecewise(ExprCondPair(Symbol('x'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Integer(1), true)), Tuple(Symbol('x'), -oo, oo))"
-    },
-    {
-     "int": "15"
-    }
-   ],
-   "out": {
-    "expr": "Float('-1.644e+209', precision=1)"
-   }
-  },
-  {
-   "op": "evalf",
-   "args": [
-    {
      "expr": "Integral(Piecewise(ExprCondPair(Symbol('x'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Integer(1), true)), Tuple(Symbol('x'), -oo, Integer(0)))"
     },
     {
@@ -31295,6 +31281,5181 @@
       ]
      }
     ]
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Integer(-1), Pow(Symbol('y'), Integer(-1)), cos(Mul(Symbol('x'), Symbol('y')))), Unequality(Symbol('y'), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), sin(Mul(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Pow(Symbol('y'), Integer(-2)), sin(Mul(Symbol('x'), Symbol('y')))), Mul(Integer(-1), Symbol('x'), Pow(Symbol('y'), Integer(-1)), cos(Mul(Symbol('x'), Symbol('y'))))), Unequality(Symbol('y'), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), cos(Mul(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Pow(Symbol('y'), Integer(-2)), cos(Mul(Symbol('x'), Symbol('y')))), Mul(Symbol('x'), Pow(Symbol('y'), Integer(-1)), sin(Mul(Symbol('x'), Symbol('y'))))), Unequality(Symbol('y'), Integer(0))), ExprCondPair(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('y'), Integer(-1)), exp(Mul(Symbol('x'), Symbol('y')))), Unequality(Symbol('y'), Integer(0))), ExprCondPair(Symbol('x'), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('y'), Integer(-2)), Add(Integer(-1), Mul(Symbol('x'), Symbol('y'))), exp(Mul(Symbol('x'), Symbol('y')))), Unequality(Pow(Symbol('y'), Integer(2)), Integer(0))), ExprCondPair(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Symbol('x'), Symbol('y'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('y'), Integer(-3)), Add(Integer(2), Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(-2), Symbol('x'), Symbol('y'))), exp(Mul(Symbol('x'), Symbol('y')))), Unequality(Pow(Symbol('y'), Integer(3)), Integer(0))), ExprCondPair(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), Pow(Symbol('y'), Rational(-1, 2)), erf(Mul(Symbol('x'), Pow(Symbol('y'), Rational(1, 2))))), Unequality(Symbol('y'), Integer(0))), ExprCondPair(Symbol('x'), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('y'), Integer(-1)), Add(Mul(Rational(1, 2), I, log(Add(Symbol('x'), Mul(I, Symbol('y'))))), Mul(Rational(-1, 2), I, log(Add(Symbol('x'), Mul(Integer(-1), I, Symbol('y')))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('y')), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(Add(Symbol('x'), Symbol('y')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('y'), Integer(2)))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('y'), Integer(2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Symbol('y')), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Integer(-1), Symbol('x'), Pow(Symbol('x'), Symbol('y')), Pow(Add(Integer(1), Pow(Symbol('y'), Integer(2)), Mul(Integer(2), Symbol('y'))), Integer(-1))), Mul(Symbol('x'), Pow(Symbol('x'), Symbol('y')), Pow(Add(Integer(1), Pow(Symbol('y'), Integer(2)), Mul(Integer(2), Symbol('y'))), Integer(-1)), log(Symbol('x'))), Mul(Symbol('x'), Symbol('y'), Pow(Symbol('x'), Symbol('y')), Pow(Add(Integer(1), Pow(Symbol('y'), Integer(2)), Mul(Integer(2), Symbol('y'))), Integer(-1)), log(Symbol('x')))), Unequality(Symbol('y'), Integer(-1))), ExprCondPair(Mul(Rational(1, 2), Pow(log(Symbol('x')), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Mul(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Mul(Symbol('x'), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Add(Symbol('x'), Symbol('y')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Add(Symbol('x'), Symbol('y')))), Mul(Symbol('y'), log(Add(Symbol('x'), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('y'), Pow(Symbol('x'), Rational(1, 2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Integer(2), Pow(Symbol('y'), Integer(-2)), sin(Mul(Symbol('y'), Pow(Symbol('x'), Rational(1, 2))))), Mul(Integer(-2), Pow(Symbol('x'), Rational(1, 2)), Pow(Symbol('y'), Integer(-1)), cos(Mul(Symbol('y'), Pow(Symbol('x'), Rational(1, 2)))))), Unequality(Symbol('y'), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('y')), Rational(1, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), Pow(Add(Symbol('x'), Symbol('y')), Rational(3, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Pow(Symbol('y'), Integer(-1))), Mul(Integer(-1), Pow(Symbol('y'), Integer(-2)), log(Add(Integer(1), Mul(Symbol('x'), Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Symbol('x'), Symbol('y'))), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Rational(1, 2), I, exp(Mul(Integer(-1), I, Symbol('x'))), sin(Symbol('x'))), Mul(Rational(1, 2), Symbol('x'), exp(Mul(Integer(-1), I, Symbol('x'))), sin(Symbol('x'))), Mul(Rational(-1, 2), I, Symbol('x'), cos(Symbol('x')), exp(Mul(Integer(-1), I, Symbol('x'))))), Equality(Symbol('y'), Mul(Integer(-1), I))), ExprCondPair(Add(Mul(Rational(1, 2), Symbol('x'), exp(Mul(I, Symbol('x'))), sin(Symbol('x'))), Mul(Rational(-1, 2), I, exp(Mul(I, Symbol('x'))), sin(Symbol('x'))), Mul(Rational(1, 2), I, Symbol('x'), cos(Symbol('x')), exp(Mul(I, Symbol('x'))))), Equality(Symbol('y'), I)), ExprCondPair(Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Symbol('y'), Integer(2))), Integer(-1)), cos(Symbol('x')), exp(Mul(Symbol('x'), Symbol('y')))), Mul(Symbol('y'), Pow(Add(Integer(1), Pow(Symbol('y'), Integer(2))), Integer(-1)), exp(Mul(Symbol('x'), Symbol('y'))), sin(Symbol('x')))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('x'), Symbol('n', integer=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Integer(-1), Pow(Symbol('n', integer=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('n', integer=True)))), Unequality(Symbol('n', integer=True), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), sin(Mul(Symbol('x'), Symbol('n', integer=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Pow(Symbol('n', integer=True), Integer(-2)), sin(Mul(Symbol('x'), Symbol('n', integer=True)))), Mul(Integer(-1), Symbol('x'), Pow(Symbol('n', integer=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('n', integer=True))))), Unequality(Symbol('n', integer=True), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), cos(Mul(Symbol('x'), Symbol('n', integer=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Pow(Symbol('n', integer=True), Integer(-2)), cos(Mul(Symbol('x'), Symbol('n', integer=True)))), Mul(Symbol('x'), Pow(Symbol('n', integer=True), Integer(-1)), sin(Mul(Symbol('x'), Symbol('n', integer=True))))), Unequality(Symbol('n', integer=True), Integer(0))), ExprCondPair(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Symbol('x'), Symbol('n', integer=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('n', integer=True), Integer(-1)), exp(Mul(Symbol('x'), Symbol('n', integer=True)))), Unequality(Symbol('n', integer=True), Integer(0))), ExprCondPair(Symbol('x'), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Symbol('x'), Symbol('n', integer=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('n', integer=True), Integer(-2)), Add(Integer(-1), Mul(Symbol('x'), Symbol('n', integer=True))), exp(Mul(Symbol('x'), Symbol('n', integer=True)))), Unequality(Pow(Symbol('n', integer=True), Integer(2)), Integer(0))), ExprCondPair(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Symbol('x'), Symbol('n', integer=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('n', integer=True), Integer(-3)), Add(Integer(2), Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('n', integer=True), Integer(2))), Mul(Integer(-2), Symbol('x'), Symbol('n', integer=True))), exp(Mul(Symbol('x'), Symbol('n', integer=True)))), Unequality(Pow(Symbol('n', integer=True), Integer(3)), Integer(0))), ExprCondPair(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('n', integer=True), Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), Pow(Symbol('n', integer=True), Rational(-1, 2)), erf(Mul(Symbol('x'), Pow(Symbol('n', integer=True), Rational(1, 2))))), Unequality(Symbol('n', integer=True), Integer(0))), ExprCondPair(Symbol('x'), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('n', integer=True), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('n', integer=True), Integer(-1)), atan(Mul(Symbol('x'), Pow(Symbol('n', integer=True), Integer(-1)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('n', integer=True)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(Add(Symbol('x'), Symbol('n', integer=True)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('n', integer=True), Integer(2)))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('n', integer=True), Integer(2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Symbol('n', integer=True)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Integer(-1), Symbol('x'), Pow(Symbol('x'), Symbol('n', integer=True)), Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2)), Mul(Integer(2), Symbol('n', integer=True))), Integer(-1))), Mul(Symbol('x'), Pow(Symbol('x'), Symbol('n', integer=True)), Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2)), Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), log(Symbol('x'))), Mul(Symbol('x'), Symbol('n', integer=True), Pow(Symbol('x'), Symbol('n', integer=True)), Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2)), Mul(Integer(2), Symbol('n', integer=True))), Integer(-1)), log(Symbol('x')))), Unequality(Symbol('n', integer=True), Integer(-1))), ExprCondPair(Mul(Rational(1, 2), Pow(log(Symbol('x')), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Mul(Symbol('x'), Symbol('n', integer=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Mul(Symbol('x'), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Add(Symbol('x'), Symbol('n', integer=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Add(Symbol('x'), Symbol('n', integer=True)))), Mul(Symbol('n', integer=True), log(Add(Symbol('x'), Symbol('n', integer=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('n', integer=True), Pow(Symbol('x'), Rational(1, 2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Integer(2), Pow(Symbol('n', integer=True), Integer(-2)), sin(Mul(Symbol('n', integer=True), Pow(Symbol('x'), Rational(1, 2))))), Mul(Integer(-2), Pow(Symbol('x'), Rational(1, 2)), Pow(Symbol('n', integer=True), Integer(-1)), cos(Mul(Symbol('n', integer=True), Pow(Symbol('x'), Rational(1, 2)))))), Unequality(Symbol('n', integer=True), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('n', integer=True)), Rational(1, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), Pow(Add(Symbol('x'), Symbol('n', integer=True)), Rational(3, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('n', integer=True))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Pow(Symbol('n', integer=True), Integer(-1))), Mul(Integer(-1), Pow(Symbol('n', integer=True), Integer(-2)), log(Add(Integer(1), Mul(Symbol('x'), Symbol('n', integer=True))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Symbol('x'), Symbol('n', integer=True))), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))), Integer(-1)), cos(Symbol('x')), exp(Mul(Symbol('x'), Symbol('n', integer=True)))), Mul(Symbol('n', integer=True), Pow(Add(Integer(1), Pow(Symbol('n', integer=True), Integer(2))), Integer(-1)), exp(Mul(Symbol('x'), Symbol('n', integer=True))), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('x'), Symbol('p', positive=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('p', positive=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('p', positive=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), sin(Mul(Symbol('x'), Symbol('p', positive=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Symbol('p', positive=True), Integer(-2)), sin(Mul(Symbol('x'), Symbol('p', positive=True)))), Mul(Integer(-1), Symbol('x'), Pow(Symbol('p', positive=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('p', positive=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), cos(Mul(Symbol('x'), Symbol('p', positive=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Symbol('p', positive=True), Integer(-2)), cos(Mul(Symbol('x'), Symbol('p', positive=True)))), Mul(Symbol('x'), Pow(Symbol('p', positive=True), Integer(-1)), sin(Mul(Symbol('x'), Symbol('p', positive=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Symbol('x'), Symbol('p', positive=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('p', positive=True), Integer(-1)), exp(Mul(Symbol('x'), Symbol('p', positive=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Symbol('x'), Symbol('p', positive=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('p', positive=True), Integer(-2)), Add(Integer(-1), Mul(Symbol('x'), Symbol('p', positive=True))), exp(Mul(Symbol('x'), Symbol('p', positive=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Symbol('x'), Symbol('p', positive=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('p', positive=True), Integer(-3)), Add(Integer(2), Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('p', positive=True), Integer(2))), Mul(Integer(-2), Symbol('x'), Symbol('p', positive=True))), exp(Mul(Symbol('x'), Symbol('p', positive=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('p', positive=True), Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), Pow(Symbol('p', positive=True), Rational(-1, 2)), erf(Mul(Symbol('x'), Pow(Symbol('p', positive=True), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('p', positive=True), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('p', positive=True), Integer(-1)), atan(Mul(Symbol('x'), Pow(Symbol('p', positive=True), Integer(-1)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('p', positive=True)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(Add(Symbol('x'), Symbol('p', positive=True)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('p', positive=True), Integer(2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Symbol('p', positive=True)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x'), Pow(Symbol('x'), Symbol('p', positive=True)), Pow(Add(Integer(1), Pow(Symbol('p', positive=True), Integer(2)), Mul(Integer(2), Symbol('p', positive=True))), Integer(-1))), Mul(Symbol('x'), Pow(Symbol('x'), Symbol('p', positive=True)), Pow(Add(Integer(1), Pow(Symbol('p', positive=True), Integer(2)), Mul(Integer(2), Symbol('p', positive=True))), Integer(-1)), log(Symbol('x'))), Mul(Symbol('x'), Symbol('p', positive=True), Pow(Symbol('x'), Symbol('p', positive=True)), Pow(Add(Integer(1), Pow(Symbol('p', positive=True), Integer(2)), Mul(Integer(2), Symbol('p', positive=True))), Integer(-1)), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Mul(Symbol('x'), Symbol('p', positive=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Mul(Symbol('x'), Symbol('p', positive=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Add(Symbol('x'), Symbol('p', positive=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Add(Symbol('x'), Symbol('p', positive=True)))), Mul(Symbol('p', positive=True), log(Add(Symbol('x'), Symbol('p', positive=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('p', positive=True), Pow(Symbol('x'), Rational(1, 2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(Symbol('p', positive=True), Integer(-2)), sin(Mul(Symbol('p', positive=True), Pow(Symbol('x'), Rational(1, 2))))), Mul(Integer(-2), Pow(Symbol('x'), Rational(1, 2)), Pow(Symbol('p', positive=True), Integer(-1)), cos(Mul(Symbol('p', positive=True), Pow(Symbol('x'), Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('p', positive=True)), Rational(1, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), Pow(Add(Symbol('x'), Symbol('p', positive=True)), Rational(3, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('p', positive=True))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Pow(Symbol('p', positive=True), Integer(-1))), Mul(Integer(-1), Pow(Symbol('p', positive=True), Integer(-2)), log(Add(Integer(1), Mul(Symbol('x'), Symbol('p', positive=True))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Symbol('x'), Symbol('p', positive=True))), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Symbol('p', positive=True), Integer(2))), Integer(-1)), cos(Symbol('x')), exp(Mul(Symbol('x'), Symbol('p', positive=True)))), Mul(Symbol('p', positive=True), Pow(Add(Integer(1), Pow(Symbol('p', positive=True), Integer(2))), Integer(-1)), exp(Mul(Symbol('x'), Symbol('p', positive=True))), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Symbol('u', integer=True, nonzero=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), sin(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Symbol('u', integer=True, nonzero=True), Integer(-2)), sin(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))), Mul(Integer(-1), Symbol('x'), Pow(Symbol('u', integer=True, nonzero=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), cos(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Symbol('u', integer=True, nonzero=True), Integer(-2)), cos(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))), Mul(Symbol('x'), Pow(Symbol('u', integer=True, nonzero=True), Integer(-1)), sin(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('u', integer=True, nonzero=True), Integer(-1)), exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('u', integer=True, nonzero=True), Integer(-2)), Add(Integer(-1), Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))), exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('u', integer=True, nonzero=True), Integer(-3)), Add(Integer(2), Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('u', integer=True, nonzero=True), Integer(2))), Mul(Integer(-2), Symbol('x'), Symbol('u', integer=True, nonzero=True))), exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('u', integer=True, nonzero=True), Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), Pow(Symbol('u', integer=True, nonzero=True), Rational(-1, 2)), erf(Mul(Symbol('x'), Pow(Symbol('u', integer=True, nonzero=True), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('u', integer=True, nonzero=True), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('u', integer=True, nonzero=True), Integer(-1)), atan(Mul(Symbol('x'), Pow(Symbol('u', integer=True, nonzero=True), Integer(-1)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('u', integer=True, nonzero=True)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(Add(Symbol('x'), Symbol('u', integer=True, nonzero=True)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('u', integer=True, nonzero=True), Integer(2)))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('u', integer=True, nonzero=True), Integer(2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Symbol('u', integer=True, nonzero=True)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Integer(-1), Symbol('x'), Pow(Symbol('x'), Symbol('u', integer=True, nonzero=True)), Pow(Add(Integer(1), Pow(Symbol('u', integer=True, nonzero=True), Integer(2)), Mul(Integer(2), Symbol('u', integer=True, nonzero=True))), Integer(-1))), Mul(Symbol('x'), Pow(Symbol('x'), Symbol('u', integer=True, nonzero=True)), Pow(Add(Integer(1), Pow(Symbol('u', integer=True, nonzero=True), Integer(2)), Mul(Integer(2), Symbol('u', integer=True, nonzero=True))), Integer(-1)), log(Symbol('x'))), Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True), Pow(Symbol('x'), Symbol('u', integer=True, nonzero=True)), Pow(Add(Integer(1), Pow(Symbol('u', integer=True, nonzero=True), Integer(2)), Mul(Integer(2), Symbol('u', integer=True, nonzero=True))), Integer(-1)), log(Symbol('x')))), Unequality(Symbol('u', integer=True, nonzero=True), Integer(-1))), ExprCondPair(Mul(Rational(1, 2), Pow(log(Symbol('x')), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Add(Symbol('x'), Symbol('u', integer=True, nonzero=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Add(Symbol('x'), Symbol('u', integer=True, nonzero=True)))), Mul(Symbol('u', integer=True, nonzero=True), log(Add(Symbol('x'), Symbol('u', integer=True, nonzero=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('u', integer=True, nonzero=True), Pow(Symbol('x'), Rational(1, 2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(Symbol('u', integer=True, nonzero=True), Integer(-2)), sin(Mul(Symbol('u', integer=True, nonzero=True), Pow(Symbol('x'), Rational(1, 2))))), Mul(Integer(-2), Pow(Symbol('x'), Rational(1, 2)), Pow(Symbol('u', integer=True, nonzero=True), Integer(-1)), cos(Mul(Symbol('u', integer=True, nonzero=True), Pow(Symbol('x'), Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('u', integer=True, nonzero=True)), Rational(1, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), Pow(Add(Symbol('x'), Symbol('u', integer=True, nonzero=True)), Rational(3, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Pow(Symbol('u', integer=True, nonzero=True), Integer(-1))), Mul(Integer(-1), Pow(Symbol('u', integer=True, nonzero=True), Integer(-2)), log(Add(Integer(1), Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Symbol('u', integer=True, nonzero=True), Integer(2))), Integer(-1)), cos(Symbol('x')), exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True)))), Mul(Symbol('u', integer=True, nonzero=True), Pow(Add(Integer(1), Pow(Symbol('u', integer=True, nonzero=True), Integer(2))), Integer(-1)), exp(Mul(Symbol('x'), Symbol('u', integer=True, nonzero=True))), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('x'), Symbol('r', real=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('r', real=True)))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), sin(Mul(Symbol('x'), Symbol('r', real=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Pow(Symbol('r', real=True), Integer(-2)), sin(Mul(Symbol('x'), Symbol('r', real=True)))), Mul(Integer(-1), Symbol('x'), Pow(Symbol('r', real=True), Integer(-1)), cos(Mul(Symbol('x'), Symbol('r', real=True))))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), cos(Mul(Symbol('x'), Symbol('r', real=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Pow(Symbol('r', real=True), Integer(-2)), cos(Mul(Symbol('x'), Symbol('r', real=True)))), Mul(Symbol('x'), Pow(Symbol('r', real=True), Integer(-1)), sin(Mul(Symbol('x'), Symbol('r', real=True))))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Symbol('x'), Symbol('r', real=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('r', real=True), Integer(-1)), exp(Mul(Symbol('x'), Symbol('r', real=True)))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Symbol('x'), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Symbol('x'), Symbol('r', real=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('r', real=True), Integer(-2)), Add(Integer(-1), Mul(Symbol('x'), Symbol('r', real=True))), exp(Mul(Symbol('x'), Symbol('r', real=True)))), Unequality(Pow(Symbol('r', real=True), Integer(2)), Integer(0))), ExprCondPair(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Symbol('x'), Symbol('r', real=True))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Pow(Symbol('r', real=True), Integer(-3)), Add(Integer(2), Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('r', real=True), Integer(2))), Mul(Integer(-2), Symbol('x'), Symbol('r', real=True))), exp(Mul(Symbol('x'), Symbol('r', real=True)))), Unequality(Pow(Symbol('r', real=True), Integer(3)), Integer(0))), ExprCondPair(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('r', real=True), Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), Pow(Symbol('r', real=True), Rational(-1, 2)), erf(Mul(Symbol('x'), Pow(Symbol('r', real=True), Rational(1, 2))))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Symbol('x'), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('r', real=True), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Symbol('r', real=True), Integer(-1)), atan(Mul(Symbol('x'), Pow(Symbol('r', real=True), Integer(-1)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('r', real=True)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(Add(Symbol('x'), Symbol('r', real=True)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(2)))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Symbol('r', real=True)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Integer(-1), Symbol('x'), Pow(Symbol('x'), Symbol('r', real=True)), Pow(Add(Integer(1), Pow(Symbol('r', real=True), Integer(2)), Mul(Integer(2), Symbol('r', real=True))), Integer(-1))), Mul(Symbol('x'), Pow(Symbol('x'), Symbol('r', real=True)), Pow(Add(Integer(1), Pow(Symbol('r', real=True), Integer(2)), Mul(Integer(2), Symbol('r', real=True))), Integer(-1)), log(Symbol('x'))), Mul(Symbol('x'), Symbol('r', real=True), Pow(Symbol('x'), Symbol('r', real=True)), Pow(Add(Integer(1), Pow(Symbol('r', real=True), Integer(2)), Mul(Integer(2), Symbol('r', real=True))), Integer(-1)), log(Symbol('x')))), Unequality(Symbol('r', real=True), Integer(-1))), ExprCondPair(Mul(Rational(1, 2), Pow(log(Symbol('x')), Integer(2))), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Mul(Symbol('x'), Symbol('r', real=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Mul(Symbol('x'), Symbol('r', real=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Add(Symbol('x'), Symbol('r', real=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Add(Symbol('x'), Symbol('r', real=True)))), Mul(Symbol('r', real=True), log(Add(Symbol('x'), Symbol('r', real=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "sin(Mul(Symbol('r', real=True), Pow(Symbol('x'), Rational(1, 2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Piecewise(ExprCondPair(Add(Mul(Integer(2), Pow(Symbol('r', real=True), Integer(-2)), sin(Mul(Symbol('r', real=True), Pow(Symbol('x'), Rational(1, 2))))), Mul(Integer(-2), Pow(Symbol('x'), Rational(1, 2)), Pow(Symbol('r', real=True), Integer(-1)), cos(Mul(Symbol('r', real=True), Pow(Symbol('x'), Rational(1, 2)))))), Unequality(Symbol('r', real=True), Integer(0))), ExprCondPair(Integer(0), true))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('x'), Symbol('r', real=True)), Rational(1, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 3), Pow(Add(Symbol('x'), Symbol('r', real=True)), Rational(3, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Integer(1), Mul(Symbol('x'), Symbol('r', real=True))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Pow(Symbol('r', real=True), Integer(-1))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(-2)), log(Add(Integer(1), Mul(Symbol('x'), Symbol('r', real=True))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Symbol('x'), Symbol('r', real=True))), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(Add(Integer(1), Pow(Symbol('r', real=True), Integer(2))), Integer(-1)), cos(Symbol('x')), exp(Mul(Symbol('x'), Symbol('r', real=True)))), Mul(Symbol('r', real=True), Pow(Add(Integer(1), Pow(Symbol('r', real=True), Integer(2))), Integer(-1)), exp(Mul(Symbol('x'), Symbol('r', real=True))), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-1), Symbol('x')), exp(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(2), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Ei(Symbol('x'))), Mul(exp(Symbol('x')), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(log(Symbol('x')), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Symbol('x')), Mul(Symbol('x'), Pow(log(Symbol('x')), Integer(2))), Mul(Integer(-2), Symbol('x'), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x'), cos(Symbol('x'))), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), exp(Symbol('x')), sin(Symbol('x'))), Mul(Rational(-1, 2), cos(Symbol('x')), exp(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), sin(Symbol('x'))), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(sin(Symbol('x')), Integer(2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(cos(Symbol('x')), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 2), cos(Symbol('x')), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Integer(1)"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Ei(Symbol('x'))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Si(Symbol('x'))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), exp(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Rational(-1, 4), Pow(Symbol('x'), Integer(2))), Mul(Add(Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)))), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), cos(Symbol('x'))), Mul(Integer(-1), Symbol('x'), cos(Symbol('x'))), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), sin(Symbol('x'))), cos(Symbol('x')), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('x'), log(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), sin(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), cos(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), sin(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 2), log(Add(Integer(1), Pow(Symbol('x'), Integer(2))))), log(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), atan(Symbol('x'))), Mul(Symbol('x'), Pow(Add(Integer(2), Mul(Integer(2), Pow(Symbol('x'), Integer(2)))), Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(3, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(2, 5), Pow(Symbol('x'), Rational(5, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Symbol('x'))), Mul(Rational(1, 2), I, Pow(pi, Rational(1, 2)), erf(Mul(I, Pow(Symbol('x'), Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-5, 4), Pow(Symbol('x'), Rational(1, 2)), Pow(gamma(Rational(9, 4)), Integer(-1)), cos(Symbol('x')), gamma(Rational(5, 4))), Mul(Rational(5, 8), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(gamma(Rational(9, 4)), Integer(-1)), fresnelc(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(1, 2)))), gamma(Rational(5, 4))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(3, 4), Pow(Symbol('x'), Rational(1, 2)), Pow(gamma(Rational(7, 4)), Integer(-1)), gamma(Rational(3, 4)), sin(Symbol('x'))), Mul(Rational(-3, 8), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(gamma(Rational(7, 4)), Integer(-1)), fresnels(Mul(Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Rational(1, 2)))), gamma(Rational(3, 4))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Rational(-1, 2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Symbol('x'), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(1), Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-2), atan(Pow(Symbol('x'), Rational(1, 2)))), Mul(Integer(2), Pow(Symbol('x'), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), atan(Add(Integer(1), Mul(Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)))))), Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), atan(Add(Integer(-1), Mul(Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)))))), Mul(Rational(-1, 4), Pow(Integer(2), Rational(1, 2)), log(Add(Integer(4), Mul(Integer(4), Symbol('x')), Mul(Integer(4), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)))))), Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2)), log(Add(Integer(4), Mul(Integer(4), Symbol('x')), Mul(Integer(-4), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2)))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-1), Mul(Integer(-1), Symbol('x'))), exp(Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Integer(1)"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Integer(-1), Symbol('x'))), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), exp(Mul(Integer(-1), Symbol('x'))), log(Symbol('x'))), Ei(Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Integer(-1), Symbol('x'))), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 2), cos(Symbol('x')), exp(Mul(Integer(-1), Symbol('x')))), Mul(Rational(-1, 2), exp(Mul(Integer(-1), Symbol('x'))), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), exp(Mul(Integer(-1), Symbol('x'))), sin(Symbol('x'))), Mul(Rational(-1, 2), cos(Symbol('x')), exp(Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Ei(Mul(Symbol('x'), exp_polar(Mul(pi, I))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-2), Mul(Integer(-1), Symbol('x'))), exp(Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), erf(Pow(Symbol('x'), Rational(1, 2)))), Mul(Integer(-1), Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-2), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(-1, 2), exp(Mul(Integer(-2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Symbol('x'), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Symbol('x')), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(exp(Symbol('x')), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(log(Symbol('x')), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(log(Symbol('x')), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(sin(Symbol('x')), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), log(Add(Integer(1), sin(Symbol('x'))))), Mul(Integer(-1), sin(Symbol('x'))), Mul(Rational(-1, 2), log(Add(Integer(-1), sin(Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Symbol('x'), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Add(Integer(1), Symbol('x')), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Symbol('x'), Rational(1, 2)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Integer(-1), Symbol('x'))), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(exp(Mul(Integer(-1), Symbol('x'))), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(tan(Symbol('x')), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Pow(cos(Symbol('x')), Integer(-1)), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(Integer(-1), Pow(Symbol('x'), Integer(2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), sin(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(Add(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(Add(Integer(2), Mul(Integer(2), Symbol('x'))), Integer(-1)), Mul(Rational(-1, 4), log(Add(Integer(1), Symbol('x')))), Mul(Rational(1, 4), log(Add(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 2), atan(Symbol('x'))), Mul(Rational(-1, 4), log(Add(Integer(1), Symbol('x')))), Mul(Rational(1, 4), log(Add(Integer(-1), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), log(Add(Integer(-1), Pow(Symbol('x'), Rational(1, 2))))), Mul(Rational(-1, 2), log(Add(Integer(1), Pow(Symbol('x'), Rational(1, 2))))), atan(Pow(Symbol('x'), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(-1), Pow(Symbol('x'), Integer(2))), Integer(-1)), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Mul(Integer(2), Symbol('x'))), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 2), Ei(Mul(Integer(2), Symbol('x')))), Mul(Rational(1, 2), exp(Mul(Integer(2), Symbol('x'))), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Ei(Mul(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Add(Integer(1), Mul(Integer(2), Symbol('x'))), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(Symbol('x'), Rational(1, 2)), exp(Mul(Integer(2), Symbol('x')))), Mul(Rational(1, 8), I, Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), erf(Mul(I, Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Symbol('x'))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "exp(Symbol('x'))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(4), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), exp(Mul(Integer(4), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(3))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Symbol('x'), Integer(4)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(2), Pow(Symbol('x'), Integer(2)), Mul(Integer(-2), Symbol('x'))), exp(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), log(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 9), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3)), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), cos(Symbol('x'))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), cos(Symbol('x'))), Mul(Integer(2), Symbol('x'), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-2), sin(Symbol('x'))), Mul(Pow(Symbol('x'), Integer(2)), sin(Symbol('x'))), Mul(Integer(2), Symbol('x'), cos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 4), Pow(Symbol('x'), Integer(4))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(Integer(-1), atan(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(-2), Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Integer(-2), Symbol('x'))), exp(Mul(Integer(-1), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Symbol('x'), Integer(2)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Add(Integer(1), Mul(Integer(-2), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2)))), exp(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(4))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 5), Pow(Symbol('x'), Integer(5)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), cos(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), cos(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Mul(Integer(2), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), log(Add(Integer(1), exp(Symbol('x'))))), exp(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), Mul(Integer(-1), log(Add(Integer(1), exp(Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), exp(Pow(Symbol('x'), Integer(2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Pow(Symbol('x'), Integer(2))), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(exp(Pow(Symbol('x'), Integer(2))), sin(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), exp(Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(cos(Symbol('x')), exp(Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Symbol('x')), exp(Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), exp(Pow(Symbol('x'), Integer(2)))), Mul(Rational(1, 2), Pow(pi, Rational(1, 2)), erfi(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), exp(Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(3, 8), Pow(gamma(Rational(7, 4)), Integer(-1)), exp(Mul(Rational(-3, 4), pi, I)), gamma(Rational(3, 4)), lowergamma(Rational(3, 4), Mul(Pow(Symbol('x'), Integer(2)), exp_polar(Mul(pi, I)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(exp(Pow(Symbol('x'), Integer(2))), tan(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(exp(Pow(Symbol('x'), Integer(2))), tan(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), exp(Pow(Symbol('x'), Integer(2))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Symbol('x'), exp(Pow(Symbol('x'), Integer(2)))), Mul(Rational(-1, 4), Pow(pi, Rational(1, 2)), erfi(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Integer(1)"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(log(Symbol('x')), Integer(-1)), sin(Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(log(Symbol('x')), Integer(-1)), sin(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Pow(log(Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "log(log(Symbol('x')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(log(Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Ei(Mul(Rational(3, 2), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(log(Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Ei(Mul(Integer(3), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Mul(Integer(-1), exp(Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), exp(Integer(-2))), exp(Integer(-1)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), oo)"
+    }
+   ],
+   "out": {
+    "expr": "exp(Integer(-1))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Symbol('y'), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), exp(Mul(Integer(-1), Symbol('z')))), exp(Mul(Integer(-1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "exp(Mul(Integer(-1), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Symbol('p', positive=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Mul(Integer(-1), exp(Mul(Integer(-1), Symbol('p', positive=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Mul(Integer(-2), exp(Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-3), exp(Integer(-2))), Mul(Integer(2), exp(Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), exp(Integer(-1)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Symbol('y'), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Add(Integer(-1), Mul(Integer(-1), Symbol('z'))), exp(Mul(Integer(-1), Symbol('z')))), Mul(Integer(-1), Add(Integer(-1), Mul(Integer(-1), Symbol('y'))), exp(Mul(Integer(-1), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), exp(Mul(Integer(-1), Symbol('x'))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Symbol('p', positive=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Mul(Add(Integer(-1), Mul(Integer(-1), Symbol('p', positive=True))), exp(Mul(Integer(-1), Symbol('p', positive=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "expr": "Rational(1, 2)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Rational(1, 6)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Rational(1, 2)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Symbol('y'), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(Add(Integer(1), Symbol('y')), Integer(-1)), Mul(Integer(-1), Pow(Add(Integer(1), Symbol('z')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Symbol('x')), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Symbol('p', positive=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Symbol('p', positive=True)), Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), oo)"
+    }
+   ],
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Rational(1, 2)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Symbol('y'), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(Symbol('y'), Integer(-1)), Mul(Integer(-1), Pow(Symbol('z'), Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(-2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Symbol('p', positive=True))"
+    }
+   ],
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "expr": "Rational(1, 3)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), oo)"
+    }
+   ],
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Rational(7, 3)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), oo)"
+    }
+   ],
+   "out": {
+    "expr": "oo"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Symbol('y'), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 3), Pow(Symbol('y'), Integer(3))), Mul(Rational(1, 3), Pow(Symbol('z'), Integer(3))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Symbol('x'), Integer(2))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Symbol('p', positive=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Pow(Symbol('p', positive=True), Integer(3)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Integer(1))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), pi)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), pi)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), Integer(2))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 4), pi), atan(Integer(2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(1), oo)"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), pi)"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Symbol('y'), Symbol('z'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), atan(Symbol('y'))), atan(Symbol('z')))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'), Integer(0), Symbol('p', positive=True))"
+    }
+   ],
+   "out": {
+    "expr": "atan(Symbol('p', positive=True))"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "DiracDelta(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-1))"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(Integer(-3), Mul(Integer(2), Symbol('x'))), Integer(1))"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Rational(3, 2), Integer(-2))"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "Heaviside(Add(Integer(-1), Mul(Integer(3), Symbol('x'))), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Rational(1, 3), Integer(0))"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "Heaviside(Symbol('x'), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(0))"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "Heaviside(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "Integer(1)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "DiracDelta(Add(Integer(-2), Symbol('x')), Integer(3))"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(2), Integer(-4))"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Heaviside(Add(Integer(-1), Symbol('x')), Rational(1, 2))), DiracDelta(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(1), Integer(0))), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "rewrite_singularity",
+   "args": [
+    {
+     "expr": "Heaviside(Add(Integer(-1), Symbol('r', real=True)), Integer(0))"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('r', real=True), Integer(1), Integer(0))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-4))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-3))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-4))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-3))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(-4))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(-3)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(-3)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(-3)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(-3)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(1), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-2))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(0), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-3))), Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-2))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(1), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-2))), Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(1), Integer(-3))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(-4)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Subs(Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(3))), Tuple(Symbol('x')), Tuple(Integer(0))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(-4)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Subs(Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(3))), Tuple(Symbol('x')), Tuple(Integer(1))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(-4)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(1), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-4)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-2), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-2))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-2))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(-2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(-2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(1), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(0), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-1))), Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-2))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(1), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-1))), Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(1), Integer(-2))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(-3)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Subs(Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2))), Tuple(Symbol('x')), Tuple(Integer(0))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(-3)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Subs(Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(2))), Tuple(Symbol('x')), Tuple(Integer(1))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(1), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), SingularityFunction(Symbol('x'), Integer(1), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-1))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-1))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(-1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(1), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(1), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(0))), Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(-1))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(1), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(1), Integer(0))), Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(1), Integer(-1))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(-2)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Subs(Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Tuple(Symbol('x')), Tuple(Integer(0))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(-2)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Subs(Derivative(Function('f')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Tuple(Symbol('x')), Tuple(Integer(1))))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(1), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-2), SingularityFunction(Symbol('x'), Integer(1), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(-1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(0))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(-1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(0))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(0))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(1), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(1), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(1), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(0))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(1), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(-1)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Function('f')(Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(-1)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Function('f')(Integer(1)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(1), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(0))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(-1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(0))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(1))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(0))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(1))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(0))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(1))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(5), Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(0)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(0)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), SingularityFunction(Symbol('x'), Integer(0), Integer(2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), SingularityFunction(Symbol('x'), Integer(1), Integer(2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), SingularityFunction(Symbol('x'), Symbol('a'), Integer(2)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(5, 2), Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), Symbol('y'), Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(1)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(1)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(1)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Symbol('x'), Integer(4)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(1)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), SingularityFunction(Symbol('x'), Integer(0), Integer(3)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), SingularityFunction(Symbol('x'), Integer(1), Integer(3)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), SingularityFunction(Symbol('x'), Symbol('a'), Integer(3)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(5, 3), Pow(Symbol('x'), Integer(3)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 3), Symbol('y'), Pow(Symbol('x'), Integer(3)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Pow(Symbol('x'), Integer(4)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(2)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(2)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(2)), SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(2)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 5), Pow(Symbol('x'), Integer(5)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(2)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(0), Integer(3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), SingularityFunction(Symbol('x'), Integer(0), Integer(4)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Integer(1), Integer(3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), SingularityFunction(Symbol('x'), Integer(1), Integer(4)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "SingularityFunction(Symbol('x'), Symbol('a'), Integer(3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), SingularityFunction(Symbol('x'), Symbol('a'), Integer(4)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Integer(0), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(5, 4), Pow(Symbol('x'), Integer(4)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(5), SingularityFunction(Symbol('x'), Symbol('a'), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Integer(0), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 4), Symbol('y'), Pow(Symbol('x'), Integer(4)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('y'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Integer(0), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 5), Pow(Symbol('x'), Integer(5)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), SingularityFunction(Symbol('x'), Symbol('a'), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(-1), Symbol('x')), SingularityFunction(Symbol('x'), Symbol('a'), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(0), Integer(3)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Symbol('x'), Integer(3)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Integer(1), Integer(3)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Integral(Mul(Pow(Add(Integer(-1), Symbol('x')), Integer(3)), SingularityFunction(Symbol('x'), Integer(1), Integer(0)), Function('f')(Symbol('x'))), Tuple(Symbol('x')))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(SingularityFunction(Symbol('x'), Symbol('a'), Integer(3)), Function('f')(Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Integer(0), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 6), Pow(Symbol('x'), Integer(6)), SingularityFunction(Symbol('x'), Integer(0), Integer(0)))"
+   }
+  },
+  {
+   "op": "singularityintegrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(2)), SingularityFunction(Symbol('x'), Symbol('a'), Integer(3)))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
    }
   }
  ]

@@ -2,6 +2,7 @@
 
 use crate::error::not_ported;
 use crate::expr::Expr;
+use crate::generated::Tag;
 use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::parsing::eval::{Args, sympify_expr};
 use crate::parsing::pyobj::Obj;
@@ -12,7 +13,7 @@ use crate::simplify::gammasimp;
 
 use super::Method;
 
-pub(super) const METHODS: &[Method] = &[];
+pub(super) const METHODS: &[Method] = &[("gammasimp", |e| e.is_a(Tag::Expr))];
 
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     Ok(match target {
@@ -281,8 +282,14 @@ fn call_meijerint(name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-pub(super) fn call_method(_e: &Expr, name: &str, _args: Args) -> Obj {
-    not_ported(format!("the method {name}"))
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    match name {
+        "gammasimp" => {
+            args.bind::<0>([], 0);
+            expr(gammasimp::gammasimp(e))
+        }
+        _ => not_ported(format!("the method {name}")),
+    }
 }
 
 pub(super) fn attribute(_e: &Expr, _name: &str) -> Option<Obj> {

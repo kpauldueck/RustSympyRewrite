@@ -54,7 +54,8 @@ pub fn solve(f: &Expr, x: &Expr, check: bool) -> Vec<Expr> {
         let known = if b.is_Add() {
             a.is_Rational() && b.args().iter().all(monomial)
         } else {
-            a.is_Rational() || monomial(a) && monomial(&b)
+            let constant = a.is_integral() && ops::neg(&b).is_Symbol();
+            a.is_Rational() || monomial(a) && monomial(&b) || constant
         };
         known.then(|| expand_mul(&ops::neg(&ops::div(&b, a)), true))
     };
@@ -74,23 +75,34 @@ pub fn solve(f: &Expr, x: &Expr, check: bool) -> Vec<Expr> {
         && !check
     {
         let square = ops::pow(x, &Expr::integer(2));
-        let other = if *p == square { q } else { p };
-        let s = ops::neg(other);
-        if (*p == square || *q == square) && s.is_Symbol() && s != *x {
+        let minus = ops::neg(&square);
+        let (s, found) = match () {
+            () if *p == square => (ops::neg(q), true),
+            () if *q == square => (ops::neg(p), true),
+            () if *p == minus => (q.clone(), true),
+            _ => (p.clone(), *q == minus),
+        };
+        if found && s.is_Symbol() && s != *x {
             let root = crate::power::pow(&s, &s::half());
             return vec![ops::neg(&root), root];
         }
     }
     let Some(sol) = linear().or_else(reciprocal) else {
-        not_ported(format!("solve {f:?} {x:?} {check}"))
+        not_ported("solve")
     };
-    // check_assumptions(sol, **symbol.assumptions0)
-    let kept = !check
-        || x.assumptions_kb()
-            .items(false)
-            .into_iter()
-            .all(|(fact, v)| sol.is(fact).is_none_or(|w| Some(w) == v));
-    if kept { vec![sol] } else { Vec::new() }
+    if !check || meets_assumptions(&sol, x) {
+        vec![sol]
+    } else {
+        Vec::new()
+    }
+}
+
+/// `check_assumptions(sol, **symbol.assumptions0) is not False`.
+pub(crate) fn meets_assumptions(sol: &Expr, symbol: &Expr) -> bool {
+    let facts = symbol.assumptions_kb().items(false);
+    facts
+        .into_iter()
+        .all(|(fact, v)| sol.is(fact).is_none_or(|w| Some(w) == v))
 }
 
 /// `e.factor()`.
@@ -174,7 +186,7 @@ pub fn roots(f: &Expr, x: &Expr) -> Vec<(Expr, i64)> {
 /// The rational roots of `c`, if they are easy to find, and what is left
 /// after dividing by them.
 #[allow(clippy::type_complexity)]
-fn divide_rational_roots(mut c: Vec<Rational>) -> Option<(Vec<(Rational, usize)>, Vec<Rational>)> {
+pub(crate) fn divide_rational_roots(mut c: Vec<Rational>) -> Option<(Vec<(Rational, usize)>, Vec<Rational>)> {
     let mut found: Vec<(Rational, usize)> = Vec::new();
     let push = |r: Rational, found: &mut Vec<(Rational, usize)>| match found
         .iter_mut()

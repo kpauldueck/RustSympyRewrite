@@ -243,6 +243,65 @@ fn denoms(eq: &Expr) -> Vec<Expr> {
     dens
 }
 
+/// `solve([e], dict=True, exclude=(x,))` for the shapes that are common in
+/// denominators and are not linear: `exp(..)`, a power of a product with one
+/// unknown, a power of a linear factor with rational coefficients, and the
+/// difference of two squares of symbols. `None` for any other.
+fn solve_one(e: &Expr, symbols: &[Expr], x: &Expr) -> Option<Vec<PyDict<Expr, Expr>>> {
+    if e.is_cls(C::Exp) {
+        return Some(vec![]);
+    }
+    let free = e.free_symbols();
+    let unknown: Vec<&Expr> = symbols.iter().filter(|v| free.contains(v)).collect();
+    let answer = |v: &Expr, solutions: Vec<Expr>| {
+        let kept = |sol: &Expr| super::needs::meets_assumptions(sol, v);
+        let one = |sol| [(v.clone(), sol)].into_iter().collect();
+        solutions.into_iter().filter(kept).map(one).collect()
+    };
+    let power = |f: &Expr| f.is_Rational() && f.is_positive() == Some(true);
+    if let [v] = unknown[..] {
+        // (c*x**j*v**k)**q
+        let (base, q) = e.as_base_exp();
+        let factor = |f: &Expr| {
+            let (b, k) = f.as_base_exp();
+            f.is_Rational() || (b == *v || b == *x) && power(&k)
+        };
+        if e.is_Pow() && power(&q) && base.mul_args().iter().all(factor) {
+            return Some(answer(v, vec![s::zero()]));
+        }
+        // c*(v - r)**n
+        if free.len() == 1
+            && !e.has_cls(C::Float)
+            && let Some(p) = crate::univariate::coeffs(e, v)
+            && p.len() > 2
+            && let Some((roots, rest)) = super::needs::divide_rational_roots(p)
+            && let ([(r, _)], 1) = (roots.as_slice(), rest.len())
+        {
+            return Some(answer(v, vec![Expr::from_rational(r)]));
+        }
+    }
+    // v**2 - w**2
+    let v = *unknown.first()?;
+    let [p, q] = &e.add_args()[..] else {
+        return None;
+    };
+    let square = ops::pow(v, &Expr::integer(2));
+    let (sign, rest) = match (p.as_coeff_Mul(true), q.as_coeff_Mul(true)) {
+        ((c, u), _) if u == square => (c, q),
+        (_, (c, u)) if u == square => (c, p),
+        _ => return None,
+    };
+    let w = ops::neg(&ops::mul(&sign, rest));
+    let (w, two) = w.as_base_exp();
+    let plain = sign.is_cls(C::One) || sign.is_cls(C::NegativeOne);
+    if !plain || !w.is_Symbol() || two != Expr::integer(2) {
+        return None;
+    }
+    let found: Vec<_> = answer(v, vec![ops::neg(&w), w]);
+    // (with none left, solve goes on with the other symbol)
+    (!found.is_empty()).then_some(found)
+}
+
 /// `solve(eqs, dict=True, exclude=(x,))`: for equations that are linear in
 /// the symbols other than `x`.
 fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
@@ -284,6 +343,11 @@ fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
     if kept.is_empty() {
         return vec![];
     }
+    if let [e] = kept.as_slice()
+        && let Some(found) = solve_one(e, &symbols, x)
+    {
+        return found;
+    }
     let nonlinear = |e: &Expr| {
         let p = catch_any(&[ErrorKind::PolynomialError], || {
             Poly::with_gens(e, &symbols)
@@ -291,7 +355,7 @@ fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
         p.map_or(true, |p| p.rep.total_degree() > 1)
     };
     if kept.iter().any(nonlinear) {
-        not_ported(format!("solve of an equation that is not linear {kept:?} {symbols:?}"));
+        not_ported("solve of an equation that is not linear");
     }
     solve_linear_system(&kept, &symbols)
         .filter(|d| !d.is_empty())

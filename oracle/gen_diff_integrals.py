@@ -16,13 +16,14 @@ import signal
 
 from sympy import (Abs, Add, Basic, DiracDelta, Dummy, Eq, Float, Function,
                    Heaviside, I, Integer, Integral, Max, Min, Mul, Piecewise,
-                   Pow, Rational, S, Symbol, Tuple, cos, cot, csc, exp, log,
+                   Pow, Rational, S, SingularityFunction, Symbol, Tuple, cos, cot, csc, exp, log,
                    oo, pi, sec, sin, sqrt, symbols, tan)
 from sympy.core.relational import Relational
 from sympy.functions.elementary.piecewise import ExprCondPair
 from sympy.integrals.deltafunctions import change_mul, deltaintegrate
 from sympy.integrals.integrals import integrate
 from sympy.integrals.quadrature import gauss_chebyshev_t, gauss_chebyshev_u
+from sympy.integrals.singularityfunctions import singularityintegrate
 from sympy.integrals.trigonometry import trigintegrate
 from sympy.solvers.inequalities import _solve_inequality
 
@@ -57,8 +58,8 @@ def dummies(v):
 vectors = []
 
 
-def add(op, args, fn, **params):
-    signal.alarm(3)
+def add(op, args, fn, seconds=3, **params):
+    signal.alarm(seconds)
     try:
         out = []
 
@@ -244,9 +245,44 @@ def numeric():
             add("chebyshev_u", [k, digits], gauss_chebyshev_u)
 
 
+def general():
+    """Integrands of every method: ratint, risch, heurisch, manual, G."""
+    u = Symbol("u", integer=True, nonzero=True)
+    for v in (y, n, p, u, r):
+        for e in (sin(v*x), x*sin(v*x), x*cos(v*x), exp(v*x), x*exp(v*x),
+                  x**2*exp(v*x), exp(-v*x**2), 1/(x**2 + v**2), 1/(x + v),
+                  x/(x**2 - v**2), x**v*log(x), log(v*x), log(x + v),
+                  sin(v*sqrt(x)), sqrt(x + v), x/(v*x + 1), sin(x)*exp(v*x)):
+            add("integrate", [e, Tuple(x)], integrate, 1)
+    parts = [x, exp(x), log(x), sin(x), cos(x), 1/x, x + 1, 1/(x + 1),
+             1/(x**2 + 1), sqrt(x), exp(-x), tan(x), 1/(x**2 - 1), exp(2*x),
+             x**2, 1/(exp(x) + 1), exp(x**2), 1/log(x)]
+    for i, e in enumerate(parts):
+        for e1 in parts[:i + 1]:
+            if rng.random() < 0.75:
+                add("integrate", [e*e1, Tuple(x)], integrate, 1)
+    for e in (exp(-x), x*exp(-x), 1/(x + 1)**2, 1/x**2, x**2, 1/(1 + x**2)):
+        for lim in ((0, 1), (0, oo), (1, 2), (1, oo), (y, z), (0, p)):
+            add("integrate", [e, Tuple(x, *lim)], integrate)
+
+
+def singularity():
+    for e in (DiracDelta(x), DiracDelta(2*x - 3, 1), Heaviside(3*x - 1),
+              Heaviside(x), Heaviside(x - y), DiracDelta(x - y),
+              Heaviside(p + 1), DiracDelta(p + 1, 2), DiracDelta(x - 2, 3),
+              x*Heaviside(x - 1) + DiracDelta(x), Heaviside(r - 1, 0)):
+        add("rewrite_singularity", [e],
+            lambda e: e.rewrite(SingularityFunction))
+    for k in range(-4, 4):
+        for e in (S.One, S(5), y, x, x - 1, f(x), x**2):
+            for at in (0, 1, a):
+                add("singularityintegrate",
+                    [e*SingularityFunction(x, at, k), x], singularityintegrate)
+
+
 def main():
     for part in (integrals, pieces, transforms, trigonometric, deltas,
-                 numeric):
+                 numeric, general, singularity):
         before = len(vectors)
         part()
         print(part.__name__, len(vectors) - before)
