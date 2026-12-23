@@ -165,8 +165,11 @@ pub fn cancel(original: &Expr) -> Expr {
     // SymPy factors, then the Poly expands: also inside of the generators
     if e.is_commutative() == Some(true) && !e.has_cls(C::Piecewise) {
         let f = factor_terms(e, true, false, false, true).expand(true, &Hints::default());
-        let is_function = |t: &Expr| is_term_of(t, true, &|_| true);
-        if is_function(&f) && f.expand(true, &Hints::default()) == f {
+        let is_polynomial = |t: &Expr| {
+            is_term_of(t, !f.is_Add(), &|_| true)
+                && !(f.is_Add() && t.mul_args().iter().any(|f| f.is_cls(C::ImaginaryUnit)))
+        };
+        if f.add_args().iter().all(is_polynomial) && f.expand(true, &Hints::default()) == f {
             return f;
         }
     }
@@ -574,7 +577,8 @@ pub fn compogen(g_s: &[Expr], symbol: &Expr) -> Expr {
 
 /// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
 /// takes (`Order._eval_subs`). Of `c + x` or `c - x` with a finite `c`, and
-/// of `c + a/x` with a Symbol `c` and a Rational `a`, there is just one.
+/// of `c + a/x` with a Symbol `c` and a Rational or imaginary `a`, there is
+/// just one.
 pub fn solveset_first(e: &Expr, x: &Expr) -> Expr {
     let unknown = || -> ! { not_ported("solveset") };
     let (with_x, rest): (Vec<Expr>, Vec<Expr>) = e
@@ -589,7 +593,8 @@ pub fn solveset_first(e: &Expr, x: &Expr) -> Expr {
     if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
         return ops::mul(&ops::neg(&a), &rest);
     }
-    if power == ops::div(&one, x) && a.is_Rational() && rest.is_Symbol() {
+    let a = ops::mul(term, x);
+    if is_gaussian(&a) && rest.is_Symbol() {
         return ops::div(&ops::neg(&a), &rest);
     }
     unknown()
