@@ -406,7 +406,9 @@ fn same(got: &Json, want: &Json) -> bool {
             && want.get("error").is_none()
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
-    if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj")) {
+    if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj"))
+        && !x[1].is_string()
+    {
         return catch(|| printer(y)).is_ok_and(|y| y.is_some_and(|y| encode(&y)["obj"] == *x));
     }
     match (
