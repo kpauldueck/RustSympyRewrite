@@ -81,6 +81,8 @@ def lines():
         ("KNOWN_FACTS", "get_all_known_facts()", ask_generated.get_all_known_facts()),
         ("KNOWN_NUMBER_FACTS", "get_all_known_number_facts()",
          ask_generated.get_all_known_number_facts()),
+        ("KNOWN_MATRIX_FACTS", "get_all_known_matrix_facts()",
+         ask_generated.get_all_known_matrix_facts()),
     ]:
         rows = sorted(clause(cl) for cl in facts)
         out += ["", f"/// `{doc}`.", "#[rustfmt::skip]",

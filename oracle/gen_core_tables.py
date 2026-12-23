@@ -27,6 +27,8 @@ from sympy.assumptions.wrapper import AssumptionsWrapper
 import sympy.combinatorics
 import sympy.sets.ordinals
 import sympy.sets.setexpr
+import sympy.matrices.expressions as mex
+import sympy.matrices.expressions.applyfunc
 from sympy.core import basic, numbers
 from sympy.core.assumptions import _assume_defined, _assume_rules
 from sympy.core.singleton import Singleton
@@ -327,6 +329,41 @@ CLASSES = [
     ("BesselkScaled", sp.functions.special.bessel._besselk),
     ("Poly", sp.Poly),
     ("PurePoly", sp.PurePoly),
+    # Matrices. `Transpose` and `Adjoint` are the functions above.
+    ("ImmutableDenseMatrix", sp.ImmutableDenseMatrix),
+    ("ImmutableSparseMatrix", sp.ImmutableSparseMatrix),
+    ("MatrixSymbol", mex.matexpr.MatrixSymbol),
+    ("MatrixElement", mex.matexpr.MatrixElement),
+    ("MatAdd", mex.MatAdd),
+    ("MatMul", mex.MatMul),
+    ("MatPow", mex.MatPow),
+    ("MatTranspose", mex.transpose.Transpose),
+    ("MatAdjoint", mex.Adjoint),
+    ("MatInverse", mex.Inverse),
+    ("MatTrace", mex.Trace),
+    ("MatDeterminant", mex.Determinant),
+    ("MatPermanent", mex.Permanent),
+    ("Identity", mex.Identity),
+    ("GenericIdentity", mex.special.GenericIdentity),
+    ("ZeroMatrix", mex.ZeroMatrix),
+    ("GenericZeroMatrix", mex.special.GenericZeroMatrix),
+    ("OneMatrix", mex.OneMatrix),
+    ("HadamardProduct", mex.HadamardProduct),
+    ("HadamardPower", mex.HadamardPower),
+    ("KroneckerProduct", mex.KroneckerProduct),
+    ("BlockMatrix", mex.BlockMatrix),
+    ("BlockDiagMatrix", mex.BlockDiagMatrix),
+    ("DiagonalMatrix", mex.DiagonalMatrix),
+    ("DiagonalOf", mex.DiagonalOf),
+    ("DiagMatrix", mex.DiagMatrix),
+    ("MatrixSlice", mex.MatrixSlice),
+    ("FunctionMatrix", mex.FunctionMatrix),
+    ("PermutationMatrix", mex.PermutationMatrix),
+    ("MatrixPermute", mex.MatrixPermute),
+    ("MatrixSet", mex.MatrixSet),
+    ("CompanionMatrix", mex.CompanionMatrix),
+    ("DotProduct", mex.DotProduct),
+    ("ElementwiseApplyFunction", mex.applyfunc.ElementwiseApplyFunction),
 ]
 
 
@@ -371,6 +408,7 @@ TAGS = [
     ("BooleanFunction", sp.logic.boolalg.BooleanFunction),
     ("Predicate", sp.assumptions.assume.Predicate),
     ("AppliedPredicate", sp.assumptions.assume.AppliedPredicate),
+    ("MatrixExpr", mex.MatrixExpr),
 ]
 
 # SymPy's facts plus `polar`, which has a property but no inference rules.

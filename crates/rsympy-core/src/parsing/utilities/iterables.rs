@@ -1943,8 +1943,16 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [i, include] = args.bind(["i", "include"], 1);
             let i = i.expect("required");
             let has_getitem = match &i {
-                Obj::List(_) | Obj::Tuple(_) | Obj::Str(_) | Obj::Dict(_) | Obj::Bytes(_) => true,
-                Obj::Expr(e) => e.class_name() == "Tuple",
+                Obj::List(_)
+                | Obj::Tuple(_)
+                | Obj::Str(_)
+                | Obj::Dict(_)
+                | Obj::Bytes(_)
+                | Obj::PyRange(..) => true,
+                Obj::Matrix(_) => true,
+                Obj::Expr(e) => {
+                    e.class_name() == "Tuple" || crate::matrices::expressions::is_matrix(e)
+                }
                 _ => false,
             };
             if let Obj::Expr(e) = &i

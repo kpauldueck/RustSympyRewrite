@@ -847,7 +847,9 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
-            m => not_ported(format!("LatexPrinter.{m}")),
+            m => self
+                .print_matrix_expr(m, e)
+                .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
     }
 
@@ -867,6 +869,7 @@ impl LatexPrinter {
         match o {
             Obj::Polys(_) => not_ported("LatexPrinter for sympy.polys objects"),
             Obj::Expr(e) => self.print(e),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Int(i) => py_int_str(i),
             Obj::Float(x) => self.print(&crate::numbers::float_from_f64(*x)),
             // _print_bool, _print_NoneType
@@ -956,20 +959,34 @@ impl LatexPrinter {
         if let Some(name) = self.settings.symbol_names.get(e) {
             return name.clone();
         }
-        self.deal_with_super_sub(e.name().expect("a Symbol"))
+        self.deal_with_super_sub(e.name().expect("a Symbol"), false)
     }
 
-    /// `self._deal_with_super_sub(string)`.
-    fn deal_with_super_sub(&self, string: &str) -> String {
+    /// `_print_MatrixSymbol`.
+    pub(super) fn print_MatrixSymbol(&self, e: &Expr) -> String {
+        if let Some(name) = self.settings.symbol_names.get(e) {
+            return name.clone();
+        }
+        let bold = self.settings.mat_symbol_style == "bold";
+        self.deal_with_super_sub(&crate::matrices::expressions::name(e), bold)
+    }
+
+    /// `self._deal_with_super_sub(string, style="bold" if bold else "plain")`.
+    fn deal_with_super_sub(&self, string: &str, bold: bool) -> String {
+        let style = |name: String| match bold {
+            true => format!(r"\mathbf{{{name}}}"),
+            false => name,
+        };
         // self._split_super_sub(name)
         if string.contains('{') {
-            return string.to_string();
+            return style(string.to_string());
         }
         if self.settings.disable_split_super_sub {
-            return translate(&string.replace('_', "\\_").replace('^', "\\^"));
+            return style(translate(&string.replace('_', "\\_").replace('^', "\\^")));
         }
         let (name, supers, subs) = split_super_sub(string);
-        let mut name = translate(&name);
+        // apply the style only to the name
+        let mut name = style(translate(&name));
         let glue = |v: &[String]| -> String {
             let v: Vec<String> = v.iter().map(|x| translate(x)).collect();
             v.join(" ")
@@ -986,7 +1003,7 @@ impl LatexPrinter {
 
     /// `_print_Basic`.
     fn print_Basic(&self, e: &Expr) -> String {
-        let name = self.deal_with_super_sub(e.class_name());
+        let name = self.deal_with_super_sub(e.class_name(), false);
         if e.args().is_empty() {
             return format!(r"\text{{{name}}}");
         }
@@ -1214,6 +1231,16 @@ impl LatexPrinter {
         }
         // self._helper_print_standard_power(expr, r"%s^{%s}")
         let exp = self.print(exp);
+        self.standard_power(base, |tex| format!("{tex}^{{{exp}}}"))
+    }
+
+    /// `self._helper_print_standard_power(expr, template)`, for an `expr`
+    /// with this `base`.
+    pub(super) fn standard_power(
+        &self,
+        base: &Expr,
+        template: impl FnOnce(&str) -> String,
+    ) -> String {
         // issue #12886: add parentheses around superscripts raised to powers
         let mut tex = self.parenthesize(base, PREC_POW, false);
         if base.is_Symbol() {
@@ -1223,7 +1250,7 @@ impl LatexPrinter {
         }
         // (a Derivative printed with dots, which would lose its outer
         // parentheses here, only comes from the vector module)
-        format!("{tex}^{{{exp}}}")
+        template(&tex)
     }
 
     // ----- functions -----
@@ -1243,7 +1270,7 @@ impl LatexPrinter {
     /// command of that name, as is when it is a single letter, and inside
     /// `\operatorname{}` otherwise.
     fn hprint_Function(&self, func: &str) -> String {
-        let func = self.deal_with_super_sub(func);
+        let func = self.deal_with_super_sub(func, false);
         if ACCEPTED_LATEX_FUNCTIONS.contains(&func.as_str()) {
             return format!("\\{func}");
         }

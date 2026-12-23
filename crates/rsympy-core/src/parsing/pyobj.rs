@@ -30,6 +30,8 @@ pub enum Obj {
     Complex(f64, f64),
     Str(Rc<str>),
     Bytes(Rc<[u8]>),
+    /// `range(start, stop, step)`.
+    PyRange(i64, i64, i64),
     Ellipsis,
     Tuple(Rc<Vec<Obj>>),
     List(Rc<RefCell<Vec<Obj>>>),
@@ -42,6 +44,10 @@ pub enum Obj {
     Slice(Rc<(Obj, Obj, Obj)>),
     /// A SymPy object (`Basic` instance).
     Expr(Expr),
+    /// A mutable matrix.
+    Matrix(Rc<RefCell<crate::matrices::Mat>>),
+    /// `expr.kind`.
+    Kind(Rc<crate::kind::Kind>),
     /// `Function('f')`: an `UndefinedFunction` class.
     UndefFunction(Arc<UndefData>),
     /// An object of the default namespace or of `builtins` without a
@@ -104,6 +110,8 @@ impl fmt::Debug for Obj {
             Obj::Complex(r, i) => write!(f, "complex({r}, {i})"),
             Obj::Str(s) => write!(f, "{}", super::pyrepr::str_repr(s)),
             Obj::Bytes(b) => write!(f, "bytes({b:?})"),
+            Obj::PyRange(a, b, 1) => write!(f, "range({a}, {b})"),
+            Obj::PyRange(a, b, c) => write!(f, "range({a}, {b}, {c})"),
             Obj::Ellipsis => f.write_str("Ellipsis"),
             Obj::Tuple(t) => f.debug_tuple("").field(&t).finish(),
             Obj::List(l) => f.debug_list().entries(l.borrow().iter()).finish(),
@@ -114,6 +122,8 @@ impl fmt::Debug for Obj {
             Obj::Set(v) => f.debug_set().entries(v.iter()).finish(),
             Obj::Slice(s) => write!(f, "slice({:?}, {:?}, {:?})", s.0, s.1, s.2),
             Obj::Expr(e) => write!(f, "{e:?}"),
+            Obj::Matrix(m) => write!(f, "{}({:?})", m.borrow().cls.name(), m.borrow().tolist()),
+            Obj::Kind(k) => write!(f, "{k}"),
             Obj::UndefFunction(u) => write!(f, "Function({:?})", &*u.name),
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
@@ -132,6 +142,12 @@ impl fmt::Debug for Obj {
             Obj::Dmp(p) => write!(f, "{p:?}"),
         }
     }
+}
+
+/// The items of `range(start, stop, step)`.
+pub(crate) fn py_range(start: i64, stop: i64, step: i64) -> impl Iterator<Item = i64> {
+    std::iter::successors(Some(start), move |i| i.checked_add(step))
+        .take_while(move |i| if step > 0 { *i < stop } else { *i > stop })
 }
 
 impl Obj {
@@ -175,6 +191,7 @@ impl Obj {
             Obj::Complex(r, i) => *r != 0.0 || *i != 0.0,
             Obj::Str(s) => !s.is_empty(),
             Obj::Bytes(b) => !b.is_empty(),
+            Obj::PyRange(a, b, c) => py_range(*a, *b, *c).next().is_some(),
             Obj::Ellipsis => true,
             Obj::Tuple(t) => !t.is_empty(),
             Obj::List(l) => !l.borrow().is_empty(),
@@ -188,6 +205,7 @@ impl Obj {
             Obj::UndefFunction(_)
             | Obj::Lambda(_)
             | Obj::Method(_)
+            | Obj::Kind(_)
             | Obj::Iter(_)
             | Obj::Printer(_)
             | Obj::MadeClass(_) => true,
@@ -195,6 +213,7 @@ impl Obj {
             Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_) | Obj::Order(_) | Obj::Options(_) => true,
             Obj::Elem(e) => !e.0.is_zero(&e.1),
             Obj::Dmp(p) => !p.is_zero(),
+            Obj::Matrix(m) => !m.borrow().is_empty(),
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

@@ -64,13 +64,13 @@ impl Default for PrettySettings {
 /// A `PrettyPrinter(settings)`.
 pub struct PrettyPrinter {
     pub settings: PrettySettings,
-    sym: Symbology,
+    pub(super) sym: Symbology,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
 }
 
 /// An item of a sequence `_print_seq` prints.
-enum Item<'a> {
+pub(super) enum Item<'a> {
     E(&'a Expr),
     P(Pict),
 }
@@ -94,7 +94,7 @@ impl From<&str> for Item<'_> {
 }
 
 /// Which items `_print_seq` parenthesizes.
-type Paren = fn(&Expr) -> bool;
+pub(super) type Paren = fn(&Expr) -> bool;
 
 /// `is_ProductSet` and its like are attributes of sets only.
 fn set_flag(e: &Expr) -> bool {
@@ -111,16 +111,16 @@ fn set_flag(e: &Expr) -> bool {
 }
 
 /// How `_print_seq` joins its items.
-struct Seq<'a> {
-    left: &'a str,
-    right: &'a str,
-    delimiter: &'a str,
-    parenthesize: Paren,
-    ifascii_nougly: bool,
+pub(super) struct Seq<'a> {
+    pub(super) left: &'a str,
+    pub(super) right: &'a str,
+    pub(super) delimiter: &'a str,
+    pub(super) parenthesize: Paren,
+    pub(super) ifascii_nougly: bool,
 }
 
 /// `_print_seq`'s defaults.
-const SEQ: Seq<'static> = Seq {
+pub(super) const SEQ: Seq<'static> = Seq {
     left: "",
     right: "",
     delimiter: ", ",
@@ -207,6 +207,7 @@ impl PrettyPrinter {
                     .brackets(self.sym, "{", "}", true)
             }),
             Obj::Polys(_) => not_ported("PrettyPrinter for sympy.polys objects"),
+            Obj::Matrix(m) => self.nested(|| self.print_mat(m, "[", "]")),
             // _print_FunctionClass
             Obj::UndefFunction(u) => Pict::from(self.sym.pretty_symbol(&u.name, false)),
             Obj::Class(c) => {
@@ -557,7 +558,9 @@ impl PrettyPrinter {
                     Pict::from(sstr(e))
                 }
             }
-            m => not_ported(format!("PrettyPrinter.{m}")),
+            m => self
+                .matrix_method(m, e)
+                .unwrap_or_else(|| not_ported(format!("PrettyPrinter.{m}"))),
         }
     }
 
@@ -574,7 +577,7 @@ impl PrettyPrinter {
 
     /// `self._print_seq(seq, left, right, delimiter, parenthesize,
     /// ifascii_nougly)`.
-    fn print_seq(&self, seq: Vec<Item<'_>>, how: &Seq<'_>) -> Pict {
+    pub(super) fn print_seq(&self, seq: Vec<Item<'_>>, how: &Seq<'_>) -> Pict {
         let mut pforms: Vec<Pict> = Vec::new();
         for item in seq {
             let pform = match item {
@@ -998,7 +1001,7 @@ impl PrettyPrinter {
 
     /// The cells of a table: columns two spaces apart, with an empty line
     /// between the rows.
-    fn grid(&self, rows: &[Vec<Pict>]) -> Pict {
+    pub(super) fn grid(&self, rows: &[Vec<Pict>]) -> Pict {
         let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
         let maxw: Vec<usize> = (0..columns)
             .map(|j| rows.iter().map(|r| r[j].width()).max().unwrap_or(0))

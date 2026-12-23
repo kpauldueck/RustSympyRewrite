@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::kind::{Kind, kind};
 use crate::logic::dpll2;
 use crate::logic::lra_theory::{ALLOWED_PRED, unhandled};
 use crate::numbers::s;
@@ -58,8 +59,13 @@ fn check_satisfiability(prop: &Cnf, not_prop: &Cnf, factbase: EncodedCnf) -> Opt
             }
         }
     }
-    if all_exprs.iter().any(|e| e.is_cls(C::NaN)) {
-        unhandled("LRASolver: nan");
+    for e in &all_exprs {
+        if kind(e) == Kind::Matrix(Kind::Number.into()) {
+            unhandled(format!("LRASolver: {e} is of MatrixKind"));
+        }
+        if e.is_cls(C::NaN) {
+            unhandled("LRASolver: nan");
+        }
     }
 
     // convert old assumptions into predicates and add them to sat_true and

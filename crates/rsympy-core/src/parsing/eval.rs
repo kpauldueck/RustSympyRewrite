@@ -24,6 +24,7 @@ use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 
 use super::ast::{Const, Kind, N, V};
 use super::calls;
+use super::matobj;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::objects;
 use super::parser::parse_eval;
@@ -32,6 +33,8 @@ use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
 use super::routes_gaps;
+use super::routes_matrices;
+use crate::matrices::operators;
 
 /// A Python `lambda` object. The evaluator makes none yet: SymPy's
 /// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
@@ -98,7 +101,6 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
         Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
             skip("a dict display with **");
         }
-        Kind::Slice => skip("a slice"),
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
@@ -174,6 +176,14 @@ impl Evaluator<'_> {
                 let obj = self.eval(&node.child("value"));
                 let index = self.eval(&node.child("slice"));
                 subscript(&obj, &index)
+            }
+            Kind::Slice => {
+                let mut end = |name: &str| match node.get(name).node() {
+                    Some(n) => self.eval(n),
+                    None => Obj::None,
+                };
+                let (lower, upper) = (end("lower"), end("upper"));
+                Obj::Slice(std::rc::Rc::new((lower, upper, end("step"))))
             }
             Kind::Tuple => Obj::tuple(self.eval_all(&node.children("elts"))),
             Kind::List => Obj::list(self.eval_all(&node.children("elts"))),
@@ -317,6 +327,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Complex(..) => "complex".into(),
         Obj::Str(_) => "str".into(),
         Obj::Bytes(_) => "bytes".into(),
+        Obj::PyRange(..) => "range".into(),
         Obj::Ellipsis => "ellipsis".into(),
         Obj::Tuple(_) => "tuple".into(),
         Obj::List(_) => "list".into(),
@@ -325,6 +336,8 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::FrozenSet(_) => "frozenset".into(),
         Obj::Slice(_) => "slice".into(),
         Obj::Expr(e) => e.class_name().to_string(),
+        Obj::Matrix(m) => m.borrow().cls.name().into(),
+        Obj::Kind(_) => "Kind".into(),
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
@@ -353,6 +366,8 @@ pub(super) fn sympify_error(o: &Obj) -> ! {
 pub(super) fn convert(o: &Obj) -> Option<Expr> {
     Some(match o {
         Obj::Expr(e) => e.clone(),
+        // sympify_matrix: arg.as_immutable()
+        Obj::Matrix(m) => m.borrow().to_expr(),
         Obj::Bool(true) => s::true_(),
         Obj::Bool(false) => s::false_(),
         Obj::Int(i) => Expr::integer(i.clone()),
@@ -376,6 +391,9 @@ pub(super) fn convert(o: &Obj) -> Option<Expr> {
             _ => unreachable!("FiniteSet makes a set"),
         },
         Obj::Elem(_) => return polyobj::sympified(o),
+        Obj::PyRange(a, b, c) => {
+            crate::sets::range::new(&[Expr::integer(*a), Expr::integer(*b), Expr::integer(*c)])
+        }
         _ => return None,
     })
 }
@@ -496,6 +514,9 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     if let (Kind::Mod, Obj::Str(text)) = (op, a) {
         return calls::format_str(text, b);
     }
+    if matobj::is_matrix(a) || matobj::is_matrix(b) {
+        return matobj::binop(op, a, b);
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
     }
@@ -593,6 +614,9 @@ fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
         Kind::LShift => ops::shl,
         Kind::RShift => ops::shr,
         Kind::MatMult => {
+            if [a, b].iter().any(|e| operators::is_symbolic(e)) {
+                return operators::binary("matmul", a, b);
+            }
             if [a, b].iter().all(|e| is_plain(e)) {
                 unsupported(op, &Obj::Expr(a.clone()), &Obj::Expr(b.clone()));
             }
@@ -952,6 +976,12 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
+    if let Obj::Matrix(m) = a {
+        return match op {
+            Kind::USub => matobj::wrap(m.borrow().neg()),
+            _ => type_error("bad operand type for a unary operator: a matrix"),
+        };
+    }
     if objects::involved(a) {
         return objects::unary(op, a);
     }
@@ -1009,6 +1039,9 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 
 /// `a == b`, as a `bool`.
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
+    if matobj::is_matrix(a) || matobj::is_matrix(b) {
+        return matobj::eq(a, b);
+    }
     if objects::involved(a) || objects::involved(b) {
         return objects::eq(a, b);
     }
@@ -1016,6 +1049,7 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
         return polyobj::py_eq(a, b);
     }
     match (a, b) {
+        (Obj::Kind(a), Obj::Kind(b)) => a == b,
         (Obj::Expr(x), Obj::Expr(y)) => {
             routes_classes::equals(x, y).unwrap_or_else(|| numbers::py_eq(x, y))
         }
@@ -1032,6 +1066,7 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 }
                 numbers::py_eq(e, &sympify_strict(o))
             }
+            Obj::PyRange(..) => !e.is_cls(C::Tuple) && numbers::py_eq(e, &sympify_strict(o)),
             // Equal to nothing that sympify makes no expression of.
             Obj::None | Obj::Str(_) | Obj::List(_) | Obj::Ellipsis | Obj::UndefFunction(_)
                 if is_plain(e) =>
@@ -1082,6 +1117,7 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 }
                 (
                     Obj::Dict(_)
+                    | Obj::PyRange(..)
                     | Obj::Slice(_)
                     | Obj::Lambda(_)
                     | Obj::Method(_)
@@ -1091,6 +1127,7 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 | (
                     _,
                     Obj::Dict(_)
+                    | Obj::PyRange(..)
                     | Obj::Slice(_)
                     | Obj::Lambda(_)
                     | Obj::Method(_)
@@ -1171,6 +1208,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
             Obj::Str(i) => s.contains(&**i),
             _ => type_error("'in <string>' requires string as left operand"),
         },
+        Obj::Expr(e) if e.is_cls(C::MatrixSet) => routes_matrices::contained(e, item),
         Obj::Dict(d) => {
             check_hashable(item);
             d.borrow().iter().any(|(k, _)| py_eq(k, item))
@@ -1188,7 +1226,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("membership in {}", e.target))
         }
-        Obj::Bytes(_) => not_ported(format!("membership in a {}", type_name(container))),
+        Obj::Bytes(_) | Obj::PyRange(..) => {
+            not_ported(format!("membership in a {}", type_name(container)))
+        }
         _ => type_error(format!(
             "argument of type '{}' is not iterable",
             type_name(container)
@@ -1346,6 +1386,12 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(k) = routes_matrices::kind_attribute(obj, name) {
+        return k;
+    }
+    if matobj::is_matrix(obj) {
+        return matobj::attribute(obj, name);
+    }
     if let Some(v) = objects::getattr(obj, name) {
         return v;
     }
@@ -1353,6 +1399,16 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         return super::routes_polys::getattr(obj, name);
     }
     match obj {
+        Obj::Entry(e) if name == "_op_priority" && matobj::matrix_class(e.target).is_some() => {
+            Obj::Float(matobj::op_priority(
+                matobj::matrix_class(e.target).expect("a matrix class"),
+            ))
+        }
+        Obj::Entry(e)
+            if matobj::matrix_class(e.target).is_some() && matobj::is_class_method(name) =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
             if e.target == "sympy.sets.sets.Interval" && calls::interval_method(name).is_some() =>
@@ -1470,6 +1526,14 @@ fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> 
 }
 
 pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    if matobj::is_matrix(obj) {
+        return matobj::subscript(obj, idx);
+    }
+    if let Obj::Expr(e) = obj
+        && operators::is_symbolic(e)
+    {
+        return routes_matrices::subscript(e, idx);
+    }
     if objects::involved(obj) {
         return objects::subscript(obj, idx);
     }
@@ -1511,6 +1575,13 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
             Obj::Expr(super::routes_tensor::getitem(e, idx))
         }
+        Obj::Expr(e) if e.is_cls(C::TensorProduct) => {
+            let indices: Vec<Expr> = super::dispatch::iterate(idx)
+                .iter()
+                .map(sympify_expr)
+                .collect();
+            Obj::Expr(crate::tensor::product_getitem(e, &indices))
+        }
         Obj::Expr(e) if !is_plain(e) => routes_gaps::subscript(e, idx)
             .unwrap_or_else(|| not_ported(format!("indexing a {}", e.class_name()))),
         Obj::Dict(d) => {
@@ -1520,7 +1591,7 @@ pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
                 None => raise(ErrorKind::KeyError, format!("{idx:?}")),
             }
         }
-        Obj::Bytes(_) => not_ported("indexing bytes"),
+        Obj::Bytes(_) | Obj::PyRange(..) => not_ported(format!("indexing a {}", type_name(obj))),
         Obj::Entry(e) if basic_class(e).is_some() => type_error("type 'type' is not subscriptable"),
         Obj::Entry(e) if e.kind == NsKind::Type || maybe_container(e) => {
             not_ported(format!("indexing {}", e.target))
@@ -1541,6 +1612,15 @@ pub(super) struct Args {
 }
 
 impl Args {
+    /// Arguments for a constructor called from here.
+    pub(super) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
+        Args {
+            name: String::new(),
+            pos,
+            kw,
+        }
+    }
+
     /// Takes the keyword argument `key` out.
     pub(super) fn take(&mut self, key: &str) -> Option<Obj> {
         let i = self.kw.iter().position(|(k, _)| k == key)?;
@@ -1648,6 +1728,12 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        Obj::Method(m)
+            if matobj::is_matrix(&m.0)
+                || matches!(&m.0, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()) =>
+        {
+            matobj::method(&m.0, &m.1, args.pos, args.kw)
         }
         _ if objects::involved(func) => objects::call(func, args),
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
@@ -1761,6 +1847,7 @@ fn call_entry(e: &'static NsEntry, mut args: Args) -> Obj {
             let a = positional_only::<1>(args);
             return match &a[0] {
                 o if polyobj::is_ours(o) => polyobj::abs(o),
+                Obj::Matrix(m) => matobj::wrap(m.borrow().abs()),
                 Obj::Expr(e) if is_plain(e) => Obj::Expr(ops::abs(e)),
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
                     Obj::Expr(crate::accumbounds::abs(e))

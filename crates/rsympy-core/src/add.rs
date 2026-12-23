@@ -32,8 +32,9 @@ pub(crate) fn assoc_new(
             format!("Relational cannot be used in {name}"),
         );
     }
+    let post = crate::matrices::expressions::postprocess;
     if !evaluate {
-        return crate::construct::assoc_from_args(cls, args, None);
+        return post(crate::construct::assoc_from_args(cls, args, None));
     }
     let identity = if cls == C::Add { C::Zero } else { C::One };
     let mut args: Vec<Expr> = args.into_iter().filter(|a| !a.is_cls(identity)).collect();
@@ -45,7 +46,11 @@ pub(crate) fn assoc_new(
     let (mut c_part, nc_part) = flatten(args);
     let is_commutative = nc_part.is_empty();
     c_part.extend(nc_part);
-    crate::construct::assoc_from_args(cls, c_part, Some(Some(is_commutative)))
+    post(crate::construct::assoc_from_args(
+        cls,
+        c_part,
+        Some(Some(is_commutative)),
+    ))
 }
 
 /// `Add(*args)` under the current `global_parameters.evaluate`.
@@ -82,6 +87,8 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
     let mut coeff = s::zero();
     let nan = || (vec![s::nan()], vec![]);
     let mut order_factors: Vec<Expr> = Vec::new();
+    // the MatrixExprs
+    let mut extra: Vec<Expr> = Vec::new();
     // `o.contains(e)`, as a condition
     let is_in = |e: &Expr, o: &Expr| crate::order::contains(o, e) == Some(true);
 
@@ -99,15 +106,16 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
             continue;
         } else if o.is_Number() {
             // 3 or NaN
-            if o.is_cls(C::NaN)
-                || (coeff.is_cls(C::ComplexInfinity) && o.is_finite() == Some(false))
+            if (o.is_cls(C::NaN)
+                || (coeff.is_cls(C::ComplexInfinity) && o.is_finite() == Some(false)))
+                && extra.is_empty()
             {
                 // we know for sure the result will be nan
                 return nan();
             }
             if coeff.is_Number() {
                 coeff = ops::add(&coeff, &o);
-                if coeff.is_cls(C::NaN) {
+                if coeff.is_cls(C::NaN) && extra.is_empty() {
                     // we know for sure the result will be nan
                     return nan();
                 }
@@ -118,8 +126,12 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
         } else if o.is_cls(C::AccumulationBounds) {
             coeff = crate::accumbounds::add(&o, &coeff);
             continue;
+        } else if crate::matrices::expressions::is_matrix(&o) {
+            // can't add 0 to Matrix so make sure coeff is not 0
+            extra.push(o);
+            continue;
         } else if o.is_cls(C::ComplexInfinity) {
-            if coeff.is_finite() == Some(false) {
+            if coeff.is_finite() == Some(false) && extra.is_empty() {
                 // we know for sure the result will be nan
                 return nan();
             }
@@ -155,7 +167,7 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
         // 2*x**2 + 3*x**2  ->  5*x**2
         if let Some(t) = terms.get_mut(&s) {
             *t = ops::add(t, &c);
-            if t.is_cls(C::NaN) {
+            if t.is_cls(C::NaN) && extra.is_empty() {
                 // we know for sure the result will be nan
                 return nan();
             }
@@ -233,6 +245,11 @@ pub(crate) fn flatten(mut seq: Vec<Expr>) -> Flattened {
     // current code expects coeff to be first
     if !coeff.is_cls(C::Zero) {
         newseq.insert(0, coeff);
+    }
+
+    if !extra.is_empty() {
+        newseq.append(&mut extra);
+        noncommutative = true;
     }
 
     // we are done

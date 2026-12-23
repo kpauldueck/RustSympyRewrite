@@ -30,6 +30,7 @@ impl Expr {
                 "" => true,
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
                 // the product of the lengths, each of which may be missing
                 "ProductSet" => crate::sets::iter::len(self) != 0,
                 // 2**len(self.arg)
@@ -625,6 +626,10 @@ impl Expr {
                 (self.clone(), s::one())
             };
         }
+        if self.is_a(Tag::MatrixExpr) {
+            // MatrixExpr.as_coeff_Mul
+            return (s::one(), self.clone());
+        }
         if self.is_Mul() {
             return crate::mul::as_coeff_Mul(self, rational);
         }
@@ -848,7 +853,7 @@ impl Expr {
     pub fn as_base_exp(&self) -> (Expr, Expr) {
         match self.cls() {
             C::Pow => crate::power::as_base_exp(self),
-            C::Mul => crate::mul::as_base_exp(self),
+            C::Mul | C::MatMul => crate::mul::as_base_exp(self),
             C::ImaginaryUnit => (s::negative_one(), s::half()),
             C::Exp => crate::functions::exp_as_base_exp(self),
             _ if self.is_a(Tag::Application) => crate::functions::head_of(self).as_base_exp(self),
@@ -884,8 +889,8 @@ impl Expr {
             return self.is_extended_negative() == Some(true);
         }
         match self.cls() {
-            C::Add => crate::add::could_extract_minus_sign(self),
-            C::Mul => crate::mul::could_extract_minus_sign(self),
+            C::Add | C::MatAdd => crate::add::could_extract_minus_sign(self),
+            C::Mul | C::MatMul => crate::mul::could_extract_minus_sign(self),
             _ => false,
         }
     }
@@ -918,6 +923,12 @@ impl Expr {
             );
         }
         let args = self.mul_args();
+        if self.is_cls(C::MatMul) {
+            // MatMul.args_cnc
+            return args
+                .into_iter()
+                .partition(|a| a.is_commutative() == Some(true));
+        }
         let split = args
             .iter()
             .position(|a| a.is_commutative() != Some(true))

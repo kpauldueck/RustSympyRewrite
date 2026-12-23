@@ -173,6 +173,7 @@ impl StrPrinter {
     pub(super) fn print_builtin(&self, o: &Obj) -> String {
         match o {
             Obj::Expr(_) => unreachable!("SymPy objects are dispatched by class"),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Str(s) => self.print_str(s),
             Obj::List(v) => format!("[{}]", self.stringify_objs(v)),
             Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),
@@ -341,7 +342,9 @@ impl StrPrinter {
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
-            m => not_ported(format!("StrPrinter.{m}")),
+            m => self
+                .print_matrix_expr(m, e)
+                .unwrap_or_else(|| not_ported(format!("StrPrinter.{m}"))),
         }
     }
 
@@ -462,7 +465,11 @@ impl StrPrinter {
 
     /// `_print_Symbol`.
     pub fn print_Symbol(&self, e: &Expr) -> String {
-        e.name().expect("a Symbol").to_string()
+        match e.name() {
+            Some(name) => name.to_string(),
+            // `_print_MatrixSymbol`
+            None => crate::matrices::expressions::name(e),
+        }
     }
 
     /// `_print_Dummy`.

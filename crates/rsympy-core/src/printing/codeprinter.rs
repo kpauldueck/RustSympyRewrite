@@ -114,7 +114,7 @@ pub enum Statement {
 fn checked_block(block: &[Statement]) -> Vec<Statement> {
     let check = |x: &Statement| match x {
         Statement::Assign(lhs, rhs) => {
-            check_assignable(lhs);
+            check_assignable(lhs, rhs);
             Statement::Assign(handle_unevaluated_expr(lhs), handle_unevaluated_expr(rhs))
         }
         Statement::Block(b) => Statement::Block(checked_block(b)),
@@ -228,6 +228,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
         Obj::Expr(e) => e.truthy(),
         Obj::UndefFunction(_) | Obj::Class(_) => true,
         Obj::Polys(o) => o.truthy(),
+        Obj::Matrix(m) => !m.is_empty(),
     }
 }
 
@@ -529,6 +530,11 @@ impl CodePrinter {
 
     /// Calls a function by its `__qualname__`.
     pub(super) fn call(&self, function: &str, e: &Expr) -> String {
+        if super::code_matrices::is_matrix_like(e)
+            && let Some(text) = self.matrix_method(function, e)
+        {
+            return text;
+        }
         let (class, name) = function.split_once('.').unwrap_or(("", function));
         match class {
             "StrPrinter" => match name {
@@ -595,7 +601,7 @@ impl CodePrinter {
 
     /// `self.doprint(expr, assign_to)` for an expression.
     pub fn doprint_assign(&self, e: &Expr, assign_to: &Expr) -> Obj {
-        check_assignable(assign_to);
+        check_assignable(assign_to, e);
         let (lhs, rhs) = (
             handle_unevaluated_expr(assign_to),
             handle_unevaluated_expr(e),
@@ -1033,6 +1039,9 @@ impl CodePrinter {
                     if rhs.is_cls(C::Piecewise) {
                         return self.print_piecewise_assignment(lhs, rhs);
                     }
+                    if lhs.is_cls(C::MatrixSymbol) {
+                        return self.print_matrix_assignment(lhs, rhs);
+                    }
                     if looped() {
                         return self.doprint_loops(rhs, lhs);
                     }
@@ -1046,6 +1055,9 @@ impl CodePrinter {
                     }
                 }
                 "RCodePrinter._print_Assignment" | "RustCodePrinter._print_Assignment" => {
+                    if lhs.is_cls(C::MatrixSymbol) {
+                        return self.print_matrix_assignment(lhs, rhs);
+                    }
                     if looped() {
                         return self.doprint_loops(rhs, lhs);
                     }
@@ -1145,6 +1157,7 @@ impl Derived for CodePrinter {
             Obj::None => &["NoneType"],
             Obj::UndefFunction(_) | Obj::Class(_) => &["FunctionClass"],
             Obj::Polys(_) => not_ported("code printers for sympy.polys objects"),
+            Obj::Matrix(_) => not_ported("code printers for matrices"),
         };
         let Some(f) = names.iter().find_map(|n| self.find_method(n)) else {
             // emptyPrinter
@@ -1248,13 +1261,16 @@ impl Fraction {
 }
 
 /// `Assignment._check_args`: what can be assigned to.
-fn check_assignable(lhs: &Expr) {
-    if !(lhs.is_a(Tag::Symbol) || lhs.is_cls(C::Indexed)) {
+fn check_assignable(lhs: &Expr, rhs: &Expr) {
+    if !(lhs.is_a(Tag::Symbol)
+        || matches!(lhs.cls(), C::Indexed | C::MatrixSymbol | C::MatrixElement))
+    {
         raise(
             ErrorKind::TypeError,
             format!("Cannot assign to lhs of type {}.", lhs.class_name()),
         );
     }
+    super::code_matrices::check_shapes(lhs, rhs);
 }
 
 /// `CodePrinter._handle_UnevaluatedExpr`: evaluates every `re(...)` again.

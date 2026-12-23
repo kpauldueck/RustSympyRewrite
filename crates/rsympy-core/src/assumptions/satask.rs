@@ -8,13 +8,14 @@ use crate::basic::Pattern;
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
-use crate::generated_assumptions::{CLASS_FACTS, KNOWN_NUMBER_FACTS};
+use crate::generated_assumptions::{CLASS_FACTS, KNOWN_MATRIX_FACTS, KNOWN_NUMBER_FACTS};
+use crate::kind::{Kind, kind};
 use crate::logic::boolalg::{and, equivalent, implies, or};
 use crate::logic::dpll2;
 use crate::numbers::s;
 
 use super::cnf::{Cnf, EncodedCnf};
-use super::{arguments, inv, is_applied, is_boolean_kind, q};
+use super::{arguments, inv, is_applied, q};
 
 /// `satask(proposition, assumptions)` in the `global_assumptions`.
 pub fn satask(proposition: &Expr, assumptions: &Expr) -> Option<bool> {
@@ -154,11 +155,15 @@ pub fn relevant_clsfacts(exprs: &[Expr], relevant_facts: &mut Cnf) -> Vec<Expr> 
 static NUMBER_FACTS: LazyLock<EncodedCnf> =
     LazyLock::new(|| EncodedCnf::of_table(&KNOWN_NUMBER_FACTS));
 
-/// Whether `e.kind` is `NumberKind` or `UndefinedKind`. (There are no
-/// matrices here yet.)
-fn is_number_like(e: &Expr) -> bool {
-    !(is_boolean_kind(e) || e.is_a(Tag::Set) || e.is_cls(C::Tuple))
-}
+/// `get_all_known_matrix_facts()`, encoded.
+static MATRIX_FACTS: LazyLock<EncodedCnf> =
+    LazyLock::new(|| EncodedCnf::of_table(&KNOWN_MATRIX_FACTS));
+
+/// Both.
+static ALL_FACTS: LazyLock<EncodedCnf> = LazyLock::new(|| {
+    let both: Vec<_> = [&KNOWN_MATRIX_FACTS[..], &KNOWN_NUMBER_FACTS[..]].concat();
+    EncodedCnf::of_table(&both)
+});
 
 /// `get_all_relevant_facts(proposition, assumptions, context, ...)`.
 pub fn all_relevant_facts(
@@ -182,8 +187,21 @@ pub fn all_relevant_facts(
     }
     let all_exprs = unique(all_exprs);
     let mut ctx = EncodedCnf::default();
-    if use_known_facts && all_exprs.iter().any(is_number_like) {
-        let kf = &*NUMBER_FACTS;
+    let kinds: Vec<Kind> = match use_known_facts {
+        true => all_exprs.iter().map(kind).collect(),
+        false => Vec::new(),
+    };
+    // check for undefinedKind since kind system isn't fully implemented
+    let numbers = kinds
+        .iter()
+        .any(|k| matches!(k, Kind::Number | Kind::Undefined));
+    let known = match (kinds.contains(&Kind::Matrix(Kind::Number.into())), numbers) {
+        (true, true) => Some(&*ALL_FACTS),
+        (true, false) => Some(&*MATRIX_FACTS),
+        (false, true) => Some(&*NUMBER_FACTS),
+        (false, false) => None,
+    };
+    if let Some(kf) = known {
         let n_lit = kf.symbols.len();
         let mut symbols = Vec::with_capacity(n_lit * all_exprs.len());
         let mut data = Vec::with_capacity(kf.data.len() * all_exprs.len());
@@ -295,6 +313,10 @@ pub fn class_facts(e: &Expr) -> Vec<Expr> {
                 imp(all(Real), imp(one(Irrational), p(Irrational))),
                 imp(all(Integer), equiv(any(Even), p(Even))),
             ]),
+            "MatMul" => ret.push(imp(
+                all(C::SquarePredicate),
+                equiv(p(C::InvertiblePredicate), all(C::InvertiblePredicate)),
+            )),
             "Pow" => {
                 let (b, x) = (e.arg(0), e.arg(1));
                 ret.extend([

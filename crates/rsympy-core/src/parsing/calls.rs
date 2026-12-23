@@ -28,10 +28,12 @@ use super::routes;
 use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 9] = [
+const METHODS: [&str; 11] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
+    "diff",
+    "doit",
     "evalf",
     "expand",
     "has",
@@ -69,6 +71,9 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
+    }
+    if let Some(v) = super::routes_matrices::attribute(e, name) {
+        return v;
     }
     check_attribute(e, name);
     if routes_gaps::has_method(e, name) {
@@ -174,10 +179,39 @@ pub(super) fn missing_singleton(name: &str) -> ! {
     not_ported(format!("S.{name}"))
 }
 
+/// The keywords as the hints of `method`.
+fn hints(args: &Args, method: &str) -> Hints {
+    let mut hints = Hints::default();
+    for (k, v) in &args.kw {
+        match v {
+            Obj::Bool(b) if k != "modulus" => hints.set(k, HintValue::Bool(*b)),
+            _ => not_ported(format!("{method} with the hint {k}")),
+        }
+    }
+    hints
+}
+
+/// The options of `diff`, taken from the keywords.
+pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options {
+    let mut flag = |k: &str| args.take(k).is_none_or(|v| v.truthy());
+    let options = crate::derivative::Options {
+        evaluate: flag("evaluate"),
+        simplify: flag("simplify"),
+    };
+    if !args.kw.is_empty() {
+        not_ported("diff with these options");
+    }
+    options
+}
+
 /// `obj.name(*args, **kwargs)`.
 pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     let e = obj.as_expr().expect("a method of a SymPy object");
     args.name = name.to_string();
+    args = match super::routes_matrices::method(e, name, args) {
+        Ok(v) => return v,
+        Err(args) => args,
+    };
     if name != "has" && !(name == "subs" && args.kw.is_empty()) && !matches!(name, "evalf" | "n") {
         args = match routes_gaps::method(e, name, args) {
             Ok(v) => return v,
@@ -197,6 +231,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             }
         }
         "subs" => {
+            let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
                 not_ported("subs called with other than (old, new) or (pairs)");
             }
@@ -236,7 +271,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                         .collect(),
                 ),
                 [Obj::Expr(o)] => {
-                    return Obj::Expr(crate::basic::subs_single(e, o, false));
+                    return Obj::Expr(crate::basic::subs_single(e, o, simultaneous));
                 }
                 [
                     Obj::None
@@ -252,7 +287,7 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 [o] => SubsArgs::Sequence(items(o).iter().map(pair).collect()),
                 _ => unreachable!("checked above"),
             };
-            Obj::Expr(crate::basic::subs(e, pairs, false))
+            Obj::Expr(crate::basic::subs(e, pairs, simultaneous))
         }
         "n" | "evalf" => {
             let [n, subs, maxn, chop, strict, _quad, _verbose] = args.bind(
@@ -303,6 +338,16 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             } else {
                 evalf_with(e, n, &options)
             })
+        }
+        "doit" => {
+            if !args.pos.is_empty() {
+                type_error("doit() takes 1 positional argument");
+            }
+            Obj::Expr(e.doit(&hints(&args, "doit")))
+        }
+        "diff" => {
+            let options = derivative_options(&mut args);
+            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
         }
         "expand" => {
             if !args.pos.is_empty() {

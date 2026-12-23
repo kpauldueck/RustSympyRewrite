@@ -113,7 +113,7 @@ impl ReprPrinter {
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Add" => {
                 let args = super::as_ordered_terms(self.settings.order.as_deref(), e, None);
-                self.call("Add", &args)
+                self.call(e.class_name(), &args)
             }
             "_print_Mul" => {
                 let args = if !matches!(self.settings.order.as_deref(), Some("old" | "none")) {
@@ -121,7 +121,7 @@ impl ReprPrinter {
                 } else {
                     e.mul_args()
                 };
-                self.call("Mul", &args)
+                self.call(e.class_name(), &args)
             }
             "_print_Function" => {
                 let name = match e.undef_data() {
@@ -134,6 +134,7 @@ impl ReprPrinter {
             "_print_WildFunction" => {
                 format!("WildFunction('{}')", wild_function_name(e, false))
             }
+            "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             m => not_ported(format!("ReprPrinter.{m}")),
         }
     }
@@ -176,6 +177,7 @@ impl ReprPrinter {
         };
         match o {
             Obj::Expr(e) => self.print(e),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Str(s) => repr_str(s),
             Obj::List(v) => format!("[{}]", all(v)),
             Obj::Tuple(v) if v.len() == 1 => format!("({},)", self.print_obj(&v[0])),

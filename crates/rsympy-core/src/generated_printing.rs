@@ -2722,6 +2722,278 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // ImmutableDenseMatrix
+    PrintInfo {
+        repr_print: "_print_MatrixBase",
+        latex_print: "_print_MatrixBase",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ImmutableSparseMatrix
+    PrintInfo {
+        repr_print: "_print_MatrixBase",
+        latex_print: "_print_MatrixBase",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatrixSymbol
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MatrixSymbol",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatrixElement
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MatrixElement",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatAdd
+    PrintInfo {
+        repr_print: "_print_Add",
+        latex_print: "_print_Add",
+        latex_exp: false,
+        precedence: Precedence::Value(40),
+        traditional: None,
+    },
+    // MatMul
+    PrintInfo {
+        repr_print: "_print_Mul",
+        latex_print: "_print_MatMul",
+        latex_exp: false,
+        precedence: Precedence::Mul,
+        traditional: None,
+    },
+    // MatPow
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MatPow",
+        latex_exp: false,
+        precedence: Precedence::Value(60),
+        traditional: None,
+    },
+    // MatTranspose
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Transpose",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(60),
+    },
+    // MatAdjoint
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Adjoint",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(60),
+    },
+    // MatInverse
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MatPow",
+        latex_exp: false,
+        precedence: Precedence::Value(60),
+        traditional: None,
+    },
+    // MatTrace
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Trace",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatDeterminant
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Determinant",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatPermanent
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Identity
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Identity",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // GenericIdentity
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Identity",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ZeroMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ZeroMatrix",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // GenericZeroMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ZeroMatrix",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // OneMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_OneMatrix",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // HadamardProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_HadamardProduct",
+        latex_exp: false,
+        precedence: Precedence::Value(50),
+        traditional: None,
+    },
+    // HadamardPower
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_HadamardPower",
+        latex_exp: false,
+        precedence: Precedence::Value(60),
+        traditional: None,
+    },
+    // KroneckerProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_KroneckerProduct",
+        latex_exp: false,
+        precedence: Precedence::Value(50),
+        traditional: None,
+    },
+    // BlockMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_BlockMatrix",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // BlockDiagMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_BlockMatrix",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiagonalMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiagonalOf
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DiagMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatrixSlice
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_MatrixSlice",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FunctionMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // PermutationMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_PermutationMatrix",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatrixPermute
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // MatrixSet
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CompanionMatrix
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // DotProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_DotProduct",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: Some(49),
+    },
+    // ElementwiseApplyFunction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ElementwiseApplyFunction",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

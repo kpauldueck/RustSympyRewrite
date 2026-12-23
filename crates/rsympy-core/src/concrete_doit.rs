@@ -104,7 +104,38 @@ fn doit_with_dummies(e: &Expr, hints: &Hints) -> Option<Expr> {
     if reps.is_empty() {
         return None;
     }
-    Some(e.xreplace(&reps).doit(hints).xreplace(&undo))
+    let new = e.xreplace(&reps);
+    if new.is_cls(C::Sum) && crate::matrices::expressions::is_matrix(new.arg(0)) {
+        return Some(match matrix_sum_doit(&new) {
+            Some(did) => did.xreplace(&undo),
+            None => e.clone(),
+        });
+    }
+    Some(new.doit(hints).xreplace(&undo))
+}
+
+/// `Sum.doit()` of matrices, `None` where SymPy's gives `None`.
+fn matrix_sum_doit(e: &Expr) -> Option<Expr> {
+    let expanded = e.expand(true, &Hints::default());
+    if *e != expanded {
+        return Some(expanded.doit(&Hints::default()));
+    }
+    // _eval_matrix_sum(self)
+    let mut f = e.arg(0).clone();
+    for limit in concrete::limits(e) {
+        let mut r = Range::new(limit.arg(0), limit.arg(1), limit.arg(2));
+        let dif = ops::sub(&r.b, &r.a);
+        let Some(mut n) = dif.as_int().and_then(|i| i.as_i64()) else {
+            continue;
+        };
+        if n < 0 {
+            r = reversed(&r);
+            f = ops::neg(&f);
+            n = -n - 2;
+        }
+        return Some(eval_sum_direct(&f, &r, n).doit(&Hints::default()));
+    }
+    None
 }
 
 fn is_negative_integer(e: &Expr) -> bool {
@@ -122,6 +153,10 @@ pub(crate) fn sum_doit(e: &Expr, hints: &Hints) -> Expr {
     // variables with matching assumptions
     if let Some(v) = doit_with_dummies(e, hints) {
         return v;
+    }
+    if crate::matrices::expressions::is_matrix(e.arg(0)) {
+        return matrix_sum_doit(e)
+            .unwrap_or_else(|| not_ported("Sum.doit() of matrices that gives None"));
     }
     for (n, limit) in concrete::limits(e).iter().enumerate() {
         let mut r = Range::new(limit.arg(0), limit.arg(1), limit.arg(2));

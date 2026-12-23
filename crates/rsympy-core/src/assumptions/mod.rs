@@ -4,7 +4,7 @@
 //! |---|---|
 //! | here | `assume.py`, `ask.py`, `relation/`, `wrapper.py` |
 //! | [`cnf`] | `cnf.py` |
-//! | [`handlers`] | `handlers/` (the matrix handlers wait for matrices) |
+//! | [`handlers`] | `handlers/` |
 //! | [`satask`] | `satask.py`, `sathandlers.py` |
 //! | [`lra_satask`] | `lra_satask.py` |
 //! | [`refine`] | `refine.py` |

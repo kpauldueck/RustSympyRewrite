@@ -23,6 +23,13 @@ fn type_error(message: &str) -> ! {
 
 /// `IndexedBase(label, shape, **assumptions)`; the shape is a `Tuple`.
 pub fn indexed_base(label: &Expr, shape: Option<Expr>, assumptions: &[(Fact, bool)]) -> Expr {
+    let iterable = |e: &Expr| {
+        matches!(e.cls(), C::Tuple | C::Dict)
+            || e.is_a(Tag::Set) && crate::sets::is_iterable(e) == Some(true)
+    };
+    if label.as_mat().is_some() || iterable(label) {
+        return label.clone();
+    }
     let args: Vec<Expr> = std::iter::once(label.clone()).chain(shape).collect();
     if !label.is_a(Tag::Symbol) {
         // (they are not used, but for a Symbol)
@@ -91,7 +98,13 @@ pub fn indexed(base: &Expr, indices: Vec<Expr>) -> Expr {
             }
             return base.arg(i as usize).clone();
         }
-        C::Tuple => base.clone(),
+        C::Range if indices.iter().all(|i| i.is_a(Tag::Expr) && i.is_number()) => {
+            return match indices.as_slice() {
+                [i] if i.is_Integer() => crate::sets::range::item(base, &i.p()),
+                _ => not_ported("such an index of a Range"),
+            };
+        }
+        C::Tuple | C::Range => base.clone(),
         _ if (base.is_a(Tag::Expr) || base.is_a(Tag::Boolean))
             && !matches!(base.cls(), C::TensorProduct | C::Subs) =>
         {
@@ -423,14 +436,50 @@ pub fn get_contraction_structure(expr: &Expr) -> Contractions {
 // ---------------------------------------------------------------------------
 // functions
 
+/// `TensorProduct.__getitem__(index)`.
+pub fn product_getitem(e: &Expr, indices: &[Expr]) -> Expr {
+    let mut rest = indices.iter();
+    let factors = e.args().iter().map(|arg| {
+        if !crate::matrices::expressions::is_matrix(arg) {
+            not_ported(format!(
+                "indexing a TensorProduct of a {}",
+                arg.class_name()
+            ));
+        }
+        let [Some(i), Some(j)] = [rest.next(), rest.next()] else {
+            not_ported("indexing a TensorProduct with too few indices");
+        };
+        crate::matrices::expressions::getitem(arg, i, j)
+    });
+    crate::mul::mul(factors.collect())
+}
+
 /// `TensorProduct(*args, evaluate=evaluate)`.
 pub fn tensor_product(args: Vec<Expr>, evaluate: bool) -> Expr {
     if !evaluate {
         return raw(C::TensorProduct, args);
     }
-    // coeff = scalar*tensorproduct(*arrays)
+    let (other, args): (Vec<Expr>, Vec<Expr>) = args
+        .into_iter()
+        .partition(crate::matrices::expressions::is_matrix_expr);
+    let coeff = array_free_product(&args);
+    if other.is_empty() {
+        return coeff;
+    }
+    let one = coeff == s::one();
+    let args = (!one).then_some(coeff).into_iter().chain(other);
+    // flatten(obj)
+    let args = args.flat_map(|a| match a.cls() {
+        C::TensorProduct => a.args().to_vec(),
+        _ => vec![a],
+    });
+    raw(C::TensorProduct, args.collect())
+}
+
+/// `scalar*tensorproduct(*arrays)`, without arrays.
+fn array_free_product(args: &[Expr]) -> Expr {
     args.iter().fold(s::one(), |scalar, arg| {
-        if !arg.is_a(Tag::Expr) && !arg.is_a(Tag::Boolean) {
+        if arg.as_mat().is_some() || !arg.is_a(Tag::Expr) && !arg.is_a(Tag::Boolean) {
             not_ported(format!("TensorProduct of a {}", arg.class_name()));
         }
         ops::mul(&scalar, arg)

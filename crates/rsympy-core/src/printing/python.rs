@@ -577,6 +577,13 @@ impl CodePrinter {
                 }
                 out
             }
+            "_print_Transpose" => {
+                let f = match old((1, 14)) {
+                    true => "tensorflow.matrix_transpose",
+                    false => "tensorflow.linalg.matrix_transpose",
+                };
+                format!("{}({})", self.module_format(f), self.print(e.arg(0)))
+            }
             "_print_Piecewise" if old((1, 0)) => self.print_where("tensorflow.select", e),
             "_print_Piecewise" => self.print_where("tensorflow.where", e),
             "_print_Pow" => {

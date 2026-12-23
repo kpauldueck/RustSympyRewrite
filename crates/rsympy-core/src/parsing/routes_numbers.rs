@@ -449,6 +449,9 @@ fn nfloat(e: &Expr, n: i64, exponent: bool, dkeys: bool) -> Expr {
 /// `nfloat` of any object.
 fn nfloat_obj(o: &Obj, n: i64, exponent: bool, dkeys: bool) -> Obj {
     let again = |o: &Obj| nfloat_obj(o, n, exponent, dkeys);
+    if let Some(m) = super::matobj::matrix(o) {
+        return super::matobj::wrap(m.applyfunc(&mut |e| nfloat(e, n, exponent, dkeys)));
+    }
     match o {
         Obj::List(v) => Obj::list(v.borrow().iter().map(again).collect()),
         Obj::Tuple(v) => Obj::tuple(v.iter().map(again).collect()),

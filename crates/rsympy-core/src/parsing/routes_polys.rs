@@ -785,9 +785,11 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
             let by_name = args.take("x");
             options::allowed_flags(&args.kw, &[]);
             let mut pos = args.pos.into_iter();
-            let f = sympify_expr(&pos.next().unwrap_or_else(|| {
+            let f = pos.next().unwrap_or_else(|| {
                 type_error("apart() missing 1 required positional argument: 'f'")
-            }));
+            });
+            let matrix = super::matobj::matrix(&f);
+            let f = sympify_expr(&f);
             let x = pos.next().or(by_name).filter(|x| !matches!(x, Obj::None));
             let full = pos.next().map_or(full, |o| o.truthy());
             let a = Apart {
@@ -796,6 +798,9 @@ fn others(target: &str, mut args: Args) -> Result<Obj, Args> {
                 options: args.kw,
             };
             // @xthreaded
+            if let Some(m) = matrix {
+                return Ok(super::matobj::wrap(m.applyfunc(&mut |e| a.apart(e))));
+            }
             if f.is_a(Tag::Relational) {
                 let v = f.args().iter().map(|e| a.apart(e)).collect();
                 return Ok(Obj::Expr(f.func(v)));

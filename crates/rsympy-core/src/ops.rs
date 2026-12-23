@@ -23,6 +23,9 @@ use crate::numbers::{self, s};
 /// define none, so Python raises TypeError itself. Tuples and sets have their own
 /// operators, whose result is returned.
 fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    if a.is_a(Tag::MatrixExpr) || b.is_a(Tag::MatrixExpr) {
+        return Some(crate::matrices::operators::binary(op, a, b));
+    }
     if a.is_a(Tag::Expr) && b.is_a(Tag::Expr) {
         return crate::accumbounds::binary(op, a, b);
     }
@@ -215,6 +218,7 @@ pub fn neg(a: &Expr) -> Expr {
         // Order.__neg__
         C::Order => a.clone(),
         C::AccumulationBounds => crate::accumbounds::neg(a),
+        _ if a.is_a(Tag::MatrixExpr) => crate::matrices::operators::neg(a),
         // Expr.__neg__: a 2-arg Mul with -1 in the coefficient slot.
         _ => crate::mul::from_args(vec![s::negative_one(), a.clone()], Some(a.is_commutative())),
     }
@@ -225,6 +229,9 @@ pub fn abs(a: &Expr) -> Expr {
     check_unary(a, "abs");
     if a.is_cls(C::AccumulationBounds) {
         return crate::accumbounds::abs(a);
+    }
+    if a.is_a(Tag::MatrixExpr) {
+        return crate::matrices::operators::abs(a);
     }
     if let Some(r) = numbers::abs(a) {
         return r;
@@ -275,7 +282,10 @@ pub mod reflected {
 
     /// Where the two orders of the operands mean the same thing.
     fn boolean(o: &Expr, e: &Expr) -> bool {
-        !o.is_a(Tag::Expr) || !e.is_a(Tag::Expr) || e.is_cls(C::AccumulationBounds)
+        !o.is_a(Tag::Expr)
+            || !e.is_a(Tag::Expr)
+            || e.is_cls(C::AccumulationBounds)
+            || e.is_a(Tag::MatrixExpr)
     }
 
     fn infinite(e: &Expr) -> bool {

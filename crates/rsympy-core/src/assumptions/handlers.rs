@@ -17,23 +17,29 @@ use crate::generated::ClassId as C;
 use crate::generated::ClassId::{
     AlgebraicPredicate as Algebraic, AntihermitianPredicate as Antihermitian,
     CommutativePredicate as Commutative, ComplexElementsPredicate as ComplexElements,
-    ComplexPredicate as Complex, CompositePredicate as Composite, EvenPredicate as Even,
-    ExtendedNegativePredicate as ExtendedNegative,
+    ComplexPredicate as Complex, CompositePredicate as Composite, DiagonalPredicate as Diagonal,
+    EvenPredicate as Even, ExtendedNegativePredicate as ExtendedNegative,
     ExtendedNonNegativePredicate as ExtendedNonnegative,
     ExtendedNonPositivePredicate as ExtendedNonpositive,
     ExtendedNonZeroPredicate as ExtendedNonzero, ExtendedPositivePredicate as ExtendedPositive,
     ExtendedRealPredicate as ExtendedReal, FinitePredicate as Finite,
-    HermitianPredicate as Hermitian, ImaginaryPredicate as Imaginary,
-    InfinitePredicate as Infinite, IntegerPredicate as Integer, IrrationalPredicate as Irrational,
-    IsTruePredicate as IsTrue, NegativeInfinitePredicate as NegativeInfinite,
-    NegativePredicate as Negative, NonNegativePredicate as Nonnegative,
-    NonPositivePredicate as Nonpositive, NonZeroPredicate as Nonzero, OddPredicate as Odd,
-    PositiveInfinitePredicate as PositiveInfinite, PositivePredicate as Positive,
-    PrimePredicate as Prime, RationalPredicate as Rational, RealPredicate as Real,
-    ZeroPredicate as Zero,
+    FullRankPredicate as FullRank, HermitianPredicate as Hermitian,
+    ImaginaryPredicate as Imaginary, InfinitePredicate as Infinite,
+    IntegerElementsPredicate as IntegerElements, IntegerPredicate as Integer,
+    InvertiblePredicate as Invertible, IrrationalPredicate as Irrational,
+    IsTruePredicate as IsTrue, LowerTriangularPredicate as LowerTriangular,
+    NegativeInfinitePredicate as NegativeInfinite, NegativePredicate as Negative,
+    NonNegativePredicate as Nonnegative, NonPositivePredicate as Nonpositive,
+    NonZeroPredicate as Nonzero, OddPredicate as Odd, OrthogonalPredicate as Orthogonal,
+    PositiveDefinitePredicate as PositiveDefinite, PositiveInfinitePredicate as PositiveInfinite,
+    PositivePredicate as Positive, PrimePredicate as Prime, RationalPredicate as Rational,
+    RealElementsPredicate as RealElements, RealPredicate as Real, SquarePredicate as Square,
+    SymmetricPredicate as Symmetric, UnitaryPredicate as Unitary,
+    UpperTriangularPredicate as UpperTriangular, ZeroPredicate as Zero,
 };
 use crate::generated_assumptions::{HANDLER_LISTS, HANDLERS};
 use crate::logic::boolalg::{and, conjuncts, or};
+use crate::matrices::expressions as mex;
 use crate::numbers::s;
 use crate::{ops, relational};
 
@@ -287,9 +293,269 @@ impl Ctx<'_> {
             }
             Integer | Rational | Irrational | Real | ExtendedReal | Hermitian | Complex
             | Imaginary | Antihermitian | Algebraic => self.sets(pred, cls),
-            ComplexElements => self.closed_group(ComplexElements),
-            _ => unported(pred, cls),
+            _ => self.matrices(pred, cls),
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // handlers/matrices.py
+
+    /// `all(ask(pred(arg), assumptions) for arg in args)`.
+    fn all_of(&self, pred: C, args: &[Expr]) -> bool {
+        args.iter().all(|a| self.t(pred, a))
+    }
+
+    /// Whether the matrix can be raised to the power `x`: `x` is an integer,
+    /// and not negative unless the base is invertible.
+    fn power_exists(&self, b: &Expr, x: &Expr) -> bool {
+        if !self.t(Integer, x) {
+            return false;
+        }
+        match self.ask(&inv(&q(Negative, x))) {
+            YES => true,
+            NO => self.t(Invertible, b),
+            None => false,
+        }
+    }
+
+    fn matrices(&self, pred: C, cls: &str) -> Answer {
+        let (e, args) = (self.e, self.e.args());
+        let square = || mex::is_square(e) == YES;
+        let assumed = || conjuncts(self.a).contains(&q(pred, e)).then_some(true);
+        let one = |n: &Expr| *n == s::one();
+        let is_1x1 = || {
+            let (r, c) = mex::shape(e);
+            one(&r) && one(&c)
+        };
+        let small = || {
+            let (r, c) = mex::shape(e);
+            r == c && (one(&r) || r == s::zero())
+        };
+        // (of a MatrixSlice)
+        let on_diag = || args[1] == args[2];
+        let truth = |b: bool| b.then_some(true);
+        Ok(match (pred, cls) {
+            (Square, "MatrixExpr") => {
+                let (r, c) = mex::shape(e);
+                Some(r == c)
+            }
+
+            (Symmetric, "MatMul") => {
+                let (_, m) = mex::as_coeff_mmul(e);
+                let m = m.args();
+                if self.all_of(Symmetric, m) || self.t(Diagonal, e) {
+                    return Ok(YES);
+                }
+                if m.len() >= 2 && m[0] == mex::transpose_method(&m[m.len() - 1]) {
+                    if m.len() == 2 {
+                        return Ok(YES);
+                    }
+                    return Ok(self.is(Symmetric, &mex::mat_mul(m[1..m.len() - 1].to_vec())));
+                }
+                None
+            }
+            (Symmetric, "MatAdd") => Some(self.all_of(Symmetric, args)),
+            (Symmetric, "MatrixSymbol") => {
+                if !square() {
+                    return Ok(NO);
+                }
+                if self.t(Diagonal, e) { YES } else { assumed() }
+            }
+            (Symmetric, "OneMatrix" | "ZeroMatrix") => self.is(Square, e),
+            (Symmetric, "MatrixSlice") if self.t(Diagonal, e) => YES,
+
+            (Invertible, "MatMul") => {
+                let (_, m) = mex::as_coeff_mmul(e);
+                if self.all_of(Invertible, m.args()) {
+                    return Ok(YES);
+                }
+                m.args()
+                    .iter()
+                    .any(|a| self.is(Invertible, a) == NO)
+                    .then_some(false)
+            }
+            (Invertible, "MatPow") => {
+                if self.t(Integer, &args[1]) && args[1].is_negative() == NO {
+                    self.is(Invertible, &args[0])
+                } else {
+                    None
+                }
+            }
+            (Invertible, "MatAdd") => None,
+            (Invertible, "MatrixBase") => {
+                use crate::matrices::reductions::{ISZERO, SIMPLIFY};
+                let m = e.as_mat().expect("a matrix");
+                Some(m.is_square() && m.rank(ISZERO, SIMPLIFY) == m.rows())
+            }
+            (Invertible, "MatrixSymbol") if square() => assumed(),
+            (Invertible, "MatrixExpr" | "MatrixSymbol") => (!square()).then_some(false),
+            (Invertible, "BlockMatrix") => {
+                if !square() {
+                    return Ok(NO);
+                }
+                mex::blockmatrix::ask_invertible(e, &|x| self.is(Invertible, x))
+            }
+            (Invertible, "BlockDiagMatrix") => {
+                if mex::blockmatrix::row_sizes(e) != mex::blockmatrix::col_sizes(e) {
+                    return Ok(None);
+                }
+                fuzzy_and(args.iter().map(|a| self.is(Invertible, a)))
+            }
+
+            (Orthogonal | Unitary, "MatMul") => {
+                let (factor, m) = mex::as_coeff_mmul(e);
+                let unit = || match pred {
+                    Orthogonal => one(&factor),
+                    _ => one(&functions::call(C::Abs, vec![factor.clone()])),
+                };
+                if self.all_of(pred, m.args()) && unit() {
+                    return Ok(YES);
+                }
+                m.args()
+                    .iter()
+                    .any(|a| self.is(Invertible, a) == NO)
+                    .then_some(false)
+            }
+            (Orthogonal | Unitary, "MatPow") => {
+                if self.t(Integer, &args[1]) {
+                    self.is(pred, &args[0])
+                } else {
+                    None
+                }
+            }
+            (Orthogonal, "MatAdd") => truth(args.len() == 1 && self.t(Orthogonal, &args[0])),
+            (Orthogonal | Unitary, "MatrixSymbol") => {
+                if !square() || self.is(Invertible, e) == NO {
+                    return Ok(NO);
+                }
+                assumed()
+            }
+
+            (FullRank, "MatMul") => truth(self.all_of(FullRank, args)),
+            (FullRank, "MatPow") => {
+                if self.t(Integer, &args[1]) && self.ask(&inv(&q(Negative, &args[1]))) == YES {
+                    self.is(FullRank, &args[0])
+                } else {
+                    None
+                }
+            }
+            (FullRank, "MatrixSlice") => truth(self.t(Orthogonal, &args[0])),
+
+            (PositiveDefinite, "MatMul") => {
+                let (factor, m) = mex::as_coeff_mmul(e);
+                let m = m.args();
+                if self.all_of(PositiveDefinite, m) && relational::gt(&factor, &s::zero()).truthy()
+                {
+                    return Ok(YES);
+                }
+                if m.len() >= 2
+                    && m[0] == mex::transpose_method(&m[m.len() - 1])
+                    && self.t(FullRank, &m[0])
+                {
+                    let inner = mex::mat_mul(m[1..m.len() - 1].to_vec());
+                    return Ok(self.is(PositiveDefinite, &inner));
+                }
+                None
+            }
+            // a power of a positive definite matrix is positive definite
+            (PositiveDefinite, "MatPow") => truth(self.t(PositiveDefinite, &args[0])),
+            (PositiveDefinite | UpperTriangular | LowerTriangular | Diagonal, "MatAdd") => {
+                truth(self.all_of(pred, args))
+            }
+            (PositiveDefinite, "MatrixSymbol") if square() => assumed(),
+            (PositiveDefinite, "MatrixSymbol") => NO,
+
+            (Diagonal, "MatMul" | "MatrixSymbol" | "MatrixSlice") if small() => YES,
+            (UpperTriangular | LowerTriangular | Diagonal, "MatMul") => {
+                truth(self.all_of(pred, &mex::as_coeff_matrices(e).1))
+            }
+            (UpperTriangular | LowerTriangular | Diagonal, "MatrixSymbol") => assumed(),
+            (UpperTriangular, "Transpose") => self.is(LowerTriangular, &args[0]),
+            (LowerTriangular, "Transpose") => self.is(UpperTriangular, &args[0]),
+            (Diagonal, "DiagonalMatrix" | "DiagMatrix") => YES,
+
+            (IntegerElements, "MatPow") => {
+                if self.t(Integer, &args[1]) && args[1].is_negative() == NO {
+                    self.is(pred, &args[0])
+                } else {
+                    None
+                }
+            }
+            (
+                Symmetric | UpperTriangular | LowerTriangular | Diagonal | RealElements
+                | ComplexElements,
+                "MatPow",
+            ) => {
+                if self.power_exists(&args[0], &args[1]) {
+                    self.is(pred, &args[0])
+                } else {
+                    None
+                }
+            }
+            (IntegerElements | RealElements | ComplexElements, "MatMul") => {
+                let scalar = match pred {
+                    IntegerElements => Integer,
+                    RealElements => Real,
+                    _ => Complex,
+                };
+                let group = |matrices: bool, key: C| {
+                    let of = args.iter().filter(|x| mex::is_matrix_expr(x) == matrices);
+                    fuzzy_group(of.map(|x| self.is(key, x)), true)
+                };
+                fuzzy_and([group(false, scalar), group(true, pred)])
+            }
+            (IntegerElements | RealElements | ComplexElements, "MatrixSlice") => {
+                self.is(pred, &args[0])
+            }
+            (IntegerElements | RealElements | ComplexElements, "BlockMatrix") => Some(
+                mex::blockmatrix::blocks(e)
+                    .flat()
+                    .iter()
+                    .all(|b| self.t(pred, b)),
+            ),
+            (
+                IntegerElements | RealElements | ComplexElements,
+                "Determinant" | "HadamardProduct" | "MatAdd" | "Trace" | "Transpose" | "Inverse",
+            ) => return self.closed_group(pred),
+            (IntegerElements, "Identity" | "OneMatrix" | "ZeroMatrix") => YES,
+
+            // what most of them have in common
+            (Invertible, "Inverse") => YES,
+            (_, "Inverse" | "Transpose") => self.is(pred, &args[0]),
+            (_, "MatrixSlice") => {
+                if on_diag() {
+                    self.is(pred, &args[0])
+                } else {
+                    None
+                }
+            }
+            (_, "Identity") => YES,
+            (_, "ZeroMatrix") => Some(matches!(pred, UpperTriangular | LowerTriangular | Diagonal)),
+            (_, "OneMatrix") => Some(is_1x1()),
+            _ => unported(pred, cls),
+        })
+    }
+
+    /// `HermitianPredicate` and `AntihermitianPredicate` of an explicit
+    /// matrix.
+    fn hermitian_matrix(&self, anti: bool) -> Answer {
+        let m = self.e.as_mat().expect("a matrix");
+        let mut known = true;
+        for i in 0..m.rows() {
+            for j in i..m.cols() {
+                let mut c = m.get(j, i).conjugate();
+                if anti {
+                    c = ops::neg(&c);
+                }
+                let cond = relational::equality(&m.get(i, j), &c);
+                match cond.cls() {
+                    C::BooleanTrue => {}
+                    C::BooleanFalse => return Ok(NO),
+                    _ => known = false,
+                }
+            }
+        }
+        if known { Ok(YES) } else { Err(Next) }
     }
 
     // -----------------------------------------------------------------------
@@ -744,6 +1010,12 @@ impl Ctx<'_> {
                 // TODO: This should be deducible from the nonzero handler
                 fuzzy_or(args.iter().map(|x| self.is(Zero, x)))
             }
+            (Positive, "Determinant" | "Trace") => {
+                self.t(PositiveDefinite, &args[0]).then_some(true)
+            }
+            (Positive, "MatrixElement") => {
+                (args[1] == args[2] && self.t(PositiveDefinite, &args[0])).then_some(true)
+            }
             (Positive, "Pow") if args[0].is_cls(C::Exp1) => {
                 let x = &args[1];
                 if self.t(Real, x) {
@@ -1017,6 +1289,17 @@ impl Ctx<'_> {
             }
             (ExtendedReal, "Infinity" | "NegativeInfinity") => YES,
             (ExtendedReal, "Add" | "Mul" | "Pow") => return self.closed_group(ExtendedReal),
+            (Hermitian | Antihermitian, "MatrixBase") => {
+                return self.hermitian_matrix(pred == Antihermitian);
+            }
+            (Hermitian | Antihermitian, "object") if e.as_mat().is_some() => None,
+            (Integer, "Determinant" | "MatrixElement" | "Trace") => {
+                self.is(IntegerElements, &args[0])
+            }
+            (Real, "Determinant" | "MatrixElement" | "Trace") => self.is(RealElements, &args[0]),
+            (Complex, "Determinant" | "MatrixElement" | "Trace") => {
+                self.is(ComplexElements, &args[0])
+            }
             (Hermitian, "object") => self.is(Real, e),
             (Hermitian | Antihermitian, "Add" | "Mul" | "Pow") if e.is_number() => {
                 return Err(Next);

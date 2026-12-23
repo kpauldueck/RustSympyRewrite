@@ -111,18 +111,24 @@ impl Expr {
             not_ported("Expr.expand: modulus");
         }
 
+        // (MatAdd.expand and MatMul.expand canonicalize what Expr.expand gives)
+        let done = |expr: Expr| match self.cls() {
+            C::MatAdd => crate::matrices::expressions::matadd::canonicalize(&expr),
+            C::MatMul => crate::matrices::expressions::matmul::canonicalize(&expr),
+            _ => expr,
+        };
         let mut expr = self.clone();
         // default matches fraction's default
         let exact = hints.is_set("exact");
         if hints.pop_flag("frac") {
             let (n, d) = fraction(self, exact);
-            return ops::div(&n.expand(deep, &hints), &d.expand(deep, &hints));
+            return done(ops::div(&n.expand(deep, &hints), &d.expand(deep, &hints)));
         } else if hints.pop_flag("denom") {
             let (n, d) = fraction(self, exact);
-            return ops::div(&n, &d.expand(deep, &hints));
+            return done(ops::div(&n, &d.expand(deep, &hints)));
         } else if hints.pop_flag("numer") {
             let (n, d) = fraction(self, exact);
-            return ops::div(&n.expand(deep, &hints), &d);
+            return done(ops::div(&n.expand(deep, &hints), &d));
         }
 
         // Make multinomial come before mul
@@ -151,7 +157,7 @@ impl Expr {
                 break;
             }
         }
-        expr
+        done(expr)
     }
 }
 
@@ -340,13 +346,18 @@ pub(crate) fn mul_eval_expand_mul(e: &Expr, hints: &Hints) -> Expr {
     if !rewrite {
         return expr;
     }
-    let plain = mul(plain);
+    // self.func
+    let func = |v| match e.cls() {
+        C::MatMul => crate::matrices::expressions::mat_mul(v),
+        _ => mul(v),
+    };
+    let plain = func(plain);
     // (sums is not empty: rewrite is set)
     let deep = hints.is_set("deep");
     let args = expandsums(&sums)
         .into_iter()
         .map(|term| {
-            let t = mul(vec![plain.clone(), term]);
+            let t = func(vec![plain.clone(), term]);
             if deep && t.is_Mul() && t.args().iter().any(Expr::is_Add) {
                 mul_eval_expand_mul(&t, &Hints::default())
             } else {

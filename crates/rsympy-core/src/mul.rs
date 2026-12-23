@@ -293,7 +293,7 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
             // if a.is_commutative == False, but prohibits
             // a**x*a**y and x**a*x**b from combining (x,y commute).
             if b1 == b2 && !new_exp.is_Add() {
-                let o12 = pow(&b1, &new_exp);
+                let o12 = ops::pow(&b1, &new_exp);
                 // now o12 could be a commutative object
                 if o12.is_commutative() == Some(true) {
                     seq.push(Item::E(o12));
@@ -584,6 +584,9 @@ fn flatten(mut seq: Vec<Expr>, order_symbols: &mut Option<Vec<(Expr, Expr)>>) ->
         // 0
         // we know for sure the result will be 0 except the multiplicand
         // is infinity or a matrix
+        if nc_part.iter().any(crate::matrices::expressions::is_matrix) {
+            return (vec![coeff], nc_part);
+        }
         if c_part.iter().any(|c| c.is_finite() == Some(false)) {
             return nan();
         }

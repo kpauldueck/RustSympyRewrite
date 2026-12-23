@@ -100,6 +100,15 @@ pub(super) fn default_sort_key(o: &Obj, order: Option<&str>) -> Obj {
     let one_key = key_obj(&compare::sort_key(&s::one(), None));
     let (class, name, args) = match o {
         Obj::Expr(e) => return key_obj(&compare::default_sort_key(e, order)),
+        // (a mutable matrix is no Basic: a sequence of its entries)
+        Obj::Matrix(m) => {
+            let flat = m.borrow().flat();
+            let keys: Vec<Obj> = (flat.iter())
+                .map(|e| key_obj(&compare::default_sort_key(e, order)))
+                .collect();
+            let args = vec![int(keys.len() as i64), Obj::tuple(keys)];
+            (10, type_name(o), args)
+        }
         Obj::Inst(i) if i.is(PARTITION) => return partition_sort_key(i, order),
         Obj::Inst(i) if is_basic(&i.path()) => {
             not_ported(format!("the sort key of a {}", i.class_name()))

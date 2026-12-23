@@ -15,6 +15,7 @@
 //! `Printer._as_ordered_terms`.
 
 mod c;
+mod code_matrices;
 pub mod codeprinter;
 pub mod conventions;
 pub mod dot;
@@ -25,8 +26,10 @@ pub mod latex;
 mod loops;
 mod mathematica;
 pub mod mathml;
+mod matrices;
 pub mod precedence;
 pub mod pretty;
+mod pretty_matrices;
 pub mod pretty_symbology;
 mod python;
 pub mod python_printer;
@@ -36,6 +39,8 @@ pub mod smtlib;
 pub mod str;
 mod str_polys;
 pub mod stringpict;
+
+pub use matrices::matrix_str;
 
 use std::cmp::Ordering;
 use std::sync::Arc;
@@ -65,6 +70,8 @@ pub enum Obj {
     Dict(Vec<(Obj, Obj)>),
     /// A `set` (or `frozenset`), without repeated items.
     Set(Vec<Obj>),
+    /// A mutable matrix.
+    Matrix(Arc<crate::matrices::Mat>),
     /// `Function('f')` itself.
     UndefFunction(Arc<UndefData>),
     /// A function class such as `sin` (an `Application` subclass).
@@ -80,6 +87,7 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
     let all = |v: &[Py]| v.iter().map(obj_from_py).collect();
     match o {
         Py::Expr(e) => Obj::Expr(e.clone()),
+        Py::Matrix(m) => Obj::Matrix(Arc::new(m.borrow().clone())),
         Py::None => Obj::None,
         Py::Bool(b) => Obj::Bool(*b),
         Py::Int(i) => Obj::Int(i.clone()),
@@ -118,6 +126,7 @@ impl Obj {
     pub(crate) fn py_str(&self) -> String {
         match self {
             Obj::Expr(e) => str_of(e),
+            Obj::Matrix(m) => matrices::matrix_repr(m),
             Obj::None => "None".to_string(),
             Obj::Bool(true) => "True".to_string(),
             Obj::Bool(false) => "False".to_string(),
@@ -202,6 +211,13 @@ fn obj_sort_key(o: &Obj) -> SortKey {
         Obj::Bool(true) => compare::default_sort_key(&S::true_(), None),
         Obj::Bool(false) => compare::default_sort_key(&S::false_(), None),
         Obj::Float(x) => compare::default_sort_key(&crate::numbers::float_from_f64(*x), None),
+        Obj::Matrix(m) => container(
+            m.cls.name(),
+            m.flat()
+                .iter()
+                .map(|e| compare::default_sort_key(e, None))
+                .collect(),
+        ),
         Obj::Str(_) => plain("str", o),
         Obj::None => plain("NoneType", o),
         Obj::UndefFunction(_) => plain("UndefinedFunction", o),

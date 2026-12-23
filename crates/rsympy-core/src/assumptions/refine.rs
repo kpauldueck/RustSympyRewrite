@@ -1,7 +1,7 @@
 //! `sympy.assumptions.refine`.
 
 use crate::assume::fuzzy_not;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{self, HintValue, Hints};
 use crate::generated::ClassId::{
@@ -11,6 +11,7 @@ use crate::generated::ClassId::{
 };
 use crate::generated::{ClassId as C, Tag};
 use crate::logic::boolalg::and;
+use crate::matrices::expressions as mex;
 use crate::numbers::s;
 use crate::ops;
 
@@ -49,6 +50,13 @@ pub fn refine(expr: &Expr, assumptions: &Expr) -> Expr {
         C::Im => refine_im(&expr, assumptions),
         C::Arg => refine_arg(&expr, assumptions),
         C::Sign => Some(refine_sign(&expr, assumptions)),
+        C::MatrixElement => refine_matrix_element(&expr, assumptions),
+        C::MatDeterminant => refine_determinant(&expr, assumptions),
+        C::MatInverse => refine_inverse(&expr, assumptions),
+        C::MatTranspose => {
+            yes(C::SymmetricPredicate, &expr, assumptions).then(|| expr.arg(0).clone())
+        }
+        C::MatMul => Some(refine_mat_mul(&expr, assumptions)),
         _ => return expr,
     };
     match new {
@@ -328,4 +336,77 @@ fn refine_sign(e: &Expr, a: &Expr) -> Expr {
         }
     }
     e.clone()
+}
+
+/// `refine_matrixelement(expr, assumptions)`.
+fn refine_matrix_element(e: &Expr, a: &Expr) -> Option<Expr> {
+    let [m, i, j] = e.args() else {
+        unreachable!("a matrix and two indices");
+    };
+    if !yes(C::SymmetricPredicate, m, a) {
+        return None;
+    }
+    if ops::sub(i, j).could_extract_minus_sign() {
+        return Some(e.clone());
+    }
+    Some(e.func(vec![m.clone(), j.clone(), i.clone()]))
+}
+
+/// `refine_Determinant(expr, assumptions)`.
+fn refine_determinant(e: &Expr, a: &Expr) -> Option<Expr> {
+    let m = e.arg(0);
+    if yes(C::OrthogonalPredicate, m, a) {
+        Some(s::one())
+    } else if yes(C::SingularPredicate, m, a) {
+        Some(s::zero())
+    } else {
+        yes(C::UnitTriangularPredicate, m, a).then(s::one)
+    }
+}
+
+/// `refine_Inverse(expr, assumptions)`.
+fn refine_inverse(e: &Expr, a: &Expr) -> Option<Expr> {
+    let m = e.arg(0);
+    if yes(C::OrthogonalPredicate, e, a) {
+        return Some(mex::transpose_method(m));
+    }
+    if yes(C::UnitaryPredicate, e, a) {
+        return Some(conjugate(m));
+    }
+    if yes(C::SingularPredicate, e, a) {
+        raise(
+            ErrorKind::ValueError,
+            format!("Inverse of singular matrix {m}"),
+        );
+    }
+    None
+}
+
+/// `refine_MatMul(expr, assumptions)`.
+fn refine_mat_mul(e: &Expr, a: &Expr) -> Expr {
+    let (matrices, mut new): (Vec<Expr>, Vec<Expr>) =
+        e.args().iter().cloned().partition(mex::is_matrix);
+    let mut matrices = matrices.into_iter();
+    let Some(mut last) = matrices.next() else {
+        raise(ErrorKind::IndexError, "list index out of range");
+    };
+    for m in matrices {
+        if m == mex::transpose_method(&last) && yes(C::OrthogonalPredicate, &m, a)
+            || m == conjugate(&last) && yes(C::UnitaryPredicate, &m, a)
+        {
+            last = mex::special::identity(&mex::shape(&m).0);
+        } else {
+            new.push(std::mem::replace(&mut last, m));
+        }
+    }
+    new.push(last);
+    mex::mat_mul(new)
+}
+
+/// `m.conjugate()` of a matrix.
+fn conjugate(m: &Expr) -> Expr {
+    match m.as_mat() {
+        Some(m) => m.conjugate().to_expr(),
+        None => m.conjugate(),
+    }
 }

@@ -24,6 +24,16 @@ fn args(e: &Expr, hints: &Hints) -> Vec<Expr> {
 }
 
 fn doit(e: &Expr, hints: &Hints) -> Expr {
+    let matrices = [
+        C::MatTrace,
+        C::MatDeterminant,
+        C::MatPermanent,
+        C::DotProduct,
+        C::MatrixElement,
+    ];
+    if e.is_a(Tag::MatrixExpr) || matrices.contains(&e.cls()) {
+        return crate::matrices::expressions::doit_with(e, hints);
+    }
     let deep = crate::derivative::is_deep(hints);
     match FUNCTION_INFO[e.cls() as usize].hooks[Hook::Doit as usize] {
         "Atom" => e.clone(),

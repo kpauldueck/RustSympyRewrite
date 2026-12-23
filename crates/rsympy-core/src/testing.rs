@@ -66,6 +66,28 @@ pub fn parse_function(text: &str) -> Option<Arc<crate::expr::UndefData>> {
     }
 }
 
+/// Parses a matrix, `MutableDenseMatrix(2, 2, (a, b, c, d, ))`.
+pub fn parse_matrix(text: &str) -> crate::matrices::Mat {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+    };
+    let name = p.ident();
+    let args = p.args();
+    p.matrix(&name, args)
+}
+
+/// The inverse of [`parse_matrix`].
+pub fn encode_matrix(m: &crate::matrices::Mat) -> String {
+    let mut out = format!("{}({}, {}, (", m.cls.name(), m.rows(), m.cols());
+    for e in m.flat() {
+        write_expr(&mut out, &e);
+        out.push_str(", ");
+    }
+    out.push_str("))");
+    out
+}
+
 /// The inverse of [`parse_function`].
 pub fn encode_function(f: &crate::expr::UndefData) -> String {
     let mut out = String::new();
@@ -364,6 +386,7 @@ impl Parser<'_> {
                     }
                 }
             }
+            Some(b'[') => not_ported("a list in an expression"),
             Some(b'\'' | b'"') => Val::Str(self.string()),
             Some(c) if c.is_ascii_digit() => Val::Int(self.int()),
             Some(b'-') if self.src.get(self.pos + 1).is_some_and(u8::is_ascii_digit) => {
@@ -494,6 +517,9 @@ impl Parser<'_> {
             not_ported(format!("class {name} in an encoded expression"));
         }
         let args = self.args();
+        if crate::matrices::MatClass::from_name(&name).is_some() {
+            return self.matrix(&name, args).to_expr();
+        }
         match name.as_str() {
             "Integer" => match args.as_slice() {
                 [
@@ -580,6 +606,29 @@ impl Parser<'_> {
                 crate::construct::raw(cls, args)
             }
         }
+    }
+
+    /// The matrix `name(rows, cols, (entries, ))`.
+    fn matrix(&self, name: &str, args: Vec<Arg>) -> crate::matrices::Mat {
+        let cls = crate::matrices::MatClass::from_name(name)
+            .unwrap_or_else(|| not_ported(format!("class {name} in an encoded expression")));
+        let vals: Vec<Val> = args.into_iter().map(|a| a.val).collect();
+        let Ok([Val::Int(r), Val::Int(c), Val::Tuple(items)]) = <[Val; 3]>::try_from(vals) else {
+            self.fail("Matrix(rows, cols, (entries))")
+        };
+        let size = |n: Int| n.as_usize().unwrap_or_else(|| self.fail("a size"));
+        let (r, c) = (size(r), size(c));
+        let flat: Vec<Expr> = items
+            .into_iter()
+            .map(|v| match v {
+                Val::Expr(e) => e,
+                _ => not_ported("a matrix entry that is no SymPy object"),
+            })
+            .collect();
+        if flat.len() != r * c {
+            self.fail("rows*cols entries");
+        }
+        crate::matrices::Mat::new(cls, r, c, flat)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -782,6 +831,10 @@ fn write_expr(out: &mut String, e: &Expr) {
                 ),
             };
             out.push_str(&format!("WildFunction('{name}')"));
+            return;
+        }
+        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
+            out.push_str(&encode_matrix(e.as_mat().expect("a matrix")));
             return;
         }
         C::Poly | C::PurePoly => {

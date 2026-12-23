@@ -20,6 +20,7 @@ pub enum ErrorKind {
     TypeError,
     ValueError,
     ZeroDivisionError,
+    RuntimeError,
     NotImplementedError,
     AttributeError,
     NameError,
@@ -44,7 +45,6 @@ pub enum ErrorKind {
     ComplexResult,
     PolificationFailed,
     RecursionError,
-    RuntimeError,
     MemoryError,
     OverflowError,
     IndexError,
@@ -108,6 +108,18 @@ pub enum ErrorKind {
     FlagError,
     /// `sympy.polys.solvers.PolyNonlinearError`.
     PolyNonlinearError,
+    /// `sympy.matrices.exceptions.MatrixError`.
+    MatrixError,
+    /// `DMShapeError` of `sympy.polys.matrices`.
+    DMShapeError,
+    /// `ShapeError` (a `ValueError` and `MatrixError`).
+    ShapeError,
+    /// `NonSquareMatrixError` (a `ShapeError`).
+    NonSquareMatrixError,
+    /// `NonInvertibleMatrixError` (a `ValueError` and `MatrixError`).
+    NonInvertibleMatrixError,
+    /// `NonPositiveDefiniteMatrixError` (a `ValueError` and `MatrixError`).
+    NonPositiveDefiniteMatrixError,
     NotPortedYet,
 }
 
@@ -118,6 +130,7 @@ impl ErrorKind {
             ErrorKind::TypeError => "TypeError",
             ErrorKind::ValueError => "ValueError",
             ErrorKind::ZeroDivisionError => "ZeroDivisionError",
+            ErrorKind::RuntimeError => "RuntimeError",
             ErrorKind::NotImplementedError => "NotImplementedError",
             ErrorKind::AttributeError => "AttributeError",
             ErrorKind::NameError => "NameError",
@@ -134,7 +147,6 @@ impl ErrorKind {
             ErrorKind::ComplexResult => "ComplexResult",
             ErrorKind::PolificationFailed => "PolificationFailed",
             ErrorKind::RecursionError => "RecursionError",
-            ErrorKind::RuntimeError => "RuntimeError",
             ErrorKind::MemoryError => "MemoryError",
             ErrorKind::OverflowError => "OverflowError",
             ErrorKind::IndexError => "IndexError",
@@ -179,6 +191,12 @@ impl ErrorKind {
             ErrorKind::OptionError => "OptionError",
             ErrorKind::FlagError => "FlagError",
             ErrorKind::PolyNonlinearError => "PolyNonlinearError",
+            ErrorKind::MatrixError => "MatrixError",
+            ErrorKind::DMShapeError => "DMShapeError",
+            ErrorKind::ShapeError => "ShapeError",
+            ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
+            ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
+            ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -211,6 +229,14 @@ impl ErrorKind {
                         ErrorKind::NotImplementedError | ErrorKind::RecursionError,
                         ErrorKind::RuntimeError,
                     )
+                    | (
+                        ErrorKind::ShapeError
+                            | ErrorKind::NonSquareMatrixError
+                            | ErrorKind::NonInvertibleMatrixError
+                            | ErrorKind::NonPositiveDefiniteMatrixError,
+                        ErrorKind::ValueError | ErrorKind::MatrixError
+                    )
+                    | (ErrorKind::NonSquareMatrixError, ErrorKind::ShapeError)
             )
     }
 }

@@ -1186,12 +1186,16 @@ fn builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => type_error(format!("object of type '{}' has no len()", e.class_name())),
             });
         }
-        ("len", [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_))]) => {
+        (
+            "len",
+            [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..))],
+        ) => {
             return Ok(int(match o {
                 Obj::List(l) => l.borrow().len(),
                 Obj::Tuple(t) => t.len(),
                 Obj::Dict(d) => d.borrow().len(),
                 Obj::Set(v) => v.len(),
+                Obj::PyRange(a, b, c) => super::pyobj::py_range(*a, *b, *c).count(),
                 _ => unreachable!("matched"),
             } as i64));
         }
@@ -1263,6 +1267,9 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
             args.no_more_keywords();
             if args.pos.iter().any(|a| matches!(a, Obj::None)) {
                 return Err(args);
+            }
+            if let [Obj::PyRange(..)] = args.pos.as_slice() {
+                type_error("use sympify(range(...)) to convert range to Range");
             }
             sets::range::new(&args.sympify_strict())
         }

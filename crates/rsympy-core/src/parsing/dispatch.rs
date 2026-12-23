@@ -10,12 +10,13 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 
 use super::ast::Kind;
 use super::calls;
 use super::eval;
 use super::generated_namespace::{BUILTINS, DEFAULT_GLOBALS};
+use super::matobj;
 use super::namespace::{NsEntry, NsKind, Truth};
 use super::objects;
 use super::pyobj::Obj;
@@ -118,6 +119,11 @@ pub fn call(f: &Obj, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
 
 /// `obj.name(*args, **kwargs)`.
 pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>) -> Obj {
+    if matobj::is_matrix(obj)
+        || matches!(obj, Obj::Entry(e) if matobj::matrix_class(e.target).is_some())
+    {
+        return matobj::method(obj, name, args, kwargs);
+    }
     if objects::involved(obj) || objects::has_static(obj, name) {
         let method = Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
         return eval::call(&method, args, kwargs);
@@ -136,6 +142,7 @@ pub fn method(obj: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, Obj)>)
     if let Obj::Expr(e) = obj
         && !calls::has_method(name)
         && !routes_gaps::has_method(e, name)
+        && !super::routes_matrices::attribute(e, name).is_some_and(|o| matches!(o, Obj::Method(_)))
     {
         // An attribute that raises does it first; any other is a method
         // without a route.
@@ -157,7 +164,9 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 
 /// `obj[index] = value`.
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
-    if !objects::set_subscript(obj, index, value) {
+    if matobj::is_matrix(obj) {
+        matobj::set_item(obj, index, value);
+    } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }
     Obj::None
@@ -216,17 +225,37 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
     if objects::involved(obj) {
         return objects::iterate(obj);
     }
+    if let Some(m) = matobj::matrix(obj) {
+        return m.flat().into_iter().map(Obj::Expr).collect();
+    }
     match obj {
         o if super::polyobj::is_ours(o) => super::polyobj::iterate(o),
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
+        Obj::PyRange(a, b, c) => super::pyobj::py_range(*a, *b, *c)
+            .take(ENDLESS)
+            .map(|i| Obj::Int(i.into()))
+            .collect(),
         Obj::Set(v) | Obj::FrozenSet(v) => set_order(v),
         Obj::Iter(_) => match iterate_some(obj, ENDLESS) {
             (v, true) => v,
             _ => not_ported("listing the items of a long generator"),
         },
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
+        // (the sequence protocol: __getitem__ until it raises IndexError)
+        Obj::Expr(e) if crate::matrices::operators::is_symbolic(e) => {
+            let mut v = Vec::new();
+            loop {
+                let next = catch_kind(ErrorKind::IndexError, || {
+                    super::routes_matrices::subscript(e, &Obj::Int((v.len() as i64).into()))
+                });
+                match next {
+                    Some(o) => v.push(o),
+                    None => return v,
+                }
+            }
+        }
         Obj::Expr(e) if !eval::is_plain(e) => match routes_gaps::iterate(e, ENDLESS) {
             Some((v, true)) => v,
             Some(_) => not_ported(format!("listing the items of a large {}", e.class_name())),

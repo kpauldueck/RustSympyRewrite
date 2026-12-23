@@ -9,7 +9,7 @@ use rsympy_num::Int;
 
 use super::conventions::{requires_partial, split_super_sub};
 use super::latex::{arg, unpack};
-use super::precedence::{PREC_FUNC, PREC_MUL, PREC_POW, precedence_traditional};
+use super::precedence::{PREC_ATOM, PREC_FUNC, PREC_MUL, PREC_POW, precedence_traditional};
 use super::pretty_symbology::translate_greek;
 use super::{Obj, items, neg, sorted_objs, str_of};
 use crate::compare::{as_ordered_factors, sorted_default};
@@ -23,6 +23,7 @@ use crate::generated_mathml::{
     CONTENT_METHODS, CONTENT_TAGS, CONTENT_TRANSLATE, PRESENTATION_METHODS, PRESENTATION_TAGS,
     PRESENTATION_TRANSLATE,
 };
+use crate::matrices::{Mat, expressions as mex};
 use crate::numbers::s;
 use crate::ops;
 
@@ -253,6 +254,8 @@ impl MathMlPrinter {
         let all = |v: &[Obj]| v.iter().map(|x| self.print_obj(x)).collect::<Vec<_>>();
         match (self.presentation, o) {
             (_, Obj::Expr(e)) => self.print(e),
+            (_, Obj::Matrix(m)) => self.print_mat(m),
+            (_, Obj::Polys(_)) => not_ported("mathml of a sympy.polys object"),
             (true, Obj::Int(i)) => text("mn", i.to_string()),
             (false, Obj::Int(i)) => text("cn", i.to_string()),
             // the class bool is an int
@@ -301,12 +304,14 @@ impl MathMlPrinter {
     /// The name of a symbol, its superscripts and its subscripts with Greek
     /// letters.
     fn split_name(&self, e: &Expr) -> (String, Vec<String>, Vec<String>) {
-        let name = e
-            .name()
-            .unwrap_or_else(|| raise(ErrorKind::AttributeError, "no attribute 'name'"));
+        let name = match e.name() {
+            Some(name) => name.to_string(),
+            None if e.is_cls(C::MatrixSymbol) => mex::name(e),
+            None => raise(ErrorKind::AttributeError, "no attribute 'name'"),
+        };
         let (name, supers, subs) = match self.flag("disable_split_super_sub") {
-            true => (name.to_string(), vec![], vec![]),
-            false => split_super_sub(name),
+            true => (name, vec![], vec![]),
+            false => split_super_sub(&name),
         };
         let translate = |s: String| translate_greek(&s).map_or(s, str::to_string);
         (
@@ -401,6 +406,7 @@ impl MathMlPrinter {
                 node
             }
             "_print_Symbol" => self.content_Symbol(e),
+            "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
             "_print_Pow" => {
                 let (base, exp) = (e.arg(0), e.arg(1));
                 // Here we use root instead of power if the exponent is the
@@ -538,6 +544,39 @@ impl MathMlPrinter {
     }
 
     // ----- presentation -----
+
+    /// `_print_MatrixBase`.
+    fn print_mat(&self, m: &Mat) -> Node {
+        let (row, cell) = match self.presentation {
+            true => ("mtr", Some("mtd")),
+            false => ("matrixrow", None),
+        };
+        let print = |e: &Expr| match cell {
+            Some(tag) => el(tag, vec![self.print(e)]),
+            None => self.print(e),
+        };
+        let rows = m.tolist();
+        let rows = rows.iter().map(|r| el(row, r.iter().map(print).collect()));
+        let rows = rows.collect();
+        if !self.presentation {
+            return el("matrix", rows);
+        }
+        let table = el("mtable", rows);
+        let (left, right) = match self.setting("mat_delim") {
+            Obj::Str(s) if s.is_empty() => return table,
+            Obj::Str(s) if s == "[" => ("[", "]"),
+            _ => ("(", ")"),
+        };
+        fenced(text("mo", left), vec![table], text("mo", right))
+    }
+
+    /// A matrix with an exponent: in parentheses unless it is a symbol.
+    fn base_matrix(&self, m: &Expr) -> Node {
+        match m.is_cls(C::MatrixSymbol) {
+            true => self.print(m),
+            false => paren(vec![self.print(m)]),
+        }
+    }
 
     /// `self._paren_comma_separated(*args)`.
     fn paren_comma(&self, args: &[Expr]) -> Node {
@@ -687,6 +726,62 @@ impl MathMlPrinter {
             "_print_Symbol" => {
                 let (name, supers, subs) = self.split_name(e);
                 scripts("", name, &supers, &subs)
+            }
+            "_print_MatrixBase" => self.print_mat(e.as_mat().expect("a matrix")),
+            "_print_MatrixSymbol" => {
+                let (name, supers, subs) = self.split_name(e);
+                let x = scripts("", name, &supers, &subs);
+                match self.setting("mat_symbol_style") {
+                    Obj::Str(s) if s == "bold" => x.with("mathvariant", "bold"),
+                    _ => x,
+                }
+            }
+            "_print_Adjoint" => el("msup", vec![self.base_matrix(e.arg(0)), mo("&#x2020;")]),
+            "_print_Transpose" => el("msup", vec![self.base_matrix(e.arg(0)), mo("T")]),
+            "_print_Inverse" => {
+                let exp = text("mn", "-1");
+                el("msup", vec![self.base_matrix(e.arg(0)), exp])
+            }
+            "_print_MatPow" => {
+                let base = self.base_matrix(e.arg(0));
+                el("msup", vec![base, self.print(e.arg(1))])
+            }
+            "_print_MatMul" => {
+                let mut args = match e.args() {
+                    [m, rest @ ..] if m.is_Mul() => {
+                        let mut v = as_ordered_factors(m, None);
+                        v.extend_from_slice(rest);
+                        v
+                    }
+                    v => v.to_vec(),
+                };
+                let mut out = Vec::new();
+                if e.could_extract_minus_sign() {
+                    if args[0].is_cls(C::NegativeOne) {
+                        args.remove(0);
+                    } else {
+                        args[0] = neg(&args[0]);
+                    }
+                    out.push(mo("-"));
+                }
+                let level = precedence_traditional(e);
+                let args = args.iter().map(|a| self.parenthesize(a, level, false));
+                out.extend(joined(args.collect(), "&InvisibleTimes;"));
+                el("mrow", out)
+            }
+            "_print_HadamardProduct" => {
+                let level = precedence_traditional(e);
+                let args = e.args().iter();
+                let args = args.map(|a| self.parenthesize(a, level, false));
+                el("mrow", joined(args.collect(), "&#x2218;"))
+            }
+            "_print_ZeroMatrix" => text("mn", "&#x1D7D8"),
+            "_print_OneMatrix" => text("mn", "&#x1D7D9"),
+            "_print_Identity" => mi("&#x1D540;"),
+            "_print_MatrixElement" => {
+                let parent = self.parenthesize(e.arg(0), PREC_ATOM, true);
+                let indices = joined(self.print_all(&e.args()[1..]), ",");
+                el("msub", vec![parent, el("mrow", indices)])
             }
             "_print_conjugate" => el("menclose", vec![first()]).with("notation", "top"),
             "_print_factorial" | "_print_factorial2" => {

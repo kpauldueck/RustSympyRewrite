@@ -39,8 +39,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use rsympy::core::assumptions::set_global_assumptions;
+use rsympy::core::kind::Kind;
+use rsympy::core::matrices::simp::with_dotprodsimp;
 use rsympy::core::parsing::alike::alike;
-use rsympy::core::parsing::{self, Obj, dispatch, instance, pyrepr};
+use rsympy::core::parsing::{self, Obj, dispatch, instance, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -214,10 +216,31 @@ fn decode(j: &Json) -> Obj {
                 .collect(),
         ))),
         "slice" => Obj::Slice(Rc::new((decode(&v[0]), decode(&v[1]), decode(&v[2])))),
+        "global" if text().ends_with("Kind") && kind_from(text()).is_some() => {
+            Obj::Kind(Rc::new(kind_from(text()).expect("one")))
+        }
+        "obj"
+            if v[0].as_str().expect("a type").starts_with("sympy.")
+                && kind_from(v[1].as_str().expect("text")).is_some() =>
+        {
+            Obj::Kind(Rc::new(
+                kind_from(v[1].as_str().expect("text")).expect("one"),
+            ))
+        }
         "class" => dispatch::object(text(), true),
         "global" => dispatch::object(text(), false),
         "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
+        "obj"
+            if v[0]
+                .as_str()
+                .expect("a type")
+                .starts_with("sympy.matrices.")
+                && v[1].as_str().expect("text").starts_with("Mutable") =>
+        {
+            matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
+        }
+        "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
         "obj" => printer(v)
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
@@ -264,6 +287,73 @@ fn printer(v: &Json) -> Option<Obj> {
     }
 }
 
+/// `range(start, stop)`, as the `Range` that `sympify` makes of it.
+fn range(text: &str) -> Obj {
+    let ends = text
+        .strip_prefix("range(")
+        .and_then(|t| t.strip_suffix(')'))
+        .expect("a range");
+    let v: Vec<i64> = ends
+        .split(", ")
+        .map(|n| n.parse().expect("an integer"))
+        .collect();
+    Obj::PyRange(v[0], v[1], v.get(2).copied().unwrap_or(1))
+}
+
+/// A `Kind` as codec.py writes it, if `text` is one.
+fn kind_from(text: &str) -> Option<Kind> {
+    match text {
+        "sympy.core.NumberKind" => return Some(Kind::Number),
+        "sympy.core.UndefinedKind" => return Some(Kind::Undefined),
+        "sympy.core.BooleanKind" => return Some(Kind::Boolean),
+        _ => {}
+    }
+    let (name, args) = text.strip_suffix(')')?.split_once("Kind_(")?;
+    let one = || Some(Box::new(kind_from(args)?));
+    match name {
+        "Matrix" => Some(Kind::Matrix(one()?)),
+        "Set" if args == "None" => Some(Kind::Set(None)),
+        "Set" => Some(Kind::Set(Some(one()?))),
+        "Tuple" => {
+            let mut parts = Vec::new();
+            let (mut depth, mut start) = (0, 0);
+            for (i, c) in args.char_indices() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    ',' if depth == 0 => {
+                        parts.push(&args[start..i]);
+                        start = i + 1;
+                    }
+                    _ => {}
+                }
+            }
+            parts.push(&args[start..]);
+            parts
+                .into_iter()
+                .filter(|p| !p.is_empty())
+                .map(|p| kind_from(p.trim()))
+                .collect::<Option<Vec<Kind>>>()
+                .map(Kind::Tuple)
+        }
+        _ => None,
+    }
+}
+
+/// The inverse of [`kind_from`].
+fn kind_text(k: &Kind) -> String {
+    match k {
+        Kind::Number | Kind::Undefined | Kind::Boolean => format!("sympy.core.{k}"),
+        Kind::Matrix(k) => format!("MatrixKind_({})", kind_text(k)),
+        Kind::Set(None) => "SetKind_(None)".to_string(),
+        Kind::Set(Some(k)) => format!("SetKind_({})", kind_text(k)),
+        Kind::Tuple(v) => {
+            let v: Vec<String> = v.iter().map(kind_text).collect();
+            format!("TupleKind_({})", v.join(", "))
+        }
+    }
+}
+
 fn float(text: &str) -> f64 {
     text.parse().expect("a float")
 }
@@ -305,6 +395,21 @@ fn encode(o: &Obj) -> Json {
         Obj::Inst(i) if instance::is_basic(i) => json!({ "expr": instance::text(o) }),
         Obj::Inst(i) => json!({"obj": [i.path(), instance::text(o)]}),
         Obj::MadeClass(_) => json!({"obj": ["builtins.type", instance::text(o)]}),
+        Obj::Matrix(m) => {
+            let m = m.borrow();
+            let module = if m.cls.is_sparse() { "sparse" } else { "dense" };
+            let class = format!("sympy.matrices.{module}.{}", m.cls.name());
+            json!({"obj": [class, testing::encode_matrix(&m)]})
+        }
+        Obj::Kind(k) => {
+            let class = match &**k {
+                Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+                Kind::Tuple(_) => "sympy.core.containers.TupleKind",
+                Kind::Set(_) => "sympy.sets.sets.SetKind",
+                k => return json!({"global": kind_text(k)}),
+            };
+            json!({"obj": [class, kind_text(k)]})
+        }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::Entry(e) => {
             let name = match e.target {
@@ -553,7 +658,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("dotprodsimp", "with dotprodsimp(True)"),
         ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
         ("class", "attributes set on a class"),
@@ -583,7 +687,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     }
     let answer = ctx::with_evaluate(flag("evaluate").unwrap_or(true), || {
         ctx::with_distribute(flag("distribute").unwrap_or(true), || {
-            ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)
+            ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), || {
+                with_dotprodsimp(flag("dotprodsimp"), run)
+            })
         })
     });
     match (ev.get("w").is_some(), ctx::warned()) {
@@ -597,6 +703,8 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         (Obj::Iter(it), Some(taken)) => encode(&Obj::list(
             (0..=taken.len()).map_while(|_| it.next()).collect(),
         )),
+        // (nothing is recorded for a statement)
+        _ if ev.get("r").is_none() => json!({"none": null}),
         _ => encode(&answer),
     };
     // An operation that changes its object: `m` is the object afterwards.

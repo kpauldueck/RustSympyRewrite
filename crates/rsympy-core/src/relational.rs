@@ -1210,6 +1210,24 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                 None
             })
         }
+        "matexpr(MatrixExpr, Expr)" => Fuzzy::Py(Some(false)),
+        "matexpr(MatrixExpr, MatrixExpr)" => {
+            use crate::matrices::expressions as mex;
+            if mex::shape(lhs) != mex::shape(rhs) {
+                return Fuzzy::Py(Some(false));
+            }
+            Fuzzy::Py(mex::is_zero_matrix(&ops::sub(lhs, rhs)).then_some(true))
+        }
+        "immutable(ImmutableDenseMatrix, ImmutableDenseMatrix)" => {
+            let (a, b) = (
+                lhs.as_mat().expect("a matrix"),
+                rhs.as_mat().expect("a matrix"),
+            );
+            if a.shape() != b.shape() {
+                return Fuzzy::Py(Some(false));
+            }
+            Fuzzy::Py(a.sub(b).is_zero_matrix())
+        }
         other => not_ported(format!("_eval_is_eq {other}")),
     }
 }

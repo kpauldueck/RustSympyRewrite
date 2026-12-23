@@ -4,6 +4,7 @@
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::matrices::expressions as mex;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::mathml;
@@ -231,8 +232,21 @@ fn target(expr: &Obj, assign_to: &Obj) -> Expr {
     match assign_to {
         Obj::Str(s) => {
             // `if expr.is_Matrix:`
-            if !matches!(expr, Obj::Expr(_)) {
-                raise(ErrorKind::AttributeError, "no attribute 'is_Matrix'");
+            if let Some(m) = super::matobj::matrix(expr) {
+                let n = |n: usize| Expr::integer(n as i64);
+                return mex::others::matrix_symbol(
+                    &crate::symbol::str(s),
+                    &n(m.rows()),
+                    &n(m.cols()),
+                );
+            }
+            match expr {
+                Obj::Expr(e) if mex::is_matrix(e) => {
+                    let (r, c) = mex::shape(e);
+                    return mex::others::matrix_symbol(&crate::symbol::str(s), &r, &c);
+                }
+                Obj::Expr(_) => {}
+                _ => raise(ErrorKind::AttributeError, "no attribute 'is_Matrix'"),
             }
             crate::symbol::symbol(s)
         }

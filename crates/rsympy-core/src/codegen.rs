@@ -2,7 +2,7 @@
 //! routines (and their headers) from expressions.
 //!
 //! A [`CodeGen`] turns named expressions into [`Routine`]s and writes those
-//! as text. Matrices are not modelled yet, and neither is `cse=True`.
+//! as text. `cse=True` is not modelled yet.
 
 use std::rc::Rc;
 
@@ -10,6 +10,7 @@ use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::matrices::expressions::{is_matrix, matrix_symbol, shape};
 use crate::numbers::s;
 use crate::printing::Obj;
 use crate::printing::codeprinter::CodePrinter;
@@ -36,9 +37,13 @@ pub enum DataType {
 impl DataType {
     /// `get_default_datatype(expr)`.
     pub fn default_of(e: &Expr) -> DataType {
-        match e.is_integer() {
-            Some(true) => DataType::Int,
-            _ => DataType::Float,
+        let int = match e.as_mat() {
+            Some(m) => m.flat().iter().all(|x| x.is_integer() == Some(true)),
+            None => e.is_integer() == Some(true),
+        };
+        match int {
+            true => DataType::Int,
+            false => DataType::Float,
         }
     }
 
@@ -128,7 +133,7 @@ pub struct Routine {
 
 /// The `isinstance(name, (Symbol, MatrixSymbol))` of `Variable.__init__`.
 fn check_name(name: &Expr) {
-    if !name.is_a(Tag::Symbol) {
+    if !name.is_a(Tag::Symbol) && !name.is_cls(C::MatrixSymbol) {
         raise(
             ErrorKind::TypeError,
             "The first argument must be a SymPy symbol.",
@@ -188,6 +193,18 @@ fn insert(v: &mut Vec<Expr>, items: impl IntoIterator<Item = Expr>) {
         if !v.contains(&x) {
             v.push(x);
         }
+    }
+}
+
+/// `dimensions(s)`: `(0, dim - 1)` for each dimension of an array.
+fn dimensions(e: &Expr) -> Vec<(Expr, Expr)> {
+    let upper = |dim: &Expr| (s::zero(), ops::sub(dim, &s::one()));
+    match is_matrix(e) {
+        true => {
+            let (rows, cols) = shape(e);
+            vec![upper(&rows), upper(&cols)]
+        }
+        false => tensor::shape(e).args().iter().map(upper).collect(),
     }
 }
 
@@ -502,7 +519,10 @@ impl CodeGen {
         };
         let arguments = match argument_sequence {
             None => arguments,
-            Some(sequence) => in_sequence(arguments, sequence),
+            Some(sequence) => {
+                let dims = self.is_c() || self.language == Language::Fortran;
+                in_sequence(arguments, sequence, dims)
+            }
         };
         Routine::new(name, arguments, results, local_vars, global_vars)
     }
@@ -516,16 +536,13 @@ impl CodeGen {
         mut symbols: Vec<Expr>,
         local_vars: &[Expr],
     ) -> (Vec<Argument>, Vec<ResultValue>) {
-        let dimensions = |e: &Expr| -> Vec<(Expr, Expr)> {
-            let upper = |dim: &Expr| ops::sub(dim, &s::one());
-            (tensor::shape(e).args().iter())
-                .map(|dim| (s::zero(), upper(dim)))
-                .collect()
-        };
         let mut results = Vec::new();
         let mut outputs = Vec::new();
         for e in expressions {
             if !e.is_cls(C::Equality) {
+                if e.is_cls(C::ImmutableDenseMatrix) || e.is_cls(C::MatrixSlice) {
+                    not_ported("an output array named after the hash of its matrix");
+                }
                 results.push(result(e.clone(), None, None));
                 continue;
             }
@@ -537,6 +554,8 @@ impl CodeGen {
                 )
             } else if var.is_a(Tag::Symbol) {
                 (var.clone(), Dimensions::List(Vec::new()))
+            } else if var.is_cls(C::MatrixSymbol) {
+                (var.clone(), Dimensions::Tuple(dimensions(var)))
             } else {
                 error("Only Indexed, Symbol, or MatrixSymbol can define output arguments.")
             };
@@ -558,6 +577,7 @@ impl CodeGen {
         for symbol in by_text(symbols) {
             let mut found = arrays.iter().filter(|a| *a.arg(0).arg(0) == symbol);
             let dims = match found.next() {
+                None if symbol.is_cls(C::MatrixSymbol) => Dimensions::List(dimensions(&symbol)),
                 None => Dimensions::None,
                 Some(a) => {
                     let dims = dimensions(a);
@@ -586,7 +606,14 @@ impl CodeGen {
         for (i, e) in expressions.iter().enumerate() {
             if !e.is_cls(C::Equality) {
                 // we have no name for this output
-                let name = crate::symbol::symbol(&format!("out{}", i + 1));
+                let name = format!("out{}", i + 1);
+                let name = match is_matrix(e) {
+                    true => {
+                        let (rows, cols) = shape(e);
+                        matrix_symbol(&crate::symbol::str(&name), &rows, &cols)
+                    }
+                    false => crate::symbol::symbol(&name),
+                };
                 results.push(result(e.clone(), Some(name), None));
                 continue;
             }
@@ -605,7 +632,7 @@ impl CodeGen {
                         Dimensions::Tuple(dims.collect()),
                     ));
                 }
-            } else if !var.is_a(Tag::Symbol) {
+            } else if !var.is_a(Tag::Symbol) && !var.is_cls(C::MatrixSymbol) {
                 error("Only Indexed, Symbol, or MatrixSymbol can define output arguments.");
             }
             results.push(result(e.clone(), Some(symbol.clone()), Some(var.clone())));
@@ -1091,8 +1118,9 @@ fn remove(symbols: &mut Vec<Expr>, symbol: &Expr) {
 }
 
 /// The arguments in the order of `argument_sequence`, with those that no
-/// expression has.
-fn in_sequence(arguments: Vec<Argument>, sequence: Vec<Expr>) -> Vec<Argument> {
+/// expression has; `dims`: whether these get the dimensions of a
+/// `MatrixSymbol`.
+fn in_sequence(arguments: Vec<Argument>, sequence: Vec<Expr>, dims: bool) -> Vec<Argument> {
     // if the user has supplied IndexedBase instances, we'll accept that
     let sequence: Vec<Expr> = sequence
         .into_iter()
@@ -1114,6 +1142,10 @@ fn in_sequence(arguments: Vec<Argument>, sequence: Vec<Expr>) -> Vec<Argument> {
     }
     let find = |x: Expr| match arguments.iter().rfind(|a| a.name == x) {
         Some(a) => a.clone(),
+        None if dims && x.is_cls(C::MatrixSymbol) => {
+            let dims = Dimensions::List(dimensions(&x));
+            input(x, dims)
+        }
         None => input(x, Dimensions::None),
     };
     sequence.into_iter().map(find).collect()

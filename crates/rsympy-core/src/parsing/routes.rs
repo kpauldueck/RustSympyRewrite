@@ -132,7 +132,11 @@ pub(super) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // classes
 
-const TAGS: [(&str, Tag); 28] = [
+const TAGS: [(&str, Tag); 29] = [
+    (
+        "sympy.matrices.expressions.matexpr.MatrixExpr",
+        Tag::MatrixExpr,
+    ),
     ("sympy.core.basic.Basic", Tag::Basic),
     ("sympy.core.basic.Atom", Tag::Atom),
     ("sympy.core.expr.Expr", Tag::Expr),
@@ -246,6 +250,11 @@ pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
         Obj::Entry(_) => not_ported("isinstance with a class of this kind"),
         _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
     };
+    if let Some(v) = super::matobj::isinstance(o, e)
+        .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
+    {
+        return v;
+    }
     if let Some(name) = e.target.strip_prefix("builtins.") {
         return match (name, o) {
             ("object", _) => true,
@@ -419,6 +428,18 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Err(args) => call_builtin(name, args),
         };
     }
+    if let Some(k) = super::routes_matrices::kind_call(target, &args) {
+        return Ok(k);
+    }
+    if target.starts_with("sympy.matrices.") {
+        return super::matobj::call_function(target, args)
+            .or_else(|args| super::routes_matrices::call_function(target, args))
+            .or_else(|args| super::matrix_tools::call_function(target, args));
+    }
+    args = match super::matrix_tools::call_function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     // f(expr, deep=True)
     let deep = |f: fn(&Expr, bool) -> Expr, mut args: Args| {
         let [e, deep] = args.bind(["expr", "deep"], 1);
@@ -513,6 +534,20 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Bool(basic::is_same(&basic(a, "is_same"), &basic(b, "is_same")))
         }
         // -------------------------------------------- sympy.core.function
+        "sympy.core.function.diff" => {
+            if let Some(o) = args.pos.first()
+                && super::matobj::is_matrix(o)
+            {
+                let o = args.pos.remove(0);
+                return Ok(super::matobj::method(&o, "diff", args.pos, args.kw));
+            }
+            let options = super::calls::derivative_options(&mut args);
+            let a = args.sympify();
+            let Some((f, symbols)) = a.split_first() else {
+                type_error("diff() missing 1 required positional argument: 'f'");
+            };
+            expr(crate::derivative::diff_function(f, symbols, options))
+        }
         "sympy.core.function.expand" => {
             let e = match args.pos.as_slice() {
                 [e] => e.clone(),
@@ -1253,10 +1288,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
+            if let Some(m) = super::matobj::matrix(&o)
+                && name == "str"
+            {
+                return Ok(Obj::str(&crate::printing::matrix_str(&m)));
+            }
             if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
             }
-            if matches!(&o, Obj::Expr(_)) {
+            if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),
                     StrSettings::default(),
@@ -1268,7 +1308,17 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             Obj::str(&obj_from_py(&o).py_str())
         }
+        "slice" if args.kw.is_empty() && (1..=3).contains(&args.pos.len()) => {
+            let (start, stop, step) = match args.pos.as_slice() {
+                [stop] => (Obj::None, stop.clone(), Obj::None),
+                [start, stop] => (start.clone(), stop.clone(), Obj::None),
+                [start, stop, step] => (start.clone(), stop.clone(), step.clone()),
+                _ => unreachable!("checked above"),
+            };
+            Obj::Slice(Rc::new((start, stop, step)))
+        }
         "type" => match one(&args) {
+            o if super::matobj::is_matrix(&o) => super::matobj::attribute(&o, "__class__"),
             Obj::Expr(e) => class_of(&e),
             Obj::Inst(i) => i.class(),
             o @ (Obj::Int(_)
@@ -1301,6 +1351,10 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "len" => match one(&args) {
             Obj::Expr(e) if e.is_cls(C::FiniteSet) => Obj::Int(Int::from(e.args().len() as i64)),
+            o if super::matobj::is_matrix(&o) => {
+                let m = super::matobj::matrix(&o).expect("a matrix");
+                Obj::Int(Int::from(m.len() as i64))
+            }
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Expr(e) if is_plain(&e) => {
@@ -1998,7 +2052,21 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         }
         "xreplace" => {
             let [r] = args.bind(["rule"], 1);
-            let r = r.expect("required");
+            let mut r = r.expect("required");
+            if let Obj::Dict(d) = &mut r
+                && super::matobj::is_matrix_expr(e)
+            {
+                // (a mutable matrix in the place of an arg: the class
+                // sympifies it)
+                let item = |(k, v): &(Obj, Obj)| match v {
+                    Obj::Matrix(m) if k.as_expr().is_some_and(|k| k != e) => {
+                        (k.clone(), expr(m.borrow().to_expr()))
+                    }
+                    _ => (k.clone(), v.clone()),
+                };
+                let items = d.borrow().iter().map(item).collect();
+                *d = Rc::new(std::cell::RefCell::new(items));
+            }
             // (a value for the whole of `e` comes back as it is; elsewhere
             // `e.func` sympifies it)
             let whole = match &r {

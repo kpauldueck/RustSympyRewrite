@@ -257,7 +257,15 @@ pub(super) fn ordered(seq: Vec<Obj>) -> Vec<Obj> {
 /// `iterable(o)`, with the default exclude of strings and dicts.
 pub(super) fn iterable(o: &Obj) -> bool {
     match o {
-        Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Iter(_) | Obj::Bytes(_) => true,
+        Obj::List(_)
+        | Obj::Tuple(_)
+        | Obj::Set(_)
+        | Obj::Iter(_)
+        | Obj::Bytes(_)
+        | Obj::PyRange(..) => true,
+        // (`__getitem__` makes an iterator)
+        Obj::Matrix(_) => true,
+        Obj::Expr(e) if crate::matrices::expressions::is_matrix(e) => true,
         Obj::Expr(e) => match e.info().name {
             // Set.__iter__ exists for these, and raises or not when called
             "Tuple" | "FiniteSet" | "Dict" | "EmptySet" => true,
