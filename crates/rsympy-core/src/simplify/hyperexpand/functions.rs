@@ -174,7 +174,10 @@ impl HyperFunction {
         let mut diff = s::zero();
         for (new, old) in [(&func.ap, &self.ap), (&func.bq, &self.bq)] {
             let (new, old) = (sift_mod1(new), sift_mod1(old));
-            for m in new.keys().chain(old.keys().filter(|k| !new.contains_key(*k))) {
+            for m in new
+                .keys()
+                .chain(old.keys().filter(|k| !new.contains_key(*k)))
+            {
                 let (mut l1, mut l2) = (bucket(&new, m).to_vec(), bucket(&old, m).to_vec());
                 if l1.len() != l2.len() {
                     return None;
@@ -278,8 +281,7 @@ impl GFunction {
             let mut dic = sift_mod1(params);
             for (_, items) in dic.iter_mut() {
                 let x0 = items[0].clone();
-                let mut keyed: Vec<(Expr, Expr)> =
-                    items.drain(..).map(|x| (&x - &x0, x)).collect();
+                let mut keyed: Vec<(Expr, Expr)> = items.drain(..).map(|x| (&x - &x0, x)).collect();
                 let lt = |a: &(Expr, Expr), b: &(Expr, Expr)| is_lt(&a.0, &b.0);
                 if flip {
                     py_sort_by_reverse(&mut keyed, lt);

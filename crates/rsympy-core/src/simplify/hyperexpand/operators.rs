@@ -503,7 +503,10 @@ fn meijer_upper(
         .map(|a| one - a + x)
         .chain(ap.iter().map(|a| a - 1 - x));
     let m = poly_product(&p.z, factors, x);
-    let factors = p.bm.iter().map(|b| -d + b).chain(p.bq.iter().map(|b| d - b));
+    let factors =
+        p.bm.iter()
+            .map(|b| -d + b)
+            .chain(p.bq.iter().map(|b| d - b));
     let n = poly_product(one, factors, shift);
     let b0 = n.constant();
     let n = shifted_down(&n, shift, back);

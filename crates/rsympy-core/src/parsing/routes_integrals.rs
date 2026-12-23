@@ -125,3 +125,13 @@ pub(super) fn call_method(e: &Expr, name: &str, args: Args) -> Obj {
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     AREAS.iter().find_map(|a| (a.attribute)(e, name))
 }
+
+/// `e(*args)`, for the instances here that can be called.
+pub(super) fn call_object(e: &Expr, args: &Args) -> Option<Obj> {
+    hyper::call_object(e, args)
+}
+
+/// `cls.name` for a class method.
+pub(super) fn class_method(target: &str, name: &str) -> Option<Obj> {
+    hyper::class_method(target, name)
+}

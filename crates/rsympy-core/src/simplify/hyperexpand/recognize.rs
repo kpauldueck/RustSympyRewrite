@@ -208,9 +208,7 @@ pub fn try_lerchphi(func: &HyperFunction) -> Option<Formula> {
         }
         let (indep, term) = pole(&denom, t);
         let (a, n) = term;
-        terms
-            .setdefault_with(a, Vec::new)
-            .push((numer / indep, n));
+        terms.setdefault_with(a, Vec::new).push((numer / indep, n));
     }
     Some(lerchphi_formula(func, monomials, terms))
 }
@@ -419,10 +417,8 @@ pub fn hyperexpand_special(ap: &[Expr], bq: &[Expr], z: &Expr) -> Expr {
             // Kummer
             let half = &(b / 2);
             if b.is_integer() == Some(true) && b.is_negative() == Some(true) {
-                let top = Expr::integer(2)
-                    * cos(&(s::pi() * b / 2))
-                    * gamma(&-b)
-                    * gamma(&(b - a + 1));
+                let top =
+                    Expr::integer(2) * cos(&(s::pi() * b / 2)) * gamma(&-b) * gamma(&(b - a + 1));
                 return top / gamma(&(-b / 2)) / gamma(&(half - a + 1));
             }
             return gamma(&(half + 1)) * gamma(&(b - a + 1))

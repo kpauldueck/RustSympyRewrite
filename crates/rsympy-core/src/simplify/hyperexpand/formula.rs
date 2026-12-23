@@ -319,7 +319,9 @@ impl Entry {
                 } else {
                     raise(
                         ErrorKind::ValueError,
-                        format!("At least one of the parameters of the formula must be equal to {a}"),
+                        format!(
+                            "At least one of the parameters of the formula must be equal to {a}"
+                        ),
                     )
                 }
             })

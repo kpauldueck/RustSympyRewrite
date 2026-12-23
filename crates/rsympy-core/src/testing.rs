@@ -82,6 +82,16 @@ pub fn encode(e: &Expr) -> String {
     out
 }
 
+/// The modelled classes outside `from sympy import *`, which an encoding
+/// names with their module.
+const DOTTED: [(C, &str); 2] = [
+    (
+        C::HyperFunction,
+        "sympy.simplify.hyperexpand.Hyper_Function",
+    ),
+    (C::GFunction, "sympy.simplify.hyperexpand.G_Function"),
+];
+
 // ---------------------------------------------------------------------------
 // parsing
 
@@ -404,11 +414,17 @@ impl Parser<'_> {
         if self.src.get(self.pos) == Some(&b'.') {
             // sympy.physics.units.quantities.Quantity(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
-            let mut class = name;
+            let mut path = name;
+            let mut class = String::new();
             while self.eat(b'.') {
                 class = self.ident();
+                path = format!("{path}.{class}");
             }
-            not_ported(format!("class {class} in an encoded expression"));
+            let Some(&(cls, _)) = DOTTED.iter().find(|(_, p)| *p == path) else {
+                not_ported(format!("class {class} in an encoded expression"));
+            };
+            let args = self.args();
+            return crate::construct::raw(cls, self.exprs(args));
         }
         if self.peek() != Some(b'(') {
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
@@ -723,7 +739,10 @@ fn write_expr(out: &mut String, e: &Expr) {
             out.push_str(&format!("WildFunction('{name}')"));
             return;
         }
-        _ => e.class_name(),
+        c => DOTTED
+            .iter()
+            .find(|(d, _)| *d == c)
+            .map_or_else(|| e.class_name(), |(_, path)| path),
     };
     out.push_str(name);
     // Atoms (EulerGamma, ...) and the singleton sets print bare;

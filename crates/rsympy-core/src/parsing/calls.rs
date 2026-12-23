@@ -70,6 +70,12 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         // set by their constructors, not in the class
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
+    if matches!(e.cls(), C::HyperFunction | C::GFunction)
+        && matches!(name, "an" | "ap" | "bm" | "bq")
+        && let Some(params) = routes_integrals::attribute(e, name)
+    {
+        return params; // set by their constructors, not in the class
+    }
     check_attribute(e, name);
     if !is_plain(e) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));

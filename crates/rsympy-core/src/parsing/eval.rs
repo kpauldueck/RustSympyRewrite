@@ -28,6 +28,7 @@ use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::parser::parse_eval;
 use super::pyobj::Obj;
 use super::routes;
+use super::routes_integrals;
 
 /// A Python `lambda` object. The evaluator makes none yet: SymPy's
 /// `lambda_notation` turns `lambda` into `Lambda(...)` calls.
@@ -1190,6 +1191,8 @@ pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::Entry(e) if e.kind == NsKind::Type => routes_integrals::class_method(e.target, name)
+            .unwrap_or_else(|| not_ported(format!("the attribute {name} of a {}", type_name(obj)))),
         Obj::Expr(e) => calls::expr_attribute(e, name),
         Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) => {
             calls::number_attribute(obj, name)
@@ -1391,7 +1394,8 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
-        Obj::Expr(e) if func.callable() => not_ported(format!("calling a {}", e.class_name())),
+        Obj::Expr(e) if func.callable() => routes_integrals::call_object(e, &args)
+            .unwrap_or_else(|| not_ported(format!("calling a {}", e.class_name()))),
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }

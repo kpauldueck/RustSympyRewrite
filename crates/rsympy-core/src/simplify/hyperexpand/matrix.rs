@@ -115,9 +115,7 @@ impl Mat {
         self.entries
             .iter()
             .zip(&other.entries)
-            .fold(s::zero(), |acc, (a, b)| {
-                ops::add(&acc, &ops::mul(a, b))
-            })
+            .fold(s::zero(), |acc, (a, b)| ops::add(&acc, &ops::mul(a, b)))
     }
 
     /// `Add(*c)` put at entry `i` of a row.
