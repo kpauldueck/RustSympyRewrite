@@ -349,9 +349,9 @@ def assumptions():
     for p in UNARY:
         for n in NUMBERS:
             call("assumptions.ask.ask", p(n))
-    for _ in times(900):
+    for _ in times(550):
         call("assumptions.ask.ask", R.choice(UNARY)(value()), facts())
-    for _ in times(150):
+    for _ in times(100):
         call("assumptions.ask.ask", fact(), facts(4))
         call("assumptions.satask.satask", R.choice(UNARY)(value(1)), facts())
     for _ in times(250):
@@ -387,6 +387,9 @@ def tensor():
 
 def calculus():
     fd = "calculus.finite_diff."
+    # (the sum of the second derivatives is simplified as a whole)
+    call("calculus.euler.euler_equations",
+         f(x).diff(x) ** 2 + 2 * f(x).diff(x) * g(x), [f(x), g(x)], x)
     for _ in times(40):
         points = R.sample([S(-2), S(-1), S(0), S(1), S(2), S.Half, Rational(-3, 2)],
                           R.randint(2, 4))

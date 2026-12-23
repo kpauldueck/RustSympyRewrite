@@ -57,7 +57,10 @@ pub fn euler_equations(l: &Expr, funcs: Vec<Expr>, vars: Vec<Expr>) -> Vec<Expr>
         for i in 1..=order {
             let sign = Expr::integer(if i % 2 == 0 { 1 } else { -1 });
             for p in combinations(&vars, i, true) {
-                let term = diff(&diff(l, &[diff(f, &p)]), &p);
+                // (one call for all, which is what simplifies the result)
+                let mut by = vec![diff(f, &p)];
+                by.extend(p);
+                let term = diff(l, &by);
                 eq = ops::add(&eq, &ops::mul(&sign, &term));
             }
         }
