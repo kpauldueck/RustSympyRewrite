@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 VERSION = 1
-EVENTS = HERE / "events"
+EVENTS = pathlib.Path(os.environ.get("RSYMPY_SUITE_EVENTS") or HERE / "events")
 MEMORY = 6 << 30
 
 
@@ -163,6 +163,7 @@ class Recorder:
             c["exp_is_pow"] = True
         if self.assumptions:
             c["assuming"] = True
+        c.update(codec.settings())
         return c
 
     def event(self, op, name, args, kwargs, thunk, func=None, unportable=None,  # noqa: PLR0913
@@ -302,7 +303,9 @@ class Recorder:
         if name and top != "sympy":
             return self.foreign(f, name)
         if getattr(f, "__name__", None) in ("evaluate", "distribute", "assuming",
-                                            "_exp_is_pow", "workprec", "ignore_warnings"):
+                                            "_exp_is_pow", "workprec", "ignore_warnings",
+                                            "using") or \
+                name == "sympy.matrices.utilities.dotprodsimp":
             return f  # context managers: the events in them carry the setting
 
         def call(*args, **kwargs):
@@ -751,9 +754,7 @@ def record_file(path, root, limit):
 
         def job(name=name, cls=cls):
             exprenc.fresh_state()
-            Dummy = exprenc.sp.Dummy
-            Dummy._count = 0
-            Dummy._base_dummy_index = codec.BASE_DUMMY
+            codec.reset_counts()
             REC.start()
             try:
                 outcome, why = run_test(module, name, cls)
@@ -784,7 +785,7 @@ def record_file(path, root, limit):
     return [head, *lines, *map(codec.dumps, tests)]
 
 
-SECRET = re.compile(r"(?<!dummy_index=)(?<!\d)731\d{4}(?!\d)")
+SECRET = re.compile(r"(?<!\d)731\d{4}(?!\d)")
 
 
 def finish(ev):

@@ -38,7 +38,7 @@ sys.path.insert(0, str(HERE))
 import codec  # noqa: E402
 import exprenc  # noqa: E402
 
-EVENTS = HERE / "events"
+EVENTS = pathlib.Path(os.environ.get("RSYMPY_SUITE_EVENTS") or HERE / "events")
 CHUNK = 400
 
 
@@ -54,30 +54,33 @@ class Timeout(BaseException):
 def perform(ev):
     """Runs the event; returns its outcome fields, as record.py writes them."""
     from record import IOPS, OPS, UOPS
+    INPLACE = {k + "=" for k in IOPS}  # "<=" is also a comparison
+    if ev["o"] != "op":
+        INPLACE = ()
     from sympy.core.parameters import global_parameters as params
     exprenc.fresh_state()
-    Dummy = exprenc.sp.Dummy
-    Dummy._count = 0
-    Dummy._base_dummy_index = codec.BASE_DUMMY
+    codec.reset_counts()
+    codec.OBJECTS.clear()
     args = [codec.decode(a) for a in ev["a"]]
     kwargs = {k: codec.decode(v) for k, v in ev.get("k", {}).items()}
     op, name = ev["o"], ev["n"]
-    c = codec.Codec()
+    func = codec.decode(ev["f"]) if op == "call" else None
+    c = codec.Codec(codec.OBJECTS)
     before = c.encode(args[0]) if args else None
     ctx = ev.get("c", {})
-    watch = args[0] if args and not isinstance(args[0], (type, exprenc.sp.Basic)) else None
+    watch = args[0] if args and (op in ("method", "setitem") or name in INPLACE) and not isinstance(args[0], (type, exprenc.sp.Basic)) else None
     out = {}
     warned = []
     init = Warned.hook(warned)
     printed = sys.stdout = types.SimpleNamespace(text="", flush=lambda: None)
     printed.write = lambda s: setattr(printed, "text", printed.text + s)
     try:
+        codec.apply_settings(ctx)
         params.evaluate = ctx.get("evaluate", True)
         params.distribute = ctx.get("distribute", True)
         params.exp_is_pow = ctx.get("exp_is_pow", False)
         if op == "call":
-            f = codec.decode(ev["f"])
-            r = f(*args, **kwargs)
+            r = func(*args, **kwargs)
         elif op == "method":
             r = getattr(args[0], name.rsplit(".", 1)[1])(*args[1:], **kwargs)
         elif op == "getattr":
@@ -110,6 +113,7 @@ def perform(ev):
     finally:
         sys.stdout = sys.__stdout__
         params.evaluate, params.distribute, params.exp_is_pow = True, True, False
+        codec.apply_settings({})
         Warned.unhook(init)
     if watch is not None and "error" not in out.get("r", {}):
         after = c.encode(watch)
@@ -254,7 +258,7 @@ def main():
     bad = replay(lines, todo, args.limit)
     if args.explain:
         for i, got in bad.items():
-            print(lines[i][:1500], "\n   GAVE", got[:600], "\n")
+            print(lines[i], "\n   GAVE", got, "\n")
         print(f"{len(bad)} of {len(todo)} events differ")
         return
     if bad:

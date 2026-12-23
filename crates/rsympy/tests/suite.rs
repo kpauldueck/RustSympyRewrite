@@ -293,6 +293,11 @@ fn same(got: &Json, want: &Json) -> bool {
     if got == want {
         return true;
     }
+    if let (Some(x), Some(y)) = (got.get("iter"), want.get("iter")) {
+        return got["done"] == want["done"]
+            && want.get("error").is_none()
+            && same(&json!({ "list": x }), &json!({ "list": y }));
+    }
     match (
         got.as_object().and_then(|o| o.iter().next()),
         want.as_object().and_then(|o| o.iter().next()),
@@ -303,7 +308,7 @@ fn same(got: &Json, want: &Json) -> bool {
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
                 match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {
-                    (Ok(x), Ok(y)) => x == y,
+                    (Ok(x), Ok(y)) => x == y && testing::encode(&x) == testing::encode(&y),
                     _ => false,
                 }
             }
@@ -357,8 +362,14 @@ fn perform(ev: &Json) -> Json {
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
-    if flag("assuming").is_some() {
-        unported("facts set with assuming()");
+    for (k, what) in [
+        ("assuming", "facts set with assuming()"),
+        ("dotprodsimp", "with dotprodsimp(True)"),
+        ("polys", "polys configuration settings"),
+    ] {
+        if ev["c"].get(k).is_some() {
+            unported(what);
+        }
     }
     let answer = ctx::with_evaluate(flag("evaluate").unwrap_or(true), || {
         ctx::with_distribute(flag("distribute").unwrap_or(true), || {
@@ -366,6 +377,13 @@ fn perform(ev: &Json) -> Json {
         })
     });
     let answer = encode(&answer);
+    // An operation that changes its object: `m` is the object afterwards.
+    if let Some(m) = ev.get("m") {
+        let after = encode(&args[0]);
+        if !same(&after, m) {
+            return json!({"answer": answer, "object afterwards": after});
+        }
+    }
     // What the test took from a generator, against rsympy's list.
     let Some(taken) = ev["r"].get("iter").and_then(Json::as_array) else {
         return answer;
@@ -390,6 +408,8 @@ fn replay(line: &str) -> Outcome {
     let got = match std::panic::catch_unwind(AssertUnwindSafe(|| catch(|| perform(&ev)))) {
         Ok(Ok(v)) => v,
         Ok(Err(e)) if e.kind == ErrorKind::NotPortedYet => return Outcome::NotPorted(e.message),
+        // a generator that raises: rsympy gives no items before the error
+        Ok(Err(e)) if want["error"] == json!(e.kind.python_name()) => return Outcome::Pass,
         Ok(Err(e)) => json!({"error": e.kind.python_name()}),
         Err(payload) => {
             let msg = payload

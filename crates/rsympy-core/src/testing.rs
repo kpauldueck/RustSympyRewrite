@@ -544,7 +544,7 @@ impl Parser<'_> {
                     nargs = Some(NargsArg::Tuple(v));
                 }
                 (Some(k), Val::Bool(b)) => {
-                    let f = Fact::from_name(k).unwrap_or_else(|| self.fail("unknown fact"));
+                    let f = fact(k);
                     facts.push((f, *b));
                 }
                 _ => self.fail("expected fact=True/False or nargs=..."),
@@ -567,7 +567,7 @@ impl Parser<'_> {
         for a in &args[1..] {
             match (&a.key, &a.val) {
                 (Some(k), Val::Bool(b)) => {
-                    let f = Fact::from_name(k).unwrap_or_else(|| self.fail("unknown fact"));
+                    let f = fact(k);
                     facts.push((f, *b));
                 }
                 (Some(k), Val::Int(i)) if extra.contains(&k.as_str()) => {
@@ -694,11 +694,18 @@ fn write_expr(out: &mut String, e: &Expr) {
         _ => e.class_name(),
     };
     out.push_str(name);
-    // Atoms (EulerGamma, ...) and the EmptySet singleton print bare;
+    // Atoms (EulerGamma, ...) and the EmptySet singleton print bare (but not
+    // an Indexed, an Atom with args);
     // everything else as a call, even with no args (`IdentityFunction()`).
-    if !(e.is_Atom() || e.is_cls(C::EmptySet)) {
+    if !(e.args().is_empty() && (e.is_Atom() || e.is_cls(C::EmptySet))) {
         write_args(out, e.args());
     }
+}
+
+/// `below_fermi` and other keywords that SymPy stores without knowing them as
+/// facts have no place in a [`Fact`] list.
+fn fact(name: &str) -> Fact {
+    Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
 }
 
 /// `Function('f', fact=bool, ...)`.
