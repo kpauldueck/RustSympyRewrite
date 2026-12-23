@@ -74,7 +74,7 @@ impl Area {
     };
 }
 
-static AREAS: [&Area; 16] = [
+static AREAS: &[&Area] = &[
     &crate::geometry::routes::AREA,
     &crate::physics::biomechanics::AREA,
     &crate::physics::continuum_mechanics::AREA,

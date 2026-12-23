@@ -21,7 +21,9 @@ pub(super) static MODULE: Module = Module {
             return None;
         }
         let v = qexpr::qsympify_sequence(&items(&a.pos[0]));
-        if v.iter().any(|x| !(x.is_cls(C::Tuple) && x.args().len() == 2)) {
+        if v.iter()
+            .any(|x| !(x.is_cls(C::Tuple) && x.args().len() == 2))
+        {
             raise(
                 ErrorKind::ValueError,
                 "Each argument should be of form [state,prob] or ( state, prob )",
@@ -65,9 +67,7 @@ fn method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
             construct(C::QuantumDensity, &v)
         }
         "doit" => evaluate(e),
-        "_generate_outer_prod" => {
-            outer(&expr(a.pos[0].clone()), &expr(a.pos[1].clone()))
-        }
+        "_generate_outer_prod" => outer(&expr(a.pos[0].clone()), &expr(a.pos[1].clone())),
         "_represent" => {
             return Some(super::represent::represent(&Obj::Expr(evaluate(e)), &a.kw));
         }
@@ -135,10 +135,13 @@ fn entropy(density: &Obj) -> Obj {
         let Obj::Dict(d) = crate::parsing::eval::call(&eigenvals, vec![], vec![]) else {
             not_ported("eigenvals of this matrix");
         };
-        let sum = d.borrow().iter().fold(crate::numbers::s::zero(), |sum, (e, _)| {
-            let e = expr(e.clone());
-            ops::add(&sum, &ops::mul(&e, &crate::functions::log(&e)))
-        });
+        let sum = d
+            .borrow()
+            .iter()
+            .fold(crate::numbers::s::zero(), |sum, (e, _)| {
+                let e = expr(e.clone());
+                ops::add(&sum, &ops::mul(&e, &crate::functions::log(&e)))
+            });
         return Obj::Expr(ops::neg(&sum).expand(true, &Hints::default()));
     }
     raise(
@@ -166,9 +169,7 @@ fn fidelity(a: &Obj, b: &Obj) -> Obj {
         );
     }
     let half = Obj::Expr(crate::numbers::s::half());
-    let root = |m: &Obj| {
-        crate::parsing::eval::binop(crate::parsing::ast::Kind::Pow, m, &half)
-    };
+    let root = |m: &Obj| crate::parsing::eval::binop(crate::parsing::ast::Kind::Pow, m, &half);
     let r = root(&x);
     let m = root(&super::obj_mul(&super::obj_mul(&r, &y), &r));
     // Tr(matrix) is its trace

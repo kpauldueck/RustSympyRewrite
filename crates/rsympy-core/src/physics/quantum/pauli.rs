@@ -2,7 +2,10 @@
 
 use super::boson::kronecker;
 use super::fermion::zero_or_one;
-use super::{Module, args_cnc, class_obj, construct, expr, format_of, is, is_operator, matrix, not_implemented, qexpr};
+use super::{
+    Module, args_cnc, class_obj, construct, expr, format_of, is, is_operator, matrix,
+    not_implemented, qexpr,
+};
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
@@ -20,9 +23,10 @@ pub(super) static MODULE: Module = Module {
     print: printing,
     function: |name, a| match name {
         "qsimplify_pauli" => Some(Obj::Expr(simplify(&sympify_expr(&a.pos[0])))),
-        "_qsimplify_pauli_product" => {
-            Some(Obj::Expr(product(&expr(a.pos[0].clone()), &expr(a.pos[1].clone()))))
-        }
+        "_qsimplify_pauli_product" => Some(Obj::Expr(product(
+            &expr(a.pos[0].clone()),
+            &expr(a.pos[1].clone()),
+        ))),
         _ => None,
     },
 };
@@ -102,7 +106,9 @@ fn anticommutator(class: &str, other: &str) -> Option<Expr> {
 fn only_sympy(a: &Args) {
     let format = format_of(&a.kw);
     if format != "sympy" {
-        not_implemented(format!("Representation in format {format} not implemented."));
+        not_implemented(format!(
+            "Representation in format {format} not implemented."
+        ));
     }
 }
 
@@ -173,9 +179,7 @@ fn state_method(class: &str, name: &str, e: &Expr, a: &Args) -> Option<Obj> {
     let ket = |n: i64| construct(C::SigmaZKet, &[Expr::integer(n)]);
     Some(Obj::Expr(match (class, name) {
         (_, "n") => n.clone(),
-        (_, "_eval_innerproduct_SigmaZBra") => {
-            kronecker(n, expr(a.pos[0].clone()).arg(0))
-        }
+        (_, "_eval_innerproduct_SigmaZBra") => kronecker(n, expr(a.pos[0].clone()).arg(0)),
         (_, "_apply_from_right_to_SigmaZ") if zero => e.clone(),
         (_, "_apply_from_right_to_SigmaZ") => ops::mul(&s::negative_one(), e),
         (_, "_apply_from_right_to_SigmaX") => ket(zero as i64),

@@ -48,10 +48,7 @@ pub(super) fn new_op(cls: C, a: &Args) -> Expr {
 /// `BosonOp(str(self.name), not self.is_annihilation)`: the name loses its
 /// assumptions.
 pub(super) fn adjoint(e: &Expr) -> Expr {
-    let v = vec![
-        Obj::str(&sstr(e.arg(0))),
-        Obj::Bool(!is_annihilation(e)),
-    ];
+    let v = vec![Obj::str(&sstr(e.arg(0))), Obj::Bool(!is_annihilation(e))];
     expr(construct_with(e.cls(), &plain_args(v)))
 }
 

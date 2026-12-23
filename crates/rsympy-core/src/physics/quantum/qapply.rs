@@ -49,9 +49,7 @@ fn replace(e: &Expr, cls: C, value: impl Fn(&[Expr]) -> Expr) -> Expr {
 
 /// `ip_doit_func(e)`.
 fn ip_doit(e: &Expr) -> Expr {
-    replace(e, C::InnerProduct, |v| {
-        doit(&inner(&v[0], &v[1]), &vec![])
-    })
+    replace(e, C::InnerProduct, |v| doit(&inner(&v[0], &v[1]), &vec![]))
 }
 
 /// `sum_doit_func(e)`.
@@ -64,8 +62,20 @@ fn sum_doit(e: &Expr) -> Expr {
 /// `qapply(e, **options)`.
 pub(crate) fn qapply(e: &Expr, options: &Options) -> Expr {
     let flag = |name: &str, default: bool| option(options, name).map_or(default, Obj::truthy);
-    let finish_ip = |r: Expr| if flag("ip_doit", true) { ip_doit(&r) } else { r };
-    let finish_sum = |r: Expr| if flag("sum_doit", false) { sum_doit(&r) } else { r };
+    let finish_ip = |r: Expr| {
+        if flag("ip_doit", true) {
+            ip_doit(&r)
+        } else {
+            r
+        }
+    };
+    let finish_sum = |r: Expr| {
+        if flag("sum_doit", false) {
+            sum_doit(&r)
+        } else {
+            r
+        }
+    };
     if kind(e) == Kind::Number {
         return finish_ip(e.clone());
     }

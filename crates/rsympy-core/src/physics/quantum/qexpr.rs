@@ -56,16 +56,23 @@ pub(crate) fn exprs(o: &Obj) -> Vec<Expr> {
 
 /// `cls._eval_args(args)`.
 pub(crate) fn eval_args(cls: C, a: Vec<Obj>) -> Vec<Expr> {
-    exprs(&class_call(
-        cls,
-        "_eval_args",
-        &plain_args(vec![Obj::tuple(a)]),
-    ))
+    eval_args_with(cls, a, &vec![])
+}
+
+/// `cls._eval_args(args, **kwargs)`.
+fn eval_args_with(cls: C, a: Vec<Obj>, options: &Options) -> Vec<Expr> {
+    let a = super::args(vec![Obj::tuple(a)], options);
+    exprs(&class_call(cls, "_eval_args", &a))
 }
 
 /// `QExpr.__new__(cls, *args)`.
 pub(crate) fn new(cls: C, a: Vec<Obj>) -> Expr {
-    let mut v = eval_args(cls, a);
+    new_with(cls, a, &vec![])
+}
+
+/// `QExpr.__new__(cls, *args, **kwargs)`.
+pub(crate) fn new_with(cls: C, a: Vec<Obj>, options: &Options) -> Expr {
+    let mut v = eval_args_with(cls, a, options);
     if v.is_empty() {
         let default = class_call(cls, "default_args", &plain_args(vec![]));
         v = eval_args(cls, super::items(&default));
@@ -181,13 +188,16 @@ fn class_method(class: &str, name: &str, cls: C, a: &Args) -> Option<Obj> {
         return None;
     }
     Some(match name {
-        "__new__" => Obj::Expr(new(cls, a.pos.clone())),
+        "__new__" => Obj::Expr(new_with(cls, a.pos.clone(), &a.kw)),
         "_new_rawargs" => {
             let v: Vec<Expr> = a.pos.iter().cloned().map(expr).collect();
             Obj::Expr(new_rawargs(cls, &v[0], v[1..].to_vec()))
         }
         "default_args" => not_implemented("No default arguments for this class!"),
-        "_eval_args" => Obj::tuple(objs(&qsympify_sequence(&super::items(&a.pos[0])))),
+        "_eval_args" => {
+            a.no_more_keywords();
+            Obj::tuple(objs(&qsympify_sequence(&super::items(&a.pos[0]))))
+        }
         "_eval_hilbert_space" => Obj::Expr(super::hilbert::space()),
         _ => return None,
     })
