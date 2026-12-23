@@ -48,19 +48,19 @@ use super::eval::{
 use super::namespace::{NsEntry, NsKind};
 use super::pyobj::Obj;
 
-fn expr(e: Expr) -> Obj {
+pub(super) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
 }
 
-fn fuzzy(b: Option<bool>) -> Obj {
+pub(super) fn fuzzy(b: Option<bool>) -> Obj {
     b.map_or(Obj::None, Obj::Bool)
 }
 
-fn exprs(v: Vec<Expr>) -> Vec<Obj> {
+pub(super) fn exprs(v: Vec<Expr>) -> Vec<Obj> {
     v.into_iter().map(Obj::Expr).collect()
 }
 
-fn pair(a: Expr, b: Expr) -> Obj {
+pub(super) fn pair(a: Expr, b: Expr) -> Obj {
     Obj::tuple(vec![expr(a), expr(b)])
 }
 
@@ -69,16 +69,16 @@ fn dict<K>(d: impl Iterator<Item = (K, Obj)>, key: impl Fn(K) -> Obj) -> Obj {
 }
 
 /// A flag parameter with its default.
-fn flag(o: Option<Obj>, default: bool) -> bool {
+pub(super) fn flag(o: Option<Obj>, default: bool) -> bool {
     o.map_or(default, |v| v.truthy())
 }
 
-fn given(o: Option<Obj>) -> Option<Obj> {
+pub(super) fn given(o: Option<Obj>) -> Option<Obj> {
     o.filter(|o| !matches!(o, Obj::None))
 }
 
 /// `as_int(n)`.
-fn as_int(o: &Obj) -> Int {
+pub(super) fn as_int(o: &Obj) -> Int {
     let bad = || -> ! { raise(ErrorKind::ValueError, format!("{o:?} is not an integer")) };
     match o {
         Obj::Bool(_) => bad(),
@@ -87,14 +87,14 @@ fn as_int(o: &Obj) -> Int {
     }
 }
 
-fn small(o: &Obj, what: &str) -> i64 {
+pub(super) fn small(o: &Obj, what: &str) -> i64 {
     match index(o).and_then(|i| i.as_i64()) {
         Some(i) if i.unsigned_abs() < 1 << 31 => i,
         _ => not_ported(format!("{what} of this type or size")),
     }
 }
 
-fn string(o: &Obj, what: &str) -> String {
+pub(super) fn string(o: &Obj, what: &str) -> String {
     match o {
         Obj::Str(t) => t.to_string(),
         _ => not_ported(format!("{what} that is no string")),
@@ -103,13 +103,13 @@ fn string(o: &Obj, what: &str) -> String {
 
 /// A SymPy object as it is; a Python number converted. (For the functions
 /// that sympify their argument.)
-fn sympified(o: Option<Obj>) -> Expr {
+pub(super) fn sympified(o: Option<Obj>) -> Expr {
     sympify_expr(&o.expect("required"))
 }
 
 /// A SymPy object, for a function that calls its methods without
 /// sympifying it first.
-fn basic(o: Option<Obj>, what: &str) -> Expr {
+pub(super) fn basic(o: Option<Obj>, what: &str) -> Expr {
     match o.expect("required") {
         Obj::Expr(e) => e,
         o => not_ported(format!("{what} of a {}", type_name(&o))),
@@ -653,17 +653,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Err(_) => raise(ErrorKind::ValueError, "no value for D"),
             }
         }
-        "sympy.ntheory.factor_.divisors" => {
-            let [n, generator, proper] = args.bind(["n", "generator", "proper"], 1);
-            let Some(Obj::Int(n)) = n else {
-                not_ported("divisors of this object");
-            };
-            if flag(generator, false) || flag(proper, false) {
-                not_ported("divisors with generator or proper");
-            }
-            let v = ctx::with_nt(|nt| rsympy_ntheory::divisors(nt, &n));
-            Obj::list(v.into_iter().map(Obj::Int).collect())
-        }
         "sympy.ntheory.primetest.mr" => {
             let [n, bases] = args.bind(["n", "bases"], 2);
             let bases = match bases.expect("required") {
@@ -689,16 +678,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                     },
                     _ => raise(ErrorKind::ValueError, "ith should be positive"),
                 },
-            }
-        }
-        "sympy.ntheory.factor_.multiplicity" => {
-            let [p, n] = args.bind(["p", "n"], 2).map(|o| o.expect("required"));
-            let (Obj::Int(p), Obj::Int(n)) = (&p, &n) else {
-                not_ported("multiplicity of these objects");
-            };
-            match rsympy_ntheory::multiplicity(p, n) {
-                Ok(m) => Obj::Int(Int::from(m as i64)),
-                Err(_) => raise(ErrorKind::ValueError, "no such integer exists"),
             }
         }
         "sympy.ntheory.factor_.primefactors" => {
@@ -995,12 +974,12 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let list = |v: Vec<String>| Obj::list(v.iter().map(|t| Obj::str(t)).collect());
             Obj::tuple(vec![Obj::str(&name), list(sup), list(sub)])
         }
-        _ => return Err(args),
+        _ => return super::objects::call_function(target, args),
     })
 }
 
 /// `int(n)` for what is an integer already.
-fn as_int_plain(o: &Option<Obj>) -> Int {
+pub(super) fn as_int_plain(o: &Option<Obj>) -> Int {
     let o = o.as_ref().expect("required");
     match o {
         Obj::Int(i) => i.clone(),
@@ -1156,6 +1135,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             // Basic.__str__ and __repr__ are both sstr(self, order=None);
             // containers show their items' repr
             let o = one(&args);
+            if super::objects::involved(&o) {
+                return Ok(Obj::str(&super::objects::py_str(&o)));
+            }
             if matches!(&o, Obj::Expr(_)) {
                 return Ok(Obj::str(&sstr_obj(
                     &obj_from_py(&o),
@@ -1175,6 +1157,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         "bool" => Obj::Bool(one(&args).truthy()),
         "len" => match one(&args) {
             Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
+            o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Expr(e) if is_plain(&e) => {
                 type_error(format!("object of type '{}' has no len()", e.class_name()))
             }

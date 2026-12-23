@@ -48,6 +48,10 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// Any other object: a `FreeGroup`, a `Sieve`, ...
+    Inst(Rc<super::instance::Instance>),
+    /// A class that SymPy made as it ran.
+    MadeClass(Rc<super::instance::MadeClass>),
 }
 
 impl fmt::Debug for Obj {
@@ -74,6 +78,8 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::Inst(i) => write!(f, "<{}>", i.path()),
+            Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
         }
     }
 }
@@ -124,6 +130,8 @@ impl Obj {
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) => true,
+            Obj::Inst(_) => super::objects::truthy(self),
+            Obj::MadeClass(_) => true,
             Obj::Entry(e) => match e.truthy {
                 Truth::T => true,
                 Truth::F => false,

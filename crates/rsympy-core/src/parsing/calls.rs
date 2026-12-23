@@ -15,9 +15,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
-use crate::mul::mul_with;
-use crate::numbers::{self, s};
-use crate::power::pow_with;
+use crate::numbers;
 use crate::py::PyDict;
 use crate::sympify::{SympifyOptions, sympify_str_with};
 
@@ -540,18 +538,39 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         use_pm1: flag(pm1),
         use_ecm: flag(ecm),
     };
+    let multiple = multiple.is_some_and(|v| v.truthy());
     let n = match n.expect("required") {
+        o if matches!(&o, Obj::Dict(_)) || matches!(&o, Obj::Expr(e) if e.is_Mul()) => {
+            return super::objects::factor_product(&o, &opts, visual.as_ref(), multiple);
+        }
+        Obj::Expr(e) if e.is_cls(C::Factorial) => {
+            let Some(x) = e.arg(0).as_int() else {
+                raise(ErrorKind::ValueError, format!("{e} is not an integer"));
+            };
+            // (its factors in the order of the primes)
+            let f = ctx::with_nt(|nt| {
+                rsympy_ntheory::primerange(&Int::from(2), &(x + 1))
+                    .into_iter()
+                    .map(|p| {
+                        let e = rsympy_ntheory::multiplicity_in_factorial(nt, &p, x);
+                        (Obj::Int(p), Obj::Int(e.expect("a prime")))
+                    })
+                    .collect()
+            });
+            let visual = Some(Obj::Bool(visual.is_some_and(|v| v.truthy())));
+            let f = Obj::Dict(Rc::new(std::cell::RefCell::new(f)));
+            return super::objects::factor_product(&f, &opts, visual.as_ref(), multiple);
+        }
         // n = as_int(n)
         Obj::Bool(_) => raise(ErrorKind::ValueError, "True is not an integer"),
-        Obj::Dict(_) => not_ported("factorint of a dict"),
-        Obj::Expr(e) if e.is_Mul() || !is_plain(&e) || matches!(e.cls(), C::Factorial) => {
+        Obj::Expr(e) if !is_plain(&e) => {
             not_ported(format!("factorint of a {}", e.class_name()))
         }
         o => index(&o)
             .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
     };
     let factors = ctx::with_nt(|nt| factorint(nt, &n, &opts));
-    if multiple.is_some_and(|v| v.truthy()) {
+    if multiple {
         let mut out = Vec::new();
         for (p, e) in factors.sorted() {
             out.extend(std::iter::repeat_n(Obj::Int(p), e as usize));
@@ -559,20 +578,8 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         return Obj::list(out);
     }
     if visual.is_some_and(|v| v.truthy()) {
-        if factors.is_empty() {
-            return Obj::Expr(s::one());
-        }
-        let mut sorted = factors.sorted();
-        let mut parts = Vec::new();
-        // -1 comes first, as itself
-        if let Some(i) = sorted.iter().position(|(p, _)| *p == Int::from(-1)) {
-            sorted.remove(i);
-            parts.push(s::negative_one());
-        }
-        for (p, e) in sorted {
-            parts.push(pow_with(&Expr::integer(p), &Expr::integer(e as i64), false));
-        }
-        return Obj::Expr(mul_with(parts, false));
+        let factors = factors.iter().map(|(p, e)| (p.clone(), e as i64));
+        return Obj::Expr(super::objects::visual_factors(factors.collect()));
     }
     Obj::Dict(Rc::new(std::cell::RefCell::new(
         factors

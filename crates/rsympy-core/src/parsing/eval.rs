@@ -25,6 +25,7 @@ use crate::sympify::{SympifyOptions, sympify_str, sympify_str_with};
 use super::ast::{Const, Kind, N, V};
 use super::calls;
 use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
+use super::objects;
 use super::parser::parse_eval;
 use super::pyobj::Obj;
 use super::routes;
@@ -324,6 +325,8 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::Entry(e) => e.target.to_string(),
         Obj::Lambda(_) => "function".into(),
         Obj::Method(_) => "method".into(),
+        Obj::Inst(i) => i.class_name(),
+        Obj::MadeClass(_) => "type".into(),
     }
 }
 
@@ -471,6 +474,9 @@ fn unsupported(op: Kind, a: &Obj, b: &Obj) -> ! {
 
 /// `a op b`.
 pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+    if objects::involved(a) || objects::involved(b) {
+        return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
+    }
     if let (Obj::Expr(x), Obj::Expr(y)) = (a, b) {
         return Obj::Expr(expr_binop(op, x, y));
     }
@@ -885,6 +891,9 @@ pub(super) fn unary(op: Kind, a: &Obj) -> Obj {
     if op == Kind::Not {
         return Obj::Bool(!a.truthy());
     }
+    if objects::involved(a) {
+        return objects::unary(op, a);
+    }
     if let Obj::Expr(e) = a {
         if !is_plain(e) {
             not_ported(format!("a unary operator on a {}", e.class_name()));
@@ -936,6 +945,9 @@ pub(super) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
 
 /// `a == b`, as a `bool`.
 pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
+    if objects::involved(a) || objects::involved(b) {
+        return objects::eq(a, b);
+    }
     match (a, b) {
         (Obj::Expr(x), Obj::Expr(y)) => numbers::py_eq(x, y),
         (Obj::Expr(e), o) | (o, Obj::Expr(e)) => match o {
@@ -1026,6 +1038,8 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 /// `a is b`, where that can be told.
 fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
+        (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
+        (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::None, Obj::None) | (Obj::Ellipsis, Obj::Ellipsis) => true,
         (Obj::Bool(x), Obj::Bool(y)) => x == y,
         (Obj::Expr(x), Obj::Expr(y)) => {
@@ -1050,6 +1064,9 @@ fn is_same_object(a: &Obj, b: &Obj) -> bool {
 
 /// `item in container`.
 fn contains(container: &Obj, item: &Obj) -> bool {
+    if objects::involved(container) {
+        return objects::contains(container, item);
+    }
     match container {
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
@@ -1083,6 +1100,9 @@ fn contains(container: &Obj, item: &Obj) -> bool {
 
 /// `a < b` and the other orderings.
 fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
+    if objects::involved(a) || objects::involved(b) {
+        return objects::order(op, a, b);
+    }
     let fail = || -> ! {
         type_error(format!(
             "'{op:?}' not supported between instances of '{}' and '{}'",
@@ -1183,6 +1203,9 @@ fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
 // attributes and subscripts
 
 pub(super) fn getattr(obj: &Obj, name: &str) -> Obj {
+    if let Some(v) = objects::getattr(obj, name) {
+        return v;
+    }
     match obj {
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
         Obj::Entry(e)
@@ -1230,6 +1253,9 @@ fn singleton(name: &str) -> Obj {
 }
 
 pub(super) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
+    if objects::involved(obj) {
+        return objects::subscript(obj, idx);
+    }
     let pick = |len: usize| -> usize {
         let Some(i) = index(idx) else {
             type_error("indices must be integers or slices")
@@ -1382,6 +1408,10 @@ pub(super) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 exprs,
                 evaluate.map(|v| cached_truthy(&v)),
             ))
+        }
+        _ if objects::involved(func) => objects::call(func, args),
+        Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
+            objects::call_method(&m.0, &m.1, args)
         }
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)

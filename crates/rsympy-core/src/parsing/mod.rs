@@ -18,12 +18,14 @@ mod generated_attributes;
 mod generated_grammar;
 mod generated_namespace;
 mod lexer;
+mod objects;
 mod routes;
 
 pub mod ast;
 pub mod dispatch;
 pub mod eval;
 pub mod evaluate_false;
+pub mod instance;
 pub mod namespace;
 pub mod parser;
 pub mod pyobj;

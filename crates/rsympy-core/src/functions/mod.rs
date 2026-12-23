@@ -144,6 +144,7 @@ pub mod lambda;
 pub mod minmax;
 pub mod misc;
 pub mod named_polys;
+pub mod partitions;
 pub mod piecewise;
 mod small_gcd;
 pub mod tensor;

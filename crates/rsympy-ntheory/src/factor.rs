@@ -128,6 +128,18 @@ impl FactorCache {
         Some(f)
     }
 
+    /// `n in factor_cache`.
+    pub fn contains(&self, n: &Int) -> bool {
+        self.entries.iter().any(|(k, _)| k == n)
+    }
+
+    /// `del factor_cache[n]`; false if it is not there.
+    pub fn remove(&mut self, n: &Int) -> bool {
+        let before = self.entries.len();
+        self.entries.retain(|(k, _)| k != n);
+        self.entries.len() < before
+    }
+
     /// `factor_cache.add(n, factors)`.
     pub fn add(&mut self, n: &Int, factors: &[Int]) {
         let mut fs = factors.to_vec();
@@ -571,12 +583,22 @@ pub fn pollard_rho(
     seed: &Int,
     max_steps: Option<&Int>,
 ) -> NtResult<Option<Int>> {
+    pollard_rho_from(nt, n, (Int::from(2), Int::ONE), retries, seed, max_steps)
+}
+
+/// `pollard_rho(n, s, a, retries, seed, max_steps)`.
+pub fn pollard_rho_from(
+    nt: &mut NtCtx,
+    n: &Int,
+    (mut v, mut a): (Int, Int),
+    retries: u64,
+    seed: &Int,
+    max_steps: Option<&Int>,
+) -> NtResult<Option<Int>> {
     if *n < 5 {
         return crate::external::value_err("pollard_rho should receive n > 4");
     }
     nt.rng.seed(&(seed + &Int::from(retries)));
-    let mut v = Int::from(2);
-    let mut a = Int::ONE;
     let two = Int::from(2);
     let max_steps = max_steps.filter(|m| !m.is_zero());
     for _ in 0..=retries {
