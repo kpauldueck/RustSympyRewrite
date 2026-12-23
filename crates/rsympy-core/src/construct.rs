@@ -76,6 +76,11 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
 
 /// `e.func(*args)`.
 pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
+    if e.info().area
+        && let Some(v) = crate::parsing::areas::construct(e.info().path, args.clone())
+    {
+        return v;
+    }
     match e.cls() {
         C::Add => crate::add::add(args),
         C::Mul => crate::mul::mul(args),

@@ -106,6 +106,10 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             "name" if e.symbol_data().is_some() => {
                 return Obj::str(e.name().expect("a Symbol"));
             }
+            "assumptions0" if let Some(d) = e.symbol_data() => {
+                let item = |(k, v)| (Obj::str(k), Obj::Bool(v));
+                return Obj::dict(d.assumptions0_items().into_iter().map(item).collect());
+            }
             _ => {}
         }
     }

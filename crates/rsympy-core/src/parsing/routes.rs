@@ -395,9 +395,10 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(_) => not_ported("a Dummy whose name is no string"),
             };
             expr(match (given(index), name) {
-                (None, name) => symbol::dummy(name.as_deref(), &facts),
+                (None, name) => symbol::dummy_keys(name.as_deref(), None, &facts),
                 (Some(i), Some(n)) => {
-                    symbol::dummy_with_index(&n, small(&i, "a dummy_index") as u64, &facts)
+                    let i = small(&i, "a dummy_index") as u64;
+                    symbol::dummy_keys(Some(&n), Some(i), &facts)
                 }
                 (Some(_), None) => raise(
                     ErrorKind::AssertionError,
@@ -421,7 +422,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Some(_) => not_ported("a Wild with this exclude"),
             };
             let facts = eval::assumptions(&args.kw);
-            expr(symbol::wild_with(name, exclude, vec![], &facts))
+            expr(symbol::wild_keys(name, exclude, vec![], &facts))
         }
         "sympy.core.sympify._sympify" => {
             let [a] = args.bind(["a"], 1);
@@ -1901,6 +1902,22 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
             "exp" => return Some(expr(e.arg(1).clone())),
             _ => {}
         }
+    }
+    if e.is_cls(C::KroneckerDelta) {
+        use crate::functions::tensor::{above, below, delta};
+        return Some(match name {
+            "is_above_fermi" => Obj::Bool(delta::is_above_fermi(e)),
+            "is_below_fermi" => Obj::Bool(delta::is_below_fermi(e)),
+            "is_only_above_fermi" => Obj::Bool(delta::is_only(e, above)),
+            "is_only_below_fermi" => Obj::Bool(delta::is_only(e, below)),
+            "indices_contain_equal_information" => {
+                Obj::Bool(delta::indices_contain_equal_information(e))
+            }
+            "preferred_index" => expr(delta::preferred_index(e).clone()),
+            "killable_index" => expr(delta::killable_index(e).clone()),
+            "indices" => Obj::tuple(e.args()[..2].iter().cloned().map(expr).collect()),
+            _ => return None,
+        });
     }
     if e.is_a(Tag::Relational) {
         let f: fn(&Expr) -> Expr = match name {

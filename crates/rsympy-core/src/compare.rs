@@ -818,16 +818,9 @@ enum Hc {
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
 fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
     let d = e.symbol_data().expect("a Symbol");
-    let mut items: Vec<(&str, bool)> = d
-        .assumptions0
-        .items(false)
-        .into_iter()
-        .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
-        .collect();
-    items.sort();
     let mut out = vec![Hc::Str(d.name.to_string())];
     out.extend(
-        items
+        d.assumptions0_items()
             .into_iter()
             .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)])),
     );

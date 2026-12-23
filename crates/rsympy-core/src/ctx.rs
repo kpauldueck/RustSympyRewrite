@@ -83,6 +83,13 @@ pub fn set_dummy_count(n: u64) {
     DUMMY_COUNT.with(|c| c.set(n));
 }
 
+/// Sets an attribute that SymPy's code sets on one of its classes as it runs
+/// (`FockStateFermionKet.fermi_level = 4`), given as text; false if this
+/// attribute is not ported.
+pub fn set_class_attribute(name: &str, value: &str) -> bool {
+    crate::physics::secondquant::set_class_attribute(name, value)
+}
+
 /// The next `Dummy.dummy_index` (`Dummy._count += 1`).
 pub(crate) fn next_dummy_index() -> u64 {
     DUMMY_COUNT.with(|c| {
@@ -104,4 +111,5 @@ pub fn reset() {
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
     crate::parsing::instance::reset();
+    crate::physics::secondquant::reset();
 }

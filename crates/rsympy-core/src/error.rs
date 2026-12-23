@@ -59,6 +59,10 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.physics.secondquant.SecondQuantizationError`'s subclasses.
+    ContractionAppliesOnlyToFermions,
+    SubstitutionOfAmbigousOperatorFailed,
+    ViolationOfPauliPrinciple,
     NotPortedYet,
 }
 
@@ -94,6 +98,11 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::ContractionAppliesOnlyToFermions => "ContractionAppliesOnlyToFermions",
+            ErrorKind::SubstitutionOfAmbigousOperatorFailed => {
+                "SubstitutionOfAmbigousOperatorFailed"
+            }
+            ErrorKind::ViolationOfPauliPrinciple => "ViolationOfPauliPrinciple",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
