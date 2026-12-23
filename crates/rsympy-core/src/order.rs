@@ -12,7 +12,7 @@ use crate::compare::{default_sort_key, key_eq, key_lt, py_sort_by};
 use crate::derivative::{pair, unpack2};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::generated::ClassId as C;
+use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
@@ -119,15 +119,28 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
         };
         let mut args: Vec<Expr> = vp.iter().map(|(v, _)| v.clone()).collect();
         let mut undo = None;
-        if p0 != s::zero() {
+        if let [x] = args.as_slice()
+            && p0 != s::zero()
+            && p0.is_finite() != Some(false)
+            && expr.is_Mul() | expr.is_Pow() | expr.is_Symbol()
+            && expr.mul_args().iter().all(|f| {
+                f == x || f.is_Pow() && f.arg(0) == x && f.arg(1).is_Integer() || f.is_Number()
+            })
+        {
+            // a power of x near a point where it is neither zero nor
+            // infinite
+            expr = s::one();
+        } else if p0 != s::zero() {
             let ds: Vec<Expr> = vp.iter().map(|_| dummy(None, &[])).collect();
             let (there, back): (Vec<_>, Vec<_>) =
                 args.iter().zip(&ds).map(|(v, d)| to_zero(v, d)).unzip();
             expr = subs(&expr, SubsArgs::Unordered(there), false);
             args = ds;
             undo = Some(back);
+            expr = leading_monomial(&expr, &args);
+        } else {
+            expr = leading_monomial(&expr, &args);
         }
-        expr = leading_monomial(&expr, &args);
         if let Some(back) = undo {
             expr = subs(&expr, SubsArgs::Unordered(back), false);
         }
@@ -153,13 +166,36 @@ pub fn order_at(expr: &Expr, mut vp: Vec<(Expr, Expr)>) -> Expr {
     crate::construct::raw(C::Order, args)
 }
 
+/// `not e.has_free(*args)` for symbols.
+fn free(e: &Expr, args: &[Expr]) -> bool {
+    !e.free_symbols().iter().any(|x| args.contains(x))
+}
+
 /// The leading term of `expr` at `args` -> 0 without its constant factor,
 /// for a monomial.
 fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
     if expr == &s::zero() {
         return expr.clone();
     }
-    let free = |e: &Expr| !e.free_symbols().iter().any(|x| args.contains(x));
+    if let Some(f) = expr.mul_args().iter().find(|f| !f.is_a(Tag::Expr)) {
+        raise(
+            ErrorKind::AttributeError,
+            format!(
+                "'{}' object has no attribute 'as_leading_term'",
+                f.class_name()
+            ),
+        );
+    }
+    // (-x)**q -> x**q: the sign of the argument is irrelevant
+    if let [x] = args
+        && expr.is_Pow()
+        && *expr.arg(0) == ops::neg(x)
+        && expr.arg(1).is_real() == Some(true)
+        && free(expr.arg(1), args)
+    {
+        return ops::pow(x, expr.arg(1));
+    }
+    let free = |e: &Expr| free(e, args);
     if !expr.is_Add() && free(expr) {
         // as_independent(*args)[1]
         return if expr.is_zero() == Some(true) {
@@ -174,7 +210,7 @@ fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
             || f.is_Pow()
                 && args.contains(f.arg(0))
                 && free(f.arg(1))
-                && f.is_commutative() == Some(true)
+                && (f.is_commutative() == Some(true) || !expr.is_Mul())
     };
     if expr.is_Add() || depend.is_empty() || !depend.iter().all(power) {
         not_ported("Order of what is not a monomial (as_leading_term)");
@@ -182,7 +218,8 @@ fn leading_monomial(expr: &Expr, args: &[Expr]) -> Expr {
     if expr.is_zero() == Some(true) {
         return s::zero();
     }
-    crate::mul::mul(depend)
+    // (what Expr.as_leading_term does to each result)
+    crate::powsimp::powsimp_deep_exp(&crate::mul::mul(depend))
 }
 
 /// The exponents of a monomial with Rational exponents in `vars`, times a
@@ -276,7 +313,10 @@ pub fn contains(o: &Expr, expr: &Expr) -> Option<bool> {
             .chain(evp.iter().filter(|x| !vp.contains(x)))
             .map(|(v, _)| v.clone())
             .collect();
-        let ratio = ops::div(slf, other);
+        let ratio = crate::powsimp::powsimp_deep_exp(&ops::div(slf, other));
+        if ratio == s::zero() {
+            return Some(false);
+        }
         let Some(exps) = exponents(&ratio, &all) else {
             not_ported("Order.contains (needs limits)")
         };

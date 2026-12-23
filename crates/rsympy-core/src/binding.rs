@@ -58,6 +58,7 @@ pub fn canonical_variables(e: &Expr) -> PyDict<Expr, Expr> {
         .filter(|i| !bound.contains(i))
         .map(|i| match i.name() {
             Some(n) => n.to_string(),
+            None if i.is_cls(C::Indexed) => i.to_string(),
             None => not_ported(format!("{}.name of a free symbol", i.class_name())),
         })
         .collect();

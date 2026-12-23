@@ -843,7 +843,7 @@ pub fn function_fdiff(e: &Expr, argindex: usize) -> Expr {
     // See issue 4624 and issue 4719, 5600 and 8510
     // (dummy_index is hash(A) in SymPy; any index that depends only on A
     // makes the same Subs)
-    let d = dummy_with_index(&format!("xi_{argindex}"), a.hash_value(), &[]);
+    let d = dummy_with_index(&format!("xi_{argindex}"), a.hash_value() >> 1, &[]);
     let mut new_args = args.to_vec();
     new_args[ix] = d.clone();
     let inner = derivative(&e.func(new_args), std::slice::from_ref(&d));
@@ -957,7 +957,16 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
             let mut rest = Vec::new();
             for (k, c) in self_vars.iter() {
                 let n = ops::sub(c, &count(&old_vars, k));
-                if ops::gt(&n, &s::zero()).truthy() {
+                let more = ops::gt(&n, &s::zero());
+                if !more.is_a(Tag::BooleanAtom) {
+                    // bool() raises a TypeError whose lazy message the
+                    // cache around _subs cannot read
+                    raise(
+                        ErrorKind::AttributeError,
+                        "'LazyExceptionMessage' object has no attribute 'startswith'",
+                    );
+                }
+                if more.truthy() {
                     rest.push(pair(k, &n));
                 }
             }
@@ -1108,10 +1117,6 @@ pub fn as_finite_difference(
     if !d.is_Derivative() {
         if d.is_Atom() {
             return d.clone();
-        }
-        if !(d.is_Add() || d.is_Mul()) {
-            // only an AssocOp has fromiter
-            attribute_error(d, "fromiter");
         }
         return d.func(
             d.args()

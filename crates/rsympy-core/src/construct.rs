@@ -136,6 +136,9 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             Some((f, vars)) => crate::order::order(f, vars),
             None => missing_arguments(e),
         },
+        // (their assumptions are read off the label)
+        C::IndexedBase if args.first().is_some_and(Expr::is_Symbol) => raw(e.cls(), args),
+        C::Indexed if args.len() > 1 && args[0].is_cls(C::IndexedBase) => raw(e.cls(), args),
         _ => not_ported(format!("{}.func(*args)", e.class_name())),
     }
 }

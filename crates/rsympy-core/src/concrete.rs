@@ -596,7 +596,14 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Option<Expr>> {
 
 /// See [`eval_conjugate`].
 pub(crate) fn eval_transpose(e: &Expr, owner: &str) -> Option<Option<Expr>> {
-    (owner == "AddWithLimits").then(|| add_map(e, transpose))
+    match owner {
+        "AddWithLimits" => Some(add_map(e, transpose)),
+        "Product" => Some(
+            (e.is_commutative() == Some(true))
+                .then(|| with_limits(e.cls(), &transpose(e.arg(0)), limits(e))),
+        ),
+        _ => None,
+    }
 }
 
 /// See [`eval_conjugate`].
