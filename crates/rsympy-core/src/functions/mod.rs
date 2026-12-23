@@ -489,8 +489,8 @@ pub fn exp(x: &Expr) -> Expr {
 
 /// `exp.as_base_exp()`.
 pub fn exp_as_base_exp(e: &Expr) -> (Expr, Expr) {
-    let _ = e;
-    not_ported("exp.as_base_exp")
+    // self.func(1), Mul(*self.args): exp(1) is E
+    (s::exp1(), crate::mul::mul(e.args().to_vec()))
 }
 
 /// `exp.as_numer_denom()`.
@@ -600,7 +600,7 @@ pub fn default_fdiff<H: Head + ?Sized>(h: &H, e: &Expr, argindex: usize) -> Expr
             if !(1 <= argindex && argindex <= e.args().len()) {
                 raise(
                     ErrorKind::ArgumentIndexError,
-                    format!("Invalid operation with argument number {argindex} for Function {e:?}"),
+                    format!("Invalid operation with argument number {argindex} for Function {e}"),
                 );
             }
             not_ported("Function.fdiff (needs Derivative and Subs)")

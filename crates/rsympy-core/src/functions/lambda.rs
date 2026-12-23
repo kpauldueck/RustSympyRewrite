@@ -14,6 +14,7 @@ use crate::functions::misc;
 use crate::functions::{Nargs, default_eval_is};
 use crate::generated::ClassId as C;
 use crate::generated_function::FUNCTION_INFO;
+use crate::printing::Obj;
 use crate::py::PyDict;
 
 /// `Lambda(signature, expr)`.
@@ -60,7 +61,7 @@ fn check_signature(sig: &Expr) {
                 if syms.contains(a) {
                     raise(
                         ErrorKind::BadSignatureError,
-                        format!("Duplicate symbol {a:?}"),
+                        format!("Duplicate symbol {a}"),
                     );
                 }
                 syms.insert(a.clone());
@@ -69,7 +70,7 @@ fn check_signature(sig: &Expr) {
             } else {
                 raise(
                     ErrorKind::BadSignatureError,
-                    format!("Lambda signature should be only tuples and symbols, not {a:?}"),
+                    format!("Lambda signature should be only tuples and symbols, not {a}"),
                 );
             }
         }
@@ -78,7 +79,7 @@ fn check_signature(sig: &Expr) {
     if !sig.is_cls(C::Tuple) {
         raise(
             ErrorKind::BadSignatureError,
-            format!("Lambda signature should be a tuple not {sig:?}"),
+            format!("Lambda signature should be a tuple not {sig}"),
         );
     }
     // Recurse through the signature:
@@ -152,7 +153,7 @@ pub fn call(l: &Expr, args: &[Expr]) -> Expr {
         raise(
             ErrorKind::BadArgumentsError,
             format!(
-                "{l:?} takes exactly {k} argument{} ({n} given)",
+                "{l} takes exactly {k} argument{} ({n} given)",
                 if k != 1 { "s" } else { "" }
             ),
         );
@@ -161,6 +162,11 @@ pub fn call(l: &Expr, args: &[Expr]) -> Expr {
     let d = match_signature(&signature(l), args);
 
     xreplace(&expr(l), &d)
+}
+
+/// `str(v)` for a tuple of SymPy objects.
+fn py_tuple(v: &[Expr]) -> String {
+    Obj::Tuple(v.iter().cloned().map(Obj::Expr).collect()).py_str()
 }
 
 /// `self._match_signature(sig, args)`.
@@ -175,7 +181,7 @@ fn match_signature(sig: &Expr, args: &[Expr]) -> PyDict<Expr, Expr> {
                 if !arg.is_cls(C::Tuple) || args.len() != pars.len() {
                     raise(
                         ErrorKind::BadArgumentsError,
-                        format!("Can't match {args:?} and {pars:?}"),
+                        format!("Can't match {} and {}", py_tuple(args), py_tuple(pars)),
                     );
                 }
                 rmatch(par.args(), arg.args(), symargmap);

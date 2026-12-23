@@ -1106,7 +1106,10 @@ impl Expr {
 }
 
 fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>) {
-    if e.args().is_empty() && !e.is_Symbol() && !e.is_cls(C::IdentityFunction) {
+    if e.is_Symbol() {
+        if seen.insert(e.clone()) {
+            out.push(e.clone());
+        }
         return;
     }
     if let Some(syms) = crate::free_symbols::overridden(e) {

@@ -100,7 +100,7 @@ fn set_discard(set: &mut Vec<Expr>, e: &Expr) -> bool {
 /// `set.remove`: `KeyError` if `e` is not there.
 fn set_remove(set: &mut Vec<Expr>, e: &Expr) {
     if !set_discard(set, e) {
-        raise(ErrorKind::KeyError, format!("{e:?}"));
+        raise(ErrorKind::KeyError, format!("{e}"));
     }
 }
 
@@ -155,18 +155,11 @@ pub fn as_boolean(e: &Expr) -> Expr {
     if e.is_a(Tag::Boolean) {
         return e.clone();
     }
-    // The message prints `e`, and printing fails with other errors for a
-    // sum of what is not an Expr.
-    fn malformed(x: &Expr) -> bool {
-        ((x.is_Add() || x.is_Mul()) && x.args().iter().any(|a| !a.is_a(Tag::Expr)))
-            || x.args().iter().any(malformed)
-    }
-    if malformed(e) {
-        not_ported("printing an Add or Mul with a non-Expr argument");
-    }
+    // Printing `e` for the message can itself fail (AttributeError for a sum
+    // of what is not an Expr).
     raise(
         ErrorKind::TypeError,
-        format!("expecting bool or Boolean, not `{e:?}`."),
+        format!("expecting bool or Boolean, not `{e}`."),
     )
 }
 
@@ -635,7 +628,7 @@ pub fn equivalent(args: Vec<Expr>) -> Expr {
     for (a, b) in remove {
         for x in [a, b] {
             if !items_discard(&mut argset, &Item::Obj(x.clone())) {
-                raise(ErrorKind::KeyError, format!("{x:?}"));
+                raise(ErrorKind::KeyError, format!("{x}"));
             }
         }
         items_add(&mut argset, Item::Bool(true));
@@ -1624,7 +1617,7 @@ pub fn to_int_repr(clauses: &[Expr], symbols: &[Expr]) -> Vec<Vec<i64>> {
     let number = |e: &Expr| -> i64 {
         match symbols.iter().rposition(|s_| s_ == e) {
             Some(i) => i as i64 + 1,
-            None => raise(ErrorKind::KeyError, format!("{e:?}")),
+            None => raise(ErrorKind::KeyError, format!("{e}")),
         }
     };
     clauses

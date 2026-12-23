@@ -62,6 +62,7 @@ pub mod power;
 pub mod printing;
 pub mod py;
 pub mod relational;
+mod sets_range;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;

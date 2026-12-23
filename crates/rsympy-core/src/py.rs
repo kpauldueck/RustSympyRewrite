@@ -15,7 +15,6 @@ use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash};
 
-use crate::error::not_ported;
 use crate::expr::FxHasher;
 
 type FxBuild = BuildHasherDefault<FxHasher>;
@@ -33,6 +32,12 @@ pub struct PyDict<K, V> {
 impl<K: Hash + Eq + Clone, V> Default for PyDict<K, V> {
     fn default() -> Self {
         PyDict::new()
+    }
+}
+
+impl<K: Hash + Eq + Clone + std::fmt::Debug, V: std::fmt::Debug> std::fmt::Debug for PyDict<K, V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_map().entries(self.iter()).finish()
     }
 }
 

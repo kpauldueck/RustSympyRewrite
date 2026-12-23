@@ -404,7 +404,7 @@ pub fn new_rel_with(cls: C, lhs: &Expr, rhs: &Expr, evaluate: bool) -> Expr {
                     if me.is_extended_real() == Some(false) {
                         raise(
                             ErrorKind::TypeError,
-                            format!("Invalid comparison of non-real {me:?}"),
+                            format!("Invalid comparison of non-real {me}"),
                         );
                     }
                     if me.is_cls(C::NaN) {
