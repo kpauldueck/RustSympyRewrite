@@ -147,7 +147,7 @@ fn expand(e: &Expr) -> Expr {
 
 /// Whether all args are `Ket`s or all are `Bra`s, and are to be printed as
 /// one.
-fn is_combined(e: &Expr) -> bool {
+pub(super) fn is_combined(e: &Expr) -> bool {
     COMBINED_PRINTING.with(Cell::get)
         && (e.args().iter().all(|x| is(x, "state.Ket"))
             || e.args().iter().all(|x| is(x, "state.Bra")))
