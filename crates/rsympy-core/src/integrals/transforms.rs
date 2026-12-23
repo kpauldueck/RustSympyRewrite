@@ -604,13 +604,10 @@ fn mellin_transform_(f: &Expr, x: &Expr, s_: &Expr, simplify: bool) -> Answer {
         transform_error("Mellin", "integral in unexpected form");
     }
 
-    let conds: Vec<(Expr, Expr, Expr)> = disjuncts(cond)
+    let mut keyed: Vec<_> = disjuncts(cond)
         .iter()
         .map(|c| mellin_conds(c, &sd))
         .filter(|x| x.2 != s::false_())
-        .collect();
-    let mut keyed: Vec<((Expr, i64), (Expr, Expr, Expr))> = conds
-        .into_iter()
         .map(|x| ((&x.0 - &x.1, count_ops(&x.2)), x))
         .collect();
     py_sort_by(&mut keyed, |a, b| key_less(&a.0, &b.0));

@@ -90,6 +90,14 @@ fn by_function(o: &Obj) -> Vec<(Arc<UndefData>, Obj)> {
 }
 
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if target == "sympy.core.function.Subs" && args.pos.len() == 3 && args.kw.is_empty() {
+        // (the answers of the Laplace transforms have them)
+        let plain = |o: &Obj| matches!(o, Obj::Expr(_) | Obj::Int(_) | Obj::Tuple(_));
+        if args.pos.iter().all(plain) {
+            let [e, x, p] = args.bind(["expr", "variables", "point"], 3).map(sympified);
+            return Ok(expr(crate::subs_node::subs_node(&e, &x, &p)));
+        }
+    }
     let name = match target
         .strip_prefix("sympy.integrals.laplace.")
         .or_else(|| target.strip_prefix("sympy.integrals.transforms."))
@@ -258,6 +266,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 let rule = rule.target.rsplit('.').next().expect("a name");
                 expr(e.rewrite(rule))
             }
+            [Obj::Str(rule)] if args.kw.is_empty() => expr(e.rewrite(rule)),
             _ => not_ported("the method rewrite with these arguments"),
         };
     }

@@ -11,7 +11,7 @@ use crate::expand::{expand_complex, expand_mul};
 use crate::expr::Expr;
 use crate::exprtools::fraction;
 use crate::facts::Fact;
-use crate::functions::{Hints, abs, call, cos, exp, log, re, sin};
+use crate::functions::{Hints, abs, call, exp, log, re};
 use crate::generated::{ClassId as C, Tag};
 use crate::logic::boolalg::and;
 use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
@@ -502,15 +502,13 @@ fn rational(f: &Expr, sv: &Expr, t: &Expr, plane: Option<&Expr>, simplify: bool)
                     }
                     let b2 = hooks::roots(&(x_.powi(2) - &b), &x_)[0].0.clone();
                     let bs = hooks::simplify(&b.pow(&s::half()), true);
-                    let (c, z): (fn(&Expr) -> Expr, fn(&Expr) -> Expr) = if hyp {
-                        (
-                            |x| call(C::Cosh, vec![x.clone()]),
-                            |x| call(C::Sinh, vec![x.clone()]),
-                        )
+                    let (x1, x2) = (vec![b2 * t], vec![&bs * t]);
+                    let (even, odd) = if hyp {
+                        (C::Cosh, C::Sinh)
                     } else {
-                        (cos, sin)
+                        (C::Cos, C::Sin)
                     };
-                    l * &decay * c(&(b2 * t)) + (m - &a * l) / &bs * &decay * z(&(&bs * t))
+                    l * &decay * call(even, x1) + (m - &a * l) / &bs * &decay * call(odd, x2)
                 };
                 terms_t.push(step() * r);
             }

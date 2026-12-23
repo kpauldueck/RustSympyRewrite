@@ -33,6 +33,13 @@ struct Area {
 }
 
 const AREAS: &[Area] = &[
+    // (first: a transform's own `doit` has more to return than an expression)
+    Area {
+        functions: transforms::call_function,
+        methods: transforms::METHODS,
+        call_method: transforms::call_method,
+        attribute: transforms::attribute,
+    },
     Area {
         functions: concrete::call_function,
         methods: concrete::METHODS,
@@ -80,12 +87,6 @@ const AREAS: &[Area] = &[
         methods: risch::METHODS,
         call_method: risch::call_method,
         attribute: risch::attribute,
-    },
-    Area {
-        functions: transforms::call_function,
-        methods: transforms::METHODS,
-        call_method: transforms::call_method,
-        attribute: transforms::attribute,
     },
 ];
 
