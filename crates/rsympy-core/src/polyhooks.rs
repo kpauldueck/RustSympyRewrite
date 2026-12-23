@@ -338,17 +338,29 @@ pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
 
 /// `hyperexpand(e)` for an expression with a `hyper` or `meijerg` in it.
 pub fn hyperexpand(e: &Expr) -> Expr {
-    hook_of("sympy.simplify.hyperexpand", "hyperexpand", std::slice::from_ref(e))
+    hook_of(
+        "sympy.simplify.hyperexpand",
+        "hyperexpand",
+        std::slice::from_ref(e),
+    )
 }
 
 /// `gammasimp(e)`.
 pub fn gammasimp(e: &Expr) -> Expr {
-    hook_of("sympy.simplify.gammasimp", "gammasimp", std::slice::from_ref(e))
+    hook_of(
+        "sympy.simplify.gammasimp",
+        "gammasimp",
+        std::slice::from_ref(e),
+    )
 }
 
 /// `_gammasimp(e, as_comb=True)`.
 pub fn gammasimp_as_comb(e: &Expr) -> Expr {
-    hook_of("sympy.simplify.gammasimp", "_gammasimp", std::slice::from_ref(e))
+    hook_of(
+        "sympy.simplify.gammasimp",
+        "_gammasimp",
+        std::slice::from_ref(e),
+    )
 }
 
 /// `reduced(f, [g], field=True, expand=False)`: the quotients and the
@@ -484,9 +496,4 @@ mod tests {
         });
         assert!(crate::catch(|| factor(&e)).is_err());
     }
-}
-
-/// `e.gammasimp()`.
-pub fn gammasimp(_e: &Expr) -> Expr {
-    not_ported("gammasimp (sympy.simplify)")
 }

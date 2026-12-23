@@ -137,7 +137,11 @@ fn factor_posified(expr: &Expr, force: bool) -> Expr {
     } else {
         (expr.clone(), PyDict::new())
     };
-    subs(&factor(&e), SubsArgs::Unordered(reps.into_iter().collect()), false)
+    subs(
+        &factor(&e),
+        SubsArgs::Unordered(reps.into_iter().collect()),
+        false,
+    )
 }
 
 /// `separatevars(expr, symbols, dict=True, force=force)`: the factor of each
