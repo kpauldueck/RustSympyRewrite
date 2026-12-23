@@ -1575,14 +1575,14 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
         "Mul" => Some(mul_eval_evalf(x, prec)),
         "Pow" => pow_eval_evalf(x, prec),
         "Relational" => Some(x.func(x.args().iter().map(|a| evalf_prec(a, prec)).collect())),
-        _ if x.is_a(Tag::GeometryEntity) => {
-            Some(crate::geometry::entity::class(x).eval_evalf(x, prec))
-        }
         "Set" | "Interval" | "FiniteSet" => Some(crate::sets::eval_evalf(x, prec)),
         "" => raise(
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute '_eval_evalf'", x.class_name()),
         ),
+        _ if x.is_a(Tag::GeometryEntity) => {
+            Some(crate::geometry::entity::class(x).eval_evalf(x, prec))
+        }
         o => not_ported(format!("{o}._eval_evalf")),
     }
 }

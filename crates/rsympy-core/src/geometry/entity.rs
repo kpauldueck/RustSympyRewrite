@@ -1,9 +1,12 @@
 //! `sympy.geometry.entity`: what every entity has, dispatched on its class.
 
-use super::{curve, ellipse, line, parabola, plane, point, polygon};
-use crate::error::{ErrorKind, not_ported, raise};
+use super::{curve, deps, ellipse, line, parabola, plane, point, polygon};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
+use crate::py::PyDict;
+use crate::{basic, functions, ops, symbol};
 
 /// The methods of `GeometryEntity`, with its bodies as defaults; each class
 /// overrides what it does in SymPy. Call the functions of this module, which
@@ -238,18 +241,113 @@ pub(crate) fn default_contains(e: &Expr, o: &Expr) -> bool {
 }
 
 /// `GeometryEntity.encloses`.
-pub(crate) fn default_encloses(_e: &Expr, _o: &Expr) -> Option<bool> {
-    not_ported("GeometryEntity.encloses")
+pub(crate) fn default_encloses(e: &Expr, o: &Expr) -> Option<bool> {
+    // (`all`, `and` and `not` of what `encloses_point` gives)
+    let inside = |p: &Expr| encloses_point(e, p);
+    if point::is_point(o) {
+        return inside(o);
+    } else if line::is_segment(o) {
+        return Some(o.args().iter().all(|x| inside(x) == Some(true)));
+    } else if line::is_ray(o) || line::is_line(o) {
+        return Some(false);
+    } else if o.is_a(Tag::Ellipse) {
+        let c = class(o).center(o);
+        let right = point::point2(&ops::add(c.arg(0), &class(o).hradius(o)), c.arg(1));
+        for p in [&c, &right] {
+            let v = inside(p);
+            if v != Some(true) {
+                return v;
+            }
+        }
+        return Some(intersection(e, o).is_empty());
+    } else if o.is_a(Tag::Polygon) {
+        if o.is_cls(C::RegularPolygon) && inside(&class(o).center(o)) != Some(true) {
+            return Some(false);
+        }
+        let v = class(o).vertices(o);
+        return Some(v.iter().all(|v| inside(v) == Some(true)));
+    }
+    not_implemented("encloses")
 }
 
 /// `GeometryEntity.parameter_value`.
-pub(crate) fn default_parameter_value(_e: &Expr, _other: &Expr, _t: &Expr) -> Vec<(Expr, Expr)> {
-    not_ported("GeometryEntity.parameter_value")
+pub(crate) fn default_parameter_value(e: &Expr, other: &Expr, t: &Expr) -> Vec<(Expr, Expr)> {
+    let other = if is_entity(other) {
+        other.clone()
+    } else {
+        point::new(other, Some(ambient_dimension(e)), None)
+    };
+    if !point::is_point(&other) {
+        raise(ErrorKind::ValueError, "other must be a point");
+    }
+    let parameter = symbol::dummy(Some("entity_dummy"), &[(crate::Fact::Real, true)]);
+    let eqs = point::sub(&arbitrary_point(e, &parameter), &other);
+    let Some(sol) = deps::solve_linear(eqs.args(), &[parameter]) else {
+        raise(
+            ErrorKind::ValueError,
+            format!("Given point is not on {}", e.class_name()),
+        );
+    };
+    vec![(t.clone(), sol[0].clone())]
+}
+
+/// `g.atoms(Point)`, in any order.
+fn points_of(g: &Expr) -> Vec<Expr> {
+    basic::atoms(g, &[basic::Pattern::Tag(Tag::Point)])
 }
 
 /// `GeometryEntity.reflect`.
-pub(crate) fn default_reflect(_e: &Expr, _line: &Expr) -> Expr {
-    not_ported("GeometryEntity.reflect")
+pub(crate) fn default_reflect(g: &Expr, l: &Expr) -> Expr {
+    let slope = line::slope(l);
+    let one = s::one();
+    let p1 = l.arg(0);
+    let two = Expr::integer(2);
+    let zero = s::zero();
+    let reps: PyDict<Expr, Expr> = if slope.is_zero() == Some(true) {
+        let v = point::y(p1);
+        if !v.truthy() {
+            // x-axis
+            return scale(g, &one, &ops::neg(&one), None);
+        }
+        let shift = |p: &Expr| ops::mul(&two, &ops::sub(&v, p.arg(1)));
+        points_of(g)
+            .into_iter()
+            .map(|p| (p.clone(), translate(&p, &zero, &shift(&p))))
+            .collect()
+    } else if slope.is_cls(C::Infinity) {
+        let v = point::x(p1);
+        if !v.truthy() {
+            // y-axis
+            return scale(g, &ops::neg(&one), &one, None);
+        }
+        let shift = |p: &Expr| ops::mul(&two, &ops::sub(&v, p.arg(0)));
+        points_of(g)
+            .into_iter()
+            .map(|p| (p.clone(), translate(&p, &shift(&p), &zero)))
+            .collect()
+    } else {
+        // (every entity has a `reflect`)
+        let a = functions::call(C::Atan, vec![slope]);
+        let c = line::coefficients(l);
+        let d = ops::div(&ops::neg(&c[2]), &c[1]); // y-intercept
+        let o = point::point(&[zero.clone(), zero.clone()]);
+        // apply the transform to a single point
+        let [x, y] = [0, 1].map(|_| symbol::dummy(Some("entity_dummy"), &[]));
+        let xf = point::point2(&x, &y);
+        let xf = translate(&xf, &zero, &ops::neg(&d));
+        let xf = rotate(&xf, &ops::neg(&a), Some(&o));
+        let xf = scale(&xf, &one, &ops::neg(&one), None);
+        let xf = translate(&rotate(&xf, &a, Some(&o)), &zero, &d);
+        // replace every point using that transform
+        points_of(g)
+            .into_iter()
+            .map(|p| {
+                let rule = [(x.clone(), point::x(&p)), (y.clone(), point::y(&p))];
+                (p, xf.xreplace(&rule.into_iter().collect()))
+            })
+            .collect()
+    };
+    g.xreplace(&reps)
 }
 
 /// `GeometryEntity.rotate`.
@@ -258,8 +356,21 @@ pub(crate) fn default_rotate(e: &Expr, angle: &Expr, pt: Option<&Expr>) -> Expr 
 }
 
 /// `GeometryEntity.scale`.
-pub(crate) fn default_scale(_e: &Expr, _x: &Expr, _y: &Expr, _pt: Option<&Expr>) -> Expr {
-    not_ported("GeometryEntity.scale")
+pub(crate) fn default_scale(e: &Expr, x: &Expr, y: &Expr, pt: Option<&Expr>) -> Expr {
+    if let Some(pt) = pt.filter(|p| p.truthy()) {
+        let pt = point::new(pt, Some(2), None);
+        let m = point::neg(&pt);
+        let e = scale(&translate(e, m.arg(0), m.arg(1)), x, y, None);
+        return translate(&e, pt.arg(0), pt.arg(1));
+    }
+    // if this fails, override this class
+    let one = |a: &Expr| {
+        if !is_entity(a) {
+            no_attribute(a, "scale");
+        }
+        scale(a, x, y, None)
+    };
+    e.func(e.args().iter().map(one).collect())
 }
 
 /// `GeometryEntity.translate`.
@@ -277,12 +388,78 @@ fn map_entities(e: &Expr, f: impl Fn(&Expr) -> Expr) -> Expr {
     )
 }
 
-/// `EvalfMixin`'s `_eval_evalf` for an entity.
-pub(crate) fn default_eval_evalf(_e: &Expr, _prec: i64) -> Expr {
-    not_ported("GeometryEntity._eval_evalf")
+/// `Set._eval_evalf`, which the entities that are sets have.
+pub(crate) fn default_eval_evalf(e: &Expr, prec: i64) -> Expr {
+    crate::sets::eval_evalf(e, prec)
 }
 
 /// `GeometryEntity._eval_subs`.
-pub(crate) fn default_eval_subs(_e: &Expr, _old: &Expr, _new: &Expr) -> Option<Expr> {
-    not_ported("GeometryEntity._eval_subs")
+pub(crate) fn default_eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
+    if !point::is_sequence(old) && !point::is_sequence(new) {
+        return None;
+    }
+    let dim = e.is_cls(C::Point3D).then_some(3);
+    let old = point::new(old, dim, None);
+    let new = point::new(new, dim, None);
+    if *e == old {
+        return Some(new);
+    }
+    // `self._subs(old, new)` comes back here, for ever
+    raise(
+        ErrorKind::RecursionError,
+        "maximum recursion depth exceeded",
+    )
+}
+
+// ---------------------------------------------------------------------------
+// GeometrySet: the rules for sets
+
+/// `union_sets(self, o)`: `None`, or the union.
+pub(crate) fn union_sets(e: &Expr, o: &Expr) -> Option<Expr> {
+    // if its a FiniteSet, merge any points
+    // we contain and return a union with the rest
+    if crate::sets::is_finite_flag(o) {
+        let rest: Vec<Expr> = o
+            .args()
+            .iter()
+            .filter(|p| !set_contains(e, p))
+            .cloned()
+            .collect();
+        if rest.len() == o.args().len() {
+            return None;
+        }
+        return Some(crate::sets::union(vec![
+            e.clone(),
+            crate::sets::finite_set(rest),
+        ]));
+    }
+    set_contains(e, o).then(|| e.clone())
+}
+
+/// `intersection_sets(self, o)`.
+pub(crate) fn intersection_sets(e: &Expr, o: &Expr) -> Option<Expr> {
+    let inter = catch_kind(ErrorKind::NotImplementedError, || {
+        // if o is a FiniteSet, find the intersection directly
+        // to avoid infinite recursion
+        if crate::sets::is_finite_flag(o) {
+            let v = o.args().iter().filter(|p| class(e).contains_method(e, p));
+            crate::sets::finite_set(v.cloned().collect())
+                .args()
+                .to_vec()
+        } else {
+            intersection(e, o)
+        }
+    })?;
+    // put the points in a FiniteSet
+    let (points, mut rest): (Vec<Expr>, Vec<Expr>) = inter.into_iter().partition(point::is_point);
+    rest.push(crate::sets::finite_set(points));
+    Some(crate::sets::union(rest))
+}
+
+/// `GeometrySet._contains(other)`.
+pub(crate) fn set_contains(e: &Expr, o: &Expr) -> bool {
+    if crate::sets::is_finite_flag(o) {
+        return o.args().iter().all(|i| contains(e, i));
+    }
+    contains(e, o)
 }

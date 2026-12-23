@@ -29,6 +29,8 @@ impl Expr {
                 "" => true,
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
+                // Point.__len__
+                "Point" => !self.args().is_empty(),
                 // the product of the lengths, each of which may be missing
                 "ProductSet" => crate::sets::iter::len(self) != 0,
                 // 2**len(self.arg)

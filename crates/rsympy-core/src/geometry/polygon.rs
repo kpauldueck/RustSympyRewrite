@@ -1286,15 +1286,10 @@ impl Entity for PolygonClass {
         let syms = std::slice::from_ref(&big_t);
         for piece in p.args() {
             let (pt, cond) = (piece.arg(0), piece.arg(1));
-            let sol = deps::solve_dict(&[point::sub(pt, &other)], syms);
-            let Some(sol) = sol.first() else {
+            let Some(sol) = deps::solve_linear(point::sub(pt, &other).args(), syms) else {
                 continue;
             };
-            let value = sol
-                .iter()
-                .find(|(k, _)| *k == big_t)
-                .map(|(_, v)| v.clone())
-                .unwrap_or_else(|| raise(ErrorKind::KeyError, "T"));
+            let value = sol[0].clone();
             if deps::simplify(&cond.subs(&big_t, &value)).is_cls(C::BooleanTrue) {
                 return vec![(t.clone(), value)];
             }
