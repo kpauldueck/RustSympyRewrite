@@ -258,7 +258,7 @@ pub fn principal_value(e: &Expr, kwargs: &IntegrateHints) -> Expr {
         value_error("The principal value is not defined in the given interval");
     }
     let anti = integrate_1(f, x, kwargs);
-    if anti.has_cls(C::Integral) {
+    if anti.has_integral() {
         return e.clone();
     }
     let mut total = if a.is_cls(C::NegativeInfinity) && b.is_cls(C::Infinity) {
@@ -283,7 +283,7 @@ pub fn principal_value(e: &Expr, kwargs: &IntegrateHints) -> Expr {
 /// `Integral._eval_simplify(**kwargs)`, with the default keywords.
 pub fn eval_simplify(e: &Expr) -> Expr {
     let expr = factor_terms(e, false, false, false, true);
-    if expr.is_cls(C::Integral) {
+    if expr.is_integral() {
         return expr.func(expr.args().iter().map(needs::simplify).collect());
     }
     needs::simplify(&expr)
@@ -315,7 +315,7 @@ pub fn line_integrate(field: &Expr, functions: &[Expr], limit: &Expr, vars: &[Ex
     let root = crate::power::pow(&dldt, &s::half());
     let ft = ops::mul(&ft, &root);
     let integral = concrete::integral(&ft, &[Limit::Expr(limit.clone())]);
-    if !integral.is_cls(C::Integral) {
+    if !integral.is_integral() {
         not_ported("line_integrate of such a field");
     }
     integral.doit(&Hints::flags(&[("deep", false)]))

@@ -1,6 +1,6 @@
 //! Comparing objects by all that they hold, for the replay of SymPy's tests.
 
-use super::instance::{Instance, class_path};
+use super::instance::{DOMAIN_MATRIX, Instance, class_path};
 use super::pyobj::Obj;
 
 /// Whether two values are of the same types and hold the same, attributes
@@ -32,10 +32,34 @@ pub fn alike(a: &Obj, b: &Obj) -> bool {
             // (items of a set that are alike are equal, so there are no two)
             x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| alike(p, q)))
         }
+        (Obj::Elem(_) | Obj::Domain(_) | Obj::Ring(_) | Obj::Field(_), _) => {
+            let text =
+                |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+            text(a) == text(b)
+        }
+        (Obj::Inst(x), Obj::Inst(y)) if x.is(DOMAIN_MATRIX) && y.is(DOMAIN_MATRIX) => {
+            // (the dict of the rows, and each row, in any order)
+            let rows = |i: &Instance| (sorted(&i.base()), i.get("shape"), i.get("domain"));
+            let ((a, m, k), (b, n, l)) = (rows(x), rows(y));
+            alike(&a, &b) && alike(&m, &n) && alike(&k, &l)
+        }
         (Obj::Inst(x), Obj::Inst(y)) => instances(x, y),
         (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
         _ => false,
     }
+}
+
+/// A dict of dicts, all with `int` keys, in the order of its keys.
+fn sorted(o: &Obj) -> Obj {
+    let Obj::Dict(d) = o else { return o.clone() };
+    let mut pairs: Vec<(Obj, Obj)> = (d.borrow().iter())
+        .map(|(k, v)| (k.clone(), sorted(v)))
+        .collect();
+    pairs.sort_by(|(a, _), (b, _)| match (a, b) {
+        (Obj::Int(a), Obj::Int(b)) => a.cmp(b),
+        _ => std::cmp::Ordering::Equal,
+    });
+    Obj::Dict(std::rc::Rc::new(pairs.into()))
 }
 
 fn instances(a: &Instance, b: &Instance) -> bool {

@@ -129,6 +129,9 @@ pub enum ErrorKind {
     /// `sympy.integrals.transforms.MellinTransformStripError` (a
     /// `ValueError` subclass).
     MellinTransformStripError,
+    /// `sympy.integrals.risch.NonElementaryIntegralException`, a plain
+    /// `Exception` subclass.
+    NonElementaryIntegralException,
     NotPortedYet,
 }
 
@@ -209,6 +212,7 @@ impl ErrorKind {
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::IntegralTransformError => "IntegralTransformError",
             ErrorKind::MellinTransformStripError => "MellinTransformStripError",
+            ErrorKind::NonElementaryIntegralException => "NonElementaryIntegralException",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

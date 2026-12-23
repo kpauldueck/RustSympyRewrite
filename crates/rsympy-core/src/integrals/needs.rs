@@ -493,26 +493,6 @@ pub fn solve_inequality(ie: &Expr, sym: &Expr) -> Expr {
 // ---------------------------------------------------------------------------
 // sibling integration methods, with the options the engine passes
 
-/// `risch_integrate(f, x, separate_integral=True, conds=conds)`: the
-/// elementary part and the `NonElementaryIntegral` that is left (0 if none).
-/// `NotImplementedError` where the algorithm gives up.
-pub fn risch_integrate_separate(_f: &Expr, _x: &Expr, _conds: &str) -> (Expr, Expr) {
-    not_ported("risch_integrate(separate_integral=True)")
-}
-
-/// `risch_integrate(f, x, conds=conds)`.
-pub fn risch_integrate(f: &Expr, x: &Expr, conds: &str) -> Expr {
-    if conds != "piecewise" {
-        not_ported("risch_integrate with conds");
-    }
-    super::risch::risch_integrate(f, x)
-}
-
-/// `NonElementaryIntegral(f, x)`.
-pub fn non_elementary_integral(_f: &Expr, _x: &Expr) -> Expr {
-    not_ported("NonElementaryIntegral")
-}
-
 /// `heurisch_wrapper(f, x, hints=[])` for `conds` "piecewise", else
 /// `heurisch(f, x, hints=[])`. (The empty list is not the default `None`:
 /// with it the algorithm tries `li`, `erf`, `erfi`, ... as well.)

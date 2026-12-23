@@ -1007,6 +1007,17 @@ impl Expr {
         self.cls() == cls || self.args().iter().any(|a| a.has_cls(cls))
     }
 
+    /// `isinstance(self, Integral)`: an `Integral`, or a
+    /// `NonElementaryIntegral` of the Risch algorithm.
+    pub fn is_integral(&self) -> bool {
+        matches!(self.cls(), C::Integral | C::NonElementaryIntegral)
+    }
+
+    /// `self.has(Integral)`.
+    pub fn has_integral(&self) -> bool {
+        self.has_cls(C::Integral) || self.has_cls(C::NonElementaryIntegral)
+    }
+
     /// `preorder_traversal(self)`.
     pub fn preorder(&self) -> Vec<Expr> {
         let mut out = Vec::new();

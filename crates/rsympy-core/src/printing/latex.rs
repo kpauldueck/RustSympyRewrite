@@ -423,7 +423,7 @@ impl LatexPrinter {
             return true;
         }
         !last
-            && [C::Integral, C::Product, C::Sum]
+            && [C::Integral, C::NonElementaryIntegral, C::Product, C::Sum]
                 .iter()
                 .any(|&c| e.has_cls(c))
     }

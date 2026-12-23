@@ -22,6 +22,7 @@ mod manual;
 mod meijer;
 mod quad;
 mod rational;
+mod rde;
 mod risch;
 mod transforms;
 
@@ -93,6 +94,12 @@ const GROUPS: &[Group] = &[
         attribute: rational::attribute,
     },
     Group {
+        functions: rde::call_function,
+        methods: rde::METHODS,
+        call_method: rde::call_method,
+        attribute: rde::attribute,
+    },
+    Group {
         functions: risch::call_function,
         methods: risch::METHODS,
         call_method: risch::call_method,
@@ -121,7 +128,9 @@ fn call_method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Expr(e) if let Some(group) = area_of(e, name) => {
             Ok((group.call_method)(e, name, args))
         }
-        _ => manual::object_method(obj, name, args),
+        _ => manual::object_method(obj, name, args)
+            .or_else(|args| risch::object_method(obj, name, args))
+            .or_else(|args| rde::object_method(obj, name, args)),
     }
 }
 
@@ -129,7 +138,9 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let e = match obj {
         Obj::Expr(e) => e,
         Obj::Entry(c) => return hyper::class_method(c.target, name),
-        _ => return None,
+        _ => {
+            return risch::object_attribute(obj, name).or_else(|| rde::object_attribute(obj, name));
+        }
     };
     if area_of(e, name).is_some() {
         return Some(Obj::Method(Rc::new((obj.clone(), name.to_string()))));
@@ -144,12 +155,21 @@ fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
     }
 }
 
+fn eq(a: &Obj, b: &Obj) -> Option<bool> {
+    manual::object_eq(a, b)
+        .or_else(|| risch::object_eq(a, b))
+        .or_else(|| rde::object_eq(a, b))
+}
+
 /// The hooks of these packages, for [`super::areas`].
 pub(crate) const AREA: Area = Area {
     call: call_function,
     method: call_method,
     attribute,
-    eq: manual::object_eq,
+    eq,
+    binop: rde::object_binop,
+    unary: rde::object_unary,
+    subscript: rde::object_subscript,
     call_object,
     ..Area::NONE
 };

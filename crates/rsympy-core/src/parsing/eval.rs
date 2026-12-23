@@ -1507,7 +1507,7 @@ fn singleton(name: &str) -> Obj {
 }
 
 /// `range(*slice.indices(len))`.
-fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
+pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
     let len = i64::try_from(len).expect("a length");
     let part = |o: &Obj| {
         (!matches!(o, Obj::None)).then(|| {
@@ -2084,13 +2084,13 @@ fn new_node(cls: C, args: Args) -> Expr {
                 crate::sets::symmetric_difference_with(&a[0], &a[1], evaluate)
             };
         }
-        C::Integral | C::Sum | C::Product
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
             if !unknown && evaluate.is_none() && !args.pos.is_empty() =>
         {
             let limits: Vec<_> = args.pos[1..].iter().map(limit_arg).collect();
             return crate::concrete::new(cls, &sympify_expr(&args.pos[0]), &limits);
         }
-        C::Derivative | C::Integral | C::Sum | C::Product | C::Order if !unknown => {
+        C::Derivative | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product | C::Order if !unknown => {
             // (a None or a list among the args is NotPortedYet)
             let a = args.sympify();
             let Some((first, rest)) = a.split_first() else {

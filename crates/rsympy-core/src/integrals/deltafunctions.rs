@@ -116,7 +116,7 @@ pub fn deltaintegrate(f: &Expr, x: &Expr) -> Option<Expr> {
     if *f != g {
         // the expansion worked
         let fh = integrate(&g);
-        return (!fh.is_cls(C::Integral)).then_some(fh);
+        return (!fh.is_integral()).then_some(fh);
     }
     // no expansion performed, try to extract a simple DiracDelta term
     let (deltaterm, rest_mult) = change_mul(f, x);
