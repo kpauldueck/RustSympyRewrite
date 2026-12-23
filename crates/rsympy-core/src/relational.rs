@@ -958,7 +958,7 @@ pub(crate) fn expr_equals(e: &Expr, other: &Expr) -> Option<bool> {
             && diff.arg(0).is_Rational()
             && diff.arg(1).is_Symbol());
     if !simple && !takes_nonzero_value(&diff) {
-        not_ported("Expr.equals: simplify of the difference");
+        return crate::rounding::by_name("equals", vec![e.clone(), other.clone()], vec![]);
     }
     // if there is no expanding to be done after simplifying
     // then this can't be a zero

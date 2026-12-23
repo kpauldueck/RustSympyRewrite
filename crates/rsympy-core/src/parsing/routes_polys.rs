@@ -623,6 +623,20 @@ fn polytools(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             node(pt::poly(&f, &opt))
         }
+        "nroots" => {
+            let [f, n, maxsteps, cleanup] = args.bind(["f", "n", "maxsteps", "cleanup"], 1);
+            let e = sympify_expr(&f.expect("required"));
+            let opt = Options::build(&[], &[("greedy".to_string(), Obj::Bool(false))]);
+            let Ok((f, _)) = pt::poly_from_expr(&e, &opt) else {
+                polyutils::polynomial_error(format!(
+                    "Cannot compute numerical roots of {e}, not a polynomial"
+                ));
+            };
+            if Poly::of(&e).is_none() && !f.gens[0].is_Symbol() {
+                polyutils::polynomial_error("generator must be a Symbol");
+            }
+            rp::nroots(&f, n, maxsteps, cleanup)
+        }
         "ground_roots" | "nth_power_roots_poly" => {
             let n = (name == "nth_power_roots_poly").then(|| {
                 if args.pos.len() < 2 {

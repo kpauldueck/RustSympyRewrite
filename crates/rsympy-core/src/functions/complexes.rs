@@ -58,6 +58,40 @@ pub struct ReHead;
 /// The head of `im`.
 pub struct ImHead;
 
+type Parts = std::collections::HashMap<(Expr, bool), Option<Expr>>;
+
+thread_local! {
+    /// SymPy's cache of `Function.__new__`, for `re` and `im`: they call
+    /// each other on the same arguments again and again.
+    static PARTS: std::cell::RefCell<Parts> = std::cell::RefCell::new(Parts::new());
+}
+
+/// Forgets the cached parts.
+pub(crate) fn clear_parts() {
+    PARTS.with(|p| p.borrow_mut().clear());
+}
+
+/// [`re_im_eval`], cached with the default settings.
+fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
+    use crate::ctx::{distribute, evaluate, exp_is_pow};
+    if !evaluate() || !distribute() || exp_is_pow() {
+        return re_im_eval(arg, imag);
+    }
+    let key = (arg.clone(), imag);
+    if let Some(v) = PARTS.with(|p| p.borrow().get(&key).cloned()) {
+        return v;
+    }
+    let v = re_im_eval(arg, imag);
+    PARTS.with(|p| {
+        let mut p = p.borrow_mut();
+        if p.len() >= 4096 {
+            p.clear();
+        }
+        p.insert(key, v.clone());
+    });
+    v
+}
+
 /// `re.eval(arg)` (`imag` false) and `im.eval(arg)`, which differ in what
 /// they do with each term.
 fn re_im_eval(arg: &Expr, imag: bool) -> Option<Expr> {
@@ -165,7 +199,7 @@ impl Head for ReHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        re_im_eval(&args[0], false)
+        re_im_cached(&args[0], false)
     }
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
@@ -188,7 +222,7 @@ impl Head for ImHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        re_im_eval(&args[0], true)
+        re_im_cached(&args[0], true)
     }
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {

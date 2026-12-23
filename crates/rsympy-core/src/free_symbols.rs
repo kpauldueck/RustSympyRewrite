@@ -71,6 +71,14 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out.retain(|x| *x != args[1]);
         }
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
+        "Poly" | "PurePoly" => {
+            let p = crate::polys::poly::Poly::of(e).expect("a Poly");
+            out = if p.pure {
+                p.free_symbols_in_domain()
+            } else {
+                p.free_symbols()
+            };
+        }
         o => not_ported(format!("{o}.free_symbols")),
     }
     let mut seen = HashSet::new();

@@ -522,6 +522,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             }
             return node(p.replace(&p.gens[0], &sympify_expr(&y.expect("required"))));
         }
+        "nroots" => {
+            let [n, maxsteps, cleanup] = args.bind(["n", "maxsteps", "cleanup"], 0);
+            return nroots(p, n, maxsteps, cleanup);
+        }
         "slice" => {
             let [y, m, n] = args.bind(["x", "m", "n"], 2);
             let (y, m) = (y.expect("required"), m.expect("required"));
@@ -561,10 +565,8 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             return catch_any(&[ErrorKind::PolynomialError], || opt(e)).unwrap_or(Obj::None);
         }
-        "all_roots" | "real_roots" | "root" | "nroots" | "intervals" | "refine_root"
-        | "count_roots" | "galois_group" | "dispersion" | "dispersionset" => {
-            not_ported(format!("Poly.{name}"))
-        }
+        "all_roots" | "real_roots" | "root" | "intervals" | "refine_root" | "count_roots"
+        | "galois_group" | "dispersion" | "dispersionset" => not_ported(format!("Poly.{name}")),
         "sturm" | "same_root" | "which_real_roots" | "which_all_roots" => {
             not_ported(format!("Poly.{name}"))
         }
@@ -846,6 +848,20 @@ fn monomial(p: &Poly, m: &Obj) -> Vec<i64> {
             }
         }
     }
+}
+
+/// `p.nroots(n=15, maxsteps=50, cleanup=True)`
+pub(super) fn nroots(p: &Poly, n: Option<Obj>, maxsteps: Option<Obj>, cleanup: Option<Obj>) -> Obj {
+    let int = |o: Option<Obj>, default: i64| match given(o) {
+        Some(Obj::Int(i)) => i
+            .as_i64()
+            .unwrap_or_else(|| not_ported("nroots: a huge int")),
+        Some(_) => not_ported("nroots with a number that is no int"),
+        None => default,
+    };
+    let roots =
+        super::super::polys::nroots::nroots(p, int(n, 15), int(maxsteps, 50), flag(cleanup, true));
+    Obj::list(roots.into_iter().map(Obj::Expr).collect())
 }
 
 /// `f.ground_roots()`.
