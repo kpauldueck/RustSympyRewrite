@@ -332,6 +332,32 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
         }
     }
 
+    /// The last dummy on the way from the slot of `hash` to the slot `end`.
+    fn last_dummy(&self, hash: i64, end: usize) -> Option<usize> {
+        if self.fill == self.used {
+            return None;
+        }
+        let mask = self.mask();
+        let mut perturb = hash as u64;
+        let mut i = perturb as usize & mask;
+        let mut dummy = None;
+        loop {
+            let last = if i + LINEAR_PROBES <= mask {
+                i + LINEAR_PROBES
+            } else {
+                i
+            };
+            for j in i..=last {
+                match &self.table[j] {
+                    Slot::Dummy => dummy = Some(j),
+                    _ if j == end => return dummy,
+                    _ => {}
+                }
+            }
+            i = next_slot(i, &mut perturb, mask);
+        }
+    }
+
     /// `k in s`.
     pub fn contains(&self, k: &K) -> bool {
         self.used > 0 && self.find(k, k.py_hash()).1
@@ -348,9 +374,14 @@ impl<K: PyHash + Eq + Clone> PySet<K> {
         if found {
             return;
         }
+        self.used += 1;
+        // The last dummy that the search passed is taken instead.
+        if let Some(i) = self.last_dummy(hash, i) {
+            self.table[i] = Slot::Used(k, hash);
+            return;
+        }
         self.table[i] = Slot::Used(k, hash);
         self.fill += 1;
-        self.used += 1;
         if self.fill * 5 >= self.mask() * 3 {
             self.resize(self.growth());
         }
