@@ -4,17 +4,21 @@
 //!
 //! Ported from SymPy 1.14 (BSD licence, see `oracle/suite/LICENSE-SYMPY`).
 //! The random stream is `ctx`'s `rng`. The symbols of an expression are a
-//! set in SymPy, so which of them gets which number is not repeatable.
+//! set in SymPy, so which of them gets which number is not repeatable:
+//! [`verify_numerically`] answers only if that makes no difference.
 
+use rsympy_mpf::ctx::{self as mp, Value};
 use rsympy_mpf::prec_to_dps;
 
 use crate::basic::Pattern;
 use crate::basic::{SubsArgs, atoms, subs};
 use crate::ctx;
-use crate::error::{ErrorKind, raise};
-use crate::evalf::{EvalfOptions, n_with, pure_complex};
+use crate::derivative::{derivative, variables};
+use crate::error::{ErrorKind, not_ported, raise, raise_ctx};
+use crate::evalf::{EvalfOptions, evalf, from_mpmath, n_with, pure_complex};
 use crate::expr::Expr;
-use crate::generated::Tag;
+use crate::generated::{ClassId as C, Tag};
+use crate::nsimplify::{NsimplifyOptions, Tolerance, mpmath_value, nsimplify};
 use crate::numbers::{float_from_f64, number_int, s};
 use crate::ops;
 use crate::rounding::expr_int;
@@ -143,13 +147,30 @@ impl Default for Region {
     }
 }
 
-/// `random_complex_number(a, b, c, d)`.
-pub fn random_complex_number(region: Region) -> Expr {
+/// The real and imaginary part of a random number in `region`.
+fn random_point(region: Region) -> (f64, f64) {
     // rng.uniform(low, high)
     let uniform = |low: f64, high: f64| low + (high - low) * ctx::with_nt(|nt| nt.rng.random());
     let re = uniform(region.a, region.c);
-    let im = uniform(region.b, region.d);
+    (re, uniform(region.b, region.d))
+}
+
+/// `random_complex_number(a, b, c, d)`.
+pub fn random_complex_number(region: Region) -> Expr {
+    let (re, im) = random_point(region);
     float_from_f64(re) + s::imaginary_unit() * float_from_f64(im)
+}
+
+/// `random_complex_number(a, b, c, d, rational=True, tolerance=tolerance)`.
+pub fn random_rational_complex_number(region: Region, tolerance: Option<Tolerance>) -> Expr {
+    let (re, im) = random_point(region);
+    let options = NsimplifyOptions {
+        rational: Some(true),
+        tolerance,
+        ..NsimplifyOptions::default()
+    };
+    let rational = |x: f64| nsimplify(&float_from_f64(x), &options);
+    rational(re) + s::imaginary_unit() * rational(im)
 }
 
 /// `verify_numerically(f, g, z, tol, a, b, c, d)`: whether `f` and `g`
@@ -161,6 +182,7 @@ pub fn verify_numerically(
     tol: &Expr,
     region: Region,
 ) -> Comparison {
+    let unordered = z.is_none();
     let z = z.unwrap_or_else(|| {
         let mut z = f.free_symbols();
         for x in g.free_symbols() {
@@ -170,16 +192,68 @@ pub fn verify_numerically(
         }
         z
     });
-    let reps: Vec<(Expr, Expr)> = z
-        .into_iter()
-        .map(|x| (x, random_complex_number(region)))
-        .collect();
-    let at_point = |e: &Expr| {
-        n_with(
-            &subs(e, SubsArgs::Sequence(reps.clone()), false),
-            15,
-            &EvalfOptions::default(),
-        )
+    let points: Vec<Expr> = z.iter().map(|_| random_complex_number(region)).collect();
+    let check = |z: Vec<Expr>| {
+        let reps: Vec<(Expr, Expr)> = z.into_iter().zip(points.iter().cloned()).collect();
+        let at_point = |e: &Expr| n(&subs(e, SubsArgs::Sequence(reps.clone()), false));
+        comp(&at_point(f), &at_point(g), Some(tol))
     };
-    comp(&at_point(f), &at_point(g), Some(tol))
+    let answer = check(z.clone());
+    if unordered && z.len() > 1 {
+        let rotated = |by: usize| [&z[by..], &z[..by]].concat();
+        let reversed = z.iter().rev().cloned().collect();
+        let others = (1..z.len()).map(rotated).chain([reversed]);
+        if others.map(check).any(|other| other != answer) {
+            not_ported("verify_numerically: the order of a set of symbols matters");
+        }
+    }
+    answer
+}
+
+/// `e.n()`.
+fn n(e: &Expr) -> Expr {
+    n_with(e, 15, &EvalfOptions::default())
+}
+
+/// `d.doit_numerically(z0)` of a Derivative `d` of a function of one
+/// variable: its value at `z0`, from values of the function near it.
+pub fn doit_numerically(d: &Expr, z0: &Expr) -> Expr {
+    let free = d.free_symbols();
+    if free.len() != 1 || variables(d).len() != 1 {
+        raise(
+            ErrorKind::NotImplementedError,
+            "partials and higher order derivatives",
+        );
+    }
+    // (which need not be the variable of the Derivative)
+    let (f, z) = (&d.args()[0], &free[0]);
+    let at = |x: &Value| {
+        let prec = mp::prec();
+        let point = SubsArgs::Pair(z.clone(), from_mpmath(x, prec));
+        let value = evalf(&subs(f, point, false), prec_to_dps(prec));
+        Ok(mpmath_value(&value, prec))
+    };
+    let prec = mp::prec();
+    let derivative = rsympy_mpf::calculus::diff(at, &mpmath_value(z0, prec), 1);
+    from_mpmath(&derivative.unwrap_or_else(|e| raise_ctx(e)), prec)
+}
+
+/// `test_derivative_numerically(f, z, tol, a, b, c, d)`: whether the
+/// symbolic derivative of `f` agrees with a numerical one at a random point.
+pub fn test_derivative_numerically(f: &Expr, z: &Expr, tol: &Expr, region: Region) -> Comparison {
+    let z0 = random_complex_number(region);
+    let symbolic = subs(&f.diff(z), SubsArgs::Pair(z.clone(), z0.clone()), false);
+    // Derivative(f, z) checks what it is made of
+    let unevaluated = derivative(f, std::slice::from_ref(z));
+    if !unevaluated.is_cls(C::Derivative) {
+        raise(
+            ErrorKind::AttributeError,
+            format!(
+                "'{}' object has no attribute 'doit_numerically'",
+                unevaluated.class_name()
+            ),
+        );
+    }
+    let numeric = doit_numerically(&unevaluated, &z0);
+    comp(&n(&symbolic), &n(&numeric), Some(tol))
 }

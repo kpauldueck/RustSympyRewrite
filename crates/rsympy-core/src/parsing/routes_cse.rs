@@ -139,7 +139,7 @@ fn read_conversion(o: Option<Obj>) -> (RationalConversion, bool) {
     }
 }
 
-fn read_tolerance(o: &Obj) -> Tolerance {
+pub(super) fn read_tolerance(o: &Obj) -> Tolerance {
     match o {
         Obj::Float(x) => Tolerance::Float(*x),
         o => Tolerance::Number(sympify_expr(o)),
