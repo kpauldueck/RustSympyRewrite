@@ -5,12 +5,15 @@
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
+mod logic;
 mod nt;
+mod unify;
 
+pub(super) use logic::to_encoded;
 pub(super) use nt::{factor_product, visual_factors};
 
-use rsympy_num::Int;
 use rsympy_ntheory::{NtError, NtResult};
+use rsympy_num::Int;
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -31,6 +34,13 @@ pub(super) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
     "collections.defaultdict",
+    logic::CNF,
+    logic::CONTEXT,
+    logic::ENCODED_CNF,
+    logic::LITERAL,
+    logic::PROP_KB,
+    unify::COMPOUND,
+    unify::VARIABLE,
     "sympy.ntheory.ecm.Point",
     "sympy.ntheory.qs.FactorBaseElem",
     "sympy.ntheory.qs.SievePolynomial",
@@ -70,7 +80,10 @@ pub(super) fn involved(o: &Obj) -> bool {
 
 /// Whether `o` is a class of a submodule, whose functions are called by the
 /// name of the class (`Permutation.rmul`).
-pub(super) fn has_static(o: &Obj, _name: &str) -> bool {
+pub(super) fn has_static(o: &Obj, name: &str) -> bool {
+    if matches!(o, Obj::Entry(e) if logic::has_static(e.target, name)) {
+        return true;
+    }
     matches!(o, Obj::Entry(e) if e.kind == NsKind::Type
         && e.target.starts_with("sympy.combinatorics."))
 }
@@ -107,7 +120,7 @@ fn dict(pairs: Vec<(Obj, Obj)>) -> Obj {
 /// The items of a list, tuple, set or other container.
 fn items(o: &Obj) -> Vec<Obj> {
     match o {
-        Obj::Set(v) => v.to_vec(),
+        Obj::Set(v) | Obj::FrozenSet(v) => v.to_vec(),
         o => super::dispatch::iterate(o),
     }
 }
@@ -148,7 +161,7 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
-    Err(args)
+    logic::call(target, args).or_else(|args| unify::call(target, args))
 }
 
 /// `f(*args)` for an object that is called.
@@ -158,8 +171,12 @@ pub(super) fn call(f: &Obj, _args: Args) -> Obj {
 
 pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
     let r = match o {
+        Obj::Entry(e) if logic::has_static(e.target, name) => {
+            return logic::static_method(name, args);
+        }
         _ if global(o).is_some() => nt::global_method(global(o).unwrap_or(""), name, args),
         Obj::Inst(i) if i.path().starts_with("sympy.ntheory.") => nt::method(i, name, args),
+        Obj::Inst(i) => logic::method(i, name, args),
         _ => None,
     };
     r.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))))
@@ -172,6 +189,11 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
     }
     if let Obj::Inst(i) = o
         && let Some(v) = i.find(name)
+    {
+        return Some(v);
+    }
+    if let Obj::Inst(i) = o
+        && let Some(v) = logic::property(i, name)
     {
         return Some(v);
     }
@@ -219,6 +241,11 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         if x.is("sympy.ntheory.ecm.Point") && y.is("sympy.ntheory.ecm.Point") {
             return nt::point_eq(x, y);
         }
+        if x.path() == y.path()
+            && let Some(same) = logic::eq(x, y).or_else(|| unify::eq(x, y))
+        {
+            return same;
+        }
     }
     not_ported(format!(
         "comparing a {} with a {}",
@@ -239,11 +266,22 @@ pub(super) fn contains(o: &Obj, x: &Obj) -> bool {
     match global(o) {
         Some("Sieve") => nt::sieve_contains(x),
         Some(_) => nt::cache_contains(x),
+        None if holds_set(o) => items(o).iter().any(|y| super::eval::py_eq(y, x)),
         None => not_ported(format!("in for a {}", type_name(o))),
     }
 }
 
+/// Whether `o` is an object of a subclass of `set`.
+fn holds_set(o: &Obj) -> bool {
+    matches!(o, Obj::Inst(i) if i.is(logic::CONTEXT))
+}
+
 pub(super) fn iterate(o: &Obj) -> Vec<Obj> {
+    if let Obj::Inst(i) = o
+        && holds_set(o)
+    {
+        return super::dispatch::iterate(&i.base());
+    }
     not_ported(format!("iterating over a {}", type_name(o)))
 }
 
@@ -255,9 +293,31 @@ pub(super) fn len(o: &Obj) -> Obj {
 }
 
 pub(super) fn truthy(o: &Obj) -> bool {
+    match o {
+        Obj::Inst(i) if holds_set(o) => return i.base().truthy(),
+        // (they have no `__bool__` and no `__len__`)
+        Obj::Inst(i)
+            if [
+                logic::CNF,
+                logic::ENCODED_CNF,
+                logic::LITERAL,
+                logic::PROP_KB,
+            ]
+            .iter()
+            .any(|c| i.is(c)) =>
+        {
+            return true;
+        }
+        _ => {}
+    }
     not_ported(format!("bool() of a {}", type_name(o)))
 }
 
 pub(super) fn py_str(o: &Obj) -> String {
+    if let Obj::Inst(i) = o
+        && let Some(t) = logic::text(i)
+    {
+        return t;
+    }
     not_ported(format!("str() of a {}", type_name(o)))
 }

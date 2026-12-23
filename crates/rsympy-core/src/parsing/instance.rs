@@ -29,6 +29,7 @@ use rsympy_num::Int;
 use crate::error::{ErrorKind, not_ported, raise};
 
 use super::dispatch;
+use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
 
@@ -119,6 +120,11 @@ impl Instance {
             Obj::List(l) => l.borrow().clone(),
             _ => vec![],
         }
+    }
+
+    /// All attributes, in the order they were set.
+    pub fn attributes(&self) -> Vec<(String, Obj)> {
+        self.attributes.borrow().clone()
     }
 
     /// An attribute that was set on the object.
@@ -331,6 +337,11 @@ impl Reader<'_> {
             let v = self.items("]");
             self.expect(")");
             return Obj::Set(Rc::new(v));
+        }
+        if self.eat("FrozenSet_([") {
+            let v = self.items("]");
+            self.expect(")");
+            return Obj::FrozenSet(Rc::new(v));
         }
         if self.eat("Ref_(") {
             let n = self.number();
@@ -550,18 +561,13 @@ impl Writer {
             Obj::Dict(d) => self.container(address(d), |w| {
                 w.dict(d.borrow().iter().map(|(k, v)| (k.clone(), v)))
             }),
-            Obj::Set(s) => self.container(address(s), |w| {
-                let mut items = s.to_vec();
-                items.sort_by_cached_key(|x| {
-                    let mut blank = Writer {
-                        blank: true,
-                        ..Writer::default()
-                    };
-                    blank.value(x)
-                });
-                format!("Set_([{}])", w.all(&items).join(", "))
-            }),
-            Obj::Entry(e) => e.target.to_string(),
+            Obj::Set(s) => self.container(address(s), |w| w.set("Set_", s)),
+            Obj::FrozenSet(s) => self.set("FrozenSet_", s),
+            // (a class that `from sympy import *` gives has its short name)
+            Obj::Entry(e) => match e.target.rsplit('.').next().and_then(default_global) {
+                Some(g) if e.kind == NsKind::Type && g.target == e.target => g.name.to_string(),
+                _ => e.target.to_string(),
+            },
             Obj::MadeClass(c) => {
                 if self.blank {
                     return c.bases[0].clone();
@@ -577,6 +583,18 @@ impl Writer {
             Obj::Inst(i) => self.instance(i),
             _ => not_ported(format!("writing {v:?}")),
         }
+    }
+
+    fn set(&mut self, name: &str, items: &[Obj]) -> String {
+        let mut items = items.to_vec();
+        items.sort_by_cached_key(|x| {
+            let mut blank = Writer {
+                blank: true,
+                ..Writer::default()
+            };
+            blank.value(x)
+        });
+        format!("{name}([{}])", self.all(&items).join(", "))
     }
 
     fn instance(&mut self, i: &Rc<Instance>) -> String {

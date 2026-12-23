@@ -1132,7 +1132,9 @@ pub fn math_log(n: &Int) -> f64 {
 /// `isqrt(n)`.
 pub fn integer_sqrt(n: &Int) -> NtResult<Int> {
     if n.is_negative() {
-        return Err(NtError::Value("isqrt() argument must be nonnegative".into()));
+        return Err(NtError::Value(
+            "isqrt() argument must be nonnegative".into(),
+        ));
     }
     Ok(isqrt(n))
 }

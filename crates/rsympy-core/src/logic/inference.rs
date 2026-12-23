@@ -36,7 +36,14 @@ fn encoded(expr: &Expr) -> EncodedCnf {
 /// The models `satisfiable(expr, algorithm='dpll2', all_models=True)`
 /// gives, one after the other; none when there is none.
 pub fn models(expr: &Expr, use_lra_theory: bool) -> impl Iterator<Item = Model> + 'static {
-    let e = encoded(expr);
+    models_of(encoded(expr), use_lra_theory)
+}
+
+/// The same for an `EncodedCNF`.
+pub fn models_of(
+    e: crate::assumptions::cnf::EncodedCnf,
+    use_lra_theory: bool,
+) -> impl Iterator<Item = Model> + 'static {
     let mut solver = dpll2::solver(&e, use_lra_theory);
     std::iter::from_fn(move || {
         let model = solver.as_mut()?.next_model()?;

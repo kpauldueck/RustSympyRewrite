@@ -49,9 +49,8 @@ fn model(m: Option<inference::Model>) -> Obj {
 
 /// The models of a proposition, one after the other: `False` when there
 /// is none.
-fn models(e: &Expr, lra: bool) -> Obj {
+fn models(mut it: impl Iterator<Item = inference::Model> + 'static) -> Obj {
     let mut any = false;
-    let mut it = inference::models(e, lra);
     let mut done = false;
     Obj::Iter(std::rc::Rc::new(PyIter::new(std::iter::from_fn(
         move || {
@@ -128,6 +127,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 );
             }
             let e = e.expect("required");
+            if let Some(cnf) = super::objects::to_encoded(&e) {
+                if algorithm.as_deref() == Some("dpll") {
+                    not_ported("dpll of an EncodedCNF");
+                }
+                let mut found = inference::models_of(cnf, lra);
+                return Ok(match all {
+                    true => models(found),
+                    false => model(found.next()),
+                });
+            }
             // (`True` itself is then the key of its model)
             let is_true = matches!(e, Obj::Bool(true));
             let e = sympify_expr(&e);
@@ -144,7 +153,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             match algorithm.as_deref() {
                 Some("dpll") => model(inference::satisfiable_dpll(&e)),
                 // (none of the other solvers is installed)
-                None | Some("dpll2" | "minisat22" | "z3") if all => models(&e, lra),
+                None | Some("dpll2" | "minisat22" | "z3") if all => {
+                    models(inference::models(&e, lra))
+                }
                 None | Some("dpll2" | "minisat22" | "z3") => {
                     model(inference::models(&e, lra).next())
                 }
@@ -163,7 +174,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let e = sympify_expr(&e.expect("required"));
             let lra = lra.is_some_and(|o| o.truthy());
             if all.is_some_and(|o| o.truthy()) {
-                models(&e, lra)
+                models(inference::models(&e, lra))
             } else {
                 model(inference::models(&e, lra).next())
             }

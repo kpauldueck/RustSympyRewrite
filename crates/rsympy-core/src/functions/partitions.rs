@@ -79,7 +79,10 @@ fn first_root(v: i64, p: i64, e: u64) -> i64 {
     let roots = with_nt(|nt| sqrt_mod_prime_power(nt, &Int::from(v), &Int::from(p), e));
     match roots {
         Ok(Some(v)) => v[0].as_i64().expect("below the modulus"),
-        _ => raise(ErrorKind::TypeError, "'NoneType' object is not subscriptable"),
+        _ => raise(
+            ErrorKind::TypeError,
+            "'NoneType' object is not subscriptable",
+        ),
     }
 }
 

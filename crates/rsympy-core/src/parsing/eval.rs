@@ -319,6 +319,7 @@ pub(super) fn type_name(o: &Obj) -> String {
         Obj::List(_) => "list".into(),
         Obj::Dict(_) => "dict".into(),
         Obj::Set(_) => "set".into(),
+        Obj::FrozenSet(_) => "frozenset".into(),
         Obj::Slice(_) => "slice".into(),
         Obj::Expr(e) => e.class_name().to_string(),
         Obj::UndefFunction(_) => "UndefinedFunction".into(),
@@ -993,7 +994,7 @@ pub(super) fn py_eq(a: &Obj, b: &Obj) -> bool {
                     }
                     x.name == y.name
                 }
-                (Obj::Set(x), Obj::Set(y)) => {
+                (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
                     x.len() == y.len() && x.iter().all(|a| y.iter().any(|b| py_eq(a, b)))
                 }
                 (Obj::Dict(x), Obj::Dict(y)) => {
@@ -1067,7 +1068,7 @@ fn contains(container: &Obj, item: &Obj) -> bool {
     match container {
         Obj::Tuple(t) => t.iter().any(|x| py_eq(x, item)),
         Obj::List(l) => l.borrow().iter().any(|x| py_eq(x, item)),
-        Obj::Set(v) => {
+        Obj::Set(v) | Obj::FrozenSet(v) => {
             if matches!(item, Obj::Set(_)) {
                 not_ported("whether a set holds a set");
             }

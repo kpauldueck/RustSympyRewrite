@@ -6,7 +6,7 @@
 
 pub mod enumerative;
 mod iterables;
-pub(crate) use iterables::combinations;
+pub(crate) use iterables::{combinations, kbins};
 mod misc;
 
 use std::cell::RefCell;

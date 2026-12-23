@@ -5,6 +5,7 @@
 use super::eval::{self, Args};
 use super::pyobj::Obj;
 use super::utilities;
+use crate::error::not_ported;
 use crate::expr::Expr;
 
 /// The functions of the `operator` module, on whatever objects.
@@ -43,6 +44,42 @@ fn operator(name: &str, args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// `sympy.strategies.rl`: the rules that are no functions of functions.
+fn strategies(name: &str, mut args: Args) -> Result<Obj, Args> {
+    if !matches!(name, "rl.unpack" | "rl.flatten" | "rl.rebuild") {
+        return Err(args);
+    }
+    let [e] = args.bind(["expr"], 1);
+    let e = match e.expect("required") {
+        Obj::Expr(e) => e,
+        o => not_ported(format!(
+            "sympy.strategies.{name} of a {}",
+            eval::type_name(&o)
+        )),
+    };
+    fn rebuild(e: &Expr) -> Expr {
+        match e.is_Atom() {
+            true => e.clone(),
+            false => e.func(e.args().iter().map(rebuild).collect()),
+        }
+    }
+    Ok(Obj::Expr(match name {
+        "rl.unpack" => match e.args() {
+            [a] => a.clone(),
+            _ => e,
+        },
+        // Basic.__new__(expr.__class__, *args)
+        "rl.flatten" => {
+            let args = e.args().iter().flat_map(|a| match a.cls() == e.cls() {
+                true => a.args().to_vec(),
+                false => vec![a.clone()],
+            });
+            crate::construct::raw(e.cls(), args.collect())
+        }
+        _ => rebuild(&e),
+    }))
+}
+
 /// See [`super::routes::call_function`].
 pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("_operator.") {
@@ -53,6 +90,9 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     }
     if target.starts_with("sympy.tensor.") {
         return super::routes_tensor::call_function(target, args);
+    }
+    if let Some(name) = target.strip_prefix("sympy.strategies.") {
+        return strategies(name, args);
     }
     if target.starts_with("sympy.calculus.") {
         return super::routes_calculus::call_function(target, args);

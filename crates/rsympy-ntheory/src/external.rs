@@ -52,9 +52,8 @@ pub(crate) fn fd(a: &Int, b: &Int) -> NtResult<Int> {
 /// Python's `pow(b, e, m)` for `m > 0`, with a negative `e` allowed.
 pub fn pow_mod(b: &Int, e: &Int, m: &Int) -> NtResult<Int> {
     if e.is_negative() {
-        let b = invert(b, m).map_err(|_| {
-            NtError::Value("base is not invertible for the given modulus".into())
-        })?;
+        let b = invert(b, m)
+            .map_err(|_| NtError::Value("base is not invertible for the given modulus".into()))?;
         return Ok(b.pow_mod(&-e, m).expect("a positive modulus"));
     }
     Ok(b.pow_mod(e, m).expect("a positive modulus"))

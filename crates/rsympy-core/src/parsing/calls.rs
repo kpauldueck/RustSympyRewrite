@@ -563,9 +563,7 @@ pub(super) fn call_factorint(mut args: Args) -> Obj {
         }
         // n = as_int(n)
         Obj::Bool(_) => raise(ErrorKind::ValueError, "True is not an integer"),
-        Obj::Expr(e) if !is_plain(&e) => {
-            not_ported(format!("factorint of a {}", e.class_name()))
-        }
+        Obj::Expr(e) if !is_plain(&e) => not_ported(format!("factorint of a {}", e.class_name())),
         o => index(&o)
             .unwrap_or_else(|| raise(ErrorKind::ValueError, format!("{o:?} is not an integer"))),
     };

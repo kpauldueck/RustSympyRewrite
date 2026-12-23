@@ -248,6 +248,7 @@ pub(super) fn isinstance(o: &Obj, class: &Obj) -> bool {
     }
     match o {
         Obj::Expr(x) => class_pattern(e).isinstance(x),
+        Obj::Inst(i) if i.is(e.target) => true,
         Obj::Entry(_) | Obj::UndefFunction(_) => {
             // (a class is an instance of its metaclass)
             if TAGS.iter().any(|(n, _)| *n == e.target) || basic_class(e).is_some() {
@@ -1235,7 +1236,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             let reverse = args.take("reverse").is_some_and(|v| v.truthy());
             args.no_more_keywords();
             let items = match args.pos.as_slice() {
-                [Obj::Set(_)] => not_ported("sorted() of a set"),
                 [o] => dispatch::iterate(o),
                 _ => type_error("sorted expected 1 argument"),
             };

@@ -48,6 +48,8 @@ pub enum Obj {
     Lambda(Rc<super::eval::PyLambda>),
     /// `obj.name`, a bound method.
     Method(Rc<(Obj, String)>),
+    /// A `frozenset`.
+    FrozenSet(Rc<Vec<Obj>>),
     /// A generator.
     Iter(Rc<PyIter>),
     /// Any other object: a `FreeGroup`, a `Sieve`, ...
@@ -95,6 +97,7 @@ impl fmt::Debug for Obj {
             Obj::Entry(e) => write!(f, "<{}>", e.target),
             Obj::Lambda(_) => f.write_str("<lambda>"),
             Obj::Method(m) => write!(f, "<method {:?}.{}>", m.0, m.1),
+            Obj::FrozenSet(v) => write!(f, "frozenset({v:?})"),
             Obj::Iter(_) => f.write_str("<generator>"),
             Obj::Inst(i) => write!(f, "<{}>", i.path()),
             Obj::MadeClass(c) => write!(f, "<class {}>", c.name),
@@ -144,7 +147,7 @@ impl Obj {
             Obj::Tuple(t) => !t.is_empty(),
             Obj::List(l) => !l.borrow().is_empty(),
             Obj::Dict(d) => !d.borrow().is_empty(),
-            Obj::Set(v) => !v.is_empty(),
+            Obj::Set(v) | Obj::FrozenSet(v) => !v.is_empty(),
             Obj::Slice(_) => true,
             Obj::Expr(e) => e.truthy(),
             Obj::UndefFunction(_) | Obj::Lambda(_) | Obj::Method(_) | Obj::Iter(_) => true,

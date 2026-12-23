@@ -25,6 +25,7 @@ mod routes_calculus;
 mod routes_tensor;
 mod routes_util;
 
+pub mod alike;
 pub mod ast;
 pub mod dispatch;
 pub mod eval;

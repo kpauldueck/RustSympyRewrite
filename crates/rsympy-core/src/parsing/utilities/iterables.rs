@@ -927,7 +927,7 @@ fn sequence_partitions(l: &Seq, n: i64, empty: bool) -> Vec<Vec<Obj>> {
     out
 }
 
-fn kbins(l: &Obj, k: i64, ordered: Option<i64>) -> Vec<Obj> {
+pub(crate) fn kbins(l: &Obj, k: i64, ordered: Option<i64>) -> Vec<Obj> {
     let lists = |v: Vec<Vec<Obj>>| v.into_iter().map(Obj::list).collect::<Vec<_>>();
     match ordered {
         None => lists(sequence_partitions(&Seq::new(l), k, false)),

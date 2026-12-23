@@ -38,6 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use rsympy::core::parsing::alike::alike;
 use rsympy::core::parsing::{Obj, dispatch, instance, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
@@ -217,7 +218,7 @@ fn decode(j: &Json) -> Obj {
         "slice" => Obj::Slice(Rc::new((decode(&v[0]), decode(&v[1]), decode(&v[2])))),
         "class" => dispatch::object(text(), true),
         "global" => dispatch::object(text(), false),
-        "fset" => unported("a frozenset"),
+        "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
         "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
         _ => panic!("unknown value tag {tag}"),
@@ -247,6 +248,11 @@ fn encode(o: &Obj) -> Json {
             let mut v = items(v);
             v.sort_by_key(Json::to_string);
             json!({ "set": v })
+        }
+        Obj::FrozenSet(v) => {
+            let mut v = items(v);
+            v.sort_by_key(Json::to_string);
+            json!({ "fset": v })
         }
         Obj::Dict(d) => {
             let pairs: Vec<Json> = d
@@ -362,6 +368,19 @@ fn same(got: &Json, want: &Json) -> bool {
         want.as_object().and_then(|o| o.iter().next()),
     ) {
         (Some((a, x)), Some((b, y))) if a == b => match (x, y) {
+            (Json::Array(x), Json::Array(y)) if a == "obj" => {
+                let read = |text: &Json| {
+                    instance::forget();
+                    instance::parse(text.as_str().expect("a text"))
+                };
+                x[0] == y[0]
+                    && instance::is_instance(x[1].as_str().expect("a text"))
+                    && catch(|| alike(&read(&x[1]), &read(&y[1]))).unwrap_or(false)
+            }
+            // (what sorts them is their text, and that numbers the objects)
+            (Json::Array(x), Json::Array(y)) if a == "set" || a == "fset" => {
+                x.len() == y.len() && x.iter().all(|p| y.iter().any(|q| same(p, q)))
+            }
             (Json::Array(x), Json::Array(y)) => {
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
             }

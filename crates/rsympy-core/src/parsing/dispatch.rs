@@ -176,6 +176,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Tuple(t) => t.to_vec(),
         Obj::List(l) => l.borrow().clone(),
         Obj::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
+        Obj::Set(v) | Obj::FrozenSet(v) => set_order(v),
         Obj::Iter(it) => std::iter::from_fn(|| it.next()).collect(),
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
         Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
@@ -185,4 +186,21 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         ),
         o => not_ported(format!("iterating over a {}", eval::type_name(o))),
     }
+}
+
+/// The items of a set in an order that Python may have: CPython's for a set
+/// of ints; of all others the order depends on the hashes of strings, which
+/// are others in each process.
+fn set_order(items: &[Obj]) -> Vec<Obj> {
+    let int = |o: &Obj| match o {
+        Obj::Int(i) => Some(i.clone()),
+        Obj::Expr(e) if e.is_Integer() => Some(e.p()),
+        _ => None,
+    };
+    let Some(ints) = items.iter().map(int).collect::<Option<Vec<_>>>() else {
+        return items.to_vec();
+    };
+    let set: crate::py::PyIntSet = ints.iter().cloned().collect();
+    let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");
+    set.iter().map(|i| items[at(i)].clone()).collect()
 }

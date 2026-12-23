@@ -18,7 +18,9 @@ use crate::ops;
 use crate::power::pow_with;
 
 use super::super::calls;
-use super::super::eval::{Args, index, is_plain, num, sympify_expr, sympify_strict, type_error, type_name};
+use super::super::eval::{
+    Args, index, is_plain, num, sympify_expr, sympify_strict, type_error, type_name,
+};
 use super::super::instance::Instance;
 use super::super::routes::{as_int, expr, flag, given};
 use super::*;
@@ -191,8 +193,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::tuple(vec![Obj::Int(p), int_list(e), int_list(s)])
         }
         "modular.crt2" => {
-            let [m, v, mm, e, s, symmetric] =
-                args.bind(["m", "v", "mm", "e", "s", "symmetric"], 5);
+            let [m, v, mm, e, s, symmetric] = args.bind(["m", "v", "mm", "e", "s", "symmetric"], 5);
             let [m, v, e, s] = [m, v, e, s].map(|o| int_items(&required(o)));
             let mm = need(mm);
             let mut r = ok(md::gf_crt2(&v, &m, &mm, &e, &s));
@@ -945,9 +946,7 @@ fn perfect_power(mut args: Args) -> Obj {
         Some((b, e)) => Obj::tuple(vec![b, Obj::Int(e)]),
     };
     let of_int = |n: &Int, c: Option<&[Int]>, big: bool| {
-        ok(with_nt(|nc| {
-            nt::perfect_power_with(nc, n, c, big, factor)
-        }))
+        ok(with_nt(|nc| nt::perfect_power_with(nc, n, c, big, factor)))
     };
     match &n {
         Obj::Int(n) => {
@@ -991,9 +990,7 @@ fn rational_power(
 ) -> Option<(Rational, Int)> {
     let two = Int::from(2);
     let go = |n: &Int, c: Option<&[Int]>, big: bool| {
-        ok(with_nt(|nc| {
-            nt::perfect_power_with(nc, n, c, big, factor)
-        }))
+        ok(with_nt(|nc| nt::perfect_power_with(nc, n, c, big, factor)))
     };
     let rat = |p: Int, q: Int| Rational::new(p, q).expect("a denominator");
     if r.is_negative() {
@@ -1081,14 +1078,18 @@ fn smoothness_p(mut args: Args) -> Obj {
             for line in t.lines() {
                 // 'p**i=2**3 has ...'
                 let numbers = line.split("has").next().unwrap_or("").split('=').nth(1);
-                let mut numbers = (numbers.unwrap_or("").split("**"))
-                    .map(|t| calls::int_of_str(t.trim()));
+                let mut numbers =
+                    (numbers.unwrap_or("").split("**")).map(|t| calls::int_of_str(t.trim()));
                 match (numbers.next(), numbers.next(), numbers.next()) {
                     (Some(k), Some(v), None) => facs.push((k, size(&v))),
                     _ => not_ported("smoothness_p of this text"),
                 }
             }
-            let d = dict((facs.iter()).map(|(k, v)| (Obj::Int(k.clone()), int(*v))).collect());
+            let d = dict(
+                (facs.iter())
+                    .map(|(k, v)| (Obj::Int(k.clone()), int(*v)))
+                    .collect(),
+            );
             if visual.is_none() {
                 return d;
             }
@@ -1212,10 +1213,7 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         "divisors" => {
             let [n, generator, proper] = args.bind(["n", "generator", "proper"], 1);
             let (n, proper) = (magnitude(n), flag(proper, false));
-            listed(
-                with_nt(|c| nt::divisors_unsorted(c, &n, proper)),
-                generator,
-            )
+            listed(with_nt(|c| nt::divisors_unsorted(c, &n, proper)), generator)
         }
         "proper_divisors" => {
             let [n, generator] = args.bind(["n", "generator"], 1);
@@ -1340,10 +1338,7 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// `divisor_count`: a `Mul`, so an `Integer`, unless it is 0 at once.
 fn count_divisors(n: &Int, modulus: &Int, proper: bool) -> Obj {
-    if modulus.is_zero()
-        || n.is_zero()
-        || !modulus.is_one() && !rem(n, modulus).is_zero()
-    {
+    if modulus.is_zero() || n.is_zero() || !modulus.is_one() && !rem(n, modulus).is_zero() {
         return int(0);
     }
     let v = ok(with_nt(|c| nt::divisor_count(c, n, modulus, proper)));
@@ -1411,8 +1406,7 @@ fn residues(name: &str, mut args: Args) -> Result<Obj, Args> {
         "_sqrt_mod_prime_power" => {
             let [a, p, k] = args.bind(["a", "p", "k"], 3).map(whole);
             let k = size(&k) as u64;
-            ok(with_nt(|c| residue::sqrt_mod_prime_power(c, &a, &p, k)))
-                .map_or(Obj::None, int_list)
+            ok(with_nt(|c| residue::sqrt_mod_prime_power(c, &a, &p, k))).map_or(Obj::None, int_list)
         }
         "is_quad_residue" => {
             let [a, p] = args.bind(["a", "p"], 2).map(need);
@@ -1632,13 +1626,8 @@ fn egyptian_fraction(mut args: Args) -> Obj {
     if !r.numer().is_positive() {
         value_error("Value must be positive");
     }
-    let whole_list = |v: Vec<Int>| {
-        Obj::list(
-            v.into_iter()
-                .map(|i| expr(Expr::integer(i)))
-                .collect(),
-        )
-    };
+    let whole_list =
+        |v: Vec<Int>| Obj::list(v.into_iter().map(|i| expr(Expr::integer(i))).collect());
     let (x, y) = (r.numer().clone(), r.denom().clone());
     if y.is_one() && x == 2 {
         return whole_list([1, 2, 3, 6].map(Int::from).to_vec());
