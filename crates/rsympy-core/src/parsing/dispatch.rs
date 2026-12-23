@@ -163,13 +163,17 @@ pub fn next(iterator: &Obj) -> Option<Obj> {
     }
 }
 
-/// The first `count` items `for x in obj` gives: a set need not end.
+/// The first `count` items `for x in obj` gives: a set or a series need not
+/// end.
 pub fn iterate_some(obj: &Obj, count: usize) -> Vec<Obj> {
     match obj {
         Obj::Expr(e) if e.is_a(Tag::Set) => crate::sets::iter::iter(e)
             .take(count)
             .map(Obj::Expr)
             .collect(),
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
+            series_class::terms(e).take(count).map(Obj::Expr).collect()
+        }
         obj => iterate(obj),
     }
 }

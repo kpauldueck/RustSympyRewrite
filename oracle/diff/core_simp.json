@@ -13395,6 +13395,1722 @@
    }
   },
   {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Symbol('A', commutative=False), Symbol('C', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('A', commutative=False), Add(Symbol('B', commutative=False), Symbol('C', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('B', commutative=False), Symbol('A', commutative=False)), Mul(Symbol('C', commutative=False), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Symbol('B', commutative=False), Symbol('C', commutative=False)), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('A', commutative=False), Integer(2)), Pow(Symbol('B', commutative=False), Integer(2)), Mul(Integer(2), Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Symbol('A', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('x')), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('A', commutative=False), Integer(2)), Pow(Symbol('B', commutative=False), Integer(2)), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('A', commutative=False), Integer(2)), Mul(Integer(-1), Pow(Symbol('B', commutative=False), Integer(2))), Mul(Symbol('B', commutative=False), Symbol('A', commutative=False)), Mul(Integer(-1), Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Symbol('A', commutative=False)), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('A', commutative=False), Add(Symbol('x'), Symbol('B', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Symbol('A', commutative=False)), Mul(Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Symbol('x'), Symbol('B', commutative=False)), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('A', commutative=False), Integer(3)), Mul(Pow(Symbol('A', commutative=False), Integer(2)), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('A', commutative=False), Integer(2)), Add(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('B', commutative=False), Pow(Symbol('A', commutative=False), Integer(2))), Mul(Symbol('C', commutative=False), Pow(Symbol('A', commutative=False), Integer(3))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Symbol('B', commutative=False), Mul(Symbol('C', commutative=False), Symbol('A', commutative=False))), Pow(Symbol('A', commutative=False), Integer(2)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('A', commutative=False), Integer(-2)), Mul(Pow(Symbol('A', commutative=False), Integer(-1)), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('A', commutative=False), Integer(-2)), Add(Integer(1), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Symbol('A', commutative=False)), Mul(Integer(4), Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('A', commutative=False), Add(Integer(1), Mul(Integer(2), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Pow(Symbol('A', commutative=False), Integer(2))), Mul(Symbol('x'), Symbol('y'), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Symbol('y'), Symbol('A', commutative=False)), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(Symbol('x'), Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Symbol('B', commutative=False)), Mul(Symbol('y'), Symbol('A', commutative=False)), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Symbol('x'), Symbol('A', commutative=False)), Add(Symbol('y'), Symbol('B', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Integer(1), Symbol('A', commutative=False))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Add(Integer(1), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Mul(Symbol('x'), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('y')))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('A', commutative=False), Integer(2)), Mul(Integer(2), Symbol('x'), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Pow(Add(Symbol('x'), Symbol('A', commutative=False)), Integer(2))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False), Symbol('A', commutative=False)), Mul(Symbol('A', commutative=False), Symbol('C', commutative=False), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('A', commutative=False), Add(Symbol('B', commutative=False), Symbol('C', commutative=False)), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('A', commutative=False), exp(Symbol('A', commutative=False))), exp(Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('A', commutative=False)), exp(Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('A', commutative=False), Symbol('B', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Add(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('x'), Symbol('A', commutative=False)), Mul(Symbol('x'), Symbol('B', commutative=False)), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Symbol('x'), Symbol('A', commutative=False)), Add(Symbol('x'), Symbol('B', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Integer(3)"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Symbol('A', commutative=False), Mul(Integer(-1), Symbol('x'), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Integer(-1), Add(Integer(-1), Symbol('x')), Symbol('A', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Symbol('A', commutative=False)), Mul(Integer(-1), Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Symbol('A', commutative=False), Add(Integer(-1), Mul(Integer(-1), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(6), Symbol('A', commutative=False), Symbol('B', commutative=False)), Mul(Integer(4), Symbol('A', commutative=False), Symbol('C', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Integer(2), Symbol('A', commutative=False), Add(Integer(3), Mul(Integer(2), Symbol('C', commutative=False))), Symbol('B', commutative=False))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Symbol('x'), Integer(2)), Symbol('A', commutative=False)), Mul(Pow(Symbol('x'), Integer(3)), Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Pow(Symbol('x'), Integer(2)), Symbol('A', commutative=False), Add(Integer(1), Mul(Symbol('x'), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Pow(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2)), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Add(Pow(Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2)), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Integer(2), Symbol('x')), Symbol('A', commutative=False)), Mul(Pow(Integer(2), Add(Integer(1), Symbol('x'))), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Pow(Integer(2), Symbol('x')), Add(Symbol('A', commutative=False), Mul(Integer(2), Symbol('B', commutative=False))))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Function('f')(Symbol('A', commutative=False))), Function('f')(Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Mul(Add(Integer(1), Symbol('x')), Function('f')(Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "factor_nc",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Symbol('B', commutative=False)), Mul(Pow(Symbol('x'), Add(Integer(1), Symbol('y'))), Symbol('A', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Symbol('B', commutative=False)), Mul(Pow(Symbol('x'), Add(Integer(1), Symbol('y'))), Symbol('A', commutative=False)))"
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Add(Integer(1), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Symbol('x'), Mul(Symbol('x'), Symbol('y')))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))), Mul(Symbol('x'), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(1)"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Symbol('x')"
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Integer(3)"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(3)"
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "sin(Symbol('x'))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "sin(Symbol('x'))"
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Add(Integer(1), Symbol('x')), Add(Integer(-1), Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(-1)"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Symbol('x')), Mul(Symbol('b'), Symbol('y')), Mul(Symbol('c'), Symbol('z')))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Mul(Symbol('a'), Symbol('x')), Mul(Symbol('b'), Symbol('y')), Mul(Symbol('c'), Symbol('z')))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Pow(Symbol('y'), Integer(-1))), Mul(Symbol('y'), Pow(Symbol('x'), Integer(-1))), Mul(Symbol('z'), Pow(Symbol('x'), Integer(-1))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Mul(Symbol('x'), Pow(Symbol('y'), Integer(-1))), Mul(Symbol('y'), Pow(Symbol('x'), Integer(-1))), Mul(Symbol('z'), Pow(Symbol('x'), Integer(-1))))"
+     },
+     {
+      "bool": false
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Symbol('y')), Mul(Pow(Add(Mul(Symbol('y'), sin(Symbol('x'))), sin(Symbol('x'))), Integer(-1)), Add(Integer(1), Symbol('y')), sin(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Integer(1), Mul(Symbol('x'), Symbol('y')))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('y')))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('y')))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(-2), Symbol('x'), Symbol('y'))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Mul(Integer(-2), Symbol('x'), Symbol('y'))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Mul(Integer(-1), Pow(Symbol('y'), Integer(-1))), Mul(Symbol('a'), Symbol('b'), Symbol('z')), Mul(Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-1)), Add(Symbol('x'), Symbol('y'))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Mul(Symbol('a'), Symbol('b'), Symbol('z'))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(-1, 4), Symbol('z')), Mul(Rational(1, 3), Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Mul(Rational(-1, 4), Symbol('z')), Mul(Rational(1, 3), Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Integer(3), Mul(Pow(cos(Symbol('x')), Integer(-1)), Pow(sin(Symbol('x')), Integer(2))), Mul(Integer(-1), Symbol('x'), Pow(Add(Integer(1), Symbol('x')), Integer(-1))), Mul(Symbol('a'), Pow(Symbol('b'), Integer(-1)), cos(Symbol('x'))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Mul(Pow(Add(Mul(Symbol('b'), cos(Symbol('x'))), Mul(Symbol('b'), Symbol('x'), cos(Symbol('x')))), Integer(-1)), Add(Mul(Symbol('a'), Pow(cos(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(2))), Mul(Integer(3), Symbol('b'), cos(Symbol('x'))), Mul(Symbol('a'), Symbol('x'), Pow(cos(Symbol('x')), Integer(2))), Mul(Symbol('b'), Symbol('x'), Pow(sin(Symbol('x')), Integer(2))), Mul(Integer(2), Symbol('b'), Symbol('x'), cos(Symbol('x')))))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(Function('f')(Symbol('y')), Integer(-2))), Mul(Symbol('x'), Function('f')(Symbol('y'))), Mul(Symbol('z'), Pow(Function('f')(Symbol('y')), Integer(-1))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Mul(Pow(Function('f')(Symbol('y')), Integer(-2)), Add(Symbol('a'), Mul(Symbol('x'), Pow(Function('f')(Symbol('y')), Integer(3))), Mul(Symbol('z'), Function('f')(Symbol('y')))))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), Pow(Add(Integer(-1), Symbol('x')), Integer(-1)))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Pow(Integer(2), Rational(1, 2))), Add(Integer(1), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Integer(-1)"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Rational(-1, 2)), Add(Integer(1), Pow(Symbol('x'), Rational(1, 2))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Integer(1), Pow(Symbol('x'), Rational(-1, 2)))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(Add(Integer(1), Symbol('b')), Integer(-1))), Mul(Integer(-1), Symbol('c'), Pow(Add(Integer(1), Symbol('b')), Integer(-1))))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Mul(Pow(Add(Integer(1), Symbol('b')), Integer(-1)), Add(Symbol('a'), Mul(Integer(-1), Symbol('c'))))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Mul(I, Symbol('x'), Add(Integer(1), I))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(I, Symbol('x')))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "dotprodsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('A', commutative=False), Symbol('B', commutative=False), Add(Symbol('A', commutative=False), Symbol('B', commutative=False)))"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "tuple": [
+     {
+      "expr": "Add(Mul(Symbol('A', commutative=False), Pow(Symbol('B', commutative=False), Integer(2))), Mul(Symbol('A', commutative=False), Symbol('B', commutative=False), Symbol('A', commutative=False)))"
+     },
+     {
+      "bool": true
+     }
+    ]
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('x'), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('x'), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Integer(1), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Integer(1), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Add(Integer(2), Symbol('x')), Integer(3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Add(Integer(2), Symbol('x')), Integer(3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "GreaterThan(Add(Integer(3), Mul(Integer(-2), Symbol('x'))), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "GreaterThan(Add(Integer(3), Mul(Integer(-2), Symbol('x'))), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Add(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), Add(Integer(2), Mul(Integer(-1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Add(Symbol('x'), Symbol('y')), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), Add(Integer(2), Mul(Integer(-1), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictLessThan(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictLessThan(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "LessThan(Mul(Symbol('x'), Symbol('p', positive=True)), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Pow(Symbol('p', positive=True), Integer(-1)))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "LessThan(Mul(Symbol('x'), Symbol('p', positive=True)), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Pow(Symbol('p', positive=True), Integer(-1)))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "Equality(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Equality(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "Equality(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "Equality(Mul(Symbol('x'), Symbol('y')), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "Unequality(Mul(Integer(2), Symbol('x')), Integer(3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Unequality(Symbol('x'), Rational(3, 2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "Unequality(Mul(Integer(2), Symbol('x')), Integer(3))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "Unequality(Symbol('x'), Rational(3, 2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Add(Symbol('x'), Mul(Integer(-2), Symbol('y'))), Mul(Rational(1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Symbol('x'), Mul(Integer(4), Symbol('y')))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Add(Symbol('x'), Mul(Integer(-2), Symbol('y'))), Mul(Rational(1, 2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Symbol('x'), Mul(Integer(4), Symbol('y')))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('y'), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('y'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('y'), Integer(1))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('y'), Integer(1))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "Equality(Add(Symbol('x'), Symbol('y')), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "Equality(Mul(Integer(-1), Symbol('y')), Integer(0))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "Equality(Add(Symbol('x'), Symbol('y')), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "Equality(Mul(Integer(-1), Symbol('y')), Integer(0))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "LessThan(Add(Mul(Integer(2), Symbol('x')), Mul(Integer(3), Symbol('y'))), Mul(Integer(4), Symbol('z')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Add(Mul(Integer(2), Symbol('z')), Mul(Rational(-3, 2), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "LessThan(Add(Mul(Integer(2), Symbol('x')), Mul(Integer(3), Symbol('y'))), Mul(Integer(4), Symbol('z')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Add(Mul(Integer(2), Symbol('z')), Mul(Rational(-3, 2), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Mul(Symbol('x'), Symbol('r', real=True)), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Mul(Symbol('x'), Symbol('r', real=True)), Integer(2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Mul(Symbol('x'), Symbol('r', real=True)), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Mul(Symbol('x'), Symbol('r', real=True)), Integer(2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Mul(Integer(-1), Symbol('x'), Symbol('p', positive=True)), Symbol('q', positive=True))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Symbol('x'), Mul(Integer(-1), Symbol('q', positive=True), Pow(Symbol('p', positive=True), Integer(-1))))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Mul(Integer(-1), Symbol('x'), Symbol('p', positive=True)), Symbol('q', positive=True))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Symbol('x'), Mul(Integer(-1), Symbol('q', positive=True), Pow(Symbol('p', positive=True), Integer(-1))))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Mul(Symbol('x'), Add(Integer(1), Symbol('y'))), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictLessThan(Mul(Symbol('x'), Add(Integer(1), Symbol('y'))), Integer(2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Mul(Symbol('x'), Add(Integer(1), Symbol('y'))), Integer(2))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictLessThan(Mul(Symbol('x'), Add(Integer(1), Symbol('y'))), Integer(2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "GreaterThan(Add(Rational(1, 2), Mul(Rational(1, 3), Symbol('x'))), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Rational(3, 4))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "GreaterThan(Add(Rational(1, 2), Mul(Rational(1, 3), Symbol('x'))), Symbol('x'))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Rational(3, 4))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('x'), Mul(Symbol('x'), Add(Integer(-1), Mul(Integer(2), Pow(Symbol('x'), Integer(-1))))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "And(StrictLessThan(Symbol('x'), Integer(1)), Unequality(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('x'), Mul(Symbol('x'), Add(Integer(-1), Mul(Integer(2), Pow(Symbol('x'), Integer(-1))))))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "And(StrictLessThan(Symbol('x'), Integer(1)), Unequality(Symbol('x'), Integer(0)))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('x'), oo)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), oo)"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Symbol('x'), oo)"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictLessThan(Symbol('x'), oo)"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Symbol('x'), Add(Integer(1), Symbol('x')))), Integer(5))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "And(StrictLessThan(-oo, Symbol('x')), StrictLessThan(Symbol('x'), Integer(5)))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictLessThan(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Mul(Symbol('x'), Add(Integer(1), Symbol('x')))), Integer(5))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "And(StrictLessThan(-oo, Symbol('x')), StrictLessThan(Symbol('x'), Integer(5)))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "GreaterThan(Integer(3), Mul(Integer(2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Rational(3, 2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "GreaterThan(Integer(3), Mul(Integer(2), Symbol('x')))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "LessThan(Symbol('x'), Rational(3, 2))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Mul(Symbol('a'), Symbol('b'), Symbol('x')), Integer(0))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {}
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Mul(Symbol('a'), Symbol('b'), Symbol('x')), Integer(0))"
+   }
+  },
+  {
+   "op": "solve_inequality",
+   "args": [
+    {
+     "expr": "StrictGreaterThan(Mul(Symbol('a'), Symbol('b'), Symbol('x')), Integer(0))"
+    },
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "params": {
+    "opts": {
+     "linear": true
+    }
+   },
+   "out": {
+    "expr": "StrictGreaterThan(Mul(Symbol('a'), Symbol('b'), Symbol('x')), Integer(0))"
+   }
+  },
+  {
    "op": "combsimp",
    "args": [
     {
@@ -17021,6 +18737,13 @@
   ],
   [
    "cancel",
+   "Add(Integer(3), Mul(Pow(Dummy('Dummy_0', dummy_index=1), Integer(-1)), Pow(Dummy('Dummy_2', dummy_index=3), Integer(2))), Mul(Integer(-1), Symbol('x'), Pow(Add(Integer(1), Symbol('x')), Integer(-1))), Mul(Symbol('a'), Pow(Symbol('b'), Integer(-1)), Dummy('Dummy_0', dummy_index=1)))",
+   [
+    "Mul(Pow(Add(Mul(Symbol('b'), Dummy('Dummy_0', dummy_index=1)), Mul(Symbol('b'), Symbol('x'), Dummy('Dummy_0', dummy_index=1))), Integer(-1)), Add(Mul(Symbol('a'), Pow(Dummy('Dummy_0', dummy_index=1), Integer(2))), Mul(Symbol('b'), Pow(Dummy('Dummy_2', dummy_index=3), Integer(2))), Mul(Integer(3), Symbol('b'), Dummy('Dummy_0', dummy_index=1)), Mul(Symbol('a'), Symbol('x'), Pow(Dummy('Dummy_0', dummy_index=1), Integer(2))), Mul(Symbol('b'), Symbol('x'), Pow(Dummy('Dummy_2', dummy_index=3), Integer(2))), Mul(Integer(2), Symbol('b'), Symbol('x'), Dummy('Dummy_0', dummy_index=1))))"
+   ]
+  ],
+  [
+   "cancel",
    "Add(Integer(3), Mul(Pow(Symbol('p', positive=True), Integer(2)), cos(Symbol('x')), sin(Symbol('x'))))",
    [
     "Add(Integer(3), Mul(Pow(Symbol('p', positive=True), Integer(2)), cos(Symbol('x')), sin(Symbol('x'))))"
@@ -17805,6 +19528,13 @@
   ],
   [
    "cancel",
+   "Add(Mul(Symbol('a'), Pow(Dummy('Dummy_0', dummy_index=1), Integer(-2))), Mul(Symbol('x'), Dummy('Dummy_0', dummy_index=1)), Mul(Symbol('z'), Pow(Dummy('Dummy_0', dummy_index=1), Integer(-1))))",
+   [
+    "Mul(Pow(Dummy('Dummy_0', dummy_index=1), Integer(-2)), Add(Symbol('a'), Mul(Symbol('x'), Pow(Dummy('Dummy_0', dummy_index=1), Integer(3))), Mul(Symbol('z'), Dummy('Dummy_0', dummy_index=1))))"
+   ]
+  ],
+  [
+   "cancel",
    "Add(Mul(Symbol('a'), Sum(Symbol('i', integer=True), Tuple(Symbol('i', integer=True), Integer(0), Symbol('n', integer=True)))), Mul(Symbol('a'), Sum(Symbol('i', integer=True), Tuple(Symbol('i', integer=True), Add(Integer(1), Symbol('n', integer=True)), Mul(Integer(2), Symbol('n', integer=True))))))",
    [
     "Add(Mul(Symbol('a'), Sum(Symbol('i', integer=True), Tuple(Symbol('i', integer=True), Integer(0), Symbol('n', integer=True)))), Mul(Symbol('a'), Sum(Symbol('i', integer=True), Tuple(Symbol('i', integer=True), Add(Integer(1), Symbol('n', integer=True)), Mul(Integer(2), Symbol('n', integer=True))))))"
@@ -17871,6 +19601,13 @@
    "Add(Mul(Symbol('x'), Symbol('p', positive=True)), Mul(exp(Mul(Integer(3), Symbol('x'))), sin(Symbol('x'))), Mul(Integer(-1), Symbol('y'), Symbol('p', positive=True)), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), cos(Symbol('x'))))",
    [
     "Add(Mul(Symbol('x'), Symbol('p', positive=True)), Mul(exp(Mul(Integer(3), Symbol('x'))), sin(Symbol('x'))), Mul(Integer(-1), Symbol('y'), Symbol('p', positive=True)), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), cos(Symbol('x'))))"
+   ]
+  ],
+  [
+   "cancel",
+   "Add(Mul(Symbol('x'), Symbol('y')), Mul(Pow(Add(Mul(Symbol('y'), Dummy('Dummy_0', dummy_index=1)), Dummy('Dummy_0', dummy_index=1)), Integer(-1)), Dummy('Dummy_0', dummy_index=1)), Mul(Symbol('y'), Pow(Add(Mul(Symbol('y'), Dummy('Dummy_0', dummy_index=1)), Dummy('Dummy_0', dummy_index=1)), Integer(-1)), Dummy('Dummy_0', dummy_index=1)))",
+   [
+    "Add(Integer(1), Mul(Symbol('x'), Symbol('y')))"
    ]
   ],
   [
@@ -20640,6 +22377,13 @@
   ],
   [
    "factor",
+   "Add(Integer(-1), Mul(Integer(-1), Dummy('Dummy_0', dummy_index=1)))",
+   [
+    "Add(Integer(-1), Mul(Integer(-1), Dummy('Dummy_0', dummy_index=1)))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Integer(-1), Mul(Integer(-1), Pow(Symbol('y'), Integer(2))), Mul(Integer(-2), Symbol('y')), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Pow(Symbol('p', positive=True), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(2))))",
    [
     "Add(Integer(-1), Mul(Integer(-1), Pow(Symbol('y'), Integer(2))), Mul(Integer(-2), Symbol('y')), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Pow(Symbol('p', positive=True), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(2))))"
@@ -20738,9 +22482,23 @@
   ],
   [
    "factor",
+   "Add(Integer(1), Dummy('mask0', dummy_index=0))",
+   [
+    "Add(Integer(1), Dummy('mask0', dummy_index=0))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Integer(1), Mul(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Add(Mul(Pow(cos(Symbol('x')), Integer(3)), Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Mul(Integer(2), Pow(Symbol('p', positive=True), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(2))))))",
    [
     "Add(Integer(1), Mul(Pow(Symbol('x'), Integer(2)), Pow(cos(Symbol('x')), Integer(3))), Mul(Pow(Symbol('y'), Integer(2)), Pow(cos(Symbol('x')), Integer(3))), Mul(Integer(-2), Symbol('x'), Symbol('y'), Pow(cos(Symbol('x')), Integer(3))), Mul(Integer(-2), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(2))), Mul(Integer(2), Symbol('x'), Pow(Symbol('p', positive=True), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(2))))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Integer(1), Mul(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)))",
+   [
+    "Add(Integer(1), Mul(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)))"
    ]
   ],
   [
@@ -20790,6 +22548,13 @@
    "Add(Integer(1), Mul(Integer(18), Symbol('x')), Mul(Integer(2), Symbol('x'), Pow(cos(Symbol('x')), Integer(2))))",
    [
     "Add(Integer(1), Mul(Integer(18), Symbol('x')), Mul(Integer(2), Symbol('x'), Pow(cos(Symbol('x')), Integer(2))))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Integer(1), Mul(Integer(2), Dummy('Dummy_0', dummy_index=1)))",
+   [
+    "Add(Integer(1), Mul(Integer(2), Dummy('Dummy_0', dummy_index=1)))"
    ]
   ],
   [
@@ -20850,6 +22615,13 @@
   ],
   [
    "factor",
+   "Add(Integer(1), Mul(Symbol('x'), Dummy('Dummy_0', dummy_index=1)))",
+   [
+    "Add(Integer(1), Mul(Symbol('x'), Dummy('Dummy_0', dummy_index=1)))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Integer(1), Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))",
    [
     "Add(Integer(1), Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
@@ -20867,6 +22639,13 @@
    "Add(Integer(1), Symbol('x'), cos(Mul(Integer(2), Symbol('x'))))",
    [
     "Add(Integer(1), Symbol('x'), cos(Mul(Integer(2), Symbol('x'))))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Integer(1), Symbol('y'))",
+   [
+    "Add(Integer(1), Symbol('y'))"
    ]
   ],
   [
@@ -20958,6 +22737,13 @@
    "Add(Integer(2), cos(Symbol('x')))",
    [
     "Add(Integer(2), cos(Symbol('x')))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Integer(3), Mul(Integer(2), Dummy('Dummy_0', dummy_index=1)))",
+   [
+    "Add(Integer(3), Mul(Integer(2), Dummy('Dummy_0', dummy_index=1)))"
    ]
   ],
   [
@@ -21056,6 +22842,13 @@
    "Add(Mul(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')), Mul(Integer(2), Pow(sin(Symbol('x')), Integer(2)))), sin(Symbol('x'))), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), Add(Symbol('y'), Mul(Integer(-1), Symbol('x')))))",
    [
     "Add(Mul(Integer(-2), Pow(Symbol('x'), Integer(3))), Mul(Integer(2), Pow(sin(Symbol('x')), Integer(3))), Mul(Symbol('x'), sin(Symbol('x'))), Mul(Integer(-1), Symbol('y'), sin(Symbol('x'))), Mul(Integer(2), Symbol('y'), Pow(Symbol('x'), Integer(2))))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Mul(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)), Dummy('Dummy_4', dummy_index=5))",
+   [
+    "Add(Mul(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)), Dummy('Dummy_4', dummy_index=5))"
    ]
   ],
   [
@@ -21172,6 +22965,13 @@
   ],
   [
    "factor",
+   "Add(Mul(Integer(-1), Symbol('x'), Dummy('mask0', dummy_index=0)), Dummy('mask0', dummy_index=0))",
+   [
+    "Mul(Integer(-1), Add(Integer(-1), Symbol('x')), Dummy('mask0', dummy_index=0))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Mul(Integer(-1), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2))), Mul(Integer(18), Symbol('x'), Add(Integer(1), Mul(Integer(-1), Pow(sin(Symbol('x')), Integer(2))))), Mul(Integer(-1), Symbol('x'), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2))))",
    [
     "Add(Mul(Integer(18), Symbol('x')), Mul(Integer(-1), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2))), Mul(Integer(-18), Symbol('x'), Pow(sin(Symbol('x')), Integer(2))), Mul(Integer(-1), Symbol('x'), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2))))"
@@ -21245,6 +23045,13 @@
    "Add(Mul(Integer(18), Symbol('x'), Pow(cos(Symbol('x')), Integer(2))), Mul(Integer(-1), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2)), Add(Integer(1), Symbol('x'))))",
    [
     "Add(Mul(Integer(-1), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2))), Mul(Integer(18), Symbol('x'), Pow(cos(Symbol('x')), Integer(2))), Mul(Integer(-1), Symbol('x'), Symbol('y'), Pow(Symbol('p', positive=True), Rational(1, 2))))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Mul(Integer(2), Dummy('Dummy_0', dummy_index=1)), Dummy('Dummy_2', dummy_index=3))",
+   [
+    "Add(Mul(Integer(2), Dummy('Dummy_0', dummy_index=1)), Dummy('Dummy_2', dummy_index=3))"
    ]
   ],
   [
@@ -21368,6 +23175,13 @@
   ],
   [
    "factor",
+   "Add(Mul(Pow(Dummy('Dummy_0', dummy_index=1), Integer(2)), Pow(Dummy('Dummy_2', dummy_index=3), Integer(2))), Mul(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)))",
+   [
+    "Mul(Add(Integer(1), Mul(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3))), Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Mul(Pow(Dummy('x', positive=True, commutative=True, dummy_index=0), Integer(2)), Dummy('y', positive=True, commutative=True, dummy_index=1)), Mul(Pow(Dummy('x', positive=True, commutative=True, dummy_index=0), Integer(2)), Dummy('z', positive=True, commutative=True, dummy_index=2)))",
    [
     "Mul(Pow(Dummy('x', positive=True, commutative=True, dummy_index=0), Integer(2)), Add(Dummy('y', positive=True, commutative=True, dummy_index=1), Dummy('z', positive=True, commutative=True, dummy_index=2)))"
@@ -21417,6 +23231,13 @@
   ],
   [
    "factor",
+   "Add(Mul(Symbol('A', commutative=False), Dummy('mask0', commutative=False, dummy_index=0)), Dummy('mask0', commutative=False, dummy_index=0))",
+   [
+    "Mul(Add(Integer(1), Symbol('A', commutative=False)), Dummy('mask0', commutative=False, dummy_index=0))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Mul(Symbol('p', positive=True), Add(Mul(exp(Mul(Integer(2), Symbol('x'))), sin(Symbol('x'))), Mul(Integer(-1), Symbol('p', positive=True), Pow(Symbol('y'), Integer(2))))), Mul(Integer(2), Pow(Integer(2), Rational(1, 2)), exp(Symbol('x'))))",
    [
     "Add(Mul(Integer(-1), Pow(Symbol('y'), Integer(2)), Pow(Symbol('p', positive=True), Integer(2))), Mul(Integer(2), Pow(Integer(2), Rational(1, 2)), exp(Symbol('x'))), Mul(Symbol('p', positive=True), exp(Mul(Integer(2), Symbol('x'))), sin(Symbol('x'))))"
@@ -21438,6 +23259,27 @@
   ],
   [
    "factor",
+   "Add(Mul(Symbol('x'), Dummy('Dummy_0', dummy_index=1)), Mul(Pow(Symbol('x'), Add(Integer(1), Symbol('y'))), Dummy('Dummy_2', dummy_index=3)))",
+   [
+    "Add(Mul(Symbol('x'), Dummy('Dummy_0', dummy_index=1)), Mul(Pow(Symbol('x'), Add(Integer(1), Symbol('y'))), Dummy('Dummy_2', dummy_index=3)))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Mul(Symbol('x'), Dummy('mask0', dummy_index=0)), Dummy('mask0', dummy_index=0))",
+   [
+    "Mul(Add(Integer(1), Symbol('x')), Dummy('mask0', dummy_index=0))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Mul(Symbol('x'), Pow(Dummy('mask0', dummy_index=0), Integer(2))), Mul(Symbol('x'), Symbol('y'), Dummy('mask0', dummy_index=0)))",
+   [
+    "Mul(Symbol('x'), Add(Symbol('y'), Dummy('mask0', dummy_index=0)), Dummy('mask0', dummy_index=0))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Mul(Symbol('x'), Pow(cos(Symbol('x')), Integer(3))), Mul(Integer(-1), Symbol('y'), Pow(cos(Symbol('x')), Integer(3))), Mul(Integer(2), Pow(Symbol('p', positive=True), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(2))))",
    [
     "Add(Mul(Symbol('x'), Pow(cos(Symbol('x')), Integer(3))), Mul(Integer(-1), Symbol('y'), Pow(cos(Symbol('x')), Integer(3))), Mul(Integer(2), Pow(Symbol('p', positive=True), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(2))))"
@@ -21455,6 +23297,13 @@
    "Add(Mul(Symbol('x'), Symbol('p', positive=True)), Mul(exp(Mul(Integer(3), Symbol('x'))), sin(Symbol('x'))), Mul(Integer(-1), Symbol('y'), Symbol('p', positive=True)), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), cos(Symbol('x'))))",
    [
     "Add(Mul(Symbol('x'), Symbol('p', positive=True)), Mul(exp(Mul(Integer(3), Symbol('x'))), sin(Symbol('x'))), Mul(Integer(-1), Symbol('y'), Symbol('p', positive=True)), Mul(Integer(2), Pow(Symbol('x'), Integer(2)), cos(Symbol('x'))))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Mul(Symbol('x'), Symbol('y')), Mul(Symbol('x'), Dummy('Dummy_0', dummy_index=1)), Mul(Symbol('y'), Dummy('Dummy_2', dummy_index=3)), Mul(Dummy('Dummy_2', dummy_index=3), Dummy('Dummy_0', dummy_index=1)))",
+   [
+    "Mul(Add(Symbol('x'), Dummy('Dummy_2', dummy_index=3)), Add(Symbol('y'), Dummy('Dummy_0', dummy_index=1)))"
    ]
   ],
   [
@@ -21536,6 +23385,20 @@
   ],
   [
    "factor",
+   "Add(Pow(Dummy('Dummy_0', dummy_index=1), Integer(2)), Mul(Integer(-1), Pow(Dummy('Dummy_2', dummy_index=3), Integer(2))))",
+   [
+    "Mul(Add(Mul(Integer(-1), Dummy('Dummy_2', dummy_index=3)), Dummy('Dummy_0', dummy_index=1)), Add(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Pow(Dummy('Dummy_0', dummy_index=1), Integer(2)), Pow(Dummy('Dummy_2', dummy_index=3), Integer(2)), Mul(Integer(2), Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)))",
+   [
+    "Pow(Add(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)), Integer(2))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Pow(Dummy('x', positive=True, commutative=True, dummy_index=0), Integer(2)), Mul(Pow(Dummy('x', positive=True, commutative=True, dummy_index=0), Integer(2)), Dummy('y', positive=True, commutative=True, dummy_index=1)))",
    [
     "Mul(Pow(Dummy('x', positive=True, commutative=True, dummy_index=0), Integer(2)), Add(Integer(1), Dummy('y', positive=True, commutative=True, dummy_index=1)))"
@@ -21585,9 +23448,23 @@
   ],
   [
    "factor",
+   "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('x'), Dummy('Dummy_0', dummy_index=1)), Mul(Symbol('x'), Dummy('Dummy_2', dummy_index=3)), Mul(Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3)))",
+   [
+    "Mul(Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1)), Add(Symbol('x'), Dummy('Dummy_2', dummy_index=3)))"
+   ]
+  ],
+  [
+   "factor",
    "Add(Pow(Symbol('x'), Integer(2)), Mul(Symbol('y'), Pow(Symbol('x'), Integer(2))))",
    [
     "Mul(Pow(Symbol('x'), Integer(2)), Add(Integer(1), Symbol('y')))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Pow(Symbol('x'), Integer(2)), Pow(Dummy('mask0', dummy_index=0), Integer(2)), Mul(Integer(2), Symbol('x'), Dummy('mask0', dummy_index=0)))",
+   [
+    "Pow(Add(Symbol('x'), Dummy('mask0', dummy_index=0)), Integer(2))"
    ]
   ],
   [
@@ -21644,6 +23521,13 @@
    "Add(Rational(1, 4), cos(Symbol('x')))",
    [
     "Mul(Rational(1, 4), Add(Integer(1), Mul(Integer(4), cos(Symbol('x')))))"
+   ]
+  ],
+  [
+   "factor",
+   "Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1))",
+   [
+    "Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1))"
    ]
   ],
   [
@@ -21833,6 +23717,13 @@
    "Mul(Integer(-1), Pow(sin(Symbol('x')), Integer(-1)), Add(Mul(Integer(-2), Pow(sin(Symbol('x')), Integer(3))), Mul(Integer(2), Pow(Symbol('x'), Integer(3))), Mul(Symbol('y'), sin(Symbol('x'))), Mul(Integer(-1), Symbol('x'), sin(Symbol('x'))), Mul(Integer(-2), Symbol('y'), Pow(Symbol('x'), Integer(2)))))",
    [
     "Mul(Integer(-1), Pow(sin(Symbol('x')), Integer(-1)), Add(Mul(Integer(-2), Pow(sin(Symbol('x')), Integer(3))), Mul(Integer(2), Pow(Symbol('x'), Integer(3))), Mul(Symbol('y'), sin(Symbol('x'))), Mul(Integer(-1), Symbol('x'), sin(Symbol('x'))), Mul(Integer(-2), Symbol('y'), Pow(Symbol('x'), Integer(2)))))"
+   ]
+  ],
+  [
+   "factor",
+   "Mul(Integer(2), Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3))",
+   [
+    "Mul(Integer(2), Dummy('Dummy_0', dummy_index=1), Dummy('Dummy_2', dummy_index=3))"
    ]
   ],
   [
@@ -22460,6 +24351,13 @@
   ],
   [
    "gcd",
+   "Integer(-1) | Integer(-1)",
+   [
+    "Integer(1)"
+   ]
+  ],
+  [
+   "gcd",
    "Integer(-1) | Integer(0) | Integer(0)",
    [
     "Integer(1)"
@@ -22523,6 +24421,13 @@
   ],
   [
    "gcd",
+   "Integer(1) | Integer(2)",
+   [
+    "Integer(1)"
+   ]
+  ],
+  [
+   "gcd",
    "Integer(1) | Integer(2) | Integer(0)",
    [
     "Integer(1)"
@@ -22547,6 +24452,13 @@
    "Integer(3) | Integer(6)",
    [
     "Integer(3)"
+   ]
+  ],
+  [
+   "gcd",
+   "Integer(6) | Integer(4)",
+   [
+    "Integer(2)"
    ]
   ],
   [
@@ -22579,9 +24491,37 @@
   ],
   [
    "gcd",
+   "Mul(Symbol('x'), Symbol('y')) | Symbol('x')",
+   [
+    "Symbol('x')"
+   ]
+  ],
+  [
+   "gcd",
    "Pow(Integer(2), Rational(1, 2)) | Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))",
    [
     "Pow(Integer(2), Rational(1, 2))"
+   ]
+  ],
+  [
+   "gcd",
+   "Pow(Integer(2), Symbol('x')) | Mul(Integer(2), Pow(Integer(2), Symbol('x')))",
+   [
+    "Pow(Integer(2), Symbol('x'))"
+   ]
+  ],
+  [
+   "gcd",
+   "Pow(Symbol('x'), Integer(2)) | Pow(Symbol('x'), Integer(3))",
+   [
+    "Pow(Symbol('x'), Integer(2))"
+   ]
+  ],
+  [
+   "gcd",
+   "Pow(Symbol('x'), Integer(2)) | Symbol('x')",
+   [
+    "Symbol('x')"
    ]
   ],
   [
@@ -22596,6 +24536,34 @@
    "Rational(1, 2) | Rational(1, 3) | Integer(0)",
    [
     "Rational(1, 6)"
+   ]
+  ],
+  [
+   "gcd",
+   "Symbol('x') | Mul(Symbol('x'), Symbol('y'))",
+   [
+    "Symbol('x')"
+   ]
+  ],
+  [
+   "gcd",
+   "Symbol('x') | Pow(Symbol('x'), Add(Integer(1), Symbol('y')))",
+   [
+    "Integer(1)"
+   ]
+  ],
+  [
+   "gcd",
+   "Symbol('x') | Symbol('x')",
+   [
+    "Symbol('x')"
+   ]
+  ],
+  [
+   "gcd",
+   "Symbol('x') | Symbol('y')",
+   [
+    "Integer(1)"
    ]
   ],
   [
@@ -25461,6 +27429,27 @@
    "Add(Integer(8), Mul(Integer(-1), Pow(Symbol('x'), Integer(3))))",
    [
     "Add(Integer(8), Mul(Integer(-1), Pow(Symbol('x'), Integer(3))))"
+   ]
+  ],
+  [
+   "together",
+   "Add(Mul(Integer(-1), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))), Mul(Symbol('x'), Pow(Add(Integer(-1), Symbol('x')), Integer(-1))))",
+   [
+    "Integer(1)"
+   ]
+  ],
+  [
+   "together",
+   "Add(Mul(Symbol('a'), Pow(Add(Integer(1), Symbol('b')), Integer(-1))), Mul(Integer(-1), Symbol('c'), Pow(Add(Integer(1), Symbol('b')), Integer(-1))))",
+   [
+    "Mul(Pow(Add(Integer(1), Symbol('b')), Integer(-1)), Add(Symbol('a'), Mul(Integer(-1), Symbol('c'))))"
+   ]
+  ],
+  [
+   "together",
+   "Add(Mul(Symbol('x'), Pow(Symbol('y'), Integer(-1))), Mul(Symbol('y'), Pow(Symbol('x'), Integer(-1))), Mul(Symbol('z'), Pow(Symbol('x'), Integer(-1))))",
+   [
+    "Mul(Pow(Symbol('x'), Integer(-1)), Pow(Symbol('y'), Integer(-1)), Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2)), Mul(Symbol('y'), Symbol('z'))))"
    ]
   ]
  ]

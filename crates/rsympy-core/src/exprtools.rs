@@ -1820,7 +1820,7 @@ pub fn factor_nc(e: &Expr) -> Expr {
     if !e.is_Add() {
         return e.func(e.args().iter().map(factor_nc).collect());
     }
-    not_ported("factor_nc of an Add (needs expand_power_exp and the polys gcd and factor)")
+    crate::factor_nc::factor_nc_add(e)
 }
 
 // ---------------------------------------------------------------------------
