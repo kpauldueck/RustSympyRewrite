@@ -144,11 +144,7 @@ impl Expr {
     /// product, the dependent ones being those that have one of `deps`
     /// (a symbol in `deps` counts only when it is free). `as_add: None` is
     /// the default.
-    pub fn as_independent(
-        &self,
-        deps: &[Pattern],
-        as_add: Option<bool>,
-    ) -> (Expr, Expr) {
+    pub fn as_independent(&self, deps: &[Pattern], as_add: Option<bool>) -> (Expr, Expr) {
         if !self.is_a(Tag::Expr) {
             raise(
                 ErrorKind::AttributeError,
@@ -1222,7 +1218,15 @@ fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>)
         }
         return;
     }
-    if e.is_a(Tag::ExprWithLimits) || matches!(e.cls(), C::Derivative | C::Subs) {
+    if e.is_cls(C::Derivative) {
+        // Derivative.free_symbols: the expression's and the symbolic counts'
+        collect_free_symbols(e.arg(0), out, seen);
+        for vc in &e.args()[1..] {
+            collect_free_symbols(vc.arg(1), out, seen);
+        }
+        return;
+    }
+    if e.is_a(Tag::ExprWithLimits) || e.is_cls(C::Subs) {
         crate::error::not_ported(format!("{}.free_symbols", e.class_name()));
     }
     for a in e.args() {

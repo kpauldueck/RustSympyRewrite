@@ -522,6 +522,8 @@ pub(crate) fn handler(e: &Expr, fact: Fact) -> Option<bool> {
     }
     match e.cls() {
         C::Lambda | C::IdentityFunction => lambda::eval_is(e, fact),
+        // Derivative._eval_is_commutative
+        C::Derivative if fact == Fact::Commutative => e.arg(0).is_commutative(),
         _ => default_eval_is(e, fact),
     }
 }

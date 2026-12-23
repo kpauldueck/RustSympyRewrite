@@ -296,18 +296,15 @@ pub fn signsimp(expr: &Expr) -> Expr {
 
 /// `signsimp(expr, evaluate=evaluate)`.
 pub fn signsimp_with(expr: &Expr, evaluate: bool) -> Expr {
-    let atomic =
-        |e: &Expr| !(e.is_a(Tag::Expr) || e.is_a(Tag::Relational)) || e.is_Atom();
+    let atomic = |e: &Expr| !(e.is_a(Tag::Expr) || e.is_a(Tag::Relational)) || e.is_Atom();
     if atomic(expr) {
         return expr.clone();
     }
     // get rid of an pre-existing unevaluation regarding sign
     let unneg = |e: &Expr| {
-        replace_where(
-            e,
-            &|x| x.is_Mul() && ops::neg(&ops::neg(x)) != *x,
-            &|x| ops::neg(&ops::neg(x)),
-        )
+        replace_where(e, &|x| x.is_Mul() && ops::neg(&ops::neg(x)) != *x, &|x| {
+            ops::neg(&ops::neg(x))
+        })
     };
     let e = sub_post(&sub_pre(&unneg(expr)));
     if atomic(&e) {
@@ -522,7 +519,12 @@ fn parse_derivative(deriv: &Expr) -> (Expr, Option<(Expr, i64)>) {
                     .get(1)
                     .and_then(Expr::as_int)
                     .and_then(Int::as_i64)
-                    .unwrap_or_else(|| not_ported("Derivative.variables with a symbolic count"));
+                    .unwrap_or_else(|| {
+                        raise(
+                            ErrorKind::TypeError,
+                            "Cannot give expansion for symbolic count.",
+                        )
+                    });
                 (vc.arg(0).clone(), n)
             })
             .collect()

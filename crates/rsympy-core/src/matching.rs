@@ -710,8 +710,8 @@ fn matches_new_states(
     }
 
     if node.is_Wild() {
-        let match_attempt = matches_match_wilds(dictionary, node_ind, nodes, targets)
-            .filter(|d| !d.is_empty())?;
+        let match_attempt =
+            matches_match_wilds(dictionary, node_ind, nodes, targets).filter(|d| !d.is_empty())?;
         // If the same node has been matched before, don't return
         // anything if the current match is diverging from the previous
         // match
@@ -835,9 +835,10 @@ pub fn replace(
     // new value of `expr`, or None when the query does not pick it.
     type Rule<'r> = Box<dyn Fn(&Expr) -> Option<Expr> + 'r>;
     let rule: Rule<'_> = match (query, value) {
-        (ReplaceQuery::Type(cls), ReplaceValue::Type(new)) => {
-            Box::new(|e| cls.isinstance(e).then(|| call_class(new, e.args().to_vec())))
-        }
+        (ReplaceQuery::Type(cls), ReplaceValue::Type(new)) => Box::new(|e| {
+            cls.isinstance(e)
+                .then(|| call_class(new, e.args().to_vec()))
+        }),
         (ReplaceQuery::Type(cls), ReplaceValue::Args(f)) => {
             Box::new(|e| if cls.isinstance(e) { f(e.args()) } else { None })
         }

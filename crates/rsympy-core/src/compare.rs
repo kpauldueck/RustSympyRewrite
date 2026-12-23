@@ -903,7 +903,10 @@ fn py_cmp(l: &Hc, r: &Hc) -> Ordering {
                         raise(ErrorKind::TypeError, "unsupported operand type(s) for -")
                     }
                     (Hc::Class(_) | Hc::Function(_), _) | (_, Hc::Class(_) | Hc::Function(_)) => {
-                        raise(ErrorKind::TypeError, "'>' not supported between these objects")
+                        raise(
+                            ErrorKind::TypeError,
+                            "'>' not supported between these objects",
+                        )
                     }
                     (Hc::Basic(_), _) => not_ported("Basic.compare: a Basic inside a tuple"),
                     _ => py_cmp(x, y),
@@ -1653,7 +1656,16 @@ fn node_count(e: &Expr) -> f64 {
 /// `_nodes(e)` for an expression.
 pub fn nodes(e: &Expr) -> f64 {
     if e.is_Derivative() {
-        not_ported("_nodes of a Derivative");
+        // _nodes(e.expr) + sum(i[1] if i[1].is_Number else _nodes(i[1])
+        //                      for i in e.variable_count)
+        return nodes(e.arg(0))
+            + e.args()[1..]
+                .iter()
+                .map(|i| match i.arg(1).as_int() {
+                    Some(n) => n.as_i64().expect("a derivative's order is small") as f64,
+                    None => nodes(i.arg(1)),
+                })
+                .sum::<f64>();
     }
     node_count(e)
 }

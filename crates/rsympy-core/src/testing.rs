@@ -332,7 +332,8 @@ impl Parser<'_> {
                         }
                         name if name.starts_with("prop_") => {
                             return Val::Property(
-                                wild_property(name).unwrap_or_else(|| self.fail("unknown property")),
+                                wild_property(name)
+                                    .unwrap_or_else(|| self.fail("unknown property")),
                             );
                         }
                         name => {
