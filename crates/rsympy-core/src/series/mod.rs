@@ -6,3 +6,4 @@
 //! `taylor_term` (see `functions`).
 
 pub mod protocol;
+pub mod sequences;

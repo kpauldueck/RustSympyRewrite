@@ -189,7 +189,7 @@
   ],
   "core/tests/test_args.py": [
     127,
-    2536
+    2544
   ],
   "core/tests/test_arit.py": [
     74,
@@ -340,16 +340,16 @@
     4
   ],
   "discrete/tests/test_convolutions.py": [
-    0,
-    531
+    9,
+    690
   ],
   "discrete/tests/test_recurrences.py": [
     0,
-    132
+    195
   ],
   "discrete/tests/test_transforms.py": [
-    0,
-    184
+    4,
+    248
   ],
   "external/tests/test_codegen.py": [
     0,
@@ -1649,7 +1649,7 @@
   ],
   "series/tests/test_sequences.py": [
     0,
-    127
+    185
   ],
   "series/tests/test_series.py": [
     0,

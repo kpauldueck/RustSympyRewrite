@@ -70,7 +70,10 @@ pub(super) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     check_attribute(e, name);
-    if !is_plain(e) {
+    if let Some(o) = super::routes_sequences::own_attribute(e, name) {
+        return o;
+    }
+    if !is_plain(e) && !e.is_a(Tag::SeqBase) && !(e.is_cls(C::Indexed) && name == "subs") {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -171,6 +174,9 @@ pub(super) fn missing_singleton(name: &str) -> ! {
 pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     let e = obj.as_expr().expect("a method of a SymPy object");
     args.name = name.to_string();
+    if super::routes_sequences::has_own_method(e, name) {
+        return super::routes_sequences::call_method(e, name, args);
+    }
     let no_arguments = |mut args: Args| {
         args.bind::<0>([], 0);
     };

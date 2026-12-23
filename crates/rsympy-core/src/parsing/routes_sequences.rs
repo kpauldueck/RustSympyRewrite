@@ -1,12 +1,23 @@
 //! Routes of `series.sequences`, `series_class`, `fourier`, `formal` and of
 //! `sympy.discrete`: see [`super::routes`].
 
+use std::rc::Rc;
+
 use rsympy_num::Int;
 
+use crate::construct;
+use crate::containers;
+use crate::ctx;
 use crate::discrete::convolutions::{self, Options};
 use crate::discrete::{Number, recurrences, transforms};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::facts::Fact;
+use crate::generated::{ClassId as C, Tag};
+use crate::numbers::s;
+use crate::series::sequences::{self, Limits};
+
+use crate::symbol;
 
 use super::eval::{Args, index, is_plain, sympify_expr, type_error, type_name};
 use super::pyobj::Obj;
@@ -20,8 +31,28 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if let Some(name) = target.strip_prefix("sympy.discrete.transforms.") {
         return call_transform(name, args);
     }
+    if let Some(name) = target.strip_prefix("sympy.series.sequences.") {
+        return call_sequences(name, args);
+    }
     match target {
         "sympy.discrete.recurrences.linrec" => Ok(linrec(args)),
+        // Idx('i') and Indexed('r', i): a string is the name of the label
+        "sympy.tensor.indexed.Idx" => match args.pos.as_slice() {
+            [Obj::Str(name)] if args.kw.is_empty() => {
+                let label = symbol::symbol_with(name, &[(Fact::Integer, true)]);
+                Ok(expr(construct::raw(C::Idx, vec![label])))
+            }
+            _ => Err(args),
+        },
+        "sympy.tensor.indexed.Indexed" => match args.pos.split_first() {
+            Some((Obj::Str(name), indices)) if args.kw.is_empty() && !indices.is_empty() => {
+                let label = symbol::symbol_with(name, &[]);
+                let mut all = vec![construct::raw(C::IndexedBase, vec![label])];
+                all.extend(indices.iter().map(sympify_expr));
+                Ok(expr(construct::raw(C::Indexed, all)))
+            }
+            _ => Err(args),
+        },
         _ => Err(args),
     }
 }
@@ -190,13 +221,276 @@ fn linrec(mut args: Args) -> Obj {
 }
 
 // ---------------------------------------------------------------------------
+// sympy.series.sequences
+
+/// `sympify` of an argument that may be a list, which stays one in Python;
+/// here it is the `Tuple` of its items. `false` if it was a list.
+fn sympified_sequence(o: &Obj) -> (Expr, bool) {
+    match o {
+        Obj::List(l) => {
+            let items = l.borrow().iter().map(|x| sympified_sequence(x).0).collect();
+            (containers::tuple(items), false)
+        }
+        o => (sympify_expr(o), true),
+    }
+}
+
+/// The `limits` argument of the sequence classes.
+fn limits(o: Option<Obj>) -> Limits {
+    let items = match given(o) {
+        None => return Limits::Default,
+        Some(Obj::Tuple(t)) => t.to_vec(),
+        Some(Obj::List(l)) => l.borrow().clone(),
+        Some(Obj::Expr(e)) if e.is_cls(C::Tuple) => return Limits::from_items(e.args()),
+        Some(_) => return Limits::Invalid,
+    };
+    // (a None among the bounds is invalid, too)
+    let short = items.len();
+    if !(2..=3).contains(&short) || items.iter().any(|o| matches!(o, Obj::None)) {
+        return Limits::Invalid;
+    }
+    Limits::from_items(&items.iter().map(sympify_expr).collect::<Vec<_>>())
+}
+
+/// `cls(first, limits)` for SeqPer, SeqFormula and `sequence`.
+fn new_sequence(f: fn(&Expr, Limits) -> Expr, first: Obj, lim: Option<Obj>) -> Obj {
+    let (first, sympified) = sympified_sequence(&first);
+    let lim = limits(lim);
+    if !sympified && matches!(lim, Limits::Default | Limits::Bounds(..)) {
+        raise(
+            ErrorKind::AttributeError,
+            "'list' object has no attribute 'free_symbols'",
+        );
+    }
+    expr(f(&first, lim))
+}
+
+fn call_sequences(name: &str, mut args: Args) -> Result<Obj, Args> {
+    Ok(match name {
+        "SeqPer" => {
+            let [p, l] = args.bind(["periodical", "limits"], 1);
+            new_sequence(sequences::seq_per, p.expect("required"), l)
+        }
+        "SeqFormula" => {
+            let [f, l] = args.bind(["formula", "limits"], 1);
+            let f = f.expect("required");
+            if matches!(f, Obj::List(_)) {
+                not_ported("a SeqFormula of a list");
+            }
+            new_sequence(sequences::seq_formula, f, l)
+        }
+        "sequence" => {
+            let [q, l] = args.bind(["seq", "limits"], 1);
+            new_sequence(sequences::sequence, q.expect("required"), l)
+        }
+        "RecursiveSeq" => {
+            let [recurrence, yn, n, initial, start] =
+                args.bind(["recurrence", "yn", "n", "initial", "start"], 3);
+            let object = |o: Option<Obj>| match o.expect("required") {
+                Obj::Expr(e) => e,
+                o => not_ported(format!("a RecursiveSeq of a {}", type_name(&o))),
+            };
+            // (yn and n are checked first, so that anything can be there)
+            let (yn, n) = (yn.expect("required"), n.expect("required"));
+            let (Obj::Expr(yn), Obj::Expr(n)) = (yn, n) else {
+                type_error("recurrence sequence must be an applied undefined function")
+            };
+            let initial = match given(initial) {
+                None => vec![],
+                Some(o) => super::routes::expr_items(&o, "a RecursiveSeq"),
+            };
+            let start = start.map_or_else(s::zero, |o| sympify_expr(&o));
+            expr(sequences::recursive_seq(
+                &object(recurrence),
+                &yn,
+                &n,
+                &initial,
+                &start,
+            ))
+        }
+        "SeqAdd" | "SeqMul" => {
+            let evaluate = args
+                .take("evaluate")
+                .map_or_else(ctx::evaluate, |o| o.truthy());
+            let cls = if name == "SeqAdd" {
+                C::SeqAdd
+            } else {
+                C::SeqMul
+            };
+            let items: Vec<Expr> = args
+                .pos
+                .iter()
+                .map(|o| match o {
+                    Obj::Set(_) | Obj::Dict(_) => not_ported("a sum of a set of sequences"),
+                    Obj::Str(_) | Obj::None => type_error("Input must be Sequences"),
+                    o => sympified_sequence(o).0,
+                })
+                .collect();
+            expr(sequences::seq_op(cls, &items, evaluate))
+        }
+        // Basic.__new__: no sympify
+        "SeqExpr" | "SeqExprOp" if args.kw.is_empty() => {
+            let cls = if name == "SeqExpr" {
+                C::SeqExpr
+            } else {
+                C::SeqExprOp
+            };
+            let object = |o: &Obj| match o {
+                Obj::Expr(e) => e.clone(),
+                o => not_ported(format!("a {name} of a {}", type_name(o))),
+            };
+            expr(construct::raw(cls, args.pos.iter().map(object).collect()))
+        }
+        _ => return Err(args),
+    })
+}
+
+/// `e <op> o` or `o <op> e` with a Python object: a TypeError, after what
+/// `-e` raises when `e.__rsub__(o)` needs it.
+pub(super) fn mixed_operator(reflected_sub: bool, e: &Expr, o: &Obj) -> Obj {
+    if reflected_sub {
+        sequences::neg(e);
+    }
+    type_error(format!(
+        "unsupported operand types: '{}' and '{}'",
+        e.class_name(),
+        type_name(o)
+    ))
+}
+
+/// `e[idx]`.
+pub(super) fn subscript(e: &Expr, idx: &Obj) -> Obj {
+    match idx {
+        Obj::Int(_) | Obj::Bool(_) => {
+            let i = Expr::integer(index(idx).expect("an int"));
+            expr(sequences::coeff(e, &sequences::ith_point(e, &i)))
+        }
+        Obj::Slice(parts) => {
+            let bound = |o: &Obj| match o {
+                Obj::None => None,
+                o => Some(sympify_expr(o)),
+            };
+            let (from, to, step) = (bound(&parts.0), bound(&parts.1), bound(&parts.2));
+            expr_list(sequences::slice(
+                e,
+                from.as_ref(),
+                to.as_ref(),
+                step.as_ref(),
+            ))
+        }
+        // __getitem__ falls through
+        _ => Obj::None,
+    }
+}
+
+/// `e.name` for the properties of `SeqBase`.
+fn sequence_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    let recursive = e.is_cls(C::RecursiveSeq);
+    let exprs = |v: Vec<Expr>| Obj::tuple(exprs(v));
+    fn generators(e: &Expr) -> Obj {
+        match e.cls() {
+            C::SeqExprOp | C::SeqAdd | C::SeqMul => {
+                Obj::tuple(e.args().iter().map(generators).collect())
+            }
+            _ => expr(sequences::generator(e)),
+        }
+    }
+    Some(match name {
+        "gen" => generators(e),
+        "periodical" | "formula" => expr(sequences::generator(e)),
+        "period" => Obj::Int(Int::from(e.arg(0).args().len() as i64)),
+        "interval" if recursive => exprs(vec![sequences::start(e), s::infinity()]),
+        "interval" => expr(sequences::interval(e)),
+        "start" => expr(sequences::start(e)),
+        "stop" => expr(sequences::stop(e)),
+        "length" => expr(sequences::length(e)),
+        "variables" => exprs(sequences::variables(e)),
+        "recurrence" => expr(sequences::recurrence(e)),
+        "_recurrence" => expr(e.arg(0).clone()),
+        "yn" => expr(e.arg(1).clone()),
+        "y" => Obj::UndefFunction(sequences::function(e).clone()),
+        "n" => expr(e.arg(2).clone()),
+        "initial" => expr(e.arg(3).clone()),
+        "degree" => expr(Expr::integer(e.arg(3).args().len() as i64)),
+        _ => return None,
+    })
+}
+
+fn sequence_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    match name {
+        "coeff" => {
+            let [pt] = args.bind(["pt"], 1);
+            expr(sequences::coeff(e, &sympify_expr(&pt.expect("required"))))
+        }
+        "coeff_mul" => {
+            let [c] = args.bind(["coeff"], 1);
+            expr(sequences::coeff_mul(
+                e,
+                &sympify_expr(&c.expect("required")),
+            ))
+        }
+        "_ith_point" => {
+            let [i] = args.bind(["i"], 1);
+            expr(sequences::ith_point(
+                e,
+                &sympify_expr(&i.expect("required")),
+            ))
+        }
+        "expand" => {
+            // SeqFormula(expand(self.formula, *args, **kwargs), self.args[1])
+            args.pos.insert(0, expr(e.arg(0).clone()));
+            args.name = "expand".into();
+            let formula = match super::routes::call_function("sympy.core.function.expand", args) {
+                Ok(Obj::Expr(f)) => f,
+                _ => not_ported("SeqFormula.expand with these arguments"),
+            };
+            expr(sequences::seq_formula(
+                &formula,
+                Limits::from_items(e.arg(1).args()),
+            ))
+        }
+        _ => not_ported(format!("the method {name} of a sequence")),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // methods and attributes
 
 /// The methods of [`call_method`].
-pub(super) const METHODS: &[&str] = &[];
+pub(super) const METHODS: &[&str] = &["_ith_point", "coeff_mul", "find_linear_recurrence"];
 
-pub(super) fn call_method(_e: &Expr, name: &str, _args: Args) -> Obj {
+/// The methods of the sequence classes, some of which other classes have
+/// too.
+const SEQUENCE_METHODS: [&str; 5] = [
+    "_ith_point",
+    "coeff",
+    "coeff_mul",
+    "expand",
+    "find_linear_recurrence",
+];
+
+/// Whether `e` is of a class of this area whose method `name` is here.
+pub(super) fn has_own_method(e: &Expr, name: &str) -> bool {
+    e.is_a(Tag::SeqBase) && SEQUENCE_METHODS.contains(&name)
+}
+
+pub(super) fn call_method(e: &Expr, name: &str, args: Args) -> Obj {
+    if e.is_a(Tag::SeqBase) {
+        return sequence_method(e, name, args);
+    }
     not_ported(format!("the method {name}"))
+}
+
+/// `e.name` for a class of this area, before the attributes that every
+/// expression has.
+pub(super) fn own_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    if has_own_method(e, name) {
+        return Some(Obj::Method(Rc::new((expr(e.clone()), name.to_string()))));
+    }
+    if e.is_a(Tag::SeqBase) {
+        return sequence_attribute(e, name);
+    }
+    None
 }
 
 /// `e.name` for the attributes of this area.

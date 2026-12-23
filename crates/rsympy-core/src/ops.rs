@@ -69,7 +69,11 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
 /// The operators of `Set` and `Tuple`: `None` for `NotImplemented` (or
 /// where they have none).
 fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    use crate::series::sequences;
     use crate::{containers, sets};
+    if a.is_a(Tag::SeqBase) || b.is_a(Tag::SeqBase) {
+        return sequences::binary(op, a, b);
+    }
     let set = |e: &Expr| e.is_a(Tag::Set);
     if set(a) && set(b) {
         return match op {
@@ -106,7 +110,7 @@ fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
 
 /// Python's unary operators (`-a`, `abs(a)`) on a non-`Expr`: `Expr`
 /// defines `__neg__` and `__abs__`, no other class of the class table does,
-/// so Python raises TypeError.
+/// so Python raises TypeError. (`SeqBase.__neg__` is handled by [`neg`].)
 fn check_unary(a: &Expr, op: &str) {
     if a.is_a(Tag::Expr) {
         return;
@@ -197,6 +201,9 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a`.
 pub fn neg(a: &Expr) -> Expr {
+    if a.is_a(Tag::SeqBase) {
+        return crate::series::sequences::neg(a);
+    }
     check_unary(a, "neg");
     match a.cls() {
         C::Integer

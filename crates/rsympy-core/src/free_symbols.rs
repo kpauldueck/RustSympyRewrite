@@ -57,6 +57,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out.extend(args[2].free_symbols());
         }
         "ConditionSet" => out = crate::sets::conditionset::free_symbols(e),
+        "SeqBase" => out = crate::series::sequences::free_symbols(e),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
         o => not_ported(format!("{o}.free_symbols")),
     }
