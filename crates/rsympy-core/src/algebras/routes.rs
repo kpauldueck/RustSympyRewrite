@@ -367,7 +367,7 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     };
     let [a, b] = [a, b].map(|o| match o {
         Obj::Expr(e) => e.clone(),
-        Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => sympify_expr(o),
+        Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) | Obj::Str(_) => sympify_expr(o),
         o => not_ported(format!("a Quaternion and a {} as operands", type_name(o))),
     });
     Some(expr(f(&a, &b)))
