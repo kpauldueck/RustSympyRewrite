@@ -20,6 +20,8 @@ use crate::ops;
 use crate::py::PyDict;
 use crate::univariate;
 
+use super::heurisch::{HeurischOptions, heurisch_with, heurisch_wrapper_with};
+
 /// `limit(e, z, z0, dir)`.
 pub fn limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
     // the pole of c/z at 0: S.Infinity*sign(c)
@@ -677,8 +679,16 @@ pub fn non_elementary_integral(_f: &Expr, _x: &Expr) -> Expr {
 /// `heurisch_wrapper(f, x, hints=[])` for `conds` "piecewise", else
 /// `heurisch(f, x, hints=[])`. (The empty list is not the default `None`:
 /// with it the algorithm tries `li`, `erf`, `erfi`, ... as well.)
-pub fn heurisch_with_hints(_f: &Expr, _x: &Expr, _conds: &str) -> Option<Expr> {
-    not_ported("heurisch(hints=[])")
+pub fn heurisch_with_hints(f: &Expr, x: &Expr, conds: &str) -> Option<Expr> {
+    let o = HeurischOptions {
+        hints: Some(vec![]),
+        ..HeurischOptions::default()
+    };
+    if conds == "piecewise" {
+        heurisch_wrapper_with(f, x, &o)
+    } else {
+        heurisch_with(f, x, &o)
+    }
 }
 
 /// `simplify.fu.sincos_to_sum(expr)`.
