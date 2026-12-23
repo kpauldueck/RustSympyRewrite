@@ -209,27 +209,7 @@ impl Parser<'_> {
         self.ident();
         self.expect(b'(');
         let o = match name {
-            "New_" => {
-                // New_(1, 'module.DomainScalar', None, {'element': e, 'domain': K})
-                self.int();
-                self.expect(b',');
-                if self.string() != DomObj::SCALAR {
-                    return None;
-                }
-                self.expect(b',');
-                self.ident();
-                self.expect(b',');
-                self.expect(b'{');
-                self.string();
-                self.expect(b':');
-                let (_, e) = self.elem();
-                self.expect(b',');
-                self.string();
-                self.expect(b':');
-                let k = self.domain();
-                self.expect(b'}');
-                DomObj::Scalar(k.clone(), element(&k, e))
-            }
+            "New_" => return self.new_dommat(),
             "DomainMatrix_" => {
                 let inner = self.ident();
                 self.pos -= inner.len();
@@ -247,16 +227,7 @@ impl Parser<'_> {
                 DomObj::Dense(DDM::new(rows.into_iter().map(own).collect(), shape, &k))
             }
             _ => {
-                let rows = self.items(b'{', b'}', &mut |p| {
-                    let i = p.small() as usize;
-                    p.expect(b':');
-                    let row = p.items(b'{', b'}', &mut |p| {
-                        let j = p.small() as usize;
-                        p.expect(b':');
-                        (j, p.elem().1)
-                    });
-                    (i, row)
-                });
+                let rows = self.rows_dict();
                 self.expect(b',');
                 let (shape, k) = self.shape_and_domain();
                 let own = |(j, e)| (j, element(&k, e));
@@ -269,6 +240,101 @@ impl Parser<'_> {
         };
         self.expect(b')');
         Some(o)
+    }
+
+    /// `{i: {j: e}}`.
+    fn rows_dict(&mut self) -> Vec<(usize, Vec<(usize, El)>)> {
+        self.items(b'{', b'}', &mut |p| {
+            let i = p.small() as usize;
+            p.expect(b':');
+            let row = p.items(b'{', b'}', &mut |p| {
+                let j = p.small() as usize;
+                p.expect(b':');
+                (j, p.elem().1)
+            });
+            (i, row)
+        })
+    }
+
+    /// The rest of `New_(n, 'class', base, {attribute: value})`: how the
+    /// oracle writes a `DomainScalar`, and matrices over EXRAW.
+    fn new_dommat(&mut self) -> Option<DomObj> {
+        enum Value {
+            Shape(Vec<i64>),
+            Dom(Dom),
+            Rep(DomObj),
+            Elem(El),
+        }
+        self.int();
+        self.expect(b',');
+        let class = self.string();
+        let class = class.strip_prefix("sympy.polys.matrices.")?.to_string();
+        self.expect(b',');
+        let mut list = None;
+        let mut dict = None;
+        match self.peek() {
+            Some(b'[') => list = Some(self.items(b'[', b']', &mut Self::nested)),
+            Some(b'{') => dict = Some(self.rows_dict()),
+            _ => {
+                self.ident();
+            }
+        }
+        self.expect(b',');
+        let values = self.items(b'{', b'}', &mut |p| {
+            let name = p.string();
+            p.expect(b':');
+            let value = match name.as_str() {
+                "shape" => Value::Shape(p.tuple_of(Self::small)),
+                "domain" => Value::Dom(p.domain()),
+                "rep" => {
+                    let inner = p.ident();
+                    p.pos -= inner.len();
+                    Value::Rep(p.dommat(&inner).unwrap_or_else(|| p.fail("a DDM or SDM")))
+                }
+                "element" => Value::Elem(p.elem().1),
+                _ => Value::Shape(vec![p.small()]),
+            };
+            (name, value)
+        });
+        self.expect(b')');
+        let (mut shape, mut k, mut rep, mut elem) = (None, None, None, None);
+        for (name, v) in values {
+            match v {
+                Value::Shape(v) if name == "shape" => shape = Some((v[0] as usize, v[1] as usize)),
+                Value::Shape(_) => {}
+                Value::Dom(v) => k = Some(v),
+                Value::Rep(v) => rep = Some(v),
+                Value::Elem(v) => elem = Some(v),
+            }
+        }
+        let k = k.unwrap_or_else(|| self.fail("a domain"));
+        Some(match class.as_str() {
+            "domainscalar.DomainScalar" => {
+                let e = elem.unwrap_or_else(|| self.fail("an element"));
+                DomObj::Scalar(k.clone(), element(&k, e))
+            }
+            "domainmatrix.DomainMatrix" => match rep {
+                Some(DomObj::Dense(m)) => DomObj::Matrix(DomainMatrix::dense(m)),
+                Some(DomObj::Sparse(m)) => DomObj::Matrix(DomainMatrix::sparse(m)),
+                _ => self.fail("a DDM or SDM"),
+            },
+            "ddm.DDM" => {
+                let rows = list.unwrap_or_else(|| self.fail("rows"));
+                let own = |r: Vec<El>| r.into_iter().map(|e| element(&k, e)).collect();
+                let shape = shape.unwrap_or_else(|| self.fail("a shape"));
+                DomObj::Dense(DDM::new(rows.into_iter().map(own).collect(), shape, &k))
+            }
+            "sdm.SDM" => {
+                let rows = dict.unwrap_or_else(|| self.fail("rows"));
+                let own = |(j, e)| (j, element(&k, e));
+                let rows = (rows.into_iter())
+                    .map(|(i, r)| (i, r.into_iter().map(own).collect()))
+                    .collect();
+                let shape = shape.unwrap_or_else(|| self.fail("a shape"));
+                DomObj::Sparse(SDM::new(rows, shape, &k))
+            }
+            _ => return None,
+        })
     }
 
     fn shape_and_domain(&mut self) -> ((usize, usize), Dom) {

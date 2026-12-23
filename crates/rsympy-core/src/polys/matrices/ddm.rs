@@ -728,6 +728,9 @@ pub(crate) fn ilu_solve(l: &DDM, u: &DDM, swaps: &[(usize, usize)], b: &DDM) -> 
     if m == 0 {
         return x;
     }
+    if b.list.len() != m {
+        raise(ErrorKind::DMShapeError, "Shape mismtch");
+    }
     if m < n {
         raise(ErrorKind::NotImplementedError, "Underdetermined");
     }
@@ -767,6 +770,9 @@ pub(crate) fn ilu_solve(l: &DDM, u: &DDM, swaps: &[(usize, usize)], b: &DDM) -> 
 /// `ddm_berk(M, K)` as one column.
 pub(crate) fn berk(m: &[Vec<El>], k: &Dom) -> Vec<El> {
     let n = m.len();
+    if n > 0 && m[0].len() != n {
+        raise(ErrorKind::DMShapeError, "Not square");
+    }
     match n {
         0 => return vec![k.one()],
         1 => return vec![k.one(), k.neg(&m[0][0])],

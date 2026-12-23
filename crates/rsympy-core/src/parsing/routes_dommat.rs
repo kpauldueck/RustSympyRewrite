@@ -493,6 +493,21 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sdm.SDM" => {
             let [rows, shape, k] = args.bind(["elemsdict", "shape", "domain"], 3);
             let (shape, k) = (size(&required(shape)), domain(&required(k)));
+            if let Some(Obj::List(items)) = &rows {
+                // `dict(items)`: rows of two entries are taken for items
+                let outside = |row: &Obj| {
+                    let row = dispatch::iterate(row);
+                    let Some(Obj::Int(i)) = row.first().filter(|_| row.len() == 2) else {
+                        return false;
+                    };
+                    usize::try_from(int(&Obj::Int(i.clone()))).is_ok_and(|i| i >= shape.0)
+                };
+                let items = items.borrow();
+                if items.iter().any(outside) && items.iter().all(|r| dispatch::iterate(r).len() == 2) {
+                    raise(ErrorKind::DMBadInputError, "Row out of range");
+                }
+                not_ported("a SDM from a list");
+            }
             sparse(SDM::new(dod(&required(rows), shape, &k), shape, &k))
         }
         "domainscalar.DomainScalar" => {
@@ -644,6 +659,10 @@ fn function(path: &str, mut args: Args) -> Result<Obj, Args> {
             });
             match linsolve::linsolve(&eqs, &syms) {
                 None => Obj::None,
+                // (the symbols that are 0 come from a set)
+                Some(d) if d.iter().filter(|(_, v)| v.is_zero_int()).count() > 1 => {
+                    not_ported("the order of a set of symbols")
+                }
                 Some(d) => dict(
                     d.into_iter()
                         .map(|(k, v)| (Obj::Expr(k), Obj::Expr(v)))
@@ -1273,6 +1292,14 @@ fn class_method(class: &str, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             _ => return unbound("DDM", name, args),
         },
+        ("dfm.DFM_dummy", "_supports_domain") => {
+            let [_] = args.bind(["domain"], 1);
+            Obj::Bool(false)
+        }
+        ("dfm.DFM_dummy", "_get_flint_func") => {
+            let [_] = args.bind(["domain"], 1);
+            no_dfm()
+        }
         ("sdm.SDM", _) => match name {
             "eye" | "zeros" | "ones" | "diag" => wrap(shaped(class, name, args)?),
             "new" => {

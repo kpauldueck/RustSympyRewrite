@@ -535,7 +535,12 @@ fn same(got: &Json, want: &Json) -> bool {
                     testing::with_sorted_terms(|| testing::encode_obj(&o))
                 })
             };
-            if instance::is_instance(x[1].as_str().expect("a text")) {
+            // (the oracle has two texts for a matrix over EXRAW)
+            let matrix = |v: &Json| {
+                let class = v[0].as_str().unwrap_or_default();
+                class.starts_with("sympy.polys.matrices.")
+            };
+            if !matrix(x) && instance::is_instance(x[1].as_str().expect("a text")) {
                 let read = |v: &Json| {
                     instance::forget();
                     instance::parse(v[1].as_str().expect("a text"))
