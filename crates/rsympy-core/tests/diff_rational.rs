@@ -59,7 +59,7 @@ fn options(v: &Vector) -> HeurischOptions {
 #[test]
 fn rational_and_heurisch_match_sympy() {
     let plain = HeurischOptions::default();
-    run_partial("rational", 0, |v| match v.op.as_str() {
+    run_partial("rational", 56, |v| match v.op.as_str() {
         "ratint" => Value::Expr(ratint(&v.expr(0), &v.expr(1), None)),
         "ratint_pair" => Value::Expr(ratint_with(
             &Quotient::Pair(v.expr(0), v.expr(1)),
@@ -86,11 +86,7 @@ fn rational_and_heurisch_match_sympy() {
         "heurisch" => opt(heurisch_with(&v.expr(0), &v.expr(1), &plain)),
         "heurisch_hints" => opt(heurisch_with(&v.expr(0), &v.expr(1), &figure_out())),
         "wrapper" => opt(heurisch_wrapper_with(&v.expr(0), &v.expr(1), &plain)),
-        "wrapper_hints" => opt(heurisch_wrapper_with(
-            &v.expr(0),
-            &v.expr(1),
-            &figure_out(),
-        )),
+        "wrapper_hints" => opt(heurisch_wrapper_with(&v.expr(0), &v.expr(1), &figure_out())),
         "options" => opt(heurisch_with(&v.expr(0), &v.expr(1), &options(v))),
         _ => v.unknown_op(),
     });
