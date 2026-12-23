@@ -14,6 +14,8 @@ use std::rc::Rc;
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
+use crate::exprtools::{factor_terms, gcd_terms_seq};
+use crate::generated::{ClassId as C, Tag};
 use crate::testing;
 
 // ---------------------------------------------------------------------------
@@ -139,22 +141,6 @@ fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
-    hook("cancel", std::slice::from_ref(e))
-}
-
-/// `factor(e)`.
-pub fn factor(e: &Expr) -> Expr {
-    hook("factor", std::slice::from_ref(e))
-}
-
-/// `together(e)` with its defaults.
-pub fn together(e: &Expr) -> Expr {
-    hook("together", std::slice::from_ref(e))
-use crate::exprtools::{factor_terms, gcd_terms_seq};
-use crate::generated::{ClassId as C, Tag};
-
-/// `cancel(e)`.
-pub fn cancel(e: &Expr) -> Expr {
     if e.is_Number()
         || e.is_Relational()
         || !e.is_a(Tag::Expr)
@@ -162,7 +148,7 @@ pub fn cancel(e: &Expr) -> Expr {
     {
         return e.clone();
     }
-    not_ported("cancel (sympy.polys)")
+    hook("cancel", std::slice::from_ref(e))
 }
 
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
@@ -172,7 +158,7 @@ pub fn factor(e: &Expr) -> Expr {
     if c.is_Rational() && g.is_NumberSymbol() {
         return e.clone();
     }
-    not_ported("factor (sympy.polys)")
+    hook("factor", std::slice::from_ref(e))
 }
 
 /// Whether `cancel(e)` is known to be `e`: a term, or a sum of terms with
@@ -217,13 +203,29 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
 
 /// `together(e)` with its defaults (`sympy.polys.rationaltools`).
 pub fn together(e: &Expr) -> Expr {
-    if e.is_Atom() || e.is_Function() {
+    together_with(e, false)
+}
+
+/// `together(e, deep=True)`.
+pub fn together_deep(e: &Expr) -> Expr {
+    together_with(e, true)
+}
+
+/// `together(e, deep=deep)`.
+fn together_with(e: &Expr, deep: bool) -> Expr {
+    let together = |e: &Expr| together_with(e, deep);
+    if e.is_Atom() || e.is_Function() && !deep {
         e.clone()
     } else if e.is_Add() {
         let terms: Vec<Expr> = e.args().iter().map(together).collect();
         gcd_terms_seq(&terms, false, true, true)
     } else if e.is_Pow() {
-        e.func(vec![together(e.arg(0)), e.arg(1).clone()])
+        let exp = if deep {
+            together(e.arg(1))
+        } else {
+            e.arg(1).clone()
+        };
+        e.func(vec![together(e.arg(0)), exp])
     } else {
         e.func(e.args().iter().map(together).collect())
     }
@@ -323,85 +325,6 @@ pub fn ratsimpmodprime_zz(
     }
 }
 
-/// `degree(f, gen)` for an integer degree.
-pub fn degree(f: &Expr, x: &Expr) -> usize {
-    match crate::univariate::coeffs(f, x) {
-        Some(c) if !c.is_empty() => c.len() - 1,
-        _ => not_ported("degree (sympy.polys)"),
-    }
-}
-
-/// `lcm_list(seq)`: of Rationals, `QQ.lcm` one after the other.
-pub fn lcm_list(seq: &[Expr]) -> Expr {
-    if seq.is_empty() || !seq.iter().all(Expr::is_Rational) {
-        not_ported("lcm_list (sympy.polys)");
-    }
-    // Field.lcm: ZZ.lcm(a.p*b.q, b.p*a.q)/(a.q*b.q)
-    seq[1..].iter().fold(seq[0].clone(), |a, b| {
-        let p = (&a.p() * &b.q()).lcm(&(&b.p() * &a.q()));
-        Expr::rational(p, &a.q() * &b.q())
-    })
-}
-
-/// `nsimplify(e)` with its defaults.
-pub fn nsimplify(_e: &Expr) -> Expr {
-    not_ported("nsimplify (sympy.simplify)")
-}
-
-/// `ratsimp(e)`; raises `PolynomialError`.
-pub fn ratsimp(_e: &Expr) -> Expr {
-    not_ported("ratsimp (sympy.simplify)")
-}
-
-/// `e.simplify()` with its defaults.
-pub fn simplify(_e: &Expr) -> Expr {
-    not_ported("simplify (sympy.simplify)")
-}
-
-/// `a.equals(b)`: equal objects at once, the rest is `Expr.equals`' work
-/// with `simplify` and `minimal_polynomial`.
-pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
-    if a == b {
-        return Some(true);
-    }
-    not_ported("Expr.equals")
-}
-
-/// `solveset(f, symbol, domain)`.
-pub fn solveset(_f: &Expr, _symbol: Option<&Expr>, _domain: &Expr) -> Expr {
-    not_ported("solveset (sympy.solvers)")
-}
-
-/// `solveset_real(f, symbol)`.
-pub fn solveset_real(f: &Expr, symbol: &Expr) -> Expr {
-    solveset(f, Some(symbol), &crate::sets::reals())
-}
-
-/// `solve_univariate_inequality(expr, gen, relational, domain)`.
-pub fn solve_univariate_inequality(
-    _expr: &Expr,
-    _gen: &Expr,
-    _relational: bool,
-    _domain: &Expr,
-) -> Expr {
-    not_ported("solve_univariate_inequality (sympy.solvers)")
-}
-
-/// `decompogen(f, symbol)`.
-pub fn decompogen(_f: &Expr, _symbol: &Expr) -> Vec<Expr> {
-    not_ported("decompogen (sympy.solvers)")
-}
-
-/// `compogen(g_s, symbol)`.
-pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
-    not_ported("compogen (sympy.solvers)")
-}
-/// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
-/// takes (`Order._eval_subs`).
-pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("solveset")
-}
-
 /// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
 /// `PolynomialError`.
 pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
@@ -411,11 +334,6 @@ pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
             None => not_ported("Poly.all_coeffs (sympy.polys)"),
         }
     })
-}
-
-/// `together(e, deep=True)`.
-pub fn together_deep(e: &Expr) -> Expr {
-    hook("together_deep", std::slice::from_ref(e))
 }
 
 /// `hyperexpand(e)` for an expression with a `hyper` or `meijerg` in it.
@@ -466,6 +384,82 @@ pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
             None => not_ported("solve (sympy.solvers)"),
         }
     })
+}
+
+/// `degree(f, gen)` for an integer degree.
+pub fn degree(f: &Expr, x: &Expr) -> usize {
+    match crate::univariate::coeffs(f, x) {
+        Some(c) if !c.is_empty() => c.len() - 1,
+        _ => not_ported("degree (sympy.polys)"),
+    }
+}
+
+/// `lcm_list(seq)`: of Rationals, `QQ.lcm` one after the other.
+pub fn lcm_list(seq: &[Expr]) -> Expr {
+    if seq.is_empty() || !seq.iter().all(Expr::is_Rational) {
+        not_ported("lcm_list (sympy.polys)");
+    }
+    // Field.lcm: ZZ.lcm(a.p*b.q, b.p*a.q)/(a.q*b.q)
+    seq[1..].iter().fold(seq[0].clone(), |a, b| {
+        let p = (&a.p() * &b.q()).lcm(&(&b.p() * &a.q()));
+        Expr::rational(p, &a.q() * &b.q())
+    })
+}
+
+/// `nsimplify(e)` with its defaults.
+pub fn nsimplify(e: &Expr) -> Expr {
+    crate::nsimplify::nsimplify(e, &crate::nsimplify::NsimplifyOptions::default())
+}
+
+/// `ratsimp(e)`; raises `PolynomialError`.
+pub fn ratsimp(e: &Expr) -> Expr {
+    crate::simplify::ratsimp::ratsimp(e)
+}
+
+/// `e.simplify()` with its defaults.
+pub fn simplify(e: &Expr) -> Expr {
+    crate::simplify::simplify(e)
+}
+
+/// `a.equals(b)`.
+pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
+    crate::relational::equals(a, b)
+}
+
+/// `solveset(f, symbol, domain)`.
+pub fn solveset(_f: &Expr, _symbol: Option<&Expr>, _domain: &Expr) -> Expr {
+    not_ported("solveset (sympy.solvers)")
+}
+
+/// `solveset_real(f, symbol)`.
+pub fn solveset_real(f: &Expr, symbol: &Expr) -> Expr {
+    solveset(f, Some(symbol), &crate::sets::reals())
+}
+
+/// `solve_univariate_inequality(expr, gen, relational, domain)`.
+pub fn solve_univariate_inequality(
+    _expr: &Expr,
+    _gen: &Expr,
+    _relational: bool,
+    _domain: &Expr,
+) -> Expr {
+    not_ported("solve_univariate_inequality (sympy.solvers)")
+}
+
+/// `decompogen(f, symbol)`.
+pub fn decompogen(_f: &Expr, _symbol: &Expr) -> Vec<Expr> {
+    not_ported("decompogen (sympy.solvers)")
+}
+
+/// `compogen(g_s, symbol)`.
+pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
+    not_ported("compogen (sympy.solvers)")
+}
+
+/// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
+/// takes (`Order._eval_subs`).
+pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
+    not_ported("solveset")
 }
 
 #[cfg(test)]
