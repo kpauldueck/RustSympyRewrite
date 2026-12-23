@@ -3,7 +3,6 @@
 //! `rsympy-core` has its own.
 //!
 //! Not here, and raised as `NotPortedYet` where the function gets to them:
-//! `trigsimp`, `besselsimp`,
 //! `kroneckersimp`, `nc_simplify`, `sum_simplify`,
 //! `product_simplify`.
 
@@ -74,6 +73,11 @@ fn is_handled(x: &Expr) -> bool {
     x.is_Add() || x.is_Mul() || x.is_Pow() || x.is_a(Tag::ExpBase)
 }
 
+/// A `Tuple` or `TupleArg`: neither has `_eval_simplify`.
+fn is_tuple(x: &Expr) -> bool {
+    x.is_instance("sympy.core.containers.Tuple")
+}
+
 /// `expr._eval_simplify()`, if its class has the method.
 fn eval_simplify(expr: &Expr, ratio: f64, doit: bool) -> Option<Expr> {
     let e = expr;
@@ -112,7 +116,7 @@ fn eval_simplify(expr: &Expr, ratio: f64, doit: bool) -> Option<Expr> {
         _ if is_bessel(e)
             || e.is_a(Tag::Set)
             || e.is_Matrix()
-            || !(e.is_a(Tag::Expr) || e.is_cls(C::Tuple)) =>
+            || !(e.is_a(Tag::Expr) || is_tuple(e)) =>
         {
             not_ported(format!("simplify of a {}", e.class_name()))
         }
@@ -176,6 +180,7 @@ pub(crate) fn simplify_opts(expr: &Expr, ratio: f64, doit: bool) -> Expr {
         not_ported("nc_simplify");
     }
 
+    // lambda w: getattr(w, 'normal', lambda: w)()
     expr = bottom_up(
         &expr,
         &|w| {
@@ -585,6 +590,7 @@ pub(crate) fn route(name: &str, args: Args) -> Result<Obj, Args> {
             };
             nsimplify(&e, &options)
         }
+        "besselsimp" if one => super::besselsimp(&e),
         "trigsimp" if one => trigsimp(&e),
         "separatevars" if one => separatevars(&e, false),
         "separatevars" if args.pos.len() == 1 && args.kw.len() == 1 && flag("force") => {

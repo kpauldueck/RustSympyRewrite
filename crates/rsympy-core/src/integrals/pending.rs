@@ -6,23 +6,24 @@ use crate::error::not_ported;
 use crate::expr::Expr;
 
 /// `sympy.polys.factor(e)`.
-pub fn factor(_e: &Expr) -> Expr {
-    not_ported("polys.factor")
+pub fn factor(e: &Expr) -> Expr {
+    crate::polys::polytools::factor(e)
 }
 
 /// `sympy.polys.factor(e, x)`.
-pub fn factor_in(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("polys.factor")
+pub fn factor_in(e: &Expr, x: &Expr) -> Expr {
+    let opt = crate::polys::options::Options::with_gens(std::slice::from_ref(x));
+    crate::polys::polytools::factor_with(e, &opt)
 }
 
 /// `sympy.polys.cancel(e)`.
-pub fn cancel(_e: &Expr) -> Expr {
-    not_ported("polys.cancel")
+pub fn cancel(e: &Expr) -> Expr {
+    crate::polys::polytools::cancel(e)
 }
 
 /// `sympy.simplify.simplify(e)`.
-pub fn simplify(_e: &Expr) -> Expr {
-    not_ported("simplify")
+pub fn simplify(e: &Expr) -> Expr {
+    crate::polyhooks::simplify(e)
 }
 
 /// `sympy.simplify.powdenest(e, polar=True)`.
@@ -31,8 +32,8 @@ pub fn powdenest_polar(_e: &Expr) -> Expr {
 }
 
 /// `sympy.simplify.fu.sincos_to_sum(e)`.
-pub fn sincos_to_sum(_e: &Expr) -> Expr {
-    not_ported("simplify.fu.sincos_to_sum")
+pub fn sincos_to_sum(e: &Expr) -> Expr {
+    crate::fu::sincos_to_sum(e)
 }
 
 /// `sympy.simplify.radsimp.collect(e, exps)` for a list of exponentials.

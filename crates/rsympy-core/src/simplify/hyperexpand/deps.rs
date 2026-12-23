@@ -12,6 +12,8 @@ use crate::expr::Expr;
 use crate::functions;
 use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::matching::{ReplaceQuery, ReplaceValue};
+use crate::polys::options::Options;
+use crate::polys::poly;
 use crate::testing::class_by_name;
 
 use super::functions::GFunction;
@@ -72,7 +74,7 @@ pub(super) fn simplify(e: &Expr) -> Expr {
     if e.args().is_empty() {
         return e.clone();
     }
-    not_ported("simplify")
+    crate::polyhooks::simplify(e)
 }
 
 /// `e.simplify()`.
@@ -81,8 +83,8 @@ pub(super) fn simplify_method(e: &Expr) -> Expr {
 }
 
 /// `apart(e, x)`.
-pub(super) fn apart(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("apart (sympy.polys)")
+pub(super) fn apart(e: &Expr, x: &Expr) -> Expr {
+    crate::polys::partfrac::apart(e, x)
 }
 
 /// `residue(e, x, x0)`.
@@ -119,65 +121,68 @@ pub(super) fn subs_dict(e: &Expr, pairs: &[(Expr, Expr)]) -> Expr {
 
 /// A `Poly` in one generator, as far as `hyperexpand` uses it.
 #[derive(Clone, Debug)]
-pub struct Poly(());
-
-fn no_poly() -> ! {
-    not_ported("Poly (sympy.polys)")
-}
+pub struct Poly(poly::Poly);
 
 impl Poly {
     /// `Poly(e, x)`.
-    pub(super) fn new(_e: &Expr, _x: &Expr) -> Poly {
-        no_poly()
+    pub(super) fn new(e: &Expr, x: &Expr) -> Poly {
+        Poly(poly::Poly::with_gens(e, std::slice::from_ref(x)))
     }
 
     /// `Poly(coeffs, x)`.
-    pub(super) fn from_list(_coeffs: &[Expr], _x: &Expr) -> Poly {
-        no_poly()
+    pub(super) fn from_list(coeffs: &[Expr], x: &Expr) -> Poly {
+        let opt = Options::with_gens(std::slice::from_ref(x));
+        let (dom, v) = poly::coefficients(coeffs.iter(), &opt);
+        Poly(poly::Poly::from_list(v, &dom, &opt))
     }
 
     /// `self*other`.
-    pub(super) fn times(&self, _other: &Poly) -> Poly {
-        no_poly()
+    pub(super) fn times(&self, other: &Poly) -> Poly {
+        Poly(self.0.mul(&other.0))
     }
 
     /// `(self - other)/c`, an expression.
-    pub(super) fn minus_over(&self, _other: &Poly, _c: &Expr) -> Expr {
-        no_poly()
+    pub(super) fn minus_over(&self, other: &Poly, c: &Expr) -> Expr {
+        self.0.sub(&other.0).as_expr() / c
     }
 
     /// `self.nth(0)`.
     pub(super) fn constant(&self) -> Expr {
-        no_poly()
+        self.0.nth(&[0])
     }
 
     /// `self.degree()`.
     pub(super) fn degree(&self) -> usize {
-        no_poly()
+        match self.0.degree(0) {
+            Some(n) => n as usize,
+            None => not_ported("hyperexpand: the degree of the zero polynomial"),
+        }
     }
 
     /// `self.all_coeffs()`.
     pub(super) fn all_coeffs(&self) -> Vec<Expr> {
-        no_poly()
+        self.0.all_coeffs()
     }
 
     /// `self.as_expr()`.
     pub(super) fn as_expr(&self) -> Expr {
-        no_poly()
+        self.0.as_expr()
     }
 
     /// `self.cancel(other)`.
-    pub(super) fn cancel(&self, _other: &Poly) -> (Expr, Poly, Poly) {
-        no_poly()
+    pub(super) fn cancel(&self, other: &Poly) -> (Expr, Poly, Poly) {
+        let (c, p, q) = self.0.cancel(&other.0);
+        (c, Poly(p), Poly(q))
     }
 
     /// `self.is_monomial`.
     pub(super) fn is_monomial(&self) -> bool {
-        no_poly()
+        self.0.terms(None).len() <= 1
     }
 
     /// `self.LT()`: the exponent and the coefficient.
     pub(super) fn leading_term(&self) -> (i64, Expr) {
-        no_poly()
+        let (m, c) = self.0.terms(None).swap_remove(0);
+        (m[0], c)
     }
 }
