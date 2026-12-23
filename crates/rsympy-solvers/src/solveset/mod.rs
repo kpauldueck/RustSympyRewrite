@@ -128,19 +128,20 @@ pub fn masked(f: &Expr, types: &[Pattern]) -> (Expr, Vec<(Expr, Expr)>) {
 
 /// `domain_check(f, symbol, p)`: False if `p` is infinite or any
 /// subexpression of `f` is infinite or becomes so with `p` for `symbol`.
-pub fn domain_check(f: &Expr, symbol: &Expr, p: &Expr) -> bool {
+/// None (which counts as False) if `f` is a Piecewise without a case for `p`.
+pub fn domain_check(f: &Expr, symbol: &Expr, p: &Expr) -> Option<bool> {
     if p.is_infinite() == Some(true) {
-        return false;
+        return Some(false);
     }
     domain_check_(f, symbol, p)
 }
 
 /// `_domain_check(f, symbol, p)`.
-fn domain_check_(f: &Expr, symbol: &Expr, p: &Expr) -> bool {
+fn domain_check_(f: &Expr, symbol: &Expr, p: &Expr) -> Option<bool> {
     if f.is_Atom() && f.is_finite() == Some(true) {
-        return true;
+        return Some(true);
     } else if f.subs(symbol, p).is_infinite() == Some(true) {
-        return false;
+        return Some(false);
     } else if f.is_Piecewise() {
         // Check the cases of the Piecewise in turn. There might be invalid
         // expressions in later cases that don't apply.
@@ -153,12 +154,16 @@ fn domain_check_(f: &Expr, symbol: &Expr, p: &Expr) -> bool {
             }
             // We don't know which case of the Piecewise holds: give this
             // solution the benefit of the doubt.
-            return true;
+            return Some(true);
         }
-        // (the function ends without a return: None, which is false)
-        return false;
+        // (the function ends without a return)
+        return None;
     }
-    f.args().iter().all(|g| domain_check_(g, symbol, p))
+    Some(
+        f.args()
+            .iter()
+            .all(|g| domain_check_(g, symbol, p) == Some(true)),
+    )
 }
 
 /// `_is_finite_with_finite_vars(f, domain)`.
@@ -867,7 +872,7 @@ pub(crate) fn solveset_(f: &Expr, symbol: &Expr, domain: &Expr, check: bool) -> 
             need::solve_univariate_inequality(&f, symbol, domain, false)
         })
         .unwrap_or_else(|| conditionset::new(symbol, &f, domain));
-    } else if is_modular(&f, symbol) {
+    } else if is_modular(&f, symbol) == Some(true) {
         result = transolve::solve_modular(&f, symbol, domain);
     } else {
         let (lhs, rhs_s) = invert(&f, &s::zero(), symbol, domain);
@@ -926,7 +931,7 @@ pub(crate) fn solveset_(f: &Expr, symbol: &Expr, domain: &Expr, check: bool) -> 
                 orig_f.clone()
             };
             // check the result for invalid solutions
-            let valid = |s_: &&Expr| is_root_of(s_) || domain_check(&fx, symbol, s_);
+            let valid = |s_: &&Expr| is_root_of(s_) || domain_check(&fx, symbol, s_) == Some(true);
             result = finite_set(result.args().iter().filter(valid).cloned().collect());
         }
     }

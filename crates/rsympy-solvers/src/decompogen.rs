@@ -122,6 +122,5 @@ pub fn compogen(g_s: &[Expr], symbol: &Expr) -> Expr {
     let Some((first, rest)) = g_s.split_first() else {
         raise(ErrorKind::IndexError, "list index out of range")
     };
-    rest.iter()
-        .fold(first.clone(), |foo, g| foo.subs(symbol, g))
+    rest.iter().fold(first.clone(), |e, g| e.subs(symbol, g))
 }

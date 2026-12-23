@@ -179,7 +179,7 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "domain_check" => {
             let [f, symbol, p] = args.bind(["f", "symbol", "p"], 3);
-            Obj::Bool(domain_check(&sym(f), &sym(symbol), &sym(p)))
+            domain_check(&sym(f), &sym(symbol), &sym(p)).map_or(Obj::None, Obj::Bool)
         }
         "_is_finite_with_finite_vars" => {
             let [f, domain] = args.bind(["f", "domain"], 1);
@@ -191,9 +191,12 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let class = class(&func_class.expect("required"));
             Obj::Bool(is_function_class_equation(&class, &sym(f), &sym(symbol)))
         }
-        "_is_modular" | "_is_exponential" | "_is_logarithmic" | "_is_lambert" => {
+        "_is_modular" => {
+            let [e, symbol] = args.bind(["f", "symbol"], 2);
+            is_modular(&sym(e), &sym(symbol)).map_or(Obj::None, Obj::Bool)
+        }
+        "_is_exponential" | "_is_logarithmic" | "_is_lambert" => {
             let f: fn(&Expr, &Expr) -> bool = match name {
-                "_is_modular" => is_modular,
                 "_is_exponential" => is_exponential,
                 "_is_logarithmic" => is_logarithmic,
                 _ => is_lambert,

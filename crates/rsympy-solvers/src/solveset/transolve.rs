@@ -17,17 +17,26 @@ use rsympy_ntheory::divisors;
 
 use super::*;
 
-/// `_is_modular(f, symbol)`.
-pub fn is_modular(f: &Expr, symbol: &Expr) -> bool {
+/// `_is_modular(f, symbol)`. None (which counts as False) if it is not known
+/// whether the modulus is an integer.
+pub fn is_modular(f: &Expr, symbol: &Expr) -> Option<bool> {
     if !f.has_cls(C::Mod) {
-        return false;
+        return Some(false);
     }
     // extract modterms from f.
     let modterms = atoms(f, &[Pattern::Class(C::Mod)]);
-    modterms.len() == 1 // only one Mod should be present
-        && modterms[0].arg(0).has(symbol) // B-> function of symbol
-        && modterms[0].arg(1).is_integer() == Some(true) // C-> to be an integer.
-        && term_factors(f).iter().any(|term| term.is_cls(C::Mod)) // free from other funcs
+    let [modterm] = modterms.as_slice() else {
+        return Some(false); // only one Mod should be present
+    };
+    if !modterm.arg(0).has(symbol) {
+        return Some(false); // B-> function of symbol
+    }
+    if modterm.arg(1).is_integer()? {
+        // free from other funcs
+        Some(term_factors(f).iter().any(|term| term.is_cls(C::Mod)))
+    } else {
+        Some(false)
+    }
 }
 
 /// `e.p` of a Rational.
