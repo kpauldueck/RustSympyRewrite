@@ -49,7 +49,11 @@ fn root_arg(v: &Value) -> Root {
 }
 
 fn cartan_matrix(t: &CartanType) -> Value {
-    let row = |r: Vec<i64>| r.into_iter().map(|i| Value::Expr(Expr::integer(i))).collect();
+    let row = |r: Vec<i64>| {
+        r.into_iter()
+            .map(|i| Value::Expr(Expr::integer(i)))
+            .collect()
+    };
     Value::List(
         t.cartan_matrix()
             .into_iter()

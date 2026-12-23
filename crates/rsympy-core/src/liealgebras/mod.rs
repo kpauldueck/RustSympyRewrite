@@ -45,7 +45,10 @@ impl Coef {
     pub fn add(&self, other: &Coef) -> Coef {
         let float = |i: &Int| {
             i.to_f64().unwrap_or_else(|| {
-                raise(ErrorKind::OverflowError, "int too large to convert to float")
+                raise(
+                    ErrorKind::OverflowError,
+                    "int too large to convert to float",
+                )
             })
         };
         match (self, other) {

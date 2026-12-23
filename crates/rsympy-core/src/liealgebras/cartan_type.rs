@@ -58,10 +58,7 @@ pub enum Count {
 /// `return` (an unknown letter, or a rank that E, F or G does not have).
 pub fn cartan_type(letter: &str, n: i64) -> Option<CartanType> {
     if n < 0 {
-        raise(
-            ErrorKind::ValueError,
-            "Lie algebra rank cannot be negative",
-        );
+        raise(ErrorKind::ValueError, "Lie algebra rank cannot be negative");
     }
     let series = Series::from_letter(letter)?;
     let there = match series {
@@ -207,9 +204,7 @@ impl CartanType {
                     root
                 }
                 2 => ints(&[1, 1, 0, 0, 0, 0, 0, 0]),
-                7 | 8 if n == 6 => {
-                    raise(ErrorKind::ValueError, "E6 only has six simple roots!")
-                }
+                7 | 8 if n == 6 => raise(ErrorKind::ValueError, "E6 only has six simple roots!"),
                 8 if n == 7 => raise(ErrorKind::ValueError, "E7 only has seven simple roots!"),
                 _ => self.basic_root(i - 3, i - 2),
             },

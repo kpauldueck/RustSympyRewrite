@@ -63,7 +63,9 @@ fn small(i: i64) -> Obj {
 
 fn int(o: Option<Obj>) -> i64 {
     match o {
-        Some(Obj::Int(i)) => i.as_i64().unwrap_or_else(|| not_ported("an int this large")),
+        Some(Obj::Int(i)) => i
+            .as_i64()
+            .unwrap_or_else(|| not_ported("an int this large")),
         Some(o) => not_ported(format!("a {} for an int", type_name(&o))),
         None => unreachable!("a required argument"),
     }

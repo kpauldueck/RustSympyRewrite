@@ -119,8 +119,9 @@ pub fn group_name(t: &CartanType) -> String {
         Series::D => format!("The symmetry group of the {n}-dimensional demihypercube."),
         Series::E => format!("The symmetry group of the {n}-polytope."),
         Series::F => "The symmetry group of the 24-cell, or icositetrachoron.".to_string(),
-        Series::G => "D6, the dihedral group of order 12, and symmetry group of the hexagon."
-            .to_string(),
+        Series::G => {
+            "D6, the dihedral group of order 12, and symmetry group of the hexagon.".to_string()
+        }
     }
 }
 
@@ -241,11 +242,10 @@ pub fn matrix_form(t: &CartanType, weylelt: &str) -> Matrix {
 pub fn coxeter_diagram(t: &CartanType) -> String {
     match t.series {
         Series::A | Series::D | Series::E => t.dynkin_diagram(),
-        Series::B | Series::C => t.dynkin_diagram().replacen(
-            if t.series == Series::B { "=>=" } else { "=<=" },
-            "===",
-            1,
-        ),
+        Series::B | Series::C => {
+            t.dynkin_diagram()
+                .replacen(if t.series == Series::B { "=>=" } else { "=<=" }, "===", 1)
+        }
         Series::F => t.dynkin_diagram().replacen("=>=", "===", 1),
         Series::G => "0≡≡≡0\n1   2".to_string(),
     }

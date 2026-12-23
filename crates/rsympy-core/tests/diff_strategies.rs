@@ -8,7 +8,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use common::{Value, Vector};
-use rsympy_core::generated::ClassId;
 use rsympy_core::py::PyDict;
 use rsympy_core::strategies::branch::{self, BRule, brule};
 use rsympy_core::strategies::tree::{self, Tree};
@@ -16,7 +15,7 @@ use rsympy_core::strategies::util::{basic_fns, expr_fns};
 use rsympy_core::strategies::{Rule, core, rl, rule, tools, traverse};
 use rsympy_core::unify::core::{self as ucore, Seq, Subst, Term, Valid};
 use rsympy_core::unify::{rewrite, usympy};
-use rsympy_core::{ErrorKind, Expr, error, functions, ops};
+use rsympy_core::{ClassId, ErrorKind, Expr, error, functions, ops};
 use rsympy_num::Int;
 
 fn int(i: i64) -> Value {
@@ -227,7 +226,11 @@ fn expr_rule(op: &str) -> Option<Rule<Expr>> {
         "rebuild" => rule(rl::rebuild),
         "tools_subs" => {
             let x1 = ops::add(&x, &Expr::integer(1));
-            tools::subs(&[(x.clone(), y.clone()), (y, x), (x1, z)].into_iter().collect())
+            tools::subs(
+                &[(x.clone(), y.clone()), (y, x), (x1, z)]
+                    .into_iter()
+                    .collect(),
+            )
         }
         "tools_subs_empty" => tools::subs(&PyDict::new()),
         "canon" => tools::canon(
@@ -238,10 +241,7 @@ fn expr_rule(op: &str) -> Option<Rule<Expr>> {
             let one = Expr::integer(1);
             tools::typed_classes(vec![
                 (ClassId::Add, rm_zeros()),
-                (
-                    ClassId::Mul,
-                    rl::rm_id(move |e| *e == one, rl::basic_new()),
-                ),
+                (ClassId::Mul, rl::rm_id(move |e| *e == one, rl::basic_new())),
             ])
         }
         "sall" => traverse::sall(rule(zero_symbols), basic_fns()),
@@ -262,9 +262,8 @@ fn expr_brule(op: &str) -> Option<BRule<Expr>> {
     let (p, q) = (symbol("p"), symbol("q"));
     let two = Expr::integer(2);
     let sum = |a: &Expr, b: &Expr| ops::add(a, b);
-    let rewrite = |a: &Expr, b: &Expr, vars: &[Expr], cond| {
-        rewrite::rewriterule(a, b, vars, cond, None)
-    };
+    let rewrite =
+        |a: &Expr, b: &Expr, vars: &[Expr], cond| rewrite::rewriterule(a, b, vars, cond, None);
     Some(match op {
         "b_top_down" => top_down(brule(expr_branch5), basic_fns()),
         "b_top_down_id" => top_down(brule(expr_branch5_id), basic_fns()),
@@ -272,7 +271,12 @@ fn expr_brule(op: &str) -> Option<BRule<Expr>> {
         "b_sall_id" => sall(brule(expr_branch5_id), basic_fns()),
         "b_canon_down" => branch::canon(vec![brule(|e| vec![ints_down(e)])], &basic_fns()),
         "b_canon" => branch::canon(vec![brule(expr_branch5_id)], &basic_fns()),
-        "rewrite" => rewrite(&sum(&p, &q), &ops::pow(&p, &q), &[p.clone(), q.clone()], None),
+        "rewrite" => rewrite(
+            &sum(&p, &q),
+            &ops::pow(&p, &q),
+            &[p.clone(), q.clone()],
+            None,
+        ),
         "rewrite_int" => rewrite(
             &sum(&p, &q),
             &ops::pow(&p, &q),
