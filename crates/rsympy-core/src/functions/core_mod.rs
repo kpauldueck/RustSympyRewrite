@@ -73,10 +73,7 @@ pub(crate) fn py_int(r: &Expr) -> Option<Int> {
         // TypeError("Cannot convert symbols to int")
         return None;
     }
-    not_ported(format!(
-        "Expr.__int__ of a {} (needs Expr.round)",
-        r.class_name()
-    ))
+    crate::error::catch_kind(ErrorKind::TypeError, || crate::rounding::expr_int(r))
 }
 
 /// `-2*q` and the like: Python's `int * Expr`.

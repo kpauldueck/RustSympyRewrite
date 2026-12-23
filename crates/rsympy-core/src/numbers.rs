@@ -347,6 +347,23 @@ pub fn as_mpf_val(e: &Expr, prec: i64) -> Mpf {
         C::Pi => mlib::mpf_pi(prec, RND),
         C::Exp1 => mlib::mpf_e(prec, RND),
         C::GoldenRatio => mlib::mpf_phi(prec, RND),
+        C::TribonacciConstant => {
+            // self._eval_evalf(prec)._mpf_:
+            // rv = self._eval_expand_func(function=True)._eval_evalf(prec + 4)
+            // Float(rv, precision=prec)
+            let cbrt = |sign: i64| {
+                let sqrt33 = pow(&Expr::integer(33), &s::half());
+                let x = crate::ops::add(
+                    &Expr::integer(19),
+                    &crate::ops::mul(&Expr::integer(3 * sign), &sqrt33),
+                );
+                pow(&x, &Expr::rational(1, 3))
+            };
+            let sum = crate::ops::add(&crate::ops::add(&s::one(), &cbrt(-1)), &cbrt(1));
+            let x = crate::ops::div(&sum, &Expr::integer(3));
+            let rv = crate::evalf::evalf_prec(&x, prec + 4);
+            as_mpf_val(&rv, prec)
+        }
         _ => not_ported(format!("{}._as_mpf_val", e.class_name())),
     }
 }
@@ -1199,7 +1216,17 @@ fn float_eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
             let b = float_eval_power(&neg(base), expt)?;
             return Some(crate::ops::mul(&a, &b));
         }
-        not_ported("mpf_pow for a non-integer Float power");
+        let (y, prec) = as_mpf_op(expt, prec);
+        return Some(match mlib::mpf_pow(m, &y, prec, RND) {
+            Ok(y) => float_new(y, prec, true),
+            Err(mlib::MpfError::ComplexResult(_)) => {
+                let z = mlib::mpc_pow(&(m.clone(), mlib::FZERO), &(y, mlib::FZERO), prec, RND);
+                let (re, im) = z.unwrap_or_else(|e| raise_mpf(e));
+                let im = crate::ops::mul(&float_new(im, prec, true), &s::imaginary_unit());
+                crate::ops::add(&float_new(re, prec, true), &im)
+            }
+            Err(e) => raise_mpf(e),
+        });
     }
     None
 }
@@ -1216,7 +1243,17 @@ fn infinity_eval_power(expt: &Expr) -> Option<Expr> {
         return Some(s::nan());
     }
     if expt.is_extended_real() == Some(false) && expt.is_number() {
-        not_ported("oo ** complex");
+        let expt_real = crate::realimag::re(expt);
+        if expt_real.is_positive() == Some(true) {
+            return Some(s::complex_infinity());
+        }
+        if expt_real.is_negative() == Some(true) {
+            return Some(s::zero());
+        }
+        if expt_real.is_zero() == Some(true) {
+            return Some(s::nan());
+        }
+        return Some(pow(&s::infinity(), &crate::evalf::evalf(expt, 15)));
     }
     None
 }

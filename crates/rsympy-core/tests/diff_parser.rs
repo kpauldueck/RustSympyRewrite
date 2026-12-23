@@ -84,7 +84,7 @@ fn value(o: Obj) -> Value {
 // `factorial` and the other functions' `eval`.
 #[test]
 fn parser_matches_sympy() {
-    run_partial("parser", 1709, |v| match v.op.as_str() {
+    run_partial("parser", 1673, |v| match v.op.as_str() {
         "tokens" => {
             let toks = tokenize::generate_tokens(v.str(0));
             let parts: Vec<String> = toks.iter().map(|(t, s)| format!("{t} {s}")).collect();

@@ -528,7 +528,7 @@ fn subs_check(
         if old.is_commutative() == Some(true) {
             // Allow fractional powers for commutative objects
             let pw = ops::div(&coeff1, &coeff2);
-            let combines = if as_int_nonstrict(&pw) {
+            let combines = if crate::evalf::as_int_nonstrict(&pw) {
                 true
             } else {
                 let (b, e) = old.as_base_exp();
@@ -569,31 +569,6 @@ fn subs_check(
         }
     }
     (false, None, None)
-}
-
-/// Whether `as_int(n, strict=False)` succeeds: `int(n)` works and equals
-/// `n`. `int()` of an expression that is not a number raises TypeError
-/// (so ValueError here); of a number expression it needs evalf.
-fn as_int_nonstrict(n: &Expr) -> bool {
-    if n.is_Integer() {
-        return true;
-    }
-    if n.is_Rational() {
-        return false;
-    }
-    if n.is_Float() {
-        return crate::numbers::int_valued(n);
-    }
-    if matches!(
-        n.cls(),
-        C::Infinity | C::NegativeInfinity | C::NaN | C::ComplexInfinity
-    ) {
-        return false;
-    }
-    if !n.is_number() {
-        return false;
-    }
-    not_ported(format!("int() of {} (needs evalf)", n.class_name()))
 }
 
 /// `Pow._eval_expand_power_base()` with default hints.

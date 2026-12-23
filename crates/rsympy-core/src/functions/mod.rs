@@ -131,7 +131,7 @@ use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
 use crate::generated::{CLASSES, ClassId, NUM_CLASSES, Tag};
 use crate::generated_function::{FUNCTION_INFO, FunctionInfo, Hook};
-use crate::numbers::s;
+use crate::numbers::{num_prec, s};
 
 pub use application::{FunctionClass, Nargs, NargsArg};
 
@@ -550,7 +550,7 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
     match e.handler_owner(fact) {
         Some("Function._eval_is_commutative") => function_eval_is_commutative(e),
         Some("Expr._eval_is_extended_positive" | "Expr._eval_is_extended_negative") => {
-            expr_eval_is_extended_positive_negative(e)
+            expr_eval_is_extended_positive_negative(e, fact == Fact::ExtendedPositive)
         }
         Some(owner) => not_ported(owner),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
@@ -564,7 +564,7 @@ pub fn function_eval_is_commutative(e: &Expr) -> Option<bool> {
 
 /// `Expr._eval_is_extended_positive_negative(positive)`: only numbers
 /// (decided by evaluating them) get an answer.
-pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr) -> Option<bool> {
+pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) -> Option<bool> {
     if !e.is_number() {
         return None;
     }
@@ -573,11 +573,55 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr) -> Option<bool> 
     // XXX: This shouldn't be caught here
     // Catches ValueError: hypsum() failed to converge to the requested
     // number of digits
-    let _n2 = crate::error::catch_kind(ErrorKind::ValueError, || eval_evalf_of(e, 2))??;
-    not_ported(format!(
-        "Expr._eval_is_extended_positive_negative for {} (needs evalf)",
-        e.class_name()
-    ))
+    let n2 = crate::error::catch_kind(ErrorKind::ValueError, || eval_evalf_of(e, 2))??;
+    if n2.is_Number() {
+        if num_prec(&n2) == 1 {
+            // no significance
+            return None;
+        }
+    } else {
+        // getattr(n2, '_prec', 1) of an object without a _prec
+        return None;
+    }
+    if n2.is_cls(ClassId::NaN) {
+        return None;
+    }
+
+    let f = crate::evalf::evalf(e, 2);
+    let (r, i) = if f.is_Float() {
+        (f, s::zero())
+    } else {
+        match crate::evalf::pure_complex(&f, false) {
+            Some(m) => m,
+            None => return Some(false),
+        }
+    };
+    // (r and i are Numbers)
+    if num_prec(&r) != 1 && num_prec(&i) != 1 {
+        let zero = s::zero();
+        return Some(
+            !i.truthy()
+                && if positive {
+                    crate::numbers::number_gt(&r, &zero)
+                } else {
+                    crate::numbers::number_lt(&r, &zero)
+                },
+        );
+    } else if num_prec(&r) == 1 && (!i.truthy() || num_prec(&i) == 1) {
+        if e.handler_owner(Fact::Algebraic).is_none() {
+            raise(
+                ErrorKind::AttributeError,
+                format!(
+                    "'{}' object has no attribute '_eval_is_algebraic'",
+                    e.class_name()
+                ),
+            );
+        }
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
+            not_ported("Expr._eval_is_extended_positive_negative (needs minimal_polynomial)");
+        }
+    }
+    None
 }
 
 /// `e._eval_evalf(prec)` for any expression: the head's for applied
@@ -633,6 +677,14 @@ pub fn default_eval_subs<H: Head + ?Sized>(
 pub fn default_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Option<Expr> {
     match hook_owner(h, Hook::EvalEvalf) {
         "Function" => application::function_eval_evalf(h, e, prec),
+        "atan2" => {
+            let real = |x: &Expr| x.is_extended_real() == Some(true);
+            if real(e.arg(1)) && real(e.arg(0)) {
+                application::function_eval_evalf(h, e, prec)
+            } else {
+                None
+            }
+        }
         o => not_ported(format!("{o}._eval_evalf")),
     }
 }

@@ -128,6 +128,20 @@ pub fn raise_mpf(e: rsympy_mpf::MpfError) -> ! {
     raise(kind, e.to_string())
 }
 
+/// Re-raises an error of an mpmath context function.
+pub fn raise_ctx(e: rsympy_mpf::ctx::CtxError) -> ! {
+    use rsympy_mpf::ctx::CtxError as X;
+    let kind = match e {
+        X::Mpf(e) => raise_mpf(e),
+        X::Type(_) => ErrorKind::TypeError,
+        X::Attribute(_) => ErrorKind::AttributeError,
+        X::NotImplemented(_) => ErrorKind::NotImplementedError,
+        X::Recursion => ErrorKind::RecursionError,
+        X::NoConvergence(_) | X::NotPorted(_) => ErrorKind::NotPortedYet,
+    };
+    raise(kind, e.to_string())
+}
+
 /// A raised exception.
 #[derive(Clone, Debug)]
 pub struct SympyError {
@@ -173,6 +187,11 @@ pub fn catch<T>(f: impl FnOnce() -> T) -> SympyResult<T> {
         Ok(v) => Ok(v),
         Err(payload) => match payload.downcast::<SympyError>() {
             Ok(err) => Err(*err),
+            // mpmath's exponents are unbounded, rsympy-mpf's are not
+            Err(other) if other.is::<rsympy_mpf::ExponentRange>() => Err(SympyError {
+                kind: ErrorKind::NotPortedYet,
+                message: "an mpf exponent past 64 bits".to_string(),
+            }),
             Err(other) => panic::resume_unwind(other),
         },
     }
@@ -194,7 +213,8 @@ fn install_quiet_hook() {
     ONCE.call_once(|| {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
-            if info.payload().downcast_ref::<SympyError>().is_none() {
+            let p = info.payload();
+            if !p.is::<SympyError>() && !p.is::<rsympy_mpf::ExponentRange>() {
                 previous(info);
             }
         }));

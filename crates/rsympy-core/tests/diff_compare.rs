@@ -374,5 +374,5 @@ fn float_repr_matches_python() {
 ///   each).
 #[test]
 fn compare_matches_sympy() {
-    run_partial("compare", 155, dispatch);
+    run_partial("compare", 88, dispatch);
 }

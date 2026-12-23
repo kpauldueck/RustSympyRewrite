@@ -16,7 +16,8 @@
 //! | [`methods`] | `Expr` methods dispatched on class (`as_coeff_Mul`, ...) |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
-//! | [`evalf`] | `core.evalf` |
+//! | [`evalf`], [`rounding`] | `core.evalf`; `Expr.round`, `__int__`, `__float__`, `__complex__` |
+//! | [`expand`], [`realimag`] | `Expr.expand` and `core`'s `_eval_expand_*`; `as_real_imag` |
 //! | [`printing`] | `printing.str`, `printing.repr`, `printing.precedence` |
 //! | [`parsing`], [`sympify`] | `parsing.sympy_parser`, `core.sympify` |
 //! | [`relational`] | `core.relational`: `Eq`, `Lt`, ..., the fuzzy comparisons (`is_ge`, `is_eq`, ...) and Python's `<`, `<=`, ... |
@@ -42,6 +43,7 @@ pub mod construct;
 pub mod ctx;
 pub mod error;
 pub mod evalf;
+pub mod expand;
 pub mod expr;
 pub mod exprtools;
 pub mod facts;
@@ -59,7 +61,9 @@ pub mod parsing;
 pub mod power;
 pub mod printing;
 pub mod py;
+pub mod realimag;
 pub mod relational;
+pub mod rounding;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;
