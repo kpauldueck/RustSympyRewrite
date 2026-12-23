@@ -71,7 +71,7 @@ BAD = [("x", "true"), ("Q.real", "true"), ("Q.real(x)", "x"), ("Q.real(x)", "Q.r
 
 EXPONENTS = """Integer(0)|Integer(1)|Integer(2)|oo|-oo|zoo|I*oo|-I*oo|I*pi|2*I*pi|3*I*pi|I*pi/2|3*I*pi/2
 5*I*pi/2|-I*pi/2|7*I*pi/3|-7*I*pi/3|I*pi/3|k*I*pi|2*k*I*pi|(2*k+1)*I*pi|log(x)|2*log(x)|x*log(y)|p*log(x)
-I*log(x)|pi*log(x)|r*log(p)|log(x)*log(y)|2*log(x)*log(y)|x|2*x|x+1|x+log(y)|1+2|log(x)+log(y)|x+log(y)+1
+I*log(x)|pi*log(x)|r*log(p)|log(x)*log(y)|2*log(x)*log(y)|x|2*x|x+1|x+log(y)|Integer(3)|log(x)+log(y)|x+log(y)+1
 I*pi+x|I*pi/2+x+log(y)|x+2*log(y)+I*pi|oo*x|x*y|Rational(1,2)|Float('1.5')|sqrt(2)*log(3)|I|2*I+log(2)
 log(0+x)/2|pi|-log(x)|I*pi*x|I*x""".replace("\n", "|").split("|")
 

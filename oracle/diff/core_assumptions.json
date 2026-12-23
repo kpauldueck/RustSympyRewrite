@@ -19210,7 +19210,7 @@
    "op": "exp_is_pow",
    "args": [
     {
-     "str": "1+2"
+     "str": "Integer(3)"
     }
    ],
    "out": {

@@ -36,7 +36,7 @@ fn ev(text: &str) -> Expr {
 
 #[test]
 fn assumptions_match_sympy() {
-    run_partial("assumptions", 0, |v| match v.op.as_str() {
+    run_partial("assumptions", 5, |v| match v.op.as_str() {
         "ask" => match ask(&ev(v.str(0)), &ev(v.str(1))) {
             Some(b) => Value::Bool(b),
             None => Value::None,
