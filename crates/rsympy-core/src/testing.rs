@@ -614,7 +614,7 @@ impl Parser<'_> {
                 _ => not_ported(format!("an object written with {k}=")),
             });
         }
-        Expr::make_with_attrs(cls, exprs, attrs)
+        crate::vector::raw_with_attrs(cls, exprs, attrs)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {

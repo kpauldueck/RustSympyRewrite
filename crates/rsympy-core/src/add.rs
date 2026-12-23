@@ -55,7 +55,12 @@ pub fn add(args: Vec<Expr>) -> Expr {
 
 /// `Add(*args, evaluate=evaluate)`: `AssocOp.__new__` with `Add.flatten`.
 pub fn add_with(args: Vec<Expr>, evaluate: bool) -> Expr {
-    assoc_new(C::Add, args, evaluate, flatten)
+    let obj = assoc_new(C::Add, args, evaluate, flatten);
+    // Basic._constructor_postprocessor_mapping[Vector]
+    if crate::vector::vector::needs_postprocessing(&obj) {
+        return crate::vector::vector::add_postprocessor(&obj);
+    }
+    obj
 }
 
 /// `Add.flatten(seq)`.
@@ -281,6 +286,9 @@ pub fn neg(a: &Expr) -> Expr {
 /// `AssocOp._new_rawargs(*args)`: `_from_args` with `self`'s
 /// commutativity, recomputed when `self` is non-commutative.
 pub(crate) fn assoc_new_rawargs(e: &Expr, args: Vec<Expr>) -> Expr {
+    if e.info().area {
+        crate::error::not_ported(format!("{}._new_rawargs", e.class_name()));
+    }
     let c = e.is_commutative();
     let is_commutative = if c == Some(false) { None } else { Some(c) };
     crate::construct::assoc_from_args(e.cls(), args, is_commutative)

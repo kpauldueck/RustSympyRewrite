@@ -24,6 +24,9 @@ use crate::numbers::{self, s};
 /// operators, whose result is returned.
 fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
     if a.is_a(Tag::Expr) && b.is_a(Tag::Expr) {
+        if let r @ Some(_) = crate::vector::binary(op, a, b) {
+            return r;
+        }
         return crate::accumbounds::binary(op, a, b);
     }
     if let r @ Some(_) = containers_op(a, b, op) {
@@ -215,6 +218,11 @@ pub fn neg(a: &Expr) -> Expr {
         // Order.__neg__
         C::Order => a.clone(),
         C::AccumulationBounds => crate::accumbounds::neg(a),
+        _ if a.info().area
+            && let Some(r) = crate::vector::basisdependent::neg(a) =>
+        {
+            r
+        }
         // Expr.__neg__: a 2-arg Mul with -1 in the coefficient slot.
         _ => crate::mul::from_args(vec![s::negative_one(), a.clone()], Some(a.is_commutative())),
     }

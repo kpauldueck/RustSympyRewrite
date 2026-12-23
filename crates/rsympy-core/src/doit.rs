@@ -74,6 +74,8 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         "Sum" => crate::concrete::sum_doit(e, hints),
         "Product" => crate::concrete::product_doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
+        "BasisDependent" | "Cross" => crate::vector::basisdependent::doit(e, hints),
+        "Dot" => crate::vector::vector::dot_of(e.arg(0), e.arg(1)),
         o => not_ported(format!("{o}.doit")),
     }
 }

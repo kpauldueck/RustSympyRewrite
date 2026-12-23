@@ -463,6 +463,11 @@ impl LatexPrinter {
     }
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::latex(self, e)
+        {
+            return t;
+        }
         match PRINT_INFO[e.cls() as usize].latex_print {
             // the constants' own `_latex`
             "Infinity._latex" => r"\infty".to_string(),
