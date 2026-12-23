@@ -2,6 +2,7 @@
 //! method and the 4th order Runge-Kutta method.
 
 use rsympy_mpf::ctx::{self, Value};
+use rsympy_mpf::{ROUND_FAST, from_float};
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
@@ -50,7 +51,7 @@ impl Num {
     fn value(&self) -> Value {
         match self {
             Num::Int(i) => ctx::convert_int(i),
-            Num::Float(f) => Value::Mpf(rsympy_mpf::from_float(*f)),
+            Num::Float(f) => Value::Mpf(from_float(*f, PREC, ROUND_FAST)),
             Num::Mp(v) => v.clone(),
         }
     }
@@ -115,9 +116,10 @@ fn at(f: &Dmf, x0: &Num) -> Num {
 /// `y'` for the values `y` at `x0`.
 fn slope(red: &[Dmf], x0: &Num, y: &[Num]) -> Vec<Num> {
     let mut f = y[1..].to_vec();
-    let last = red.iter().zip(y).fold(int(0), |sum, (r, y)| {
-        sum.add(&at(r, x0).mul(y))
-    });
+    let last = red
+        .iter()
+        .zip(y)
+        .fold(int(0), |sum, (r, y)| sum.add(&at(r, x0).mul(y)));
     f.push(last);
     f
 }
@@ -139,12 +141,17 @@ fn step(red: &[Dmf], x0: &Expr, x1: &Expr, y0: &[Num], euler: bool) -> Vec<Num> 
     let middle = a.add(&h.div(2));
     let f1 = slope(red, &middle, &half(&f0));
     let f2 = slope(red, &middle, &half(&f1));
-    let end: Vec<Num> = (y0.iter().zip(&f2)).map(|(y, f)| y.add(&f.mul(&h))).collect();
+    let end: Vec<Num> = (y0.iter().zip(&f2))
+        .map(|(y, f)| y.add(&f.mul(&h)))
+        .collect();
     let f3 = slope(red, &a.add(&h), &end);
     let two = int(2);
     (0..y0.len())
         .map(|i| {
-            let sum = f0[i].add(&two.mul(&f1[i])).add(&two.mul(&f2[i])).add(&f3[i]);
+            let sum = f0[i]
+                .add(&two.mul(&f1[i]))
+                .add(&two.mul(&f2[i]))
+                .add(&f3[i]);
             y0[i].add(&h.mul(&sum).div(6))
         })
         .collect()
@@ -227,7 +234,9 @@ pub(crate) fn evalf(
         points
     };
     let ann = f.annihilator();
-    let lead = f.base().to_sympy(ann.polys().last().expect("a coefficient"));
+    let lead = f
+        .base()
+        .to_sympy(ann.polys().last().expect("a coefficient"));
     for (i, _) in roots_of(&lead, &f.x(), None) {
         let i = Obj::Expr(i);
         if py::eq(&i, &x0) || points.iter().any(|p| py::eq(&i, p)) {

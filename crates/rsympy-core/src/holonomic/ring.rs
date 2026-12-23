@@ -343,7 +343,11 @@ fn sdm_irref(rows: Vec<Row>) -> Vec<Row> {
     }
     while let Some(mut ai) = rows.pop() {
         ai.retain(|j, _| seen.get(j).is_none_or(|r| r.len() != 1));
-        let met: Vec<usize> = ai.keys().copied().filter(|j| seen.contains_key(j)).collect();
+        let met: Vec<usize> = ai
+            .keys()
+            .copied()
+            .filter(|j| seen.contains_key(j))
+            .collect();
         for j in met {
             let f = ai[&j].clone();
             cancel(&mut ai, &f, &seen[&j], j);

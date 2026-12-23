@@ -63,12 +63,17 @@ fn solve_linear(eqs: &[Expr], unknowns: &[Expr]) -> Option<Vec<(Expr, Expr)>> {
     let zero = |e: &Expr| e.is_cls(C::Zero);
     let n = unknowns.len();
     // an equation without unknowns is no equation: it has no solution
-    if m.iter().any(|r| r[..n].iter().all(zero) && r[n].is_Number() && !zero(&r[n])) {
+    if m.iter()
+        .any(|r| r[..n].iter().all(zero) && r[n].is_Number() && !zero(&r[n]))
+    {
         return None;
     }
     if !m.iter().flatten().all(Expr::is_Rational) {
         // one homogeneous equation in one unknown
-        if n == 1 && m.iter().all(|r| zero(&r[1]) && r[0].is_zero() == Some(false)) {
+        if n == 1
+            && m.iter()
+                .all(|r| zero(&r[1]) && r[0].is_zero() == Some(false))
+        {
             return Some(vec![(unknowns[0].clone(), s::zero())]);
         }
         not_ported("solve (sympy.solvers) with coefficients that are not rational");
@@ -158,7 +163,8 @@ impl Unknowns {
     }
 
     /// Appends to `u0` until it has `order` values, from the equations for
-    /// the coefficients of `x**i`, `i` in `powers`.
+    /// the coefficients of `x**i`, `i` in `powers`. Whether `solve` gave a
+    /// dict; `None` where that is not known.
     fn extend(
         &mut self,
         u0: &List,
@@ -166,7 +172,7 @@ impl Unknowns {
         terms: &Terms,
         powers: std::ops::Range<i64>,
         n: &Expr,
-    ) {
+    ) -> Option<bool> {
         let known = u0.borrow().len() as i64;
         let mut eqs = Vec::new();
         for i in powers {
@@ -191,7 +197,15 @@ impl Unknowns {
             }
             eqs.push(eq);
         }
-        let found = solve_linear(&eqs, &self.symbols).unwrap_or_default();
+        let found = solve_linear(&eqs, &self.symbols);
+        // (without unknowns it solves for the symbols there are)
+        let is_dict = match &found {
+            None if self.symbols.is_empty() && eqs.iter().any(|e| !e.free_symbols().is_empty()) => {
+                None
+            }
+            found => Some(found.is_some()),
+        };
+        let found = found.unwrap_or_default();
         for i in known..order {
             if self.get(i).is_none() {
                 self.set(i, Obj::Expr(self.symbol(i)));
@@ -202,6 +216,7 @@ impl Unknowns {
             u0.borrow_mut()
                 .push(known.map_or(v, |(_, v)| Obj::Expr(v.clone())));
         }
+        is_dict
     }
 }
 
@@ -224,10 +239,7 @@ impl Function {
                     continue;
                 }
                 // n - k + 1 + p
-                let start = ops::add(
-                    &ops::sub(&n, &Expr::integer(k)),
-                    &s::one(),
-                );
+                let start = ops::add(&ops::sub(&n, &Expr::integer(k)), &s::one());
                 let start = match p {
                     None => start,
                     Some(p) => ops::add(&start, &sym(p)),
@@ -302,10 +314,7 @@ impl Function {
         // roots that differ by an integer are in one group
         let mut groups: Vec<Vec<Expr>> = Vec::new();
         for i in &reals {
-            match groups
-                .iter_mut()
-                .find(|g| int_valued(&ops::sub(&g[0], i)))
-            {
+            match groups.iter_mut().find(|g| int_valued(&ops::sub(&g[0], i))) {
                 Some(g) => g.push(i.clone()),
                 None => groups.push(vec![i.clone()]),
             }
@@ -339,9 +348,7 @@ impl Function {
         } else if !allint {
             let whole = |i: &Expr| py::eq(&num(py::int(&obj(i))), &obj(i));
             reals.iter().filter(|i| !whole(i)).map(obj).collect()
-        } else if !self.have_init_cond()
-            || sym(&py::items(&y0)[0]).is_finite() == Some(false)
-        {
+        } else if !self.have_init_cond() || sym(&py::items(&y0)[0]).is_finite() == Some(false) {
             least(reals.iter().collect())
         } else {
             least(reals.iter().filter(|i| not_negative(i)).collect())
@@ -349,7 +356,7 @@ impl Function {
         let n = index_symbol();
         let mut out = Vec::new();
         let mut letter = b'C';
-        for p in &consider {
+        for (at, p) in consider.iter().enumerate() {
             let Shifts { terms, lower, sol } = self.recurrence(Some(p), |i, k| k - i);
             let seconds = || terms.iter().map(|(k, _)| k.1);
             let degree = seconds().max().expect("a term");
@@ -387,7 +394,11 @@ impl Function {
             let mut next = true;
             if (u0.borrow().len() as i64) < order {
                 let mut unknowns = Unknowns::new(letter as char);
-                next = !unknowns.extend_all(&u0, order, &terms, degree2..degree, &n);
+                next = match unknowns.extend(&u0, order, &terms, degree2..degree, &n) {
+                    Some(is_dict) => !is_dict,
+                    None if at + 1 == consider.len() => true,
+                    None => not_ported("solve (sympy.solvers) for parameters"),
+                };
             }
             out.push(result(u0));
             if next {
@@ -453,13 +464,18 @@ impl Function {
         let ring = op.parent().base();
         let seq = op.fractions(&ring);
         let last = &seq[k as usize];
-        let sub: Vec<_> = seq[..k as usize].iter().map(|f| f.neg().div(last)).collect();
+        let sub: Vec<_> = seq[..k as usize]
+            .iter()
+            .map(|f| f.neg().div(last))
+            .collect();
         let mut sol = recurrence.u0().borrow().clone();
         for i in l + 1 - k..n - k {
-            let coeff = (0..k).filter(|j| i + j >= 0).fold(obj(&s::zero()), |sum, j| {
-                let c = obj(&dmf_subs(&sub[j as usize], &num(i)));
-                py::add(&sum, &py::mul(&c, &sol[(i + j) as usize]))
-            });
+            let coeff = (0..k)
+                .filter(|j| i + j >= 0)
+                .fold(obj(&s::zero()), |sum, j| {
+                    let c = obj(&dmf_subs(&sub[j as usize], &num(i)));
+                    py::add(&sum, &py::mul(&c, &sol[(i + j) as usize]))
+                });
             sol.push(coeff);
         }
         if coefficient {
@@ -651,20 +667,6 @@ pub(super) fn to_expr(f: &Function) -> Expr {
     simplify(&hyperexpand(&f.to_hyper(None), false, None, None))
 }
 
-impl Unknowns {
-    /// [`Unknowns::extend`]; whether `solve` gave a dict.
-    fn extend_all(
-        &mut self,
-        u0: &List,
-        order: i64,
-        terms: &Terms,
-        powers: std::ops::Range<i64>,
-        n: &Expr,
-    ) -> bool {
-        self.extend(u0, order, terms, powers, n)
-    }
-}
-
 /// One solution that `to_sequence` found.
 struct Recurrence {
     sequence: Sequence,
@@ -772,14 +774,13 @@ fn simplify(e: &Expr) -> Expr {
 fn hyper_to_meijerg(func: &Expr) -> Expr {
     let args = |i: usize| func.arg(i).args().to_vec();
     let (ap, bq) = (args(0), args(1));
-    let ends = |i: &Expr| {
-        py::test("<=", &obj(i), &num(0)) && py::eq(&num(py::int(&obj(i))), &obj(i))
-    };
+    let ends =
+        |i: &Expr| py::test("<=", &obj(i), &num(0)) && py::eq(&num(py::int(&obj(i))), &obj(i));
     if ap.iter().any(ends) {
         return hyperexpand(func, false, None, None);
     }
     let flip = |v: &[Expr]| -> Vec<Expr> { v.iter().map(|i| ops::sub(&s::one(), i)).collect() };
-    let gamma = |i: &Expr| crate::functions::special::gamma::gamma(i);
+    let gamma = |i: &Expr| crate::functions::gamma::gamma(i);
     let mut k = s::one();
     for i in &bq {
         k = ops::mul(&k, &gamma(i));

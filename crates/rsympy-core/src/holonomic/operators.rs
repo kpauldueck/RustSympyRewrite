@@ -235,8 +235,7 @@ impl Operator {
             None => vec![Operator::element(&base, other)],
         };
         let of_self = self.list();
-        let scaled =
-            |b: &Obj, l: &[Obj]| -> Vec<Obj> { l.iter().map(|i| times(i, b)).collect() };
+        let scaled = |b: &Obj, l: &[Obj]| -> Vec<Obj> { l.iter().map(|i| times(i, b)).collect() };
         let mut sol = scaled(&of_self[0], &list);
         for b in &of_self[1..] {
             // Dx*list

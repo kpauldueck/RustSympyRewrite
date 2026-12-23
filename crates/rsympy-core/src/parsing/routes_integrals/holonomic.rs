@@ -205,7 +205,9 @@ pub(super) fn object_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, 
     let int = |o: Option<Obj>, default: i64| match o {
         None => default,
         Some(Obj::Int(i)) if let Some(i) = i.as_i64() => i,
-        Some(o) => not_ported(format!("a holonomic function's method with {o:?} for an int")),
+        Some(o) => not_ported(format!(
+            "a holonomic function's method with {o:?} for an int"
+        )),
     };
     Ok(match name {
         "integrate" => {
@@ -226,7 +228,8 @@ pub(super) fn object_method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, 
                     "missing 1 required positional argument",
                 );
             }
-            f.composition(&sympify_expr(&args.pos[0]), &args.pos[1..]).obj()
+            f.composition(&sympify_expr(&args.pos[0]), &args.pos[1..])
+                .obj()
         }
         "unify" => {
             let [other] = args.bind(["other"], 1);
@@ -344,7 +347,9 @@ pub(super) fn object_eq(a: &Obj, b: &Obj) -> Option<bool> {
         if let Some(f) = Sequence::of(a) {
             return Some(f.eq(b));
         }
-        let no_base = || raise(ErrorKind::AttributeError, "no attribute 'base'");
+        fn no_base<T>() -> T {
+            raise(ErrorKind::AttributeError, "no attribute 'base'")
+        }
         if let Some(f) = Algebra::of(a) {
             return Some(f.eq(&Algebra::of(b).unwrap_or_else(no_base)));
         }
@@ -458,10 +463,18 @@ pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
 pub(super) fn unary(op: Kind, a: &Obj) -> Option<Obj> {
     let negative = op == Kind::USub;
     if let Some(f) = Operator::of(a) {
-        return Some(if negative { f.neg().obj() } else { unsupported(op) });
+        return Some(if negative {
+            f.neg().obj()
+        } else {
+            unsupported(op)
+        });
     }
     if let Some(f) = Function::of(a) {
-        return Some(if negative { f.neg().obj() } else { unsupported(op) });
+        return Some(if negative {
+            f.neg().obj()
+        } else {
+            unsupported(op)
+        });
     }
     RecurrenceOperator::of(a).map(|_| unsupported(op))
 }

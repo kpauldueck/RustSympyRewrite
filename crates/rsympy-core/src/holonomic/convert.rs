@@ -3,23 +3,23 @@
 
 use rsympy_poly::Dom;
 
+use crate::compare::sorted_default;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::functions::FunctionClass;
 use crate::functions::special::hyper::meijerg;
 use crate::generated::ClassId as C;
 use crate::integrals::meijerint;
-use crate::kernel::FunctionClass;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
 use crate::polys::domains;
 use crate::simplify::hyperexpand::hyperexpand;
 use crate::simptools::collect_dict;
-use crate::sorting::default_sort_key;
 use crate::subs_class::{self, SubsItem};
 
 use super::function::{Function, over_factorials};
-use super::operators::{Algebra, Coefficient, Operator, dmp_obj, normalize};
+use super::operators::{Algebra, Coefficient, Operator, normalize};
 use super::py::{self, num, sym};
 use super::ring::Ring;
 use super::sequence::find_conditions;
@@ -140,7 +140,7 @@ fn with_conditions(
 ) -> Function {
     let simp = hyperexpand(f, false, None, None);
     let bare = Function::bare(sol, x);
-    if simp == s::infinity() || simp == s::neg_infinity() {
+    if simp == s::infinity() || simp == s::negative_infinity() {
         return bare.composition(z, &[]);
     }
     let order = sol.order() as i64;
@@ -272,7 +272,9 @@ impl Place<'_> {
                 false => ratexp.clone(),
             };
             let Some(v) = q.as_rational() else {
-                not_ported(format!("the power {q} of a polynomial as a holonomic function"));
+                not_ported(format!(
+                    "the power {q} of a polynomial as a holonomic function"
+                ));
             };
             (
                 Expr::integer(v.numer().clone()),
@@ -482,7 +484,7 @@ pub(crate) fn expr_to_holonomic(func: &Expr, r: Request) -> Function {
             return k;
         }
         // (SymPy has the order of a set)
-        syms.sort_by_cached_key(|e| default_sort_key(e, None));
+        sorted_default(&mut syms);
         domains::frac_field(&k, &syms)
     });
     let lenics = r.lenics.filter(|l| !matches!(l, Obj::None));

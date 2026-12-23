@@ -515,9 +515,8 @@ impl Function {
         // coeff[i][j] is the coefficient of Dx^i(f)*Dx^j(g)
         let mut coeff = vec![vec![base.frac_zero(); b + 1]; a + 1];
         coeff[0][0] = base.frac_one();
-        let flat = |c: &[Vec<Dmf>]| -> Vec<Dmf> {
-            c[..a].iter().flat_map(|r| r[..b].to_vec()).collect()
-        };
+        let flat =
+            |c: &[Vec<Dmf>]| -> Vec<Dmf> { c[..a].iter().flat_map(|r| r[..b].to_vec()).collect() };
         let mut system = vec![flat(&coeff)];
         let sol = loop {
             if let Some(sol) = find_nonzero_solution(&base, &system) {
@@ -592,9 +591,7 @@ impl Function {
                 let (u, v) = (list_of(u), list_of(v));
                 let mut c: Vec<Obj> = (0..u.len().min(v.len()))
                     .map(|a| {
-                        (0..=a).fold(zero(), |sum, b| {
-                            py::add(&sum, &py::mul(&u[b], &v[a - b]))
-                        })
+                        (0..=a).fold(zero(), |sum, b| py::add(&sum, &py::mul(&u[b], &v[a - b])))
                     })
                     .collect();
                 let key = py::add(i, j);
@@ -663,9 +660,7 @@ impl Function {
                 not_ported("a holonomic function to a power that is no number");
             };
             let base = parent.base();
-            let sol = [&p0, p1]
-                .map(|p| Obj::Expr(base.to_sympy(p)))
-                .to_vec();
+            let sol = [&p0, p1].map(|p| Obj::Expr(base.to_sympy(p))).to_vec();
             return self.with(&Operator::from_vec(sol, &parent), y0);
         }
         if py::test("<", n, &num(0)) {
@@ -688,7 +683,11 @@ impl Function {
     /// `self.degree()`.
     pub fn degree(&self) -> i64 {
         let degrees = self.annihilator().polys();
-        degrees.iter().map(|p| p.degree(0)).max().expect("a coefficient")
+        degrees
+            .iter()
+            .map(|p| p.degree(0))
+            .max()
+            .expect("a coefficient")
     }
 
     /// `self.composition(expr, *args)`. The operator of `self` is left with
@@ -764,12 +763,7 @@ impl Function {
             .iter()
             .map(|j| dmp_obj(r.from_list(j.rep.clone())))
             .collect();
-        Function::new(
-            &Operator::from_vec(sol, &parent),
-            z,
-            &self.x0(),
-            self.y0(),
-        )
+        Function::new(&Operator::from_vec(sol, &parent), z, &self.x0(), self.y0())
     }
 
     /// `self.shift_x(a)`.
