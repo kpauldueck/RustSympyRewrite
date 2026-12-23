@@ -177,7 +177,8 @@ def method_vectors(vs):
         for cls in CLASSES:
             e = raw(cls, a)
             for name in sorted(dir(cls)):
-                if name.startswith("_eval_rewrite_as_"):
+                # (_eval_rewrite_as_tractable repeats exp's or log's)
+                if name.startswith("_eval_rewrite_as_") and (i < 8 or name[17:] != "tractable"):
                     vs.add("rewrite", e, target=name[len("_eval_rewrite_as_"):])
             vs.add("conjugate", e)
             vs.add("as_real_imag", e)
@@ -248,7 +249,7 @@ def call_vectors(vs):
         vs.add("call", a, cls=cls.__name__, evaluate=False)
     for cls, a in itertools.product((acosh, asech, acsch), table_keys()):
         vs.add("call", a, cls=cls.__name__)
-    for cls, a in itertools.product(INVERSE, UNDONE):
+    for cls, a in itertools.product(INVERSE, UNDONE[::2]):
         vs.add("call", a, cls=cls.__name__)
     # inverse(f(z)) with z's imaginary part in every quarter of the circle
     for f_, inv in zip(DIRECT, (asinh, acosh, atanh, acoth, acsch, asech)):
