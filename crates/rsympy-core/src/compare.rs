@@ -17,13 +17,14 @@
 use std::any::Any;
 use std::cmp::Ordering;
 use std::panic::{self, AssertUnwindSafe};
+use std::sync::LazyLock;
 
 use rsympy_num::Int;
 
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::{Expr, WildProperty};
-use crate::generated::{ClassId as C, ORDERING_OF_CLASSES, Tag};
+use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
 use crate::py::PyDict;
@@ -965,9 +966,33 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
     if a.ptr_eq(b) {
         return Ordering::Equal;
     }
-    let c = cmp_name(a.class_name(), b.class_name());
+    let c = cmp_class(a, b);
     if c != Ordering::Equal {
         return c;
+    }
+    // `_hashable_content()` without building it, for the frequent classes
+    match (info(a).hashable_content, info(b).hashable_content) {
+        ("Basic._hashable_content", "Basic._hashable_content")
+        | ("Expr._hashable_content", "Expr._hashable_content") => {
+            let (st, ot) = (a.args(), b.args());
+            let c = st.len().cmp(&ot.len());
+            if c != Ordering::Equal {
+                return c;
+            }
+            for (l, r) in st.iter().zip(ot) {
+                let c = compare_method(l, r);
+                if c != Ordering::Equal {
+                    return c;
+                }
+            }
+            return Ordering::Equal;
+        }
+        ("Rational._hashable_content", "Rational._hashable_content") => {
+            if let (Some(p), Some(q)) = (a.as_int(), b.as_int()) {
+                return p.cmp(q);
+            }
+        }
+        _ => {}
     }
     let st = hashable_content(a);
     let ot = hashable_content(b);
@@ -988,18 +1013,41 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
     Ordering::Equal
 }
 
+/// Each class's index in `ordering_of_classes`, as [`cmp_name`] finds it.
+static CLASS_RANKS: LazyLock<Vec<usize>> = LazyLock::new(|| {
+    CLASSES
+        .iter()
+        .map(|c| class_rank(c.name).unwrap_or(usize::MAX))
+        .collect()
+});
+
+/// The index of a class name in `ordering_of_classes`.
+fn class_rank(n: &str) -> Option<usize> {
+    ORDERING_OF_CLASSES.iter().position(|c| *c == n)
+}
+
+/// `_cmp_name(a.__class__, b.__class__)`.
+fn cmp_class(a: &Expr, b: &Expr) -> Ordering {
+    // (an applied undefined function has the name the user gave it)
+    if a.is_cls(C::AppliedUndef) || b.is_cls(C::AppliedUndef) {
+        return cmp_name(a.class_name(), b.class_name());
+    } else if a.cls() == b.cls() {
+        return Ordering::Equal;
+    }
+    let ranks = &*CLASS_RANKS;
+    match ranks[a.cls() as usize].cmp(&ranks[b.cls() as usize]) {
+        Ordering::Equal => cmp_name(a.class_name(), b.class_name()),
+        c => c,
+    }
+}
+
 /// `_cmp_name(a, b)` on the class names of two Basic classes.
 pub fn cmp_name(a: &str, b: &str) -> Ordering {
     if a == b {
         return Ordering::Equal;
     }
     let unknown = ORDERING_OF_CLASSES.len() + 1;
-    let index = |n: &str| {
-        ORDERING_OF_CLASSES
-            .iter()
-            .position(|c| *c == n)
-            .unwrap_or(unknown)
-    };
+    let index = |n: &str| class_rank(n).unwrap_or(unknown);
     let (i1, i2) = (index(a), index(b));
     if i1 == unknown && i2 == unknown {
         return a.cmp(b);
