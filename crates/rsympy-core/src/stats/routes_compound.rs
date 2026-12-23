@@ -2,10 +2,10 @@
 
 use super::compound::{self, Kind, kind};
 use super::routes_crv::new_object;
-use super::rv;
 use super::value::V;
 use crate::generated::ClassId as C;
 use crate::parsing::areas::Area;
+use crate::parsing::dispatch;
 use crate::parsing::eval::Args;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, flag};
@@ -39,7 +39,8 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     }
     let is = |k: Kind| Obj::Bool(kind(e.arg(0)) == Some(k));
     Some(match name {
-        "set" => expr(rv::distribution_ops(e).set(e)),
+        // self.args[0].set, which is a Python set for the finite ones
+        "set" => dispatch::attribute(&Obj::Expr(e.arg(0).clone()), "set"),
         "is_Continuous" => is(Kind::Continuous),
         "is_Finite" => is(Kind::Finite),
         "is_Discrete" => is(Kind::Discrete),

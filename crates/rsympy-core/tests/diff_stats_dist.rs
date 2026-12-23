@@ -53,6 +53,7 @@ fn answer(v: &Vector) -> Value {
     let mut args: Vec<Obj> = v.args.iter().map(object).collect();
     let target = v.param_str("name");
     if v.op == "make" {
+        args.insert(0, Obj::str("X"));
         let rv = exprs(dispatch::call(
             &dispatch::object(target, false),
             args,
@@ -79,5 +80,5 @@ fn answer(v: &Vector) -> Value {
 
 #[test]
 fn stats_dist() {
-    run_partial("stats_dist", 0, answer);
+    run_partial("stats_dist", 368, answer);
 }
