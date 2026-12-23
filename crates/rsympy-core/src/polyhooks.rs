@@ -122,16 +122,17 @@ fn recorded(name: &str, args: &[Expr], extra: &[&str]) -> Option<Vec<String>> {
     Some(answer.iter().map(restore).collect())
 }
 
-/// A hook that takes expressions and gives one.
+/// A hook of `sympy.polys` that takes expressions and gives one.
 fn hook(name: &str, args: &[Expr]) -> Expr {
-    recorded_expr(name, args).unwrap_or_else(|| not_ported(format!("{name} (sympy.polys)")))
+    hook_of("sympy.polys", name, args)
 }
 
-/// The recorded answer of a hook that gives one expression.
-fn recorded_expr(name: &str, args: &[Expr]) -> Option<Expr> {
-    match recorded(name, args, &[])?.as_slice() {
-        [one] => Some(testing::parse(one)),
-        _ => panic!("the recorded answer of {name} is no expression"),
+/// A hook of `module` that takes expressions and gives one.
+fn hook_of(module: &str, name: &str, args: &[Expr]) -> Expr {
+    match recorded(name, args, &[]).as_deref() {
+        Some([one]) => testing::parse(one),
+        Some(_) => panic!("the recorded answer of {name} is no expression"),
+        None => not_ported(format!("{name} ({module})")),
     }
 }
 
@@ -140,9 +141,6 @@ fn recorded_expr(name: &str, args: &[Expr]) -> Option<Expr> {
 
 /// `cancel(e)`.
 pub fn cancel(e: &Expr) -> Expr {
-    if let Some(known) = recorded_expr("cancel", std::slice::from_ref(e)) {
-        return known;
-    }
     if e.is_Number()
         || e.is_Relational()
         || !e.is_a(Tag::Expr)
@@ -156,9 +154,6 @@ pub fn cancel(e: &Expr) -> Expr {
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
 /// factorization.
 pub fn factor(e: &Expr) -> Expr {
-    if let Some(known) = recorded_expr("factor", std::slice::from_ref(e)) {
-        return known;
-    }
     let (c, g) = e.as_coeff_Mul(true);
     if c.is_Rational() && g.is_NumberSymbol() {
         return e.clone();
@@ -208,16 +203,29 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
 
 /// `together(e)` with its defaults (`sympy.polys.rationaltools`).
 pub fn together(e: &Expr) -> Expr {
-    if let Some(known) = recorded_expr("together", std::slice::from_ref(e)) {
-        return known;
-    }
-    if e.is_Atom() || e.is_Function() {
+    together_with(e, false)
+}
+
+/// `together(e, deep=True)`.
+pub fn together_deep(e: &Expr) -> Expr {
+    together_with(e, true)
+}
+
+/// `together(e, deep=deep)`.
+fn together_with(e: &Expr, deep: bool) -> Expr {
+    let together = |e: &Expr| together_with(e, deep);
+    if e.is_Atom() || e.is_Function() && !deep {
         e.clone()
     } else if e.is_Add() {
         let terms: Vec<Expr> = e.args().iter().map(together).collect();
         gcd_terms_seq(&terms, false, true, true)
     } else if e.is_Pow() {
-        e.func(vec![together(e.arg(0)), e.arg(1).clone()])
+        let exp = if deep {
+            together(e.arg(1))
+        } else {
+            e.arg(1).clone()
+        };
+        e.func(vec![together(e.arg(0)), exp])
     } else {
         e.func(e.args().iter().map(together).collect())
     }
@@ -317,6 +325,79 @@ pub fn ratsimpmodprime_zz(
     }
 }
 
+/// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
+/// `PolynomialError`.
+pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
+    catch_kind(ErrorKind::PolynomialError, || {
+        match recorded("poly_all_coeffs", &[e.clone(), generator.clone()], &[]) {
+            Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
+            None => not_ported("Poly.all_coeffs (sympy.polys)"),
+        }
+    })
+}
+
+/// `hyperexpand(e)` for an expression with a `hyper` or `meijerg` in it.
+pub fn hyperexpand(e: &Expr) -> Expr {
+    hook_of(
+        "sympy.simplify.hyperexpand",
+        "hyperexpand",
+        std::slice::from_ref(e),
+    )
+}
+
+/// `gammasimp(e)`.
+pub fn gammasimp(e: &Expr) -> Expr {
+    hook_of(
+        "sympy.simplify.gammasimp",
+        "gammasimp",
+        std::slice::from_ref(e),
+    )
+}
+
+/// `_gammasimp(e, as_comb=True)`.
+pub fn gammasimp_as_comb(e: &Expr) -> Expr {
+    hook_of(
+        "sympy.simplify.gammasimp",
+        "_gammasimp",
+        std::slice::from_ref(e),
+    )
+}
+
+/// `reduced(f, [g], field=True, expand=False)`: the quotients and the
+/// remainder; `None` for `ComputationFailed`.
+pub fn reduced(f: &Expr, g: &Expr) -> Option<(Vec<Expr>, Expr)> {
+    match recorded("reduced", &[f.clone(), g.clone()], &[]) {
+        Some(v) => {
+            let mut v: Vec<Expr> = v.iter().map(|t| testing::parse(t)).collect();
+            let r = v.pop()?;
+            Some((v, r))
+        }
+        None => not_ported("reduced (sympy.polys)"),
+    }
+}
+
+/// `minimal_polynomial(e).is_Symbol`, so `e` is 0; `None` for
+/// `NotAlgebraic` and `NotImplementedError`.
+pub fn minimal_polynomial_is_symbol(e: &Expr) -> Option<bool> {
+    match recorded("minimal_polynomial_is_symbol", std::slice::from_ref(e), &[]) {
+        Some(v) => match v.as_slice() {
+            [t] => Some(t == "True"),
+            _ => None,
+        },
+        None => not_ported("minimal_polynomial (sympy.polys)"),
+    }
+}
+
+/// `solve(e, surd, simplify=False)`; `None` for `NotImplementedError`.
+pub fn solve_unsimplified(e: &Expr, surd: &Expr) -> Option<Vec<Expr>> {
+    catch_kind(ErrorKind::NotImplementedError, || {
+        match recorded("solve", &[e.clone(), surd.clone()], &[]) {
+            Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
+            None => not_ported("solve (sympy.solvers)"),
+        }
+    })
+}
+
 /// `degree(f, gen)` for an integer degree.
 pub fn degree(f: &Expr, x: &Expr) -> usize {
     match crate::univariate::coeffs(f, x) {
@@ -354,7 +435,7 @@ pub fn simplify(e: &Expr) -> Expr {
 
 /// `a.equals(b)`.
 pub fn equals(a: &Expr, b: &Expr) -> Option<bool> {
-    crate::simplify::constant::equals(a, b)
+    crate::relational::equals(a, b)
 }
 
 /// `solveset(f, symbol, domain)`.
@@ -386,39 +467,11 @@ pub fn decompogen(_f: &Expr, _symbol: &Expr) -> Vec<Expr> {
 pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
     not_ported("compogen (sympy.solvers)")
 }
+
 /// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
 /// takes (`Order._eval_subs`).
 pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
     not_ported("solveset")
-}
-
-/// `Poly(e, gen).all_coeffs()`; `None` when `Poly` raises
-/// `PolynomialError`.
-pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
-    catch_kind(ErrorKind::PolynomialError, || {
-        match recorded("poly_all_coeffs", &[e.clone(), generator.clone()], &[]) {
-            Some(v) => v.iter().map(|t| testing::parse(t)).collect(),
-            None => not_ported("Poly.all_coeffs (sympy.polys)"),
-        }
-    })
-}
-
-/// `reduced(f, g, field=True, expand=False)`: the quotients and the
-/// remainder; `None` for ComputationFailed.
-pub fn reduced(_f: &Expr, _g: &[Expr]) -> Option<(Vec<Expr>, Expr)> {
-    not_ported("reduced (sympy.polys)")
-}
-
-/// `minimal_polynomial(e)` is a Symbol, so `e` is 0; `None` for
-/// NotAlgebraic and NotImplementedError.
-pub fn minimal_polynomial_is_symbol(_e: &Expr) -> Option<bool> {
-    not_ported("minimal_polynomial (sympy.polys)")
-}
-
-/// `solve(e, s, simplify=False)` for an expression linear or polynomial in
-/// a surd `s`; `None` for NotImplementedError.
-pub fn solve_unsimplified(_e: &Expr, _s: &Expr) -> Option<Vec<Expr>> {
-    not_ported("solve (sympy.solvers)")
 }
 
 #[cfg(test)]

@@ -1,45 +1,20 @@
-//! `separatevars` and `posify`.
+//! `separatevars`, and `posify` of a list.
 
 use crate::add::add;
 use crate::basic::{SubsArgs, subs};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
-use crate::facts::Fact;
 use crate::functions::Hints;
 use crate::generated::ClassId as C;
 use crate::mul::mul;
 use crate::ops;
+use crate::polyhooks::factor;
 use crate::py::PyDict;
 
-use super::stages;
-
-/// A mapping back to the original symbols: `(new, old)` pairs.
-pub type Restore = Vec<(Expr, Expr)>;
-
-/// `posify(eq)`: `eq` with every symbol that may be positive or not replaced
-/// by a positive Dummy of the same name, and the mapping that restores it.
-pub fn posify(eq: &Expr) -> (Expr, Restore) {
-    let reps: Vec<(Expr, Expr)> = eq
-        .free_symbols()
-        .into_iter()
-        .filter(|s| s.is_positive().is_none())
-        .map(|s| {
-            let Some(data) = s.symbol_data() else {
-                not_ported(format!("posify with a free {}", s.class_name()));
-            };
-            let known = data.assumptions0.items(false);
-            let mut assumptions = vec![(Fact::Positive, true)];
-            assumptions.extend(known.into_iter().filter_map(|(f, v)| Some((f, v?))));
-            let dummy = crate::symbol::dummy(Some(&data.name), &assumptions);
-            (s, dummy)
-        })
-        .collect();
-    let restore = reps.iter().map(|(s, r)| (r.clone(), s.clone())).collect();
-    (subs(eq, SubsArgs::Unordered(reps), false), restore)
-}
+use super::posify;
 
 /// `posify([...])`: every expression with the same Dummies.
-pub fn posify_all(eqs: &[Expr]) -> (Vec<Expr>, Restore) {
+pub fn posify_all(eqs: &[Expr]) -> (Vec<Expr>, PyDict<Expr, Expr>) {
     let mut syms: Vec<Expr> = Vec::new();
     for e in eqs {
         for s in e.atoms_where(Expr::is_Symbol) {
@@ -48,7 +23,7 @@ pub fn posify_all(eqs: &[Expr]) -> (Vec<Expr>, Restore) {
             }
         }
     }
-    let restore: Restore = syms.iter().flat_map(|s| posify(s).1).collect();
+    let restore: PyDict<Expr, Expr> = syms.iter().flat_map(|s| posify(s).1).collect();
     let reps: Vec<(Expr, Expr)> = restore
         .iter()
         .map(|(r, s)| (s.clone(), r.clone()))
@@ -160,9 +135,13 @@ fn factor_posified(expr: &Expr, force: bool) -> Expr {
     let (e, reps) = if force {
         posify(expr)
     } else {
-        (expr.clone(), vec![])
+        (expr.clone(), PyDict::new())
     };
-    subs(&stages::factor(&e), SubsArgs::Unordered(reps), false)
+    subs(
+        &factor(&e),
+        SubsArgs::Unordered(reps.into_iter().collect()),
+        false,
+    )
 }
 
 /// `separatevars(expr, symbols, dict=True, force=force)`: the factor of each
