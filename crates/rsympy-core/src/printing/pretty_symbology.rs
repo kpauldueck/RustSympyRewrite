@@ -11,6 +11,9 @@ use crate::generated_pretty::{
     Modifier, SUB, SUP, XOBJ_ASCII, XOBJ_UNICODE, XSYM,
 };
 
+/// What [`Symbology::annotated`] returns for a letter: `ha, hb, hs, he, picture`.
+pub(crate) type Annotated = (i64, i64, i64, i64, &'static str);
+
 /// The tables in use: `_use_unicode`.
 #[derive(Clone, Copy, Debug)]
 pub struct Symbology {
@@ -127,7 +130,7 @@ impl Symbology {
             raise(ErrorKind::KeyError, format!("'{symb}'"))
         };
         let mut length = length;
-        if x.mid.is_some() && length % 2 == 0 {
+        if x.mid.is_some() && length.is_multiple_of(2) {
             // even height, but we have to print it somehow anyway...
             length += 1;
         }
@@ -217,7 +220,7 @@ impl Symbology {
 
     /// `annotated(letter)`: a drawing of `F` or `G`, and where annotations
     /// go on it.
-    pub(crate) fn annotated(self, letter: &str) -> (i64, i64, i64, i64, &'static str) {
+    pub(crate) fn annotated(self, letter: &str) -> Annotated {
         let table = if self.unicode {
             ANNOTATED_UNICODE
         } else {

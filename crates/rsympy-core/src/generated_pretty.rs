@@ -947,13 +947,13 @@ pub(crate) const ROOT: &[&str] = &["\u{221a}"];
 pub(crate) const COMBINING: &[(u32, u32)] = &[(768, 878), (8400, 8431)];
 
 /// `annotated(letter)`, ASCII.
-pub(crate) const ANNOTATED_ASCII: &[(&str, (i64, i64, i64, i64, &str))] = &[
+pub(crate) const ANNOTATED_ASCII: &[(&str, crate::printing::pretty_symbology::Annotated)] = &[
     ("F", (3, 0, 3, 0, " _\u{a}|_\u{a}|\u{a}")),
     ("G", (3, 0, 3, 1, " __\u{a}/__\u{a}\\_|")),
 ];
 
 /// `annotated(letter)`, Unicode.
-pub(crate) const ANNOTATED_UNICODE: &[(&str, (i64, i64, i64, i64, &str))] = &[
+pub(crate) const ANNOTATED_UNICODE: &[(&str, crate::printing::pretty_symbology::Annotated)] = &[
     (
         "F",
         (

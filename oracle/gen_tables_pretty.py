@@ -142,7 +142,7 @@ def lines():
         ps.pretty_use_unicode(uni)
         table(f"`annotated(letter)`, {'Unicode' if uni else 'ASCII'}.",
               "ANNOTATED_" + ("UNICODE" if uni else "ASCII"),
-              "(&str, (i64, i64, i64, i64, &str))",
+              "(&str, crate::printing::pretty_symbology::Annotated)",
               [f"({rs(x)}, ({', '.join(map(str, a[:4]))}, {rs(a[4])}))"
                for x in "FG" for a in [ps.annotated(x)]])
     ps.pretty_use_unicode(False)

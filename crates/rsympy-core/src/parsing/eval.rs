@@ -641,10 +641,8 @@ fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
     {
         return v;
     }
-    if op == Kind::Mod {
-        if let Obj::Bytes(_) = a {
-            not_ported("Python string formatting");
-        }
+    if op == Kind::Mod && matches!(a, Obj::Bytes(_)) {
+        not_ported("Python string formatting");
     }
     if let Obj::Entry(en) = o
         && !is_opaque(en)
