@@ -94,6 +94,8 @@ OTHERS = [
     "Idx('i', Symbol('n', integer=True)).subs(Symbol('n', integer=True), 4)",
     "Idx('i').subs(Symbol('i', integer=True), Symbol('j', integer=True))",
     "Idx('i').subs(Symbol('i', integer=True), Symbol('j'))",
+    "IndexedBase('A')[Idx('i')].xreplace({Idx('i'): Integer(3)})",
+    "IndexedBase('A')[Idx('i')].xreplace({Idx('i'): Symbol('j')})",
     "IndexedBase('A')[Idx('i')].subs(Idx('i'), 3)",
     "IndexedBase('A')[Symbol('i')].subs(Symbol('i'), 3)",
     "IndexedBase('A')[Symbol('i'), Symbol('j')].subs(Symbol('i'), Symbol('j'))",
