@@ -176,6 +176,17 @@ fn sign_at(p: &Coeffs, at: &Rational) -> i32 {
         .signum()
 }
 
+/// The number of distinct real roots of the nonzero `p`.
+pub(crate) fn count_real_roots(p: &Coeffs) -> usize {
+    let seq = sturm(p);
+    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
+    let at_neg_inf = sign_changes(
+        seq.iter()
+            .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
+    );
+    at_neg_inf - sign_changes(seq.iter().map(lead))
+}
+
 /// Where the real roots of a polynomial lie relative to a point.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RootSides {

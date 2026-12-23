@@ -21,6 +21,7 @@ mod integrals;
 mod manual;
 mod meijer;
 mod quad;
+mod rational;
 mod risch;
 mod transforms;
 
@@ -84,6 +85,12 @@ const GROUPS: &[Group] = &[
         methods: quad::METHODS,
         call_method: quad::call_method,
         attribute: quad::attribute,
+    },
+    Group {
+        functions: rational::call_function,
+        methods: rational::METHODS,
+        call_method: rational::call_method,
+        attribute: rational::attribute,
     },
     Group {
         functions: risch::call_function,
