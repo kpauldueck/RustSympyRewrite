@@ -146,6 +146,7 @@ pub mod minmax;
 pub mod misc;
 pub mod named_polys;
 pub mod piecewise;
+mod piecewise_simplify;
 mod small_gcd;
 pub mod tensor;
 pub mod trigonometric;
@@ -449,7 +450,8 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_simplify(**kwargs)`.
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, opts: &crate::simplify::SimplifyOptions) -> Expr {
+        let _ = opts;
         let owner = hook_owner(self, Hook::EvalSimplify);
         not_ported(format!("{owner}._eval_simplify ({})", e.class_name()))
     }
@@ -697,6 +699,18 @@ one_argument! {
     sin => Sin,
     /// `cos(x)`.
     cos => Cos,
+    /// `tan(x)`.
+    tan => Tan,
+    /// `cot(x)`.
+    cot => Cot,
+    /// `sinh(x)`.
+    sinh => Sinh,
+    /// `cosh(x)`.
+    cosh => Cosh,
+    /// `tanh(x)`.
+    tanh => Tanh,
+    /// `coth(x)`.
+    coth => Coth,
     /// `floor(x)`.
     floor => Floor,
     /// `ceiling(x)`.
@@ -852,8 +866,11 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
                 ),
             );
         }
-        if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
-            not_ported("Expr._eval_is_extended_positive_negative (needs minimal_polynomial)");
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true)
+            && !e.has_a(Tag::Function)
+            && crate::polyhooks::minimal_polynomial_is_symbol(e) == Some(true)
+        {
+            return Some(false);
         }
     }
     None

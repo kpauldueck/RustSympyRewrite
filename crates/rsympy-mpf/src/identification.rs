@@ -375,6 +375,22 @@ fn square(x: &Value) -> CtxResult<Value> {
     ctx::pow_int(x, &Int::from(2))
 }
 
+/// `ctx.exp(x)`, for a transformation of [`identify`]: infinity or 0 where
+/// the exponent of the result is out of range. (`identify` skips values
+/// that are that large or small.)
+fn exp(x: &Value) -> CtxResult<Value> {
+    let limit = ctx::ldexp(&ctx::one(), 60)?;
+    if !ctx::isfinite(x) || ctx::le(&ctx::abs(x), &limit)? {
+        return ctx::exp(x);
+    }
+    let zero = ctx::convert_int(&Int::ZERO);
+    Ok(if ctx::gt(x, &zero)? {
+        Value::Mpf(crate::FINF)
+    } else {
+        zero
+    })
+}
+
 /// `identification.transforms`: `y = f(x, c)`, the inverse function
 /// `x = f(y, c)`, and whether the transformation is redundant when `c = 1`.
 const TRANSFORMS: [Transform; 27] = [
@@ -397,12 +413,12 @@ const TRANSFORMS: [Transform; 27] = [
     (|x, c| Ok(ctx::mul(c, &ctx::sqrt(x)?)), "$y**2/$c**2", true),
     (|x, c| ctx::div(&ctx::sqrt(x)?, c), "$c**2*$y**2", true),
     (|x, c| ctx::div(c, &ctx::sqrt(x)?), "$c**2/$y**2", true),
-    (|x, c| ctx::exp(&ctx::mul(x, c)), "log($y)/$c", false),
-    (|x, c| ctx::exp(&ctx::div(x, c)?), "$c*log($y)", true),
-    (|x, c| ctx::exp(&ctx::div(c, x)?), "$c/log($y)", false),
-    (|x, c| Ok(ctx::mul(c, &ctx::exp(x)?)), "log($y/$c)", true),
-    (|x, c| ctx::div(&ctx::exp(x)?, c), "log($c*$y)", true),
-    (|x, c| ctx::div(c, &ctx::exp(x)?), "log($c/$y)", false),
+    (|x, c| exp(&ctx::mul(x, c)), "log($y)/$c", false),
+    (|x, c| exp(&ctx::div(x, c)?), "$c*log($y)", true),
+    (|x, c| exp(&ctx::div(c, x)?), "$c/log($y)", false),
+    (|x, c| Ok(ctx::mul(c, &exp(x)?)), "log($y/$c)", true),
+    (|x, c| ctx::div(&exp(x)?, c), "log($c*$y)", true),
+    (|x, c| ctx::div(c, &exp(x)?), "log($c/$y)", false),
     (|x, c| ctx::ln(&ctx::mul(x, c)), "exp($y)/$c", false),
     (|x, c| ctx::ln(&ctx::div(x, c)?), "$c*exp($y)", true),
     (|x, c| ctx::ln(&ctx::div(c, x)?), "$c/exp($y)", false),
@@ -414,7 +430,8 @@ const TRANSFORMS: [Transform; 27] = [
 /// The options of [`identify`].
 #[derive(Clone, Debug)]
 pub struct IdentifyOptions {
-    /// The `constants` dict: formulas and their values.
+    /// The `constants`: formulas and their values. (Python sorts them by
+    /// name if they are given as a dict.)
     pub constants: Vec<(String, Value)>,
     /// `None` (or 0) for `eps**0.7`.
     pub tol: Option<Num>,
@@ -462,12 +479,10 @@ pub fn identify(x: &Value, options: &IdentifyOptions) -> CtxResult<Vec<String>> 
     let tol = Value::Mpf(tol);
     let m = options.maxcoeff;
 
-    let mut named = options.constants.clone();
-    named.sort_by(|a, b| a.0.cmp(&b.0));
     // We always want to find at least rational terms
     let mut constants = vec![(ctx::one(), "1".to_string())];
-    for (name, v) in named {
-        constants.push((Value::Mpf(ctx::mpf(&Num::Val(v))?), name));
+    for (name, v) in &options.constants {
+        constants.push((Value::Mpf(ctx::mpf(&Num::Val(v.clone()))?), name.clone()));
     }
 
     let mut solutions = Vec::new();
