@@ -26,9 +26,9 @@ use crate::functions::factorials::{
 use crate::functions::gamma::{digamma_of, gamma, mpmath_arg, polygamma};
 use crate::functions::named_polys::{self, poly_expr};
 use crate::functions::zeta::{zeta, zeta1};
-use crate::functions::{Head, Hints, call, cos, default_eval_is, eval_evalf_of, log};
+use crate::functions::{Head, Hints, call, cos, default_eval_is, eval_evalf_of, log, rewrite};
 use crate::generated::ClassId as C;
-use crate::numbers::{number_int, py_eq, s};
+use crate::numbers::{float_from_f64, number_int, py_eq, s};
 use crate::ops::{self, reflected};
 use crate::relational::{equality, is_gt, is_le, is_lt};
 
@@ -63,15 +63,22 @@ fn fibonacci(n: Int) -> Expr {
     call(C::Fibonacci, vec![int(n)])
 }
 
-/// `int(n)` for a finite Number (raising as Python does for the others).
+/// `int(n)` for a Number.
 fn number_to_int(n: &Expr) -> Int {
-    number_int(n).unwrap_or_else(|| match n.cls() {
-        C::NaN => raise(ErrorKind::ValueError, "cannot convert NaN to integer"),
-        _ => raise(
-            ErrorKind::OverflowError,
-            "cannot convert infinity to integer",
-        ),
-    })
+    number_int(n)
+        .unwrap_or_else(|| raise(ErrorKind::TypeError, format!("Cannot convert {n:?} to int")))
+}
+
+/// The argument of a rewrite method that takes only `n`: a TypeError for a
+/// polynomial's two.
+fn only(args: &[Expr]) -> &Expr {
+    if args.len() > 1 {
+        raise(
+            ErrorKind::TypeError,
+            "takes 2 positional arguments but 3 were given",
+        );
+    }
+    &args[0]
 }
 
 /// The symbol `x` the polynomial families are built in before `subs`.
@@ -239,19 +246,8 @@ fn own_evalf(cls: C, e: &Expr, prec: i64) -> Option<Expr> {
             })
         }
         C::CatalanNumber | C::Genocchi => {
-            // self.rewrite(gamma)._eval_evalf(prec): rewrite is deep
-            if e.args()
-                .iter()
-                .any(|a| a.has_a(crate::generated::Tag::Function))
-            {
-                not_ported("rewrite of a nested function");
-            }
-            let r = if cls == C::Genocchi {
-                genocchi_rewrite_bernoulli(e, e.args(), &Hints::default())
-            } else {
-                catalan_rewrite_gamma(e, e.args(), &Hints::default())
-            };
-            eval_evalf_of(&r.expect("always rewritten"), prec)
+            let rule = if cls == C::Genocchi { "bernoulli" } else { "gamma" };
+            eval_evalf_of(&rewrite(e, rule, true, &Hints::default()), prec)
         }
         _ => not_ported("andre._eval_evalf: mpmath.dirichlet"),
     }
@@ -347,7 +343,7 @@ fn tribonacci_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
 
 /// `fibonacci._eval_rewrite_as_sqrt(n)`.
 pub(crate) fn fibonacci_rewrite_sqrt(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    let n = &args[0];
+    let n = only(args);
     let r5 = sqrt(&int(5));
     let a = ops::pow(&(s::one() + &r5), n);
     let b = ops::pow(&(-&r5 + 1), n);
@@ -356,15 +352,15 @@ pub(crate) fn fibonacci_rewrite_sqrt(_e: &Expr, args: &[Expr], _h: &Hints) -> Op
 
 /// `fibonacci._eval_rewrite_as_GoldenRatio(n)`.
 pub(crate) fn fibonacci_rewrite_golden_ratio(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    let (n, g) = (&args[0], s::golden_ratio());
+    let (n, g) = (only(args), s::golden_ratio());
     let num = ops::pow(&g, n) - s::one() / ops::pow(&-&g, n);
     Some(num / (int(2) * g - 1))
 }
 
 /// `fibonacci._eval_rewrite_as_tractable(n)`.
 pub(crate) fn fibonacci_rewrite_tractable(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    let gn = ops::pow(&s::golden_ratio(), &args[0]);
-    Some((&gn - cos(&(s::pi() * &args[0])) / &gn) / sqrt(&int(5)))
+    let gn = ops::pow(&s::golden_ratio(), only(args));
+    Some((&gn - cos(&(s::pi() * only(args))) / &gn) / sqrt(&int(5)))
 }
 
 /// `lucas._eval_rewrite_as_sqrt(n)`.
@@ -383,7 +379,7 @@ fn cbrt(x: &Expr) -> Expr {
 
 /// `tribonacci._eval_rewrite_as_sqrt(n)`.
 pub(crate) fn tribonacci_rewrite_sqrt(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
-    let n1 = &args[0] + 1;
+    let n1 = only(args) + 1;
     let two = int(2);
     let w = (s::imaginary_unit() * sqrt(&int(3)) + -1) / 2;
     let w2 = ops::pow(&w, &two);
@@ -399,7 +395,7 @@ pub(crate) fn tribonacci_rewrite_sqrt(_e: &Expr, args: &[Expr], _h: &Hints) -> O
 /// `tribonacci._eval_rewrite_as_TribonacciConstant(n)`.
 pub(crate) fn tribonacci_rewrite_constant(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let b = cbrt(&(int(102) * sqrt(&int(33)) + 586));
-    let tn = int(3) * &b * ops::pow(&s::tribonacci_constant(), &args[0])
+    let tn = int(3) * &b * ops::pow(&s::tribonacci_constant(), only(args))
         / (ops::pow(&b, &int(2)) - int(2) * &b + 4);
     Some(call(C::Floor, vec![tn + s::half()]))
 }
@@ -544,6 +540,10 @@ fn euler_eval(n: &Expr, x: Option<&Expr>) -> Option<Expr> {
         if yes(n.is_odd()) && yes(n.is_positive()) {
             return Some(s::zero());
         } else if n.is_Number() {
+            if n.is_cls(C::NaN) {
+                // (int() of an mpf here)
+                raise(ErrorKind::ValueError, "cannot convert inf or nan to int");
+            }
             return Some(int(euler_number(small(&number_to_int(n), "euler"))));
         }
         return None;
@@ -617,7 +617,12 @@ pub(crate) fn genocchi_rewrite_bernoulli(_e: &Expr, args: &[Expr], _h: &Hints) -
     if py_eq(&x, &s::one()) && yes(n.is_integer()) && yes(n.is_nonnegative()) {
         return Some(genocchi_from_bernoulli(n));
     }
-    let b = bernoulli(n, Some(&((&x + 1) / 2)));
+    // (the default x is the int 1, so (x + 1)/2 is the float 1.0)
+    let half = match args.get(1) {
+        Some(x) => (x + 1) / 2,
+        None => float_from_f64(1.0),
+    };
+    let b = bernoulli(n, Some(&half));
     Some(int(2) * (bernoulli(n, Some(&x)) - ops::pow(&int(2), n) * b))
 }
 
@@ -974,6 +979,30 @@ pub(crate) fn harmonic_rewrite_polygamma(_e: &Expr, args: &[Expr], _h: &Hints) -
         (first, equality(&m, &s::one())),
         (second, s::true_()),
     ]))
+}
+
+/// `harmonic._eval_rewrite_as_digamma` and `_eval_rewrite_as_trigamma`:
+/// `self.rewrite(polygamma)`.
+pub(crate) fn harmonic_rewrite_via_polygamma(
+    e: &Expr,
+    _args: &[Expr],
+    _h: &Hints,
+) -> Option<Expr> {
+    Some(rewrite(e, "polygamma", true, &Hints::default()))
+}
+
+/// `harmonic._eval_rewrite_as_tractable(n, m=1)`.
+pub(crate) fn harmonic_rewrite_tractable(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let tractable = |e: &Expr| Some(rewrite(e, "tractable", true, &Hints::default()));
+    let pg = rewrite(e, "polygamma", true, &Hints::default());
+    if !pg.is_cls(C::Harmonic) {
+        return tractable(&pg);
+    }
+    let m = args.get(1).cloned().unwrap_or_else(s::one);
+    if yes((&m - 1).is_nonzero()) {
+        return tractable(&(zeta1(&m) - zeta(&m, &(&args[0] + 1))));
+    }
+    None
 }
 
 /// `harmonic._eval_rewrite_as_zeta(n, m=S.One)`.

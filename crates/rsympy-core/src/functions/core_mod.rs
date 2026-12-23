@@ -281,7 +281,7 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
 
     // extract gcd; any further simplification should be done by the user
     let mut g = match crate::error::catch_kind(ErrorKind::PolynomialError, || {
-        let g = polys_gcd(&p, &q);
+        let g = crate::functions::small_gcd::polys_gcd(&p, &q);
         let pq = if !equal_valued(&g, &s::one()) {
             Some(
                 [&p, &q]
@@ -367,12 +367,6 @@ pub fn eval(p: &Expr, q: &Expr) -> Option<Expr> {
     }
     let evaluate = !(eq(&p, &pwas) && eq(&q, &qwas));
     Some(ops::mul(&g, &call_with(C::Mod, vec![p, q], Some(evaluate))))
-}
-
-/// `sympy.polys.polytools.gcd(p, q)`.
-fn polys_gcd(p: &Expr, q: &Expr) -> Expr {
-    let _ = (p, q);
-    not_ported("Mod.eval: gcd(p, q) (sympy.polys)")
 }
 
 /// `e.count(Mod)`: the number of `Mod` nodes in a preorder traversal.

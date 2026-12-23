@@ -53,6 +53,19 @@ pub fn bernoulli(n: &Value) -> CtxResult<Value> {
     Ok(Value::Mpf(mpf_bernoulli(n, prec, Some(rnd))?))
 }
 
+/// `ctx.zeta(s)`.
+pub fn zeta(s: &Value) -> CtxResult<Value> {
+    let (prec, rnd) = prec_rounding();
+    let r = match s {
+        Value::Mpf(x) => mpf_zeta(x, prec, rnd).map(Value::Mpf),
+        Value::Mpc(z) => mpc_zeta(z, prec, rnd).map(Value::Mpc),
+    };
+    match r {
+        Err(MpfError::NotImplemented) => Err(CtxError::NotPorted("zeta at a large complex number")),
+        r => Ok(r?),
+    }
+}
+
 /// `ctx.gammaprod(a, b)`.
 pub fn gammaprod(a: &[Value], b: &[Value]) -> CtxResult<Value> {
     let split =

@@ -673,6 +673,34 @@ impl Head for LogHead {
     }
 }
 
+/// `multiplicity_in_factorial(p, n)` for `n >= 0`: how many times `p`
+/// divides `n!`.
+fn multiplicity_in_factorial(p: &Int, n: &Int) -> Int {
+    if !p.is_positive() {
+        raise(
+            ErrorKind::ValueError,
+            format!("expecting positive integer got {p}"),
+        );
+    }
+    // the largest prime of each multiplicity `v` in p decides
+    let factors = crate::ctx::with_nt(|nt| rsympy_ntheory::factorint(nt, p, &Default::default()));
+    let in_factorial = |(k, v): (&Int, u64)| {
+        // Legendre: (n - sum of n's digits in base k)/(k - 1)
+        let (mut rest, mut digits) = (n.clone(), Int::ZERO);
+        while !rest.is_zero() {
+            let (q, d) = rest.div_mod(k).expect("a prime");
+            digits = &digits + &d;
+            rest = q;
+        }
+        let e = (n - &digits).div_exact(&(k - 1));
+        e.floor_div(&Int::from(v as i64)).expect("v > 0")
+    };
+    factors.iter().map(in_factorial).min().unwrap_or_else(|| {
+        // p == 1
+        raise(ErrorKind::ValueError, "min() iterable argument is empty")
+    })
+}
+
 /// `multiplicity(p, n)` for SymPy numbers: how many times `p` divides `n`.
 /// Anything that is not a Rational is a `ValueError` (`log.eval` and
 /// `expand_log` catch it).
@@ -682,7 +710,7 @@ pub fn multiplicity(p: &Expr, n: &Expr) -> Int {
         && n.arg(0).is_Integer()
         && !n.arg(0).p().is_negative()
     {
-        not_ported("multiplicity_in_factorial");
+        return multiplicity_in_factorial(&p.p(), &n.arg(0).p());
     }
     if !p.is_Rational() || !n.is_Rational() {
         raise(

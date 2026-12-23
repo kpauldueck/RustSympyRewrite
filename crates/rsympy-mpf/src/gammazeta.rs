@@ -1,7 +1,6 @@
 //! Port of the gamma-function part of `mpmath.libmp.gammazeta`: Bernoulli
 //! numbers, `gamma` (with `factorial`, `rgamma` and `loggamma`), harmonic
-//! numbers and the polygamma functions, operation for operation. Of the
-//! zeta functions only `mpf_zeta_int` is here (Bernoulli numbers need it).
+//! numbers, the polygamma functions and `zeta(s)`, operation for operation.
 //!
 //! mpmath's caches of Bernoulli numbers, zeta values and Taylor
 //! coefficients can change the last guard bits of later results, so
@@ -14,7 +13,7 @@ use rsympy_num::Int;
 
 use crate::constants::*;
 use crate::elefun::*;
-use crate::intmath::{bitcount, ifac, lshift, rshift};
+use crate::intmath::{bitcount, ifac, isqrt_fast, lshift, rshift};
 use crate::mpc::*;
 use crate::mpf::*;
 
@@ -1399,4 +1398,147 @@ pub fn mpc_loggamma(z: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
         return log_negative_axis(&z.0, prec, rnd);
     }
     mpc_gamma(z, prec, rnd, Log)
+}
+
+// ---------------------------------------------------------------------
+// zeta(s)
+// ---------------------------------------------------------------------
+
+/// `1 - 2**(1-s)` for a real `s`.
+fn eta_factor(s: &Mpf, wp: i64) -> MpfResult<Mpf> {
+    let p = mpf_pow(&FTWO, &mpf_sub(&FONE, s, wp, D), wp, D)?;
+    Ok(mpf_sub(&FONE, &p, wp, D))
+}
+
+/// `mpf_zeta(s, prec, rnd)`.
+pub fn mpf_zeta(s: &Mpf, prec: i64, rnd: Rnd) -> MpfResult<Mpf> {
+    let negative = s.sign == 1;
+    if s.man.is_zero() {
+        return Ok(if *s == FZERO {
+            mpf_neg(&FHALF, 0, D)
+        } else if *s == FINF {
+            FONE
+        } else {
+            FNAN
+        });
+    }
+    let mut wp = prec + 20;
+    // First term vanishes?
+    if !negative && (s.exp + s.bc) as f64 > log2(wp) + 2.0 {
+        return Ok(mpf_perturb(&FONE, 0, prec, rnd));
+    }
+    // Optimize for integer arguments
+    if s.exp >= 0 {
+        let n = to_int(s, None)?
+            .as_i64()
+            .ok_or_else(|| MpfError::Value("zeta at a huge integer".into()))?;
+        return mpf_zeta_int(n, prec, rnd);
+    }
+    // Negative: use the reflection formula
+    if negative {
+        let y = mpf_sub(&FONE, s, 10 * wp, D);
+        let a = mpf_gamma(&y, wp, D, Gamma)?;
+        let b = mpf_zeta(&y, wp, D)?;
+        let c = mpf_sin_pi(&mpf_shift(s, -1), wp, D);
+        let wp2 = wp + (s.exp + s.bc).max(0);
+        let pi = mpf_pi(wp + wp2, D);
+        let d = mpf_div(&mpf_pow(&mpf_shift(&pi, 1), s, wp2, D)?, &pi, wp2, D)?;
+        let cd = mpf_mul(&c, &d, wp, D);
+        return Ok(mpf_mul(&a, &mpf_mul(&b, &cd, wp, D), prec, rnd));
+    }
+    // Near pole
+    let r = mpf_sub(&FONE, s, wp, D);
+    let pole_dist = -2 * (r.exp + r.bc);
+    if pole_dist > wp {
+        let q = mpf_neg(&mpf_div(&FONE, &r, wp, D)?, 0, D);
+        return Ok(mpf_add(&q, &mpf_euler(wp, D), prec, rnd));
+    }
+    wp += pole_dist.max(0);
+    // Use Borwein's algorithm
+    let n = (wp as f64 / 2.54 + 5.0) as i64;
+    let d = borwein_coefficients(n);
+    let dn = &d[n as usize];
+    let sf = to_fixed(s, wp);
+    let ln2 = ln2_fixed(wp);
+    let mut t = Int::ZERO;
+    for k in 0..n {
+        let l = log_int_fixed(&Int::from(k + 1), wp, Some(&ln2));
+        let u = mulshift(&-&sf, &l, wp);
+        let w = &(&d[k as usize] - dn) * &exp_fixed(&u, wp, Some(&ln2));
+        t = if k & 1 == 1 { &t - &w } else { &t + &w };
+    }
+    let t = from_man_exp(&fdiv(&t, &-dn), -wp, wp, D);
+    mpf_div(&t, &eta_factor(s, wp)?, prec, rnd)
+}
+
+/// `mpc_zeta(s, prec, rnd)`; `NotImplemented` for a large `s`, where the
+/// context switches to the Riemann-Siegel formula.
+pub fn mpc_zeta(s: &Mpc, prec: i64, rnd: Rnd) -> MpfResult<Mpc> {
+    let (re, im) = s;
+    if *im == FZERO {
+        return Ok((mpf_zeta(re, prec, rnd)?, FZERO));
+    }
+    // slow for large s
+    if mpf_gt(&mpc_abs(s, 10, D), &int(prec)) {
+        return Err(MpfError::NotImplemented);
+    }
+    let mut wp = prec + 20;
+    // Near pole
+    let r = mpc_sub(&MPC_ONE, s, wp, D);
+    let dist = mpc_abs(&r, 10, D);
+    let pole_dist = -2 * (dist.exp + dist.bc);
+    if pole_dist > wp {
+        let q = mpc_neg(&mpc_div(&MPC_ONE, &r, wp, D)?, 0, D);
+        let q = mpc_add_mpf(&q, &mpf_euler(wp, D), wp, D);
+        return Ok(mpc_pos(&q, prec, rnd));
+    }
+    wp += pole_dist.max(0);
+    // Reflection formula
+    if mpf_lt(re, &FZERO) {
+        let y = mpc_sub(&MPC_ONE, s, 10 * wp, D);
+        let a = mpc_gamma(&y, wp, D, Gamma)?;
+        let b = mpc_zeta(&y, wp, D)?;
+        let c = mpc_sin_pi(&mpc_shift(s, -1), wp, D);
+        let mag = (re.exp + re.bc).max(im.exp + im.bc);
+        let wp2 = wp + mag.max(0);
+        let pi = mpf_pi(wp + wp2, D);
+        let pi2 = (mpf_shift(&pi, 1), FZERO);
+        let d = mpc_div_mpf(&mpc_pow(&pi2, s, wp2, D)?, &pi, wp2, D)?;
+        let cd = mpc_mul(&c, &d, wp, D);
+        return Ok(mpc_mul(&a, &mpc_mul(&b, &cd, wp, D), prec, rnd));
+    }
+    let mut n = (wp as f64 / 2.54 + 5.0) as i64;
+    let height = to_int(im, None)?.abs().as_i64().expect("at most prec");
+    n += (0.9 * height as f64) as i64;
+    let d = borwein_coefficients(n);
+    let dn = &d[n as usize];
+    let sre = to_fixed(re, wp);
+    let sim = to_fixed(im, wp);
+    let (mut tre, mut tim) = (Int::ZERO, Int::ZERO);
+    let one_2wp = one_fixed(2 * wp);
+    let critical_line = *re == FHALF;
+    let ln2 = ln2_fixed(wp);
+    let pi2 = pi_fixed(wp - 1);
+    for k in 0..n {
+        let k1 = Int::from(k + 1);
+        let l = log_int_fixed(&k1, wp, Some(&ln2));
+        // A square root is much cheaper than an exp
+        let w = if critical_line {
+            fdiv(&one_2wp, &isqrt_fast(&(&k1 << (2 * wp) as u64)))
+        } else {
+            exp_fixed(&mulshift(&-&sre, &l, wp), wp, None)
+        };
+        let c = &d[k as usize] - dn;
+        let w = &w * &if k & 1 == 1 { -c } else { c };
+        let (wre, wim) = cos_sin_fixed(&mulshift(&-&sim, &l, wp), wp, Some(&pi2));
+        tre = &tre + &mulshift(&w, &wre, wp);
+        tim = &tim + &mulshift(&w, &wim, wp);
+    }
+    let t = (
+        from_man_exp(&fdiv(&tre, &-dn), -wp, wp, D),
+        from_man_exp(&fdiv(&tim, &-dn), -wp, wp, D),
+    );
+    // (mpmath uses `r`, which is 1 - s at the first precision)
+    let q = mpc_sub(&MPC_ONE, &mpc_pow(&MPC_TWO, &r, wp, D)?, wp, D);
+    mpc_div(&t, &q, prec, rnd)
 }

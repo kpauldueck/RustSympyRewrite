@@ -1298,12 +1298,10 @@ fn eval_is_algebraic(p: &Expr, b: &Expr, x: &Expr) -> Option<bool> {
 }
 
 /// `Pow._eval_Mod(q)`: `b**e mod q`, dispatched by `Mod`.
-///
-/// The totient reductions (for large exponents, and for a power in the
-/// exponent) need `totient`, which is not ported yet.
 pub(crate) fn eval_mod(p: &Expr, q: &Expr) -> Option<Expr> {
     use rsympy_num::Int;
     let (base, exp) = (p.arg(0), p.arg(1));
+    let totient = |m: &Expr| crate::functions::call(C::Totient, vec![m.clone()]);
 
     if exp.is_integer() == Some(true) && exp.is_positive() == Some(true) {
         if q.is_integer() == Some(true) {
@@ -1318,7 +1316,10 @@ pub(crate) fn eval_mod(p: &Expr, q: &Expr) -> Option<Expr> {
             let (b, e, m) = (base.p(), exp.p(), q.p());
             let mb = m.bit_length();
             if mb <= 80 && e >= Int::from(mb) && Int::from(e.bit_length()).pow(4) >= m {
-                not_ported("Pow._eval_Mod: totient(m)");
+                let phi = totient(q);
+                let phi = phi.p();
+                let e = &phi + &e.py_mod(&phi).expect("totient(m) > 0");
+                return Some(Expr::integer(b.pow_mod(&e, &m).expect("m > 0")));
             }
             let r = b
                 .pow_mod(&e, &m)
@@ -1340,7 +1341,9 @@ pub(crate) fn eval_mod(p: &Expr, q: &Expr) -> Option<Expr> {
             // if this dispatched function returns None.
             // May need some fixes in the dispatcher itself.
             if qi.bit_length() <= 80 {
-                not_ported("Pow._eval_Mod: totient(q)");
+                let phi = totient(q);
+                let exp = &phi + crate::functions::mod_(exp, &phi);
+                return Some(crate::functions::mod_(&pow_with(base, &exp, false), q));
             }
         }
     }

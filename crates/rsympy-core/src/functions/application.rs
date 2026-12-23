@@ -336,6 +336,15 @@ fn mpmath_call(func: &str, args: &[mp::Value]) -> mp::Value {
         ("rf", 2) => mpg::rf(x, &args[1]),
         ("ff", 2) => mpg::ff(x, &args[1]),
         ("fac2", 1) => mpg::fac2(x),
+        ("zeta", 1) => mpg::zeta(x),
+        ("fibonacci", 2) => raise(
+            ErrorKind::TypeError,
+            "takes 2 positional arguments but 3 were given",
+        ),
+        // (an int, which `Expr._from_mpmath` refuses)
+        ("primepi", 1) if mp::isfinite(x) => {
+            raise(ErrorKind::TypeError, "expected mpmath number, got int")
+        }
         (f, 1) if let Some(b) = mp::Builtin::from_name(f) => mp::builtin(b, x),
         _ => not_ported(format!("Function._eval_evalf: mpmath.{func}")),
     };

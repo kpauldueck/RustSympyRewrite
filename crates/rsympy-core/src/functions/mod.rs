@@ -118,6 +118,7 @@
 //!   `transpose`, `adjoint`, the polar numbers;
 //! - `trigonometric`: `sin`, `cos`, `atan`, `atan2`;
 //! - `hyperbolic`: `sinh`, `cosh`, `tanh`, `atanh`;
+//! - `small_gcd`: the easy cases of the polys `gcd` that `Mod` calls;
 //! - `integers`: `floor`, `ceiling`;
 //! - `factorials`: `functions.combinatorial.factorials`;
 //! - `combnumbers`: `functions.combinatorial.numbers`;
@@ -141,6 +142,7 @@ pub mod integers;
 pub mod lambda;
 pub mod misc;
 pub mod named_polys;
+mod small_gcd;
 pub mod tensor;
 pub mod trigonometric;
 pub mod zeta;
@@ -1162,6 +1164,13 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::harmonic_rewrite_polygamma,
     ),
     ("harmonic", "zeta", combnumbers::harmonic_rewrite_zeta),
+    ("RisingFactorial", "tractable", factorials::via_gamma_rewrite_tractable),
+    ("FallingFactorial", "tractable", factorials::via_gamma_rewrite_tractable),
+    ("binomial", "tractable", factorials::binomial_rewrite_tractable),
+    ("harmonic", "digamma", combnumbers::harmonic_rewrite_via_polygamma),
+    ("harmonic", "trigamma", combnumbers::harmonic_rewrite_via_polygamma),
+    ("harmonic", "tractable", combnumbers::harmonic_rewrite_tractable),
+    ("trigamma", "polygamma", gamma::digamma_rewrite_polygamma),
 ];
 
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,
@@ -1297,6 +1306,27 @@ pub fn eval_rewrite_of(e: &Expr, rule: &str, args: &[Expr], hints: &Hints) -> Op
         return head_of(e).eval_rewrite(e, rule, args, hints);
     }
     default_eval_rewrite(e, rule, args, hints)
+}
+
+/// `e.rewrite(rule, deep=deep, **hints)` for the class name `rule` (without
+/// patterns).
+pub fn rewrite(e: &Expr, rule: &str, deep: bool, hints: &Hints) -> Expr {
+    let args: Vec<Expr> = if deep {
+        // (`deep` is popped: the recursion is always deep)
+        e.args()
+            .iter()
+            .map(|a| rewrite(a, rule, true, hints))
+            .collect()
+    } else {
+        e.args().to_vec()
+    };
+    let rewritten = eval_rewrite_as_of(e, rule, &args, hints)
+        .unwrap_or_else(|| eval_rewrite_of(e, rule, &args, hints));
+    match rewritten {
+        Some(r) => r,
+        None if args.is_empty() => e.clone(),
+        None => crate::construct::rebuild(e, args),
+    }
 }
 
 /// `e._eval_expand_<hint>(**hints)` through `e`'s head for applied

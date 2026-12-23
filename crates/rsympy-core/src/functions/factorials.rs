@@ -13,7 +13,7 @@ use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::exponential::argument_index_error;
 use crate::functions::gamma::{digamma_of, gamma, lowergamma, uppergamma};
-use crate::functions::{Head, HintValue, Hints, call, default_eval_is, exp};
+use crate::functions::{Head, HintValue, Hints, call, default_eval_is, exp, rewrite};
 use crate::generated::ClassId as C;
 use crate::numbers::{py_eq, s};
 use crate::ops::{self, reflected};
@@ -43,13 +43,25 @@ pub(crate) fn minus_one_to(k: &Expr) -> Expr {
     ops::pow(&s::negative_one(), k)
 }
 
-/// `Piecewise((e1, c1), ...)`.
+/// `Piecewise((e1, c1), ...)`. (`Piecewise.__new__` drops false conditions,
+/// stops at a true one and returns the only expression left, if there is
+/// just one with a true condition; that much is done here.)
 pub(crate) fn piecewise(pairs: Vec<(Expr, Expr)>) -> Expr {
-    let pairs = pairs
-        .into_iter()
-        .map(|(e, c)| crate::construct::raw(C::Tuple, vec![e, c]))
-        .collect();
-    call(C::Piecewise, pairs)
+    let mut kept = Vec::new();
+    for (e, c) in pairs {
+        if c.is_cls(C::BooleanFalse) {
+            continue;
+        }
+        let last = c.is_cls(C::BooleanTrue);
+        if last && kept.is_empty() {
+            return e;
+        }
+        kept.push(crate::construct::raw(C::Tuple, vec![e, c]));
+        if last {
+            break;
+        }
+    }
+    call(C::Piecewise, kept)
 }
 
 /// The keyword `piecewise=True` of the rewrites to `gamma`.
@@ -917,4 +929,20 @@ pub(crate) fn binomial_rewrite_gamma(_e: &Expr, args: &[Expr], _h: &Hints) -> Op
 pub(crate) fn binomial_rewrite_ff(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let (n, k) = (&args[0], &args[1]);
     yes(k.is_integer()).then(|| ff(n, k) / factorial(k))
+}
+
+/// `_eval_rewrite_as_tractable` of `RisingFactorial` and `FallingFactorial`
+/// without a `limitvar`.
+pub(crate) fn via_gamma_rewrite_tractable(e: &Expr, _args: &[Expr], h: &Hints) -> Option<Expr> {
+    if h.is_set("limitvar") {
+        not_ported("_eval_rewrite_as_tractable: limitvar");
+    }
+    let g = rewrite(e, "gamma", true, &Hints::default());
+    Some(rewrite(&g, "tractable", true, &Hints::default()))
+}
+
+/// `binomial._eval_rewrite_as_tractable(n, k)`.
+pub(crate) fn binomial_rewrite_tractable(e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let g = binomial_rewrite_gamma(e, args, &Hints::default())?;
+    Some(rewrite(&g, "tractable", true, &Hints::default()))
 }

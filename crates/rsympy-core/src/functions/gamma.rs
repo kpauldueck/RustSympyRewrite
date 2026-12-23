@@ -657,7 +657,11 @@ impl Head for GammaOrderHead {
     fn fdiff(&self, e: &Expr, _argindex: usize) -> Expr {
         let p = as_polygamma(e);
         if !p.is_cls(C::Polygamma) {
-            not_ported("digamma.fdiff of an evaluated polygamma");
+            // (polygamma never evaluates to another function here)
+            raise(
+                ErrorKind::AttributeError,
+                format!("{:?} object has no attribute 'fdiff'", p.cls()),
+            );
         }
         PolygammaHead.fdiff(&p, 2)
     }

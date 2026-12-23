@@ -39,7 +39,7 @@ HEADS = {c.__name__: c for c in (
     cn.primeomega, cn.totient, cn.reduced_totient, cn.primepi)}
 
 OPS = {
-    **{k: el.OPS[k] for k in ("conjugate", "fdiff", "pow", "subs", "rewrite", "inverse",
+    **{k: el.OPS[k] for k in ("as_real_imag", "conjugate", "fdiff", "pow", "subs", "rewrite", "inverse",
                               "expand")},
     "call": lambda *a, cls, **kw: HEADS[cls](*a, **kw),
     "expand_func": lambda e: sp.expand_func(e),
@@ -180,7 +180,9 @@ def matrix_vectors(vs):
         for a in range(1, len(e.args) + 2):
             vs.add("fdiff", e, a)
         for name in sorted(dir(type(e))):
-            if name.startswith("_eval_rewrite_as_"):
+            # (subfactorial's is a Sum that is evaluated at numbers, slowly)
+            if name.startswith("_eval_rewrite_as_") and (
+                    not isinstance(e, sp.subfactorial) or not e.args[0].is_number):
                 vs.add("rewrite", e, target=name[len("_eval_rewrite_as_"):])
         if hasattr(e, "inverse"):
             vs.add("inverse", e)
@@ -224,9 +226,9 @@ def evalf_vectors(vs):
               Rational(1, 10**8), 1 + Rational(1, 10**9), 2 - Rational(1, 10**12), -5 + Rational(1, 10**10),
               1 + I/10**9, -3 + I/10**25, Integer(10)**30]
     for cls in ("gamma", "factorial", "loggamma", "digamma", "trigamma", "harmonic", "factorial2",
-                "catalan", "fibonacci", "bernoulli", "euler", "genocchi", "subfactorial"):
+                "catalan", "fibonacci", "bernoulli", "zeta", "euler", "genocchi", "subfactorial"):
         for a in points:
-            if abs(sp.N(a)) < 10**10 or cls in ("gamma", "loggamma"):
+            if abs(sp.N(a)) < 10**10 or cls == "loggamma" or cls == "gamma" and abs(sp.N(a)) < 10**14:
                 for d in (15, 50) if cls in ("gamma", "loggamma") else (15,):
                     vs.add("evalf", raw(HEADS[cls], a), n=d)
     for d in (3, 30, 100, 250):

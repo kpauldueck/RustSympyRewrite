@@ -23,6 +23,10 @@ fn dispatch(v: &Vector) -> Value {
             Value::Expr(functions::call_with(cls, args, flag("evaluate")))
         }
         "conjugate" => opt(functions::eval_conjugate_of(&e())),
+        "as_real_imag" => {
+            let (a, b) = e().as_real_imag();
+            Value::Tuple(vec![Value::Expr(a), Value::Expr(b)])
+        }
         "fdiff" => {
             let i = v.int(1).as_i64().expect("a small index");
             let e = e();
