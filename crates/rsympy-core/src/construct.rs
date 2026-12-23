@@ -128,8 +128,10 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             });
             crate::functions::lambda::lambda(&sig, &body)
         }
-        C::Derivative => match args.split_first() {
-            Some((expr, vars)) => crate::derivative::derivative(expr, vars),
+        C::Derivative | C::ArrayDerivative => match args.split_first() {
+            Some((expr, vars)) => {
+                crate::derivative::construct(e.cls(), expr, vars, crate::derivative::UNEVALUATED)
+            }
             None => missing_arguments(e),
         },
         C::Subs => match args.as_slice() {
@@ -166,7 +168,6 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             [label, range] => crate::tensor::idx(label, Some(range)),
             _ => missing_arguments(e),
         },
-        C::TensorProduct => crate::tensor::tensor_product(args, true),
         C::AccumulationBounds => {
             let [a, b] = args.as_slice() else {
                 crate::error::raise(
@@ -200,6 +201,17 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             .contains(&(cls as u16)) =>
         {
             crate::matrices::expressions::construct(e, args)
+        }
+        C::ImmutableDenseNDimArray | C::ImmutableSparseNDimArray => {
+            crate::tensor::array::rebuild(e.cls(), &args)
+        }
+        C::ArrayComprehension => crate::tensor::array::comprehension::rebuild(&args),
+        C::TensorProduct => {
+            let args: Vec<_> = args
+                .into_iter()
+                .map(crate::parsing::pyobj::Obj::Expr)
+                .collect();
+            crate::tensor::functions::tensor_product(&args, crate::ctx::evaluate())
         }
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),

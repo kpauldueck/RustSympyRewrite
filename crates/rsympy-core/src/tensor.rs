@@ -1,5 +1,11 @@
 //! `sympy.tensor.indexed`, `sympy.tensor.index_methods` and
 //! `sympy.tensor.functions`.
+//!
+//! [`array`] has `sympy.tensor.array`, N-dimensional arrays; [`functions`]
+//! what `TensorProduct` and `shape` do with those.
+
+pub mod array;
+pub mod functions;
 
 use crate::basic::Pattern;
 use crate::construct::raw;
@@ -9,6 +15,65 @@ use crate::facts::{Fact, Kb};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::has_attribute;
+use crate::parsing::pyobj::Obj;
+
+pub use array::is_array;
+
+/// `isinstance(e, collections.abc.Iterable)`: whether the class has an
+/// `__iter__`.
+pub(crate) fn is_iterable(e: &Expr) -> bool {
+    has_attribute(e, "__iter__")
+}
+
+/// `e[i]`, or `e[i, j, ...]` for several indices, for an object that is
+/// not an `IndexedBase`.
+pub(crate) fn item(e: &Expr, indices: &[Expr]) -> Expr {
+    match (e.cls(), indices) {
+        (C::Dict, [key]) => crate::containers::dict_item(e, key),
+        (C::Range, [i]) if i.is_Integer() => {
+            crate::sets::range::item(e, i.as_int().expect("an Integer"))
+        }
+        (C::Tuple, [i]) if i.is_Integer() => match i.as_int().and_then(|i| i.as_i64()) {
+            Some(i) => crate::containers::tuple_item(e, i),
+            None => raise(ErrorKind::IndexError, "tuple index out of range"),
+        },
+        (C::Tuple, _) => raise(
+            ErrorKind::TypeError,
+            "tuple indices must be integers or slices",
+        ),
+        _ if is_array(e) => {
+            let item = array::NDimArray::of_expr(e)
+                .expect("an array")
+                .getitem(&Obj::tuple(
+                    indices.iter().cloned().map(Obj::Expr).collect(),
+                ));
+            crate::parsing::eval::sympify_expr(&item)
+        }
+        (_, [i, j]) if crate::matrices::expressions::is_matrix(e) => {
+            crate::matrices::expressions::getitem(e, i, j)
+        }
+        _ => not_ported(format!("indexing a {}", e.class_name())),
+    }
+}
+
+/// `e.shape`, as a Tuple.
+pub(crate) fn shape_of(e: &Expr) -> Expr {
+    if !has_attribute(e, "shape") {
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'shape'", e.class_name()),
+        );
+    }
+    if is_array(e) {
+        return e.arg(1).clone();
+    }
+    if crate::matrices::expressions::is_matrix(e) {
+        let (rows, cols) = crate::matrices::expressions::shape(e);
+        return crate::containers::tuple(vec![rows, cols]);
+    }
+    not_ported(format!("the shape of a {}", e.class_name()))
+}
 
 fn index_error(message: impl Into<String>) -> ! {
     raise(ErrorKind::IndexException, message.into())
@@ -105,6 +170,12 @@ pub fn indexed(base: &Expr, indices: Vec<Expr>) -> Expr {
             };
         }
         C::Tuple | C::Range => base.clone(),
+        _ if is_array(base) => {
+            if indices.iter().all(|i| i.is_a(Tag::Expr) && i.is_number()) {
+                return item(base, &indices);
+            }
+            base.clone()
+        }
         _ if (base.is_a(Tag::Expr) || base.is_a(Tag::Boolean))
             && !matches!(base.cls(), C::TensorProduct | C::Subs) =>
         {

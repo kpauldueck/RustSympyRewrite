@@ -30,7 +30,7 @@ mod routes_calculus;
 mod routes_classes;
 mod routes_concrete;
 mod routes_domains;
-mod routes_gaps;
+pub(crate) mod routes_gaps;
 mod routes_matrices;
 mod routes_misc;
 mod routes_numbers;
@@ -60,6 +60,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::py::PyDict;
 
+pub(crate) use calls::has_attribute;
 pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::Obj;

@@ -120,6 +120,8 @@ pub enum ErrorKind {
     NonInvertibleMatrixError,
     /// `NonPositiveDefiniteMatrixError` (a `ValueError` and `MatrixError`).
     NonPositiveDefiniteMatrixError,
+    /// `sympy.tensor.functions.NoShapeError`, a plain `Exception` subclass.
+    NoShapeError,
     NotPortedYet,
 }
 
@@ -197,6 +199,7 @@ impl ErrorKind {
             ErrorKind::NonSquareMatrixError => "NonSquareMatrixError",
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
+            ErrorKind::NoShapeError => "NoShapeError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }

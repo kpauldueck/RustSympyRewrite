@@ -37009,6 +37009,3472 @@
      }
     ]
    }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Matrix([\n[1, 0],\n[0, 1]])"
+     },
+     {
+      "str": "ImmutableDenseMatrix([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}1 & 0\\\\0 & 1\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(R2.x*TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Matrix([\n[x, 0],\n[0, 1]])"
+     },
+     {
+      "str": "ImmutableDenseMatrix([[BaseScalarField(R2_r, Integer(0)), Integer(0)], [Integer(0), Integer(1)]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\mathbf{x} & 0\\\\0 & 1\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(f(R2.x)*TensorProduct(R2.dx, R2.dx) + R2.y**2*TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Matrix([\n[f(x),    0],\n[   0, y**2]])"
+     },
+     {
+      "str": "ImmutableDenseMatrix([[Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(0)], [Integer(0), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}f{\\left(\\mathbf{x} \\right)} & 0\\\\0 & \\mathbf{y}^{2}\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(TensorProduct(R2.dx, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Matrix([\n[0, 0],\n[1, 0]])"
+     },
+     {
+      "str": "ImmutableDenseMatrix([[Integer(0), Integer(0)], [Integer(1), Integer(0)]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}0 & 0\\\\1 & 0\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(TensorProduct(R2.dx, R2.dr) + TensorProduct(R2.dr, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(TensorProduct(R2.dx, R2.dx) + R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(TensorProduct(R2.dr, R2.dr) + R2.r**2*TensorProduct(R2.dtheta, R2.dtheta))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Matrix([\n[1,      0],\n[0, rho**2]])"
+     },
+     {
+      "str": "ImmutableDenseMatrix([[Integer(1), Integer(0)], [Integer(0), Pow(BaseScalarField(R2_p, Integer(0)), Integer(2))]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}1 & 0\\\\0 & \\mathbf{\\rho}^{2}\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "twoform_to_matrix(TensorProduct(R2.e_x, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[0, 0], [0, 0]], [[0, 0], [0, 0]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(R2.x*TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[1/2, 0], [0, 0]], [[0, 0], [0, 0]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Rational(1, 2), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}\\frac{1}{2} & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(f(R2.x)*TensorProduct(R2.dx, R2.dx) + R2.y**2*TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[Subs(Derivative(f(_xi), _xi), _xi, x)/2, 0], [0, 0]], [[0, 0], [0, y]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Mul(Rational(1, 2), Subs(Derivative(Function('f')(Dummy('xi', dummy_index=)), Tuple(Dummy('xi', dummy_index=), Integer(1))), Tuple(Dummy('xi', dummy_index=)), Tuple(BaseScalarField(R2_r, Integer(0))))), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), BaseScalarField(R2_r, Integer(1))), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}\\frac{\\left. \\frac{d}{d \\xi} f{\\left(\\xi \\right)} \\right|_{\\substack{ \\xi=\\mathbf{x} }}}{2} & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & \\mathbf{y}\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(TensorProduct(R2.dx, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(TensorProduct(R2.dx, R2.dr) + TensorProduct(R2.dr, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(TensorProduct(R2.dx, R2.dx) + R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(TensorProduct(R2.dr, R2.dr) + R2.r**2*TensorProduct(R2.dtheta, R2.dtheta))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[0, 0], [0, -rho]], [[0, rho], [rho, 0]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Mul(Integer(-1), BaseScalarField(R2_p, Integer(0))), Integer(0), BaseScalarField(R2_p, Integer(0)), BaseScalarField(R2_p, Integer(0)), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & - \\mathbf{\\rho}\\end{matrix}\\right] & \\left[\\begin{matrix}0 & \\mathbf{\\rho}\\\\\\mathbf{\\rho} & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_1st(TensorProduct(R2.e_x, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[0, 0], [0, 0]], [[0, 0], [0, 0]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(R2.x*TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[1/(2*x), 0], [0, 0]], [[0, 0], [0, 0]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Mul(Rational(1, 2), Pow(BaseScalarField(R2_r, Integer(0)), Integer(-1))), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}\\frac{1}{2 \\mathbf{x}} & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(f(R2.x)*TensorProduct(R2.dx, R2.dx) + R2.y**2*TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[Subs(Derivative(f(_xi), _xi), _xi, x)/(2*f(x)), 0], [0, 0]], [[0, 0], [0, 1/y]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Mul(Rational(1, 2), Pow(Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(-1)), Subs(Derivative(Function('f')(Dummy('xi', dummy_index=)), Tuple(Dummy('xi', dummy_index=), Integer(1))), Tuple(Dummy('xi', dummy_index=)), Tuple(BaseScalarField(R2_r, Integer(0))))), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Pow(BaseScalarField(R2_r, Integer(1)), Integer(-1))), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}\\frac{\\left. \\frac{d}{d \\xi} f{\\left(\\xi \\right)} \\right|_{\\substack{ \\xi=\\mathbf{x} }}}{2 f{\\left(\\mathbf{x} \\right)}} & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & \\frac{1}{\\mathbf{y}}\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dr) + TensorProduct(R2.dr, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(TensorProduct(R2.dr, R2.dr) + R2.r**2*TensorProduct(R2.dtheta, R2.dtheta))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[0, 0], [0, -rho]], [[0, 1/rho], [1/rho, 0]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Mul(Integer(-1), BaseScalarField(R2_p, Integer(0))), Integer(0), Pow(BaseScalarField(R2_p, Integer(0)), Integer(-1)), Pow(BaseScalarField(R2_p, Integer(0)), Integer(-1)), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & - \\mathbf{\\rho}\\end{matrix}\\right] & \\left[\\begin{matrix}0 & \\frac{1}{\\mathbf{\\rho}}\\\\\\frac{1}{\\mathbf{\\rho}} & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Christoffel_2nd(TensorProduct(R2.e_x, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[[0, 0], [0, 0]], [[0, 0], [0, 0]]], [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\\\\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(R2.x*TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[[0, 0], [0, 0]], [[0, 0], [0, 0]]], [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\\\\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(f(R2.x)*TensorProduct(R2.dx, R2.dx) + R2.y**2*TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[[0, 0], [0, 0]], [[0, 0], [0, 0]]], [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\\\\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(TensorProduct(R2.dx, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(TensorProduct(R2.dx, R2.dr) + TensorProduct(R2.dr, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(TensorProduct(R2.dx, R2.dx) + R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(TensorProduct(R2.dr, R2.dr) + R2.r**2*TensorProduct(R2.dtheta, R2.dtheta))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[[[0, 0], [0, 0]], [[0, 0], [0, 0]]], [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\\\\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Riemann_components(TensorProduct(R2.e_x, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[0, 0], [0, 0]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(R2.x*TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[0, 0], [0, 0]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(f(R2.x)*TensorProduct(R2.dx, R2.dx) + R2.y**2*TensorProduct(R2.dy, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[0, 0], [0, 0]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(TensorProduct(R2.dx, R2.dy))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(TensorProduct(R2.dx, R2.dr) + TensorProduct(R2.dr, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(TensorProduct(R2.dx, R2.dx) + R2.dx)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(TensorProduct(R2.dr, R2.dr) + R2.r**2*TensorProduct(R2.dtheta, R2.dtheta))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "[[0, 0], [0, 0]]"
+     },
+     {
+      "str": "ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2)))"
+     },
+     {
+      "str": "\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "metric_to_Ricci_components(TensorProduct(R2.e_x, R2.dx))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "BaseCovarDerivativeOp(rectangular, 0, [[[x, 0], [1, 2]], [[y, x], [f(x), 0]]])"
+     },
+     {
+      "str": "BaseCovarDerivativeOp(R2_r, Integer(0), ImmutableDenseNDimArray(Tuple(BaseScalarField(R2_r, Integer(0)), Integer(0), Integer(1), Integer(2), BaseScalarField(R2_r, Integer(1)), Symbol('x'), Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\operatorname{BaseCovarDerivativeOp}\\left(\\text{rectangular}^{\\text{origin}}_{\\text{R}^{2}}, 0, \\left[\\begin{matrix}\\left[\\begin{matrix}\\mathbf{x} & 0\\\\1 & 2\\end{matrix}\\right] & \\left[\\begin{matrix}\\mathbf{y} & x\\\\f{\\left(\\mathbf{x} \\right)} & 0\\end{matrix}\\right]\\end{matrix}\\right]\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "BaseCovarDerivativeOp(rectangular, 0, [[[0, 0], [0, 0]], [[0, 0], [0, 0]]])"
+     },
+     {
+      "str": "BaseCovarDerivativeOp(R2_r, Integer(0), ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\operatorname{BaseCovarDerivativeOp}\\left(\\text{rectangular}^{\\text{origin}}_{\\text{R}^{2}}, 0, \\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "BaseCovarDerivativeOp(rectangular, 0, [[1, 2], [3, 4]])"
+     },
+     {
+      "str": "BaseCovarDerivativeOp(R2_r, Integer(0), ImmutableDenseNDimArray(Tuple(Integer(1), Integer(2), Integer(3), Integer(4)), Tuple(Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\operatorname{BaseCovarDerivativeOp}\\left(\\text{rectangular}^{\\text{origin}}_{\\text{R}^{2}}, 0, \\left[\\begin{matrix}1 & 2\\\\3 & 4\\end{matrix}\\right]\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 1, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "BaseCovarDerivativeOp(rectangular, 1, [[[x, 0], [1, 2]], [[y, x], [f(x), 0]]])"
+     },
+     {
+      "str": "BaseCovarDerivativeOp(R2_r, Integer(1), ImmutableDenseNDimArray(Tuple(BaseScalarField(R2_r, Integer(0)), Integer(0), Integer(1), Integer(2), BaseScalarField(R2_r, Integer(1)), Symbol('x'), Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\operatorname{BaseCovarDerivativeOp}\\left(\\text{rectangular}^{\\text{origin}}_{\\text{R}^{2}}, 1, \\left[\\begin{matrix}\\left[\\begin{matrix}\\mathbf{x} & 0\\\\1 & 2\\end{matrix}\\right] & \\left[\\begin{matrix}\\mathbf{y} & x\\\\f{\\left(\\mathbf{x} \\right)} & 0\\end{matrix}\\right]\\end{matrix}\\right]\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 1, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "BaseCovarDerivativeOp(rectangular, 1, [[[0, 0], [0, 0]], [[0, 0], [0, 0]]])"
+     },
+     {
+      "str": "BaseCovarDerivativeOp(R2_r, Integer(1), ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\operatorname{BaseCovarDerivativeOp}\\left(\\text{rectangular}^{\\text{origin}}_{\\text{R}^{2}}, 1, \\left[\\begin{matrix}\\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right] & \\left[\\begin{matrix}0 & 0\\\\0 & 0\\end{matrix}\\right]\\end{matrix}\\right]\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 1, ((1, 2), (3, 4)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "BaseCovarDerivativeOp(rectangular, 1, [[1, 2], [3, 4]])"
+     },
+     {
+      "str": "BaseCovarDerivativeOp(R2_r, Integer(1), ImmutableDenseNDimArray(Tuple(Integer(1), Integer(2), Integer(3), Integer(4)), Tuple(Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\operatorname{BaseCovarDerivativeOp}\\left(\\text{rectangular}^{\\text{origin}}_{\\text{R}^{2}}, 1, \\left[\\begin{matrix}1 & 2\\\\3 & 4\\end{matrix}\\right]\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "Integer(1)"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-y/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\frac{\\mathbf{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "y"
+     },
+     {
+      "str": "BaseScalarField(R2_r, Integer(1))"
+     },
+     {
+      "str": "\\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x**2 + R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "2*x + x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Integer(2), BaseScalarField(R2_r, Integer(0))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "2 \\mathbf{x} + \\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(f(R2.x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Subs(Derivative(f(_xi), _xi), _xi, x)"
+     },
+     {
+      "str": "Subs(Derivative(Function('f')(Dummy('xi', dummy_index=)), Tuple(Dummy('xi', dummy_index=), Integer(1))), Tuple(Dummy('xi', dummy_index=)), Tuple(BaseScalarField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "\\left. \\frac{d}{d \\xi} f{\\left(\\xi \\right)} \\right|_{\\substack{ \\xi=\\mathbf{x} }}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*e_x + y*e_y"
+     },
+     {
+      "str": "Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*e_y"
+     },
+     {
+      "str": "Mul(Symbol('x'), BaseVectorField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "x \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*sin(theta)*e_y + cos(theta)*(x*e_x + y*e_y) + sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Symbol('x'), sin(BaseScalarField(R2_p, Integer(1))), BaseVectorField(R2_r, Integer(1))), Mul(cos(BaseScalarField(R2_p, Integer(1))), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "x \\sin{\\left(\\mathbf{\\theta} \\right)} \\partial_{y} + \\cos{\\left(\\mathbf{\\theta} \\right)} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*x*e_y - y*(x*e_x + y*e_y) + e_y"
+     },
+     {
+      "str": "Add(Mul(Symbol('x'), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), BaseVectorField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "x \\mathbf{x} \\partial_{y} - \\mathbf{y} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_x + R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*sin(theta)*e_y + cos(theta)*(x*e_x + y*e_y) + x*e_x + y*e_y + sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Symbol('x'), sin(BaseScalarField(R2_p, Integer(1))), BaseVectorField(R2_r, Integer(1))), Mul(cos(BaseScalarField(R2_p, Integer(1))), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "x \\sin{\\left(\\mathbf{\\theta} \\right)} \\partial_{y} + \\cos{\\left(\\mathbf{\\theta} \\right)} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y} + \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "Integer(1)"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-y/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\frac{\\mathbf{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "y"
+     },
+     {
+      "str": "BaseScalarField(R2_r, Integer(1))"
+     },
+     {
+      "str": "\\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x**2 + R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "2*x + x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Integer(2), BaseScalarField(R2_r, Integer(0))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "2 \\mathbf{x} + \\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(f(R2.x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Subs(Derivative(f(_xi), _xi), _xi, x)"
+     },
+     {
+      "str": "Subs(Derivative(Function('f')(Dummy('xi', dummy_index=)), Tuple(Dummy('xi', dummy_index=), Integer(1))), Tuple(Dummy('xi', dummy_index=)), Tuple(BaseScalarField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "\\left. \\frac{d}{d \\xi} f{\\left(\\xi \\right)} \\right|_{\\substack{ \\xi=\\mathbf{x} }}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "\\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "e_y"
+     },
+     {
+      "str": "BaseVectorField(R2_r, Integer(1))"
+     },
+     {
+      "str": "\\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_x + R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "\\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "Integer(1)"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-y/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\frac{\\mathbf{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "y"
+     },
+     {
+      "str": "BaseScalarField(R2_r, Integer(1))"
+     },
+     {
+      "str": "\\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.x**2 + R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "2*x + x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Integer(2), BaseScalarField(R2_r, Integer(0))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "2 \\mathbf{x} + \\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(f(R2.x))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "Subs(Derivative(f(_xi), _xi), _xi, x)"
+     },
+     {
+      "str": "Subs(Derivative(Function('f')(Dummy('xi', dummy_index=)), Tuple(Dummy('xi', dummy_index=), Integer(1))), Tuple(Dummy('xi', dummy_index=)), Tuple(BaseScalarField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "\\left. \\frac{d}{d \\xi} f{\\left(\\xi \\right)} \\right|_{\\substack{ \\xi=\\mathbf{x} }}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "BaseCovarDerivativeOp(R2_r, 0, ((1, 2), (3, 4))).rcall(R2.e_x + R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(e_x, [[[x, 0], [1, 2]], [[y, x], [f(x), 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(BaseVectorField(R2_r, Integer(0)), ImmutableDenseNDimArray(Tuple(BaseScalarField(R2_r, Integer(0)), Integer(0), Integer(1), Integer(2), BaseScalarField(R2_r, Integer(1)), Symbol('x'), Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{\\partial_{x}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(e_x, [[[0, 0], [0, 0]], [[0, 0], [0, 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(BaseVectorField(R2_r, Integer(0)), ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{\\partial_{x}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(e_y, [[[x, 0], [1, 2]], [[y, x], [f(x), 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(BaseVectorField(R2_r, Integer(1)), ImmutableDenseNDimArray(Tuple(BaseScalarField(R2_r, Integer(0)), Integer(0), Integer(1), Integer(2), BaseScalarField(R2_r, Integer(1)), Symbol('x'), Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{\\partial_{y}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(e_y, [[[0, 0], [0, 0]], [[0, 0], [0, 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(BaseVectorField(R2_r, Integer(1)), ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{\\partial_{y}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(x*e_y - y*e_x, [[[x, 0], [1, 2]], [[y, x], [f(x), 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0)))), ImmutableDenseNDimArray(Tuple(BaseScalarField(R2_r, Integer(0)), Integer(0), Integer(1), Integer(2), BaseScalarField(R2_r, Integer(1)), Symbol('x'), Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{\\mathbf{x} \\partial_{y} - \\mathbf{y} \\partial_{x}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(x*e_y - y*e_x, [[[0, 0], [0, 0]], [[0, 0], [0, 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0)))), ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{\\mathbf{x} \\partial_{y} - \\mathbf{y} \\partial_{x}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(f(x, y)*e_x, [[[x, 0], [1, 2]], [[y, x], [f(x), 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0))), ImmutableDenseNDimArray(Tuple(BaseScalarField(R2_r, Integer(0)), Integer(0), Integer(1), Integer(2), BaseScalarField(R2_r, Integer(1)), Symbol('x'), Function('f')(BaseScalarField(R2_r, Integer(0))), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\partial_{x}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "CovarDerivativeOp(f(x, y)*e_x, [[[0, 0], [0, 0]], [[0, 0], [0, 0]]])"
+     },
+     {
+      "str": "CovarDerivativeOp(Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0))), ImmutableDenseNDimArray(Tuple(Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)), Tuple(Integer(2), Integer(2), Integer(2))))"
+     },
+     {
+      "str": "\\mathbb{\\nabla}_{f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\partial_{x}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.dx, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]])"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.dx, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "Integer(1)"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-y/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\frac{\\mathbf{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "y"
+     },
+     {
+      "str": "BaseScalarField(R2_r, Integer(1))"
+     },
+     {
+      "str": "\\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*e_x + y*e_y"
+     },
+     {
+      "str": "Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*e_y"
+     },
+     {
+      "str": "Mul(Symbol('x'), BaseVectorField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "x \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*sin(theta)*e_y + cos(theta)*(x*e_x + y*e_y) + sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Symbol('x'), sin(BaseScalarField(R2_p, Integer(1))), BaseVectorField(R2_r, Integer(1))), Mul(cos(BaseScalarField(R2_p, Integer(1))), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "x \\sin{\\left(\\mathbf{\\theta} \\right)} \\partial_{y} + \\cos{\\left(\\mathbf{\\theta} \\right)} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*x*e_y - y*(x*e_x + y*e_y) + e_y"
+     },
+     {
+      "str": "Add(Mul(Symbol('x'), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), BaseVectorField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "x \\mathbf{x} \\partial_{y} - \\mathbf{y} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "1"
+     },
+     {
+      "str": "Integer(1)"
+     },
+     {
+      "str": "1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-y/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\frac{\\mathbf{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "y"
+     },
+     {
+      "str": "BaseScalarField(R2_r, Integer(1))"
+     },
+     {
+      "str": "\\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "\\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "e_y"
+     },
+     {
+      "str": "BaseVectorField(R2_r, Integer(1))"
+     },
+     {
+      "str": "\\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "y/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{y}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x"
+     },
+     {
+      "str": "BaseScalarField(R2_r, Integer(0))"
+     },
+     {
+      "str": "\\mathbf{x}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x)*e_y + e_x"
+     },
+     {
+      "str": "Add(Mul(Function('f')(BaseScalarField(R2_r, Integer(0))), BaseVectorField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x} \\right)} \\partial_{y} + \\partial_{x}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "2*e_x"
+     },
+     {
+      "str": "Mul(Integer(2), BaseVectorField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "2 \\partial_{x}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "2*sin(theta)*e_x + cos(theta)*(f(x)*e_y + e_x) - sin(theta)*x*e_x/(x**2 + y**2) + cos(theta)*x*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Integer(2), sin(BaseScalarField(R2_p, Integer(1))), BaseVectorField(R2_r, Integer(0))), Mul(cos(BaseScalarField(R2_p, Integer(1))), Add(Mul(Function('f')(BaseScalarField(R2_r, Integer(0))), BaseVectorField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0)))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "2 \\sin{\\left(\\mathbf{\\theta} \\right)} \\partial_{x} + \\cos{\\left(\\mathbf{\\theta} \\right)} \\left(f{\\left(\\mathbf{x} \\right)} \\partial_{y} + \\partial_{x}\\right) - \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} + \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "2*x*e_x - y*(f(x)*e_y + e_x) - e_x"
+     },
+     {
+      "str": "Add(Mul(Integer(2), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(Function('f')(BaseScalarField(R2_r, Integer(0))), BaseVectorField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0)))), Mul(Integer(-1), BaseVectorField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "2 \\mathbf{x} \\partial_{x} - \\mathbf{y} \\left(f{\\left(\\mathbf{x} \\right)} \\partial_{y} + \\partial_{x}\\right) - \\partial_{x}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "y/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{y}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x"
+     },
+     {
+      "str": "BaseScalarField(R2_r, Integer(0))"
+     },
+     {
+      "str": "\\mathbf{x}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-sin(theta)*x*e_x/(x**2 + y**2) + cos(theta)*x*e_y/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "- \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} + \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_y, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-e_x"
+     },
+     {
+      "str": "Mul(Integer(-1), BaseVectorField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "- \\partial_{x}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-y"
+     },
+     {
+      "str": "Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x**2/(x**2 + y**2) + y**2/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), Pow(BaseScalarField(R2_r, Integer(0)), Integer(2))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}^{2}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} + \\frac{\\mathbf{y}^{2}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x**2 - y**2"
+     },
+     {
+      "str": "Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Mul(Integer(-1), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))))"
+     },
+     {
+      "str": "\\mathbf{x}^{2} - \\mathbf{y}^{2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*(f(x)*e_y + e_x) - y*(x*e_x + y*e_y)"
+     },
+     {
+      "str": "Add(Mul(BaseScalarField(R2_r, Integer(0)), Add(Mul(Function('f')(BaseScalarField(R2_r, Integer(0))), BaseVectorField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0)))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))))"
+     },
+     {
+      "str": "\\mathbf{x} \\left(f{\\left(\\mathbf{x} \\right)} \\partial_{y} + \\partial_{x}\\right) - \\mathbf{y} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-x*y*e_y + 2*x*e_x"
+     },
+     {
+      "str": "Add(Mul(Integer(-1), Symbol('x'), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))), Mul(Integer(2), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))))"
+     },
+     {
+      "str": "- x \\mathbf{y} \\partial_{y} + 2 \\mathbf{x} \\partial_{x}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*(2*sin(theta)*e_x + cos(theta)*(f(x)*e_y + e_x) - sin(theta)*x*e_x/(x**2 + y**2) + cos(theta)*x*e_y/(x**2 + y**2)) - y*(x*sin(theta)*e_y + cos(theta)*(x*e_x + y*e_y) + sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2))"
+     },
+     {
+      "str": "Add(Mul(BaseScalarField(R2_r, Integer(0)), Add(Mul(Integer(2), sin(BaseScalarField(R2_p, Integer(1))), BaseVectorField(R2_r, Integer(0))), Mul(cos(BaseScalarField(R2_p, Integer(1))), Add(Mul(Function('f')(BaseScalarField(R2_r, Integer(0))), BaseVectorField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0)))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(Symbol('x'), sin(BaseScalarField(R2_p, Integer(1))), BaseVectorField(R2_r, Integer(1))), Mul(cos(BaseScalarField(R2_p, Integer(1))), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))))"
+     },
+     {
+      "str": "\\mathbf{x} \\left(2 \\sin{\\left(\\mathbf{\\theta} \\right)} \\partial_{x} + \\cos{\\left(\\mathbf{\\theta} \\right)} \\left(f{\\left(\\mathbf{x} \\right)} \\partial_{y} + \\partial_{x}\\right) - \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} + \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}\\right) - \\mathbf{y} \\left(x \\sin{\\left(\\mathbf{\\theta} \\right)} \\partial_{y} + \\cos{\\left(\\mathbf{\\theta} \\right)} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*(2*x*e_x - y*(f(x)*e_y + e_x) - e_x) - y*(x*x*e_y - y*(x*e_x + y*e_y) + e_y)"
+     },
+     {
+      "str": "Add(Mul(BaseScalarField(R2_r, Integer(0)), Add(Mul(Integer(2), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(Function('f')(BaseScalarField(R2_r, Integer(0))), BaseVectorField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(0)))), Mul(Integer(-1), BaseVectorField(R2_r, Integer(0))))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(Symbol('x'), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), BaseVectorField(R2_r, Integer(1)))))"
+     },
+     {
+      "str": "\\mathbf{x} \\left(2 \\mathbf{x} \\partial_{x} - \\mathbf{y} \\left(f{\\left(\\mathbf{x} \\right)} \\partial_{y} + \\partial_{x}\\right) - \\partial_{x}\\right) - \\mathbf{y} \\left(x \\mathbf{x} \\partial_{y} - \\mathbf{y} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\partial_{y}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-y"
+     },
+     {
+      "str": "Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x**2/(x**2 + y**2) + y**2/(x**2 + y**2)"
+     },
+     {
+      "str": "Add(Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), Pow(BaseScalarField(R2_r, Integer(0)), Integer(2))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))))"
+     },
+     {
+      "str": "\\frac{\\mathbf{x}^{2}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} + \\frac{\\mathbf{y}^{2}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x**2 - y**2"
+     },
+     {
+      "str": "Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Mul(Integer(-1), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))))"
+     },
+     {
+      "str": "\\mathbf{x}^{2} - \\mathbf{y}^{2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*(-sin(theta)*x*e_x/(x**2 + y**2) + cos(theta)*x*e_y/(x**2 + y**2)) - y*(sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2))"
+     },
+     {
+      "str": "Add(Mul(BaseScalarField(R2_r, Integer(0)), Add(Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))))"
+     },
+     {
+      "str": "\\mathbf{x} \\left(- \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} + \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{x} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}\\right) - \\mathbf{y} \\left(\\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.x*R2.e_y - R2.y*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-x*e_x - y*e_y"
+     },
+     {
+      "str": "Add(Mul(Integer(-1), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "- \\mathbf{x} \\partial_{x} - \\mathbf{y} \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(R2.e_x + R2.e_r, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)"
+     },
+     {
+      "str": "Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-f(x, y)*y/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\frac{f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\mathbf{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*y"
+     },
+     {
+      "str": "Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*(x*e_x + y*e_y)"
+     },
+     {
+      "str": "Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1)))))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "x*f(x, y)*e_y"
+     },
+     {
+      "str": "Mul(Symbol('x'), Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "x f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\partial_{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*(x*sin(theta)*e_y + cos(theta)*(x*e_x + y*e_y) + sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2))"
+     },
+     {
+      "str": "Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), Add(Mul(Symbol('x'), sin(BaseScalarField(R2_p, Integer(1))), BaseVectorField(R2_r, Integer(1))), Mul(cos(BaseScalarField(R2_p, Integer(1))), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1)))))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\left(x \\sin{\\left(\\mathbf{\\theta} \\right)} \\partial_{y} + \\cos{\\left(\\mathbf{\\theta} \\right)} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, [[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*(x*x*e_y - y*(x*e_x + y*e_y) + e_y)"
+     },
+     {
+      "str": "Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), Add(Mul(Symbol('x'), BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(1))), Mul(Integer(-1), BaseScalarField(R2_r, Integer(1)), Add(Mul(BaseScalarField(R2_r, Integer(0)), BaseVectorField(R2_r, Integer(0))), Mul(BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1))))), BaseVectorField(R2_r, Integer(1))))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\left(x \\mathbf{x} \\partial_{y} - \\mathbf{y} \\left(\\mathbf{x} \\partial_{x} + \\mathbf{y} \\partial_{y}\\right) + \\partial_{y}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)"
+     },
+     {
+      "str": "Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*x/sqrt(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Rational(-1, 2)), Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseScalarField(R2_r, Integer(0)))"
+     },
+     {
+      "str": "\\frac{f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\mathbf{x}}{\\sqrt{\\mathbf{x}^{2} + \\mathbf{y}^{2}}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.theta)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "-f(x, y)*y/(x**2 + y**2)"
+     },
+     {
+      "str": "Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "- \\frac{f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\mathbf{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*y"
+     },
+     {
+      "str": "Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseScalarField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\mathbf{y}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_y)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "0"
+     },
+     {
+      "str": "Integer(0)"
+     },
+     {
+      "str": "0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.e_r)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*(sin(theta)*y*e_x/(x**2 + y**2) - cos(theta)*y*e_y/(x**2 + y**2))"
+     },
+     {
+      "str": "Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), Add(Mul(Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), sin(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(0))), Mul(Integer(-1), Pow(Add(Pow(BaseScalarField(R2_r, Integer(0)), Integer(2)), Pow(BaseScalarField(R2_r, Integer(1)), Integer(2))), Integer(-1)), cos(BaseScalarField(R2_p, Integer(1))), BaseScalarField(R2_r, Integer(1)), BaseVectorField(R2_r, Integer(1)))))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\left(\\frac{\\sin{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{x}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}} - \\frac{\\cos{\\left(\\mathbf{\\theta} \\right)} \\mathbf{y} \\partial_{y}}{\\mathbf{x}^{2} + \\mathbf{y}^{2}}\\right)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "CovarDerivativeOp(f(R2.x, R2.y)*R2.e_x, metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))).rcall(R2.x*R2.e_y - R2.y*R2.e_x)"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "f(x, y)*e_y"
+     },
+     {
+      "str": "Mul(Function('f')(BaseScalarField(R2_r, Integer(0)), BaseScalarField(R2_r, Integer(1))), BaseVectorField(R2_r, Integer(1)))"
+     },
+     {
+      "str": "f{\\left(\\mathbf{x},\\mathbf{y} \\right)} \\partial_{y}"
+     }
+    ]
+   }
   }
  ]
 }

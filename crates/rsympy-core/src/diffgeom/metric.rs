@@ -10,15 +10,21 @@ use crate::functions::factorials::factorial;
 use crate::functions::{Hints, call_undefined, undefined_function};
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::Obj;
+use crate::parsing::eval::sympify_expr;
 use crate::rcall::rcall;
+use crate::tensor::array::NDimArray;
 
 fn value_error(m: &str) -> ! {
     raise(ErrorKind::ValueError, m)
 }
 
 /// `array[indices]` of an `ImmutableDenseNDimArray`.
-pub(crate) fn array_item(_array: &Expr, _indices: &[&Expr]) -> Expr {
-    not_ported("sympy.tensor.array.dense_ndim_array.ImmutableDenseNDimArray")
+pub(crate) fn array_item(array: &Expr, indices: &[&Expr]) -> Expr {
+    let array = NDimArray::of_expr(array)
+        .unwrap_or_else(|| not_ported(format!("an item of a {}", array.class_name())));
+    let indices = indices.iter().map(|&i| Obj::Expr(i.clone())).collect();
+    sympify_expr(&array.getitem(&Obj::tuple(indices)))
 }
 
 /// `e(v)` for each of `vectors`, `e` a field to be derived.

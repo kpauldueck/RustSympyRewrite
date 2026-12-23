@@ -44,9 +44,16 @@ fn locals() -> PyDict<String, Obj> {
         ("TensorProduct", true),
         ("WedgeProduct", true),
         ("LieDerivative", true),
+        ("BaseCovarDerivativeOp", true),
+        ("CovarDerivativeOp", true),
         ("contravariant_order", false),
         ("covariant_order", false),
         ("vectors_in_basis", false),
+        ("twoform_to_matrix", false),
+        ("metric_to_Christoffel_1st", false),
+        ("metric_to_Christoffel_2nd", false),
+        ("metric_to_Riemann_components", false),
+        ("metric_to_Ricci_components", false),
     ] {
         let path = format!("sympy.diffgeom.diffgeom.{name}");
         d.insert(name.to_string(), dispatch::object(&path, is_class));

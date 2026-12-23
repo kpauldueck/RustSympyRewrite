@@ -16,6 +16,7 @@ use crate::parsing::matobj;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, expr, exprs, flag, given, small};
 use crate::rcall::{call as call_expr, rcall};
+use crate::tensor::array::{Class, NDimArray};
 
 const MODULE: &str = "sympy.diffgeom.diffgeom.";
 
@@ -69,16 +70,14 @@ fn column(entries: Vec<Expr>) -> Obj {
 }
 
 /// An `ImmutableDenseNDimArray` with these entries.
-fn array(_shape: &[usize], _entries: Vec<Expr>) -> Obj {
-    not_ported("an array made by sympy.diffgeom")
+fn array(shape: &[usize], entries: Vec<Expr>) -> Obj {
+    let shape: Vec<i64> = shape.iter().map(|n| *n as i64).collect();
+    expr(crate::tensor::array::dense(entries, &shape))
 }
 
 /// `ImmutableDenseNDimArray(o)`.
 fn christoffel(o: &Obj) -> Expr {
-    match o {
-        Obj::Expr(e) if e.class_name() == "ImmutableDenseNDimArray" => e.clone(),
-        o => not_ported(format!("Christoffel symbols in a {}", type_name(o))),
-    }
+    NDimArray::new(Class::DENSE, Some(o), None).to_expr()
 }
 
 fn is_expr(o: &Obj, cls: C) -> bool {

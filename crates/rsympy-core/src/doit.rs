@@ -56,6 +56,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             }
         }
         "Derivative" => crate::derivative::doit(e, hints),
+        "ArrayComprehension" => crate::tensor::array::comprehension::doit(e),
         "Subs" => crate::subs_node::doit(e, hints),
         "beta" => crate::functions::special::betas::beta_doit(e, hints),
         "sign" => {

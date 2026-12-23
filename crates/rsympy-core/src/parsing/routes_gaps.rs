@@ -98,7 +98,7 @@ pub(super) fn items(o: &Obj, what: &str) -> Vec<Obj> {
 }
 
 /// Keyword hints, as `doit`, `rewrite` and `expand` pass them on.
-pub(super) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
+pub(crate) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
     let mut hints = Hints::default();
     for (k, v) in kw {
         let v = match v {
@@ -113,14 +113,14 @@ pub(super) fn hints(kw: Vec<(String, Obj)>, what: &str) -> Hints {
     hints
 }
 
-/// The `*symbols` of `diff`.
-fn variables(v: &[Obj]) -> Vec<Expr> {
+/// The variables of a derivative, a list as a Tuple: `Derivative` takes
+/// either in the same way.
+pub(crate) fn variables(v: &[Obj]) -> Vec<Expr> {
+    let items = |v: &[Obj]| crate::containers::tuple(variables(v));
     v.iter()
         .map(|o| match o {
-            Obj::List(_) => not_ported("ArrayDerivative"),
-            Obj::Tuple(t) if matches!(t.first(), Some(Obj::List(_) | Obj::Tuple(_))) => {
-                not_ported("ArrayDerivative")
-            }
+            Obj::List(l) => items(&l.borrow()),
+            Obj::Tuple(t) => items(t),
             o => sympify_expr(o),
         })
         .collect()

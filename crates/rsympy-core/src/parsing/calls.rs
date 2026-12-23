@@ -49,11 +49,16 @@ pub(crate) fn has_method(name: &str) -> bool {
         || super::routes_special::METHODS.contains(&name)
 }
 
+/// `hasattr(type(e), name)`.
+pub(crate) fn has_attribute(e: &Expr, name: &str) -> bool {
+    ATTRIBUTES
+        .binary_search(&name)
+        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1)
+}
+
 /// The `AttributeError` of `e.name` for a class without that attribute.
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
-    let has = ATTRIBUTES
-        .binary_search(&name)
-        .is_ok_and(|i| CLASS_ATTRIBUTES[e.cls() as usize][i / 64] >> (i % 64) & 1 == 1);
+    let has = has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
     if !has && e.info().area {
         // (what its __init__ sets is not in the table)
@@ -86,7 +91,8 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if let Some(v) = routes_gaps::attribute(e, name) {
         return v;
     }
-    if !is_plain(e) {
+    // (what an array has of its own was asked for before)
+    if !is_plain(e) && !crate::tensor::is_array(e) && !e.is_cls(C::ArrayComprehension) {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -355,7 +361,11 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         }
         "diff" => {
             let options = derivative_options(&mut args);
-            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
+            Obj::Expr(crate::derivative::diff_with(
+                e,
+                &super::routes_gaps::variables(&args.pos),
+                options,
+            ))
         }
         "expand" => {
             if !args.pos.is_empty() {

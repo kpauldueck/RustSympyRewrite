@@ -4105,6 +4105,61 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "Expr.as_ordered_terms",
         str_print: "_print_Quaternion",
     },
+    // ImmutableDenseNDimArray
+    CompareInfo {
+        class_key: (5, 0, "ImmutableDenseNDimArray"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "NDimArray._sympystr",
+    },
+    // ImmutableSparseNDimArray
+    CompareInfo {
+        class_key: (5, 0, "ImmutableSparseNDimArray"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "NDimArray._sympystr",
+    },
+    // ArrayComprehension
+    CompareInfo {
+        class_key: (5, 0, "ArrayComprehension"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayComprehensionMap
+    CompareInfo {
+        class_key: (5, 0, "ArrayComprehensionMap"),
+        sort_key: "Basic.sort_key",
+        hashable_content: "Basic._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "",
+        as_ordered_terms: "",
+        str_print: "_print_Basic",
+    },
+    // ArrayDerivative
+    CompareInfo {
+        class_key: (5, 0, "ArrayDerivative"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Expr._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Derivative",
+    },
     // Manifold
     CompareInfo {
         class_key: (5, 0, "Manifold"),

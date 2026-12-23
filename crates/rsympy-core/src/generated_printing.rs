@@ -3002,6 +3002,46 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // ImmutableDenseNDimArray
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_NDimArray",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ImmutableSparseNDimArray
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_NDimArray",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayComprehension
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayComprehensionMap
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ArrayDerivative
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Derivative",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // Manifold
     PrintInfo {
         repr_print: "emptyPrinter",

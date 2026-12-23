@@ -360,6 +360,9 @@ impl StrPrinter {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
+            "NDimArray._sympystr" => crate::tensor::array::NDimArray::of_expr(e)
+                .expect("an array")
+                .text(&|o| self.print_obj(&super::obj_from_py(o))),
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
             m => self
                 .print_matrix_expr(m, e)

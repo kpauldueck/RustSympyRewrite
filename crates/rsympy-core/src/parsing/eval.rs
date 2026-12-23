@@ -336,6 +336,7 @@ pub(crate) fn type_name(o: &Obj) -> String {
         Obj::Set(_) => "set".into(),
         Obj::FrozenSet(_) => "frozenset".into(),
         Obj::Slice(_) => "slice".into(),
+        Obj::Array(a) => a.borrow().class().name().into(),
         Obj::Expr(e) => e.class_name().to_string(),
         Obj::Matrix(m) => m.borrow().cls.name().into(),
         Obj::Kind(_) => "Kind".into(),
@@ -386,6 +387,8 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
             let pair = |(k, v): &(Obj, Obj)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]);
             crate::containers::dict(items.iter().map(pair).collect())
         }
+        // self.as_immutable()
+        Obj::Array(a) => a.borrow().to_expr(),
         // lambda x: FiniteSet(*x)
         Obj::Set(v) => match call_global("FiniteSet", v.to_vec(), vec![]) {
             Obj::Expr(e) => e,
@@ -1595,13 +1598,6 @@ pub(crate) fn subscript(obj: &Obj, idx: &Obj) -> Obj {
         Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
             Obj::Expr(super::routes_tensor::getitem(e, idx))
         }
-        Obj::Expr(e) if e.is_cls(C::TensorProduct) => {
-            let indices: Vec<Expr> = super::dispatch::iterate(idx)
-                .iter()
-                .map(sympify_expr)
-                .collect();
-            Obj::Expr(crate::tensor::product_getitem(e, &indices))
-        }
         Obj::Expr(e) if !is_plain(e) => routes_gaps::subscript(e, idx)
             .unwrap_or_else(|| not_ported(format!("indexing a {}", e.class_name()))),
         Obj::Dict(d) => {
@@ -1766,7 +1762,9 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
             super::routes_printing::printer_method(&m.0, &m.1, args)
         }
-        Obj::Method(m) if m.0.as_expr().is_none() => {
+        Obj::Method(m)
+            if matches!(m.0, Obj::Entry(_)) && calls::interval_method(&m.1).is_some() =>
+        {
             // cls(a, b, left_open, right_open)
             let mut args = args;
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));

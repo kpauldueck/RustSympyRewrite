@@ -183,6 +183,13 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
     if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
+    } else if let Obj::Array(a) = obj {
+        // (the value may be the array itself)
+        let mut new = a.borrow().clone();
+        new.setitem(index, value);
+        *a.borrow_mut() = new;
+    } else if matches!(obj, Obj::Expr(e) if crate::tensor::is_array(e)) {
+        eval::type_error("immutable N-dim array");
     } else if !objects::set_subscript(obj, index, value) {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }

@@ -5,7 +5,7 @@
 Writes oracle/diff/core_diffgeom.json, replayed by
 crates/rsympy-core/tests/diff_diffgeom.rs. Its one op, `eval`, runs code with
 `from sympy import *`, `from sympy.diffgeom import *`, the objects of
-`sympy.diffgeom.rn` and the names of `locals_()`, and gives (`str`, `srepr`, `latex`), with
+`sympy.diffgeom.rn` and the names of `locals_()`, and gives (`sstr`, `srepr`, `latex`), with
 the coordinate systems of `SYSTEMS` in the `srepr` written by name and no dummy indices.
 """
 
@@ -21,9 +21,10 @@ from exprenc import fresh_state, write
 SYSTEMS = ["R2_r", "R2_p", "R3_r", "R3_c", "R3_s", "cs", "other"]
 CLASSES = [
     "Manifold", "Patch", "CoordSystem", "BaseScalarField", "BaseVectorField", "Commutator", "Differential",
-    "TensorProduct", "WedgeProduct", "LieDerivative",
+    "TensorProduct", "WedgeProduct", "LieDerivative", "BaseCovarDerivativeOp", "CovarDerivativeOp",
 ]
-FUNCTIONS = ["contravariant_order", "covariant_order", "vectors_in_basis"]
+FUNCTIONS = ["contravariant_order", "covariant_order", "vectors_in_basis", "twoform_to_matrix", "metric_to_Christoffel_1st",
+             "metric_to_Christoffel_2nd", "metric_to_Riemann_components", "metric_to_Ricci_components"]
 
 
 def locals_():
@@ -48,6 +49,16 @@ SCALARS = [
 VECTORS = [
     "R2.e_x", "R2.e_y", "R2.e_r", "R2.e_theta", "R2.x*R2.e_y - R2.y*R2.e_x", "R2.e_x + R2.e_r", "f(R2.x, R2.y)*R2.e_x",
     "x*R2.e_theta", "R2.r*R2.e_r + R2.e_theta/R2.r",
+]
+METRICS = [
+    "TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)", "R2.x*TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy)",
+    "f(R2.x)*TensorProduct(R2.dx, R2.dx) + R2.y**2*TensorProduct(R2.dy, R2.dy)", "TensorProduct(R2.dx, R2.dy)", "R2.dx", "R2.x",
+    "TensorProduct(R2.dx, R2.dr) + TensorProduct(R2.dr, R2.dx)", "TensorProduct(R2.dx, R2.dx) + R2.dx",
+    "TensorProduct(R2.dr, R2.dr) + R2.r**2*TensorProduct(R2.dtheta, R2.dtheta)", "TensorProduct(R2.e_x, R2.dx)",
+]
+CONNECTIONS = [
+    "[[[R2.x, 0], [1, 2]], [[R2.y, x], [f(R2.x), 0]]]", "metric_to_Christoffel_2nd(TensorProduct(R2.dx, R2.dx) + TensorProduct(R2.dy, R2.dy))",
+    "((1, 2), (3, 4))",
 ]
 FORMS = [
     "R2.dx", "R2.dy", "R2.dr", "R2.dtheta", "R2.x*R2.dy", "R2.dx + R2.x*R2.dy", "Differential(f(R2.x, R2.y))",
@@ -104,7 +115,7 @@ def run(code):
             for n in SYSTEMS:
                 text = text.replace(sp.srepr(names[n]), n)
             text = re.sub(r"dummy_index=-?\d+", "dummy_index=", text)
-            v = [str(v), text, sp.latex(v)]
+            v = [sp.sstr(v), text, sp.latex(v)]
     except Exception as exc:  # noqa: BLE001: the exception is the answer
         vec["out"] = {"error": type(exc).__name__}
         return vec
@@ -129,6 +140,12 @@ def main():
               for s in ("R3_r.x", "R3_r.z", "R3_c.psi", "R3_c.rho*R3_c.z", "R3_s.theta", "f(R3_s.r, R3_s.phi)")]
     codes += [f"LieDerivative({v}, {w})" for v in VECTORS[:6] for w in FORMS[:14] + SCALARS[:6] + VECTORS]
     codes += CODES
+    codes += [f"{o}({w})" for o in FUNCTIONS[3:] for w in METRICS]
+    codes += [f"BaseCovarDerivativeOp(R2_r, {i}, {c})" for i in ("0", "1") for c in CONNECTIONS]
+    codes += [f"BaseCovarDerivativeOp(R2_r, 0, {c}).rcall({s})" for c in CONNECTIONS for s in SCALARS[:6] + VECTORS[:3] + VECTORS[4:6]]
+    codes += [f"CovarDerivativeOp({v}, {c})" for v in VECTORS[:2] + VECTORS[4:7] + ["R2.x", "R2.dx"] for c in CONNECTIONS[:2]]
+    codes += [f"CovarDerivativeOp({v}, {c}).rcall({s})" for v in VECTORS[:2] + VECTORS[4:7] for c in CONNECTIONS[:2]
+              for s in SCALARS[:4] + VECTORS[:3] + VECTORS[4:5]]
     write("diffgeom", [run(c) for c in dict.fromkeys(codes)], __doc__.split("\n\n")[0])
 
 

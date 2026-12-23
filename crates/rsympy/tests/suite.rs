@@ -236,6 +236,13 @@ fn decode_value(j: &Json) -> Obj {
         "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
         "obj"
+            if v[0].as_str().is_some_and(|t| {
+                t.starts_with("sympy.tensor.array.") && t.ends_with("NDimArray")
+            }) =>
+        {
+            testing::parse_array(v[1].as_str().expect("text")).into_obj()
+        }
+        "obj"
             if v[0]
                 .as_str()
                 .expect("a type")
@@ -427,6 +434,10 @@ fn encode(o: &Obj) -> Json {
         Obj::Printer(p) => {
             let settings: Vec<Json> = p.1.iter().map(|(k, v)| json!([k, encode(v)])).collect();
             json!({"obj": [p.0, settings]})
+        }
+        Obj::Array(a) => {
+            let a = a.borrow();
+            json!({"obj": [a.class().path(), testing::encode_array(&a)]})
         }
         Obj::Order(k) => json!({"global": format!("sympy.{}", k.name())}),
         o => match testing::encode_obj(o) {

@@ -24,6 +24,7 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::{Expr, WildProperty};
+use crate::facts::Kb;
 use crate::generated::{CLASSES, ClassId as C, ORDERING_OF_CLASSES, Tag};
 use crate::generated_compare::{COMPARE_INFO, CompareInfo};
 use crate::numbers::{self, s};
@@ -817,21 +818,23 @@ enum Hc {
 
 /// `Symbol._hashable_content`: `(self.name,) + self._assumptions0`, where
 /// `_assumptions0 = tuple(sorted(assumptions0.items()))`.
-fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
-    let d = e.symbol_data().expect("a Symbol");
-    let mut items: Vec<(&str, bool)> = d
-        .assumptions0
+/// `tuple(sorted(assumptions0.items()))`.
+fn fact_items(kb: Kb) -> impl Iterator<Item = Hc> {
+    let mut items: Vec<(&str, bool)> = kb
         .items(false)
         .into_iter()
         .map(|(f, v)| (f.name(), v.expect("stored facts are True or False")))
         .collect();
     items.sort();
+    items
+        .into_iter()
+        .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)]))
+}
+
+fn symbol_hashable_content(e: &Expr) -> Vec<Hc> {
+    let d = e.symbol_data().expect("a Symbol");
     let mut out = vec![Hc::Str(d.name.to_string())];
-    out.extend(
-        items
-            .into_iter()
-            .map(|(k, v)| Hc::Tuple(vec![Hc::Str(k.to_string()), Hc::Bool(v)])),
-    );
+    out.extend(fact_items(d.assumptions0));
     out
 }
 

@@ -381,7 +381,7 @@ fn call_vector_field(e: &Expr, scalar_field: Option<&Expr>) -> Expr {
     let base_scalars = atoms(scalar_field, &[C::BaseScalarField]);
 
     // First step: e_x(x+r**2) -> e_x(x) + 2*r*e_x(r)
-    let d_var = crate::symbol::dummy(None, &[]);
+    let d_var = coords::own_dummy(sys);
     let d_funcs = dummy_functions(&base_scalars, &d_var);
     let d_result = subs_list(scalar_field, &zip(&base_scalars, &d_funcs)).diff(&d_var);
 

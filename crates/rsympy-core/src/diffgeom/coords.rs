@@ -374,6 +374,8 @@ pub fn base_oneforms(sys: &Expr) -> Vec<Expr> {
 type Key = (Arc<str>, Vec<(Fact, bool)>);
 
 thread_local! {
+    /// The `_dummy` of each system.
+    static DUMMIES: RefCell<PyDict<Expr, Expr>> = RefCell::new(PyDict::new());
     /// The last system and index each cached `CoordinateSymbol` was made
     /// for. `Symbol.__new__` caches by name and assumptions, so two systems
     /// that share a symbol share the object too, and making the second one
@@ -384,6 +386,20 @@ thread_local! {
 /// Forgets the cached symbols, as a new process.
 pub(crate) fn reset() {
     LATEST.with(|l| l.borrow_mut().clear());
+    DUMMIES.with(|d| *d.borrow_mut() = PyDict::new());
+}
+
+/// `coord_sys._dummy`, the variable of all derivatives by its vectors:
+/// `BaseCovarDerivativeOp.__call__` finds a derivative again by it. (Equal
+/// systems made apart have the same one here.)
+pub(crate) fn own_dummy(sys: &Expr) -> Expr {
+    DUMMIES.with(|d| {
+        let mut d = d.borrow_mut();
+        if d.get(sys).is_none() {
+            d.insert(sys.clone(), crate::symbol::dummy(None, &[]));
+        }
+        d.get(sys).expect("just made").clone()
+    })
 }
 
 /// `CoordinateSymbol(coord_sys, index, **assumptions)`.

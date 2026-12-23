@@ -543,11 +543,15 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 return Ok(super::matobj::method(&o, "diff", args.pos, args.kw));
             }
             let options = super::calls::derivative_options(&mut args);
-            let a = args.sympify();
-            let Some((f, symbols)) = a.split_first() else {
+            let Some((f, symbols)) = args.pos.split_first() else {
                 type_error("diff() missing 1 required positional argument: 'f'");
             };
-            expr(crate::derivative::diff_function(f, symbols, options))
+            let symbols = super::routes_gaps::variables(symbols);
+            expr(crate::derivative::diff_function(
+                &sympify_expr(f),
+                &symbols,
+                options,
+            ))
         }
         "sympy.core.function.expand" => {
             let e = match args.pos.as_slice() {
@@ -1333,6 +1337,30 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
+        "range" => {
+            args.no_more_keywords();
+            let part = |o: &Obj| {
+                let Some(i) = index(o) else {
+                    type_error(format!(
+                        "'{}' object cannot be interpreted as an integer",
+                        type_name(o)
+                    ))
+                };
+                i.as_i64()
+                    .unwrap_or_else(|| not_ported("a range of huge numbers"))
+            };
+            let parts: Vec<i64> = args.pos.iter().map(part).collect();
+            let (start, stop, step) = match parts.as_slice() {
+                [stop] => (0, *stop, 1),
+                [start, stop] => (*start, *stop, 1),
+                [start, stop, step] => (*start, *stop, *step),
+                _ => type_error("range expected 1 to 3 arguments"),
+            };
+            if step == 0 {
+                raise(ErrorKind::ValueError, "range() arg 3 must not be zero");
+            }
+            Obj::PyRange(start, stop, step)
+        }
         "list" | "tuple" => {
             let v = match args.pos.as_slice() {
                 [] => vec![],
