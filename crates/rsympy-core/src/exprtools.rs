@@ -1820,7 +1820,8 @@ pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
             if ex.is_negative() == Some(true) {
                 if ex.is_cls(C::NegativeOne) {
                     denom.push(b);
-                } else if exact {
+                } else if exact && !ex.is_number() && !ex.free_symbols().is_empty() {
+                    // (any other exponent `is_constant()`)
                     not_ported("fraction(exact=True): Expr.is_constant");
                 } else {
                     denom.push(crate::power::pow(&b, &ops::neg(&ex)));

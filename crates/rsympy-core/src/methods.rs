@@ -88,6 +88,39 @@ fn args_cnc_set(a: &Expr, warn: bool) -> (HashSet<Expr>, Vec<Expr>) {
     (set, nc)
 }
 
+thread_local! {
+    static ADDITIVE_LEVELS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of `extract_additively` calling itself. When the coefficient
+/// it finds is no help (`0*zoo` is nan, which is true), nothing is taken
+/// away and SymPy recurses until Python gives up with a RecursionError.
+/// Every level that does take something away leaves less to extract from,
+/// so an extraction that ends stays far below the limit.
+struct AdditiveLevel;
+
+impl AdditiveLevel {
+    const LIMIT: u32 = 100;
+
+    fn enter() -> AdditiveLevel {
+        let level = ADDITIVE_LEVELS.get() + 1;
+        if level > Self::LIMIT {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        ADDITIVE_LEVELS.set(level);
+        AdditiveLevel
+    }
+}
+
+impl Drop for AdditiveLevel {
+    fn drop(&mut self) {
+        ADDITIVE_LEVELS.set(ADDITIVE_LEVELS.get() - 1);
+    }
+}
+
 /// `find(l, sub, first)` in `Expr.coeff`: where `sub` appears in `l`, the
 /// first occurrence from the left when `first`, else the last.
 fn coeff_find(l: &[Expr], sub: &[Expr], first: bool) -> Option<usize> {
@@ -1003,6 +1036,7 @@ impl Expr {
                 ),
             );
         }
+        let _level = AdditiveLevel::enter();
         if self.is_cls(C::NaN) {
             return None;
         }
@@ -1039,18 +1073,8 @@ impl Expr {
         // `x or y` on SymPy objects: `x` unless it is falsy.
         let or_else = |x: Option<Expr>, y: Expr| x.filter(|x| x.truthy()).unwrap_or(y);
         let one = s::one();
-        // `diff.extract_additively(c) or diff`: when the coefficient found is
-        // no help (`0*zoo` is nan, which is true), `diff` is `self` again and
-        // SymPy recurses until Python gives up.
-        let extract_rest = |diff: &Expr| -> Expr {
-            if diff == self {
-                raise(
-                    ErrorKind::RecursionError,
-                    "maximum recursion depth exceeded",
-                );
-            }
-            or_else(diff.extract_additively(c), diff.clone())
-        };
+        // `diff.extract_additively(c) or diff`
+        let extract_rest = |diff: &Expr| or_else(diff.extract_additively(c), diff.clone());
 
         // handle the args[0].is_Number case separately
         // since we will have trouble looking for the coeff of

@@ -5,8 +5,8 @@
 
     PYTHONHASHSEED=0 SYMPY_GROUND_TYPES=python python oracle/gen_diff_subs.py
 
-Writes oracle/diff/core_subs.json, replayed by
-crates/rsympy-core/tests/diff_subs.rs. Covers `Basic.subs` (one pair, dicts,
+Writes oracle/diff/core_subs.json and core_subs_review.json (see the end of
+this file), replayed by crates/rsympy-core/tests/diff_subs.rs. Covers `Basic.subs` (one pair, dicts,
 sets, lists, a single iterable SymPy object, `simultaneous=True`, `hack2`,
 strings, and the ValueError/TypeError paths), every core `_eval_subs`
 (Add, Mul, Pow, Number, Infinity, Symbol), `xreplace`, `has`, `has_free`,
@@ -26,7 +26,10 @@ a Python string `pystr:<text>`. Sets (`atoms`, `free_symbols`) are recorded
 as lists sorted by `(default_sort_key, enc)`.
 """
 
+import json
 import random
+import re as regex
+import warnings
 
 from sympy import (Add, Atom, Basic, Derivative, DiracDelta, Dummy, E, Eq,
                    Expr, FiniteSet, Float, Function, I, Integer, Integral,
@@ -968,3 +971,289 @@ write("subs", VECTORS,
       "Basic.subs/_subs/_eval_subs/xreplace, has/atoms/free_symbols, "
       "traversals, as_independent, coeff, is_polynomial "
       "(oracle/gen_diff_subs.py)")
+
+# ---------------------------------------------------------------------------
+# A second file, core_subs_review.json: what the review of the port against
+# basic.py, traversal.py and the _eval_subs methods turned up. Function
+# classes as `old`/`new`, bound symbols, Boolean containers, infinite and
+# irrational exponents, and powsimp/powdenest (which Mul._eval_subs calls).
+# (It has its own random stream, so the vectors above stay the same.)
+
+from sympy import (And, Equivalent, ITE, Implies, Max, Min, Mod, Nand, Ne,  # noqa: E402
+                   Not, Or, Product, Subs, Sum, Xor, re)
+from sympy.core.function import WildFunction  # noqa: E402
+from sympy.functions.elementary.miscellaneous import IdentityFunction  # noqa: E402
+from sympy.simplify.powsimp import powdenest, powsimp  # noqa: E402
+
+warnings.simplefilter("ignore")  # non-Expr arguments, on purpose
+VECTORS = []
+RR = random.Random(20)
+CLASSES.update({Lambda: "Lambda", IdentityFunction: "IdentityFunction",
+                And: "And", Or: "Or", Not: "Not", log: "Log", re: "Re",
+                Mod: "Mod", Min: "Min", Max: "Max"})
+BY_NAME.update({v: k_ for k_, v in CLASSES.items()})
+idf = S.IdentityFunction
+h = Function("h")
+h2 = Function("h2", nargs=2)
+h12 = Function("h12", nargs=(1, 2))
+fre = Function("f", real=True)
+nf = Function("F", commutative=False)
+w = Symbol("w")
+u0, u1 = Symbol("_0"), Symbol("_1")
+D5 = Dummy("x", dummy_index=5)
+L2 = Lambda(y, y**2)
+L3 = Lambda((x, y), x + y)
+
+
+def enc_arg(v, _old=enc_arg):
+    if isinstance(v, UndefinedFunction):
+        # (called with as many arguments as it takes)
+        nargs = v.nargs
+        return "undef:" + enc(v(*[x] * (1 if 1 in nargs else min(nargs))))
+    if isinstance(v, (list, tuple)):
+        return [enc_arg(i) for i in v]
+    return _old(v)
+
+
+def try_add(op, args, fn, keep=1.0, **params):
+    """`add` for a share `keep` of the cases; those whose arguments do not
+    survive the encoding are left out."""
+    if RR.random() >= keep:
+        return
+    try:
+        add(op, args, fn, **params)
+    except (AssertionError, AttributeError, TypeError, KeyError):
+        pass
+
+
+def try_subs(e, o, n, keep=1.0):
+    try_add("subs", [e, o, n], lambda e, o, n: e.subs(o, n), keep)
+
+
+# a power with a Lambda, IdentityFunction or something infinite for `new`
+for e in [x**2, x**x, x**y, (x + 1)**x, x**2 * y, 1 / x, x, x + 1, f(x),
+          f(x)**2, x**(x**2), x**f(x), sqrt(x), Lambda(y, x * y),
+          Lambda(x, x + y), Lambda((x, y), x * y * z), Lambda((x,), 1)]:
+    for o in [x, y, x**2, f(x)]:
+        for n in [L2, L3, idf, f(y), oo, S.true, Tuple(x, y), Lambda(x, x)]:
+            try_subs(e, o, n)
+
+# Boolean containers: And/Or/Xor._eval_subs
+for e in [And(x > 1, y < 2), Or(x > 1, y), Not(y), ITE(x, y, z), Xor(x, y),
+          Implies(x, y), Equivalent(x, y), And(x, y), Or(x, y, z),
+          And(x, Or(y, z)), Tuple(x > 1, x), Eq(x, y), Ne(x, 1), x < y,
+          ITE(x > 1, y, z), Nand(x, y, evaluate=False), FiniteSet(x, y)]:
+    for o in [x, y, x > 1, y < 2, And(x, y), z]:
+        for n in [S.true, S.false, z, w, Integer(3), y, Not(y), oo]:
+            try_subs(e, o, n, 0.6)
+
+# exponents that are infinite, irrational, imaginary or NaN
+for e in [x**oo, x**(-oo), 2**x, x**nan, x**(oo * y), x**(I * y),
+          x**(pi * y), x**(sqrt(2) * y), x**(2 * y + 1), x**(Float(2.5) * y),
+          (x * y)**(2 * z), x**(2 * y * A), A**(2 * k), A**(3 * k + x), A**x,
+          A**(-3 * k), A**(Rational(5, 2) * k), A**(2.0 * k),
+          (p * q)**(3 * k), I**x, (-1)**x, (-1)**(2 * x), pi**(2 * x),
+          (-x)**(3 * y), x**(-3 * y + k)]:
+    for o in [x**2, x**y, x**(2 * y), A**k, A**(2 * k), A**(-2 * k), x**oo,
+              x**(I * y), x**(pi * y), x**(-y), (x * y)**z, (p * q)**k, I**x,
+              (-1)**x, x**nan, A**x, pi**x, (-x)**y, x**k, x**(y / 2),
+              A**(k / 2), x**pi, x**-1, A**(-1), A**2]:
+        for n in [z, L, Integer(2), oo]:
+            try_subs(e, o, n, 0.25)
+
+# numbers and infinities, in and out of sums and products
+for e in [oo, -oo, zoo, nan, oo + x, x - oo, oo * x, -oo * x, Integer(2),
+          Integer(-2), half, -half, Float(2.0), I, -I, pi, x + zoo, zoo * x,
+          2 * I, Tuple(-1, 1, oo, -oo), Tuple(half, -half, Float(0.5)),
+          x + half, x - half, 2 * x - 1, 2 - 2 * x, x - 2 * oo * y]:
+    for o in [oo, -oo, zoo, nan, Integer(2), Integer(-2), half, -half,
+              Float(-2.0), I, -I, Integer(1), Integer(-1), S.Zero, 2 * x,
+              -2 * x, 2 * x - 1, 1 - 2 * x, x + half]:
+        for n in [z, Integer(3), oo, -oo, nan]:
+            try_subs(e, o, n, 0.25)
+
+# bound symbols: has, atoms and the traversals of Lambda and others
+BOUND = [
+    idf, Tuple(idf, x), L2, L3, Lambda(x, x + y), Lambda((x, y), x * y * z),
+    Tuple(Lambda(x, x + y), x), Lambda((x, (y, z)), x + y * z + w),
+    Lambda(x, Lambda(y, x + y + z)), Lambda(x, 2), Lambda((), x),
+    Lambda(x, f(x) + y), Tuple(x, Lambda(x, x * u0)), Lambda(D5, x + D5),
+    Tuple(Lambda(x, x + y), Lambda(y, x + y)), Lambda(x, Lambda(x, x + 1)),
+    And(x, y), Or(x, y, z), FiniteSet(x, y, z), Min(x, y), Max(x, y, 2),
+]
+for e in BOUND:
+    add("free_symbols", [e], lambda e: sorted_set(e.free_symbols))
+    for pat in [x, y, z, x + y, x * y, x + 1, f(x), Lambda, IdentityFunction,
+                idf, L2, Symbol, Function, Expr, Atom, Tuple, And, Or, Not,
+                And(x, y), Or(x, y), w, Integer(1), Integer(2), u0]:
+        try_add("has", [e, [pat]], lambda e, ps: e.has(*ps))
+        try_add("has_free", [e, [pat]], lambda e, ps: e.has_free(*ps))
+        try_add("atoms", [e, [pat]], lambda e, ts: sorted_set(e.atoms(*ts)))
+        if not isinstance(pat, type):
+            try_add("has_xfree", [e, [pat]], lambda e, ps: e.has_xfree(set(ps)))
+    add("atoms", [e, []], lambda e, ts: sorted_set(e.atoms(*ts)))
+    add("iterargs", [e], lambda e: list(iterargs(e)))
+    try_add("iterfreeargs", [e], lambda e: list(iterfreeargs(e)))
+    for ks, kw in [("true", {"keys": True}),
+                   ("default_sort_key", {"keys": default_sort_key})]:
+        add("preorder", [e], lambda e, kw=kw: list(preorder_traversal(e, **kw)),
+            keys=ks)
+        add("postorder", [e], lambda e, kw=kw: list(postorder_traversal(e, **kw)),
+            keys=ks)
+    for rule in [{x: z}, {y: x}, {x: z, y: x}, {Integer(2): x}, {x + y: z}]:
+        try_add("xreplace", [e, rule],
+                lambda e, ps: e.xreplace({o: n for o, n in ps}))
+
+# free_symbols, canonical_variables, as_dummy and dummy_eq
+WITH_LIMITS = [
+    Integral(x * y, (x, 0, y)), Integral(x * y, x),
+    Integral(f(x) * y, (f(x), 0, 1)), Integral(x * y, (x, x), (y, 1, z)),
+    Sum(x**2 * t, (x, 1, z)), Integral(x, (x, x, 2 * x)),
+    Subs(f(x) * y, x, z), Subs(f(x), x, x), Derivative(f(x), x),
+    Derivative(f(x, y), (x, k)), Derivative(f(x), (x, 2)),
+    Product(x * y, (x, 1, 3)), Integral(x * f(y), (x, 1, 2), (y, z)),
+    Tuple(Integral(x, (x, 0, 1)), x),
+]
+RENAMED = BOUND[2:12] + [
+    Lambda(x, x * u0), Lambda((x, y), x * u1 + y), x + 1, Integer(3),
+    Lambda(D5, D5 + y), Tuple(Lambda(x, u0 * u1 * x), Lambda(y, y + x)),
+    f(x), Lambda(z, f(z) * D5 + 1), Lambda(x, x > y),
+]
+for e in RENAMED + WITH_LIMITS:
+    add("free_symbols", [e], lambda e: sorted_set(e.free_symbols))
+    add("canonical_variables", [e], lambda e: e.canonical_variables)
+    add("as_dummy", [e], lambda e: e.as_dummy())
+    try_add("iterfreeargs", [e], lambda e: list(iterfreeargs(e)))
+    for ds in ([x], [y], [Symbol], [f(x)], [x, z], [Integral]):
+        try_add("as_independent", [e, ds],
+                lambda e, ds: e.as_independent(*ds), as_Add=None)
+    for e2 in RENAMED[:8] + [Lambda(z, z + y), Lambda(z, z + w), y + 1]:
+        add("dummy_eq", [e, e2], lambda a, b: a.dummy_eq(b))
+        add("dummy_eq_symbol", [e, e2, y], lambda a, b, c: a.dummy_eq(b, c))
+for e, e2 in [(D5 + 1, x + 1), (D5 + 1, x + y), (D5 * 2, 2 * x),
+              (D5 + y, x + y), (D5 + x, D5 + x), (D5, D5)]:
+    add("dummy_eq", [e, e2], lambda a, b: a.dummy_eq(b))
+    add("dummy_eq_symbol", [e, e2, x], lambda a, b, c: a.dummy_eq(b, c))
+
+# function classes as `old` and `new`
+
+
+def class_subs(e, pairs, unordered=False, simultaneous=False, keep=1.0):
+    def run(e, ps):
+        ps = [tuple(pn) for pn in ps]
+        rv = e.subs(dict(ps) if unordered else ps, simultaneous=simultaneous)
+        return "class " + rv.__name__ if isinstance(rv, type) else rv
+
+    try_add("subs_class", [e, [list(pn) for pn in pairs]], run, keep,
+            unordered=unordered, simultaneous=simultaneous)
+
+
+APPLIED = [
+    f(x), f(f(x)), f(x, y), f(x) + g(x), f(x)**2 * g(y) + f(x), 2 * f(x) * x,
+    f(x)**f(y), x**f(x), h2(x, f(y)), fre(x), nf(x) * f(x), nf(x),
+    Eq(f(x), 1), x > f(y), Lambda(x, f(x) + y), Tuple(f(x), (f(y), x)),
+    And(x > f(x), y), Or(f(x) > 1, And(f(y) > 1, x)), x, x**2, x**x,
+    2 * x**3 + 1, (x + 1)**2, x * y**2, Integer(2), Integer(-2), -2 * x, oo,
+    x - oo, h12(x) + h12(x, y), f(h(g(x))), f(2) + f(3), pi * f(pi), f(),
+    f(x) / f(y), Lambda((x, y), f(x, y)), WildFunction("F1") * f(x),
+]
+OLD_CLASSES = [f, g, h, h2, h12, fre, nf]
+NEW_CLASSES = OLD_CLASSES + [
+    L2, Lambda((x, y), x * y), idf, y, g(y), Integer(2), oo,
+    WildFunction("G1")]
+for e in APPLIED:
+    for o in OLD_CLASSES:
+        for n in NEW_CLASSES:
+            class_subs(e, [(o, n)], keep=0.5)
+        for n in [y, L2, g]:
+            class_subs(e, [(o, n)], simultaneous=True, keep=0.5)
+    for o in [x, y, x**2, f(x), Integer(2), x + 1, x * y]:
+        for n in [f, h2]:
+            class_subs(e, [(o, n)], keep=0.7)
+    for pairs in [[(f, g), (x, y)], [(x, y), (f, g)], [(f, g), (g, f)],
+                  [(f(x), x), (f, g)], [(g, h), (f, g), (h, y)],
+                  [(f, g), (x, oo)], [(f, L2), (y, Integer(3))],
+                  [(f, h), (x, y), (f(x), z)], [(x, f), (f, g)],
+                  [(f, f), (x, S.One)], [(S.One, x), (f, g)]]:
+        for unordered in (True, False):
+            for simultaneous in (True, False):
+                class_subs(e, pairs, unordered, simultaneous, keep=0.6)
+
+# replace, find and count with a class
+for e in APPLIED:
+    for query in [f, g, Add, Mul, Pow, Function, Symbol, Integer,
+                  AppliedUndef, Lambda]:
+        add("find", [e, query],
+            lambda e, c: (list(e.find(c, group=True).items()), e.count(c)))
+        for value in [g, h, Tuple, Add, Mul, L2, idf]:
+            if query in (Symbol, Integer):
+                continue
+            for si in (True, False):
+                try_add("replace", [e, query, value],
+                        lambda e, c, v, si=si: e.replace(
+                            c, v if isinstance(v, type) else
+                            (lambda *args: v(*args)), simultaneous=si),
+                        0.5, simultaneous=si)
+
+# powsimp and powdenest
+pp = Symbol("pp", positive=True)
+ki = Symbol("ki", integer=True, positive=True)
+polar = Symbol("polar", polar=True)
+BASES = [x, y, z, p, pp, q, k, ki, nn, A, B, f(x), polar]
+POW_NUMBERS = [Integer(i) for i in (2, 3, 4, 6, 8, 12, -1, -2, -3, 9)] + [
+    half, Rational(2, 3), Rational(-3, 4), Rational(4, 9), sqrt(2), pi, I]
+POW_EXPS = [
+    Integer(2), Integer(3), Integer(-1), Integer(-2), half, -half,
+    Rational(1, 3), Rational(2, 3), Rational(3, 2), Rational(-3, 4), x, y, k,
+    ki, 2 * x, -x, x / 2, 2 * k, k / 2, k / 3, ki / 2, 2 * k / 3, x + 1,
+    y - 2, k + 1, -k - 1, 2 * x + 2 * y, -2 * k - 2, p, p / 3, x * y]
+
+
+def pow_expr(depth):
+    c = RR.random()
+    if depth == 0 or c < 0.12:
+        return RR.choice(BASES if RR.random() < 0.8 else POW_NUMBERS)
+    if c < 0.25:
+        return Add(*[pow_expr(depth - 1) for _ in range(2)])
+    if c < 0.6:
+        return Mul(*[pow_expr(depth - 1) for _ in range(RR.randint(2, 3))])
+    return Pow(pow_expr(depth - 1), RR.choice(POW_EXPS))
+
+
+def related_powers():
+    """A product of powers of bases that have something in common."""
+    b, c = RR.choice(BASES), RR.choice(BASES)
+    pool = [b, c, b * c, -b, 1 / b, b * sqrt(c), b**Rational(1, 3) * c,
+            2 * b, b + 1, -b - 1, Integer(2), half, Integer(4), b**2 * c]
+    exps = POW_EXPS[4:10] if RR.random() < 0.6 else POW_EXPS
+    return Mul(*[Pow(RR.choice(pool), RR.choice(exps))
+                 for _ in range(RR.randint(2, 4))])
+
+
+POWERS = [related_powers() if i % 2 else pow_expr(2) for i in range(1100)]
+POWERS += [
+    x * sqrt(x * y) * sqrt(x * sqrt(x * y)), x**2 * y * sqrt(x * sqrt(y)),
+    2**x / 4, 2**(x + 1) * 4**x, 3**x / Rational(9, 2), x**a * x**b * y**a,
+    sqrt(x) * sqrt(y), sqrt(pp) * sqrt(p), (x * y)**k * z**k, A**x * A**y * B,
+    (x**2)**half, (p**a)**b, sqrt(4 * p), 8**x, Rational(4, 9)**x,
+    (x + 1)**half * (-x - 1)**half, x**-y * (1 / x)**y, p**-y * (1 / p)**-y]
+for e in unique(POWERS):
+    if not size_ok(e):
+        continue
+    add("powdenest", [e], powdenest)
+    add("powsimp", [e], powsimp)
+    add("powsimp_base", [e], lambda e: powsimp(e, combine="base"))
+
+
+def usable(v):
+    """Whether the only Dummies are the ones with a fixed index, and no
+    function class sits inside the answer (`enc` cannot tell it)."""
+    text = json.dumps(v)
+    return (all(int(i) < 1000 for i in regex.findall(r"dummy_index=(\d+)", text))
+            and not regex.search(r"Function\('\w+'(, nargs=\d+)?\)[^(]",
+                                 json.dumps(v["out"])))
+
+
+write("subs_review", [v for v in VECTORS if usable(v)],
+      "Substitution of function classes, bound symbols, replace/find, "
+      "And/Or/Xor._eval_subs, powsimp (oracle/gen_diff_subs.py)")

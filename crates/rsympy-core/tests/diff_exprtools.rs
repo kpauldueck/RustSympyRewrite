@@ -351,13 +351,15 @@ fn canon_renumbers_dummies() {
     );
 }
 
-// Unported: exp.as_base_exp; xreplace, subs, as_independent and
-// is_polynomial with free symbols (exprtools::pending still holds
-// stand-ins for the subs unit's ports); Expr.extract_additively of a
-// non-Number (Expr.coeff); evalf; the eval of exp, re and sin; Sum,
+// Unported: exp.as_base_exp; evalf; the eval of exp, re, sin and Abs; Sum,
 // Integral and Interval rebuilding; and factor_nc of an Add
 // (expand_power_exp, polys factor).
 #[test]
 fn exprtools_matches_sympy() {
-    run_partial("exprtools", 663, dispatch);
+    run_partial("exprtools", 638, dispatch);
+}
+
+#[test]
+fn exprtools_review_matches_sympy() {
+    run_partial("exprtools_review", 556, dispatch);
 }
