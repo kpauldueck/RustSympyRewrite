@@ -111,6 +111,33 @@ pub fn find_reasonable_pivot(col: &[Expr], iszero: IsZero, simpfunc: Simp) -> Pi
     }
 }
 
+/// `_find_reasonable_pivot_naive(col, iszerofunc, simpfunc)` with a
+/// function: `id(a) != id(b)` is taken as `a != b`, as SymPy's caches make
+/// it.
+pub fn find_reasonable_pivot_simp(col: &[Expr], iszero: IsZero, simpfunc: Simp) -> Pivot {
+    let mut found = find_reasonable_pivot_naive(col, iszero);
+    if !found.assumed_nonzero {
+        return found;
+    }
+    for (i, x) in col.iter().enumerate() {
+        if iszero(x).is_some() {
+            continue;
+        }
+        let new = simpfunc(x);
+        if new != *x {
+            found.newly_determined.push((i, new.clone()));
+            if iszero(&new) == Some(false) {
+                return Pivot {
+                    at: Some((i, new)),
+                    assumed_nonzero: false,
+                    ..found
+                };
+            }
+        }
+    }
+    found
+}
+
 /// `_find_reasonable_pivot_naive(col, iszerofunc, None)`.
 pub fn find_reasonable_pivot_naive(col: &[Expr], iszero: IsZero) -> Pivot {
     let mut first = None;
@@ -148,6 +175,11 @@ impl Mat {
 
     /// `self.det(method)`.
     pub fn det(&self, method: &str) -> Expr {
+        self.det_with(method, None)
+    }
+
+    /// `self.det(method, iszerofunc)`.
+    pub fn det_with(&self, method: &str, iszero: Option<IsZero>) -> Expr {
         let lower = method.to_lowercase();
         let method = match lower.as_str() {
             "bareis" => "bareiss",
@@ -190,9 +222,9 @@ impl Mat {
                 let b = self.extract(b, b);
                 match method {
                     "domain-ge" => b.det_dom(),
-                    "bareiss" => b.det_bareiss(),
+                    "bareiss" => b.det_bareiss(iszero.unwrap_or(&simp::is_zero_after_expand_mul)),
                     "berkowitz" => b.det_berkowitz(),
-                    "lu" => b.det_lu(),
+                    "lu" => b.det_lu(iszero.unwrap_or(&simp::iszero)),
                     "bird" => b.det_bird(),
                     _ => b.det_laplace(),
                 }
@@ -207,19 +239,15 @@ impl Mat {
         }
     }
 
-    /// `_det_bareiss(M)`.
-    pub fn det_bareiss(&self) -> Expr {
-        fn bareiss(mat: &Mat, cumm: &Expr) -> Expr {
+    /// `_det_bareiss(M, iszerofunc)`.
+    pub fn det_bareiss(&self, iszero: IsZero) -> Expr {
+        fn bareiss(mat: &Mat, cumm: &Expr, iszero: IsZero) -> Expr {
             match mat.rows() {
                 0 => return s::one(),
                 1 => return mat.get(0, 0),
                 _ => {}
             }
-            let pivot = find_reasonable_pivot(
-                &mat.col(0).flat(),
-                &simp::is_zero_after_expand_mul,
-                &simp::simplify,
-            );
+            let pivot = find_reasonable_pivot(&mat.col(0).flat(), iszero, &simp::simplify);
             let Some((pos, val)) = pivot.at else {
                 return s::zero();
             };
@@ -236,10 +264,10 @@ impl Mat {
                 }
                 simp::isimp(&ret)
             });
-            ops::reflected::mul(&sign, &bareiss(&m, &val))
+            ops::reflected::mul(&sign, &bareiss(&m, &val, iszero))
         }
         self.check_square();
-        bareiss(self, &s::one())
+        bareiss(self, &s::one(), iszero)
     }
 
     /// `_berkowitz_vector(M)`.
@@ -281,15 +309,15 @@ impl Mat {
         ops::reflected::mul(&sign, &v.nth(v.len() - 1))
     }
 
-    /// `_det_LU(M)`.
-    pub fn det_lu(&self) -> Expr {
+    /// `_det_LU(M, iszerofunc)`.
+    pub fn det_lu(&self, iszero: IsZero) -> Expr {
         self.check_square();
         let n = self.rows();
         if n == 0 {
             return s::one();
         }
-        let (lu, swaps) = self.lu_simple(&simp::iszero, false);
-        if simp::iszero(&lu.get(n - 1, n - 1)) == Some(true) {
+        let (lu, swaps) = self.lu_simple(iszero, false);
+        if iszero(&lu.get(n - 1, n - 1)) == Some(true) {
             return s::zero();
         }
         let mut det = Expr::integer(if swaps.len() % 2 == 1 { -1 } else { 1 });

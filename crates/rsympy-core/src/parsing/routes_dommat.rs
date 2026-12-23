@@ -63,7 +63,7 @@ impl DomObj {
         }
     }
 
-    fn domain(&self) -> &Dom {
+    pub fn domain(&self) -> &Dom {
         match self {
             Matrix(m) => m.domain(),
             Dense(m) => &m.domain,
@@ -345,21 +345,21 @@ fn dok(o: &Obj, k: &Dom) -> Vec<((usize, usize), El)> {
 }
 
 fn matrix_of(o: &Obj) -> DomainMatrix {
-    match ours(o) {
+    match computed(o) {
         Some(Matrix(m)) => m,
         _ => not_ported(format!("a {} for a DomainMatrix", eval::type_name(o))),
     }
 }
 
 fn ddm_of(o: &Obj) -> DDM {
-    match ours(o) {
+    match computed(o) {
         Some(Dense(m)) => m,
         _ => not_ported(format!("a {} for a DDM", eval::type_name(o))),
     }
 }
 
 fn sdm_of(o: &Obj) -> SDM {
-    match ours(o) {
+    match computed(o) {
         Some(Sparse(m)) => m,
         _ => not_ported(format!("a {} for an SDM", eval::type_name(o))),
     }

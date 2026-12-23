@@ -2448,7 +2448,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
                 if !matches!(z, Obj::Entry(_) | Obj::Lambda(_)) {
                     raise(ErrorKind::ValueError, "Zero testing method unrecognized");
                 }
-                not_ported("det with an iszerofunc");
+                return expr(m.det_with(&method, Some(&zero_test(Some(z)))));
             }
             expr(m.det(&method))
         }
@@ -2462,7 +2462,7 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
         }
         "det_bareis" => {
             none(&mut args);
-            expr(m.det_bareiss())
+            expr(m.det("bareiss"))
         }
         "adjugate" | "cofactor_matrix" | "cofactorMatrix" => {
             let [method] = args.bind(["method"], 0);

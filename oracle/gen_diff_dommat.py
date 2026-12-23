@@ -41,7 +41,7 @@ from gen_diff_matrices import Endless, Skip, enc, timeout  # noqa: E402
 
 SEEDS = ("0", "1", "3")
 COUNT = int(os.environ.get("DOMMAT_COUNT", "500"))
-LIMIT = 3  # seconds for a case, far from what any but the endless ones take
+LIMIT = 2  # seconds for a case, far from what any but the endless ones take
 R = random.Random(int(os.environ.get("DOMMAT_SEED", "20261223")))
 
 # (diff_dommat.rs has its own copy)
@@ -229,6 +229,8 @@ def matrix_cases(count):
         m, n = shape(which in (0, 1, 4))
         if which == 0:
             m = n = R.choice([1, 2, 2, 2, 3, 3, 3, 4])
+            if m == 4 or m == 3 and pool in (SYMS, FRACS, ROOTS, EXS):  # (these take minutes)
+                pool = SMALL
         names = [["M", explicit(m, n, pool)]]
         if which == 4:
             names.append(["b", explicit(m, R.choice([1, 1, 2]), pool)])

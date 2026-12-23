@@ -92,11 +92,13 @@ fn exraw(o: &DomObj) -> Value {
         DomObj::Dense(d) => ("DDM dense", SDM::from_ddm(d)),
         DomObj::Sparse(d) => ("SDM sparse", d.clone()),
     };
-    let int = |i: usize| Value::Int(rsympy_ntheory::Int::from(i as i64));
-    let mut items: Vec<_> = m.to_dok();
+    let int = |i: usize| Value::Int(rsympy_num::Int::from(i as i64));
+    let mut items: Vec<_> = (m.map.iter())
+        .flat_map(|(i, row)| row.iter().map(|(j, e)| ((*i, *j), e)))
+        .collect();
     items.sort_by_key(|(at, _)| *at);
     let items = items.into_iter().map(|((i, j), e)| {
-        let e = rsympy_core::polys::domains::to_sympy(&m.domain, &e);
+        let e = rsympy_core::polys::domains::to_sympy(&m.domain, e);
         Value::List(vec![Value::List(vec![int(i), int(j)]), text(&Obj::Expr(e))])
     });
     let shape = Value::List(vec![int(m.rows), int(m.cols)]);

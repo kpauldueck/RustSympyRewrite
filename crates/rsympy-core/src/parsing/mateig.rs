@@ -15,9 +15,11 @@ use crate::matrices::Mat;
 use crate::matrices::domains;
 use crate::matrices::eigen::{EigenOptions, Eigenvects};
 use crate::polys::options::Options;
+use rsympy_num::Rational;
+use rsympy_poly::Dom as K;
 
 /// The methods.
-const METHODS: [&str; 22] = [
+const METHODS: [&str; 24] = [
     "analytic_func",
     "bidiagonal_decomposition",
     "bidiagonalize",
@@ -40,6 +42,8 @@ const METHODS: [&str; 22] = [
     "_matrix_pow_by_jordan_blocks",
     "inv_mod",
     "jordan_cells",
+    "lll",
+    "lll_transform",
 ];
 
 pub(super) fn is_method(name: &str) -> bool {
@@ -221,6 +225,23 @@ pub(super) fn method(m: &Mat, name: &str, mut args: Args) -> Obj {
             let num = num.as_u64().filter(|n| *n > 0);
             let num = num.unwrap_or_else(|| not_ported("a power that is not positive"));
             wrap(m.pow_by_recursion(num))
+        }
+        "lll" | "lll_transform" => {
+            let [delta] = args.bind(["delta"], 0);
+            let delta = match delta {
+                None => rsympy_poly::El::Rat(Rational::new(3.into(), 4.into()).expect("not zero")),
+                Some(o) => crate::polys::domains::from_sympy(&K::QQ, &sympify_expr(&o)),
+            };
+            let rsympy_poly::El::Rat(delta) = delta else {
+                unreachable!("an element of QQ")
+            };
+            let dm = m.rep.to_dm().convert_to(&K::ZZ);
+            let own = |dm| Mat::of_dm(&dm).convert(m.cls);
+            if name == "lll" {
+                return wrap(own(dm.lll(&delta)));
+            }
+            let (basis, transform) = dm.lll_transform(&delta);
+            pair(own(basis), own(transform))
         }
         "inv_mod" => {
             let [modulus] = args.bind(["m"], 1);
