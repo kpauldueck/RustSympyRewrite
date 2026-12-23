@@ -5,7 +5,7 @@
 mod common;
 
 use common::{Value, Vector, run_partial};
-use rsympy_core::functions::special::{bessel, bsplines, hyper};
+use rsympy_core::functions::special::{bessel, bsplines, hyper, taylor};
 use rsympy_core::functions::{self, FunctionClass, HintValue, Hints, head_of};
 use rsympy_core::numerically::{self, Answer, Rect, Tol};
 use rsympy_core::{ClassId, Expr, Fact, containers, derivative, evalf, expand, ops, testing};
@@ -37,15 +37,7 @@ fn text(e: Expr) -> Value {
     Value::Str(out)
 }
 
-/// The default rectangle of the numerical checks.
-const RECT: Rect = Rect {
-    a: 2.0,
-    b: -1.0,
-    c: 3.0,
-    d: 1.0,
-};
-
-/// Their default tolerance.
+/// The default tolerance of the numerical checks.
 fn tol() -> Tol {
     Tol::Number(testing::parse("Float('1.0e-6', precision=53)"))
 }
@@ -134,24 +126,31 @@ fn dispatch(v: &Vector) -> Value {
             e().args(),
             v.expr(1).args(),
         )),
-        "random_complex_number" => Value::Expr(numerically::random_complex_number(RECT)),
+        "random_complex_number" => Value::Expr(numerically::random_complex_number(&Rect::default())),
         "verify_numerically" => answer(numerically::verify_numerically(
             &e(),
             &v.expr(1),
             None,
             &tol(),
-            RECT,
+            &Rect::default(),
         )),
         "test_derivative_numerically" => answer(numerically::test_derivative_numerically(
             &e(),
             &v.expr(1),
             &tol(),
-            RECT,
+            &Rect::default(),
         )),
         "doit_numerically" => Value::Expr(numerically::doit_numerically(
             &derivative::derivative(&e(), &[v.expr(1)]),
             &v.expr(2),
         )),
+        "taylor_term" => {
+            let name = v.param_str("cls");
+            let cls = testing::class_by_name(name).unwrap_or_else(|| panic!("no class {name}"));
+            let previous: Vec<Expr> = (1..v.args.len()).map(|i| v.expr(i)).collect();
+            let n = v.params["n"].as_i64().expect("a small int");
+            Value::Expr(taylor::taylor_term(cls, n, &e(), &previous))
+        }
         "comp" => answer(numerically::comp(&e(), &v.expr(1), &Tol::Precision)),
         "jn_zeros" => Value::Expr(containers::tuple(bessel::jn_zeros(&e(), small(1), 15))),
         "is" => {

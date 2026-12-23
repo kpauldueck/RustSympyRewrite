@@ -20,29 +20,43 @@ use crate::numbers::{self, float_from_f64, s};
 use crate::ops;
 
 /// The rectangle `b <= Im z <= d, a <= Re z <= c` the numbers are from.
-#[derive(Clone, Copy, Debug)]
+/// Sides that are Python's numbers are Floats here.
+#[derive(Clone, Debug)]
 pub struct Rect {
-    pub a: f64,
-    pub b: f64,
-    pub c: f64,
-    pub d: f64,
+    pub a: Expr,
+    pub b: Expr,
+    pub c: Expr,
+    pub d: Expr,
+}
+
+impl Default for Rect {
+    /// `a=2, b=-1, c=3, d=1`.
+    fn default() -> Rect {
+        Rect {
+            a: float_from_f64(2.0),
+            b: float_from_f64(-1.0),
+            c: float_from_f64(3.0),
+            d: float_from_f64(1.0),
+        }
+    }
 }
 
 /// `rng.uniform(a, b)`.
-fn uniform(a: f64, b: f64) -> f64 {
-    a + (b - a) * crate::ctx::with_nt(|nt| nt.rng.random())
+fn uniform(a: &Expr, b: &Expr) -> Expr {
+    let r = crate::ctx::with_nt(|nt| nt.rng.random());
+    a + (b - a) * float_from_f64(r)
 }
 
 /// `random_complex_number(a, b, c, d)`, without `rational`.
-pub fn random_complex_number(r: Rect) -> Expr {
-    let re = uniform(r.a, r.c);
-    let im = uniform(r.b, r.d);
-    float_from_f64(re) + s::imaginary_unit() * float_from_f64(im)
+pub fn random_complex_number(r: &Rect) -> Expr {
+    let re = uniform(&r.a, &r.c);
+    let im = uniform(&r.b, &r.d);
+    re + s::imaginary_unit() * im
 }
 
 /// `verify_numerically(f, g, z, tol, a, b, c, d)`; `None` for `z` tests
 /// all symbols.
-pub fn verify_numerically(f: &Expr, g: &Expr, z: Option<&[Expr]>, tol: &Tol, r: Rect) -> Answer {
+pub fn verify_numerically(f: &Expr, g: &Expr, z: Option<&[Expr]>, tol: &Tol, r: &Rect) -> Answer {
     let z = z.map_or_else(
         || {
             // a set in SymPy, whose order depends on the process
@@ -66,7 +80,7 @@ pub fn verify_numerically(f: &Expr, g: &Expr, z: Option<&[Expr]>, tol: &Tol, r: 
 }
 
 /// `test_derivative_numerically(f, z, tol, a, b, c, d)`.
-pub fn test_derivative_numerically(f: &Expr, z: &Expr, tol: &Tol, r: Rect) -> Answer {
+pub fn test_derivative_numerically(f: &Expr, z: &Expr, tol: &Tol, r: &Rect) -> Answer {
     let z0 = random_complex_number(r);
     let f1 = f.diff(z).subs(z, &z0);
     let f2 = doit_numerically(&crate::derivative::derivative(f, &[z.clone()]), &z0);

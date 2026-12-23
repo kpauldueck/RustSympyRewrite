@@ -11,6 +11,7 @@
 //!   [`super::chebyshev`]), `spherical`: `spherical_harmonics`;
 //! - `elliptic`, `mathieu`, `singularity`, `bsplines`;
 //! - `hyper`: `hyper`, `meijerg`, `appellf1`, `HyperRep`.
+//! - `taylor`: `taylor_term`.
 //!
 //! The series methods (`_eval_nseries`, `_eval_aseries`,
 //! `_eval_as_leading_term`) are not ported: they wait for `series`.
@@ -26,6 +27,7 @@ pub mod mathieu;
 pub mod orthogonal;
 pub mod singularity;
 pub mod spherical;
+pub mod taylor;
 pub mod zetas;
 
 use std::collections::HashSet;

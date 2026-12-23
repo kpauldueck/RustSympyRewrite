@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use crate::compare::{SortKey, default_sort_key, key_lt, nodes};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical};
+use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical, taylor};
 use crate::functions::{self, FunctionClass, HintValue, Hints, head_of};
 use crate::generated::{ClassId as C, Tag};
 use crate::numerically::{self, Answer, Rect, Tol};
@@ -18,7 +18,7 @@ use super::pyobj::Obj;
 
 /// The methods of [`call_method`]: those the classes here define, which
 /// `Expr` does not have.
-pub(super) const METHODS: &[&str] = &["_eval_expand_func", "get_period", "integrand", "inverse"];
+pub(super) const METHODS: &[&str] = &["_eval_expand_func", "get_period", "integrand", "inverse", "taylor_term"];
 
 /// `for x in o` of a list, tuple or SymPy tuple; Python's `TypeError` for
 /// what has no items.
@@ -97,22 +97,28 @@ fn tolerance(o: Option<&Obj>, default: Tol) -> Tol {
 
 /// The number checks of `sympy.core.random`, and `comp`.
 fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
-    /// `a=2, b=-1, c=3, d=1`.
     fn rect(v: [Option<Obj>; 4]) -> Rect {
-        let [a, b, c, d] = v;
-        let side = |o: Option<Obj>, default: f64| match o {
-            None => default,
-            Some(Obj::Float(x)) => x,
-            Some(o) => index(&o)
-                .and_then(|i| i.as_i64())
-                .and_then(|i| i32::try_from(i).ok())
-                .map_or_else(|| not_ported("this side of the rectangle"), f64::from),
+        // Python's arithmetic of ints and floats, or SymPy's
+        let python = !v.iter().flatten().any(|o| matches!(o, Obj::Expr(_)));
+        let side = |o: Option<Obj>, default: i64| match o {
+            Some(o @ Obj::Expr(_)) => sympify_expr(&o),
+            Some(o @ Obj::Float(_)) => sympify_expr(&o),
+            o => {
+                let i = o.map_or(default, |o| int(Some(o), "a side of the rectangle"));
+                if python {
+                    #[allow(clippy::cast_precision_loss)] // (below 2**20)
+                    sympify_expr(&Obj::Float(i as f64))
+                } else {
+                    Expr::integer(i)
+                }
+            }
         };
+        let [a, b, c, d] = v;
         Rect {
-            a: side(a, 2.0),
-            b: side(b, -1.0),
-            c: side(c, 3.0),
-            d: side(d, 1.0),
+            a: side(a, 2),
+            b: side(b, -1),
+            c: side(c, 3),
+            d: side(d, 1),
         }
     }
     let answer = |a: Answer| match a {
@@ -128,7 +134,7 @@ fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
             if rational.is_some_and(|r| r.truthy()) {
                 not_ported("nsimplify");
             }
-            Obj::Expr(numerically::random_complex_number(rect([a, b, c, d])))
+            Obj::Expr(numerically::random_complex_number(&rect([a, b, c, d])))
         }
         "sympy.core.random.verify_numerically" => {
             let [f, g, z, tol, a, b, c, d] =
@@ -143,7 +149,7 @@ fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
                 &sym(g),
                 z.as_deref(),
                 &tolerance(tol.as_ref(), default()),
-                rect([a, b, c, d]),
+                &rect([a, b, c, d]),
             ))
         }
         "sympy.core.random.test_derivative_numerically" => {
@@ -152,7 +158,7 @@ fn call_numerical(target: &str, mut args: Args) -> Result<Obj, Args> {
                 &sym(f),
                 &sym(z),
                 &tolerance(tol.as_ref(), default()),
-                rect([a, b, c, d]),
+                &rect([a, b, c, d]),
             ))
         }
         "sympy.core.numbers.comp" => {
@@ -276,6 +282,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
 pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
     match name {
         "get_period" | "integrand" => e.is_cls(C::Meijerg),
+        "taylor_term" => taylor::CLASSES.contains(&e.cls()),
         "_eval_expand_func" | "inverse" => e.is_a(Tag::Function) && !e.is_a(Tag::AppliedUndef),
         _ => false,
     }
@@ -291,6 +298,19 @@ pub(super) fn call_method(e: &Expr, name: &str, args: &mut Args) -> Obj {
         "integrand" => {
             let [s] = args.bind(["s"], 1);
             hyper::integrand(e, &sympify_expr(&s.expect("required")))
+        }
+        "taylor_term" => {
+            args.no_more_keywords();
+            let mut pos = std::mem::take(&mut args.pos).into_iter();
+            let n = match pos.next() {
+                Some(n @ Obj::Int(_)) => int(Some(n), "an order"),
+                _ => not_ported("taylor_term of what is no Python int"),
+            };
+            let rest: Vec<Expr> = pos.map(|p| sympify_expr(&p)).collect();
+            let Some((x, previous)) = rest.split_first() else {
+                type_error("taylor_term() missing 1 required positional argument: 'x'")
+            };
+            taylor::taylor_term(e.cls(), n, x, previous)
         }
         "inverse" => {
             let [i] = args.bind(["argindex"], 0);

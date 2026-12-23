@@ -314,6 +314,7 @@ OPS = {
     "verify_numerically": sp.core.random.verify_numerically,
     "test_derivative_numerically": sp.core.random.test_derivative_numerically,
     "doit_numerically": lambda e, v, z0: sp.Derivative(e, v).doit_numerically(z0),
+    "taylor_term": lambda e, *previous, cls, n: HEADS[cls].taylor_term(n, e, *previous),
     "comp": sp.core.numbers.comp,
     "jn_zeros": lambda e, n: sp.Tuple(*sp.jn_zeros(e, n)),
 }
@@ -509,6 +510,16 @@ def fact_exprs(rng):
     return [e for i, e in enumerate(out) if e not in out[:i]]
 
 
+def taylor_vectors(vs):
+    for cls in ("erf", "erfc", "erfi", "fresnels", "fresnelc", "airyai", "airybi"):
+        for n in (-1, 0, 1, 2, 3, 4, 7):
+            for e in (x, 2 * y, Integer(3), sp.I * x):
+                vs.add("taylor_term", e, cls=cls, n=n)
+            if n >= 0:
+                vs.add("taylor_term", x, y, x**2, 3 * x, cls=cls, n=n)
+                vs.add("taylor_term", x, y, x**2, cls=cls, n=n)
+
+
 def numerical_vectors(vs):
     """The number checks of `sympy.core.random`, and `comp`."""
     x, y = sp.symbols("x y")
@@ -591,6 +602,7 @@ def core_vectors(find_slow=False):
         vs.add("jn_zeros", e, 3)
     print(f"{len(vs.out)} with the random draws")
     numerical_vectors(vs)
+    taylor_vectors(vs)
     el.fact_vectors(vs, fact_exprs(draw.rng))
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
     exprenc.write("special", vs.out, "Differential vectors of sympy/functions/special.")
