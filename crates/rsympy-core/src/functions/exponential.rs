@@ -9,6 +9,8 @@
 //! `_eval_refine` and the `AccumBounds`, `SetExpr` and Matrix arguments
 //! are not ported.
 
+mod series;
+
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, fuzzy_not, fuzzy_or};
@@ -302,6 +304,12 @@ impl Head for ExpHead {
         }
         let (cos, sin) = (cos(&im), sin(&im));
         Some((ops::mul(&exp(&re), &cos), ops::mul(&exp(&re), &sin)))
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = |_, n, x, previous| series::exp_taylor_term_after(n, x, previous);
+        nseries = |e, x, n, logx, _| series::exp_nseries(e, x, n, logx);
+        leading_term = series::exp_leading_term;
     }
 }
 
@@ -760,6 +768,12 @@ impl Head for LogHead {
             return Some((log(&sarg_abs).expand(deep, &hints), sarg_arg));
         }
         Some((log(&sarg_abs), sarg_arg))
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = |_, n, x, previous| series::log_taylor_term_after(n, x, previous);
+        nseries = series::log_nseries;
+        leading_term = series::log_leading_term;
     }
 }
 
@@ -1284,6 +1298,11 @@ impl Head for LambertWHead {
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         default_eval_evalf(self, e, prec)
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::lambertw_nseries(e, x, n, logx);
+        leading_term = |e, x, _, _| series::lambertw_leading_term(e, x);
     }
 }
 

@@ -15,12 +15,12 @@
 mod inverse;
 mod reciprocal;
 mod rewrites;
-mod taylor;
+mod series;
 
 pub use inverse::{AcoshHead, AcothHead, AcschHead, AsechHead, AsinhHead, AtanhHead};
 pub use reciprocal::{CschHead, SechHead};
 pub(crate) use rewrites::REWRITES;
-pub use taylor::taylor_term;
+pub use series::taylor_term;
 
 use rsympy_num::Int;
 
@@ -265,6 +265,11 @@ impl Head for SinhHead {
             ),
         })
     }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        leading_term = series::leading_term;
+    }
 }
 
 /// `_eval_is_extended_real`, `_eval_is_positive` and `_eval_is_negative` of
@@ -393,6 +398,11 @@ impl Head for CoshHead {
                 ops::mul(&sinh(&re), &sin(&im)),
             ),
         })
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        leading_term = series::leading_term;
     }
 }
 
@@ -544,6 +554,11 @@ impl Head for TanhHead {
                 )
             }
         })
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        leading_term = series::leading_term;
     }
 }
 
@@ -708,6 +723,11 @@ impl Head for CothHead {
                 )
             }
         })
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        leading_term = series::leading_term;
     }
 }
 

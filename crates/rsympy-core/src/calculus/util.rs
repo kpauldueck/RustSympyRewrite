@@ -13,10 +13,11 @@ use crate::facts::Fact;
 use crate::functions::trigonometric::period as trig_period;
 use crate::functions::{Hints, call, im, re};
 use crate::generated::{ClassId as C, Tag};
+use crate::limit::compute_limit;
 use crate::numbers::{equal_valued, py_eq, s};
 use crate::ops;
 use crate::polyhooks::{
-    compogen, decompogen, degree, equals, factor, lcm_list, limit, simplify, singularities,
+    compogen, decompogen, degree, equals, factor, lcm_list, simplify, singularities,
     solve_univariate_inequality, solveset, solveset_real,
 };
 use crate::relational::{lhs, rhs};
@@ -226,7 +227,7 @@ pub fn function_range(f: &Expr, symbol: &Expr, domain: &Expr) -> Expr {
             ];
             for (is_open, limit_point, direction) in bounds {
                 if is_open {
-                    let value = limit(f, symbol, &limit_point, direction);
+                    let value = compute_limit(f, symbol, &limit_point, direction);
                     critical_values = union(vec![critical_values, one(value)]);
                     vals = union(vec![vals, critical_values.clone()]);
                 } else {
