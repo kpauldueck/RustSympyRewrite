@@ -16,6 +16,7 @@ use super::precedence::{
 };
 use super::str::FullPrec;
 use super::{Obj, items, neg, py_int_str, sorted_keys, sorted_objs, str_of};
+use crate::assumptions;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Flag, Tag};
@@ -777,6 +778,15 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
+            "_print_Predicate" => format!(
+                r"\operatorname{{Q}}_{{\text{{{}}}}}",
+                latex_escape(assumptions::predicate_name(e))
+            ),
+            "_print_AppliedPredicate" => format!(
+                "{}({})",
+                self.print(assumptions::function(e)),
+                self.print_all(assumptions::arguments(e)).join(", ")
+            ),
             m => not_ported(format!("LatexPrinter.{m}")),
         }
     }

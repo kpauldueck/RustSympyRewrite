@@ -12,6 +12,7 @@ use rsympy_mpf as mlib;
 
 use super::precedence::{PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_NOT, prec};
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
+use crate::assumptions;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
@@ -268,6 +269,13 @@ impl StrPrinter {
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
+            "_print_Predicate" => format!("Q.{}", assumptions::predicate_name(e)),
+            // _print_AppliedBinaryRelation writes the same
+            "_print_AppliedPredicate" | "_print_AppliedBinaryRelation" => format!(
+                "{}({})",
+                self.print(assumptions::function(e)),
+                self.stringify(assumptions::arguments(e), ", ", 0)
+            ),
             m => not_ported(format!("StrPrinter.{m}")),
         }
     }
