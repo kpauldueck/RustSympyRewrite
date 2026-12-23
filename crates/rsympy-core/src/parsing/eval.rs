@@ -1507,7 +1507,7 @@ fn singleton(name: &str) -> Obj {
 }
 
 /// `range(*slice.indices(len))`.
-fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
+pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
     let len = i64::try_from(len).expect("a length");
     let part = |o: &Obj| {
         (!matches!(o, Obj::None)).then(|| {

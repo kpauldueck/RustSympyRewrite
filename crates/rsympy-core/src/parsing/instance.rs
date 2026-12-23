@@ -33,6 +33,10 @@ use super::namespace::{NsKind, default_global};
 use super::pyobj::Obj;
 use super::pyrepr;
 
+/// A sparse `DomainMatrix`: its base is the dict of its rows, and it has the
+/// attributes `shape` and `domain`.
+pub const DOMAIN_MATRIX: &str = "sympy.polys.matrices.domainmatrix.DomainMatrix";
+
 /// An object by its class, contents and attributes.
 pub struct Instance {
     cls: RefCell<Obj>,
@@ -431,6 +435,16 @@ impl Reader<'_> {
             self.expect(")");
             return Obj::MadeClass(c);
         }
+        if self.eat("DomainMatrix_(SDM_(") {
+            let rows = self.value();
+            self.expect(", ");
+            let shape = self.value();
+            self.expect(", ");
+            let domain = self.value();
+            self.expect("))");
+            let attributes = vec![("shape", shape), ("domain", domain)];
+            return Obj::Inst(Instance::new(DOMAIN_MATRIX, rows, attributes));
+        }
         if self.eat("Cycle_(") {
             let d = self.value();
             self.expect(")");
@@ -469,7 +483,9 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
-            _ => Obj::Expr(crate::testing::parse(text)),
+            // (a domain, a ring, an element of one)
+            _ => crate::testing::parse_obj(text)
+                .unwrap_or_else(|| Obj::Expr(crate::testing::parse(text))),
         }
     }
 }
@@ -601,7 +617,10 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
-            _ => not_ported(format!("writing {v:?}")),
+            _ => match crate::testing::encode_obj(v) {
+                Some((_, text)) => text,
+                None => not_ported(format!("writing {v:?}")),
+            },
         }
     }
 
@@ -619,6 +638,13 @@ impl Writer {
 
     fn instance(&mut self, i: &Rc<Instance>) -> String {
         let path = i.path();
+        if path == DOMAIN_MATRIX {
+            let rows = self.value(&i.base());
+            let (shape, domain) = (self.value(&i.get("shape")), self.value(&i.get("domain")));
+            // (Python's own way to write the shape)
+            let shape = shape.replace(", )", ")");
+            return format!("DomainMatrix_(SDM_({rows}, {shape}, {domain}))");
+        }
         if path == super::objects::CYCLE {
             let base = self.value(&i.base());
             return format!("Cycle_({base})");

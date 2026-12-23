@@ -99,7 +99,7 @@ impl PolyMatrix {
         ring: &Arc<PolyRing>,
         item: &dyn Fn(usize) -> PolyElem,
     ) -> PolyMatrix {
-        let row = |i: usize| (0..cols).map(|j| (j, item(i * cols + j)));
+        let row = |i: usize| (0..cols).map(move |j| (j, item(i * cols + j)));
         PolyMatrix {
             rows,
             cols,
@@ -427,7 +427,12 @@ impl PolyMatrix {
         if self.cols == 0 {
             raise(ErrorKind::ZeroDivisionError, "integer modulo by zero");
         }
-        if !self.data.iter().flat_map(Row::values).all(|e| e.is_ground()) {
+        if !self
+            .data
+            .iter()
+            .flat_map(Row::values)
+            .all(|e| e.is_ground())
+        {
             only()
         }
         let row = |r: &Row<PolyElem>| r.iter().map(|(j, e)| (*j, e.constant())).collect();
@@ -535,11 +540,7 @@ fn irref(k: &Dom, rows: Vec<Row<El>>) -> (Vec<Row<El>>, Vec<usize>) {
         // (the pivots among the columns of the row before it changes)
         let reduced = |p: usize, d: &BTreeMap<usize, Row<El>>| d[&p].len() == 1;
         r.retain(|j, _| !(done.contains_key(j) && reduced(*j, &done)));
-        let hit: BTreeSet<usize> = r
-            .keys()
-            .copied()
-            .filter(|j| done.contains_key(j))
-            .collect();
+        let hit: BTreeSet<usize> = r.keys().copied().filter(|j| done.contains_key(j)).collect();
         for j in hit {
             cancel(&mut r, j, &done[&j]);
         }
