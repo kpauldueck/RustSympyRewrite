@@ -13,9 +13,7 @@ use rsympy_core::symbol::{dummy, symbol, wild, wild_with};
 use rsympy_core::{ClassId as C, Tag, concrete, derivative, ops, s};
 
 use super::alg::X;
-use super::{
-    Sols, classify_ode, doit, dsolve, expand, get_numbered_constants, get_wild, solution_rhs,
-};
+use super::{Sols, classify_ode, doit, expand, get_numbered_constants, get_wild, solution_rhs};
 use crate::deutils::{DesolveOptions, derivatives, ode_order};
 use crate::need::{self, SolveFlags};
 
@@ -600,6 +598,19 @@ fn integral(f: &X, v: &Expr) -> X {
 
 fn eq_(a: &X, b: &X) -> Expr {
     equality(a, b)
+}
+
+/// `dsolve(eq)`
+fn dsolve(eq: &Expr, func: Option<&Expr>) -> Sols {
+    #[cfg(test)]
+    if crate::recorded::active() {
+        let mut sols = crate::recorded::rows("dsolve", &[eq], "").concat();
+        return match sols.len() {
+            1 => Sols::One(sols.remove(0)),
+            _ => Sols::Many(sols),
+        };
+    }
+    super::dsolve(eq, func)
 }
 
 /// `dsolve(eq).rhs`

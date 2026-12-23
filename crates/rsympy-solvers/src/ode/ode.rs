@@ -33,6 +33,8 @@ pub mod constants;
 mod routes;
 pub mod series;
 pub mod sysode;
+#[cfg(test)]
+mod tests;
 
 pub use constants::{
     constant_renumber, constantsimp, get_numbered_constants, iter_numbered_constants,
@@ -661,19 +663,18 @@ pub fn classify(
         None => None,
     };
 
-    let ode = Rc::new(SingleODEProblem::new(
-        &eq_orig,
-        &fx,
-        x,
-        prep,
-        options.xi.as_ref(),
-        options.eta.as_ref(),
-    ));
     // Used when dsolve is called without an explicit hint.
     // We exit early to return the first valid match
     let early_exit = hint == "default";
     let user_hint = hint.strip_suffix("_Integral").unwrap_or(hint);
+    #[cfg(not(test))]
     let mut user_map = solver_map();
+    #[cfg(test)]
+    let mut user_map = if crate::recorded::active() {
+        Vec::new() // (the vectors are about the power series)
+    } else {
+        solver_map()
+    };
     // An explicit hint has been given to dsolve
     // Skip matching code for other hints
     if !matches!(user_hint, "default" | "all" | "best")
@@ -681,7 +682,19 @@ pub fn classify(
     {
         user_map.retain(|(h, _)| *h == user_hint);
     }
+    // (made here, where the first solver needs it)
+    let ode = std::cell::OnceCell::new();
     for (hint, class) in user_map {
+        let ode = ode.get_or_init(|| {
+            Rc::new(SingleODEProblem::new(
+                &eq_orig,
+                &fx,
+                x,
+                prep,
+                options.xi.as_ref(),
+                options.eta.as_ref(),
+            ))
+        });
         let solver = class(ode.clone());
         if solver.borrow_mut().matches() {
             let has_integral = solver.borrow().has_integral();

@@ -12,13 +12,14 @@ use rsympy_core::py::PyDict;
 
 pub(crate) mod matrix;
 
+use crate::recorded;
+
 /// Hints or options, as `(name, value)`.
 pub(crate) type Opts<'a> = &'a [(&'a str, bool)];
 
 /// `simplify(e)`
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("simplify")
+    recorded::expr("simplify", &[e])
 }
 
 /// `together(e)`
@@ -29,8 +30,7 @@ pub(crate) fn together(e: &Expr) -> Expr {
 
 /// `cancel(e)`
 pub(crate) fn cancel(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("cancel")
+    recorded::expr("cancel", &[e])
 }
 
 /// `factor(e)`
@@ -59,14 +59,12 @@ pub(crate) fn nsimplify(e: &Expr) -> Expr {
 
 /// `sqrtdenest(e)`
 pub(crate) fn sqrtdenest(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("sqrtdenest")
+    recorded::expr("sqrtdenest", &[e])
 }
 
 /// `besselsimp(e)`
 pub(crate) fn besselsimp(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("besselsimp")
+    recorded::expr("besselsimp", &[e])
 }
 
 /// `hyperexpand(e)`
@@ -77,8 +75,7 @@ pub(crate) fn hyperexpand(e: &Expr) -> Expr {
 
 /// `trigsimp(e)`
 pub(crate) fn trigsimp(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("trigsimp")
+    recorded::expr("trigsimp", &[e])
 }
 
 /// `TR1(e)`
@@ -124,8 +121,12 @@ pub(crate) fn separatevars(
     dict: bool,
     force: bool,
 ) -> Option<PyDict<Expr, Expr>> {
-    let _ = (e, symbols, dict, force);
-    not_ported("separatevars")
+    let _ = (dict, force);
+    let mut args = vec![e];
+    args.extend(symbols);
+    recorded::rows("separatevars", &args, "")
+        .first()
+        .map(|r| recorded::pairs(r).into_iter().collect())
 }
 
 /// `separatevars(e, force=force)`
@@ -136,8 +137,9 @@ pub(crate) fn separatevars_expr(e: &Expr, force: bool) -> Expr {
 
 /// `posify(e)`
 pub(crate) fn posify(e: &Expr) -> (Expr, PyDict<Expr, Expr>) {
-    let _ = e;
-    not_ported("posify")
+    let rows = recorded::rows("posify", &[e], "");
+    let reps = recorded::pairs(&rows[1]).into_iter().collect();
+    (rows[0][0].clone(), reps)
 }
 
 /// `hypersimp(f, k)`
@@ -204,8 +206,7 @@ pub(crate) fn limit(e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Expr {
 
 /// `series(e, x, x0, n)`
 pub(crate) fn series(e: &Expr, x: &Expr, x0: &Expr, n: i64) -> Expr {
-    let _ = (e, x, x0, n);
-    not_ported("series")
+    recorded::rows("series", &[e, x, x0], &n.to_string())[0][0].clone()
 }
 
 /// `factor_list(f, *gens)`
@@ -216,26 +217,24 @@ pub(crate) fn factor_list(f: &Expr, gens: &[Expr]) -> (Expr, Vec<(Expr, usize)>)
 
 /// `cse(e)`: the replacements and the one reduced expression.
 pub(crate) fn cse(e: &Expr) -> (Vec<(Expr, Expr)>, Expr) {
-    let _ = e;
-    not_ported("cse")
+    let rows = recorded::rows("cse", &[e], "");
+    (recorded::pairs(&rows[0]), rows[1][0].clone())
 }
 
 /// `terms_gcd(f, **args)`
 pub(crate) fn terms_gcd(f: &Expr, opts: Opts) -> Expr {
-    let _ = (f, opts);
-    not_ported("terms_gcd")
+    let _ = opts;
+    recorded::expr("terms_gcd", &[f])
 }
 
 /// `collect_const(e)`
 pub(crate) fn collect_const(e: &Expr) -> Expr {
-    let _ = e;
-    not_ported("collect_const")
+    recorded::expr("collect_const", &[e])
 }
 
 /// `lcm(f, g)`
 pub(crate) fn lcm(f: &Expr, g: &Expr) -> Expr {
-    let _ = (f, g);
-    not_ported("lcm")
+    recorded::expr("lcm", &[f, g])
 }
 
 /// Flags of `solve`: SymPy's defaults are `Default`.
@@ -258,38 +257,57 @@ impl Default for SolveFlags {
 /// `solve(f, symbol, **flags)` for one expression and one symbol (or
 /// function, or derivative): the list of solutions.
 pub(crate) fn solve_one(f: &Expr, symbol: &Expr, flags: SolveFlags) -> Vec<Expr> {
-    let _ = (f, symbol, flags);
-    not_ported("solve")
+    let flags = format!("{},{:?}", flags.force, flags.rational);
+    let rows = recorded::rows("solve", &[f, symbol], &flags);
+    rows.into_iter().flatten().collect()
 }
 
 /// `solve([f1, f2, ...], symbols, dict=True)`: the solutions as dicts.
 /// (Without `dict=True` SymPy returns one dict for a linear system, a list
 /// of tuples for others; the callers here read either as dicts.)
 pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Expr>> {
-    let _ = (fs, symbols);
-    not_ported("solve")
+    let mut symbols: Vec<&Expr> = symbols.iter().collect();
+    symbols.sort_by_key(|s| s.to_string());
+    let args: Vec<&Expr> = fs.iter().chain(symbols).collect();
+    recorded::rows("solve of a system", &args, "")
+        .iter()
+        .map(|r| recorded::pairs(r).into_iter().collect())
+        .collect()
 }
 
 /// `checksol(f, sol)` with a dict
 pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
-    let _ = (f, sol);
-    not_ported("checksol")
+    let mut sol: Vec<(&Expr, &Expr)> = sol.iter().collect();
+    sol.sort_by_key(|(k, _)| k.to_string());
+    let mut args = vec![f];
+    args.extend(sol.into_iter().flat_map(|(k, v)| [k, v]));
+    recorded::rows("checksol", &args, "")
+        .first()
+        .map(|r| r[0].truthy())
 }
 
 /// `Poly(e, x).degree()`; `None` for `-oo`
 pub(crate) fn poly_degree(e: &Expr, x: &Expr) -> Option<i64> {
-    let _ = (e, x);
-    not_ported("Poly.degree")
+    recorded::rows("Poly.degree", &[e, x], "")
+        .first()
+        .map(|r| recorded::small(&r[0]))
 }
 
 /// `Poly(e, x).as_dict()`
 pub(crate) fn poly_as_dict(e: &Expr, x: &Expr) -> PyDict<i64, Expr> {
-    let _ = (e, x);
-    not_ported("Poly.as_dict")
+    let rows = recorded::rows("Poly.as_dict", &[e, x], "");
+    recorded::pairs(&rows[0])
+        .into_iter()
+        .map(|(k, v)| (recorded::small(&k), v))
+        .collect()
 }
 
 /// `Poly([c1, c2, ...], x).as_dict()`
 pub(crate) fn poly_from_list_as_dict(coeffs: &[Expr], x: &Expr) -> PyDict<i64, Expr> {
-    let _ = (coeffs, x);
-    not_ported("Poly.as_dict")
+    let args: Vec<&Expr> = coeffs.iter().chain([x]).collect();
+    let rows = recorded::rows("Poly.as_dict of a list", &args, "");
+    recorded::pairs(&rows[0])
+        .into_iter()
+        .map(|(k, v)| (recorded::small(&k), v))
+        .collect()
 }

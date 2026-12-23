@@ -310,7 +310,11 @@ fn _frobenius(
             };
             need::poly_as_dict(&ser, x)
         } else {
-            // Order term present. (SymPy passes x0 as `x`.)
+            // Order term present. (SymPy passes x0 as `x`. For a number other
+            // than 0 what happens depends on whether it is a Python int.)
+            if x0.is_Number() && x0.truthy() {
+                rsympy_core::error::not_ported("series with a number as the variable");
+            }
             let tseries = need::series(ser, x0, &s::zero(), n + 1);
             // Removing order
             let mut args = ordered(tseries.args().to_vec());

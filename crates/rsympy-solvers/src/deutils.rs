@@ -43,6 +43,10 @@ pub(crate) fn applied_undefs_of<'a>(exprs: impl IntoIterator<Item = &'a Expr>) -
 
 /// `e.doit()`.
 pub(crate) fn doit(e: &Expr) -> Expr {
+    #[cfg(test)]
+    if crate::recorded::active() && e.has_cls(C::Integral) {
+        return crate::recorded::expr("doit", &[e]);
+    }
     e.doit(&DoitHints::default())
 }
 
