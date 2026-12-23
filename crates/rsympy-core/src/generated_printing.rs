@@ -1418,6 +1418,22 @@ pub(crate) const PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // HyperFunction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // GFunction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
 ];
 
 /// `PRECEDENCE_FUNCTIONS` and `PRECEDENCE_VALUES` by class name.

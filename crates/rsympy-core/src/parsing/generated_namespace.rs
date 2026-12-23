@@ -8163,4 +8163,5 @@ pub(crate) static NFKC_UNSAFE_RANGES: &[(u32, u32)] = &[
 ];
 
 /// The modelled classes (`ClassId` names) whose instances are callable.
-pub(crate) static CALLABLE_CLASSES: &[&str] = &["Lambda", "IdentityFunction"];
+pub(crate) static CALLABLE_CLASSES: &[&str] =
+    &["Lambda", "IdentityFunction", "HyperFunction", "GFunction"];

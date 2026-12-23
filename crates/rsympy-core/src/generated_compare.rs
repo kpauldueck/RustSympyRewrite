@@ -1927,6 +1927,28 @@ pub(crate) static COMPARE_INFO: [CompareInfo; NUM_CLASSES] = [
         as_ordered_terms: "",
         str_print: "_print_Dict",
     },
+    // HyperFunction
+    CompareInfo {
+        class_key: (5, 0, "Hyper_Function"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "Hyper_Function._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
+    // GFunction
+    CompareInfo {
+        class_key: (5, 0, "G_Function"),
+        sort_key: "Expr.sort_key",
+        hashable_content: "G_Function._hashable_content",
+        compare: "Basic.compare",
+        sorted_args: "Basic._sorted_args",
+        as_ordered_factors: "Expr.as_ordered_factors",
+        as_ordered_terms: "Expr.as_ordered_terms",
+        str_print: "_print_Basic",
+    },
 ];
 
 /// `funcs` in `Function.class_key`: `class_key()[1]` by class name.
