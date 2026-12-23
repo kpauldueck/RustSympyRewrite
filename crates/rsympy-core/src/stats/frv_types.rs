@@ -101,8 +101,16 @@ fn and_integer(cond: &Expr, x: &Expr) -> Expr {
 /// `Rational(1, q)`.
 fn one_over(q: &Expr) -> Expr {
     let Some(q) = q.as_int() else {
-        if q.is_Rational() || q.is_Float() {
-            not_ported("Rational(1, q) with a q that is no Integer");
+        // p*q.q, q.p of the Rational of q
+        if q.is_Rational() {
+            return ops::div(&s::one(), q);
+        }
+        if q.is_Float() {
+            let q = crate::numbers::float_to_rational(q);
+            if q.is_cls(C::Zero) {
+                return s::complex_infinity();
+            }
+            return ops::div(&s::one(), &q);
         }
         raise(ErrorKind::TypeError, format!("invalid input: {q:?}"))
     };
