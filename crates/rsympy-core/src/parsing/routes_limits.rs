@@ -5,12 +5,14 @@ use crate::expr::Expr;
 use crate::generated::ClassId as C;
 use crate::limit;
 use crate::order;
+use crate::series::approximants::approximants;
 use crate::series::gruntz::{self, Sign};
-use crate::series::meromorphic;
+use crate::series::residues::residue;
+use crate::series::{acceleration, kauers, limitseq, meromorphic};
 
 use super::eval::{Args, sympify_expr};
 use super::pyobj::Obj;
-use super::routes::{basic, expr, exprs, fuzzy, pair, sympified};
+use super::routes::{basic, expr, expr_items, exprs, flag, fuzzy, given, pair, small, sympified};
 
 /// A `dir` argument: `"+"`, `"-"`, `"+-"` or a Symbol of that name.
 fn direction(o: Option<Obj>) -> String {
@@ -82,6 +84,68 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 gruntz::mrv_leadterm(&basic(e, "mrv_leadterm"), &basic(x, "mrv_leadterm"));
             pair(c, ex)
         }
+        "sympy.series.residues.residue" => {
+            let [e, x, x0] = args.bind(["expr", "x", "x0"], 3);
+            let (e, x) = (sympified(e), basic(x, "residue"));
+            expr(residue(&e, &x, &sympified(x0)))
+        }
+        "sympy.series.limitseq.difference_delta" => {
+            let [e, n, step] = args.bind(["expr", "n", "step"], 1);
+            let n = given(n).map(|n| basic(Some(n), "difference_delta"));
+            let step = step.map_or_else(crate::numbers::s::one, |s| sympified(Some(s)));
+            expr(limitseq::difference_delta(&sympified(e), n.as_ref(), &step))
+        }
+        "sympy.series.limitseq.limit_seq" => {
+            let [e, n, trials] = args.bind(["expr", "n", "trials"], 1);
+            let n = given(n).map(|n| basic(Some(n), "limit_seq"));
+            let trials = trials.map_or(5, |t| small(&t, "limit_seq with trials"));
+            limitseq::limit_seq(&basic(e, "limit_seq"), n.as_ref(), trials.max(0) as usize)
+                .map_or(Obj::None, expr)
+        }
+        "sympy.series.limitseq.dominant" => {
+            let [e, n] = args.bind(["expr", "n"], 2);
+            limitseq::dominant(&basic(e, "dominant"), &basic(n, "dominant")).map_or(Obj::None, expr)
+        }
+        "sympy.series.approximants.approximants" => {
+            let [l, x, simplify] = args.bind(["l", "X", "simplify"], 1);
+            let l = expr_items(&l.expect("required"), "approximants");
+            let x = x.map_or_else(|| crate::symbol::symbol("x"), |x| sympified(Some(x)));
+            Obj::list(exprs(approximants(&l, &x, flag(simplify, false))))
+        }
+        "sympy.series.kauers.finite_diff" => {
+            let [e, variable, increment] = args.bind(["expression", "variable", "increment"], 2);
+            let increment = increment.map_or_else(crate::numbers::s::one, |i| sympified(Some(i)));
+            let (e, variable) = (basic(e, "finite_diff"), basic(variable, "finite_diff"));
+            expr(kauers::finite_diff(&e, &variable, &increment))
+        }
+        "sympy.series.kauers.finite_diff_kauers" => {
+            let [sum] = args.bind(["sum"], 1);
+            expr(kauers::finite_diff_kauers(&basic(
+                sum,
+                "finite_diff_kauers",
+            )))
+        }
+        "sympy.series.acceleration.richardson" => {
+            let [a, k, n, terms] = args.bind(["A", "k", "n", "N"], 4);
+            let count = |o: Option<Obj>| small(&o.expect("required"), "richardson with a count");
+            let (a, k) = (basic(a, "richardson"), basic(k, "richardson"));
+            expr(acceleration::richardson(&a, &k, count(n), count(terms)))
+        }
+        "sympy.series.acceleration.shanks" => {
+            let [a, k, n, m] = args.bind(["A", "k", "n", "m"], 3);
+            let count = |o: &Obj| match usize::try_from(small(o, "shanks with a count")) {
+                Ok(i) => i,
+                Err(_) => not_ported("shanks with a negative count"),
+            };
+            let (a, k) = (basic(a, "shanks"), basic(k, "shanks"));
+            let m = m.map_or(1, |m| count(&m));
+            expr(acceleration::shanks(
+                &a,
+                &k,
+                count(&n.expect("required")),
+                m,
+            ))
+        }
         _ => return Err(args),
     })
 }
@@ -150,7 +214,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 }
             };
             let symbols = items(&symbols.expect("required"));
-            let point = super::routes::given(point).map(|p| items(&p));
+            let point = given(point).map(|p| items(&p));
             pairs(order::extract_leading_order(e, &symbols, point.as_deref()))
         }
         _ => not_ported(format!("the method {name}")),
