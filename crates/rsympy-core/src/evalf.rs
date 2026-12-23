@@ -51,7 +51,7 @@ fn to_prec(a: Acc) -> i64 {
 }
 
 /// `DEFAULT_MAXPREC` (~= 100 digits. Real men set this to INF.)
-const DEFAULT_MAXPREC: i64 = 333;
+pub(crate) const DEFAULT_MAXPREC: i64 = 333;
 
 /// A finished evaluation: `(re, im, re_acc, im_acc)`, where `None` is an
 /// exact zero and an accuracy counts correct bits.
