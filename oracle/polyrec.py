@@ -19,24 +19,52 @@ import sys
 
 from sympy.core.sympify import sympify
 from sympy.polys import polytools, rationaltools
+from sympy.polys.numberfields import minimal_polynomial
 from sympy.polys.partfrac import apart
+from sympy.simplify.gammasimp import _gammasimp, gammasimp
+from sympy.simplify.hyperexpand import hyperexpand
+from sympy.solvers.solvers import solve
 
 from exprenc import enc
 
-# hook name: the function it stands for
-FUNCTIONS = {
-    "cancel": polytools.cancel,
-    "factor": polytools.factor,
-    "gcd": polytools.gcd,
-    "lcm": polytools.lcm,
-    "together": rationaltools.together,
-    "apart": apart,
+
+class Hook:
+    """What a hook stands for: the function, the keywords it is always
+    called with (other calls are not recorded), its answer as a list, and the
+    exceptions that are an answer without items."""
+
+    def __init__(self, function, keywords=None, answer=lambda out: [out],
+                 nothing=()):
+        self.function = function
+        self.keywords = keywords or {}
+        self.answer = answer
+        self.nothing = nothing
+
+
+# by the hook's name
+HOOKS = {
+    "cancel": Hook(polytools.cancel),
+    "factor": Hook(polytools.factor),
+    "gcd": Hook(polytools.gcd),
+    "lcm": Hook(polytools.lcm),
+    "together": Hook(rationaltools.together),
+    "apart": Hook(apart),
+    "gammasimp": Hook(gammasimp),
+    "_gammasimp": Hook(_gammasimp, {"as_comb": True}),
+    "hyperexpand": Hook(hyperexpand),
+    "reduced": Hook(polytools.reduced, {"field": True, "expand": False},
+                    lambda out: [*out[0], out[1]], ("ComputationFailed",)),
+    "minimal_polynomial_is_symbol": Hook(
+        minimal_polynomial, {}, lambda out: [str(out.is_Symbol)],
+        ("NotAlgebraic", "NotImplementedError")),
+    "solve": Hook(solve, {"simplify": False}, list),
 }
 
 # modules outside sympy.simplify whose polys calls are hooks too (the polys
 # modules themselves for the imports inside functions)
 EXTRA = {"sympy.polys", "sympy.polys.polytools", "sympy.polys.rationaltools",
-         "sympy.polys.partfrac", "sympy.core.exprtools",
+         "sympy.polys.partfrac", "sympy.polys.numberfields",
+         "sympy.solvers.solvers", "sympy.core.exprtools",
          "sympy.series.limits", "sympy.series.gruntz", "sympy.series.order",
          "sympy.series.formal", "sympy.series.sequences",
          "sympy.series.limitseq", "sympy.calculus.util"}
@@ -85,20 +113,26 @@ def nested():
         _depth -= 1
 
 
-def _wrap(answers, name, f):
+def _wrap(answers, name, hook):
+    f = hook.function
+
     @functools.wraps(f)
     def g(*args, **kwargs):
         with nested() as outermost:
-            wanted = outermost and not kwargs
-            given = [sympify(a) for a in args] if wanted else None
+            wanted = outermost and kwargs == hook.keywords
+            given = []
+            for a in args if wanted else ():
+                given.extend(map(sympify, a if isinstance(a, list) else [a]))
             try:
                 out = f(*args, **kwargs)
             except Exception as exc:
+                error = type(exc).__name__
                 if wanted:
-                    record(answers, name, given, [], [f"!{type(exc).__name__}"])
+                    record(answers, name, given, [],
+                           [] if error in hook.nothing else [f"!{error}"])
                 raise
             if wanted:
-                record(answers, name, given, [], [out])
+                record(answers, name, given, [], hook.answer(out))
             return out
     return g
 
@@ -106,8 +140,8 @@ def _wrap(answers, name, f):
 @contextlib.contextmanager
 def recording(answers):
     saved = []
-    wrapped = {id(f): _wrap(answers, name, f)
-               for name, f in FUNCTIONS.items()}
+    wrapped = {id(hook.function): _wrap(answers, name, hook)
+               for name, hook in HOOKS.items()}
     for modname, mod in list(sys.modules.items()):
         # (sympy.simplify.simplify.cancel is the same object as polys')
         if not (modname.startswith("sympy.simplify.") or modname in EXTRA):

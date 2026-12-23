@@ -154,9 +154,11 @@ pub fn cancel(e: &Expr) -> Expr {
 /// `factor(e)`. A Rational multiple of a NumberSymbol is its own
 /// factorization.
 pub fn factor(e: &Expr) -> Expr {
-    let (c, g) = e.as_coeff_Mul(true);
-    if c.is_Rational() && g.is_NumberSymbol() {
-        return e.clone();
+    if e.is_a(Tag::Expr) {
+        let (c, g) = e.as_coeff_Mul(true);
+        if c.is_Rational() && g.is_NumberSymbol() {
+            return e.clone();
+        }
     }
     hook("factor", std::slice::from_ref(e))
 }
@@ -234,6 +236,28 @@ fn together_with(e: &Expr, deep: bool) -> Expr {
 /// `gcd(a, b)` of two expressions.
 pub fn gcd(a: &Expr, b: &Expr) -> Expr {
     hook("gcd", &[a.clone(), b.clone()])
+}
+
+/// `gcd(seq)` of a list. Rational numbers have the gcd of their domain, ZZ or
+/// QQ; with a Float among them it is `RR.gcd`, 1.
+pub fn gcd_list(seq: &[Expr]) -> Expr {
+    if let [one] = seq
+        && (one.is_Rational() || one.is_Float())
+    {
+        return one.clone();
+    }
+    if !seq.is_empty() && seq.iter().all(Expr::is_Rational) {
+        // Field.gcd: ZZ.gcd(a.p, b.p)/ZZ.lcm(a.q, b.q)
+        return seq[1..].iter().fold(seq[0].clone(), |a, b| {
+            Expr::rational(a.p().gcd(&b.p()), a.q().lcm(&b.q()))
+        });
+    }
+    if !seq.is_empty() && seq.iter().all(|c| c.is_Rational() || c.is_Float()) {
+        let precisions = seq.iter().filter_map(|c| Some(c.as_float()?.1));
+        let prec = precisions.max().expect("a Float");
+        return crate::numbers::float_of_number(&crate::s::one(), prec);
+    }
+    hook("gcd", seq)
 }
 
 /// `lcm(a, b)` of two expressions.
