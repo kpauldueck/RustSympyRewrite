@@ -78,6 +78,11 @@ pub fn with_nt<T>(f: impl FnOnce(&mut NtCtx) -> T) -> T {
     NT.with(|nt| f(&mut nt.borrow_mut()))
 }
 
+/// Sets `Dummy._count`, which names the next `Dummy()` (`Dummy_7`).
+pub fn set_dummy_count(n: u64) {
+    DUMMY_COUNT.with(|c| c.set(n));
+}
+
 /// The next `Dummy.dummy_index` (`Dummy._count += 1`).
 pub(crate) fn next_dummy_index() -> u64 {
     DUMMY_COUNT.with(|c| {

@@ -76,6 +76,7 @@ def perform(ev):
     printed.write = lambda s: setattr(printed, "text", printed.text + s)
     try:
         codec.apply_settings(ctx)
+        exprenc.sp.Dummy._count = ctx.get("dummy_count", 0)
         params.evaluate = ctx.get("evaluate", True)
         params.distribute = ctx.get("distribute", True)
         params.exp_is_pow = ctx.get("exp_is_pow", False)

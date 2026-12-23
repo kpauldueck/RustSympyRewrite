@@ -593,6 +593,17 @@ def _namespace():
     from sympy.sets.sets import SetKind
     from sympy.tensor.array.ndim_array import ArrayKind
 
+    def assoc(cls):
+        # `is_commutative` as Add.flatten and Mul.flatten find it: an Order
+        # term, whose own is None, does not make an Add noncommutative.
+        def build(*args):
+            v = cls._from_args(args)
+            if v.is_commutative is None:
+                v.is_commutative = all(
+                    a.is_commutative or (cls is sp.Add and a.is_Order) for a in args)
+            return v
+        return build
+
     def lattice(cls):
         # And, Or, Max, ...: make_args reads the `_argset` that __new__ sets
         def build(*args):
@@ -639,6 +650,7 @@ def _namespace():
             ns[name] = cls if isinstance(cls, Singleton) else _rebuild(cls, ns[name])
         if isinstance(cls, type) and issubclass(cls, LatticeOp):
             ns[name] = lattice(cls)
+    ns.update(Add=assoc(sp.Add), Mul=assoc(sp.Mul))
     for cls in (sp.MutableDenseMatrix, sp.ImmutableDenseMatrix,
                 sp.MutableSparseMatrix, sp.ImmutableSparseMatrix):
         ns[cls.__name__] = lambda r, c, flat, cls=cls: cls(r, c, list(flat))
@@ -646,7 +658,7 @@ def _namespace():
                  "ImmutableSparseNDimArray", "MutableSparseNDimArray"):
         ns[name] = array(getattr(sp, name))
     ns.update(
-        sympy=_Dotted("sympy"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
+        sympy=_Dotted("sympy"), builtins=_Dotted("builtins"), ZZ=ZZ, QQ=QQ, ZZ_I=ZZ_I, QQ_I=QQ_I, EX=EX,
         EXRAW=EXRAW, GF_=lambda p, sym: GF(p, symmetric=sym),
         RR_=lambda prec: field(RealField, RR, prec),
         CC_=lambda prec: field(ComplexField, CC, prec),
@@ -896,7 +908,9 @@ class Codec:
                     raise hit[1]
                 return hit[1]
         old = sys.getrecursionlimit()
+        digits = sys.get_int_max_str_digits()
         sys.setrecursionlimit(max(old, 20_000))
+        sys.set_int_max_str_digits(0)
         try:
             out = self._text(v)
         except Unencodable as exc:
@@ -905,6 +919,7 @@ class Codec:
             raise
         finally:
             sys.setrecursionlimit(old)
+            sys.set_int_max_str_digits(digits)
         if not mutable and not _HELD.search(out):
             self.memo[id(v)] = (v, out)
         return out
@@ -981,6 +996,8 @@ class Codec:
 
     @staticmethod
     def _check_state(v, back):
+        if type(v).__name__ in ("Polyhedron", "GrayCode"):  # (their methods change them)
+            raise Unencodable(f"a {type_path(type(v))}")
         missing = {k for k in _attributes(v) if not k.startswith("_")} - set(_attributes(back))
         if missing:
             raise Unencodable(f"a {type_path(type(v))} that its args do not rebuild")

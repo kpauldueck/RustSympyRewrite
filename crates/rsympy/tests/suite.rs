@@ -437,6 +437,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported(what);
         }
     }
+    if let Some(n) = ev["c"].get("dummy_count").and_then(Json::as_u64) {
+        ctx::set_dummy_count(n);
+    }
     let answer = ctx::with_evaluate(flag("evaluate").unwrap_or(true), || {
         ctx::with_distribute(flag("distribute").unwrap_or(true), || {
             ctx::with_exp_is_pow(flag("exp_is_pow").unwrap_or(false), run)

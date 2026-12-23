@@ -174,6 +174,8 @@ class Recorder:
         ev = {"o": op, "n": name}
         why = None
         ctx = self.context()
+        if name == "sympy.core.symbol.Dummy" and not args:
+            ctx["dummy_count"] = codec.sp.Dummy._count  # Dummy() is called Dummy_<count>
         if ctx:
             ev["c"] = ctx
         before = None

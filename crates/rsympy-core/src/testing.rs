@@ -511,6 +511,14 @@ impl Parser<'_> {
                     not_ported(format!("class {name} in an encoded expression"))
                 };
                 let args = self.exprs(args);
+                if matches!(cls, C::Add | C::Mul) {
+                    // `is_commutative` as flatten() finds it: an Order term,
+                    // whose own is None, does not make an Add noncommutative
+                    let c = args.iter().all(|a| {
+                        a.is_commutative() == Some(true) || cls == C::Add && a.is_cls(C::Order)
+                    });
+                    return crate::construct::assoc_from_args(cls, args, Some(Some(c)));
+                }
                 crate::construct::raw(cls, args)
             }
         }
