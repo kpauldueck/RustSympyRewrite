@@ -99,7 +99,8 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [l, x, simplify] = args.bind(["l", "X", "simplify"], 1);
             let l = expr_items(&l.expect("required"), "approximants");
             let x = x.map_or_else(|| crate::symbol::symbol("x"), |x| sympified(Some(x)));
-            Obj::list(exprs(approximants(&l, &x, flag(simplify, false))))
+            let items: Vec<Expr> = approximants(&l, &x, flag(simplify, false)).collect();
+            Obj::list(exprs(items))
         }
         "sympy.series.kauers.finite_diff" => {
             let [e, variable, increment] = args.bind(["expression", "variable", "increment"], 2);

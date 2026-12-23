@@ -70,7 +70,7 @@ fn dispatch(v: &Vector) -> Value {
             let row: Vec<Expr> = (1..v.args.len()).map(|i| v.expr(i)).collect();
             let simplify = v.params["simplify"].as_bool().expect("a bool param");
             let out = approximants::approximants(&row, &e, simplify);
-            return Value::List(out.into_iter().map(Value::Expr).collect());
+            return Value::List(out.map(Value::Expr).collect());
         }
         "richardson" => {
             acceleration::richardson(&e, &v.expr(1), v.param_i64("n"), v.param_i64("N"))

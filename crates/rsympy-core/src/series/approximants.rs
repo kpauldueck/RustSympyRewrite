@@ -15,17 +15,38 @@ fn lcm(a: &Expr, b: &Expr) -> Expr {
 }
 
 /// `approximants(l, X, simplify)`: the Pade approximants of the series with
-/// the coefficients `l`, one after the other.
-pub fn approximants(l: &[Expr], x: &Expr, simplify: bool) -> Vec<Expr> {
+/// the coefficients `l`, one after the other. As in SymPy each is worked out
+/// when it is asked for: with symbols in `l` the later ones are huge.
+pub fn approximants(l: &[Expr], x: &Expr, simplify: bool) -> Approximants {
     let (zero, one) = (s::zero(), s::one());
-    let mut l = l.to_vec();
-    let (mut p1, mut q1) = (vec![one.clone()], vec![zero.clone()]);
-    let (mut p2, mut q2) = (vec![zero.clone()], vec![one.clone()]);
-    let mut out = Vec::new();
-    while !l.is_empty() {
-        let Some(b) = l.iter().position(|c| *c != zero) else {
-            return out;
-        };
+    Approximants {
+        l: l.to_vec(),
+        x: x.clone(),
+        simplify,
+        previous: (vec![one.clone()], vec![zero.clone()]),
+        last: (vec![zero], vec![one]),
+    }
+}
+
+/// The generator that [`approximants`] gives.
+pub struct Approximants {
+    l: Vec<Expr>,
+    x: Expr,
+    simplify: bool,
+    /// The coefficients `(p1, q1)` of the approximant before the last.
+    previous: (Vec<Expr>, Vec<Expr>),
+    /// `(p2, q2)`, those of the last.
+    last: (Vec<Expr>, Vec<Expr>),
+}
+
+impl Iterator for Approximants {
+    type Item = Expr;
+
+    fn next(&mut self) -> Option<Expr> {
+        let (zero, one) = (s::zero(), s::one());
+        let l = &self.l;
+        // (the generator ends with the coefficients, or when all are 0)
+        let b = l.iter().position(|c| *c != zero)?;
         let mut m = vec![ops::div(&one, &l[b])];
         for k in b + 1..l.len() {
             let mut sum = zero.clone();
@@ -37,10 +58,10 @@ pub fn approximants(l: &[Expr], x: &Expr, simplify: bool) -> Vec<Expr> {
             }
             m.push(ops::div(&sum, &l[b]));
         }
-        l = m;
-        let a = std::mem::replace(&mut l[0], zero.clone());
+        self.l = m;
+        let a = std::mem::replace(&mut self.l[0], zero.clone());
         // a*new + X**b*old
-        let next = |old: &[Expr], new: &[Expr]| -> Vec<Expr> {
+        let combine = |old: &[Expr], new: &[Expr]| -> Vec<Expr> {
             let mut p = vec![zero.clone(); new.len().max(b + old.len())];
             for (k, c) in new.iter().enumerate() {
                 p[k] = ops::mul(&a, c);
@@ -53,22 +74,23 @@ pub fn approximants(l: &[Expr], x: &Expr, simplify: bool) -> Vec<Expr> {
             }
             p
         };
-        let (p, q) = (next(&p1, &p2), next(&q1, &q2));
-        (p1, p2) = (p2, p);
-        (q1, q2) = (q2, q);
+        let ((p1, q1), (p2, q2)) = (&self.previous, &self.last);
+        let next = (combine(p1, p2), combine(q1, q2));
+        self.previous = std::mem::replace(&mut self.last, next);
 
-        let c = p2
-            .iter()
-            .chain(&q2)
-            .fold(one.clone(), |c, x| lcm(&c, &denom(x)));
+        let (p, q) = &self.last;
+        let c = p.iter().chain(q).fold(one, |c, x| lcm(&c, &denom(x)));
         let polynomial = |p: &[Expr]| {
             p.iter().enumerate().fold(zero.clone(), |sum, (k, e)| {
-                let power = ops::pow(x, &Expr::integer(k as i64));
+                let power = ops::pow(&self.x, &Expr::integer(k as i64));
                 ops::add(&sum, &ops::mul(&ops::mul(&c, e), &power))
             })
         };
-        let v = ops::div(&polynomial(&p2), &polynomial(&q2));
-        out.push(if simplify { polyhooks::simplify(&v) } else { v });
+        let v = ops::div(&polynomial(p), &polynomial(q));
+        Some(if self.simplify {
+            polyhooks::simplify(&v)
+        } else {
+            v
+        })
     }
-    out
 }
