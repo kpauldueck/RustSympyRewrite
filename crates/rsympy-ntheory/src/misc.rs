@@ -912,7 +912,7 @@ pub fn perfect_power_with(
         c.dedup();
         if n.is_even() {
             let e = bit_scan1(n).expect("n > 3");
-            c.retain(|i| e % i == 0);
+            c.retain(|i| e.is_multiple_of(*i));
         }
         if big {
             c.reverse();

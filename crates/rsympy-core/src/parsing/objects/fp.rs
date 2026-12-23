@@ -1568,7 +1568,9 @@ fn call_in(z: &Session, module: &str, f: &str, a: &mut Args) -> Option<Obj> {
             let (free, r) = parts(g);
             let y = y.map(|y| words(&free, &y)).unwrap_or_default();
             let v = coset::low_index_subgroups(&space(&free).free, &r, point(&required(n)), &y);
-            let one = |c: &CosetTable| Obj::Inst(new_table(g, Some(Obj::list(vec![])), c));
+            // (the copies of a table share its subgroup)
+            let subgroup = Obj::list(vec![]);
+            let one = |c: &CosetTable| Obj::Inst(new_table(g, Some(subgroup.clone()), c));
             Obj::list(v.iter().map(one).collect())
         }
         ("fp_groups", "simplify_presentation") => {

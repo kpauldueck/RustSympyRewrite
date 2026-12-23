@@ -482,6 +482,10 @@ pub(super) fn method(i: &Instance, name: &str, args: &mut Args) -> Option<Obj> {
         }
         "positive_roots" => dict(numbered(t.positive_roots().into_iter().map(Obj::list))),
         "highest_root" if t.series == 'A' => Obj::list(t.basic_root(0, t.n)),
+        "highest_root" => raise(
+            ErrorKind::AttributeError,
+            format!("'Type{}' object has no attribute 'highest_root'", t.series),
+        ),
         "roots" => t.roots(),
         "basis" => t.basis(),
         "lie_algebra" => Obj::str(&t.lie_algebra()),

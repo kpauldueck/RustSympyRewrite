@@ -417,6 +417,18 @@ fn linrec(coeffs: &Obj, init: &Obj, n: &Obj) -> Obj {
     if let Some(n) = n.as_usize().filter(|n| *n < k) {
         return expr(b[n].clone());
     }
+    let u = linrec_coeffs(&c, &n);
+    let terms = products_plain(&u, &b);
+    let (last, rest) = terms.split_last().expect("k > 0");
+    expr(rest.iter().fold(last.clone(), |a, t| add(&a, t)))
+}
+
+/// `linrec_coeffs(c, n)`.
+fn linrec_coeffs(c: &[Expr], n: &Int) -> Exprs {
+    let k = c.len();
+    if k == 0 || n.is_negative() {
+        not_ported("linrec_coeffs that recurs for ever");
+    }
     let square_and_reduce = |u: &[Expr], offset: usize| {
         let mut w = vec![s::zero(); 2 * u.len() - 1 + offset];
         for (i, p) in u.iter().enumerate() {
@@ -434,17 +446,15 @@ fn linrec(coeffs: &Obj, init: &Obj, n: &Obj) -> Obj {
     };
     // from the highest bits of n, as far as they are below k
     let mut shift = 0;
-    while (&n >> shift) >= Int::from(k as i64) {
+    while (n >> shift) >= Int::from(k as i64) {
         shift += 1;
     }
     let mut u = vec![s::zero(); k];
-    u[(&n >> shift).as_usize().expect("below k")] = s::one();
+    u[(n >> shift).as_usize().expect("below k")] = s::one();
     for i in (0..shift).rev() {
         u = square_and_reduce(&u, usize::from(n.bit(i)));
     }
-    let terms = products_plain(&u, &b);
-    let (last, rest) = terms.split_last().expect("k > 0");
-    expr(rest.iter().fold(last.clone(), |a, t| add(&a, t)))
+    u
 }
 
 fn products_plain(a: &[Expr], b: &[Expr]) -> Exprs {
@@ -522,6 +532,12 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         "linrec" => {
             let [c, i, n] = args.bind(["coeffs", "init", "n"], 3).map(required);
             linrec(&c, &i, &n)
+        }
+        "linrec_coeffs" => {
+            let [c, n] = args.bind(["c", "n"], 2).map(required);
+            let c = sequence(&c, "coefficients for the recurrence");
+            let v = linrec_coeffs(&sympified(&c), &as_int(&n));
+            Obj::list(v.into_iter().map(expr).collect())
         }
         _ => return Err(args),
     })

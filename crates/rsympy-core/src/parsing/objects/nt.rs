@@ -1959,11 +1959,12 @@ fn continued_fraction_reduce(cf: &Obj) -> Obj {
     if den.is_negative() {
         (den, u, v) = (-den, -u, -v);
     }
-    surd(u, v, n, den)
+    surd(u, v, n, den, g.is_zero())
 }
 
-/// `(u + v*sqrt(n))/den` as `radsimp` and `factor_terms` leave it.
-fn surd(u: Int, v: Int, n: Int, den: Int) -> Obj {
+/// `(u + v*sqrt(n))/den` as `radsimp` and `factor_terms` leave it; `pure` if
+/// it is a number and the sum that `solve` gave.
+fn surd(u: Int, v: Int, n: Int, den: Int, pure: bool) -> Obj {
     let root = crate::power::pow(&Expr::integer(n), &Expr::rational(1, 2));
     // v*sqrt(n) = c*sqrt(m)
     let (c, root) = match root.args() {
@@ -1973,8 +1974,15 @@ fn surd(u: Int, v: Int, n: Int, den: Int) -> Obj {
     let v = &v * &c;
     let g = u.gcd(&v).gcd(&den);
     let [u, v, den] = [u, v, den].map(|x| x.div_exact(&g));
-    let sum = ops::add(&Expr::integer(u), &ops::mul(&Expr::integer(v), &root));
-    let rv = if den.is_one() {
+    let over = |i: Int| {
+        if pure {
+            Expr::rational(i, den.clone())
+        } else {
+            Expr::integer(i)
+        }
+    };
+    let sum = ops::add(&over(u), &ops::mul(&over(v), &root));
+    let rv = if den.is_one() || pure {
         sum
     } else {
         mul_with(vec![Expr::rational(Int::ONE, den), sum], false)

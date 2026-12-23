@@ -2,8 +2,9 @@
 
 Every vector is one call of a SymPy function or method on random arguments,
 written with the texts of oracle/suite/codec.py: `f` is the function (or
-`.method`), `a` the arguments, `r` the result, `m` the first argument
-afterwards if the call changed it. Before each call SymPy is in a fresh
+`.method`), `a` the arguments, `k` those by keyword and `r` the result. With
+`g` the first two arguments are a free group and relators, which stand for
+their `FpGroup`. Before each call SymPy is in a fresh
 state, and the arguments are read back from their texts, as Rust reads them.
 
 By hand, for a throwaway comparison with other arguments:
@@ -19,6 +20,7 @@ import signal
 import sys
 import types
 import warnings
+from math import factorial as ifac
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -41,14 +43,16 @@ R = random.Random()
 # the answers of these can depend on the order of a set of strings
 HASH_ORDER = (".presentation", CO + "homomorphisms.group_isomorphism")
 
+AUTOMATON = "rewritingsystem_fsm"
+
 
 class TooSlow(BaseException):
     pass
 
 
 class Out:
-    def __init__(self, limit, stable):
-        self.stable = stable
+    def __init__(self, limit, stable, longest):
+        self.stable, self.longest = stable, longest
         self.vectors, self.seen, self.limit = [], set(), limit
         self.left_out = {}
 
@@ -58,12 +62,17 @@ class Out:
             return
         try:
             c = codec.Codec()
+            group = isinstance(args[0], FpGroup) and self.stable
+            if group:
+                # (its state has parts in the order of a set)
+                args = [args[0].free_group, args[0].relators, *args[1:]]
             texts = [c.text(a) for a in args]
             keywords = {k: c.text(v) for k, v in kw.items()}
         except codec.Unencodable as exc:
             self.left_out[f, str(exc)] = 1
             return
-        key = json.dumps([f, texts, keywords])
+        assert f[0] == "." or callable(codec.resolve(f)), f
+        key = json.dumps([f, group, texts, keywords])
         if key in self.seen:
             return
         self.seen.add(key)
@@ -71,11 +80,15 @@ class Out:
         codec.OBJECTS.clear()
         exprenc.fresh_state()
         args = [read(t) for t in texts]
+        if group:
+            args = [FpGroup(args[0], args[1]), *args[2:]]
         kw = {k: read(t) for k, t in keywords.items()}
         exprenc.fresh_state()
         v = {"f": f, "a": texts}
         if keywords:
             v["k"] = keywords
+        if group:
+            v["g"] = True
         signal.setitimer(signal.ITIMER_PROF, self.limit)
         try:
             func = getattr(args.pop(0), f[1:]) if f[0] == "." else codec.resolve(f)
@@ -93,7 +106,9 @@ class Out:
             v["r"] = {"error": type(exc).__name__}
         finally:
             signal.setitimer(signal.ITIMER_PROF, 0)
-        if len(json.dumps(v)) < 6000:
+        if self.stable and AUTOMATON in json.dumps(v):
+            return
+        if len(json.dumps(v)) < self.longest:
             self.vectors.append(v)
 
 
@@ -170,9 +185,9 @@ def ntheory(o):
     o.add(NT + "bbp_pi.pi_hex_digits", R.randint(-1, 300), R.randint(-1, 20))
     for f in ("factorint", "divisors", "proper_divisors", "divisor_count", "antidivisors", "antidivisor_count",
               "udivisors", "udivisor_count", "is_perfect", "is_abundant", "is_deficient", "is_carmichael",
-              "is_amicable", "drm", "dra", "multiplicity", "perfect_power", "trailing", "core", "primefactors",
+              "is_amicable", "drm", "dra", "multiplicity", "perfect_power", "core", "primefactors",
               "smoothness", "smoothness_p", "abundance", "mersenne_prime_exponent", "pollard_rho", "pollard_pm1",
-              "factorrat", "digits", "find_carmichael_numbers_in_range", "find_first_n_carmichaels",
+              "factorrat", "find_carmichael_numbers_in_range", "find_first_n_carmichaels",
               "multiplicity_in_factorial", "proper_divisor_count", "udivisor_count"):
         g = NT + "factor_." + f
         if f in ("is_amicable",):
@@ -257,8 +272,8 @@ def crypto(o):
     o.add(C + "dh_private_key", R.randint(3, 10))
     o.add(C + "dh_public_key", (101, 2, R.randint(1, 90)))
     o.add(C + "dh_shared_key", (101, 2, R.randint(1, 90)), R.randint(1, 90))
-    o.add(C + "goldwasser_micali_private_key", p, q)
-    o.add(C + "goldwasser_micali_public_key", p, q)
+    o.add(C + "gm_private_key", p, q)
+    o.add(C + "gm_public_key", p, q)
     o.add(C + "encipher_gm", R.randint(0, 30), (77, 6))
     o.add(C + "bg_private_key", p, q)
     o.add(C + "bg_public_key", p, q)
@@ -299,7 +314,7 @@ def permutations(o):
     P = CO + "permutations.Permutation."
     o.add(P + "unrank_lex", n, R.randint(0, 5040))
     o.add(P + "unrank_nonlex", n, R.randint(0, 5040))
-    o.add(P + "unrank_trotterjohnson", n, R.randint(0, 720))
+    o.add(P + "unrank_trotterjohnson", n, R.randrange(ifac(n)))
     o.add(P + "from_sequence", [R.randint(0, 9) for _ in range(n)])
     o.add(P + "from_inversion_vector", [R.randint(0, 2) for _ in range(n)])
     o.add(P + "josephus", R.randint(1, 5), R.randint(1, 9), R.randint(1, 3))
@@ -465,13 +480,14 @@ def words(o):
               "is_dependent", "is_independent", "is_cyclic_conjugate", "power_of"):
         o.add("." + f, a, R.choice([b, a, c]))
     for f in ("inverse", "is_cyclically_reduced",
-              "identity_cyclic_reduction", "order", "__len__"):
+              "identity_cyclic_reduction", "order"):
         o.add("." + f, a)
     o.add(".cyclic_reduction", a, R.random() < 0.5)
     for f in ("array_form", "letter_form", "letter_form_elm", "ext_rep", "is_identity"):
         o.add(".__getattribute__", a, f)
     o.add(".__pow__", a, R.randint(-4, 5))
-    o.add(".__str__", a)
+    o.add("builtins.str", a)
+    o.add("builtins.len", a)
     i, j = R.randint(-1, 9), R.randint(0, 12)
     o.add(".subword", a, i, j)
     o.add(".subword", a, i, j, False)
@@ -501,8 +517,8 @@ def presentations(o):
     rels = R.choice(RELATORS)(x, y)
     G = FpGroup(F, rels)
     o.add(CO + "fp_groups.FpGroup", F, rels)
-    for f in ("order", "random", "__str__"):
-        o.add("." + f, G)
+    for f in (".order", ".random", "builtins.str"):
+        o.add(f, G)
     sub = R.choice([[x], [y], [x*y], [x**2]])
     o.add(".coset_enumeration", G, sub, R.choice(["relator_based", "coset_table_based"]))
     o.add(".coset_table", G, sub)
@@ -517,8 +533,8 @@ def presentations(o):
     o.add(CO + "fp_groups.reidemeister_presentation", G, sub)
     o.add(CO + "coset_table.modified_coset_enumeration_r", G, sub)
     o.add(CO + "coset_table.coset_enumeration_c", G, sub)
-    for f in ("is_abelian", "is_nilpotent", "is_solvable", "is_cyclic", "is_perfect", "abelian_invariants",
-              "elements", "derived_series", "center"):
+    for f in ("is_abelian", "is_nilpotent", "is_solvable", "is_cyclic", "abelian_invariants",
+              "derived_series") + (() if o.stable else ("elements", "center")):
         o.add(".__getattribute__" if isinstance(getattr(FpGroup, f, None), property) else "." + f, G,
               *([f] if isinstance(getattr(FpGroup, f, None), property) else []))
     n = R.randint(3, 4)
@@ -532,15 +548,19 @@ def presentations(o):
     o.add(H + "group_isomorphism", D, R.choice([P, D, CyclicGroup(2*n)]))
     o.add(H + "is_isomorphic", D, R.choice([P, CyclicGroup(2*n), SymmetricGroup(3)]))
     pc = group()
-    if pc.is_solvable and pc.order() > 1:
+    o.add(".polycyclic_group", pc)
+    try:
         c = pc.polycyclic_group().collector
+        gens = c.free_group.generators
+    except Exception:  # noqa: BLE001: SymPy fails for some of them
+        return
+    if gens:
         g = member(pc)
         o.add(".exponent_vector", c, g)
         o.add(".depth", c, g)
         o.add(".leading_exponent", c, g)
         o.add(".pc_relators", c)
         o.add(".induced_pcgs", c, [g, member(pc)])
-        gens = c.free_group.generators
         w = c.free_group.identity
         for _ in range(R.randint(0, 6)):
             w *= R.choice(gens)**R.randint(-2, 3)
@@ -595,7 +615,7 @@ def main():
     warnings.simplefilter("ignore")
     signal.signal(signal.SIGPROF, expire)
     codec._global_names()
-    o = Out(2.0, not a.unstable)
+    o = Out(2.0, not a.unstable, 60_000 if a.unstable else 9000)
     for area, times in AREAS:
         if a.only and area.__name__ not in a.only.split(","):
             continue

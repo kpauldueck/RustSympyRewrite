@@ -26,6 +26,11 @@ fn read(j: &Json) -> Obj {
 fn perform(v: &Json) -> String {
     let f = v["f"].as_str().expect("f");
     let mut args: Vec<Obj> = v["a"].as_array().expect("a").iter().map(read).collect();
+    if v.get("g").is_some() {
+        let class = dispatch::object("sympy.combinatorics.fp_groups.FpGroup", true);
+        let group = args.drain(..2).collect();
+        args.insert(0, dispatch::call(&class, group, vec![]));
+    }
     let keywords = v.get("k").and_then(Json::as_object);
     let keywords = keywords
         .into_iter()
@@ -55,7 +60,9 @@ fn perform(v: &Json) -> String {
                 "__ge__" => ">=",
                 _ => "",
             };
-            if sign.is_empty() {
+            if name == "__call__" {
+                dispatch::call(&me, args, keywords)
+            } else if sign.is_empty() {
                 dispatch::method(&me, name, args, keywords)
             } else {
                 dispatch::binary(sign, &me, &args[0])
