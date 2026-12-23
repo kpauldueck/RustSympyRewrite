@@ -128,7 +128,7 @@ builtin base (`tuple`, `list`, `dict`) and attributes by name (`i.attr("x")`,
 - `parsing/objects.rs` runs Python's protocols on them: `C(...)` finds
   `__new__` and `__init__`, `a + b` tries `__add__` then `__radd__`, and so
   on. The code of a method comes from the package's `ObjectArea`
-  (`physics::AREA` is one): `method(owner, name, self, args)` where `owner` is
+  (`physics::vector::OBJECTS` is one): `method(owner, name, self, args)` where `owner` is
   the class that defines it, `property`, `class_method`, `function`, ....
   Anything not matched there is `NotPortedYet`.
 - In the recordings such an object is `New_(number, 'class', base, {attributes})`,

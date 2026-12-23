@@ -39,8 +39,35 @@ pub(crate) struct ObjectArea {
     pub function: fn(path: &str, args: &mut Args) -> Option<Obj>,
 }
 
+impl ObjectArea {
+    /// Knows nothing.
+    pub const NONE: ObjectArea = ObjectArea {
+        prefix: "",
+        method: |_, _, _, _| None,
+        property: |_, _, _| None,
+        set_property: |_, _, _, _| None,
+        class_method: |_, _, _, _| None,
+        class_value: |_, _| None,
+        function: |_, _| None,
+    };
+}
+
 /// The areas; the first whose `prefix` fits is asked.
-const AREAS: &[&ObjectArea] = &[&crate::physics::AREA];
+const AREAS: &[&ObjectArea] = &[
+    &crate::physics::biomechanics::OBJECTS,
+    &crate::physics::continuum_mechanics::OBJECTS,
+    &crate::physics::control::OBJECTS,
+    &crate::physics::hep::OBJECTS,
+    &crate::physics::mechanics::OBJECTS,
+    &crate::physics::optics::OBJECTS,
+    &crate::physics::paulialgebra::OBJECTS,
+    &crate::physics::quantum::OBJECTS,
+    &crate::physics::secondquant::OBJECTS,
+    &crate::physics::units::OBJECTS,
+    &crate::physics::vector::OBJECTS,
+    &crate::physics::wigner::OBJECTS,
+    &crate::physics::single::OBJECTS,
+];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {
     AREAS.iter().find(|a| path.starts_with(a.prefix)).copied()
