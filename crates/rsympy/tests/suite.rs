@@ -513,6 +513,17 @@ fn replay(line: &str) -> Outcome {
     }
 }
 
+/// Importing `sympy.physics.quantum.dagger` renames the class `adjoint` to
+/// `Dagger` for the whole Python process, which only the tests of that
+/// package do: there, printing one is not what SymPy alone prints.
+fn renames_adjoint(path: &str, event: &str) -> bool {
+    path.contains("physics/quantum")
+        && event.contains("adjoint(")
+        && ["\"builtins.str\"", "\"builtins.repr\"", "\"sympy.printing"]
+            .iter()
+            .any(|n| event.contains(&format!("\"n\":{n}")))
+}
+
 // ---------------------------------------------------------------------------
 // workers
 
@@ -542,7 +553,12 @@ fn worker() {
                 let shard = load(Path::new(path));
                 for ev in &shard.events[start.parse().expect("a number")..] {
                     STARTED.store(clock.elapsed().as_millis() as u64 + 1, Ordering::Relaxed);
-                    let r = replay(ev);
+                    let r = match renames_adjoint(path, ev) {
+                        true => Outcome::NotPorted(
+                            "printing adjoint after sympy.physics.quantum renamed it".to_string(),
+                        ),
+                        false => replay(ev),
+                    };
                     STARTED.store(0, Ordering::Relaxed);
                     println!("{}", r.write());
                 }

@@ -266,6 +266,13 @@ def orders(pool, count):
         yield binary("+", pool.number(), a)
 
 
+def binomials(pool, count):
+    for _ in range(count):
+        a = pool.rng.randint(400, 3000)
+        yield call("sympy.functions.combinatorial.factorials.binomial",
+                   Integer(a), Integer(pool.rng.randint(200, a)))
+
+
 def powers(pool, count):
     for _ in range(count):
         b = pool.pick([x, p, x * y, p * x, x**2, exp(x), x + y, -x])
@@ -283,7 +290,7 @@ def main():
     count = int(os.environ.get("GAPS_COUNT", "40"))
     vectors = []
     for part, times in ((surds, 3), (trigonometric, 1), (shared, 2), (sums, 2),
-                        (orders, 2), (powers, 2)):
+                        (orders, 2), (powers, 2), (binomials, 1)):
         vectors.extend(part(pool, count * times))
     write(os.environ.get("GAPS_OUT", "gaps"), vectors, __doc__.split("\n\n")[0])
 

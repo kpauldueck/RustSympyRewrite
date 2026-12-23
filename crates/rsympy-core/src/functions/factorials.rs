@@ -644,6 +644,16 @@ fn product_over_factorial(k: &Int, term: impl Fn(i64) -> Expr) -> Expr {
     result / int(math_factorial(k))
 }
 
+/// `first*(first + 1)*...*(first + count - 1)`, multiplying numbers of about
+/// the same size.
+fn product_of_run(first: &Int, count: i64) -> Int {
+    if count <= 16 {
+        return (0..count).fold(Int::ONE, |a, i| &a * &(first + i));
+    }
+    let half = count / 2;
+    &product_of_run(first, half) * &product_of_run(&(first + half), count - half)
+}
+
 /// `binomial._eval(n, k)`.
 fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
     // n.is_Number and k.is_Integer and k != 1 and n != k
@@ -658,6 +668,13 @@ fn binomial_number(n: &Expr, k: &Expr) -> Option<Expr> {
             k = &n - &k;
         }
         let mut d = &n - &k;
+        if k > Int::from(256) {
+            // the same number, without a product and a division of big
+            // numbers at each step
+            let count = small(&k, "binomial");
+            let result = product_of_run(&(&d + 1), count);
+            return Some(int(result.div_exact(&product_of_run(&Int::ONE, count))));
+        }
         let mut result = Int::ONE;
         for i in 1..=small(&k, "binomial") {
             d = &d + 1;
