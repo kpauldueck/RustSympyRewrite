@@ -12,6 +12,7 @@ use rsympy_core::binding;
 use rsympy_core::compare::{SortKey, default_sort_key, key_eq, key_lt, py_sort_by};
 use rsympy_core::functions::FunctionClass;
 use rsympy_core::numbers;
+use rsympy_core::powsimp;
 use rsympy_core::py::PyDict;
 use rsympy_core::replace;
 use rsympy_core::subs_class::{self, SubsItem};
@@ -279,6 +280,9 @@ fn dispatch(v: &Vector) -> Value {
                 .map(|(k, x)| (Value::Expr(k), Value::Expr(x)))
                 .collect(),
         ),
+        "powdenest" => Value::Expr(powsimp::powdenest(&ex(v, 0))),
+        "powsimp" => Value::Expr(powsimp::powsimp(&ex(v, 0), powsimp::Combine::All)),
+        "powsimp_base" => Value::Expr(powsimp::powsimp(&ex(v, 0), powsimp::Combine::Base)),
         "as_dummy" => Value::Expr(binding::as_dummy(&ex(v, 0))),
         "dummy_eq" => Value::Bool(binding::dummy_eq(&ex(v, 0), &ex(v, 1), None)),
         "dummy_eq_symbol" => Value::Bool(binding::dummy_eq(&ex(v, 0), &ex(v, 1), Some(&ex(v, 2)))),

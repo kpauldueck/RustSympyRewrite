@@ -58,6 +58,7 @@ pub mod numbers;
 pub mod ops;
 pub mod parsing;
 pub mod power;
+pub mod powsimp;
 pub mod printing;
 pub mod py;
 pub mod relational;
