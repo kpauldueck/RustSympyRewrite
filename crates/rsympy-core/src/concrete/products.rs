@@ -89,18 +89,21 @@ pub fn eval_product(term: &Expr, k: &Expr, a: &Expr, n: &Expr) -> Option<Expr> {
                 "'NoneType' object has no attribute 'is_Poly'",
             )
         });
-        let lc = poly.last().expect("k is in it");
         let mut big_a = s::one();
         let mut found = 0;
-        for (r, m) in hooks::roots(&poly) {
+        for (r, m) in hooks::roots(&poly).iter() {
             found += m;
-            big_a = big_a * rf(&(a - &r), &count()).powi(m as i64);
+            big_a = big_a * rf(&(a - r), &count()).powi(*m);
         }
-        if found < poly.len() as u64 - 1 {
-            // (arg = quo(poly, Q.as_poly(k)), when roots misses some)
-            crate::error::not_ported("Product._eval_product: quo (sympy.polys)");
+        if Some(found) < poly.degree(0) {
+            // B = self.func(quo(poly, Q.as_poly(k)), (k, a, n)).doit(): the
+            // quotient is a Poly
+            raise(
+                ErrorKind::AttributeError,
+                "'Poly' object has no attribute 'is_polynomial'",
+            );
         }
-        return Some(lc.pow(&count()) * big_a);
+        return Some(poly.lc().pow(&count()) * big_a);
     } else if term.is_Add() {
         let factored = factor_terms(term, false, false, true, true);
         if factored.is_Mul() {
@@ -170,7 +173,7 @@ pub(crate) fn rewrite_sum(e: &Expr, _args: &[Expr], _h: &Hints) -> Option<Expr> 
 
 /// `Product._eval_simplify(**kwargs)`.
 pub fn eval_simplify(e: &Expr, hints: &Hints) -> Expr {
-    let rv = hooks::product_simplify(e, hints);
+    let rv = crate::simplify::sums::product_simplify(e, hints);
     if hints.is_set("doit") {
         rv.doit(&Hints::default())
     } else {

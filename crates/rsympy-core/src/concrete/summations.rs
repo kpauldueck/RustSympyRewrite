@@ -127,7 +127,35 @@ pub(super) fn with_matching_dummies(e: &Expr, hints: &Hints) -> Option<Expr> {
         return None;
     }
     let undo = reps.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
-    Some(e.xreplace(&reps).doit(hints).xreplace(&undo))
+    let new = e.xreplace(&reps);
+    if new.is_cls(C::Sum) && new.arg(0).is_Matrix() {
+        return Some(matrix_doit(&new).map_or_else(|| e.clone(), |did| did.xreplace(&undo)));
+    }
+    Some(new.doit(hints).xreplace(&undo))
+}
+
+/// What `Sum.doit` does with a sum of matrices, `None` where it gives
+/// `None`: the limits have no matching assumptions to add.
+fn matrix_doit(e: &Expr) -> Option<Expr> {
+    let expanded = e.expand(true, &Hints::default());
+    if *e != expanded {
+        return Some(expanded.doit(&Hints::default()));
+    }
+    // _eval_matrix_sum(self)
+    for limit in limits(e) {
+        let (i, a, b) = (limit.arg(0), limit.arg(1), limit.arg(2));
+        let dif = b - a;
+        if !dif.is_Integer() {
+            continue;
+        }
+        let newf = if dif.p().is_negative() {
+            eval_sum_direct(&-e.arg(0), &limit3(i, &(b + 1), &(a - 1)))
+        } else {
+            eval_sum_direct(e.arg(0), limit)
+        };
+        return Some(newf.doit(&Hints::default()));
+    }
+    None
 }
 
 /// `Sum.doit(**hints)`.
@@ -146,7 +174,7 @@ pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
     }
 
     if function.is_Matrix() {
-        not_ported("_eval_matrix_sum");
+        return matrix_doit(e).unwrap_or_else(|| not_ported("Sum.doit() that gives None"));
     }
 
     for (n, limit) in limits(e).iter().enumerate() {
@@ -228,7 +256,7 @@ pub fn eval_difference_delta(e: &Expr, n: &Expr, step: &Expr) -> Expr {
 pub fn eval_simplify(e: &Expr, hints: &Hints) -> Expr {
     let mut function = e.arg(0).clone();
     if is_deep(hints) {
-        function = hooks::simplify(&function);
+        function = hooks::simplify_with(&function, hints);
     }
 
     // split the function into adds
@@ -258,9 +286,9 @@ pub fn eval_simplify(e: &Expr, hints: &Hints) -> Expr {
     }
 
     // next try to combine any interior sums for further simplification
-    let mut terms = vec![hooks::sum_combine(&s_t)];
+    let mut terms = vec![crate::simplify::sums::sum_combine(&s_t)];
     terms.extend(o_t);
-    hooks::factor_sum(&crate::add::add(terms), limits(e))
+    crate::simplify::sums::factor_sum(&crate::add::add(terms), limits(e))
 }
 
 /// `Sum.reverse_order(*indices)`.

@@ -35,7 +35,6 @@ pub(super) const METHODS: &[Method] = &[
     ("change_index", sum_or_product),
     ("doit", sum_or_product),
     ("euler_maclaurin", is_sum),
-    ("factor", is_sum),
     ("index", sum_or_product),
     ("is_absolutely_convergent", is_sum),
     ("is_convergent", sum_or_product),
@@ -120,7 +119,29 @@ fn hints(args: &mut Args) -> Hints {
     hints
 }
 
+fn rational_interpolate(mut args: Args) -> Obj {
+    let [data, degnum, x] = args.bind(["data", "degnum", "X"], 2);
+    let data: Vec<(Expr, Expr)> = dispatch::iterate(&data.expect("required"))
+        .iter()
+        .map(|p| match dispatch::iterate(p).as_slice() {
+            [x, y] => (sympify_expr(x), sympify_expr(y)),
+            _ => not_ported("rational_interpolate of points that are no pairs"),
+        })
+        .collect();
+    let degnum: i64 = small(&degnum.expect("required"), "degnum");
+    let Ok(degnum) = usize::try_from(degnum) else {
+        not_ported("rational_interpolate of negative degree");
+    };
+    let x = symbol_or(x, "x");
+    expr(crate::polys::polyfuncs::rational_interpolate(
+        &data, degnum, &x,
+    ))
+}
+
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
+    if target == "sympy.polys.polyfuncs.rational_interpolate" {
+        return Ok(rational_interpolate(args));
+    }
     let Some(name) = target.strip_prefix("sympy.concrete.") else {
         return Err(args);
     };
@@ -203,10 +224,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "gosper.gosper_normal" => {
             let [f, g, n, polys] = args.bind(["f", "g", "n", "polys"], 3);
-            if flag(polys, true) {
-                not_ported("gosper_normal answering with Poly (sympy.polys)");
-            }
             let [f, g, n] = [f, g, n].map(expression);
+            if flag(polys, true) {
+                let (a, b, c) = gosper::gosper_normal_polys(&f, &g, &n);
+                return Ok(Obj::tuple(vec![
+                    expr(a.expr()),
+                    expr(b.expr()),
+                    expr(c.expr()),
+                ]));
+            }
             let (a, b, c) = gosper::gosper_normal(&f, &g, &n);
             Obj::tuple(exprs(vec![a, b, c]))
         }
@@ -295,12 +321,6 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let hints = hints(&mut args);
             args.bind::<0>([], 0);
             expr(e.doit(&hints))
-        }
-        "factor" => {
-            if !args.pos.is_empty() || !args.kw.is_empty() {
-                not_ported("factor with arguments");
-            }
-            expr(concrete::eval_factor(e))
         }
         "change_index" => {
             let [var, trafo, newvar] = args.bind(["var", "trafo", "newvar"], 2);

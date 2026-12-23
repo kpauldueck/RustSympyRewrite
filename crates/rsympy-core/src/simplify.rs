@@ -3,8 +3,10 @@
 //! `simplify.cse_opts.sub_pre`/`sub_post`, `Expr.count_ops` for an `Expr`,
 //! and `Basic.replace` with a callable or a class as the query.
 
+pub mod combsimp;
 pub mod gammasimp;
 pub mod hyperexpand;
+pub mod sums;
 
 use crate::add::add;
 use crate::basic::{Pattern, atoms};

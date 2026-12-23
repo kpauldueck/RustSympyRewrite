@@ -89,7 +89,7 @@ fn is_simple_delta(delta: &Expr, index: &Expr) -> bool {
         && delta.has(index)
         && let Some(p) = as_poly(&(delta.arg(0) - delta.arg(1)), index)
     {
-        return p.len() == 2;
+        return p.degree(0) == Some(1);
     }
     false
 }
