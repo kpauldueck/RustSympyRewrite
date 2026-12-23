@@ -27,7 +27,8 @@ use crate::deutils::{
     _desolve, _preprocess, DesolveOptions, DesolveResult, Desolved, HintMatch, Hints, Key, Kind,
     MatchDict, item, ode_order,
 };
-use crate::need::{self, DsolveResult, SolveFlags};
+use crate::need::{self, SolveFlags};
+use crate::ode::ode::{Sols, dsolve, dsolve_hint};
 
 /// `allhints`.
 pub const ALLHINTS: [&str; 4] = [
@@ -538,7 +539,7 @@ pub fn pde_1st_linear_variable_coeff(func: &Expr, m: &MatchDict, solvefun: &Func
     let linear = |b: &Expr, x: &Expr, other: &Expr| {
         let fx = f.call(vec![x.clone()]);
         let plode = fx.diff(x) * b + d * &fx - e;
-        let sol = one_solution(need::dsolve(&plode, Some(&fx), "default"));
+        let sol = one_solution(dsolve(&plode, Some(&fx)));
         let syms = new_symbols(&sol, &plode, x, other);
         equality(
             &fxy,
@@ -555,9 +556,9 @@ pub fn pde_1st_linear_variable_coeff(func: &Expr, m: &MatchDict, solvefun: &Func
     let dummy = FunctionClass::Undefined(undefined_function("d", &[], None));
     let dx = &dummy.call(vec![x.clone()]);
     let h = (c / b).subs(y, dx);
-    let sol = match need::dsolve(&(dx.diff(x) - &h), Some(dx), "default") {
-        DsolveResult::One(sol) => sol,
-        DsolveResult::Many(sols) => first(&sols),
+    let sol = match dsolve(&(dx.diff(x) - &h), Some(dx)) {
+        Sols::One(sol) => sol,
+        Sols::Many(sols) => first(&sols),
     };
     let solsym = new_symbols(&sol, &h, x, y);
     let [solsym] = &solsym[..] else {
@@ -570,17 +571,17 @@ pub fn pde_1st_linear_variable_coeff(func: &Expr, m: &MatchDict, solvefun: &Func
     let ysub = first(&need::solve_one(&(eta - &etat), y, SolveFlags::default()));
     let fx = &f.call(vec![x.clone()]);
     let deq = (b * fx.diff(x) + d * fx - e).subs(y, &ysub);
-    let fin = rhs(&one_solution(need::dsolve(&deq, Some(fx), "1st_linear")));
+    let fin = rhs(&one_solution(dsolve_hint(&deq, Some(fx), "1st_linear")));
     let finsyms = new_symbols(&fin, &deq, x, y);
     let r = simplify_variable_coeff(&fin, &finsyms, solvefun, &etat);
     equality(&fxy, &r)
 }
 
 /// `dsolve(...)` where SymPy goes on to use an attribute of its answer.
-fn one_solution(sol: DsolveResult) -> Expr {
+fn one_solution(sol: Sols) -> Expr {
     match sol {
-        DsolveResult::One(sol) => sol,
-        DsolveResult::Many(_) => raise(
+        Sols::One(sol) => sol,
+        Sols::Many(_) => raise(
             ErrorKind::AttributeError,
             "'list' object has no attribute 'free_symbols'",
         ),

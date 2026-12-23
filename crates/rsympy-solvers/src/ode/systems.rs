@@ -30,10 +30,10 @@ use rsympy_core::simptools::collect;
 use rsympy_core::symbol::{dummy, symbol};
 use rsympy_core::{ClassId as C, Tag};
 
-use super::ode::{constant_renumber, expand};
+use super::ode::{Sols, constant_renumber, dsolve, expand, solve_ics};
 use crate::deutils::{applied_undefs, derivatives, doit, expr_arg, ode_order, optional_expr};
 use crate::need::matrix::{Matrix, linear_eq_to_matrix};
-use crate::need::{self, DsolveResult, PolyTerms};
+use crate::need::{self, PolyTerms};
 
 // ---------------------------------------------------------------------------
 // small Python things
@@ -1382,15 +1382,15 @@ fn strong_component_solver(eqs: &[Expr], funcs: &[Expr], t: &Expr) -> Option<Vec
     // Note: For now, only linear systems are handled by this function
     // hence, the match condition is added. This can be removed later.
     if sol.is_none() && eqs.len() == 1 {
-        let sol = need::dsolve(&eqs[0], Some(&funcs[0]), "default");
+        let sol = dsolve(&eqs[0], Some(&funcs[0]));
         let variables = free_symbols(eqs);
         let new_constants: Vec<Expr> = (0..ode_order(&eqs[0], &funcs[0]))
             .map(|_| dummy(None, &[]))
             .collect();
         let sol = match sol {
-            DsolveResult::One(sol) => sol,
+            Sols::One(sol) => sol,
             // (sol = [[eq1, eq2, ...]], whose lhs every caller reads)
-            DsolveResult::Many(_) => not_ported(
+            Sols::Many(_) => not_ported(
                 "dsolve_system with several solutions for one equation (an AttributeError)",
             ),
         };
@@ -1788,7 +1788,7 @@ pub fn dsolve_system(
                 .to_vec();
             if let Some(ics) = options.ics.filter(|ics| !ics.is_empty()) {
                 let constants = difference(free_symbols(&sol), &variables);
-                let solved_constants = need::solve_ics(&sol, &funcs, &constants, ics);
+                let solved_constants = solve_ics(&sol, &funcs, &constants, ics);
                 sol = sol
                     .iter()
                     .map(|s| subs_dict(s, &solved_constants))

@@ -852,6 +852,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 expr(simptools::collect(&e, &syms, evaluate, exact))
             }
         }
+        "sympy.core.function.diff" => {
+            if args.pos.is_empty() {
+                type_error("diff() missing 1 required positional argument: 'f'");
+            }
+            let options = diff_options(&mut args);
+            let a = args.sympify();
+            expr(crate::derivative::diff_function(&a[0], &a[1..], options))
+        }
         // ---------------------------------------------- sympy.core.evalf
         "sympy.core.evalf.N" => {
             // sympify(x, rational=True).evalf(n, **options)
@@ -1503,6 +1511,7 @@ pub(super) const METHODS: &[&str] = &[
     "extract_additively",
     "extract_branch_factor",
     "extract_multiplicatively",
+    "diff",
     "fdiff",
     "find",
     "has_free",
@@ -1531,6 +1540,18 @@ const OF_BASIC: [&str; 11] = [
     "replace",
     "xreplace",
 ];
+
+/// The keyword arguments of `diff`.
+fn diff_options(args: &mut Args) -> crate::derivative::Options {
+    let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+    if let Some((k, _)) = args.kw.first() {
+        not_ported(format!("diff with {k}"));
+    }
+    crate::derivative::Options {
+        evaluate,
+        ..crate::derivative::EVALUATED
+    }
+}
 
 /// Whether `e.name` can be handed out as a bound method.
 pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
@@ -1733,6 +1754,11 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let (p, n) = e.extract_branch_factor();
             pair(p, n)
         }
+        "diff" => expr(crate::derivative::diff_with(
+            e,
+            &args.sympify(),
+            diff_options(&mut args),
+        )),
         "fdiff" => {
             let [i] = args.bind(["argindex"], 0);
             let i = i.map_or(1, |i| small(&i, "fdiff with an argindex"));

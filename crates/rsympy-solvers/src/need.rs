@@ -170,29 +170,6 @@ pub(crate) fn div(f: &Expr, g: &Expr, gens: &[Expr]) -> (Expr, Expr) {
     not_ported("div")
 }
 
-/// What `dsolve` returns: an equation, or a list of them.
-pub(crate) enum DsolveResult {
-    One(Expr),
-    Many(Vec<Expr>),
-}
-
-/// `dsolve(eq, func, hint)` for a single equation
-pub(crate) fn dsolve(eq: &Expr, func: Option<&Expr>, hint: &str) -> DsolveResult {
-    let _ = (eq, func, hint);
-    not_ported("dsolve")
-}
-
-/// `solve_ics(sols, funcs, constants, ics)` (`ode/ode.py`)
-pub(crate) fn solve_ics(
-    sols: &[Expr],
-    funcs: &[Expr],
-    constants: &[Expr],
-    ics: &[(Expr, Expr)],
-) -> PyDict<Expr, Expr> {
-    let _ = (sols, funcs, constants, ics);
-    not_ported("solve_ics")
-}
-
 /// `solveset(f, symbol)` over the complex numbers
 pub(crate) fn solveset(f: &Expr, symbol: &Expr) -> Expr {
     let _ = (f, symbol);
@@ -297,18 +274,6 @@ pub(crate) fn solve_dicts(fs: &[Expr], symbols: &[Expr]) -> Vec<PyDict<Expr, Exp
 pub(crate) fn checksol(f: &Expr, sol: &PyDict<Expr, Expr>) -> Option<bool> {
     let _ = (f, sol);
     not_ported("checksol")
-}
-
-/// `dsolve_system(eqs, funcs, t, ics, doit)`
-pub(crate) fn dsolve_system(
-    eqs: &[Expr],
-    funcs: Option<&[Expr]>,
-    t: Option<&Expr>,
-    ics: Option<&[(Expr, Expr)]>,
-    doit: bool,
-) -> Vec<Vec<Expr>> {
-    let _ = (eqs, funcs, t, ics, doit);
-    not_ported("dsolve_system")
 }
 
 /// `Poly(e, x).degree()`; `None` for `-oo`

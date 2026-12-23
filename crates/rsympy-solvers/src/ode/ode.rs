@@ -26,6 +26,7 @@ use crate::deutils::{
 };
 use crate::need::{self, SolveFlags};
 use crate::ode::single::{SingleODEProblem, solver_map};
+use crate::ode::systems::{DsolveSystemOptions, dsolve_system};
 
 mod alg;
 pub mod constants;
@@ -312,7 +313,12 @@ pub fn dsolve_system_of(
     func: Option<&[Expr]>,
     ics: Option<&[(Expr, Expr)]>,
 ) -> SystemSols {
-    let sol = catch(|| need::dsolve_system(eq, func, None, ics, true));
+    let system_options = DsolveSystemOptions {
+        ics,
+        doit: true,
+        ..DsolveSystemOptions::default()
+    };
+    let sol = catch(|| dsolve_system(eq, func, None, &system_options));
     match sol {
         Ok(mut sol) => {
             return if sol.len() == 1 {
