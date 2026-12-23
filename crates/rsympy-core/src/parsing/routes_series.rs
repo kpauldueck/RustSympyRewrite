@@ -248,7 +248,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 Some(o @ (Obj::List(_) | Obj::Tuple(_))) => super::routes::expr_items(&o, name),
                 o => vec![sympified(o)],
             };
-            let terms = crate::series::add::extract_leading_order(e, &symbols, None);
+            let terms = crate::order::extract_leading_order(e, &symbols, None);
             Obj::tuple(terms.into_iter().map(|(t, o)| pair(t, o)).collect())
         }
         _ => not_ported(format!("the method {name}")),

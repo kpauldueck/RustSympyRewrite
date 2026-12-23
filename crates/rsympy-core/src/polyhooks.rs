@@ -5,6 +5,7 @@
 use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::exprtools::{factor_terms, gcd_terms_seq};
+use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
 
 /// `cancel(e)`.
@@ -56,6 +57,8 @@ fn is_term(e: &Expr, denominators: bool) -> bool {
                 || g.is_Function()
                     && !g.is_a(Tag::ExpBase)
                     && !g.is_Piecewise()
+                    // (`Poly` expands: log(3**y) is y*log(3))
+                    && g.expand(true, &Hints::default()) == *g
                     && g.args().iter().all(|a| {
                         a.is_a(Tag::Expr) && factor_terms(a, true, false, false, true) == *a
                     }))
@@ -171,10 +174,10 @@ pub fn decompogen(_f: &Expr, _symbol: &Expr) -> Vec<Expr> {
 pub fn compogen(_g_s: &[Expr], _symbol: &Expr) -> Expr {
     not_ported("compogen (sympy.solvers)")
 }
+
 /// A solution of `solveset(e, x)`: the one that `dict(zip((x,), solveset(e, x)))`
 /// takes (`Order._eval_subs`).
 pub fn solveset_first(_e: &Expr, _x: &Expr) -> Expr {
-    not_ported("solveset (sympy.solvers)")
     not_ported("solveset")
 }
 
