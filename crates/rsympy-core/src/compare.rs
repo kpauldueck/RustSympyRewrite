@@ -1623,6 +1623,16 @@ fn as_real_imag(x: &Expr) -> (Expr, Expr) {
     if x.is_Number() && x.is_extended_real() == Some(true) {
         return (x.clone(), s::zero());
     }
+    // Mul.as_real_imag of b*I, which is how evalf writes an imaginary
+    // number: coeffr = [b], coeffi = [I] and imco = im(I) = 1
+    if x.is_Mul()
+        && let [b, i] = x.args()
+        && i.is_cls(C::ImaginaryUnit)
+        && b.is_Number()
+        && b.is_extended_real() == Some(true)
+    {
+        return (s::zero(), b.clone());
+    }
     not_ported(format!("as_real_imag of {}", x.class_name()))
 }
 
