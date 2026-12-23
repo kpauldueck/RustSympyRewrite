@@ -2,11 +2,10 @@
 //! `parsing::areas`): what is common to all kinds of random variables, then
 //! the hooks of each `routes_<module>.rs`.
 
-use crate::basic::{Pattern, atoms};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::HintValue;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_name};
@@ -756,13 +755,6 @@ fn pspace_attribute(e: &Expr, name: &str) -> Option<Obj> {
         },
         _ => return None,
     })
-}
-
-/// Whether an expression holds a random symbol: for callers outside the
-/// package.
-#[allow(dead_code)]
-pub(crate) fn is_random_expr(e: &Expr) -> bool {
-    !atoms(e, &[Pattern::Tag(Tag::RandomSymbol)]).is_empty()
 }
 
 /// `Dict` of a Python dict (`sympify(d)`).

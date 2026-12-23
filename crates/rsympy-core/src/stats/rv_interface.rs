@@ -95,7 +95,7 @@ pub(crate) fn entropy(expr: &Expr, condition: Option<&Expr>, kwargs: &Kwargs) ->
             .reduce(|a, b| ops::add(&a, &b))
             .map_or_else(s::zero, |v| ops::reflected::add(&s::zero(), &v)),
         Answer::Expr(pdf) => {
-            let v = call_answer(&pdf, &[expr.clone()]);
+            let v = call_answer(&pdf, std::slice::from_ref(expr));
             e_of(&ops::neg(&log_base(&v, &base)), None, &Kwargs::default())
         }
     }
@@ -198,7 +198,13 @@ pub(crate) fn median(x: &Expr) -> Expr {
         let z = dummy(Some("x"), &[]);
         let f = ops::sub(&call_answer(&cdf, std::slice::from_ref(&z)), &half);
         let f = functions::piecewise::piecewise_fold(&f, None);
-        // pspace(X).set: the domain's
+        // pspace(X).set: the domain's, where there is one
+        if !ps.is_instance("sympy.stats.rv.SinglePSpace") {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'set'", ps.class_name()),
+            );
+        }
         let set = super::rv::domain_set(&super::rv::domain(&ps));
         return deps::solveset(&f, &z, Some(&set));
     }
