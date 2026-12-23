@@ -335,6 +335,7 @@ fn dispatch(v: &Vector) -> Value {
                 R::List(syms.into_iter().map(R::E).collect()),
             ]))
         }
+        "fraction" => pair(exprtools::fraction(&e(), flag(v, "exact"))),
         "factor_nc" => Value::Expr(exprtools::factor_nc(&e())),
         _ => v.unknown_op(),
     }

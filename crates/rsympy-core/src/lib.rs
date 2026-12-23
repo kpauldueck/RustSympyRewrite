@@ -37,6 +37,7 @@
 pub mod add;
 pub mod assume;
 pub mod basic;
+pub mod binding;
 pub mod compare;
 pub mod construct;
 pub mod ctx;
@@ -60,7 +61,9 @@ pub mod power;
 pub mod printing;
 pub mod py;
 pub mod relational;
+pub mod replace;
 pub mod symbol;
+pub mod subs_class;
 pub mod sympify;
 pub mod testing;
 pub mod traversal;

@@ -358,8 +358,11 @@ pub(crate) fn eval_subs(p: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     // `exp`, which no SymPy object equals.)
     if old == base {
         // `new.is_Function and isinstance(new, Callable)`: only a Lambda
-        if new.is_Function() && new.is_cls(C::Lambda) {
-            not_ported("Pow._eval_subs: calling a Lambda");
+        if matches!(new.cls(), C::Lambda | C::IdentityFunction) {
+            return Some(crate::functions::lambda::call(
+                new,
+                &[crate::basic::_subs(exp, old, new)],
+            ));
         }
         return Some(ops::pow(new, &crate::basic::_subs(exp, old, new)));
     }
@@ -571,9 +574,13 @@ fn subs_check(
     (false, None, None)
 }
 
-/// Whether `as_int(n, strict=False)` succeeds: `int(n)` works and equals
-/// `n`. `int()` of an expression that is not a number raises TypeError
-/// (so ValueError here); of a number expression it needs evalf.
+/// Whether `as_int(n, strict=False)` succeeds: `int(n)` works and
+/// `n - int(n)` is falsy.
+///
+/// `int()` of an expression that is not a number, or whose value it cannot
+/// settle, raises TypeError, and `n - int(n)` is only ever a falsy object
+/// when it is a Number: an expression such as `sqrt(2)` or `I` that is not
+/// a Number itself fails one way or the other, whatever its value.
 fn as_int_nonstrict(n: &Expr) -> bool {
     if n.is_Integer() {
         return true;
@@ -584,16 +591,10 @@ fn as_int_nonstrict(n: &Expr) -> bool {
     if n.is_Float() {
         return crate::numbers::int_valued(n);
     }
-    if matches!(
-        n.cls(),
-        C::Infinity | C::NegativeInfinity | C::NaN | C::ComplexInfinity
-    ) {
-        return false;
+    if n.is_number() && (n.is_Add() || n.is_Mul()) && n.func(n.args().to_vec()).is_Number() {
+        not_ported("int() of an unevaluated sum or product (needs evalf)");
     }
-    if !n.is_number() {
-        return false;
-    }
-    not_ported(format!("int() of {} (needs evalf)", n.class_name()))
+    false
 }
 
 /// `Pow._eval_expand_power_base()` with default hints.

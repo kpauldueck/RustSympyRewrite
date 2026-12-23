@@ -78,21 +78,12 @@ impl Pattern {
     }
 }
 
-/// `isinstance(e, cls)` for a class of the class table. The only classes
-/// of the table with subclasses in it are `Integer` (`Zero`, `One`,
-/// `NegativeOne`), `Rational` (those, `Integer` and `Half`), `Symbol`
-/// (`Dummy`, `Wild`), which have tags of their own, `Tuple`
-/// (`ExprCondPair`), and the undefined functions, which all share
-/// `AppliedUndef`.
+/// `isinstance(e, cls)` for a class of the class table (`issubclass` is
+/// answered by the table the oracle generates).
 fn isinstance_class(e: &Expr, c: C) -> bool {
-    match c {
-        C::Integer => e.is_a(Tag::Integer),
-        C::Rational => e.is_a(Tag::Rational),
-        C::Symbol => e.is_a(Tag::Symbol),
-        C::Tuple => matches!(e.cls(), C::Tuple | C::ExprCondPair),
-        C::AppliedUndef => e.is_a(Tag::AppliedUndef),
-        _ => e.cls() == c,
-    }
+    crate::generated_function::FUNCTION_INFO[e.cls() as usize]
+        .supers
+        .contains(&c)
 }
 
 // ---------------------------------------------------------------------------
@@ -365,7 +356,7 @@ fn py_iter(e: &Expr) -> Option<Vec<Expr>> {
 }
 
 /// `x in _illegal`: nan, oo, -oo or zoo.
-fn is_illegal(e: &Expr) -> bool {
+pub(crate) fn is_illegal(e: &Expr) -> bool {
     matches!(
         e.cls(),
         C::NaN | C::Infinity | C::NegativeInfinity | C::ComplexInfinity
@@ -492,11 +483,16 @@ pub fn subs_hint(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
 /// `fallback(self, old, new)` in `Basic._subs`: try to replace `old` with
 /// `new` in any of `self`'s arguments.
 fn fallback(e: &Expr, old: &Expr, new: &Expr, hack2: bool) -> Expr {
+    fallback_with(e, &|a| subs_hint(a, old, new, hack2), hack2)
+}
+
+/// [`fallback`] with `arg._subs(old, new, **hints)` given as `sub`.
+pub(crate) fn fallback_with(e: &Expr, sub: &dyn Fn(&Expr) -> Expr, hack2: bool) -> Expr {
     let mut hit = false;
     let mut args = e.args().to_vec();
     for a in args.iter_mut() {
         // (every arg is a Basic, which has _eval_subs)
-        let arg = subs_hint(a, old, new, hack2);
+        let arg = sub(a);
         if !is_same(&arg, a) {
             hit = true;
             *a = arg;
@@ -539,9 +535,11 @@ pub fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         "Mul" => crate::mul::eval_subs(e, old, new),
         "Pow" => crate::power::eval_subs(e, old, new),
         // Application._eval_subs only acts when `old` is the function class
-        // itself and `new` a callable (`f(x).subs(f, g)`): `old == self.func`
-        // is false for every SymPy object `old`, so here it is always None.
+        // itself and `new` a callable (`f(x).subs(f, g)`, which
+        // `crate::subs_class` handles): `old == self.func` is false for
+        // every SymPy object `old`, so here it is always None.
         "Application" => None,
+        "And" | "Or" | "Xor" => crate::logic::subs::eval_subs(e, old, new),
         o => not_ported(format!("{o}._eval_subs")),
     }
 }

@@ -160,7 +160,7 @@ pub fn call(l: &Expr, args: &[Expr]) -> Expr {
 
     let d = match_signature(&signature(l), args);
 
-    xreplace(&expr(l), &d)
+    crate::basic::xreplace(&expr(l), &d)
 }
 
 /// `self._match_signature(sig, args)`.
@@ -186,38 +186,6 @@ fn match_signature(sig: &Expr, args: &[Expr]) -> PyDict<Expr, Expr> {
     let mut symargmap = PyDict::new();
     rmatch(sig.args(), args, &mut symargmap);
     symargmap
-}
-
-/// `expr.xreplace(rule)` (`Atom.xreplace` for an atom, else
-/// `Basic._xreplace`).
-///
-/// `Basic.xreplace` belongs to the subs unit; this private copy serves
-/// `Lambda.__call__` until that port is merged.
-fn xreplace(e: &Expr, rule: &PyDict<Expr, Expr>) -> Expr {
-    if e.is_Atom() {
-        // Atom.xreplace: rule.get(self, self)
-        return rule.get(e).cloned().unwrap_or_else(|| e.clone());
-    }
-    xreplace_tracked(e, rule).0
-}
-
-/// `Basic._xreplace(rule)`: the result and whether anything was replaced.
-fn xreplace_tracked(e: &Expr, rule: &PyDict<Expr, Expr>) -> (Expr, bool) {
-    if let Some(v) = rule.get(e) {
-        return (v.clone(), true);
-    } else if !rule.is_empty() {
-        let mut args = Vec::with_capacity(e.args().len());
-        let mut changed = false;
-        for a in e.args() {
-            let (a_xr, hit) = xreplace_tracked(a, rule);
-            args.push(a_xr);
-            changed |= hit;
-        }
-        if changed {
-            return (e.func(args), true);
-        }
-    }
-    (e.clone(), false)
 }
 
 /// `Lambda._eval_evalf(prec)`: `self.func(self.args[0],

@@ -66,14 +66,6 @@ impl Expr {
     }
 }
 
-/// `x in _illegal`: nan, oo, -oo or zoo.
-fn is_illegal(e: &Expr) -> bool {
-    matches!(
-        e.cls(),
-        C::NaN | C::Infinity | C::NegativeInfinity | C::ComplexInfinity
-    )
-}
-
 /// `a.args_cnc(cset=True, warn=warn)`: the commutative factors as a set
 /// (raising ValueError for repeated ones when `warn`) and the others.
 fn args_cnc_set(a: &Expr, warn: bool) -> (HashSet<Expr>, Vec<Expr>) {
@@ -517,7 +509,7 @@ impl Expr {
         } else {
             let syms = self.free_symbols();
             if syms.is_empty() {
-                return Some(!is_illegal(self));
+                return Some(!crate::basic::is_illegal(self));
             }
             syms
         };
@@ -527,7 +519,7 @@ impl Expr {
     /// `self._eval_is_rational_function(syms)`.
     pub fn eval_is_rational_function(&self, syms: &[Expr]) -> Option<bool> {
         match self.method_owner(Method::EvalIsRationalFunction) {
-            "AtomicExpr" => Some(!is_illegal(self)),
+            "AtomicExpr" => Some(!crate::basic::is_illegal(self)),
             "Add" => crate::add::eval_is_rational_function(self, syms),
             "Mul" => crate::mul::eval_is_rational_function(self, syms),
             "Pow" => crate::power::eval_is_rational_function(self, syms),
@@ -1126,7 +1118,12 @@ fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>)
         return;
     }
     if e.is_a(Tag::ExprWithLimits) || matches!(e.cls(), C::Derivative | C::Subs) {
-        crate::error::not_ported(format!("{}.free_symbols", e.class_name()));
+        for s in crate::binding::free_symbols(e) {
+            if seen.insert(s.clone()) {
+                out.push(s);
+            }
+        }
+        return;
     }
     for a in e.args() {
         collect_free_symbols(a, out, seen);

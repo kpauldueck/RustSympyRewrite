@@ -852,26 +852,6 @@ fn rational_sign(r: &Expr) -> i32 {
     r.p().signum()
 }
 
-/// `co_self.extract_multiplicatively(co_old)` for two different
-/// Rationals, as `Expr.extract_multiplicatively` does it.
-fn rational_extract_multiplicatively(e: &Expr, c: &Expr) -> Option<Expr> {
-    if c.is_cls(C::One) {
-        return Some(e.clone());
-    } else if c == e {
-        return Some(s::one());
-    }
-    let quotient = ops::div(e, c);
-    let ok = if e.is_Integer() {
-        quotient.is_Integer()
-    } else {
-        quotient.is_Rational()
-    };
-    if !ok || e.is_positive() == Some(true) && quotient.is_negative() == Some(true) {
-        return None;
-    }
-    Some(quotient)
-}
-
 /// `multiplicity(p, n)` (`sympy.ntheory.factor_`) for two Rationals.
 fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
     let m = |p: &Int, n: &Int| -> Int {
@@ -1049,7 +1029,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // if coeffs are the same there will be no updating to do
         // below after breakup() step; so skip (and keep co_xmul=None)
         if co_old != co_self {
-            co_xmul = rational_extract_multiplicatively(&co_self, &co_old);
+            co_xmul = co_self.extract_multiplicatively(&co_old);
         }
     } else if co_old.is_Rational() {
         return rv;
