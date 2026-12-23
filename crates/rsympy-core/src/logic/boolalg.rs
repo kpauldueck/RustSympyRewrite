@@ -837,51 +837,8 @@ fn new_keep_true(cls: C, args: Vec<Expr>) -> Expr {
 }
 
 // ===========================================================================
-// _eval_subs and equals
+// equals
 // ===========================================================================
-
-/// `And._eval_subs(old, new)`, `Or._eval_subs` and `Xor._eval_subs`.
-pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
-    let cls = e.cls();
-    // `old_set.issubset(args)`, then `set(args) - old_set` with `new` added
-    let swap = |args: &[Expr]| -> Option<Vec<Expr>> {
-        if old.cls() != cls || !old.args().iter().all(|a| args.contains(a)) {
-            return None;
-        }
-        let mut out = Vec::new();
-        for a in args {
-            if !old.args().contains(a) {
-                set_add(&mut out, a.clone());
-            }
-        }
-        set_add(&mut out, new.clone());
-        Some(out)
-    };
-    if cls == C::Xor {
-        return swap(e.args()).map(|args| e.func(args));
-    }
-    // And stops at False and drops True; Or the other way round
-    let stop = cls == C::Or;
-    let mut args = Vec::new();
-    let mut bad: Option<&Expr> = None;
-    for i in e.args() {
-        let Some(r) = crate::error::catch_kind(ErrorKind::TypeError, || i.subs(old, new)) else {
-            // store TypeError
-            bad = bad.or(Some(i));
-            continue;
-        };
-        if eq_py_bool(&r, stop) {
-            return Some(boolean(stop));
-        } else if !eq_py_bool(&r, !stop) {
-            args.push(r);
-        }
-    }
-    if let Some(bad) = bad {
-        // let it raise
-        bad.subs(old, new);
-    }
-    Some(e.func(swap(&args).unwrap_or(args)))
-}
 
 /// `Boolean.equals(self, other)`: the same atoms and no assignment that
 /// tells them apart.

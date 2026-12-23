@@ -127,11 +127,14 @@ fn decode(j: &Json) -> Value {
     }
 }
 
-/// Loads `oracle/diff/core_<area>.json`.
+/// Loads `oracle/diff/core_<area>.json`, or the file of that name in
+/// `$RSYMPY_DIFF_DIR` (for throwaway comparisons outside the repository).
 pub fn load(area: &str) -> Vec<Json> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../oracle/diff")
-        .join(format!("core_{area}.json"));
+    let dir = std::env::var_os("RSYMPY_DIFF_DIR").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../oracle/diff"),
+        std::path::PathBuf::from,
+    );
+    let path = dir.join(format!("core_{area}.json"));
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}; run oracle/gen_diff_{area}.py", path.display()));
     let body: Json = serde_json::from_str(&text).expect("valid JSON");

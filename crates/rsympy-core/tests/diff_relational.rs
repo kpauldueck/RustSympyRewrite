@@ -263,7 +263,7 @@ fn qm(op: &str, v: &Vector) -> Option<Value> {
 //      3 `as_real_imag`
 #[test]
 fn relational_matches_sympy() {
-    run_partial("relational", 25, |v| {
+    run_partial("relational", 21, |v| {
         let p = || v.expr(0);
         let q = || v.expr(1);
         match v.op.as_str() {

@@ -79,14 +79,6 @@ impl Expr {
     }
 }
 
-/// `x in _illegal`: nan, oo, -oo or zoo.
-fn is_illegal(e: &Expr) -> bool {
-    matches!(
-        e.cls(),
-        C::NaN | C::Infinity | C::NegativeInfinity | C::ComplexInfinity
-    )
-}
-
 /// `a.args_cnc(cset=True, warn=warn)`: the commutative factors as a set
 /// (raising ValueError for repeated ones when `warn`) and the others.
 fn args_cnc_set(a: &Expr, warn: bool) -> (HashSet<Expr>, Vec<Expr>) {
@@ -107,6 +99,39 @@ fn args_cnc_set(a: &Expr, warn: bool) -> (HashSet<Expr>, Vec<Expr>) {
         );
     }
     (set, nc)
+}
+
+thread_local! {
+    static ADDITIVE_LEVELS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of `extract_additively` calling itself. When the coefficient
+/// it finds is no help (`0*zoo` is nan, which is true), nothing is taken
+/// away and SymPy recurses until Python gives up with a RecursionError.
+/// Every level that does take something away leaves less to extract from,
+/// so an extraction that ends stays far below the limit.
+struct AdditiveLevel;
+
+impl AdditiveLevel {
+    const LIMIT: u32 = 100;
+
+    fn enter() -> AdditiveLevel {
+        let level = ADDITIVE_LEVELS.get() + 1;
+        if level > Self::LIMIT {
+            raise(
+                ErrorKind::RecursionError,
+                "maximum recursion depth exceeded",
+            );
+        }
+        ADDITIVE_LEVELS.set(level);
+        AdditiveLevel
+    }
+}
+
+impl Drop for AdditiveLevel {
+    fn drop(&mut self) {
+        ADDITIVE_LEVELS.set(ADDITIVE_LEVELS.get() - 1);
+    }
 }
 
 /// `find(l, sub, first)` in `Expr.coeff`: where `sub` appears in `l`, the
@@ -530,7 +555,7 @@ impl Expr {
         } else {
             let syms = self.free_symbols();
             if syms.is_empty() {
-                return Some(!is_illegal(self));
+                return Some(!crate::basic::is_illegal(self));
             }
             syms
         };
@@ -540,7 +565,7 @@ impl Expr {
     /// `self._eval_is_rational_function(syms)`.
     pub fn eval_is_rational_function(&self, syms: &[Expr]) -> Option<bool> {
         match self.method_owner(Method::EvalIsRationalFunction) {
-            "AtomicExpr" => Some(!is_illegal(self)),
+            "AtomicExpr" => Some(!crate::basic::is_illegal(self)),
             "Add" => crate::add::eval_is_rational_function(self, syms),
             "Mul" => crate::mul::eval_is_rational_function(self, syms),
             "Pow" => crate::power::eval_is_rational_function(self, syms),
@@ -720,6 +745,12 @@ impl Expr {
     /// `self.args_cnc(split_1=split_1)`: commutative and non-commutative
     /// factors, keeping order.
     pub fn args_cnc(&self, split_1: bool) -> (Vec<Expr>, Vec<Expr>) {
+        if !self.is_a(Tag::Expr) {
+            raise(
+                ErrorKind::AttributeError,
+                format!("'{}' object has no attribute 'args_cnc'", self.class_name()),
+            );
+        }
         let args = self.mul_args();
         let split = args
             .iter()
@@ -1009,6 +1040,16 @@ impl Expr {
     pub fn extract_additively(&self, c: &Expr) -> Option<Expr> {
         use crate::exprtools::{py_ge, py_gt, py_le, py_lt};
         use crate::ops;
+        if !self.is_a(Tag::Expr) {
+            raise(
+                ErrorKind::AttributeError,
+                format!(
+                    "'{}' object has no attribute 'extract_additively'",
+                    self.class_name()
+                ),
+            );
+        }
+        let _level = AdditiveLevel::enter();
         if self.is_cls(C::NaN) {
             return None;
         }
@@ -1045,6 +1086,8 @@ impl Expr {
         // `x or y` on SymPy objects: `x` unless it is falsy.
         let or_else = |x: Option<Expr>, y: Expr| x.filter(|x| x.truthy()).unwrap_or(y);
         let one = s::one();
+        // `diff.extract_additively(c) or diff`
+        let extract_rest = |diff: &Expr| or_else(diff.extract_additively(c), diff.clone());
 
         // handle the args[0].is_Number case separately
         // since we will have trouble looking for the coeff of
@@ -1055,7 +1098,7 @@ impl Expr {
             let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
             if xa0.truthy() {
                 let diff = ops::sub(self, &ops::mul(&co, c));
-                let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+                let rv = ops::add(&xa0, &extract_rest(&diff));
                 return rv.truthy().then_some(rv);
             }
             // term-wise
@@ -1083,7 +1126,7 @@ impl Expr {
         };
         let xa0 = ops::mul(&or_else(co.extract_additively(&one), s::zero()), c);
         if xa0.truthy() {
-            let rv = ops::add(&xa0, &or_else(diff.extract_additively(c), diff.clone()));
+            let rv = ops::add(&xa0, &extract_rest(&diff));
             return rv.truthy().then_some(rv);
         }
         // term-wise
@@ -1139,7 +1182,12 @@ fn collect_free_symbols(e: &Expr, out: &mut Vec<Expr>, seen: &mut HashSet<Expr>)
         return;
     }
     if e.is_a(Tag::ExprWithLimits) || matches!(e.cls(), C::Derivative | C::Subs) {
-        crate::error::not_ported(format!("{}.free_symbols", e.class_name()));
+        for s in crate::binding::free_symbols(e) {
+            if seen.insert(s.clone()) {
+                out.push(s);
+            }
+        }
+        return;
     }
     for a in e.args() {
         collect_free_symbols(a, out, seen);

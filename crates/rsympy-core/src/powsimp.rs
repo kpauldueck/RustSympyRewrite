@@ -1,0 +1,772 @@
+//! `powsimp` and `powdenest`, ported from `sympy/simplify/powsimp.py`.
+//!
+//! | Rust | Python |
+//! |---|---|
+//! | [`powsimp`] | `powsimp(expr, deep=False, combine=.., force=False)` |
+//! | [`powdenest`] | `powdenest(eq, force=False, polar=False)` |
+//! | `denest_pow` | `_denest_pow` |
+//! | `count_ops` | `count_ops(expr)` for an Expr (`sympy/core/function.py`) |
+//!
+//! Only what `Mul._eval_subs` asks for is here: the `deep`, `force` and
+//! `polar` options are not. `_denest_pow` takes logarithms apart when the
+//! base is a product without a single atom among its factors, or when an
+//! exponential has a logarithm in its exponent; those cases raise
+//! `NotPortedYet`, and so does joining two sums with a common power that is
+//! not an integer (it expands the product).
+
+use std::sync::LazyLock;
+
+use rsympy_num::Int;
+
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::exprtools::py_lt;
+use crate::generated::ClassId as C;
+use crate::mul::rational_multiplicity;
+use crate::numbers::{equal_valued, s};
+use crate::ops;
+use crate::power::pow;
+use crate::py::PyDict;
+
+/// `_y`: `Dummy('y')`, made once when SymPy imports powsimp. Its index only
+/// has to differ from every other Dummy's.
+static Y: LazyLock<Expr> =
+    LazyLock::new(|| crate::symbol::dummy_with_index("y", i64::MAX as u64, &[]));
+
+/// The `combine` argument of `powsimp`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Combine {
+    All,
+    Base,
+}
+
+/// `isinstance(e, exp)`: also true for a Pow with the base E.
+fn is_exp(e: &Expr) -> bool {
+    e.is_cls(C::Exp) || (e.is_cls(C::Pow) && e.arg(0).is_cls(C::Exp1))
+}
+
+fn yes(b: Option<bool>) -> bool {
+    b == Some(true)
+}
+
+/// `powdenest(eq)`.
+pub fn powdenest(eq: &Expr) -> Expr {
+    let new = powsimp(eq, Combine::All);
+    let filter = |m: &Expr| m.is_Pow() || is_exp(m);
+    crate::basic::xreplace_with(
+        &new,
+        &crate::basic::Transform {
+            transform: &denest_pow,
+            filter: &filter,
+        },
+    )
+}
+
+/// `powsimp(expr, combine=combine)`.
+pub fn powsimp(expr: &Expr, combine: Combine) -> Expr {
+    if expr.is_Atom() {
+        return expr.clone();
+    }
+    let y = &*Y;
+    let mut expr = expr.clone();
+    if expr.is_Add() || expr.is_Mul() && !expr.args().contains(y) {
+        expr = expr.func(expr.args().iter().map(|w| powsimp(w, combine)).collect());
+    }
+    if expr.is_Pow() {
+        return ops::div(&powsimp(&ops::mul(&expr, y), combine), y);
+    }
+    if !expr.is_Mul() {
+        return expr;
+    }
+    match combine {
+        Combine::All => combine_exponents(&expr),
+        Combine::Base => combine_bases(&expr),
+    }
+}
+
+/// `d[k] += v` for a dict that may not have the key.
+fn add_to(d: &mut PyDict<Expr, Expr>, k: Expr, v: &Expr) {
+    let new = match d.get(&k) {
+        Some(old) => ops::add(old, v),
+        None => v.clone(),
+    };
+    d.insert(k, new);
+}
+
+/// The part of `powsimp` for a Mul with `combine='all'`.
+fn combine_exponents(expr: &Expr) -> Expr {
+    // Collect base/exp data, while maintaining order in the
+    // non-commutative parts of the product
+    let mut lists: PyDict<Expr, Vec<Expr>> = PyDict::new();
+    let mut nc_part: Vec<Expr> = Vec::new();
+    let mut coeff = s::one();
+    for term in expr.args() {
+        if term.is_Rational() {
+            coeff = ops::mul(&coeff, term);
+            continue;
+        }
+        let term = if term.is_Pow() {
+            denest_pow(term)
+        } else {
+            term.clone()
+        };
+        if yes(term.is_commutative()) {
+            let (mut b, mut e) = term.as_base_exp();
+            if b.is_Pow() || is_exp(&b) {
+                // don't let smthg like sqrt(x**a) split into x**a, 1/2
+                // or else it will be joined as x**(a/2) later
+                b = ops::pow(&b, &e);
+                e = s::one();
+            }
+            lists.setdefault_with(b, Vec::new).push(e);
+        } else {
+            // This is the logic that combines exponents for equal,
+            // but non-commutative bases: A**x*A**y == A**(x+y).
+            if let Some(last) = nc_part.last_mut() {
+                let (b1, e1) = last.as_base_exp();
+                let (b2, e2) = term.as_base_exp();
+                if b1 == b2 && yes(e1.is_commutative()) && yes(e2.is_commutative()) {
+                    *last = pow(&b1, &crate::add::add(vec![e1, e2]));
+                    continue;
+                }
+            }
+            nc_part.push(term);
+        }
+    }
+
+    // add up exponents of common bases
+    let mut c_powers: PyDict<Expr, Expr> = PyDict::new();
+    for b in lists.keys() {
+        c_powers.insert(b.clone(), s::zero());
+    }
+    for (b, mut e) in ordered_items(&lists) {
+        // allow 2**x/4 -> 2**(x - 2); don't do this when b and e are
+        // Numbers since autoevaluation will undo it
+        if b.truthy()
+            && b.is_Rational()
+            && !e.iter().all(|ei| ei.is_Number())
+            && !coeff.is_cls(C::One)
+            && !b.is_cls(C::One)
+            && !b.is_cls(C::NegativeOne)
+        {
+            let m = rational_multiplicity(&rational_abs(&b), &rational_abs(&coeff));
+            if !m.is_zero() {
+                let m = Expr::integer(m);
+                coeff = ops::div(&coeff, &ops::pow(&b, &m));
+                e.push(m);
+            }
+        }
+        c_powers.insert(b, crate::add::add(e));
+    }
+    if !coeff.is_cls(C::One) {
+        add_to(&mut c_powers, coeff, &s::one());
+    }
+
+    let items = |d: &PyDict<Expr, Expr>| -> Vec<(Expr, Expr)> {
+        d.iter().map(|(b, e)| (b.clone(), e.clone())).collect()
+    };
+
+    // check for base and inverted base pairs
+    let mut skip: Vec<Expr> = Vec::new(); // skip if we already saw them
+    for (b, e) in items(&c_powers) {
+        if skip.contains(&b) {
+            continue;
+        }
+        if yes(b.is_positive()) || yes(b.is_polar()) {
+            let binv = ops::div(&s::one(), &b);
+            // Special case for float 1
+            if b.is_Float() && equal_valued(&b, &s::one()) {
+                c_powers.insert(b, s::one());
+                continue;
+            }
+            if b != binv && c_powers.contains_key(&binv) {
+                if b.as_numer_denom().0.is_cls(C::One) {
+                    c_powers.remove(&b);
+                    add_to(&mut c_powers, binv, &ops::neg(&e));
+                } else {
+                    let e = c_powers.remove(&binv).expect("just seen");
+                    skip.push(binv);
+                    add_to(&mut c_powers, b, &ops::neg(&e));
+                }
+            }
+        }
+    }
+
+    // check for base and negated base pairs
+    for (b, e) in items(&c_powers) {
+        if !(b.is_Symbol() || b.is_Add()) {
+            continue;
+        }
+        let nb = ops::neg(&b);
+        if c_powers.contains_key(&nb)
+            && c_powers.contains_key(&b)
+            && (b.is_positive().is_some() || yes(e.is_integer()))
+        {
+            let mut e = e;
+            if yes(e.is_integer()) || yes(b.is_negative()) {
+                let v = c_powers.remove(&b).expect("just seen");
+                add_to(&mut c_powers, nb, &v);
+            } else {
+                // (-b).is_positive so use its e
+                e = c_powers.remove(&nb).expect("just seen");
+                add_to(&mut c_powers, b, &e);
+            }
+            add_to(&mut c_powers, s::negative_one(), &e);
+        }
+    }
+
+    // filter c_powers and convert to a list
+    let mut c_powers = items(&c_powers);
+    c_powers.retain(|(_, e)| e.truthy());
+    let c_powers = join_radicals(c_powers);
+
+    // rebuild the expression
+    let newexpr = expr.func(c_powers.iter().map(|(b, e)| pow(b, e)).collect());
+    ops::mul(
+        &powsimp(&expr.func(nc_part), Combine::Base),
+        &powsimp(&newexpr, Combine::Base),
+    )
+}
+
+/// `ordered(iter(c_powers.items()))`: each item sorts like the tuple of its
+/// base and its list of exponents.
+fn ordered_items(d: &PyDict<Expr, Vec<Expr>>) -> Vec<(Expr, Vec<Expr>)> {
+    let tuple = |args: Vec<Expr>| crate::construct::raw(C::Tuple, args);
+    crate::compare::ordered(
+        d.iter()
+            .map(|(b, e)| tuple(vec![b.clone(), tuple(e.clone())]))
+            .collect(),
+    )
+    .iter()
+    .map(|t| (t.arg(0).clone(), t.arg(1).args().to_vec()))
+    .collect()
+}
+
+fn rational_abs(r: &Expr) -> Expr {
+    if r.p().is_negative() {
+        ops::neg(r)
+    } else {
+        r.clone()
+    }
+}
+
+/// `(b**s, c.q)`: a base whose exponent has the denominator `c.q`.
+type Key = (Expr, Expr);
+
+/// `bkey(b, e)`: `(b**s, c.q), c.p` where `e -> c*s`.
+fn bkey(b: &Expr, e: &Expr) -> (Key, Expr) {
+    let (p, q) = (
+        |e: &Expr| Expr::integer(e.p()),
+        |e: &Expr| Expr::integer(e.q()),
+    );
+    if e.is_Integer() {
+        ((b.clone(), s::one()), e.clone())
+    } else if e.is_Rational() {
+        ((b.clone(), q(e)), p(e))
+    } else {
+        let (c, m) = e.as_coeff_Mul(true);
+        if c.is_cls(C::One) {
+            ((ops::pow(b, e), s::one()), s::one())
+        } else if yes(m.is_integer()) {
+            ((b.clone(), q(&c)), ops::mul(&m, &p(&c)))
+        } else {
+            ((ops::pow(b, &m), q(&c)), p(&c))
+        }
+    }
+}
+
+/// `bkey(b)`, with the exponent from `as_base_exp()`.
+fn bkey_of(b: &Expr) -> (Key, Expr) {
+    let (b, e) = b.as_base_exp();
+    bkey(&b, &e)
+}
+
+/// `ratq(x)`: the denominator of the exponent of `x` as it appears in the
+/// key.
+fn ratq(x: &Expr) -> Int {
+    bkey_of(x).0.1.p()
+}
+
+/// `common_b[k] += v` where a missing key is a KeyError.
+fn update_count(common_b: &mut PyDict<Key, Expr>, k: &Key, f: impl FnOnce(&Expr) -> Expr) {
+    match common_b.get_mut(k) {
+        Some(v) => *v = f(v),
+        None => raise(ErrorKind::KeyError, format!("({}, {})", k.0, k.1)),
+    }
+}
+
+/// `update(b)`: Decide what to do with base, b. If its exponent is now an
+/// integer multiple of the Rational denominator, then remove it and put the
+/// factors of its base in the common_b dictionary or update the existing
+/// bases if necessary. If it has been zeroed out, simply remove the base.
+fn update(b: &Key, common_b: &mut PyDict<Key, Expr>, bases: &mut Vec<Key>) {
+    let Some(count) = common_b.get(b) else {
+        raise(ErrorKind::KeyError, format!("({}, {})", b.0, b.1));
+    };
+    let newe = ops::floordiv(count, &b.1);
+    let r = ops::rem(count, &b.1);
+    if r.truthy() {
+        return;
+    }
+    common_b.remove(b);
+    if newe.truthy() {
+        for m in ops::pow(&b.0, &newe).mul_args() {
+            let (b, e) = bkey_of(&m);
+            let old = common_b.setdefault_with(b.clone(), s::zero);
+            *old = ops::add(old, &e);
+            if !b.1.is_cls(C::One) {
+                bases.push(b);
+            }
+        }
+    }
+}
+
+/// Checks for Mul bases of Rational powers that can be combined with
+/// separated bases, e.g. `x*sqrt(x*y)*sqrt(x*sqrt(x*y))` ->
+/// `(x*sqrt(x*y))**(3/2)`.
+fn join_radicals(c_powers: Vec<(Expr, Expr)>) -> Vec<(Expr, Expr)> {
+    // assemble a dictionary of the factors having a Rational power
+    let mut common_b: PyDict<Key, Expr> = PyDict::new();
+    let mut done: Vec<(Expr, Expr)> = Vec::new();
+    let mut bases: Vec<Key> = Vec::new();
+    for (b, e) in &c_powers {
+        let (b, e) = bkey(b, e);
+        let new = match common_b.get(&b) {
+            Some(old) => ops::add(old, &e),
+            None => e,
+        };
+        common_b.insert(b.clone(), new);
+        if !b.1.is_cls(C::One) && b.0.is_Mul() {
+            bases.push(b);
+        }
+    }
+    if bases.len() > 1 {
+        // this makes tie-breaking canonical
+        let tuple = |k: &Key| crate::construct::raw(C::Tuple, vec![k.0.clone(), k.1.clone()]);
+        let key = |t: &Expr| crate::compare::default_sort_key(t, None);
+        bases = crate::compare::ordered_with(bases.iter().map(tuple).collect(), &[&key], false)
+            .iter()
+            .map(|t| (t.arg(0).clone(), t.arg(1).clone()))
+            .collect();
+        // handle longest first
+        let measure = |k: &Key| count_ops(&k.0) + count_ops(&k.1);
+        bases.sort_by_key(|k| std::cmp::Reverse(measure(k)));
+    }
+    // (`update` can append to the list that is being iterated)
+    let mut index = 0;
+    while index < bases.len() {
+        let base = bases[index].clone();
+        index += 1;
+        if !common_b.contains_key(&base) {
+            // it may have been removed already
+            continue;
+        }
+        let (mut b, exponent) = base.clone();
+        let mut last = false; // True when no factor of base is a radical
+        let mut qlcm = Int::ONE; // the lcm of the radical denominators
+        loop {
+            let bstart = b.clone();
+            let qstart = qlcm.clone();
+
+            let mut bb: Vec<Key> = Vec::new(); // list of factors
+            let mut ee: Vec<(Expr, Expr)> = Vec::new(); // (factor's expo. and it's current value in common_b)
+            for bi in b.mul_args() {
+                let (bib, bie) = bkey_of(&bi);
+                match common_b.get(&bib) {
+                    Some(count) if !py_lt(count, &bie) => ee.push((bie, count.clone())),
+                    _ => {
+                        ee.clear(); // failed
+                        bb.clear();
+                        break;
+                    }
+                }
+                bb.push(bib);
+            }
+            if !ee.is_empty() {
+                // find the number of integral extractions possible
+                // e.g. [(1, 2), (2, 2)] -> min(2/1, 2/2) -> 1
+                let mut min1 = Some(ops::floordiv(&ee[0].1, &ee[0].0));
+                for (bie, count) in &ee[1..] {
+                    let rat = ops::floordiv(count, bie);
+                    if py_lt(&rat, &s::one()) {
+                        min1 = None;
+                        break;
+                    }
+                    // min(min1, rat)
+                    if min1.as_ref().is_some_and(|m| py_lt(&rat, m)) {
+                        min1 = Some(rat);
+                    }
+                }
+                if let Some(min1) = min1 {
+                    // update base factor counts
+                    // e.g. if ee = [(2, 5), (3, 6)] then min1 = 2
+                    // and the new base counts will be 5-2*2 and 6-2*3
+                    for (key, (bie, _)) in bb.iter().zip(&ee) {
+                        update_count(&mut common_b, key, |v| ops::sub(v, &ops::mul(&min1, bie)));
+                        update(key, &mut common_b, &mut bases);
+                    }
+                    // update the count of the base
+                    // e.g. x**2*y*sqrt(x*sqrt(y)) the count of x*sqrt(y)
+                    // will increase by 4 to give bkey (x*sqrt(y), 2, 5)
+                    let more =
+                        ops::mul(&ops::mul(&min1, &Expr::integer(qstart.clone())), &exponent);
+                    update_count(&mut common_b, &base, |v| ops::add(v, &more));
+                }
+            }
+            if last // no more radicals in base
+                || common_b.len() == 1 // nothing left to join with
+                // no rad's in common_b
+                || common_b.keys().all(|k| k.1.is_cls(C::One))
+            {
+                break;
+            }
+            // see what we can exponentiate base by to remove any radicals
+            // so we know what to search for
+            // e.g. if base were x**(1/2)*y**(1/3) then we should
+            // exponentiate by 6 and look for powers of x and y in the ratio
+            // of 2 to 3
+            qlcm = bstart
+                .mul_args()
+                .iter()
+                .fold(Int::ONE, |acc, bi| acc.lcm(&ratq(bi)));
+            if qlcm.is_one() {
+                break; // we are done
+            }
+            b = ops::pow(&bstart, &Expr::integer(qlcm.clone()));
+            qlcm = &qlcm * &qstart;
+            if b.mul_args().iter().all(|bi| ratq(bi).is_one()) {
+                last = true; // we are going to be done after this next pass
+            }
+        }
+        // this base no longer can find anything to join with and
+        // since it was longer than any other we are done with it
+        let Some(count) = common_b.remove(&base) else {
+            raise(ErrorKind::KeyError, format!("({}, {})", base.0, base.1));
+        };
+        let (b, q) = base;
+        done.push((b, ops::mul(&count, &Expr::rational(1, q.p()))));
+    }
+
+    // update c_powers and get ready to continue with powsimp
+    // there may be terms still in common_b that were bases that were
+    // identified as needing processing, so remove those, too
+    for ((b, q), e) in common_b.iter() {
+        let radical = !q.is_cls(C::One);
+        let b = if (b.is_Pow() || is_exp(b)) && radical && !exponent_of(b).is_Rational() {
+            let (b, be) = b.as_base_exp();
+            ops::pow(&b, &ops::div(&be, q))
+        } else {
+            // root(b, q)
+            pow(b, &ops::div(&s::one(), q))
+        };
+        done.push((b, e.clone()));
+    }
+    let check = done.len();
+    let c_powers: PyDict<Expr, Expr> = done.into_iter().collect();
+    if c_powers.len() != check {
+        raise(ErrorKind::AssertionError, "");
+    }
+    c_powers.into_iter().collect()
+}
+
+/// `b.exp` of a Pow or an exp.
+fn exponent_of(b: &Expr) -> &Expr {
+    b.arg(b.args().len() - 1)
+}
+
+/// `_coeff_isneg(a)`.
+fn coeff_isneg(a: &Expr) -> bool {
+    let a = if a.is_Mul() { a.arg(0) } else { a };
+    a.is_Number() && yes(a.is_extended_negative())
+}
+
+/// `_terms(e)`: the number of terms of this expression when multiplied out,
+/// assuming no joining of terms.
+fn terms(e: &Expr) -> usize {
+    if e.is_Add() {
+        e.args().iter().map(terms).sum()
+    } else if e.is_Mul() {
+        e.args().iter().map(terms).product()
+    } else {
+        1
+    }
+}
+
+/// The part of `powsimp` for a Mul with `combine='base'`.
+fn combine_bases(expr: &Expr) -> Expr {
+    // Build c_powers and nc_part.  These must both be lists not
+    // dicts because exp's are not combined.
+    let mut c_powers: Vec<(Expr, Expr)> = Vec::new();
+    let mut nc_part: Vec<Expr> = Vec::new();
+    for term in expr.args() {
+        if yes(term.is_commutative()) {
+            c_powers.push(term.as_base_exp());
+        } else {
+            nc_part.push(term.clone());
+        }
+    }
+
+    // Pull out numerical coefficients from exponent if assumptions allow
+    // e.g., 2**(2*x) => 4**x
+    for (b, e) in &mut c_powers {
+        let (n, d) = b.as_numer_denom();
+        let nonnegative = yes(n.is_nonnegative()) && yes(d.is_nonnegative());
+        if !(nonnegative || yes(e.is_integer()) || yes(b.is_polar())) {
+            continue;
+        }
+        let (exp_c, exp_t) = e.as_coeff_Mul(true);
+        if !exp_c.is_cls(C::One) && !exp_t.is_cls(C::One) {
+            *b = pow(b, &exp_c);
+            *e = exp_t;
+        }
+    }
+
+    // Combine bases whenever they have the same exponent and
+    // assumptions allow
+    // first gather the potential bases under the common exponent
+    let mut c_exp: PyDict<Expr, Vec<Expr>> = PyDict::new();
+    for (mut b, mut e) in c_powers {
+        if e.is_Add() && (yes(b.is_positive()) || yes(e.is_integer())) {
+            e = crate::exprtools::factor_terms(&e, false, false, false, true);
+            if coeff_isneg(&e) {
+                e = ops::neg(&e);
+                b = ops::div(&s::one(), &b);
+            }
+        }
+        c_exp.setdefault_with(e, Vec::new).push(b);
+    }
+
+    // Merge back in the results of the above to form a new product
+    let mut c_powers: PyDict<Expr, Vec<Expr>> = PyDict::new();
+    for (e, bases) in c_exp.iter() {
+        // calculate the new base for e
+        let new_base = if let [base] = bases.as_slice() {
+            base.clone()
+        } else if yes(e.is_integer()) {
+            expr.func(bases.clone())
+        } else {
+            // see which ones can be joined
+            let mut unk: Vec<Expr> = Vec::new();
+            let mut nonneg: Vec<Expr> = Vec::new();
+            let mut neg: Vec<Expr> = Vec::new();
+            for bi in bases {
+                if yes(bi.is_negative()) {
+                    neg.push(bi.clone());
+                } else if yes(bi.is_nonnegative()) || yes(bi.is_polar()) {
+                    // polar can be treated like non-negative
+                    nonneg.push(bi.clone());
+                } else {
+                    unk.push(bi.clone());
+                }
+            }
+            if unk.len() == 1 && neg.is_empty() || neg.len() == 1 && unk.is_empty() {
+                // a single neg or a single unk can join the rest
+                nonneg.append(&mut unk);
+                nonneg.append(&mut neg);
+            } else if !neg.is_empty() {
+                // their negative signs cancel in groups of 2*q if we know
+                // that e = p/q else we have to treat them as unknown
+                let israt = e.is_Rational() || {
+                    let (p, d) = e.as_numer_denom();
+                    yes(p.is_integer()) && yes(d.is_integer())
+                };
+                if israt {
+                    neg = neg.iter().map(ops::neg).collect();
+                    unk.extend(vec![s::negative_one(); neg.len()]);
+                } else {
+                    unk.append(&mut neg);
+                }
+            }
+
+            // these shouldn't be joined
+            for b in unk {
+                c_powers.setdefault_with(b, Vec::new).push(e.clone());
+            }
+            // here is a new joined base
+            nonneg.append(&mut neg);
+            let new_base = expr.func(nonneg);
+            // SymPy multiplies `new_base` out (expand_mul, not deep) and
+            // factors the result if that has fewer terms than expected. A
+            // sum stays as it is; a product with at most one sum, a flat
+            // one, has the expected number of terms.
+            let expected = terms(&new_base);
+            let sums = new_base.mul_args().into_iter().filter(Expr::is_Add);
+            let sums: Vec<usize> = sums.map(|a| a.args().len()).collect();
+            if new_base.is_Add() && new_base.args().len() < expected {
+                crate::exprtools::factor_terms(&new_base, false, false, false, true)
+            } else if sums.len() <= 1 && sums.first().copied().unwrap_or(1) == expected {
+                new_base
+            } else {
+                not_ported("powsimp of a product of sums to a common power: expand_mul")
+            }
+        };
+        c_powers.setdefault_with(new_base, Vec::new).push(e.clone());
+    }
+
+    // break out the powers from c_powers now
+    let mut c_part: Vec<Expr> = Vec::new();
+    for (b, e) in c_powers.iter() {
+        c_part.extend(e.iter().map(|ei| pow(b, ei)));
+    }
+    c_part.append(&mut nc_part);
+
+    // we're done
+    expr.func(c_part)
+}
+
+/// `_denest_pow(eq)`: denests powers.
+fn denest_pow(eq: &Expr) -> Expr {
+    let mut eq = eq.clone();
+    let (mut b, mut e) = eq.as_base_exp();
+    if (b.is_Pow() || is_exp(&b) && !e.is_cls(C::One))
+        && let Some(new) = crate::power::eval_power_of(&b, &e)
+    {
+        eq = new;
+        (b, e) = eq.as_base_exp();
+    }
+
+    // denest exp with log terms in exponent
+    if b.is_cls(C::Exp1) && e.is_Mul() {
+        let has_log = |ei: &Expr| ei.add_args().iter().any(|ai| ai.is_cls(C::Log));
+        if e.args().iter().any(has_log) {
+            not_ported("_denest_pow of an exponential with logarithms: logcombine");
+        }
+        // Pow(exp(1), Mul(*other))
+        return pow(&s::exp1(), &crate::mul::mul(e.args().to_vec()));
+    }
+
+    let (_, be) = b.as_base_exp();
+    let proper_fraction = b.is_Rational() && !b.q().is_one();
+    if be.is_cls(C::One) && !(b.is_Mul() || proper_fraction || yes(b.is_positive())) {
+        return eq;
+    }
+
+    // denest eq which is either pos**e or Pow**e or Mul**e or
+    // Mul(b1**e1, b2**e2)
+
+    // handle polar numbers specially
+    let mut polars: Vec<(Expr, Expr)> = Vec::new();
+    let mut nonpolars: Vec<Expr> = Vec::new();
+    for bb in b.mul_args() {
+        if yes(bb.is_polar()) {
+            polars.push(bb.as_base_exp());
+        } else {
+            nonpolars.push(bb);
+        }
+    }
+    if !polars.is_empty() {
+        let rest = |nonpolars| powdenest(&ops::pow(&crate::mul::mul(nonpolars), &e));
+        if let [(pb, pe)] = polars.as_slice()
+            && !pb.is_Mul()
+        {
+            return ops::mul(&pow(pb, &ops::mul(pe, &e)), &rest(nonpolars));
+        }
+        let joined = polars
+            .iter()
+            .map(|(bb, ee)| powdenest(&ops::pow(bb, &ops::mul(ee, &e))))
+            .collect();
+        return ops::mul(&crate::mul::mul(joined), &rest(nonpolars));
+    }
+
+    if let Some(n) = b.as_int() {
+        // use log to see if there is a power here: expand_log(log(b)) is
+        // c*log(base) for a perfect power (only positive integers get here)
+        if let Some((base, c)) =
+            crate::ctx::with_nt(|nt| rsympy_ntheory::perfect_power(nt, n)).filter(|_| *n > Int::ONE)
+        {
+            let c = Expr::integer(Int::from(c));
+            return pow(&Expr::integer(base), &ops::mul(&e, &c));
+        }
+    }
+
+    // if b is not a Mul or any factor is an atom then there is nothing to do
+    if !b.is_Mul() || b.args().iter().any(Expr::is_Atom) {
+        return eq;
+    }
+
+    // let log handle the case of the base of the argument being a Mul
+    not_ported("_denest_pow of a product of powers: expand_log and logcombine");
+}
+
+/// `count_ops(expr)`, the number of operations (not `visual`).
+///
+/// SymPy adds up one symbol per operation and then the coefficients of the
+/// sum, so an operation recorded as `SUB - ADD` counts as nothing.
+fn count_ops(expr: &Expr) -> i64 {
+    let mut ops_seen = 0;
+    let mut args = vec![expr.clone()];
+    while let Some(mut a) = args.pop() {
+        if a.is_Rational() {
+            if !a.is_cls(C::One) {
+                ops_seen += i64::from(a.p().is_negative()) + i64::from(!a.q().is_one());
+                continue;
+            }
+        } else if a.is_Mul() {
+            if coeff_isneg(&a) {
+                ops_seen += 1;
+                a = if a.arg(0).is_cls(C::NegativeOne) {
+                    crate::mul::as_two_terms(&a).1
+                } else {
+                    ops::neg(&a)
+                };
+            }
+            let (n, d) = crate::exprtools::fraction(&a, false);
+            if n.is_Integer() {
+                ops_seen += 1 + i64::from(n.p().is_negative());
+                args.push(d);
+                continue; // won't be -Mul but could be Add
+            } else if !d.is_cls(C::One) {
+                if !d.is_Integer() {
+                    args.push(d);
+                }
+                ops_seen += 1;
+                args.push(n);
+                continue; // could be -Mul
+            }
+        } else if a.is_Add() {
+            let mut negs = 0;
+            for ai in a.args() {
+                if coeff_isneg(ai) {
+                    negs += 1;
+                    args.push(ops::neg(ai));
+                } else {
+                    args.push(ai.clone());
+                }
+            }
+            ops_seen += a.args().len() as i64 - 1;
+            if negs == a.args().len() {
+                ops_seen += 1; // -x - y = NEG + SUB
+            }
+            continue;
+        }
+        if a.is_Pow() && a.arg(1).is_cls(C::NegativeOne) {
+            ops_seen += 1;
+            args.push(a.arg(0).clone()); // won't be -Mul but could be Add
+            continue;
+        }
+        if a.is_cls(C::Exp1) {
+            ops_seen += 1;
+            continue;
+        }
+        if a.is_Pow() && a.arg(0).is_cls(C::Exp1) {
+            ops_seen += 1;
+            args.push(a.arg(1).clone());
+            continue;
+        }
+        if a.is_Mul() || a.is_a(crate::generated::Tag::LatticeOp) {
+            ops_seen += a.args().len() as i64 - 1;
+        } else if !a.args().is_empty()
+            && (a.is_Pow()
+                || a.is_Function()
+                || a.is_cls(C::Derivative)
+                || a.is_cls(C::Integral)
+                || a.is_cls(C::Sum))
+        {
+            ops_seen += 1;
+        }
+        if !a.is_Symbol() {
+            args.extend(a.args().iter().cloned());
+        }
+    }
+    ops_seen
+}

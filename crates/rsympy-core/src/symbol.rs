@@ -61,6 +61,17 @@ pub fn dummy_with_index(name: &str, index: u64, assumptions: &[(Fact, bool)]) ->
     make(C::Dummy, name, assumptions, Some(index))
 }
 
+/// `Symbol.as_dummy()`: a Dummy of the same name, with none of the
+/// assumptions but non-commutativity.
+pub fn as_dummy(e: &Expr) -> Expr {
+    let name = e.name().expect("a Symbol has a name");
+    if e.is_commutative() == Some(false) {
+        dummy(Some(name), &[(Fact::Commutative, false)])
+    } else {
+        dummy(Some(name), &[])
+    }
+}
+
 /// `Wild(name, **assumptions)` with no `exclude` or `properties`.
 pub fn wild(name: &str, assumptions: &[(Fact, bool)]) -> Expr {
     make(C::Wild, name, assumptions, None)

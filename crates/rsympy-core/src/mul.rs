@@ -823,7 +823,7 @@ fn subs_breakup(eq: &Expr) -> (PyDict<Expr, Expr>, Vec<NcFactor>) {
     let mut c: PyDict<Expr, Expr> = PyDict::new();
     let mut nc = Vec::new();
     for a in make_args(eq) {
-        let a = powdenest_factor(&a);
+        let a = crate::powsimp::powdenest(&a);
         let (mut b, mut e) = subs_base_exp(&a);
         if !e.is_cls(C::One) {
             let (co, _) = e.as_coeff_mul();
@@ -875,26 +875,6 @@ fn rational_sign(r: &Expr) -> i32 {
     r.p().signum()
 }
 
-/// `co_self.extract_multiplicatively(co_old)` for two different
-/// Rationals, as `Expr.extract_multiplicatively` does it.
-fn rational_extract_multiplicatively(e: &Expr, c: &Expr) -> Option<Expr> {
-    if c.is_cls(C::One) {
-        return Some(e.clone());
-    } else if c == e {
-        return Some(s::one());
-    }
-    let quotient = ops::div(e, c);
-    let ok = if e.is_Integer() {
-        quotient.is_Integer()
-    } else {
-        quotient.is_Rational()
-    };
-    if !ok || e.is_positive() == Some(true) && quotient.is_negative() == Some(true) {
-        return None;
-    }
-    Some(quotient)
-}
-
 /// `multiplicity(p, n)` (`sympy.ntheory.factor_`) for two Rationals.
 pub(crate) fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
     let m = |p: &Int, n: &Int| -> Int {
@@ -921,104 +901,6 @@ pub(crate) fn rational_multiplicity(p: &Expr, n: &Expr) -> Int {
     let like = std::cmp::min(m(&pp, &np), m(&pq, &nq));
     let cross = std::cmp::min(m(&pq, &np), m(&pp, &nq));
     like - cross
-}
-
-/// `powdenest(a)` (`sympy.simplify.powsimp`) for a factor that
-/// `Mul._eval_subs` breaks up: `powsimp(a)`, then `_denest_pow` on each
-/// outermost power. Both are only ported where they leave the factor
-/// alone: atoms, sums and products of symbols, undefined functions and
-/// rational numbers, and powers of a symbol or an undefined function with
-/// an integer, rational or symbol exponent. Everything else raises
-/// `NotPortedYet`.
-fn powdenest_factor(a: &Expr) -> Expr {
-    let new = powsimp_unchanged(a);
-    let transform = |m: &Expr| denest_pow_unchanged(m);
-    let filter = |m: &Expr| m.is_Pow() || m.is_cls(C::Exp);
-    crate::basic::xreplace_with(
-        &new,
-        &crate::basic::Transform {
-            transform: &transform,
-            filter: &filter,
-        },
-    )
-}
-
-/// A base whose powers `powsimp` and `_denest_pow` leave alone: a symbol
-/// or an undefined function (`as_base_exp()` is `(b, 1)`, it is not a Mul,
-/// a Rational, a Pow or exp, and its positive or polar cases all rebuild
-/// `b**e`).
-fn plain_base(b: &Expr) -> bool {
-    b.is_Symbol() || b.is_cls(C::AppliedUndef)
-}
-
-/// `powsimp(e)` (deep=False, combine='all') where it gives `e` back
-/// (rebuilt the way it rebuilds it).
-fn powsimp_unchanged(e: &Expr) -> Expr {
-    if e.is_Atom() {
-        return e.clone();
-    }
-    if e.is_Add() {
-        // expr.func(*[recurse(w) for w in expr.args]), then returned
-        return e.func(e.args().iter().map(powsimp_unchanged).collect());
-    }
-    if e.is_Mul() {
-        // A product of rationals, distinct commutative symbols and
-        // undefined functions, and non-commutative symbols no two
-        // neighbours alike: every exponent is 1, no base is a Pow, no
-        // base or its inverse or negation appears twice, so both the
-        // 'exp' and the 'base' passes rebuild the same product.
-        let mut seen = HashSet::new();
-        let mut prev_nc: Option<&Expr> = None;
-        let simple = e.args().iter().all(|t| {
-            if t.is_Rational() {
-                return true;
-            }
-            match t.is_commutative() {
-                Some(true) => plain_base(t) && seen.insert(t.clone()),
-                Some(false) if t.is_Symbol() => {
-                    let ok = prev_nc != Some(t);
-                    prev_nc = Some(t);
-                    ok
-                }
-                _ => false,
-            }
-        });
-        if simple {
-            return mul(e.args().to_vec());
-        }
-        not_ported(
-            "powsimp of a Mul other than a product of rationals, symbols and undefined functions",
-        );
-    }
-    if e.is_Pow() {
-        // recurse(expr*_y, deep=False)/_y: the product of b**e and a dummy
-        // rebuilds Pow(b, e) when e is an integer, a rational (bkey splits
-        // it as root(b, q)**p) or a symbol.
-        let (b, x) = (e.arg(0), e.arg(1));
-        let simple_exp = x.is_Rational() || (x.is_Symbol() && x.is_commutative() == Some(true));
-        if plain_base(b) && simple_exp && !x.is_cls(C::One) {
-            return pow(b, x);
-        }
-        not_ported(format!(
-            "powsimp of a Pow with a {} base and a {} exponent",
-            b.class_name(),
-            x.class_name()
-        ));
-    }
-    // not an Add, Mul or Pow: returned as it is
-    e.clone()
-}
-
-/// `_denest_pow(eq)` where it gives `eq` back.
-fn denest_pow_unchanged(eq: &Expr) -> Expr {
-    if eq.is_Pow() && plain_base(eq.arg(0)) {
-        return eq.clone();
-    }
-    not_ported(format!(
-        "_denest_pow of a {} with a {} base",
-        eq.class_name(),
-        eq.arg(0).class_name()
-    ));
 }
 
 /// `Mul._eval_subs(old, new)`: replaces a product `old` whose factors
@@ -1072,7 +954,7 @@ pub(crate) fn eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
         // if coeffs are the same there will be no updating to do
         // below after breakup() step; so skip (and keep co_xmul=None)
         if co_old != co_self {
-            co_xmul = rational_extract_multiplicatively(&co_self, &co_old);
+            co_xmul = co_self.extract_multiplicatively(&co_old);
         }
     } else if co_old.is_Rational() {
         return rv;

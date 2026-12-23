@@ -112,6 +112,10 @@ def _raw(cls):
         return lambda b, e: sp.Pow(b, e, evaluate=False)
     if cls in (sp.Xor, sp.Equivalent):
         return _raw_argset(cls)
+    if cls is sp.Subs:
+        # (its __eq__ needs the `_expr` that __new__ sets; __new__ does not
+        # evaluate, and `enc` checks that the args come back)
+        return sp.Subs
     return lambda *args: sp.Basic.__new__(cls, *args)
 
 

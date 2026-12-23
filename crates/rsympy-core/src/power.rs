@@ -389,8 +389,11 @@ pub(crate) fn eval_subs(p: &Expr, old: &Expr, new: &Expr) -> Option<Expr> {
     // `exp`, which no SymPy object equals.)
     if old == base {
         // `new.is_Function and isinstance(new, Callable)`: only a Lambda
-        if new.is_Function() && new.is_cls(C::Lambda) {
-            not_ported("Pow._eval_subs: calling a Lambda");
+        if matches!(new.cls(), C::Lambda | C::IdentityFunction) {
+            return Some(crate::functions::lambda::call(
+                new,
+                &[crate::basic::_subs(exp, old, new)],
+            ));
         }
         return Some(ops::pow(new, &crate::basic::_subs(exp, old, new)));
     }
