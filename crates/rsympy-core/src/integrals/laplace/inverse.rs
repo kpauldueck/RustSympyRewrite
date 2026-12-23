@@ -314,7 +314,8 @@ fn rule_time_diff(f: &Expr, sv: &Expr, t: &Expr, plane: Option<&Expr>) -> Option
         &ReplaceQuery::Expr(step.clone()),
         &ReplaceValue::Expr(s::one()),
     );
-    let d = diff(&r, &[pair(t, n)]);
+    // (`diff(r, t, n)`: a symbolic n is one more variable, not the count)
+    let d = diff(&r, &[t.clone(), n.clone()]);
     if r.has_cls(C::InverseLaplaceTransform) {
         Some((d, c))
     } else {

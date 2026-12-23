@@ -9,12 +9,13 @@ use crate::generated::ClassId as C;
 use crate::integrals::laplace;
 use crate::integrals::transforms::{self, Answer, TransformHints, gammas, is_transform};
 use crate::parsing::eval::{Args, sympify_expr, type_name};
+use crate::parsing::namespace::NsKind;
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{basic, expr, expr_items, exprs, given, pair, sympified};
 
 use super::Method;
 
-pub(super) const METHODS: &[Method] = &[("doit", is_transform)];
+pub(super) const METHODS: &[Method] = &[("doit", is_transform), ("rewrite", is_transform)];
 
 fn answer(a: Answer) -> Obj {
     match a {
@@ -250,7 +251,16 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
-pub(super) fn call_method(e: &Expr, _name: &str, mut args: Args) -> Obj {
+pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    if name == "rewrite" {
+        return match &args.pos[..] {
+            [Obj::Entry(rule)] if rule.kind == NsKind::Type && args.kw.is_empty() => {
+                let rule = rule.target.rsplit('.').next().expect("a name");
+                expr(e.rewrite(rule))
+            }
+            _ => not_ported("the method rewrite with these arguments"),
+        };
+    }
     let h = hints(&mut args);
     if !matches!(e.cls(), C::LaplaceTransform | C::InverseLaplaceTransform) && !args.kw.is_empty() {
         not_ported(format!("{}.doit with other hints", e.class_name()));

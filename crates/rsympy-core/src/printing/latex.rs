@@ -777,8 +777,29 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
+            "_print_MellinTransform" => self.print_UnifiedTransform(e, "M", false),
+            "_print_InverseMellinTransform" => self.print_UnifiedTransform(e, "M", true),
+            "_print_LaplaceTransform" => self.print_UnifiedTransform(e, "L", false),
+            "_print_InverseLaplaceTransform" => self.print_UnifiedTransform(e, "L", true),
+            "_print_FourierTransform" => self.print_UnifiedTransform(e, "F", false),
+            "_print_InverseFourierTransform" => self.print_UnifiedTransform(e, "F", true),
+            "_print_SineTransform" => self.print_UnifiedTransform(e, "SIN", false),
+            "_print_InverseSineTransform" => self.print_UnifiedTransform(e, "SIN", true),
+            "_print_CosineTransform" => self.print_UnifiedTransform(e, "COS", false),
+            "_print_InverseCosineTransform" => self.print_UnifiedTransform(e, "COS", true),
             m => not_ported(format!("LatexPrinter.{m}")),
         }
+    }
+
+    /// `_print_UnifiedTransform(expr, s, inverse)`.
+    fn print_UnifiedTransform(&self, e: &Expr, s: &str, inverse: bool) -> String {
+        format!(
+            r"\mathcal{{{s}}}{}_{{{}}}\left[{}\right]\left({}\right)",
+            if inverse { "^{-1}" } else { "" },
+            self.print(arg(e, 1)),
+            self.print(arg(e, 0)),
+            self.print(arg(e, 2)),
+        )
     }
 
     /// `__print_number_polynomial(expr, letter, exp)`, and `_print_euler`.
