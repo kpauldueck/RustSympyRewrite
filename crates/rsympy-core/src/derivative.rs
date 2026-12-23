@@ -78,13 +78,18 @@ pub(crate) fn is_derivative(e: &Expr) -> bool {
 /// `e._diff_wrt`: whether one can differentiate with respect to `e`.
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
-        C::AppliedUndef | C::Indexed | C::Idx => true,
+        C::AppliedUndef
+        | C::Indexed
+        | C::Idx
+        | C::MatrixSymbol
+        | C::MatrixElement
+        | C::ArrayElement => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative | C::ArrayDerivative => {
             diff_wrt(e.arg(0)) && is_derivative(&doit(e, &Hints::default()))
         }
-        _ if e.is_Symbol() || e.is_a(Tag::NDimArray) => true,
+        _ if e.is_Symbol() || e.is_a(Tag::NDimArray) || e.as_mat().is_some() => true,
         _ if e.is_a(Tag::Expr) => false,
         _ => attribute_error(e, "_diff_wrt"),
     }
@@ -97,7 +102,7 @@ pub(crate) fn has_diff_wrt(e: &Expr) -> bool {
 
 /// `e.is_scalar`.
 pub(crate) fn is_scalar(e: &Expr) -> bool {
-    e.is_a(Tag::Expr) && !e.is_cls(C::ArrayDerivative)
+    e.is_a(Tag::Expr) && !e.is_cls(C::ArrayDerivative) && !e.is_a(Tag::MatrixExpr)
 }
 
 /// `hasattr(e, '_eval_derivative')`.
@@ -145,8 +150,18 @@ impl Expr {
 
 /// `_derivative_dispatch(expr, *variables, **options)`.
 pub(crate) fn dispatch(expr: &Expr, variables: &[Expr], options: Options) -> Expr {
-    // (list, tuple, Tuple, NDimArray)
-    let array = |i: &Expr| i.is_cls(C::Tuple) || i.is_a(Tag::NDimArray);
+    // (list, tuple, Tuple, MatrixBase, MatrixExpr, NDimArray)
+    let array = |i: &Expr| {
+        i.is_cls(C::Tuple) || i.is_a(Tag::NDimArray) || crate::matrices::expressions::is_matrix(i)
+    };
+    if let [v] = variables
+        && expr.is_a(Tag::MatrixExpr)
+        && options.evaluate
+        && v.is_Symbol()
+        && !v.is_a(Tag::MatrixExpr)
+    {
+        return crate::matrices::expressions::derivatives::diff_by(expr, variables);
+    }
     let by_array = variables.iter().any(|i| {
         if i.is_cls(C::Tuple) {
             match i.args().first() {
@@ -339,6 +354,8 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
                 // x.diff(f(x)) == g(x).diff(f(x)) == 0
                 // and are not created by differentiation
                 !contains_node(&expr, v)
+            } else if v.is_a(Tag::MatrixExpr) {
+                break;
             } else if v.is_Symbol() {
                 !free.contains(v)
             } else {
@@ -393,8 +410,10 @@ pub(crate) fn construct(cls: C, expr: &Expr, variables: &[Expr], options: Option
         let mut old_v = None;
         let mut v = v.clone();
 
-        let is_array =
-            v.is_cls(C::Tuple) || v.is_a(Tag::NDimArray) || crate::tensor::is_iterable(&v);
+        let is_array = v.is_cls(C::Tuple)
+            || v.is_a(Tag::NDimArray)
+            || v.as_mat().is_some()
+            || crate::tensor::is_iterable(&v);
         if !v.is_symbol() && !is_array {
             let xi = dummy(Some("xi"), &[]);
             expr = xreplace(&expr, &rule(&v, &xi));
@@ -588,7 +607,7 @@ fn block(d: &Expr, v: &Expr, wrt: bool) -> bool {
 }
 
 /// `topological_sort((range(n), edges), key=key)`.
-fn topological_sort(
+pub(crate) fn topological_sort(
     n: usize,
     mut edges: Vec<(usize, usize)>,
     key: &dyn Fn(usize) -> usize,
@@ -730,6 +749,14 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_derivative(e, v);
     }
+    if e.is_a(Tag::MatrixExpr)
+        || matches!(
+            e.cls(),
+            C::MatrixElement | C::MatTrace | C::MatDeterminant | C::MatPermanent
+        )
+    {
+        return crate::matrices::expressions::derivatives::eval(e, v);
+    }
     let one_zero = |b: bool| Some(if b { s::one() } else { s::zero() });
     match e.method_owner(Method::EvalDerivative) {
         "AtomicExpr" => one_zero(e == v),
@@ -769,6 +796,7 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Product" => crate::concrete::product_eval_derivative(e, v),
         "Order" => Some(crate::order::eval_derivative(e, v)),
         "Indexed" => Some(crate::tensor::indexed::eval_derivative(e, v)),
+        "ArrayElement" => Some(crate::tensor::array::expressions::element_derivative(e, v)),
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
     }

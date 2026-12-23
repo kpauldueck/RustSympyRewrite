@@ -22,20 +22,35 @@ pub(crate) fn tensor_product(args: &[Obj], evaluate: bool) -> Expr {
         return raw(C::TensorProduct, args.iter().map(sympify_expr).collect());
     }
     let mut arrays = Vec::new();
+    let mut other = Vec::new();
     let mut scalar = Obj::Expr(s::one());
     for a in &args {
         match a {
-            a if is_iterable(a) => {
+            a if is_iterable(a) || crate::parsing::matobj::matrix(a).is_some() => {
                 arrays.push(NDimArray::new(Class::DENSE, Some(a), None).into_obj());
             }
-            Obj::Expr(e) if e.is_a(Tag::Expr) && !e.is_cls(C::TensorProduct) => {
+            Obj::Expr(e) if e.is_a(Tag::MatrixExpr) => other.push(e.clone()),
+            Obj::Expr(e) if e.is_a(Tag::Expr) => {
                 scalar = eval::binop(Kind::Mult, &scalar, a);
             }
-            // (a matrix expression stays unevaluated)
             a => not_ported(format!("TensorProduct of a {}", type_name(a))),
         }
     }
-    sympify_expr(&eval::binop(Kind::Mult, &scalar, &tensorproduct(&arrays)))
+    let coeff = sympify_expr(&eval::binop(Kind::Mult, &scalar, &tensorproduct(&arrays)));
+    if other.is_empty() {
+        return coeff;
+    }
+    // (a matrix expression stays unevaluated)
+    let args = (coeff != s::one())
+        .then_some(coeff)
+        .into_iter()
+        .chain(other);
+    // flatten(obj)
+    let args = args.flat_map(|a| match a.cls() {
+        C::TensorProduct => a.args().to_vec(),
+        _ => vec![a],
+    });
+    raw(C::TensorProduct, args.collect())
 }
 
 /// `a.shape if hasattr(a, 'shape') else Array(a).shape`.

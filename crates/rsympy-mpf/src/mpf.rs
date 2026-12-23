@@ -78,6 +78,8 @@ pub enum MpfError {
     Value(String),
     /// Python `NotImplementedError`.
     NotImplemented,
+    /// Python `UnboundLocalError`: a variable mpmath forgot to set.
+    UnboundLocal(&'static str),
 }
 
 impl MpfError {
@@ -88,6 +90,7 @@ impl MpfError {
             MpfError::ComplexResult(_) => "ComplexResult",
             MpfError::Value(_) => "ValueError",
             MpfError::NotImplemented => "NotImplementedError",
+            MpfError::UnboundLocal(_) => "UnboundLocalError",
         }
     }
 }
@@ -99,6 +102,10 @@ impl fmt::Display for MpfError {
             MpfError::ComplexResult(m) => write!(f, "ComplexResult: {m}"),
             MpfError::Value(m) => write!(f, "ValueError: {m}"),
             MpfError::NotImplemented => f.write_str("NotImplementedError"),
+            MpfError::UnboundLocal(v) => write!(
+                f,
+                "cannot access local variable '{v}' where it is not associated with a value"
+            ),
         }
     }
 }

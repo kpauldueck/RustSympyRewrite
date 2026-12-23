@@ -39,7 +39,9 @@ fn int(n: usize) -> Obj {
 /// `__getitem__`, but no string.
 fn sequence(o: &Obj) -> Option<Vec<Obj>> {
     match o {
-        Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_) | Obj::Range(_) => Some(dispatch::iterate(o)),
+        Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_) | Obj::PyRange(..) => {
+            Some(dispatch::iterate(o))
+        }
         Obj::Expr(e)
             if super::has_attribute(e, "__getitem__") && super::has_attribute(e, "__iter__") =>
         {
@@ -145,6 +147,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             if args.pos.is_empty() {
                 type_error("diff() missing 1 required positional argument: 'f'");
             }
+            if !matches!(args.pos[0], Obj::Expr(_) | Obj::Array(_))
+                || args.pos.iter().any(|o| matches!(o, Obj::Matrix(_)))
+            {
+                return Err(args);
+            }
             match args.pos.remove(0) {
                 Obj::Expr(f) => expr(diff(&f, args, true)),
                 Obj::Array(a) => expr(diff(&a.borrow().to_expr(), args, true)),
@@ -183,6 +190,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// `cls(*args, **kwargs)` for the classes of `sympy.tensor.indexed`.
+pub(super) fn construct(cls: C, args: Args) -> Expr {
+    let name = crate::generated::CLASSES[cls as usize].name;
+    match call_function(&format!("sympy.tensor.indexed.{name}"), args) {
+        Ok(Obj::Expr(e)) => e,
+        _ => unreachable!("{name} makes an expression"),
+    }
 }
 
 fn no_symmetries() -> Obj {

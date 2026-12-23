@@ -156,6 +156,13 @@ impl Head for HeavisideHead {
 /// `Heaviside._eval_rewrite_as_Piecewise(arg, H0=None)`.
 pub(crate) fn heaviside_rewrite_piecewise(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let (arg, zero, one) = (&args[0], s::zero(), s::one());
+    if arg.is_cls(C::Tuple) {
+        // Tuple.__lt__ and __le__
+        raise(
+            ErrorKind::AttributeError,
+            "'int' object has no attribute 'args'",
+        );
+    }
     let h0 = args.get(1);
     let last = (one.clone(), s::true_());
     Some(piecewise(match h0 {

@@ -20,7 +20,7 @@ use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{given, small};
 use crate::parsing::routes_array::variables;
 
-use super::{Class, NDimArray, arrayop, comprehension, derivatives, int, is_iterable};
+use super::{Class, NDimArray, arrayop, comprehension, derivatives, expressions, int, is_iterable};
 
 pub(crate) static AREA: Area = Area {
     call,
@@ -71,7 +71,11 @@ fn axes(args: &[Obj]) -> Vec<Vec<i64>> {
         .collect()
 }
 
-fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+fn call(target: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match expressions::routes::call(target, args) {
+        Ok(o) => return Ok(o),
+        Err(args) => args,
+    };
     if let Some(name) = target.strip_prefix("builtins.") {
         return builtin(name, args);
     }
@@ -209,21 +213,31 @@ fn permutation(e: &Obj, perm: Option<Obj>, old: Option<Obj>, new: Option<Obj>) -
         (None, ..) => error("Permutation not defined"),
         (Some(_), _, Some(_)) => error("index_order_new cannot be defined with permutation"),
         (Some(_), Some(_), _) => error("index_order_old cannot be defined with permutation"),
-        (Some(p), ..) => {
-            let is_list = matches!(p, Obj::List(_) | Obj::Tuple(_) | Obj::Range(_))
-                || matches!(&p, Obj::Expr(e) if e.is_cls(C::Tuple));
-            if !is_list {
-                not_ported(format!("permutedims by a {}", type_name(&p)));
-            }
-            iterate(&p)
-                .iter()
-                .map(|i| match index(i).and_then(|i| i.as_usize()) {
-                    Some(i) => i,
-                    None => not_ported("a permutation that is not a list of numbers"),
-                })
-                .collect()
-        }
+        (Some(p), ..) => array_form(&p),
     }
+}
+
+/// `Permutation(p).array_form`.
+pub(super) fn array_form(p: &Obj) -> Vec<usize> {
+    if let Obj::Expr(e) = p
+        && let Some(p) = e.permutation()
+    {
+        return p.to_vec();
+    }
+    let is_list = matches!(p, Obj::List(_) | Obj::Tuple(_) | Obj::PyRange(..))
+        || matches!(p, Obj::Expr(e) if e.is_cls(C::Tuple));
+    if !is_list {
+        not_ported(format!("a permutation that is a {}", type_name(p)));
+    }
+    let v: Vec<usize> = iterate(p)
+        .iter()
+        .map(|i| match index(i).and_then(|i| i.as_usize()) {
+            Some(i) => i,
+            None => not_ported("a permutation that is not a list of numbers"),
+        })
+        .collect();
+    expressions::check_permutation(&v);
+    v
 }
 
 /// Whether the evaluator's own `f(o)` does not know `o`.
@@ -264,7 +278,11 @@ fn builtin(name: &str, args: Args) -> Result<Obj, Args> {
     })
 }
 
-fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+    let mut args = match expressions::routes::method(obj, name, args) {
+        Ok(o) => return Ok(o),
+        Err(args) => args,
+    };
     if let Obj::Entry(e) = obj
         && let Some(class) = Class::made_by(e.target)
         && name == "zeros"
@@ -275,7 +293,8 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     }
     if name == "doit"
         && let Obj::Expr(e) = obj
-        && matches!(e.cls(), C::ArrayComprehension | C::ArrayDerivative)
+        && (matches!(e.cls(), C::ArrayComprehension | C::ArrayDerivative)
+            || expressions::is_codegen(e))
     {
         return Ok(crate::parsing::routes_array::call_method(e, name, args));
     }
@@ -395,7 +414,21 @@ fn to_matrix(a: &NDimArray) -> Obj {
     if a.rank() != 2 {
         raise(ErrorKind::ValueError, "Dimensions must be of size of 2");
     }
-    not_ported("NDimArray.tomatrix")
+    use crate::matrices::{Mat, MatClass};
+    let [r, c] = [0, 1].map(|i| a.dims()[i] as usize);
+    crate::parsing::matobj::wrap(match a.sparse_items() {
+        None => {
+            let flat = a.flat().iter().map(sympify_expr).collect();
+            Mat::new(MatClass::Dense, r, c, flat)
+        }
+        Some(items) => {
+            let dok = items
+                .iter()
+                .filter(|(_, v)| v.truthy())
+                .map(|(k, v)| ((*k as usize / c, *k as usize % c), sympify_expr(v)));
+            Mat::from_dok(MatClass::Sparse, r, c, dok.collect())
+        }
+    })
 }
 
 fn comprehension_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> {
@@ -421,7 +454,7 @@ fn comprehension_method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Arg
 }
 
 /// `o.name` of what every class here has from Basic.
-fn basic_attribute(e: &Expr, name: &str) -> Option<Obj> {
+pub(super) fn basic_attribute(e: &Expr, name: &str) -> Option<Obj> {
     if !name.starts_with('_') && !crate::parsing::has_attribute(e, name) {
         // (only names with an underscore are set by the constructors)
         raise(
@@ -463,6 +496,11 @@ const METHODS: [&str; 13] = [
 ];
 
 fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
+    if let Obj::Expr(e) = obj
+        && let Some(o) = expressions::routes::attribute(e, name)
+    {
+        return Some(o);
+    }
     let bound = match obj {
         Obj::Entry(e) => {
             name == "zeros" && Class::made_by(e.target).is_some_and(|c| c.path() == e.target)
@@ -470,7 +508,9 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
         Obj::Expr(e) if e.is_cls(C::ArrayComprehension) => {
             ["rank", "tolist", "tomatrix", "doit"].contains(&name)
         }
-        Obj::Expr(e) if e.is_cls(C::ArrayDerivative) => name == "doit",
+        Obj::Expr(e) if e.is_cls(C::ArrayDerivative) || expressions::is_codegen(e) => {
+            name == "doit"
+        }
         Obj::Expr(e) if e.is_cls(C::TensorProduct) => name == "rank",
         o => is_array(o) && METHODS.contains(&name),
     };
@@ -558,6 +598,17 @@ fn yields(o: &Obj) -> bool {
 }
 
 fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
+    let contraction = |o: &Obj| matches!(o, Obj::Expr(e) if e.is_cls(C::ArrayContraction));
+    if op == Kind::Mult && (contraction(a) || contraction(b)) {
+        let (e, other) = if contraction(a) { (a, b) } else { (b, a) };
+        if py_eq(other, &int(1)) {
+            return Some(e.clone());
+        }
+        raise(
+            ErrorKind::NotImplementedError,
+            "Product of N-dim arrays is not uniquely defined. Use another method.",
+        );
+    }
     let (left, right) = (is_array(a), is_array(b));
     if !left && !right || !yields(if left { b } else { a }) {
         return None;
@@ -603,7 +654,9 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         (false, false) => {
             let own = |o: &Obj| {
                 matches!(o, Obj::Expr(e) if matches!(e.cls(),
-                C::ArrayComprehension | C::ArrayDerivative | C::TensorProduct))
+                C::ArrayComprehension | C::ArrayDerivative | C::TensorProduct)
+                    || expressions::is_codegen(e) || expressions::is_array_expr(e)
+                    || e.is_cls(C::ArrayElement))
             };
             match (a, b) {
                 (Obj::Expr(x), Obj::Expr(y)) if own(a) || own(b) => Some(x == y),
@@ -620,6 +673,7 @@ fn subscript(obj: &Obj, idx: &Obj) -> Option<Obj> {
         return Some(array(obj).getitem(idx));
     }
     match obj {
+        Obj::Expr(e) if expressions::is_array_expr(e) => expressions::routes::subscript(e, idx),
         Obj::Expr(e) if e.is_cls(C::TensorProduct) => {
             if !is_iterable(idx) {
                 type_error(format!("'{}' object is not iterable", type_name(idx)));

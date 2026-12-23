@@ -17,24 +17,23 @@ use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, sympify_strict};
 use crate::parsing::pyobj::Obj;
 
-use super::{Class, NDimArray, choices, int, is_iterable};
+use super::{Class, NDimArray, choices, expressions, int, is_iterable};
 
 /// `isinstance(o, (_ArrayExpr, _CodegenArrayAbstract, MatrixSymbol))`: the
 /// functions here make array expressions of these.
-fn symbolic(o: &Obj) -> bool {
-    matches!(o, Obj::Expr(e) if e.info().mro.iter().any(|c| {
-        matches!(
-            *c,
-            "sympy.tensor.array.expressions.array_expressions._ArrayExpr"
-                | "sympy.tensor.array.expressions.array_expressions._CodegenArrayAbstract"
-                | "sympy.matrices.expressions.matexpr.MatrixSymbol"
-        )
-    }))
+fn symbolic(o: &Obj) -> Option<&Expr> {
+    match o {
+        Obj::Expr(e) if expressions::is_symbolic(e) => Some(e),
+        _ => None,
+    }
 }
 
 /// `_arrayfy(a)`, if that is an array.
 fn arrayfy(o: &Obj) -> Option<NDimArray> {
     NDimArray::of(o).or_else(|| match o {
+        o if crate::parsing::matobj::matrix(o).is_some() => {
+            Some(NDimArray::new(Class::DENSE, Some(o), None))
+        }
         Obj::List(_) | Obj::Tuple(_) => Some(NDimArray::new(Class::DENSE, Some(o), None)),
         Obj::Expr(e) if e.is_cls(C::Tuple) => Some(NDimArray::new(Class::DENSE, Some(o), None)),
         _ => None,
@@ -59,8 +58,9 @@ pub fn tensorproduct(args: &[Obj]) -> Obj {
         [a] => return arrayfy(a).map_or_else(|| a.clone(), NDimArray::into_obj),
         _ => {}
     }
-    if args.iter().any(symbolic) {
-        not_ported("ArrayTensorProduct");
+    if args.iter().any(|a| symbolic(a).is_some()) {
+        let args = args.iter().map(eval::sympify_strict).collect();
+        return Obj::Expr(expressions::tensor_product_node(args));
     }
     let (first, rest) = args.split_first().expect("two args");
     rest.iter().fold(first.clone(), |a, b| product2(&a, b))
@@ -154,8 +154,8 @@ fn positions(a: &NDimArray, axes: &[Vec<i64>]) -> Positions {
 
 /// `tensorcontraction(array, *axes)`.
 pub fn tensorcontraction(array: &Obj, axes: &[Vec<i64>]) -> Obj {
-    if symbolic(array) {
-        not_ported("ArrayContraction");
+    if let Some(e) = symbolic(array) {
+        return Obj::Expr(expressions::contraction(e, axes));
     }
     let a = needs_array(array);
     let (remaining, shape, joined) = positions(&a, axes);
@@ -182,11 +182,14 @@ pub fn tensordiagonal(array: &Obj, axes: &[Vec<i64>]) -> Obj {
             "need at least two axes to diagonalize",
         );
     }
-    if symbolic(array) {
-        not_ported("ArrayDiagonal");
+    if let Some(e) = symbolic(array) {
+        return Obj::Expr(expressions::diagonal(e, axes));
     }
     // ArrayDiagonal._validate(array, *axes)
-    let shape: Vec<i64> = NDimArray::of(array).map(|a| a.dims()).unwrap_or_default();
+    let shape: Vec<i64> = match crate::parsing::matobj::matrix(array) {
+        Some(_) => needs_array(array).dims(),
+        None => NDimArray::of(array).map(|a| a.dims()).unwrap_or_default(),
+    };
     for group in axes {
         if group.iter().any(|j| *j >= shape.len() as i64) {
             raise(
@@ -334,9 +337,7 @@ pub(crate) fn permutation_from_orders(old: &[Obj], new: &[Obj], dim: usize) -> V
 pub(crate) fn rank(o: &Obj) -> usize {
     match (NDimArray::of(o), o) {
         (Some(a), _) => a.rank(),
-        (None, Obj::Expr(e)) if crate::parsing::has_attribute(e, "shape") => {
-            not_ported(format!("the rank of a {}", e.class_name()))
-        }
+        (None, Obj::Expr(e)) => expressions::get_rank(e).max(0) as usize,
         _ => 0,
     }
 }
@@ -344,17 +345,12 @@ pub(crate) fn rank(o: &Obj) -> usize {
 /// `permutedims(expr, perm)`: axis `perm[i]` of the array becomes axis `i`.
 /// `perm` is an array form, `Permutation(perm)`.
 pub fn permutedims(e: &Obj, perm: &[usize]) -> Obj {
-    if symbolic(e) {
-        not_ported("PermuteDims");
+    if let Some(e) = symbolic(e) {
+        return Obj::Expr(expressions::permute_dims(e, perm));
     }
     let a = NDimArray::of(e).unwrap_or_else(|| NDimArray::new(Class::DENSE, Some(e), None));
     let n = perm.len();
-    if (0..n).any(|i| !perm.contains(&i)) {
-        raise(
-            ErrorKind::ValueError,
-            "Integers 0 through the greatest must be present.",
-        );
-    }
+    expressions::check_permutation(perm);
     if n != a.rank() {
         raise(ErrorKind::ValueError, "wrong permutation size");
     }

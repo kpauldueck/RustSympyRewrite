@@ -40,10 +40,12 @@
 //! | [`arrayop`] | `arrayop`: products, contractions, derivatives by arrays |
 //! | [`comprehension`] | `array_comprehension` |
 //! | [`derivatives`] | `array_derivatives`: `ArrayDerivative` |
+//! | [`expressions`] | `expressions`: arrays that are not written out |
 
 pub mod arrayop;
 pub mod comprehension;
 pub mod derivatives;
+pub mod expressions;
 pub(crate) mod routes;
 
 use std::cell::RefCell;
@@ -230,7 +232,7 @@ pub(crate) fn is_iterable(o: &Obj) -> bool {
         | Obj::Set(_)
         | Obj::Str(_)
         | Obj::Bytes(_)
-        | Obj::Range(_)
+        | Obj::PyRange(..)
         | Obj::Array(_) => true,
         Obj::Expr(e) => super::is_iterable(e),
         Obj::Entry(e) if !eval::is_opaque(e) => not_ported(format!("iterating {}", e.target)),
@@ -241,7 +243,10 @@ pub(crate) fn is_iterable(o: &Obj) -> bool {
 /// `is_sequence(o, set)`, what `flatten` looks into.
 fn is_nested(o: &Obj) -> bool {
     match o {
-        Obj::Tuple(_) | Obj::List(_) | Obj::Set(_) | Obj::Range(_) | Obj::Array(_) => true,
+        Obj::Tuple(_) | Obj::List(_) | Obj::Set(_) | Obj::PyRange(..) | Obj::Array(_) => true,
+        Obj::Matrix(_) => true,
+        // (`_iterable = False`, but for the explicit ones)
+        Obj::Expr(e) if e.is_a(Tag::MatrixExpr) => e.as_mat().is_some(),
         Obj::Expr(e) if crate::parsing::has_attribute(e, "__getitem__") => {
             if e.is_a(Tag::NDimArray) || super::is_iterable(e) {
                 return true;
@@ -363,6 +368,23 @@ impl NDimArray {
     pub fn new(class: Class, iterable: Option<&Obj>, shape: Option<&Obj>) -> NDimArray {
         let iterable = iterable.filter(|o| !matches!(o, Obj::None));
         let shape = shape.filter(|o| !matches!(o, Obj::None));
+        let entries;
+        let iterable = match iterable.and_then(crate::parsing::matobj::matrix) {
+            Some(m) => {
+                let items: Vec<Obj> = m.flat().into_iter().map(Obj::Expr).collect();
+                if shape.is_none() {
+                    let shape = [m.rows(), m.cols()].map(|n| int(n as i64)).to_vec();
+                    return NDimArray::build(
+                        class,
+                        Flat::Items(Some(m.len() as i64), items),
+                        shape,
+                    );
+                }
+                entries = Obj::list(items);
+                Some(&entries)
+            }
+            None => iterable,
+        };
         // _handle_ndarray_creation_inputs
         let source = iterable.and_then(NDimArray::of);
         let shape: Vec<Obj> = match shape {

@@ -12,12 +12,22 @@ use crate::parsing::eval::sympify_expr;
 use crate::parsing::pyobj::Obj;
 
 use super::arrayop::as_node;
+use super::expressions::derive::matrix_derivative;
 use super::{NDimArray, applyfunc, is_array};
+use crate::matrices::expressions as mat;
 
 /// `_get_zero_with_shape_like(expr)`.
 pub(crate) fn zero_with_shape_like(e: &Expr) -> Expr {
     if let Some(a) = as_node(e) {
         return NDimArray::zeros(a.class(), a.shape().to_vec()).to_expr();
+    }
+    if let Some(m) = e.as_mat() {
+        let zero = |_: &Expr| s::zero();
+        return m.applyfunc(&mut |x| zero(x)).to_expr();
+    }
+    if mat::is_matrix(e) {
+        let (r, c) = mat::shape(e);
+        return mat::special::zero_matrix(&r, &c);
     }
     if e.is_a(Tag::Expr) || e.is_a(Tag::BooleanFunction) {
         raise(
@@ -34,7 +44,7 @@ pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, count: &Expr) -> Optio
     if !count.is_Integer() || ops::le(count, &s::zero()) == s::true_() {
         return None;
     }
-    let known = |x: &Expr| is_scalar(x) || is_array(x);
+    let known = |x: &Expr| is_scalar(x) || is_array(x) || mat::is_matrix(x);
     if ![e, v].iter().all(|x| known(x)) {
         not_ported(format!(
             "the derivative of a {} by a {}",
@@ -45,9 +55,28 @@ pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, count: &Expr) -> Optio
     let result = match (is_scalar(e), is_scalar(v)) {
         // scalar by scalar has a special
         (true, true) => return derivative::eval_derivative_n_times(e, v, count),
-        (true, false) => applyfunc(v, |x| e.diff(x)),
+        (true, false) => match v.as_mat() {
+            Some(m) => m.applyfunc(&mut |x| e.diff(x)).to_expr(),
+            None if !mat::is_matrix(v) => applyfunc(v, |x| e.diff(x)),
+            None if e.has(v) => matrix_derivative(e, v),
+            None => {
+                let (r, c) = mat::shape(v);
+                mat::special::zero_matrix(&r, &c)
+            }
+        },
+        (false, true) if e.as_mat().is_some() => not_ported("_matrix_derivative_old_algorithm"),
+        (false, true) if mat::is_matrix(e) => mat::derivatives::eval(e, v)?,
         (false, true) => applyfunc(e, |x| x.diff(v)),
-        (false, false) => super::derive_by_array(e, v),
+        // Both `expr` and `v` are some array/matrix type:
+        (false, false) => {
+            let symbolic = |x: &Expr| mat::is_matrix(x) && x.as_mat().is_none();
+            match (symbolic(e), symbolic(v)) {
+                _ if e.as_mat().is_some() || v.as_mat().is_some() => super::derive_by_array(e, v),
+                (true, true) if e.has(v) => matrix_derivative(e, v),
+                (true, _) | (_, true) => return None,
+                _ => super::derive_by_array(e, v),
+            }
+        }
     };
     if *count == s::one() {
         Some(result)
@@ -61,11 +90,20 @@ pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, count: &Expr) -> Optio
 pub(crate) fn shape(e: &Expr) -> Vec<Obj> {
     let of = |x: &Expr| -> Vec<Obj> {
         match as_node(x) {
-            Some(a) => a.shape().to_vec(),
-            None if crate::parsing::has_attribute(x, "shape") => {
-                not_ported(format!("the shape of a {}", x.class_name()))
+            _ if x.as_mat().is_some() => {
+                let m = x.as_mat().expect("one");
+                vec![super::int(m.rows() as i64), super::int(m.cols() as i64)]
             }
-            None => vec![],
+            Some(a) => a
+                .shape()
+                .iter()
+                .map(|n| Obj::Expr(sympify_expr(n)))
+                .collect(),
+            None => super::expressions::get_shape(x)
+                .unwrap_or_else(|| not_ported("the shape None"))
+                .into_iter()
+                .map(Obj::Expr)
+                .collect(),
         }
     };
     let mut out = Vec::new();
@@ -87,5 +125,5 @@ pub(crate) fn shape(e: &Expr) -> Vec<Obj> {
         }
     }
     out.extend(of(e.arg(0)));
-    out.iter().map(|o| Obj::Expr(sympify_expr(o))).collect()
+    out
 }

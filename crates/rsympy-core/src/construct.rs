@@ -47,6 +47,10 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             crate::power::from_args(&b, &e)
         }
         C::Subs => crate::subs_node::raw(args),
+        C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
+            crate::matrices::expressions::explicit_from_args(cls, &args)
+                .unwrap_or_else(|| not_ported("a matrix with these args"))
+        }
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
@@ -98,7 +102,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             e.clone()
         }
         // Tuple.__new__: Basic.__new__ of the (sympified) args
-        C::Tuple => raw(C::Tuple, args),
+        C::Tuple | C::TupleArg => raw(e.cls(), args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
         C::AppliedUndef => {
             let u = e
@@ -179,12 +183,43 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::tensor::array::rebuild(e.cls(), &args)
         }
         C::ArrayComprehension => crate::tensor::array::comprehension::rebuild(&args),
+        C::ArraySymbol
+        | C::ArrayElement
+        | C::ZeroArray
+        | C::OneArray
+        | C::ArrayTensorProduct
+        | C::ArrayAdd
+        | C::PermuteDims
+        | C::ArrayDiagonal
+        | C::ArrayContraction
+        | C::ArrayElementwiseApplyFunc
+        | C::Reshape => crate::tensor::array::expressions::rebuild(e.cls(), &args),
         C::TensorProduct => {
             let args: Vec<_> = args
                 .into_iter()
                 .map(crate::parsing::pyobj::Obj::Expr)
                 .collect();
             crate::tensor::functions::tensor_product(&args, crate::ctx::evaluate())
+        }
+        C::AppliedPredicate | C::AppliedBinaryRelation => {
+            crate::assumptions::new_applied(e.cls(), args)
+        }
+        C::AppliedPermutation if args.len() == 2 => {
+            crate::combinatorics::perm::applied(&args[0], &args[1], crate::ctx::evaluate())
+        }
+        // Basic.__new__(cls, *args)
+        C::Basic => raw(C::Basic, args),
+        C::UnevaluatedExpr if args.len() == 1 => raw(e.cls(), args),
+        C::Poly | C::PurePoly => {
+            // Poly(expr, *gens): the domain is found anew
+            let p = crate::polys::poly::Poly::with_gens(&args[0], &args[1..]);
+            let pure = e.cls() == C::PurePoly;
+            crate::polys::poly::Poly { pure, ..p }.expr()
+        }
+        cls if (C::ImmutableDenseMatrix as u16..=C::ElementwiseApplyFunction as u16)
+            .contains(&(cls as u16)) =>
+        {
+            crate::matrices::expressions::construct(e, args)
         }
         cls => crate::sets::new(cls, &args)
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),

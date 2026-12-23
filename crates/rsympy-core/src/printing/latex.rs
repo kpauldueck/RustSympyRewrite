@@ -16,6 +16,7 @@ use super::precedence::{
 };
 use super::str::FullPrec;
 use super::{Obj, items, neg, py_int_str, sorted_keys, sorted_objs, str_of};
+use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Flag, Tag};
@@ -141,7 +142,7 @@ impl Default for LatexSettings {
 pub struct LatexPrinter {
     pub settings: LatexSettings,
     /// `_settings['mul_symbol_latex']`.
-    mul_symbol_latex: String,
+    pub(super) mul_symbol_latex: String,
     /// `_settings['mul_symbol_latex_numbers']`.
     mul_symbol_latex_numbers: String,
     /// `_settings['imaginary_unit_latex']`.
@@ -348,7 +349,7 @@ impl LatexPrinter {
     // ----- helpers -----
 
     /// `self._add_parens(s)`.
-    fn add_parens(&self, s: &str) -> String {
+    pub(super) fn add_parens(&self, s: &str) -> String {
         format!(r"\left({s}\right)")
     }
 
@@ -480,6 +481,19 @@ impl LatexPrinter {
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_Permutation" => {
+                let a = e.permutation().expect("a Permutation");
+                if self.settings.perm_cyclic {
+                    return perm::cycles_latex(a);
+                }
+                perm::array_latex(a)
+            }
+            "_print_AppliedPermutation" => {
+                let [p, x] = e.args() else {
+                    not_ported("latex of an AppliedPermutation of this shape");
+                };
+                format!(r"\sigma_{{{}}}({})", self.print(p), self.print(x))
+            }
             "_print_Str" => e.name().expect("a Str").to_string(),
             "_print_BooleanTrue" => r"\text{True}".to_string(),
             "_print_BooleanFalse" => r"\text{False}".to_string(),
@@ -611,6 +625,20 @@ impl LatexPrinter {
                 let mut tex = with_exp("W".to_string(), exp);
                 if let Some(k) = e.args().get(1) {
                     tex += &format!("_{{{}}}", self.print(k));
+                }
+                format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
+            }
+            "_print_frac" => with_exp(
+                format!(
+                    r"\operatorname{{frac}}{{\left({}\right)}}",
+                    self.print(arg(e, 0))
+                ),
+                exp,
+            ),
+            "_print_udivisor_sigma" => {
+                let mut tex = with_exp(r"\sigma^*".to_string(), exp);
+                if let Some(k) = e.args().get(1) {
+                    tex += &format!("_{}", self.print(k));
                 }
                 format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
             }
@@ -753,6 +781,39 @@ impl LatexPrinter {
                 }
             }
             "_print_PowerSet" => format!(r"\mathcal{{P}}\left({}\right)", self.print(arg(e, 0))),
+            "_print_ComplexRegion" if e.is_cls(C::PolarComplexRegion) => {
+                // expr = r*(cos(theta) + I*sin(theta)) for Dummies r, theta
+                use crate::functions::{cos, sin};
+                let [r, t] = ["r", "theta"].map(|n| crate::symbol::dummy(Some(n), &[]));
+                let i = crate::numbers::s::imaginary_unit();
+                let turn = ops::add(&cos(&t), &ops::mul(&i, &sin(&t)));
+                format!(
+                    r"\left\{{{}\; \middle|\; {}, {} \in {} \right\}}",
+                    self.print(&ops::mul(&r, &turn)),
+                    self.print(&r),
+                    self.print(&t),
+                    self.print(arg(e, 0))
+                )
+            }
+            "_print_UnevaluatedExpr" => self.print(arg(e, 0)),
+            "_print_OrdinalOmega" => r"\omega".to_string(),
+            "_print_OmegaPower" => {
+                // (its exp and mult print with str)
+                let (exp, mult) = (arg(e, 0), arg(e, 1).p());
+                let mut tex = r"\omega".to_string();
+                if !crate::sets::ordinals::eq(exp, &Expr::integer(1)) {
+                    tex += &format!("^{{{}}}", crate::sets::ordinals::text(exp));
+                }
+                if mult == Int::ONE {
+                    tex
+                } else {
+                    format!("{mult} {tex}")
+                }
+            }
+            "_print_Ordinal" => {
+                let args: Vec<String> = e.args().iter().map(|a| self.print(a)).collect();
+                args.join(" + ")
+            }
             "_print_ComplexRegion" => {
                 // expr = x + I*y for Dummies x and y
                 let [x, y] = ["x", "y"].map(|n| crate::symbol::dummy(Some(n), &[]));
@@ -764,10 +825,19 @@ impl LatexPrinter {
                     self.print(arg(e, 0))
                 )
             }
+            "_print_Predicate" => format!(
+                r"\operatorname{{Q}}_{{\text{{{}}}}}",
+                latex_escape(&crate::assumptions::name(e))
+            ),
+            "_print_AppliedPredicate" => {
+                let args: Vec<String> = e.args()[1..].iter().map(|a| self.print(a)).collect();
+                format!("{}({})", self.print(arg(e, 0)), args.join(", "))
+            }
             "_print_Contains" => {
                 let [x, set] = unpack(e);
                 format!(r"{} \in {}", self.print(x), self.print(set))
             }
+            "SetExpr._latex" => format!(r"SetExpr\left({}\right)", self.print(arg(e, 0))),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Range" => self.print_Range(e),
             "_print_Indexed" => format!(
@@ -777,7 +847,11 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
-            m => not_ported(format!("LatexPrinter.{m}")),
+            "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
+            m => self
+                .print_matrix_expr(m, e)
+                .or_else(|| self.print_array_expr(m, e))
+                .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
     }
 
@@ -795,7 +869,9 @@ impl LatexPrinter {
         let all =
             |v: Vec<&Obj>| -> Vec<String> { v.into_iter().map(|x| self.print_obj(x)).collect() };
         match o {
+            Obj::Other(o) => self.print_other(o),
             Obj::Expr(e) => self.print(e),
+            Obj::Matrix(m) => self.print_mat(m),
             Obj::Int(i) => py_int_str(i),
             Obj::Float(x) => self.print(&crate::numbers::float_from_f64(*x)),
             // _print_bool, _print_NoneType
@@ -821,6 +897,9 @@ impl LatexPrinter {
             Obj::UndefFunction(u) => self.hprint_Function(&u.name),
             Obj::Class(C::KroneckerDelta | C::DiracDelta) => r"\delta".to_string(),
             Obj::Class(C::Gamma) => r"\Gamma".to_string(),
+            Obj::Class(C::Lowergamma) => r"\gamma".to_string(),
+            Obj::Class(C::Beta) => r"\operatorname{B}".to_string(),
+            Obj::Class(C::Chi) => r"\operatorname{Chi}".to_string(),
             Obj::Class(_) => self.hprint_Function(&o.py_str()),
             // emptyPrinter: printed as monospace
             Obj::Str(_) => format!(r"\mathtt{{\text{{{}}}}}", latex_escape(&o.py_str())),
@@ -882,20 +961,34 @@ impl LatexPrinter {
         if let Some(name) = self.settings.symbol_names.get(e) {
             return name.clone();
         }
-        self.deal_with_super_sub(e.name().expect("a Symbol"))
+        self.deal_with_super_sub(e.name().expect("a Symbol"), false)
     }
 
-    /// `self._deal_with_super_sub(string)`.
-    fn deal_with_super_sub(&self, string: &str) -> String {
+    /// `_print_MatrixSymbol`.
+    pub(super) fn print_MatrixSymbol(&self, e: &Expr) -> String {
+        if let Some(name) = self.settings.symbol_names.get(e) {
+            return name.clone();
+        }
+        let bold = self.settings.mat_symbol_style == "bold";
+        self.deal_with_super_sub(&crate::matrices::expressions::name(e), bold)
+    }
+
+    /// `self._deal_with_super_sub(string, style="bold" if bold else "plain")`.
+    fn deal_with_super_sub(&self, string: &str, bold: bool) -> String {
+        let style = |name: String| match bold {
+            true => format!(r"\mathbf{{{name}}}"),
+            false => name,
+        };
         // self._split_super_sub(name)
         if string.contains('{') {
-            return string.to_string();
+            return style(string.to_string());
         }
         if self.settings.disable_split_super_sub {
-            return translate(&string.replace('_', "\\_").replace('^', "\\^"));
+            return style(translate(&string.replace('_', "\\_").replace('^', "\\^")));
         }
         let (name, supers, subs) = split_super_sub(string);
-        let mut name = translate(&name);
+        // apply the style only to the name
+        let mut name = style(translate(&name));
         let glue = |v: &[String]| -> String {
             let v: Vec<String> = v.iter().map(|x| translate(x)).collect();
             v.join(" ")
@@ -912,7 +1005,7 @@ impl LatexPrinter {
 
     /// `_print_Basic`.
     fn print_Basic(&self, e: &Expr) -> String {
-        let name = self.deal_with_super_sub(e.class_name());
+        let name = self.deal_with_super_sub(e.class_name(), false);
         if e.args().is_empty() {
             return format!(r"\text{{{name}}}");
         }
@@ -1140,6 +1233,16 @@ impl LatexPrinter {
         }
         // self._helper_print_standard_power(expr, r"%s^{%s}")
         let exp = self.print(exp);
+        self.standard_power(base, |tex| format!("{tex}^{{{exp}}}"))
+    }
+
+    /// `self._helper_print_standard_power(expr, template)`, for an `expr`
+    /// with this `base`.
+    pub(super) fn standard_power(
+        &self,
+        base: &Expr,
+        template: impl FnOnce(&str) -> String,
+    ) -> String {
         // issue #12886: add parentheses around superscripts raised to powers
         let mut tex = self.parenthesize(base, PREC_POW, false);
         if base.is_Symbol() {
@@ -1149,7 +1252,7 @@ impl LatexPrinter {
         }
         // (a Derivative printed with dots, which would lose its outer
         // parentheses here, only comes from the vector module)
-        format!("{tex}^{{{exp}}}")
+        template(&tex)
     }
 
     // ----- functions -----
@@ -1169,7 +1272,7 @@ impl LatexPrinter {
     /// command of that name, as is when it is a single letter, and inside
     /// `\operatorname{}` otherwise.
     fn hprint_Function(&self, func: &str) -> String {
-        let func = self.deal_with_super_sub(func);
+        let func = self.deal_with_super_sub(func, false);
         if ACCEPTED_LATEX_FUNCTIONS.contains(&func.as_str()) {
             return format!("\\{func}");
         }
@@ -1646,14 +1749,14 @@ impl LatexPrinter {
 }
 
 /// `expr.args[i]`.
-fn arg(e: &Expr, i: usize) -> &Expr {
+pub(super) fn arg(e: &Expr, i: usize) -> &Expr {
     e.args()
         .get(i)
         .unwrap_or_else(|| raise(ErrorKind::IndexError, "tuple index out of range"))
 }
 
 /// `a, b, ... = expr.args`.
-fn unpack<const N: usize>(e: &Expr) -> &[Expr; N] {
+pub(super) fn unpack<const N: usize>(e: &Expr) -> &[Expr; N] {
     <&[Expr; N]>::try_from(e.args()).unwrap_or_else(|_| {
         raise(
             ErrorKind::ValueError,

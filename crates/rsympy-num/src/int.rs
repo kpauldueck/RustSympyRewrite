@@ -353,6 +353,42 @@ impl Int {
         if n >= self.bit_length() {
             return Int::ONE;
         }
+        let bits = self.bit_length();
+        if bits > 512 && bits / n < 40 {
+            // The root is small: estimate it from the logarithm, and correct
+            // the estimate with (large) powers.
+            let shift = bits - 64;
+            let top = (self >> shift).to_f64().expect("64 bits");
+            let log2 = top.log2() + shift as f64;
+            let mut r = Int::from((log2 / n as f64).exp2() as i64);
+            while r.pow(n) > *self {
+                r = &r - 1;
+            }
+            loop {
+                let next = &r + 1;
+                if next.pow(n) > *self {
+                    return r;
+                }
+                r = next;
+            }
+        }
+        if bits > 512 {
+            // The upper half of the digits by recursion, then Newton's
+            // iteration, which falls to the floor from above.
+            let k = bits / n / 2;
+            let upper = (self >> (k * n)).nth_root_floor(n);
+            let mut x = (&upper + 1) << k;
+            loop {
+                let q = self.floor_div(&x.pow(n - 1)).expect("a positive estimate");
+                let next = (&(&x * &Int::from(n - 1)) + &q)
+                    .floor_div(&Int::from(n))
+                    .expect("n is not 0");
+                if next >= x {
+                    return x;
+                }
+                x = next;
+            }
+        }
         Int::from_ubig(self.to_ubig_abs().nth_root(n as usize))
     }
 

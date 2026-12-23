@@ -19,10 +19,24 @@ use crate::parsing::has_attribute;
 use crate::parsing::pyobj::Obj;
 
 pub use array::is_array;
+pub use index_methods::{Key, Structure, Terms, get_contraction_structure, get_indices};
+
+/// `(i.lower, i.upper)` of an Idx, `None` where it has none.
+pub fn idx_bounds(i: &Expr) -> (Option<Expr>, Option<Expr>) {
+    if !i.is_cls(C::Idx) {
+        return (None, None);
+    }
+    (indexed::lower(i).cloned(), indexed::upper(i).cloned())
+}
+
+/// Whether two lists without repetitions have the same items.
+pub fn same_set(a: &[Expr], b: &[Expr]) -> bool {
+    a.len() == b.len() && a.iter().all(|x| b.contains(x))
+}
 
 /// `isinstance(e, (MatrixBase, NDimArray))`.
 pub(crate) fn is_array_or_matrix(e: &Expr) -> bool {
-    is_array(e)
+    is_array(e) || e.as_mat().is_some()
 }
 
 /// `isinstance(e, collections.abc.Iterable)`: whether the class has an
@@ -55,6 +69,9 @@ pub(crate) fn getitem(e: &Expr, indices: &[Expr]) -> Expr {
                 ));
             crate::parsing::eval::sympify_expr(&item)
         }
+        (_, [i, j]) if crate::matrices::expressions::is_matrix(e) => {
+            crate::matrices::expressions::getitem(e, i, j)
+        }
         _ => not_ported(format!("indexing a {}", e.class_name())),
     }
 }
@@ -69,6 +86,10 @@ pub(crate) fn shape_of(e: &Expr) -> Expr {
     }
     if is_array(e) {
         return e.arg(1).clone();
+    }
+    if crate::matrices::expressions::is_matrix(e) {
+        let (r, c) = crate::matrices::expressions::shape(e);
+        return crate::containers::tuple(vec![r, c]);
     }
     not_ported(format!("the shape of a {}", e.class_name()))
 }

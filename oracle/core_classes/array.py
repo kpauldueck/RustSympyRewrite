@@ -7,6 +7,7 @@ from sympy.tensor.array import array_derivatives
 from sympy.tensor.array import dense_ndim_array
 from sympy.tensor.array import ndim_array
 from sympy.tensor.array import sparse_ndim_array
+from sympy.tensor.array.expressions import array_expressions
 
 CLASSES = [
     ("ImmutableDenseNDimArray", dense_ndim_array.ImmutableDenseNDimArray),
@@ -15,6 +16,13 @@ CLASSES = [
     ("ArrayComprehensionMap", array_comprehension.ArrayComprehensionMap),
     ("ArrayDerivative", array_derivatives.ArrayDerivative),
     ("TensorProduct", functions.TensorProduct),
+] + [
+    (name, getattr(array_expressions, name))
+    for name in [
+        "ArraySymbol", "ArrayElement", "ZeroArray", "OneArray",
+        "ArrayTensorProduct", "ArrayAdd", "PermuteDims", "ArrayDiagonal",
+        "ArrayContraction", "ArrayElementwiseApplyFunc", "Reshape",
+    ]
 ]
 
 TAGS = [

@@ -72,7 +72,8 @@ fn re_im_eval(arg: &Expr, imag: bool) -> Option<Expr> {
             s::zero()
         });
     } else if arg.is_Matrix() {
-        not_ported("re.eval and im.eval of a Matrix");
+        let (re, im) = crate::matrices::expressions::as_real_imag(arg);
+        return Some(if imag { im } else { re });
     } else if arg.is_cls(C::Conjugate) {
         let a = arg.arg(0);
         return Some(if imag { ops::neg(&im(a)) } else { re(a) });
