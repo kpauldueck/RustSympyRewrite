@@ -10,11 +10,9 @@ use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::dispatch;
-use crate::parsing::eval::{
-    Args, convert, new_set, py_eq, sympify_expr, type_error, type_name,
-};
-use crate::parsing::matobj::{self, wrap};
+use crate::parsing::eval::{Args, convert, new_set, py_eq, sympify_expr, type_error, type_name};
 use crate::parsing::instance::{Inst, int};
+use crate::parsing::matobj;
 use crate::parsing::protocol::isinstance;
 use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::inertia::DYADIC;
@@ -24,6 +22,7 @@ use crate::physics::mechanics::rigidbody::RIGID_BODY;
 use crate::physics::py::{self, V};
 use crate::physics::pyval::{self, args};
 use crate::physics::vector::functions::time;
+use crate::physics::vector::{dyadic, vector};
 
 const MODULE: &str = "sympy.physics.mechanics.functions.";
 const INERTIA_MODULE: &str = "sympy.physics.mechanics.inertia.";
@@ -426,38 +425,14 @@ pub(crate) fn msubs(expr: &Obj, sub_dicts: &[Obj], smart: bool) -> Obj {
             crawl(e, &|e| sub_func(e, &sub_dict))
         }
     };
+    let entry = |e: &Expr| sympify_expr(&one(e));
+    // `isinstance(expr, (Matrix, Vector, Dyadic))`; an immutable matrix is none
     match expr {
         Obj::Expr(e) => one(e),
-        _ => measures(expr, &mut |e| sympify_expr(&one(e))),
-    }
-}
-
-/// `expr.applyfunc(f)` for a mutable matrix, a vector or a dyadic.
-fn measures(expr: &Obj, f: &mut dyn FnMut(&Expr) -> Expr) -> Obj {
-    match expr {
-        Obj::Matrix(m) => wrap(m.borrow().applyfunc(f)),
-        Obj::Inst(i) if i.is_instance(VECTOR) => {
-            // Vector.applyfunc: `Vector({frame: measures})`
-            let terms = Obj::dict(vec![]);
-            for part in dispatch::iterate(&i.attr("args")) {
-                let at = |n: i64| dispatch::subscript(&part, &int(n));
-                let m = matobj::matrix(&at(0)).expect("the measures are a matrix");
-                pyval::V(terms.clone()).put(at(1), wrap(m.applyfunc(f)));
-            }
-            py::new(VECTOR, [&terms])
-        }
-        Obj::Inst(i) if i.is_instance(DYADIC) => {
-            // Dyadic.applyfunc: `out += f(a) * (b.outer(c))`
-            let zero = V(py::new(DYADIC, [&int(0)]));
-            let terms = dispatch::iterate(&i.attr("args"));
-            let sum = terms.iter().fold(zero, |out, part| {
-                let at = |n: i64| dispatch::subscript(part, &int(n));
-                let measure = f(&sympify_expr(&at(0)));
-                out + V(Obj::Expr(measure)) * V(py::method(&at(1), "outer", [&at(2)]))
-            });
-            sum.0
-        }
-        o => not_ported(format!("msubs of a {}", type_name(o))),
+        Obj::Matrix(m) => matobj::wrap(m.borrow().applyfunc(&mut |e| entry(e))),
+        o if isinstance(o, VECTOR) => vector::applyfunc(o, &entry).0,
+        o if isinstance(o, DYADIC) => dyadic::map_exprs(o, &entry).0,
+        _ => not_ported("msubs of this object"),
     }
 }
 
