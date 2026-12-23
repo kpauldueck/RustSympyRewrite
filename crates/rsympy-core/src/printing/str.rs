@@ -132,6 +132,7 @@ impl StrPrinter {
             "_print_Symbol" => self.print_Symbol(e),
             "_print_Dummy" => self.print_Dummy(e),
             "_print_Wild" => self.print_Wild(e),
+            "_print_WildFunction" => self.print_WildFunction(e),
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
             "_print_BooleanFalse" => self.print_BooleanFalse(e),
             "_print_Str" => self.print_Str(e),
@@ -264,6 +265,14 @@ impl StrPrinter {
     /// `_print_Dummy`.
     pub fn print_Dummy(&self, e: &Expr) -> String {
         format!("_{}", e.name().expect("a Dummy"))
+    }
+
+    /// `_print_WildFunction`: `expr.name + '_'`.
+    pub fn print_WildFunction(&self, e: &Expr) -> String {
+        match e.name() {
+            Some(name) => format!("{name}_"),
+            None => not_ported("StrPrinter._print_WildFunction: a name that is not a string"),
+        }
     }
 
     /// `_print_Wild`.

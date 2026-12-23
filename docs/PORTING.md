@@ -50,6 +50,9 @@ reasoning about it.
   seeds. If a result depends on it, SymPy itself is not deterministic:
   the oracle catches this (it regenerates under two hash seeds), and you
   must sort the same way SymPy does afterwards or report it.
+  `Basic.match` has such a case (`collect` on a set of symbols): see the
+  docs of `matching.rs`, and `SetOrder` in `oracle/gen_diff_match.py` for
+  how its vectors are kept out.
 - **Sorting.** `list.sort` / `sorted` with a key or `cmp_to_key` must use
   `compare::py_sort_by`, a port of CPython's sort, because SymPy's keys are
   not always total orders and a different stable algorithm gives a

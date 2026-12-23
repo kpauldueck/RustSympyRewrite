@@ -12,6 +12,7 @@ crates/rsympy-core/tests/diff_match.rs. The vectors come from
   `find`, `count`, `replace`, `signsimp`, `collect`, `count_ops` and
   `_combine_inverse` recording what they are called with (test_match.py
   first of all, and the other files in `HARVEST`);
+- random sums against patterns with symbolic coefficients (`polynomials`);
 - a matrix of patterns by expressions, for commutative, non-commutative,
   and Boolean, relational and Tuple objects;
 - hand-picked cases for `repl_dict`, `old=True`, `replace`'s options and
@@ -161,6 +162,8 @@ OPS = {
     "as_coeff_exponent": lambda e, x: e.as_coeff_exponent(x),
     "extract_multiplicatively": lambda e, c: e.extract_multiplicatively(c),
     "extract_additively": lambda e, c: e.extract_additively(c),
+    "extract_branch_factor": lambda e, half: e.extract_branch_factor(
+        allow_half=half),
 }
 
 # ---------------------------------------------------------------------------
@@ -464,6 +467,27 @@ def matrix():
                 case("match", e, pat, False)
 
 
+def polynomials():
+    """Sums of monomials against patterns with monomial coefficients,
+    which is where `_matches_commutative` resorts to `collect` on the
+    pattern's symbols, often more than one."""
+    r = random.Random(20261223)
+    excludes = [[x], [y], [x, y], [], [a], [z, x]]
+    factors = [x, y, z, a, b, S(2), S.One, x**2]
+
+    def monomial():
+        return Mul(*[r.choice(factors) for _ in range(r.randint(1, 3))])
+
+    for _ in range(250):
+        wilds = [Wild(c, exclude=r.choice(excludes)) for c in "PQR"]
+        e = Add(*[monomial() for _ in range(r.randint(2, 5))])
+        if r.random() < 0.3:
+            e += x*(monomial() + monomial())
+        pat = Add(*[w*r.choice([x*y, x*y*z, y, x, S.One, x**2*y])
+                    for w in wilds[:r.randint(1, 3)]])
+        case("match", e, pat, False)
+
+
 # ---------------------------------------------------------------------------
 # hand-picked
 
@@ -580,6 +604,8 @@ def hand_picked():
     for e in sums:
         for ev in (None, True, False):
             case("signsimp", e, ev)
+        case("extract_branch_factor", e, False)
+        case("extract_branch_factor", e, True)
         case("count_ops", e)
         case("count_ops_visual", e)
         for syms in ([x], [y], [x, y], [y, x], [x, y, a], [n]):
@@ -633,26 +659,31 @@ class SetOrder:
             syms = sorted(syms, key=lambda s: s.name)
             if len(syms) > 1:
                 self.sets.extend(s for s in syms if s not in self.sets)
-            if self.rank is not None:
-                syms.sort(key=self.rank.index)
+                if self.rank:
+                    # (a symbol no earlier run put in a set goes last)
+                    syms.sort(key=lambda s: self.rank.index(s)
+                              if s in self.rank else len(self.rank))
         return self.collect(e, syms, *args, **kw)
 
     def vector(self, op, args):
         """The vector, or None if it depends on the order of a set."""
         self.rank, self.sets = None, []
         v = vector(op, args, OPS[op])
-        seen = list(self.sets)
-        for rank in itertools.permutations(seen) if seen else ():
-            self.rank, self.sets = rank, seen
-            other = vector(op, args, OPS[op])
-            assert len(self.sets) == len(seen), "sets that depend on order"
-            if other != v:
-                return None
+        tried = None
+        while tried != self.sets:
+            # every order of the symbols seen so far; a run that meets new
+            # ones starts another round
+            tried = list(self.sets)
+            for rank in itertools.permutations(tried):
+                self.rank = rank
+                if vector(op, args, OPS[op]) != v:
+                    return None
         return v
 
 
 def main():
     matrix()
+    polynomials()
     hand_picked()
     harvest()
     order = SetOrder()

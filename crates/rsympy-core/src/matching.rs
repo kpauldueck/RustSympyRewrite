@@ -21,7 +21,9 @@
 //! two or more symbols, SymPy's answer can therefore change with
 //! `PYTHONHASHSEED`. The port follows the match for every order; when they
 //! all agree that is the answer, and when they don't it raises
-//! `NotPortedYet`, because SymPy has no single answer to copy.
+//! `NotPortedYet`, because SymPy has no single answer to copy. (The orders
+//! are compared at the innermost match they affect, so in rare cases this
+//! refuses a match whose outermost answer would have been the same.)
 
 use std::sync::Arc;
 
@@ -41,6 +43,9 @@ use crate::traversal::{Keys, preorder_traversal};
 
 /// What a match returns: `{wild: expression}`.
 pub type Repl = PyDict<Expr, Expr>;
+/// The keyword arguments `replace` calls a value with: wild names (without
+/// the trailing underscore) and what they matched.
+pub type Kwargs = PyDict<Arc<str>, Expr>;
 
 // ---------------------------------------------------------------------------
 // match and the dispatch of matches
@@ -798,7 +803,7 @@ pub enum ReplaceValue<'a> {
     /// A callable taking the match as keyword arguments: each wild's name
     /// (its `str` without the trailing underscore) and value (expression
     /// queries).
-    Keywords(&'a dyn Fn(&PyDict<Arc<str>, Expr>) -> Option<Expr>),
+    Keywords(&'a dyn Fn(&Kwargs) -> Option<Expr>),
     /// A callable taking the expression (callable queries).
     Callable(&'a dyn Fn(&Expr) -> Option<Expr>),
 }
@@ -996,4 +1001,30 @@ pub fn count(expr: &Expr, query: &ReplaceQuery<'_>) -> usize {
     preorder_traversal(expr, Keys::None)
         .filter(|e| find_query(query, e))
         .count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::catch;
+    use crate::testing::parse;
+
+    /// Matches whose answer in SymPy changes with `PYTHONHASHSEED` have no
+    /// answer here (see the module docs). In SymPy 1.14,
+    /// `(b*y + 2*x*y + y).match(x*y*P + x*Q)`, with `Q` excluding `x`,
+    /// gives `None` or a match depending on the seed.
+    #[test]
+    fn hash_seed_dependent_matches_are_refused() {
+        let expr = parse(
+            "Add(Symbol('y'), Mul(Symbol('b'), Symbol('y')), \
+             Mul(Integer(2), Symbol('x'), Symbol('y')))",
+        );
+        let pattern = parse(
+            "Add(Mul(Symbol('x'), Wild('Q', exclude=(Symbol('x'), ))), \
+             Mul(Symbol('x'), Symbol('y'), Wild('P')))",
+        );
+        let err = catch(|| expr.match_(&pattern).is_some()).expect_err("no single answer");
+        assert_eq!(err.kind, ErrorKind::NotPortedYet);
+        assert!(err.message.contains("hash seed"), "{}", err.message);
+    }
 }

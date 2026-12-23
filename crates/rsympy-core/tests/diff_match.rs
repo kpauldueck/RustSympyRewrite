@@ -265,11 +265,15 @@ fn dispatch(v: &Vector) -> Value {
         }
         "extract_multiplicatively" => opt(v.expr(0).extract_multiplicatively(&v.expr(1))),
         "extract_additively" => opt(v.expr(0).extract_additively(&v.expr(1))),
+        "extract_branch_factor" => {
+            let (z, n) = v.expr(0).extract_branch_factor();
+            Value::Tuple(vec![Value::Expr(z), Value::Expr(n)])
+        }
         _ => v.unknown_op(),
     }
 }
 
 #[test]
 fn match_matches_sympy() {
-    run_partial("match", 958, dispatch);
+    run_partial("match", 962, dispatch);
 }
