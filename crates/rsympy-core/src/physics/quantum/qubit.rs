@@ -157,6 +157,11 @@ fn class_method(class: &str, name: &str, _: C, a: &Args) -> Option<Obj> {
             Obj::tuple(objs(&eval_args(&v)))
         }
         ("IntQubitState", "_eval_args") => {
+            if let Some((k, _)) = a.kw.iter().find(|(k, _)| k != "nqubits") {
+                type_error(format!(
+                    "IntQubitState._eval_args() got an unexpected keyword argument '{k}'"
+                ));
+            }
             let nqubits = a.pos.get(1).or_else(|| option(&a.kw, "nqubits"));
             Obj::tuple(objs(&int_eval_args(&v, nqubits)))
         }

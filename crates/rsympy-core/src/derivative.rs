@@ -678,6 +678,9 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
     if e.is_a(Tag::Application) {
         return head_of(e).eval_derivative(e, v);
     }
+    if let Some(d) = crate::parsing::areas::overridden_expr(e, "_eval_derivative", &[v]) {
+        return d;
+    }
     let one_zero = |b: bool| Some(if b { s::one() } else { s::zero() });
     match e.method_owner(Method::EvalDerivative) {
         "AtomicExpr" => one_zero(e == v),
