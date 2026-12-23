@@ -866,6 +866,18 @@ impl Expr {
         }
     }
 
+    /// `self.normal()`: the expression as a fraction.
+    pub fn normal(&self) -> Expr {
+        let (n, d) = self.as_numer_denom();
+        if d.is_cls(C::One) {
+            n
+        } else if d.is_Number() {
+            crate::mul::unevaluated_mul(vec![n, crate::ops::div(&s::one(), &d)])
+        } else {
+            crate::ops::div(&n, &d)
+        }
+    }
+
     /// `self.could_extract_minus_sign()`.
     pub fn could_extract_minus_sign(&self) -> bool {
         if self.is_Number() {
