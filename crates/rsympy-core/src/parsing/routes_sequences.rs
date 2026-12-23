@@ -738,10 +738,13 @@ fn formal_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [x] = args.bind(["x"], usize::from(finite));
             match given(x) {
                 None => formal::integrate(e, formal::x(e)),
-                Some(Obj::Tuple(_) | Obj::List(_)) if !finite => {
-                    not_ported("FormalPowerSeries.integrate over an interval")
+                Some(Obj::Tuple(limits)) if !finite => {
+                    // `integrate(self.function, x)`
+                    let limits = limits.iter().map(sympify_expr).collect();
+                    let limits = construct::raw(C::Tuple, limits);
+                    crate::polyhooks::integrate(&formal::function(e), &limits)
                 }
-                Some(Obj::Tuple(_) | Obj::List(_)) => formal::integrate(e, &s::zero()),
+                Some(Obj::List(_)) => not_ported("a list as the variable of integration"),
                 Some(x) => formal::integrate(e, &sympify_expr(&x)),
             }
         }

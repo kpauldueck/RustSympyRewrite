@@ -33,7 +33,7 @@ pub(crate) fn simplify(e: &Expr) -> Expr {
     if e.is_Atom() && e.is_a(Tag::Expr) {
         return e.clone();
     }
-    not_ported("simplify")
+    crate::polyhooks::simplify(e)
 }
 
 /// `integrate(e, *limits)`.
