@@ -74,8 +74,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Expr(composite(args.pos))
         }
         "Class" => {
-            let [set] = args.bind(["set"], 1);
-            Obj::Expr(base::class(&basic(set, name)))
+            args.no_more_keywords();
+            let args = args.pos.iter().map(eval::sympify_expr);
+            Obj::Expr(base::class(args.collect()))
         }
         "Category" => {
             let [n, objects, diagrams] = args.bind(["name", "objects", "commutative_diagrams"], 1);

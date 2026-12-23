@@ -119,9 +119,9 @@ pub fn flatten(m: &Expr, new_name: &str) -> Expr {
     named_morphism(&domain(m), &codomain(m), new_name)
 }
 
-/// `Class(objects)`.
-pub fn class(objects: &Expr) -> Expr {
-    raw(C::CategoryClass, vec![objects.clone()])
+/// `Class(*args)`: `Basic.__new__`, which checks nothing.
+pub fn class(args: Vec<Expr>) -> Expr {
+    raw(C::CategoryClass, args)
 }
 
 /// `Category(name, objects, commutative_diagrams)`, `objects` a set and
@@ -136,7 +136,7 @@ pub fn category(name: &str, objects: &Expr, commutative_diagrams: Vec<Expr>) -> 
     let objects = if objects.is_cls(C::CategoryClass) {
         objects.clone()
     } else {
-        class(objects)
+        class(vec![objects.clone()])
     };
     raw(
         C::Category,
