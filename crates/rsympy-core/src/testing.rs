@@ -1232,11 +1232,6 @@ fn write_expr(out: &mut String, e: &Expr) {
                         attrs.iter().map(|(k, v)| (*k, v.to_obj())).collect();
                     instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
                 }
-                // (the recorder writes a node with its state if anything in it
-                // needs that)
-                _ if e.args().iter().any(needs_state) => {
-                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
-                }
                 _ => write_area_node(out, e),
             }
             return;
@@ -1250,14 +1245,6 @@ fn write_expr(out: &mut String, e: &Expr) {
     if !(e.is_Atom() && e.args().is_empty() || number_set(e.cls())) {
         write_args(out, e.args());
     }
-}
-
-/// Whether the args of `e`, or of something in it, do not rebuild it.
-fn needs_state(e: &Expr) -> bool {
-    let vector = matches!(e.cls(), C::BaseVector | C::BaseScalar | C::CoordSys3D);
-    e.symbol_data().is_some_and(|d| d.extra.is_some())
-        || e.attrs().is_some() && !vector
-        || e.args().iter().any(needs_state)
 }
 
 /// A symbol of a subclass with attributes of its own: `New_(...)`.
