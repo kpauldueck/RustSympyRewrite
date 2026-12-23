@@ -85,32 +85,80 @@ fn expand(e: &Expr) -> Expr {
     e.expand(true, &Hints::default())
 }
 
-/// The points of the conic `e` on the line `l`.
-fn on_line(e: &Conic, l: &Conic) -> Option<Vec<[Expr; 2]>> {
-    let (a, b, c) = (&l[3], &l[4], &l[5]);
-    // one coordinate, `w`, by the other: w = m*v + n
-    let swap = b.is_zero();
-    if swap && a.is_zero() {
-        return (!c.is_zero()).then(Vec::new);
-    }
+/// The quadratic for one coordinate of the points of the conic `e` on the
+/// line `l`: `y` (`swap`) or `x`. With `m` and `n`, the other is `m*v + n`.
+struct OnLine {
+    m: Rational,
+    n: Rational,
+    quadratic: [Rational; 3],
+}
+
+/// `None` if the other coordinate is not in `l`.
+fn eliminate(e: &Conic, l: &Conic, swap: bool) -> Option<OnLine> {
     let [vv, vw, ww, v, w] = match swap {
-        false => [&e[0], &e[1], &e[2], &e[3], &e[4]],
-        true => [&e[2], &e[1], &e[0], &e[4], &e[3]],
+        false => [0, 1, 2, 3, 4],
+        true => [2, 1, 0, 4, 3],
     };
-    let (a, b) = if swap { (b, a) } else { (a, b) };
-    let m = -&a.div(b).expect("not zero");
-    let n = -&c.div(b).expect("not zero");
+    let (a, b, c) = (&l[v], &l[w], &l[5]);
+    let [vv, vw, ww, v, w] = [vv, vw, ww, v, w].map(|i| &e[i]);
+    let m = -&a.div(b).ok()?;
+    let n = -&c.div(b).ok()?;
     let two = Rational::from(2);
     let sq = &(vv + &(vw * &m)) + &(&(ww * &m) * &m);
     let lin = &(&(vw * &n) + &(&(&(ww * &m) * &n) * &two)) + &(v + &(w * &m));
     let con = &(&(&(ww * &n) * &n) + &(w * &n)) + &e[5];
-    let (vs, _) = roots(&sq, &lin, &con)?;
+    let quadratic = [sq, lin, con];
+    Some(OnLine { m, n, quadratic })
+}
+
+/// The numbers `v`, made integers without a common factor.
+fn primitive<'a>(v: impl IntoIterator<Item = &'a Rational>) -> Vec<Int> {
+    let v: Vec<&Rational> = v.into_iter().collect();
+    let den = v.iter().fold(Int::from(1), |l, r| l.lcm(r.denom()));
+    let den = Rational::from_int(den);
+    let ints: Vec<Int> = v.iter().map(|r| (*r * &den).numer().clone()).collect();
+    let g = ints.iter().fold(Int::from(0), |g, i| g.gcd(i));
+    if g.is_zero() {
+        return ints;
+    }
+    ints.iter().map(|i| i.abs().div_exact(&g)).collect()
+}
+
+/// `sqrt` takes squares of primes up to `2**15` out of a number, and leaves
+/// larger ones. So the form of a surd depends on what the numbers before were
+/// multiplied with, unless they are small.
+fn is_small(v: &[Int]) -> bool {
+    v.iter().all(|i| i.abs() < Int::from(1 << 15))
+}
+
+/// Whether `sqrt` has one form for the points of `e` on `l`.
+fn has_one_form(e: &Conic, l: &Conic) -> bool {
+    is_small(&primitive(e))
+        && is_small(&primitive(l))
+        && [false, true].into_iter().all(|swap| {
+            eliminate(e, l, swap).is_none_or(|p| is_small(&primitive(&p.quadratic)[..1]))
+        })
+}
+
+/// The points of the conic `e` on the line `l`, and whether they are
+/// rational.
+fn on_line(e: &Conic, l: &Conic) -> Option<(Vec<[Expr; 2]>, bool)> {
+    let swap = l[4].is_zero();
+    if swap && l[3].is_zero() {
+        return (!l[5].is_zero()).then_some((vec![], true));
+    }
+    let OnLine { m, n, quadratic } = eliminate(e, l, swap)?;
+    let [a, b, c] = &quadratic;
+    let (vs, rational) = roots(a, b, c)?;
+    if !rational && !has_one_form(e, l) {
+        return None;
+    }
     let (m, n) = (Expr::from_rational(&m), Expr::from_rational(&n));
     let points = vs.into_iter().map(|v| {
         let w = expand(&(&m * &v + &n));
         if swap { [w, v] } else { [v, w] }
     });
-    Some(points.collect())
+    Some((points.collect(), rational))
 }
 
 /// The real points where the conics `e` and `o` meet, in any order.
@@ -123,7 +171,7 @@ fn meet(e: &Conic, o: &Conic) -> Option<Vec<[Expr; 2]>> {
     let lead = (0..3).find(|&i| !e[i].is_zero())?;
     let l = combine(o, &e[lead], e, &o[lead]);
     if l[..3].iter().all(Rational::is_zero) {
-        return on_line(e, &l);
+        return Some(on_line(e, &l)?.0);
     }
     if !e[1].is_zero() || !o[1].is_zero() {
         return None;
@@ -148,7 +196,8 @@ fn meet(e: &Conic, o: &Conic) -> Option<Vec<[Expr; 2]>> {
             let t = t.as_rational()?;
             let c = &(&(&(&e[w] * &t) + &e[line(w)]) * &t) + &e[5];
             let (vs, rational) = roots(&e[v], &e[line(v)], &c)?;
-            if v == 2 && !rational {
+            let small = [e, o, &r].into_iter().all(|v| is_small(&primitive(v)));
+            if !rational && (v == 2 || !small) {
                 return None;
             }
             let t = Expr::from_rational(&t);
@@ -202,7 +251,10 @@ pub(crate) fn tangent_points(eq: &Expr, p: &Expr, x: &Expr, y: &Expr) -> Option<
         &(&(&b * &px) + &(&c * &py)) + &e[5],
     ];
     let center = Expr::from_rational(&-&c.div(&e[2]).ok()?);
-    let mut points = on_line(&e, &polar)?;
+    let (mut points, rational) = on_line(&e, &polar)?;
+    if !rational && !is_small(&primitive([&px, &py, &Rational::from(1)])) {
+        return None;
+    }
     points.retain(|t| t[1] != center && t[0] != *p.arg(0));
     let tuples = points
         .into_iter()
