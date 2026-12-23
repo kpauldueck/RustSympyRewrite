@@ -126,5 +126,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn powrad_matches_sympy() {
-    run_partial("powrad", 3, dispatch);
+    run_partial("powrad", 1, dispatch);
 }
