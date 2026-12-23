@@ -110,6 +110,7 @@ impl Ring {
     }
 
     /// `self(rep)`.
+    #[allow(clippy::wrong_self_convention)] // SymPy's name
     pub fn from_list(&self, rep: Dmp) -> DMP {
         DMP::new(rep, &self.dom, self.lev())
     }
@@ -132,6 +133,7 @@ impl Ring {
     }
 
     /// `self.from_sympy(e)`.
+    #[allow(clippy::wrong_self_convention)] // SymPy's name
     pub fn from_sympy(&self, e: &Expr) -> DMP {
         let opt = Options {
             gens: self.gens.clone(),
@@ -383,8 +385,8 @@ fn ddm_irref(a: &mut [Vec<Dmf>]) -> Vec<usize> {
         };
         a.swap(i, ip);
         let inv = a[i][j].inv();
-        for l in j..n {
-            a[i][l] = a[i][l].mul(&inv);
+        for x in &mut a[i][j..] {
+            *x = x.mul(&inv);
         }
         let ai = a[i].clone();
         for (k, ak) in a.iter_mut().enumerate() {

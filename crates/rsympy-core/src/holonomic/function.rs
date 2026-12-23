@@ -60,6 +60,9 @@ pub(super) const NO_SERIES: [ErrorKind; 2] = [
     ErrorKind::NotPowerSeriesError,
 ];
 
+/// The items of a dict.
+type Pairs = Vec<(Obj, Obj)>;
+
 impl Function {
     /// `HolonomicFunction(annihilator, x, x0, y0)`.
     pub fn raw(annihilator: Obj, x: Obj, x0: Obj, y0: Obj) -> Function {
@@ -291,7 +294,7 @@ impl Function {
 
     /// The initial conditions of both as dicts, where at least one has
     /// a dict.
-    fn singular_pair(&self, other: &Function) -> (Vec<(Obj, Obj)>, Vec<(Obj, Obj)>) {
+    fn singular_pair(&self, other: &Function) -> (Pairs, Pairs) {
         let singular = |f: &Function| {
             let y0 = f.y0();
             match f.is_singularics() {
@@ -540,6 +543,7 @@ impl Function {
                 row[b] = base.frac_zero();
             }
             // (`coeff_mul[a][j] == 0` is never true: a DMF is no int)
+            #[allow(clippy::needless_range_loop)] // a column of `coeff`
             for j in 0..b {
                 let c = coeff[a][j].clone();
                 for i in 0..a {

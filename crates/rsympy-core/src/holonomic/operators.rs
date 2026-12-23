@@ -97,7 +97,7 @@ pub(super) fn roots_of(e: &Expr, x: &Expr, filter: Option<&str>) -> Vec<(Expr, i
         ..RootsOptions::default()
     };
     let r = roots(e, &[Obj::Expr(x.clone())], &o);
-    r.iter().map(|(k, n)| (k.clone(), *n as i64)).collect()
+    r.iter().map(|(k, n)| (k.clone(), *n)).collect()
 }
 
 impl Algebra {

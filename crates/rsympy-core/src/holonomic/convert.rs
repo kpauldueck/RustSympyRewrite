@@ -348,7 +348,7 @@ impl Place<'_> {
     }
 
     /// The function class's own equation, from the table.
-    fn from_table(&self, func: &Expr) -> Option<Function> {
+    fn by_table(&self, func: &Expr) -> Option<Function> {
         let x = self.x;
         if !func.free_symbols().contains(x) {
             return None;
@@ -377,7 +377,7 @@ impl Place<'_> {
     }
 
     /// `_convert_meijerint(func, x, initcond=False, domain)`.
-    fn from_meijerint(&self, func: &Expr) -> Option<Function> {
+    fn by_meijerint(&self, func: &Expr) -> Option<Function> {
         let x = self.x;
         let (fac, po, terms, _) = meijerint::rewrite1(func, x, true)?;
         let (b, t) = po.as_base_exp();
@@ -409,8 +409,8 @@ impl Place<'_> {
             sol
         };
         let known = self.known() || !self.initcond;
-        let Some(sol) = self.from_table(func) else {
-            let Some(sol) = self.from_meijerint(func) else {
+        let Some(sol) = self.by_table(func) else {
+            let Some(sol) = self.by_meijerint(func) else {
                 raise(ErrorKind::NotImplementedError, "");
             };
             if known {
