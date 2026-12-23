@@ -46,6 +46,7 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             let [b, e] = <[Expr; 2]>::try_from(args).expect("Pow has two args");
             crate::power::from_args(&b, &e)
         }
+        C::Subs => crate::subs_node::raw(args),
         C::WildFunction => crate::functions::application::wild_function_raw(args),
         // `is_commutative` is the first arg's: set by AddWithLimits.__new__,
         // and a property of ExprCondPair.
@@ -114,6 +115,36 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             });
             crate::functions::lambda::lambda(&sig, &body)
         }
+        C::Derivative => match args.split_first() {
+            Some((expr, vars)) => crate::derivative::derivative(expr, vars),
+            None => missing_arguments(e),
+        },
+        C::Subs => match args.as_slice() {
+            [expr, variables, point] => crate::subs_node::subs_node(expr, variables, point),
+            _ => missing_arguments(e),
+        },
+        C::Integral | C::Sum | C::Product => match args.split_first() {
+            Some((f, limits)) => crate::concrete::with_limits(e.cls(), f, limits),
+            None => missing_arguments(e),
+        },
+        C::Limit => match args.as_slice() {
+            [f, z, z0] => crate::limit::limit(f, z, z0, "+"),
+            [f, z, z0, dir] => crate::limit::new(f, z, z0, dir),
+            _ => missing_arguments(e),
+        },
+        C::Order => match args.split_first() {
+            Some((f, vars)) => crate::order::order(f, vars),
+            None => missing_arguments(e),
+        },
         _ => not_ported(format!("{}.func(*args)", e.class_name())),
     }
+}
+
+/// The `TypeError` of `cls.__new__` called with another number of arguments
+/// than it takes.
+fn missing_arguments(e: &Expr) -> ! {
+    crate::error::raise(
+        crate::error::ErrorKind::TypeError,
+        format!("{}.__new__() takes another number of arguments", e.class_name()),
+    )
 }

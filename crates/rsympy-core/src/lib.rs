@@ -19,6 +19,8 @@
 //! | [`expand`], [`complexparts`] | `Expr.expand` and the `_eval_expand_*` of core; `as_real_imag`, `conjugate`, ... of core classes |
 //! | [`simplify`] | `replace`, `signsimp`, `logcombine`, `count_ops` as evaluation uses them |
 //! | [`exprtools`] | `core.exprtools` and `simplify.radsimp.fraction` |
+//! | [`derivative`], [`subs_node`] | `core.function`: `Derivative`, `diff`, `Function.fdiff`; `Subs` |
+//! | [`concrete`], [`integrals`], [`limit`], [`order`] | the unevaluated `Sum`, `Product`, `Integral`, `Limit` and `Order` |
 //! | [`functions`] | `core.function` and the `functions.elementary` kernel |
 //! | [`evalf`], [`rounding`] | `core.evalf`; `Expr.round`, `__int__`, `__float__`, `__complex__` |
 //! | [`printing`] | `printing.printer`, `printing.str`, `printing.repr`, `printing.latex`, `printing.precedence`, `printing.conventions` |
@@ -44,8 +46,11 @@ pub mod basic;
 pub mod binding;
 pub mod compare;
 pub mod complexparts;
+pub mod concrete;
 pub mod construct;
 pub mod ctx;
+pub mod derivative;
+mod doit;
 pub mod error;
 pub mod evalf;
 pub mod expand;
@@ -59,23 +64,28 @@ mod generated_compare;
 mod generated_function;
 mod generated_printing;
 mod generated_relational;
+pub mod integrals;
+pub mod limit;
 pub mod logic;
 pub mod matching;
 pub mod methods;
 pub mod mul;
 pub mod numbers;
 pub mod ops;
+pub mod order;
 pub mod parsing;
 pub mod power;
 pub mod powsimp;
 pub mod printing;
 pub mod py;
 pub mod relational;
+pub mod rewrite;
 pub mod rounding;
 mod sets_range;
 pub mod simplify;
 pub mod simptools;
 pub mod subs_class;
+pub mod subs_node;
 pub mod symbol;
 pub mod sympify;
 pub mod testing;

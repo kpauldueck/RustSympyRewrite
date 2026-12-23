@@ -3,7 +3,7 @@
 //! (`polar_lift`, `periodic_argument`, `unbranched_argument`,
 //! `principal_branch`, `polarify`, `unpolarify`).
 //!
-//! The derivative and series methods, `sign.doit` and `sign._eval_simplify`
+//! The series methods and `sign._eval_simplify`
 //! are not ported, nor are results that need `Piecewise`, `Heaviside` or
 //! `DiracDelta`.
 
@@ -139,6 +139,25 @@ fn re_im_eval_is(e: &Expr, fact: Fact, owner: &str) -> Option<bool> {
     }
 }
 
+/// `re._eval_derivative(x)` and `im._eval_derivative(x)`: `this` the
+/// function itself, `other` the other one.
+fn re_im_eval_derivative(
+    e: &Expr,
+    x: &Expr,
+    this: fn(&Expr) -> Expr,
+    other: fn(&Expr) -> Expr,
+) -> Option<Expr> {
+    let a = e.arg(0);
+    if yes(x.is_extended_real()) || yes(a.is_extended_real()) {
+        return Some(this(&a.diff(x)));
+    }
+    if yes(x.is_imaginary()) || yes(a.is_imaginary()) {
+        let minus_i = ops::neg(&s::imaginary_unit());
+        return Some(ops::mul(&minus_i, &other(&a.diff(x))));
+    }
+    None
+}
+
 impl Head for ReHead {
     fn class_id(&self) -> C {
         C::Re
@@ -154,6 +173,11 @@ impl Head for ReHead {
 
     fn as_real_imag(&self, e: &Expr, _deep: bool, _hints: &Hints) -> RealImag {
         Some((e.clone(), s::zero()))
+    }
+
+    /// `re._eval_derivative(x)`.
+    fn eval_derivative(&self, e: &Expr, x: &Expr) -> Option<Expr> {
+        re_im_eval_derivative(e, x, re, im)
     }
 }
 
@@ -172,6 +196,11 @@ impl Head for ImHead {
 
     fn as_real_imag(&self, e: &Expr, _deep: bool, _hints: &Hints) -> RealImag {
         Some((e.clone(), s::zero()))
+    }
+
+    /// `im._eval_derivative(x)`.
+    fn eval_derivative(&self, e: &Expr, x: &Expr) -> Option<Expr> {
+        re_im_eval_derivative(e, x, im, re)
     }
 }
 
@@ -224,6 +253,20 @@ impl Head for SignHead {
     fn eval_power(&self, e: &Expr, other: &Expr) -> Option<Expr> {
         (yes(fuzzy_not(e.arg(0).is_zero())) && yes(other.is_integer()) && yes(other.is_even()))
             .then(s::one)
+    }
+
+    /// `sign._eval_derivative(x)`.
+    fn eval_derivative(&self, e: &Expr, x: &Expr) -> Option<Expr> {
+        let a = e.arg(0);
+        let at = if yes(a.is_extended_real()) {
+            a.clone()
+        } else if yes(a.is_imaginary()) {
+            ops::mul(&ops::neg(&s::imaginary_unit()), a)
+        } else {
+            return None;
+        };
+        let two_da = ops::mul(&Expr::integer(2), &a.diff(x));
+        Some(ops::mul(&two_da, &call(C::DiracDelta, vec![at])))
     }
 }
 
@@ -371,6 +414,17 @@ impl Head for AbsHead {
             }
         }
         None
+    }
+
+    /// `Abs._eval_derivative(x)`.
+    fn eval_derivative(&self, e: &Expr, x: &Expr) -> Option<Expr> {
+        let a = e.arg(0);
+        if yes(a.is_extended_real()) || yes(a.is_imaginary()) {
+            return Some(ops::mul(&a.diff(x), &sign(&conjugate(a))));
+        }
+        let term = |part: &Expr| ops::mul(part, &part.diff(x));
+        let sum = ops::add(&term(&re(a)), &term(&im(a)));
+        Some(ops::div(&sum, &abs(a)).rewrite("sign"))
     }
 }
 
@@ -588,6 +642,15 @@ impl Head for ArgHead {
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
         arg_eval(&args[0])
     }
+
+    /// `arg._eval_derivative(t)`.
+    fn eval_derivative(&self, e: &Expr, t: &Expr) -> Option<Expr> {
+        let (x, y) = e.arg(0).as_real_imag();
+        let num = ops::sub(&ops::mul(&x, &y.diff(t)), &ops::mul(&y, &x.diff(t)));
+        let two = Expr::integer(2);
+        let den = ops::add(&ops::pow(&x, &two), &ops::pow(&y, &two));
+        Some(ops::div(&num, &den))
+    }
 }
 
 /// `atan2(y, x)`.
@@ -711,6 +774,17 @@ impl Head for ConjugateHead {
 
     fn eval_transpose(&self, e: &Expr) -> Option<Expr> {
         Some(adjoint(e.arg(0)))
+    }
+
+    /// `conjugate._eval_derivative(x)`.
+    fn eval_derivative(&self, e: &Expr, x: &Expr) -> Option<Expr> {
+        if yes(x.is_real()) {
+            Some(conjugate(&e.arg(0).diff(x)))
+        } else if yes(x.is_imaginary()) {
+            Some(ops::neg(&conjugate(&e.arg(0).diff(x))))
+        } else {
+            None
+        }
     }
 }
 

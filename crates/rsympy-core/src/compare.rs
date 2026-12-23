@@ -873,6 +873,18 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             out.push(Hc::Tuple(properties));
             out
         }
+        // (the expression, then a tuple for each variable not in it)
+        "Subs._hashable_content" => match e.subs_content() {
+            Some([expr, rest @ ..]) => {
+                let mut out = vec![Hc::Basic(expr.clone())];
+                out.extend(
+                    rest.iter()
+                        .map(|vp| Hc::Tuple(vp.args().iter().cloned().map(Hc::Basic).collect())),
+                );
+                out
+            }
+            _ => not_ported("Subs._hashable_content of a malformed Subs"),
+        },
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         other => not_ported(other),
     }

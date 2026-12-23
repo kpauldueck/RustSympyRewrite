@@ -1,0 +1,79 @@
+//! `doit(**hints)`: evaluating what is not evaluated by default.
+//!
+//! `Basic.doit` and `AssocOp.doit` rebuild an object from its evaluated
+//! args; `Derivative` and `Subs` have their own, in their modules. The
+//! engines behind `Integral`, `Sum`, `Product` and `Limit` are not ported:
+//! only the answers those methods give before reaching them are.
+
+use crate::error::not_ported;
+use crate::expr::Expr;
+use crate::functions::Hints;
+use crate::generated::{ClassId as C, Tag};
+use crate::generated_function::{FUNCTION_INFO, Hook};
+use crate::ops;
+
+impl Expr {
+    /// `self.doit(**hints)`.
+    pub fn doit(&self, hints: &Hints) -> Expr {
+        doit(self, hints)
+    }
+}
+
+fn args(e: &Expr, hints: &Hints) -> Vec<Expr> {
+    e.args().iter().map(|a| a.doit(hints)).collect()
+}
+
+fn doit(e: &Expr, hints: &Hints) -> Expr {
+    let deep = crate::derivative::is_deep(hints);
+    match FUNCTION_INFO[e.cls() as usize].hooks[Hook::Doit as usize] {
+        "Atom" => e.clone(),
+        "Basic" if deep => e.func(args(e, hints)),
+        "Basic" => e.clone(),
+        // self.func(*terms, evaluate=True)
+        "AssocOp" => {
+            let terms = if deep {
+                args(e, hints)
+            } else {
+                e.args().to_vec()
+            };
+            match e.cls() {
+                C::Add => crate::add::add_with(terms, true),
+                C::Mul => crate::mul::mul_with(terms, true),
+                _ if e.is_a(Tag::Application) => {
+                    crate::functions::call_with(e.cls(), terms, Some(true))
+                }
+                _ => e.func(terms),
+            }
+        }
+        "Derivative" => crate::derivative::doit(e, hints),
+        "Subs" => crate::subs_node::doit(e, hints),
+        "sign" => {
+            // super().doit(): without the hints
+            let s = e.func(args(e, &Hints::default()));
+            if s == *e && e.arg(0).is_zero() == Some(false) {
+                return ops::div(e.arg(0), &crate::functions::abs(e.arg(0)));
+            }
+            s
+        }
+        "Piecewise" => {
+            let pairs = e
+                .args()
+                .iter()
+                .map(|ec| {
+                    if !deep {
+                        return crate::derivative::pair(ec.arg(0), ec.arg(1));
+                    }
+                    let newe = ec.arg(0).doit(hints);
+                    let value = if newe != *e { &newe } else { ec.arg(0) };
+                    crate::derivative::pair(value, &ec.arg(1).doit(hints))
+                })
+                .collect();
+            crate::functions::call(C::Piecewise, pairs)
+        }
+        "Integral" => crate::integrals::doit(e, hints),
+        "Sum" => crate::concrete::sum_doit(e, hints),
+        "Product" => crate::concrete::product_doit(e, hints),
+        "Limit" => crate::limit::doit(e, hints),
+        o => not_ported(format!("{o}.doit")),
+    }
+}
