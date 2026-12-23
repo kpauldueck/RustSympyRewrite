@@ -381,6 +381,11 @@ pub(crate) fn is_zero_matrix(m: &[Expr]) -> Option<bool> {
 /// rational coefficients: `None` if there is none.
 pub(crate) fn solve_linear(eqs: &[Expr], syms: &[Expr]) -> Option<Vec<Expr>> {
     let unknown = || -> ! { not_ported("solve: geometry") };
+    if let [t] = syms
+        && let Some(v) = super::conic::solve_quadratics(eqs, t)
+    {
+        return v.map(|v| vec![v]);
+    }
     let mut rows: Rows = Vec::new();
     for eq in eqs {
         let eq = eq.expand(true, &crate::functions::Hints::default());

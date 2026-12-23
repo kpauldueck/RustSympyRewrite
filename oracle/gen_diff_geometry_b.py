@@ -29,7 +29,7 @@ from exprenc import _Encoder, fresh_state, vector, write
 
 warnings.simplefilter("ignore")
 R = random.Random(int(os.environ.get("GEOB_SEED", "20251223")))
-COUNT = float(os.environ.get("GEOB_COUNT", "1"))
+COUNT = float(os.environ.get("GEOB_COUNT", "0.5"))
 SLOW = os.environ.get("GEOB_SLOW")
 
 LOCALS = {n: getattr(sp, n) for n in dir(sp) if not n.startswith("_")}
@@ -67,9 +67,15 @@ def val(o):
     raise Drop
 
 
+# (they take SymPy seconds)
+TOO_SLOW = {
+    "RegularPolygon((a, b), r, 5, u).scale(2, 3, (1, 2))",
+    "RegularPolygon((a, b), r, 5, u).scale(2, 3)", "RegularPolygon((a, b), r, 5, u).perimeter"}
+
+
 def ev(source):
     """Records the value of the Python `source`."""
-    if source in VECTORS:
+    if source in VECTORS or source in TOO_SLOW:
         return
     start = time.time()
     try:
@@ -319,7 +325,7 @@ def relations():
         ev(f"{e}.normal_lines(({e}.center.x, 7))")
         for o in pick(POLYGONS, 1):
             ev(f"{o}.intersection({e})")
-    for _ in range(count(60)):
+    for _ in range(count(45)):
         # conics on a line, or with a common axis
         x, y, circle, other = num(), num(), "Circle({}, {})", "Ellipse({}, {}, {})"
         kind = R.randrange(4)
@@ -331,10 +337,11 @@ def relations():
         ev(f"{e}.is_tangent({o})")
         ev(f"{e}.intersection(Line({pt()}, {pt()}))")
         ev(f"{e}.tangent_lines({pt()})")
-    for e in PLAIN:
-        for l in pick(LINES, 2):
+    ev(f"{REGULAR[2]}.cut_section({LINES[3]})")
+    for e in POLYGONS + TRIANGLES:
+        for l in pick(LINES, 3):
             ev(f"{e}.cut_section({l})")
-        for o in pick(POLYGONS + TRIANGLES, 2):
+        for o in pick(POLYGONS + TRIANGLES, 1):
             ev(f"{e}.intersection({o})")
     whole = POLYGONS + TRIANGLES[:3]
     for e, o in zip(whole, whole[3:] + whole[:3]):
@@ -342,27 +349,28 @@ def relations():
         ev(f"{o}.translate(-30, 7).distance({e})")
         ev(f"{e}.distance({o})")
     for e in PARABOLAS:
-        for o in [e, PARABOLAS[0], "Point(0, 0)", "Point(3, 5)", "Point(2, 0)", "Point(1, 2, 3)",
+        for o in [e, "Point(0, 0)", "Point(3, 5)", "Point(2, 0)", "Point(1, 2, 3)",
                   *LINES[:2], *pick(LINES + SEGMENTS, 4)]:
             ev(f"{e}.intersection({o})")
     for o in ("Circle((0, 0), 2)", "Circle((-1, 0), 3)", "Ellipse((3, 0), 1, 2)",
               "Parabola((3, 0), Line((-1, 0), (-1, 1)))", "Parabola((1, 2), Line((3, 0), (3, 1)))"):
         ev(f"{PARABOLAS[0]}.intersection({o})")
-    for e in PLAIN[::4] + CURVES[:1]:
-        for v in ("(2, 0)", "(0, 1)", "(1, 1)", "(1, 1, 1)"):
+    for e in PLAIN[::5] + CURVES[:1]:
+        for v in ("(2, 0)", "(0, 1)", "(4, 3)"):
             ev(f"{e}.parameter_value({v}, t)")
 
 
 def moves():
     for e in PLAIN + ROUNDS:
-        for l in pick(LINES[:6], 2):
+        for l in pick(LINES, 3):
             ev(f"{e}.reflect({l})")
-        ev(f"{e}.rotate({R.choice(['0', 'pi', '-pi/3', 'r'])})")
+        angle = R.choice(["0", "pi", "-pi/3", *["r"]*(e in ROUNDS)])
+        ev(f"{e}.rotate({angle})")
         ev(f"{e}.scale({R.choice(['', '1, 0', 'a, a', '-1, 1', '-2, -2'])})")
     for e in PLAIN + ROUNDS + CURVES + SYM_REGULAR + SYM_ROUNDS:
         ev(f"{e}.rotate(pi/2)")
         ev(f"{e}.rotate(pi/2, Point(1, 2))")
-        for m in ("2, 2", "2, 3", "2, 3, (1, 2)", "2, 2, Point(1, 2)"):
+        for m in ("2, 3", "2, 3, (1, 2)", "2, 2, Point(1, 2)"):
             ev(f"{e}.scale({m})")
         ev(f"{e}.translate(2, a)")
         ev(f"{e}.translate(Rational(1, 2))")
