@@ -59,6 +59,10 @@ pub enum ErrorKind {
     PolynomialError,
     /// `sympy.core.coreerrors.NonCommutativeExpression`.
     NonCommutativeExpression,
+    /// `sympy.geometry.exceptions.GeometryError` (a `ValueError` subclass).
+    GeometryError,
+    /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
+    Undecidable,
     NotPortedYet,
 }
 
@@ -94,6 +98,8 @@ impl ErrorKind {
             ErrorKind::ArgumentIndexError => "ArgumentIndexError",
             ErrorKind::PolynomialError => "PolynomialError",
             ErrorKind::NonCommutativeExpression => "NonCommutativeExpression",
+            ErrorKind::GeometryError => "GeometryError",
+            ErrorKind::Undecidable => "Undecidable",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -115,6 +121,8 @@ impl ErrorKind {
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
+                    | (ErrorKind::GeometryError, ErrorKind::ValueError)
+                    | (ErrorKind::Undecidable, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
             )
     }
