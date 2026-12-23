@@ -2115,3 +2115,42 @@ pub(crate) fn continuous_limiting_distribution(p: &Expr) -> Expr {
     system.push(vec![s::one(); size + 1]);
     mx::dense(1, size, super::deps::linsolve_augmented(&system))
 }
+
+/// `cls(*args)` for the classes of this module.
+pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
+    let objs: Vec<Obj> = args.iter().cloned().map(Obj::Expr).collect();
+    new_from(cls, &objs)
+}
+
+/// [`new`] with Python objects; `None` for another number of arguments too.
+pub(crate) fn new_from(cls: C, args: &[Obj]) -> Option<Expr> {
+    Some(match (cls, args) {
+        (C::RandomIndexedSymbol, [idx, ps @ ..]) if ps.len() < 2 => {
+            let idx = sympify_expr(idx);
+            if !(idx.is_cls(C::Indexed) || idx.is_a(Tag::Function)) {
+                type_error("An Function or Indexed object is expected");
+            }
+            let ps = ps.first().map_or_else(rv::empty_pspace, sympify_expr);
+            random_indexed_symbol(&idx, &ps)
+        }
+        (C::StochasticPSpace, [sym, process, d @ ..]) if d.len() < 2 => stochastic_pspace(
+            &symbol_converter(sym),
+            &sympify_expr(process),
+            d.first().map(sympify_expr),
+        ),
+        (C::DiscreteMarkovChain | C::ContinuousMarkovChain, [sym, rest @ ..])
+            if rest.len() < 3 =>
+        {
+            markov_chain(cls, sym, rest.first(), rest.get(1))
+        }
+        (C::BernoulliProcess, [sym, p, rest @ ..]) if rest.len() < 3 => {
+            bernoulli_process(sym, p, rest.first(), rest.get(1))
+        }
+        (C::PoissonProcess, [sym, lamda]) => poisson_process(sym, lamda),
+        (C::WienerProcess, [sym]) => wiener_process(sym),
+        (C::GammaProcess, [sym, lamda, gamma]) => gamma_process(sym, lamda, gamma),
+        (C::TransitionMatrixOf | C::GeneratorMatrixOf, [p, m]) => matrix_of(cls, p, m),
+        (C::StochasticStateSpaceOf, [p, states]) => state_space_of(p, states),
+        _ => return None,
+    })
+}

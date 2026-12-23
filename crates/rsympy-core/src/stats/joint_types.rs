@@ -72,7 +72,14 @@ pub(crate) fn call_pdf(f: &Expr, args: &[Expr]) -> Expr {
 
 /// `set_**k` with the size of a vector.
 fn set_power(set: &Expr, k: &Expr) -> Expr {
-    sets::arith::power(set, k)
+    let n = k.as_int().and_then(rsympy_num::Int::as_i64);
+    match n.and_then(|n| usize::try_from(n).ok()) {
+        Some(n) => sets::product_set(vec![set.clone(); n]),
+        None => raise(
+            ErrorKind::ValueError,
+            "Exponent must be a positive Integer",
+        ),
+    }
 }
 
 /// `dist.check(*args)`.

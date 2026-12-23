@@ -363,6 +363,36 @@ pub(crate) fn pdf(d: &Expr, x: &Expr) -> Expr {
 
 /// `a/2` for a Python int: a float.
 fn python_half(a: &Expr) -> Expr {
-    let i = a.as_int().expect("a size").to_f64();
-    crate::numbers::float_from_f64(i / 2.0)
+    let i = a.as_int().and_then(rsympy_num::Int::to_f64);
+    crate::numbers::float_from_f64(i.expect("a size") / 2.0)
+}
+
+/// `cls(*args)` for the classes of this module and of
+/// `random_matrix_models`.
+pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
+    Some(match (cls, args) {
+        (C::MatrixPSpace, [sym, dist, n, m]) => {
+            matrix_pspace(&rv::symbol_converter(sym), dist, n, m)
+        }
+        (C::RandomMatrixPSpace, [sym]) => ensembles::pspace(&rv::symbol_converter(sym), None),
+        (C::RandomMatrixPSpace, [sym, model]) => {
+            ensembles::pspace(&rv::symbol_converter(sym), Some(model))
+        }
+        (C::RandomMatrixSymbol, [sym, n, m]) => {
+            random_matrix_symbol(&rv::symbol_converter(sym), n, m, &rv::empty_pspace())
+        }
+        (C::RandomMatrixSymbol, [sym, n, m, ps]) => {
+            random_matrix_symbol(&rv::symbol_converter(sym), n, m, ps)
+        }
+        _ => {
+            let e = raw(cls, vec![]);
+            match args {
+                [sym, dim] if e.is_a(Tag::RandomMatrixEnsembleModel) => {
+                    ensembles::model(cls, &rv::symbol_converter(sym), dim)
+                }
+                _ if e.is_a(Tag::MatrixDistribution) => raw(cls, args.to_vec()),
+                _ => return None,
+            }
+        }
+    })
 }

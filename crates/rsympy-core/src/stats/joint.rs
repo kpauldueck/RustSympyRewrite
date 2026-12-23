@@ -406,3 +406,22 @@ fn marginalise_out(expr: &Expr, r: &Expr) -> Expr {
     }
     expr
 }
+
+/// `cls(*args)` for the classes of this module and of `joint_rv_types`.
+pub(crate) fn new(cls: C, args: &[Expr]) -> Option<Expr> {
+    Some(match (cls, args) {
+        (C::JointPSpace, [sym, dist]) => joint_pspace(sym, dist),
+        (C::MarginalDistribution, [dist, rvs @ ..]) => {
+            // a single iterable argument holds the random variables
+            let rvs = match rvs {
+                [t] if t.is_cls(C::Tuple) => t.args().to_vec(),
+                v => v.to_vec(),
+            };
+            marginal(dist, rvs)
+        }
+        _ if crate::construct::raw(cls, vec![]).is_a(Tag::JointDistribution) => {
+            joint_distribution(cls, args.to_vec())
+        }
+        _ => return None,
+    })
+}
