@@ -171,10 +171,9 @@ fn polyroots(
     let converged = |err: &[Mpf]| {
         // (max: the first of equals)
         let first = err[0].clone();
-        let max =
-            err[1..]
-                .iter()
-                .fold(first, |m, e| if mpf_cmp(e, &m) > 0 { e.clone() } else { m });
+        let max = err[1..]
+            .iter()
+            .fold(first, |m, e| if mpf_cmp(e, &m) > 0 { e.clone() } else { m });
         small(&max)
     };
     // Durand-Kerner iteration until convergence
