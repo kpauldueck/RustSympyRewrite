@@ -117,13 +117,15 @@
 //! - `complexes`: `re`, `im`, `sign`, `Abs`, `arg`, `conjugate`,
 //!   `transpose`, `adjoint`, the polar numbers;
 //! - `trigonometric`: `sin`, `cos`, `atan`, `atan2`;
+//! - `hyperbolic`: `sinh`, `cosh`, `tanh`, `atanh`;
 //! - `integers`: `floor`, `ceiling`;
-//! - later: the rest of `trigonometric`, `hyperbolic`, `combinatorial`.
+//! - later: the rest of `trigonometric` and `hyperbolic`, `combinatorial`.
 
 pub mod application;
 pub mod complexes;
 pub mod core_mod;
 pub mod exponential;
+pub mod hyperbolic;
 pub mod integers;
 pub mod lambda;
 pub mod misc;
@@ -468,6 +470,10 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Cos => &trigonometric::CosHead,
         ClassId::Atan => &trigonometric::AtanHead,
         ClassId::Atan2 => &trigonometric::Atan2Head,
+        ClassId::Sinh => &hyperbolic::SinhHead,
+        ClassId::Cosh => &hyperbolic::CoshHead,
+        ClassId::Tanh => &hyperbolic::TanhHead,
+        ClassId::Atanh => &hyperbolic::AtanhHead,
         ClassId::Floor => &integers::FloorHead,
         ClassId::Ceiling => &integers::CeilingHead,
         _ => &GENERIC[cls as usize],
@@ -885,6 +891,20 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("atan", "log", trigonometric::atan_rewrite_log),
     ("atan2", "log", trigonometric::atan2_rewrite_log),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("sin", "Pow", trigonometric::sin_rewrite_pow),
+    ("cos", "Pow", trigonometric::cos_rewrite_pow),
+    ("sinh", "exp", hyperbolic::sinh_rewrite_exp),
+    ("sinh", "sin", hyperbolic::sinh_rewrite_sin),
+    ("sinh", "cosh", hyperbolic::sinh_rewrite_cosh),
+    ("sinh", "tanh", hyperbolic::sinh_rewrite_tanh),
+    ("cosh", "exp", hyperbolic::cosh_rewrite_exp),
+    ("cosh", "cos", hyperbolic::cosh_rewrite_cos),
+    ("cosh", "sinh", hyperbolic::cosh_rewrite_sinh),
+    ("cosh", "tanh", hyperbolic::cosh_rewrite_tanh),
+    ("tanh", "exp", hyperbolic::tanh_rewrite_exp),
+    ("tanh", "sinh", hyperbolic::tanh_rewrite_sinh),
+    ("tanh", "cosh", hyperbolic::tanh_rewrite_cosh),
+    ("atanh", "log", hyperbolic::atanh_rewrite_log),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
 ];
@@ -912,6 +932,10 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
         "complex",
         trigonometric::trig_expand_complex,
     ),
+    ("sinh", "complex", crate::expand::expr_eval_expand_complex),
+    ("cosh", "complex", crate::expand::expr_eval_expand_complex),
+    ("sinh", "trig", hyperbolic::sinh_expand_trig),
+    ("cosh", "trig", hyperbolic::cosh_expand_trig),
 ];
 
 type Registry<F> = RwLock<Vec<(&'static str, &'static str, F)>>;

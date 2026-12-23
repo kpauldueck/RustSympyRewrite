@@ -47,7 +47,7 @@ fn atan(x: &Expr) -> Expr {
 }
 
 /// `_imaginary_unit_as_coefficient(arg)`.
-fn imaginary_unit_as_coefficient(arg: &Expr) -> Option<Expr> {
+pub(crate) fn imaginary_unit_as_coefficient(arg: &Expr) -> Option<Expr> {
     if arg.is_Float() {
         return None;
     }
@@ -610,6 +610,27 @@ pub(crate) fn sin_rewrite_cos(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Ex
 pub(crate) fn cos_rewrite_sin(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
     let a = ops::add(&args[0], &pi_times(1, 2));
     Some(call_with(C::Sin, vec![a], Some(false)))
+}
+
+/// `x**I` and `x**-I` for `arg = log(x)`.
+fn powers_of_log(arg: &Expr) -> Option<(Expr, Expr)> {
+    let x = arg.is_cls(C::Log).then(|| arg.arg(0))?;
+    let i = s::imaginary_unit();
+    Some((ops::pow(x, &i), ops::pow(x, &ops::neg(&i))))
+}
+
+/// `sin._eval_rewrite_as_Pow(log(x))`: `I*x**-I/2 - I*x**I/2`.
+pub(crate) fn sin_rewrite_pow(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (p, m) = powers_of_log(&args[0])?;
+    let i = s::imaginary_unit();
+    let part = |v: &Expr| ops::div(&ops::mul(&i, v), &int(2));
+    Some(ops::sub(&part(&m), &part(&p)))
+}
+
+/// `cos._eval_rewrite_as_Pow(log(x))`: `x**I/2 + x**-I/2`.
+pub(crate) fn cos_rewrite_pow(_e: &Expr, args: &[Expr], _h: &Hints) -> Option<Expr> {
+    let (p, m) = powers_of_log(&args[0])?;
+    Some(ops::add(&ops::div(&p, &int(2)), &ops::div(&m, &int(2))))
 }
 
 // ---------------------------------------------------------------------------

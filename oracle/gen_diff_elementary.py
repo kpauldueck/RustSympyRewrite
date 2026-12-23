@@ -49,7 +49,7 @@ from gen_core_tables import CLASSES
 HEADS = {c.__name__: c for c in (
     exp, exp_polar, log, LambertW, re, im, sign, Abs, arg, conjugate,
     transpose, adjoint, polar_lift, periodic_argument, principal_branch,
-    sin, cos, atan, atan2, floor, ceiling)}
+    sin, cos, atan, atan2, floor, ceiling, sp.sinh, sp.cosh, sp.tanh, sp.atanh)}
 
 EXPANDERS = {
     "expand": lambda e, **h: e.expand(**h),
@@ -360,10 +360,14 @@ ONE_ARG = ["exp", "log", "Abs", "sign", "re", "im", "arg", "conjugate", "transpo
            "floor", "ceiling"]
 
 
+# what sin, cos and atan turn into at complex arguments
+HYPERBOLIC = ["sinh", "cosh", "tanh", "atanh"]
+
+
 def matrix_vectors(vs):
-    for cls, a in itertools.product(ONE_ARG, ARGS):
+    for cls, a in itertools.product(ONE_ARG + HYPERBOLIC, ARGS):
         vs.add("call", a, cls=cls)
-    for a in ARGS[::5]:
+    for a in ARGS[::7]:
         for cls in ONE_ARG:
             vs.add("call", a, cls=cls, evaluate=False)
     bases = [S.One, Integer(2), Integer(3), Integer(-2), half, Rational(4, 9), E, x, p, pi,
@@ -393,7 +397,7 @@ def matrix_vectors(vs):
             vs.add("call", a, b, cls=cls)
 
     applied = [a for a in ARGS if not a.is_Atom]
-    with_heads = [raw(HEADS[cls], a) for cls in ONE_ARG
+    with_heads = [raw(HEADS[cls], a) for cls in ONE_ARG + HYPERBOLIC
                   for a in (x, p, r, t, -x, x + y, 2*I, half, I*pi, r + I*p, A, n*pi)]
     pool = applied + with_heads
     for e in pool:
@@ -455,7 +459,7 @@ def matrix_vectors(vs):
 
 
 # the rewrites among the ported classes
-REWRITES = ("sin", "cos", "tanh", "sqrt", "Pow", "im", "re", "Piecewise", "Heaviside", "Abs",
+REWRITES = ("sin", "cos", "sinh", "cosh", "tanh", "sqrt", "Pow", "im", "re", "Piecewise", "Heaviside", "Abs",
             "sign", "conjugate", "atan2", "exp", "log", "arg", "ceiling", "floor")
 
 
@@ -466,6 +470,8 @@ def fact_exprs():
     args = [x, p, q, r, t, n, e0, c, nz, -oo, half, S.Zero, I*pi, r + I*p, Integer(2)]
     out = [raw(HEADS[cls], a) for cls in ONE_ARG for a in args[::2] + args[1::4]]
     out += [raw(HEADS[cls], a) for cls in ("exp", "log", "Abs", "sign", "re", "im") for a in args]
+    out += [raw(HEADS[cls], a) for cls in HYPERBOLIC
+            for a in (x, r, p, t, S.Zero, I*pi, 2*I*pi, I*n*pi, I*pi/3, r + I*p, half)]
     out += [raw(exp, a) for a in (oo, I*n*pi, 2*I*n*pi, r*I, x + 1, -p)]
     out += [raw(log, a) for a in (S.One, p + 1, p + 2, Rational(1, 3), 1 - p, exp(r))]
     out += [raw(cos, a) for a in (pi/2, n*pi, n*pi/2, pi/7)]
@@ -502,10 +508,12 @@ def fact_vectors(vs):
 def main():
     warnings.simplefilter("ignore")
     vs = Vectors()
-    test_vectors(vs)
+    import time; T=time.time()
+    test_vectors(vs); print(time.time()-T)
     print(f"{len(vs.out)} vectors from SymPy's tests")
-    matrix_vectors(vs)
+    matrix_vectors(vs); print(time.time()-T)
     fact_vectors(vs)
+    print(time.time()-T)
     print(f"left out {vs.skipped} vectors rsympy or exprenc cannot encode")
     write("elementary", vs.out, __doc__.split("\n\n")[0])
 

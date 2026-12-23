@@ -1596,7 +1596,7 @@ fn as_real_imag(x: &Expr) -> (Expr, Expr) {
     if x.is_Number() && x.is_extended_real() == Some(true) {
         return (x.clone(), s::zero());
     }
-    not_ported(format!("as_real_imag of {}", x.class_name()))
+    x.as_real_imag()
 }
 
 /// `float(x)` for an expression: `Number.__float__`, else `Expr.__float__`.
