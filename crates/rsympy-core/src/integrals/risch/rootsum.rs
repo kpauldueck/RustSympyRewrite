@@ -23,6 +23,11 @@ use crate::symbol::symbol;
 
 /// `RootSum(poly, Lambda(var, expr))`.
 pub fn root_sum(poly: &Poly, var: &Expr, expr: &Expr) -> Expr {
+    root_sum_with(poly, var, expr, false)
+}
+
+/// `RootSum(poly, Lambda(var, expr), quadratic=quadratic)`.
+pub fn root_sum_with(poly: &Poly, var: &Expr, expr: &Expr, quadratic: bool) -> Expr {
     // _transform
     let pure = Poly {
         pure: true,
@@ -55,12 +60,16 @@ pub fn root_sum(poly: &Poly, var: &Expr, expr: &Expr) -> Expr {
 
     let rational = expr.is_rational_function(std::slice::from_ref(var)) == Some(true);
     // _pure_factors(poly)
+    let func = |root: &Expr| {
+        let rule = [(var.clone(), root.clone())].into_iter().collect();
+        expr.xreplace(&rule)
+    };
     let mut terms = vec![];
     for (f, k) in poly.factor_list().1 {
         let term = if f.degree(0) == Some(1) {
-            // func(root)
-            let root = &roots_linear(&f)[0];
-            expr.xreplace(&[(var.clone(), root.clone())].into_iter().collect())
+            func(&roots_linear(&f)[0])
+        } else if quadratic && f.degree(0) == Some(2) {
+            (roots_quadratic(&f).iter()).fold(s::zero(), |sum, r| ops::add(&sum, &func(r)))
         } else if rational {
             rational_case(&f, var, &expr)
         } else {

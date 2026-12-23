@@ -28715,6 +28715,20 @@
    "op": "evalf",
    "args": [
     {
+     "expr": "Integral(Piecewise(ExprCondPair(Symbol('x'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Integer(1), true)), Tuple(Symbol('x'), -oo, oo))"
+    },
+    {
+     "int": "15"
+    }
+   ],
+   "out": {
+    "expr": "Float('-1.644e+209', precision=1)"
+   }
+  },
+  {
+   "op": "evalf",
+   "args": [
+    {
      "expr": "Integral(Piecewise(ExprCondPair(Symbol('x'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Integer(1), true)), Tuple(Symbol('x'), -oo, Integer(0)))"
     },
     {
@@ -32967,20 +32981,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(exp(Mul(Integer(-1), Symbol('x'))), log(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Add(Mul(Integer(-1), exp(Mul(Integer(-1), Symbol('x'))), log(Symbol('x'))), Ei(Mul(Integer(-1), Symbol('x'))))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(exp(Mul(Integer(-1), Symbol('x'))), sin(Symbol('x')))"
     },
     {
@@ -33093,20 +33093,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(log(Symbol('x')), tan(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(log(Symbol('x')), tan(Symbol('x'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(sin(Symbol('x')), tan(Symbol('x')))"
     },
     {
@@ -33143,20 +33129,6 @@
    ],
    "out": {
     "expr": "Integral(Mul(Pow(Symbol('x'), Integer(-1)), tan(Symbol('x'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Mul(Add(Integer(1), Symbol('x')), tan(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(Add(Integer(1), Symbol('x')), tan(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -33667,34 +33639,6 @@
    "op": "integrate",
    "args": [
     {
-     "expr": "Mul(exp(Pow(Symbol('x'), Integer(2))), sin(Symbol('x')))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(exp(Pow(Symbol('x'), Integer(2))), sin(Symbol('x'))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
-     "expr": "Mul(cos(Symbol('x')), exp(Pow(Symbol('x'), Integer(2))))"
-    },
-    {
-     "expr": "Tuple(Symbol('x'))"
-    }
-   ],
-   "out": {
-    "expr": "Integral(Mul(cos(Symbol('x')), exp(Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
-   }
-  },
-  {
-   "op": "integrate",
-   "args": [
-    {
      "expr": "Mul(Add(Integer(1), Symbol('x')), exp(Pow(Symbol('x'), Integer(2))))"
     },
     {
@@ -33815,6 +33759,454 @@
    ],
    "out": {
     "expr": "Ei(Mul(Integer(3), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Mul(I, Pow(Symbol('x'), Integer(2)))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), I, Add(Mul(Rational(1, 2), Pow(Mul(Integer(-1), I), Rational(1, 2)), log(Add(Symbol('x'), Mul(Integer(-1), I, Pow(Mul(Integer(-1), I), Rational(1, 2)))))), Mul(Rational(-1, 2), Pow(Mul(Integer(-1), I), Rational(1, 2)), log(Add(Symbol('x'), Mul(I, Pow(Mul(Integer(-1), I), Rational(1, 2))))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Symbol('a'), Pow(Add(Pow(Symbol('a'), Integer(2)), Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), I, log(Add(Symbol('x'), Mul(Integer(-1), I, Symbol('a'))))), Mul(Rational(-1, 2), I, log(Add(Symbol('x'), Mul(I, Symbol('a'))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('b'), Pow(Symbol('x'), Integer(2)), Mul(Symbol('a'), Symbol('x'))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)), log(Add(Symbol('x'), Mul(Rational(1, 2), Symbol('a')), Mul(Integer(2), Symbol('b'), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2))), Mul(Rational(-1, 2), Pow(Symbol('a'), Integer(2)), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)))))), Mul(Integer(-1), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)), log(Add(Symbol('x'), Mul(Rational(1, 2), Symbol('a')), Mul(Rational(1, 2), Pow(Symbol('a'), Integer(2)), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2))), Mul(Integer(-2), Symbol('b'), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(I, Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(I, Pow(Symbol('x'), Integer(2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(2), Pow(Symbol('x'), Integer(2))), Integer(-1)), Add(Symbol('a'), Symbol('x')))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Add(Rational(1, 2), Mul(Rational(-1, 4), I, Symbol('a'), Pow(Integer(2), Rational(1, 2)))), log(Add(Symbol('x'), Mul(Integer(-1), I, Pow(Integer(2), Rational(1, 2)))))), Mul(Add(Rational(1, 2), Mul(Rational(1, 4), I, Symbol('a'), Pow(Integer(2), Rational(1, 2)))), log(Add(Symbol('x'), Mul(I, Pow(Integer(2), Rational(1, 2)))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('s', real=True), Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('s', real=True), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "atan(Mul(Symbol('x'), Pow(Symbol('s', real=True), Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(E, Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(Integer(-1), E, log(Add(E, Symbol('x')))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(-1)), Add(Pow(Symbol('x'), Integer(2)), exp(Integer(5))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(exp(Integer(5)), log(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(E, Pow(Symbol('x'), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(atan(Mul(Symbol('x'), exp(Rational(-1, 2)))), exp(Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), E)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), exp(Rational(-1, 2)), log(Add(Symbol('x'), Mul(Integer(-1), exp(Rational(1, 2)))))), Mul(Rational(-1, 2), exp(Rational(-1, 2)), log(Add(Symbol('x'), exp(Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('x'), Integer(5)), Pow(Add(E, Symbol('x')), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 5), Pow(Symbol('x'), Integer(5))), Mul(Symbol('x'), exp(Integer(4))), Mul(Integer(-1), exp(Integer(5)), log(Add(E, Symbol('x')))), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(2)), exp(Integer(3))), Mul(Rational(-1, 4), E, Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3)), exp(Integer(2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(E, Pow(Symbol('x'), Integer(3))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 6), exp(Rational(-2, 3)), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Symbol('x'), exp(Rational(1, 3))), exp(Rational(2, 3))))), Mul(Rational(1, 3), exp(Rational(-2, 3)), log(Add(Symbol('x'), exp(Rational(1, 3))))), Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), atan(Add(Mul(Rational(-1, 3), Pow(Integer(3), Rational(1, 2))), Mul(Rational(2, 3), Symbol('x'), Pow(Integer(3), Rational(1, 2)), exp(Rational(-1, 3))))), exp(Rational(-2, 3))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('x'), Pow(Add(pi, Pow(Symbol('x'), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(pi, Pow(Symbol('x'), Integer(2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(4)), Mul(Integer(4), Pow(pi, Integer(2)))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 16), Pow(pi, Rational(-3, 2)), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(2), pi), Mul(Integer(-2), Symbol('x'), Pow(pi, Rational(1, 2)))))), Mul(Rational(1, 8), Pow(pi, Rational(-3, 2)), atan(Add(Integer(1), Mul(Symbol('x'), Pow(pi, Rational(-1, 2)))))), Mul(Rational(1, 8), Pow(pi, Rational(-3, 2)), atan(Add(Integer(-1), Mul(Symbol('x'), Pow(pi, Rational(-1, 2)))))), Mul(Rational(1, 16), Pow(pi, Rational(-3, 2)), log(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(2), pi), Mul(Integer(2), Symbol('x'), Pow(pi, Rational(1, 2)))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Add(Symbol('x'), Mul(Pow(Symbol('x'), Integer(-1)), exp(Integer(5)))))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('x')), Mul(Symbol('x'), log(Add(Symbol('x'), Mul(Pow(Symbol('x'), Integer(-1)), exp(Integer(5)))))), Mul(Integer(2), atan(Mul(Symbol('x'), exp(Rational(-5, 2)))), exp(Rational(5, 2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(E, pi)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('x'))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(-1, 2)), atan(Mul(Symbol('x'), Pow(pi, Rational(-1, 2)), exp(Rational(-1, 2)))), exp(Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Mul(I, Pow(Symbol('q3', real=True, nonzero=True), Integer(2)))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), I, Add(Mul(Rational(1, 2), Pow(Mul(Integer(-1), I), Rational(1, 2)), log(Add(Symbol('q3', real=True, nonzero=True), Mul(Integer(-1), I, Pow(Mul(Integer(-1), I), Rational(1, 2)))))), Mul(Rational(-1, 2), Pow(Mul(Integer(-1), I), Rational(1, 2)), log(Add(Symbol('q3', real=True, nonzero=True), Mul(I, Pow(Mul(Integer(-1), I), Rational(1, 2))))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Integer(-1), Symbol('a'), Pow(Add(Pow(Symbol('a'), Integer(2)), Pow(Symbol('q3', real=True, nonzero=True), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), I, log(Add(Symbol('q3', real=True, nonzero=True), Mul(Integer(-1), I, Symbol('a'))))), Mul(Rational(-1, 2), I, log(Add(Symbol('q3', real=True, nonzero=True), Mul(I, Symbol('a'))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Symbol('b'), Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), Mul(Symbol('a'), Symbol('q3', real=True, nonzero=True))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)), log(Add(Symbol('q3', real=True, nonzero=True), Mul(Rational(1, 2), Symbol('a')), Mul(Integer(2), Symbol('b'), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2))), Mul(Rational(-1, 2), Pow(Symbol('a'), Integer(2)), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)))))), Mul(Integer(-1), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)), log(Add(Symbol('q3', real=True, nonzero=True), Mul(Rational(1, 2), Symbol('a')), Mul(Rational(1, 2), Pow(Symbol('a'), Integer(2)), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2))), Mul(Integer(-2), Symbol('b'), Pow(Pow(Add(Pow(Symbol('a'), Integer(2)), Mul(Integer(-4), Symbol('b'))), Integer(-1)), Rational(1, 2)))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('q3', real=True, nonzero=True), Pow(Add(I, Pow(Symbol('q3', real=True, nonzero=True), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(I, Pow(Symbol('q3', real=True, nonzero=True), Integer(2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(2), Pow(Symbol('q3', real=True, nonzero=True), Integer(2))), Integer(-1)), Add(Symbol('a'), Symbol('q3', real=True, nonzero=True)))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Add(Rational(1, 2), Mul(Rational(-1, 4), I, Symbol('a'), Pow(Integer(2), Rational(1, 2)))), log(Add(Symbol('q3', real=True, nonzero=True), Mul(Integer(-1), I, Pow(Integer(2), Rational(1, 2)))))), Mul(Add(Rational(1, 2), Mul(Rational(1, 4), I, Symbol('a'), Pow(Integer(2), Rational(1, 2)))), log(Add(Symbol('q3', real=True, nonzero=True), Mul(I, Pow(Integer(2), Rational(1, 2)))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Pow(Symbol('q3', real=True, nonzero=True), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "atan(Mul(Symbol('q3', real=True, nonzero=True), Pow(Symbol('s', real=True), Integer(-1))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('q3', real=True, nonzero=True), Pow(Add(E, Symbol('q3', real=True, nonzero=True)), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('q3', real=True, nonzero=True), Mul(Integer(-1), E, log(Add(E, Symbol('q3', real=True, nonzero=True)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('q3', real=True, nonzero=True), Integer(-1)), Add(Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), exp(Integer(5))))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(Symbol('q3', real=True, nonzero=True), Integer(2))), Mul(exp(Integer(5)), log(Symbol('q3', real=True, nonzero=True))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(E, Pow(Symbol('q3', real=True, nonzero=True), Integer(2))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(atan(Mul(Symbol('q3', real=True, nonzero=True), exp(Rational(-1, 2)))), exp(Rational(-1, 2)))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), Mul(Integer(-1), E)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), exp(Rational(-1, 2)), log(Add(Symbol('q3', real=True, nonzero=True), Mul(Integer(-1), exp(Rational(1, 2)))))), Mul(Rational(-1, 2), exp(Rational(-1, 2)), log(Add(Symbol('q3', real=True, nonzero=True), exp(Rational(1, 2))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Pow(Symbol('q3', real=True, nonzero=True), Integer(5)), Pow(Add(E, Symbol('q3', real=True, nonzero=True)), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 5), Pow(Symbol('q3', real=True, nonzero=True), Integer(5))), Mul(Symbol('q3', real=True, nonzero=True), exp(Integer(4))), Mul(Integer(-1), exp(Integer(5)), log(Add(E, Symbol('q3', real=True, nonzero=True)))), Mul(Rational(-1, 2), Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), exp(Integer(3))), Mul(Rational(-1, 4), E, Pow(Symbol('q3', real=True, nonzero=True), Integer(4))), Mul(Rational(1, 3), Pow(Symbol('q3', real=True, nonzero=True), Integer(3)), exp(Integer(2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(E, Pow(Symbol('q3', real=True, nonzero=True), Integer(3))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 6), exp(Rational(-2, 3)), log(Add(Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), Mul(Integer(-1), Symbol('q3', real=True, nonzero=True), exp(Rational(1, 3))), exp(Rational(2, 3))))), Mul(Rational(1, 3), exp(Rational(-2, 3)), log(Add(Symbol('q3', real=True, nonzero=True), exp(Rational(1, 3))))), Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), atan(Add(Mul(Rational(-1, 3), Pow(Integer(3), Rational(1, 2))), Mul(Rational(2, 3), Symbol('q3', real=True, nonzero=True), Pow(Integer(3), Rational(1, 2)), exp(Rational(-1, 3))))), exp(Rational(-2, 3))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Mul(Symbol('q3', real=True, nonzero=True), Pow(Add(pi, Pow(Symbol('q3', real=True, nonzero=True), Integer(2))), Integer(-1)))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), log(Add(pi, Pow(Symbol('q3', real=True, nonzero=True), Integer(2)))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('q3', real=True, nonzero=True), Integer(4)), Mul(Integer(4), Pow(pi, Integer(2)))), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(-1, 16), Pow(pi, Rational(-3, 2)), log(Add(Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), Mul(Integer(2), pi), Mul(Integer(-2), Symbol('q3', real=True, nonzero=True), Pow(pi, Rational(1, 2)))))), Mul(Rational(1, 8), Pow(pi, Rational(-3, 2)), atan(Add(Integer(1), Mul(Symbol('q3', real=True, nonzero=True), Pow(pi, Rational(-1, 2)))))), Mul(Rational(1, 8), Pow(pi, Rational(-3, 2)), atan(Add(Integer(-1), Mul(Symbol('q3', real=True, nonzero=True), Pow(pi, Rational(-1, 2)))))), Mul(Rational(1, 16), Pow(pi, Rational(-3, 2)), log(Add(Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), Mul(Integer(2), pi), Mul(Integer(2), Symbol('q3', real=True, nonzero=True), Pow(pi, Rational(1, 2)))))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "log(Add(Symbol('q3', real=True, nonzero=True), Mul(Pow(Symbol('q3', real=True, nonzero=True), Integer(-1)), exp(Integer(5)))))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Symbol('q3', real=True, nonzero=True)), Mul(Symbol('q3', real=True, nonzero=True), log(Add(Symbol('q3', real=True, nonzero=True), Mul(Pow(Symbol('q3', real=True, nonzero=True), Integer(-1)), exp(Integer(5)))))), Mul(Integer(2), atan(Mul(Symbol('q3', real=True, nonzero=True), exp(Rational(-5, 2)))), exp(Rational(5, 2))))"
+   }
+  },
+  {
+   "op": "integrate",
+   "args": [
+    {
+     "expr": "Pow(Add(Pow(Symbol('q3', real=True, nonzero=True), Integer(2)), Mul(E, pi)), Integer(-1))"
+    },
+    {
+     "expr": "Tuple(Symbol('q3', real=True, nonzero=True))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(pi, Rational(-1, 2)), atan(Mul(Symbol('q3', real=True, nonzero=True), Pow(pi, Rational(-1, 2)), exp(Rational(-1, 2)))), exp(Rational(-1, 2)))"
    }
   },
   {

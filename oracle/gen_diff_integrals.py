@@ -14,7 +14,7 @@ Dummy, or that take SymPy longer than a few seconds, are left out.
 import random
 import signal
 
-from sympy import (Abs, Add, Basic, DiracDelta, Dummy, Eq, Float, Function,
+from sympy import (E, Abs, Add, Basic, DiracDelta, Dummy, Eq, Float, Function,
                    Heaviside, I, Integer, Integral, Max, Min, Mul, Piecewise,
                    Pow, Rational, S, SingularityFunction, Symbol, Tuple, cos, cot, csc, exp, log,
                    oo, pi, sec, sin, sqrt, symbols, tan)
@@ -261,6 +261,15 @@ def general():
         for e1 in parts[:i + 1]:
             if rng.random() < 0.75:
                 add("integrate", [e*e1, Tuple(x)], integrate, 1)
+    # RootSum of quadratic factors, and roots counted over ZZ[E]
+    q3 = Symbol("q3", real=True, nonzero=True)
+    for v in (x, q3):
+        for e in (1/(1 + I*v**2), -a/(a**2 + v**2), 1/(v**2 + a*v + b),
+                  v/(I + v**2), (v + a)/(v**2 + 2), s/(s**2 + v**2),
+                  v/(v + E), (v**2 + exp(5))/v, 1/(v**2 + E), 1/(v**2 - E),
+                  v**5/(v + E), 1/(v**3 + E), v/(v**2 + pi),
+                  1/(v**4 + 4*pi**2), log(v + exp(5)/v), 1/(v**2 + E*pi)):
+            add("integrate", [e, Tuple(v)], integrate)
     for e in (exp(-x), x*exp(-x), 1/(x + 1)**2, 1/x**2, x**2, 1/(1 + x**2)):
         for lim in ((0, 1), (0, oo), (1, 2), (1, oo), (y, z), (0, p)):
             add("integrate", [e, Tuple(x, *lim)], integrate)

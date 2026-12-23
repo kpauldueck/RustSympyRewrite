@@ -37,6 +37,7 @@ pub(super) const METHODS: &[Method] = &[
     ("_eval_integral", is_piecewise),
     ("piecewise_integrate", is_piecewise),
     ("_eval_interval", is_expr),
+    ("is_same", is_expr),
     ("is_simple", |e| e.is_cls(C::DiracDelta)),
 ];
 
@@ -185,6 +186,11 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             // Expr.integrate(*args, **kwargs)
             args.pos.insert(0, Obj::Expr(e.clone()));
             integrate(args)
+        }
+        "is_same" => {
+            args.pos.insert(0, Obj::Expr(e.clone()));
+            crate::parsing::routes::call_function("sympy.core.basic.Basic.is_same", args)
+                .unwrap_or_else(|_| not_ported("is_same"))
         }
         "transform" => {
             let [x, u] = args.bind(["x", "u"], 2);

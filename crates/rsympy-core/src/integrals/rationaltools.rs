@@ -1,11 +1,11 @@
 //! `sympy.integrals.rationaltools`: the integrals of rational functions.
 //!
-//! Where SymPy builds a `RootSum`, this raises `NotPortedYet`. The number of
+//! A `RootSum` over a factor of degree 3 or more raises `NotPortedYet`. The number of
 //! real roots that `_get_real_roots` compares with is counted for rational
 //! coefficients ([`crate::univariate`]); for the domains where
 //! `Poly.count_roots` raises `DomainError` that error is taken as read.
 
-use rsympy_poly::El;
+use rsympy_poly::{Dom, El};
 
 use crate::add::add;
 use crate::basic::{Pattern, SubsArgs, atoms, has_free, has_xfree, subs};
@@ -95,13 +95,16 @@ pub fn ratint_with(f: &Quotient, x: &Expr, real: Option<bool>) -> Expr {
         let mut eps = s::zero();
         for (h, q) in &parts {
             let (_, h) = h.primitive();
-            if !real {
-                not_ported("ratint: RootSum");
-            }
-            match log_to_real(&h, q, x, &t) {
-                Some(r) => eps = ops::add(&eps, &r),
-                None => not_ported("ratint: RootSum"),
-            }
+            let known = if real {
+                log_to_real(&h, q, x, &t)
+            } else {
+                None
+            };
+            let term = known.unwrap_or_else(|| {
+                let func = ops::mul(&t, &log(&h.as_expr()));
+                super::risch::rootsum::root_sum_with(q, &t, &func, true)
+            });
+            eps = ops::add(&eps, &term);
         }
         result = ops::add(&result, &eps);
     }
@@ -453,20 +456,43 @@ fn count_roots(f: &Poly) -> Option<usize> {
         return Some(univariate::count_real_roots(&coeffs));
     }
     // dup_sign_variations knows the signs in these
-    let comparable = |e: &Expr| e.is_comparable();
-    let known = if dom.is_composite() {
-        let symbols = domains::symbols(dom);
-        match symbols.as_slice() {
-            [g] => g.is_transcendental() == Some(true) && comparable(g),
-            _ => false,
-        }
-    } else {
-        !(dom.is_ex() || dom.is_gaussian())
+    let ground = match dom {
+        Dom::Poly(r) | Dom::Frac(r) => &r.domain,
+        _ if dom.is_ex() || dom.is_gaussian() => return None,
+        _ => not_ported("Poly.count_roots over this domain"),
     };
-    if known {
-        not_ported("Poly.count_roots");
+    let symbols = domains::symbols(dom);
+    let [g] = symbols.as_slice() else { return None };
+    let known = (ground.is_zz() || ground.is_qq())
+        && g.is_transcendental() == Some(true)
+        && g.is_comparable();
+    if !known {
+        return None;
     }
-    None
+    // dup_sturm
+    let f = f.to_field().sqf_part();
+    let mut chain = vec![f.clone(), f.diff(&[])];
+    while let [.., a, b] = &chain[..]
+        && !b.rep.is_zero()
+    {
+        let r = a.rem(b, true).neg();
+        chain.push(r);
+    }
+    chain.pop();
+    let variations = |minus: bool| {
+        let negative = |p: &Poly| {
+            let odd = minus && p.degree(0).is_some_and(|d| d % 2 != 0);
+            let c = ops::lt(&p.lc(), &s::zero());
+            match c.cls() {
+                C::BooleanTrue => !odd,
+                C::BooleanFalse => odd,
+                _ => not_ported("Poly.count_roots: the sign of a coefficient"),
+            }
+        };
+        let signs: Vec<bool> = chain.iter().map(negative).collect();
+        signs.windows(2).filter(|w| w[0] != w[1]).count()
+    };
+    Some(variations(true).abs_diff(variations(false)))
 }
 
 /// `_get_real_roots(f, x)`: the real roots of f, if `roots` finds all.
