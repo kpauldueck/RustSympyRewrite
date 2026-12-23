@@ -159,11 +159,8 @@ pub fn dotprodsimp_with(expr: &Expr) -> (Expr, bool) {
                         .iter()
                         .map(|(e, d)| (d.clone(), e.clone()))
                         .collect();
-                    expr = crate::basic::subs(
-                        &expr3,
-                        crate::basic::SubsArgs::Sequence(back),
-                        false,
-                    );
+                    expr =
+                        crate::basic::subs(&expr3, crate::basic::SubsArgs::Sequence(back), false);
                     simplified = true;
                 }
             }

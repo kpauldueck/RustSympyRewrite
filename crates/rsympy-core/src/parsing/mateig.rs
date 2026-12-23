@@ -11,9 +11,9 @@ use super::matobj::{matrix, wrap};
 use super::pyobj::Obj;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
+use crate::matrices::Mat;
 use crate::matrices::domains;
 use crate::matrices::eigen::{EigenOptions, Eigenvects};
-use crate::matrices::Mat;
 use crate::polys::options::Options;
 
 /// The methods.
@@ -84,9 +84,7 @@ fn with_options<T>(args: &mut Args, f: impl FnOnce(&mut Args, &mut EigenOptions)
         _ => None,
     };
     let mut o = EigenOptions {
-        simplify: simplify
-            .filter(|_| simpfunc.is_none())
-            .map(|o| o.truthy()),
+        simplify: simplify.filter(|_| simpfunc.is_none()).map(|o| o.truthy()),
         simpfunc: simpfunc.as_ref().map(|f| f as &dyn Fn(&Expr) -> Expr),
         rational: flag(args.take("rational"), false),
         ..EigenOptions::default()
@@ -318,9 +316,7 @@ pub(super) fn normal_forms(name: &str, mut args: Args) -> Obj {
     match name {
         "smith_normal_form" => wrap(domains::smith_normal_form(&m, k)),
         "is_smith_normal_form" => Obj::Bool(domains::is_smith_normal_form(&m, k)),
-        "smith_normal_decomp" => {
-            Obj::tuple(domains::smith_normal_decomp(&m, k).map(wrap).to_vec())
-        }
+        "smith_normal_decomp" => Obj::tuple(domains::smith_normal_decomp(&m, k).map(wrap).to_vec()),
         "invariant_factors" => Obj::tuple(
             domains::invariant_factors(&m, k)
                 .into_iter()

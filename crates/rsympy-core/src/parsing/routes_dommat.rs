@@ -503,7 +503,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
                     usize::try_from(int(&Obj::Int(i.clone()))).is_ok_and(|i| i >= shape.0)
                 };
                 let items = items.borrow();
-                if items.iter().any(outside) && items.iter().all(|r| dispatch::iterate(r).len() == 2) {
+                if items.iter().any(outside)
+                    && items.iter().all(|r| dispatch::iterate(r).len() == 2)
+                {
                     raise(ErrorKind::DMBadInputError, "Row out of range");
                 }
                 not_ported("a SDM from a list");
@@ -660,7 +662,12 @@ fn function(path: &str, mut args: Args) -> Result<Obj, Args> {
             match linsolve::linsolve(&eqs, &syms) {
                 None => Obj::None,
                 // (the symbols that are 0 come from a set)
-                Some(d) if d.iter().filter(|(_, v)| v.is_zero_int()).count() > 1 => {
+                Some(d)
+                    if d.iter()
+                        .filter(|(_, v)| **v == crate::numbers::s::zero())
+                        .count()
+                        > 1 =>
+                {
                     not_ported("the order of a set of symbols")
                 }
                 Some(d) => dict(

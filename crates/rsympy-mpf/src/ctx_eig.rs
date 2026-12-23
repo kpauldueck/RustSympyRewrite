@@ -348,8 +348,7 @@ fn hessenberg_qr(a: &mut M, q: &mut M) {
             29 => norm.clone(),
             _ => {
                 let t = &p + &r;
-                let s = (&r - &p).pow(2)
-                    + N::from(4) * a.at(n1 - 1, n1 - 2) * a.at(n1 - 2, n1 - 1);
+                let s = (&r - &p).pow(2) + N::from(4) * a.at(n1 - 1, n1 - 2) * a.at(n1 - 2, n1 - 1);
                 let s = if re(&s) > 0 {
                     sqrt(&s)
                 } else {

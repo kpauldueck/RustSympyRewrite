@@ -326,7 +326,8 @@ impl Mat {
         if !self.is_square() {
             return false;
         }
-        let all = |f: &dyn Fn(&Expr) -> Option<bool>| self.flat().iter().all(|e| f(e) == Some(true));
+        let all =
+            |f: &dyn Fn(&Expr) -> Option<bool>| self.flat().iter().all(|e| f(e) == Some(true));
         if all(&Expr::is_real) && self.is_symmetric(true) {
             return true;
         }
@@ -645,7 +646,11 @@ impl Mat {
                 .map(|n| 2 * d[n] - d[n - 1] - d[n + 1])
                 .collect();
             let last = d.len() - 1;
-            sizes.push(if last > 0 { d[last] - d[last - 1] } else { d[0] });
+            sizes.push(if last > 0 {
+                d[last] - d[last - 1]
+            } else {
+                d[0]
+            });
             for (i, num) in sizes.iter().enumerate().rev() {
                 structure.extend((0..*num).map(|_| (eig.clone(), i + 1)));
             }
@@ -728,11 +733,7 @@ type Powers = PyDict<(Expr, usize), Mat>;
 pub(super) fn diag_of(cls: MatClass, values: &[Expr]) -> Mat {
     let n = values.len();
     Mat::from_fn(cls, n, n, |i, j| {
-        if i == j {
-            values[i].clone()
-        } else {
-            s::zero()
-        }
+        if i == j { values[i].clone() } else { s::zero() }
     })
 }
 

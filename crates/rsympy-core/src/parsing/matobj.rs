@@ -2562,7 +2562,10 @@ fn call_method(o: &Obj, m: &Mat, name: &str, mut args: Args) -> Obj {
             }
             // MatrixExpr.inverse
             if !m.is_square() {
-                raise(ErrorKind::NonSquareMatrixError, "Inverse of non-square matrix");
+                raise(
+                    ErrorKind::NonSquareMatrixError,
+                    "Inverse of non-square matrix",
+                );
             }
             wrap(m.inv(None, false))
         }
