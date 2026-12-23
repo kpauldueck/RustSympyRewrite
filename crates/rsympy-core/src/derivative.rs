@@ -74,6 +74,7 @@ pub(crate) fn unpack2(t: &Expr) -> (Expr, Expr) {
 pub fn diff_wrt(e: &Expr) -> bool {
     match e.cls() {
         C::AppliedUndef | C::Indexed | C::Idx | C::MatrixSymbol | C::MatrixElement => true,
+        C::BaseScalar | C::RandomSymbol => true,
         // An expression may be differentiated wrt a Derivative if it is in
         // elementary form.
         C::Derivative => diff_wrt(e.arg(0)) && doit(e, &Hints::default()).is_cls(C::Derivative),

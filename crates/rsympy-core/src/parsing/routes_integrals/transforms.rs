@@ -49,7 +49,8 @@ fn laplace_hints(args: &mut Args, noconds: bool) -> (bool, bool) {
 }
 
 fn is_matrix(o: &Option<Obj>) -> bool {
-    matches!(o, Some(Obj::Expr(e)) if e.class_name().contains("Matrix"))
+    matches!(o, Some(Obj::Matrix(_)))
+        || matches!(o, Some(Obj::Expr(e)) if e.class_name().contains("Matrix"))
 }
 
 /// `cls(f, x, k, ...).doit(**hints)`.

@@ -29,9 +29,8 @@ fn is_piecewise(e: &Expr) -> bool {
 }
 
 pub(super) const METHODS: &[Method] = &[
-    ("doit", |_| true),
+    ("doit", integral),
     ("integrate", is_expr),
-    ("diff", is_expr),
     ("transform", integral),
     ("as_sum", integral),
     ("principal_value", integral),
@@ -145,14 +144,6 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (f, x) = (sympified(f), sympified(x));
             optional(trigonometry::trigintegrate(&f, &x, &conds))
         }
-        "sympy.core.function.diff" if !args.pos.is_empty() && args.kw.is_empty() => {
-            let a = args.sympify();
-            expr(crate::derivative::diff_function(
-                &a[0],
-                &a[1..],
-                crate::derivative::EVALUATED,
-            ))
-        }
         _ => return Err(args),
     })
 }
@@ -172,12 +163,6 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             // Expr.integrate(*args, **kwargs)
             args.pos.insert(0, Obj::Expr(e.clone()));
             integrate(args)
-        }
-        "diff" => {
-            if !args.kw.is_empty() {
-                not_ported("diff with keywords");
-            }
-            expr(crate::derivative::diff(e, &args.sympify()))
         }
         "transform" => {
             let [x, u] = args.bind(["x", "u"], 2);
