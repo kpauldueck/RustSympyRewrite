@@ -8724,228 +8724,6 @@
    "op": "build",
    "args": [
     {
-     "expr": "Add(Pow(Integer(2), Symbol('x')), Pow(Integer(4), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "str": "log"
-    },
-    {
-     "none": null
-    }
-   ],
-   "out": {
-    "tuple": [
-     {
-      "expr": "Poly([1, 1, 0], ZZ, (Symbol('t0'), ))"
-     },
-     {
-      "expr": "Poly([1], ZZ, (Symbol('t0'), ))"
-     },
-     {
-      "list": [
-       {
-        "expr": "Poly([1], ZZ, (Symbol('x'), ))"
-       },
-       {
-        "expr": "Poly([PolyElement_(PolyRing_((log(Integer(2)), ), ZZ, 'sympy.lex'), (((1,), 1), )), PolyElement_(PolyRing_((log(Integer(2)), ), ZZ, 'sympy.lex'), ())], PolyDomain_(PolyRing_((log(Integer(2)), ), ZZ, 'sympy.lex')), (Symbol('t0'), ))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('t0')"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "expr": "Lambda(Tuple(Symbol('i')), exp(Mul(Rational(1, 2), Symbol('i'), log(Integer(4)))))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "tuple": [
-         {
-          "expr": "exp(Mul(Symbol('x'), log(Integer(2))))"
-         },
-         {
-          "expr": "Pow(Integer(2), Symbol('x'))"
-         }
-        ]
-       },
-       {
-        "tuple": [
-         {
-          "expr": "exp(Mul(Symbol('x'), log(Integer(4))))"
-         },
-         {
-          "expr": "Pow(Integer(4), Symbol('x'))"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "none": null
-       },
-       {
-        "str": "exp"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "none": null
-       },
-       {
-        "expr": "Mul(Rational(1, 2), Symbol('x'), log(Integer(4)))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "base"
-       },
-       {
-        "str": "exp"
-       }
-      ]
-     },
-     {
-      "expr": "Add(Symbol('t0'), Pow(Symbol('t0'), Integer(2)))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "build",
-   "args": [
-    {
-     "expr": "Add(Pow(Integer(2), Symbol('x')), Pow(Integer(4), Symbol('x')))"
-    },
-    {
-     "expr": "Symbol('x')"
-    },
-    {
-     "str": "exp"
-    },
-    {
-     "none": null
-    }
-   ],
-   "out": {
-    "tuple": [
-     {
-      "expr": "Poly([1, 1, 0], ZZ, (Symbol('t0'), ))"
-     },
-     {
-      "expr": "Poly([1], ZZ, (Symbol('t0'), ))"
-     },
-     {
-      "list": [
-       {
-        "expr": "Poly([1], ZZ, (Symbol('x'), ))"
-       },
-       {
-        "expr": "Poly([PolyElement_(PolyRing_((log(Integer(2)), ), ZZ, 'sympy.lex'), (((1,), 1), )), PolyElement_(PolyRing_((log(Integer(2)), ), ZZ, 'sympy.lex'), ())], PolyDomain_(PolyRing_((log(Integer(2)), ), ZZ, 'sympy.lex')), (Symbol('t0'), ))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('t0')"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "expr": "Lambda(Tuple(Symbol('i')), exp(Mul(Symbol('i'), log(Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "tuple": [
-         {
-          "expr": "exp(Mul(Symbol('x'), log(Integer(2))))"
-         },
-         {
-          "expr": "Pow(Integer(2), Symbol('x'))"
-         }
-        ]
-       },
-       {
-        "tuple": [
-         {
-          "expr": "exp(Mul(Symbol('x'), log(Integer(4))))"
-         },
-         {
-          "expr": "Pow(Integer(4), Symbol('x'))"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "none": null
-       },
-       {
-        "str": "exp"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "none": null
-       },
-       {
-        "expr": "Mul(Symbol('x'), log(Integer(2)))"
-       }
-      ]
-     },
-     {
-      "list": [
-       {
-        "str": "base"
-       },
-       {
-        "str": "exp"
-       }
-      ]
-     },
-     {
-      "expr": "Add(Symbol('t0'), Pow(Symbol('t0'), Integer(2)))"
-     }
-    ]
-   }
-  },
-  {
-   "op": "build",
-   "args": [
-    {
      "expr": "Pow(Integer(2), Pow(Symbol('x'), Integer(2)))"
     },
     {
@@ -18514,7 +18292,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18533,7 +18311,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18555,7 +18333,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(2))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(2))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18574,7 +18352,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(2))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(2))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18596,7 +18374,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18615,7 +18393,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18637,7 +18415,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18656,7 +18434,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18719,7 +18497,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18738,7 +18516,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18801,7 +18579,7 @@
     }
    ],
    "out": {
-    "expr": "Add(Mul(Symbol('x'), log(log(Symbol('x')))), NonElementaryIntegral(Mul(Integer(-1), Pow(log(Symbol('x')), Integer(-1))), Tuple(Symbol('x'))))"
+    "expr": "Add(Mul(Symbol('x'), log(log(Symbol('x')))), sympy.integrals.risch.NonElementaryIntegral(Mul(Integer(-1), Pow(log(Symbol('x')), Integer(-1))), Tuple(Symbol('x'))))"
    }
   },
   {
@@ -18820,7 +18598,7 @@
       "expr": "Mul(Symbol('x'), log(log(Symbol('x'))))"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Integer(-1), Pow(log(Symbol('x')), Integer(-1))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Integer(-1), Pow(log(Symbol('x')), Integer(-1))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18842,7 +18620,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(exp(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(exp(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18861,7 +18639,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(exp(exp(Symbol('x'))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(exp(Symbol('x'))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18883,7 +18661,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(exp(Symbol('x')), log(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(exp(Symbol('x')), log(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18902,7 +18680,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(exp(Symbol('x')), log(Symbol('x'))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(exp(Symbol('x')), log(Symbol('x'))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -18924,7 +18702,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Pow(Symbol('x'), Symbol('x')), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(Symbol('x'), Symbol('x')), Tuple(Symbol('x')))"
    }
   },
   {
@@ -18943,7 +18721,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Pow(Symbol('x'), Symbol('x')), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(Symbol('x'), Symbol('x')), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -19088,7 +18866,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -19107,7 +18885,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -19251,7 +19029,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -19271,7 +19049,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -19290,7 +19068,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -19604,7 +19382,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x'))), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x'))), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -19623,7 +19401,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x'))), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x'))), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -20239,7 +20017,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Pow(Add(Symbol('x'), exp(Symbol('x'))), Integer(-1)), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(Add(Symbol('x'), exp(Symbol('x'))), Integer(-1)), Tuple(Symbol('x')))"
    }
   },
   {
@@ -20258,7 +20036,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Pow(Add(Symbol('x'), exp(Symbol('x'))), Integer(-1)), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(Add(Symbol('x'), exp(Symbol('x'))), Integer(-1)), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -20321,7 +20099,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(-1))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(-1))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -20340,7 +20118,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(-1))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(-1))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -20403,7 +20181,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), Add(Mul(Symbol('x'), log(Symbol('x'))), exp(Symbol('x')))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), Add(Mul(Symbol('x'), log(Symbol('x'))), exp(Symbol('x')))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -20422,7 +20200,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), Add(Mul(Symbol('x'), log(Symbol('x'))), exp(Symbol('x')))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), Add(Mul(Symbol('x'), log(Symbol('x'))), exp(Symbol('x')))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -20444,7 +20222,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Add(Mul(Symbol('x'), exp(Pow(Symbol('x'), Integer(2)))), exp(Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Add(Mul(Symbol('x'), exp(Pow(Symbol('x'), Integer(2)))), exp(Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -20463,7 +20241,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Add(Mul(Symbol('x'), exp(Pow(Symbol('x'), Integer(2)))), exp(Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Add(Mul(Symbol('x'), exp(Pow(Symbol('x'), Integer(2)))), exp(Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -20526,7 +20304,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Pow(Add(Pow(log(Symbol('x')), Integer(2)), Mul(Integer(-1), log(Symbol('x')))), Integer(-1)), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(Add(Pow(log(Symbol('x')), Integer(2)), Mul(Integer(-1), log(Symbol('x')))), Integer(-1)), Tuple(Symbol('x')))"
    }
   },
   {
@@ -20545,7 +20323,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Pow(Add(Pow(log(Symbol('x')), Integer(2)), Mul(Integer(-1), log(Symbol('x')))), Integer(-1)), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(Add(Pow(log(Symbol('x')), Integer(2)), Mul(Integer(-1), log(Symbol('x')))), Integer(-1)), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -21221,7 +20999,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Mul(I, Symbol('x')))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Mul(I, Symbol('x')))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -21240,7 +21018,7 @@
       "expr": "Integer(0)"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Mul(I, Symbol('x')))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Mul(I, Symbol('x')))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -21344,7 +21122,7 @@
     }
    ],
    "out": {
-    "expr": "Add(Mul(Symbol('x'), log(Add(Integer(1), exp(Symbol('x'))))), NonElementaryIntegral(Mul(Integer(-1), Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x'))))"
+    "expr": "Add(Mul(Symbol('x'), log(Add(Integer(1), exp(Symbol('x'))))), sympy.integrals.risch.NonElementaryIntegral(Mul(Integer(-1), Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x'))))"
    }
   },
   {
@@ -21363,7 +21141,7 @@
       "expr": "Mul(Symbol('x'), log(Add(Integer(1), exp(Symbol('x')))))"
      },
      {
-      "expr": "NonElementaryIntegral(Mul(Integer(-1), Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Integer(-1), Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -21508,7 +21286,7 @@
     }
    ],
    "out": {
-    "expr": "Add(Mul(Rational(1, 2), log(Add(Symbol('x'), log(Symbol('x'))))), Mul(Rational(-1, 2), log(Add(Mul(Integer(-1), Symbol('x')), log(Symbol('x'))))), NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x'))))"
+    "expr": "Add(Mul(Rational(1, 2), log(Add(Symbol('x'), log(Symbol('x'))))), Mul(Rational(-1, 2), log(Add(Mul(Integer(-1), Symbol('x')), log(Symbol('x'))))), sympy.integrals.risch.NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x'))))"
    }
   },
   {
@@ -21527,7 +21305,7 @@
       "expr": "Add(Mul(Rational(1, 2), log(Add(Symbol('x'), log(Symbol('x'))))), Mul(Rational(-1, 2), log(Add(Mul(Integer(-1), Symbol('x')), log(Symbol('x'))))))"
      },
      {
-      "expr": "NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
+      "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
      }
     ]
    }
@@ -23037,7 +22815,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23057,7 +22835,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(2))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Pow(Symbol('x'), Integer(2))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23077,7 +22855,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23097,7 +22875,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23137,7 +22915,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Pow(Add(Integer(1), Symbol('x')), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23177,7 +22955,7 @@
     }
    ],
    "out": {
-    "expr": "Add(Mul(Symbol('x'), log(log(Symbol('x')))), NonElementaryIntegral(Mul(Integer(-1), Pow(log(Symbol('x')), Integer(-1))), Tuple(Symbol('x'))))"
+    "expr": "Add(Mul(Symbol('x'), log(log(Symbol('x')))), sympy.integrals.risch.NonElementaryIntegral(Mul(Integer(-1), Pow(log(Symbol('x')), Integer(-1))), Tuple(Symbol('x'))))"
    }
   },
   {
@@ -23197,7 +22975,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(exp(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(exp(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23217,7 +22995,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Pow(Symbol('x'), Symbol('x')), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Pow(Symbol('x'), Symbol('x')), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23297,7 +23075,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), exp(Symbol('x'))), Integer(-1))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23357,7 +23135,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(exp(Mul(Integer(-1), Symbol('y'), Pow(Symbol('x'), Integer(2)))), Tuple(Symbol('x')))"
    }
   },
   {
@@ -23497,7 +23275,7 @@
     }
    ],
    "out": {
-    "expr": "NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x'))), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
+    "expr": "sympy.integrals.risch.NonElementaryIntegral(Mul(Symbol('x'), Pow(Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Integer(2), Symbol('x'))), Integer(-1)), log(Symbol('x'))), Tuple(Symbol('x')))"
    }
   },
   {
