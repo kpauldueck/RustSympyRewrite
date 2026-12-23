@@ -90,8 +90,9 @@ fn equal(a: &Obj, b: &Obj) -> bool {
     let v = py(a, b);
     assert_eq!(v, py(b, a), "== is not symmetric");
     if let (Obj::Expr(a), Obj::Expr(b)) = (a, b) {
-        assert_eq!(a == b, b == a);
-        if a == b {
+        let (ab, ba) = (a == b, b == a);
+        assert_eq!(ab, ba);
+        if ab {
             assert!(v);
             let s = RandomState::new();
             assert_eq!(s.hash_one(a), s.hash_one(b), "the hashes differ");
@@ -102,7 +103,7 @@ fn equal(a: &Obj, b: &Obj) -> bool {
 
 #[test]
 fn geometry_b_matches_sympy() {
-    run_partial("geometry_b", 0, |v| {
+    run_partial("geometry_b", 89, |v| {
         let eval = |i| parse_expr_with(v.str(i), Some(locals()), &[], None, true);
         match v.op.as_str() {
             "eval" => value(&eval(0)),
