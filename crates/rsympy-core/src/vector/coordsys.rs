@@ -393,11 +393,9 @@ pub fn lame_coefficients(this: &Expr) -> [Expr; 3] {
             let x = base_scalars(this);
             let equations = equations_at(t, &x);
             x.each_ref().map(|x| {
-                sqrt(&sum3(
-                    equations
-                        .each_ref()
-                        .map(|e| square(&crate::derivative::diff(e, &[x.clone()]))),
-                ))
+                sqrt(&sum3(equations.each_ref().map(|e| {
+                    square(&crate::derivative::diff(e, std::slice::from_ref(x)))
+                })))
             })
         }
         _ => [one(), one(), one()],
@@ -421,7 +419,7 @@ pub fn check_orthogonality(equations: &Expr) -> bool {
     let v = x.each_ref().map(|x| {
         equations
             .each_ref()
-            .map(|e| crate::derivative::diff(e, &[x.clone()]))
+            .map(|e| crate::derivative::diff(e, std::slice::from_ref(x)))
     });
     let is_zero = |e: &Expr| py_eq(&deps::simplify(e), &s::zero());
     if v.iter().any(|i| is_zero(&sum3(i.clone()))) {

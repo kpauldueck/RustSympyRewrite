@@ -133,15 +133,17 @@ pub fn matrix_to_vector(matrix: &Expr, system: &Expr) -> Expr {
     outvec
 }
 
+/// `obj._parent`.
+type Parent = fn(&Expr) -> Option<&Expr>;
+
 /// `_path(from_object, to_object)`: the objects from the one to the other
 /// in their tree, and the index of the first common ancestor.
 pub fn path(from_object: &Expr, to_object: &Expr) -> (usize, Vec<Expr>) {
-    let (root, parent): (fn(&Expr) -> Expr, fn(&Expr) -> Option<&Expr>) =
-        if point::is_point(from_object) {
-            (point::root, point::parent)
-        } else {
-            (coordsys::root, coordsys::parent)
-        };
+    let (root, parent): (fn(&Expr) -> Expr, Parent) = if point::is_point(from_object) {
+        (point::root, point::parent)
+    } else {
+        (coordsys::root, coordsys::parent)
+    };
     if root(from_object) != root(to_object) {
         raise(
             ErrorKind::ValueError,

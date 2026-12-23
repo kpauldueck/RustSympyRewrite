@@ -25,7 +25,7 @@ pub fn trigsimp(e: &Expr) -> Expr {
 pub fn trigsimp_with(e: &Expr, inverse: bool) -> Expr {
     // expr._eval_trigsimp(): without `inverse`
     if let Some(m) = e.as_mat() {
-        return m.applyfunc(&mut |i| trigsimp(&i)).to_expr();
+        return m.applyfunc(&mut |i| trigsimp(i)).to_expr();
     }
     if e.is_Relational() {
         return e.func(e.args().iter().map(trigsimp).collect());
