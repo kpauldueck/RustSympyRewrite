@@ -42,6 +42,7 @@ import mpmath
 import sympy as sp
 from mpmath import mp
 from mpmath.libmp import backend
+from mpmath.libmp import gammazeta as G
 from mpmath.libmp import libelefun as E
 from mpmath.libmp import libhyper as H
 from mpmath.libmp import libintmath as LI
@@ -437,6 +438,14 @@ def elefun_vectors():
         for p in [1, 2, 10, 53, 100, 333, 1000, 3000]:
             for r in RNDS:
                 vec(name, [], lambda: f(p, r), m, p, r)
+    for name in ["mpf_euler", "mpf_catalan", "euler_fixed", "catalan_fixed"]:
+        f = getattr(G, name)
+        for p in [1, 2, 10, 53, 100, 333, 1000, 3000]:
+            if name.startswith("mpf"):
+                for r in RNDS:
+                    vec(name, [], lambda: f(p, r), m, p, r)
+            else:
+                vec(name, [p], lambda: f(p), I)
     for name in ["pi_fixed", "e_fixed", "ln2_fixed", "ln10_fixed", "phi_fixed", "degree_fixed",
                  "sqrtpi_fixed", "ln_sqrt2pi_fixed"]:
         f = getattr(E, name)

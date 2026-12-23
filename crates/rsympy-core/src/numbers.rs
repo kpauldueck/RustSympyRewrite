@@ -344,9 +344,17 @@ pub fn as_mpf_val(e: &Expr, prec: i64) -> Mpf {
         C::Infinity => mlib::FINF,
         C::NegativeInfinity => mlib::FNINF,
         C::NaN => mlib::FNAN,
-        C::Pi => mlib::mpf_pi(prec, RND),
-        C::Exp1 => mlib::mpf_e(prec, RND),
-        C::GoldenRatio => mlib::mpf_phi(prec, RND),
+        C::Pi => mlib::mpf_pi(prec, mlib::ROUND_FAST),
+        C::Exp1 => mlib::mpf_e(prec, mlib::ROUND_FAST),
+        C::GoldenRatio | C::EulerGamma | C::Catalan => {
+            // XXX track down why this has to be increased
+            let v = match e.cls() {
+                C::GoldenRatio => mlib::phi_fixed(prec + 10),
+                C::EulerGamma => mlib::euler_fixed(prec + 10),
+                _ => mlib::catalan_fixed(prec + 10),
+            };
+            mpf_norm(&mlib::from_man_exp(&v, -prec - 10, 0, RND), prec)
+        }
         C::TribonacciConstant => {
             // self._eval_evalf(prec)._mpf_:
             // rv = self._eval_expand_func(function=True)._eval_evalf(prec + 4)

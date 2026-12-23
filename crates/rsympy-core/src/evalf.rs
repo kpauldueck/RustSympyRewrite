@@ -151,6 +151,8 @@ pub struct Options {
     subs: Option<PyDict<Expr, Expr>>,
     /// `options['_cache']`: evaluated symbols and their precision.
     cache: HashMap<Expr, (Res, i64)>,
+    /// How many symbols' values are being evaluated inside each other.
+    depth: usize,
 }
 
 impl Options {
@@ -368,6 +370,10 @@ fn check_target(expr: &Expr, result: &Res, prec: i64) {
         Res::Quad(q) => complex_accuracy(q),
     };
     if a < prec.into() {
+        // Callers go by the kind of this error, which must not wait for
+        // `str` of every class: until the printer has it, the text is the debug form.
+        let expr = catch_kind(ErrorKind::NotPortedYet, || expr.to_string())
+            .unwrap_or_else(|| format!("{expr:?}"));
         raise(
             ErrorKind::PrecisionExhausted,
             format!(
@@ -466,7 +472,13 @@ fn calc_part(mut re_im: Expr, mut nexpr: Mpf, no: i32, prec: i64, options: &mut 
         no_im(&q);
         let size = -fastlog(q.re.as_ref()) + 2; // -ve b/c ire is less than 1
         if size > prec.into() {
-            q = evalf_(&re_im, to_prec(size), options).unpack();
+            // re(int) is exact at any precision, `inf` included
+            let size = if is_inf(size) && re_im.is_cls(C::Re) && re_im.arg(0).as_int().is_some() {
+                1 << 60
+            } else {
+                to_prec(size)
+            };
+            q = evalf_(&re_im, size, options).unpack();
             no_im(&q);
             nexpr = q.re.clone().unwrap_or_else(|| {
                 raise(
@@ -661,12 +673,28 @@ fn evalf_add(v: &Expr, mut prec: i64, options: &mut Options) -> Res {
     quad(re, im, re_acc, im_acc)
 }
 
-/// `evalf_mul(v, prec, options)`.
-fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Res {
+/// `mpf_mul(s, t, prec)`; `None` is its `KeyError`.
+///
+/// `evalf_mul` can hold a zero with an exponent (an exact zero times other
+/// real factors, before `normalize`). `mpf_mul` takes that for an infinity
+/// and then finds no sign for it.
+fn mpf_mul_raw(s: &Mpf, t: &Mpf, prec: i64) -> Option<Mpf> {
+    let odd_zero =
+        |x: &Mpf| x.man.is_zero() && x.exp != 0 && *x != FINF && *x != FNINF && *x != FNAN;
+    if odd_zero(s) || odd_zero(t) {
+        let nan = [s, t].into_iter().any(|x| *x == FNAN || *x == FZERO);
+        return nan.then_some(FNAN);
+    }
+    Some(mlib::mpf_mul(s, t, prec, ROUND_FAST))
+}
+
+/// `evalf_mul(v, prec, options)`; `None` is a `KeyError`, which
+/// [`evalf_`] takes for a missing table entry.
+fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     if let Some((_, h)) = pure_complex(v, false) {
         // the only pure complex that is a mul is h*I
         let q = evalf_(&h, prec, options).unpack();
-        return quad(None, q.re, None, q.re_acc);
+        return Some(quad(None, q.re, None, q.re_acc));
     }
     let mut args = v.args().to_vec();
 
@@ -687,19 +715,23 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Res {
                     has_zero = true;
                 }
             }
-            Some(re) if re.is_nan() => return real(FNAN, prec),
+            Some(re) if re.is_nan() => return Some(real(FNAN, prec)),
             Some(re) if re.is_special() => special.push(float_new(re, 1, true)),
             Some(_) => {}
         }
     }
     if !special.is_empty() {
         if has_zero {
-            return real(FNAN, prec);
+            return Some(real(FNAN, prec));
         }
-        return evalf_(&crate::mul::mul(special), prec + 4, &mut Options::default());
+        return Some(evalf_(
+            &crate::mul::mul(special),
+            prec + 4,
+            &mut Options::default(),
+        ));
     }
     if has_zero {
-        return zero();
+        return Some(zero());
     }
 
     // With guard digits, multiplication in the real case does not destroy
@@ -743,7 +775,7 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Res {
                 direction += 1;
                 (im, q.im_acc)
             }
-            (None, None) => return zero(),
+            (None, None) => return Some(zero()),
         };
         direction += 2 * i64::from(x.sign);
         man = &man * &x.man;
@@ -762,9 +794,9 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Res {
         let v = mlib::normalize(sign, man, exp, man_bc, prec, RND);
         // multiply by i
         if direction & 1 != 0 {
-            quad(None, Some(v), None, Some(acc))
+            Some(quad(None, Some(v), None, Some(acc)))
         } else {
-            quad(Some(v), None, Some(acc), None)
+            Some(quad(Some(v), None, Some(acc), None))
         }
     } else {
         // initialize with the first term
@@ -797,11 +829,11 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Res {
                 w.re.as_ref().expect("both parts"),
                 w.im.as_ref().expect("both parts"),
             );
-            let mul = |x: &Mpf, y: &Mpf| mlib::mpf_mul(x, y, working_prec, ROUND_FAST);
-            let a = mul(&re, wre);
-            let b = mul(&mlib::mpf_neg(&im, 0, ROUND_FAST), wim);
-            let c = mul(&re, wim);
-            let d = mul(&im, wre);
+            let mul = |x: &Mpf, y: &Mpf| mpf_mul_raw(x, y, working_prec);
+            let a = mul(&re, wre)?;
+            let b = mul(&mlib::mpf_neg(&im, 0, ROUND_FAST), wim)?;
+            let c = mul(&re, wim)?;
+            let d = mul(&im, wre)?;
             re = mlib::mpf_add(&a, &b, working_prec, ROUND_FAST);
             im = mlib::mpf_add(&c, &d, working_prec, ROUND_FAST);
         }
@@ -809,7 +841,7 @@ fn evalf_mul(v: &Expr, prec: i64, options: &mut Options) -> Res {
         if direction & 1 != 0 {
             (re, im) = (mlib::mpf_neg(&im, 0, ROUND_FAST), re);
         }
-        quad(Some(re), Some(im), Some(acc), Some(acc))
+        Some(quad(Some(re), Some(im), Some(acc), Some(acc)))
     }
 }
 
@@ -1156,13 +1188,23 @@ fn evalf_subs(prec: i64, subs: &PyDict<Expr, Expr>) -> SubsArgs {
 /// `evalf_symbol(x, prec, options)`; `None` is the `KeyError` of a symbol
 /// that `subs` does not have.
 fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
-    let val = options.subs.as_ref()?.get(x)?.clone();
+    let subs = options.subs.as_ref()?;
+    let val = subs.get(x)?.clone();
     if let Some((cached, cached_prec)) = options.cache.get(x)
         && *cached_prec >= prec
     {
         return Some(cached.clone());
     }
+    if options.depth >= subs.len() {
+        // A symbol is inside its own value (`{y: y}`): no end to it.
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded".to_string(),
+        );
+    }
+    options.depth += 1;
     let v = evalf_(&val, prec, options);
+    options.depth -= 1;
     options.cache.insert(x.clone(), (v.clone(), prec));
     Some(v)
 }
@@ -1192,7 +1234,7 @@ fn table(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
         C::Exp => Some(evalf_pow(&s::exp1(), x.arg(0), prec, options)),
         C::Cos | C::Sin | C::Tan => Some(evalf_trig(x, prec, options)),
         C::Add => Some(evalf_add(x, prec, options)),
-        C::Mul => Some(evalf_mul(x, prec, options)),
+        C::Mul => evalf_mul(x, prec, options),
         C::Pow => Some(evalf_pow(x.arg(0), x.arg(1), prec, options)),
         C::Log => {
             if x.args().len() > 1 {
@@ -1432,6 +1474,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         strict: opts.strict,
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::new(),
+        depth: 0,
     };
     let result = catch_kind(ErrorKind::NotImplementedError, || {
         evalf_(x, prec + 4, &mut options)

@@ -227,6 +227,8 @@ fn constant_fn(name: &str) -> Option<fn(i64, Rnd) -> Mpf> {
         "mpf_degree" => mpf_degree,
         "mpf_sqrtpi" => mpf_sqrtpi,
         "mpf_ln_sqrt2pi" => mpf_ln_sqrt2pi,
+        "mpf_euler" => mpf_euler,
+        "mpf_catalan" => mpf_catalan,
         _ => return None,
     })
 }
@@ -241,6 +243,8 @@ fn fixed_fn(name: &str) -> Option<fn(i64) -> Int> {
         "degree_fixed" => degree_fixed,
         "sqrtpi_fixed" => sqrtpi_fixed,
         "ln_sqrt2pi_fixed" => ln_sqrt2pi_fixed,
+        "euler_fixed" => euler_fixed,
+        "catalan_fixed" => catalan_fixed,
         _ => return None,
     })
 }

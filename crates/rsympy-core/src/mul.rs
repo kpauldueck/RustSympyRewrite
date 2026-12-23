@@ -751,7 +751,24 @@ pub fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         return Some(ops::mul(&c, &pow_with(&from_args(nc, None), expt, false)));
     }
     if expt.is_Rational() && expt.q() == Int::small(2) && base.is_imaginary() == Some(true) {
-        not_ported("Mul._eval_power: sqrt of an imaginary Mul (needs as_real_imag)");
+        let a = base.as_real_imag().1;
+        if a.is_Rational() {
+            let half = ops::abs(&ops::div(&a, &Expr::integer(2)));
+            let root = |n: &Int| match rsympy_ntheory::integer_nthroot(n, 2) {
+                Ok((r, true)) => Some(r),
+                _ => None,
+            };
+            if let Some(n) = root(&half.p())
+                && let Some(d) = root(&half.q())
+            {
+                // sign(a) of a nonzero Rational
+                let sign = Expr::integer(if a.p().is_negative() { -1 } else { 1 });
+                let p = Expr::integer(expt.p());
+                let r = ops::pow(&Expr::rational(n, d), &p);
+                let z = ops::add(&s::one(), &ops::mul(&sign, &s::imaginary_unit()));
+                return Some(unevaluated_mul(vec![r, ops::pow(&z, &p)]));
+            }
+        }
     }
 
     let p = pow_with(base, expt, false);

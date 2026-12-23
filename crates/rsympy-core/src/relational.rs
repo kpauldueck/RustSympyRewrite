@@ -1239,7 +1239,7 @@ pub fn is_eq_exact(lhs: &Expr, rhs: &Expr) -> Fuzzy {
 
 /// `_n2(a, b)`: `(a - b).evalf(2)` if `a` and `b` are comparable and the
 /// result is too, else `None`.
-fn n2(a: &Expr, b: &Expr) -> Option<Expr> {
+pub fn n2(a: &Expr, b: &Expr) -> Option<Expr> {
     // /!\ it is very important (see issue 8245) not to
     // use a re-evaluated number in the calculation of dif
     if a.is_comparable() && b.is_comparable() {

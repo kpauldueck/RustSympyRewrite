@@ -168,6 +168,28 @@ fn half(e: &Expr) -> Option<bool> {
     None
 }
 
+/// `exp(2*pi*I*expt*floor(x))` in `Pow._eval_power`, if it is 1 or -1.
+fn branch_sign(expt: &Expr, x: &Expr) -> Option<Expr> {
+    let floor = crate::functions::call(C::Floor, vec![x.clone()]);
+    let two_pi_i = crate::mul::mul(vec![Expr::integer(2), s::pi(), s::imaginary_unit()]);
+    let v = crate::functions::exp(&ops::mul(&ops::mul(&two_pi_i, expt), &floor));
+    // be careful to test that s is -1 or 1 b/c sign(I) == I:
+    // so check that s is real
+    if v.is_extended_real() != Some(true) {
+        return None;
+    }
+    let sign = crate::functions::call(C::Sign, vec![v.clone()]);
+    // _n2(e): e evaluated to a Number with 2 significant digits, else None
+    let opts = crate::evalf::EvalfOptions {
+        strict: true,
+        ..Default::default()
+    };
+    let n2 = crate::error::catch_kind(ErrorKind::PrecisionExhausted, || {
+        crate::evalf::evalf_with(&ops::sub(&sign, &v), 2, &opts)
+    })?;
+    n2.is_cls(C::Zero).then_some(sign)
+}
+
 /// `(a < b) == True` as `Pow._eval_power` writes it.
 fn lt_is_true(a: &Expr, b: &Expr) -> bool {
     relational::lt(a, b).is_cls(C::BooleanTrue)
@@ -224,13 +246,23 @@ pub fn eval_power(p: &Expr, expt: &Expr) -> Option<Expr> {
             {
                 s = Some(s::one());
             } else if half(expt) == Some(true) {
-                not_ported("Pow._eval_power: exp(2*pi*I*expt*floor(...)) sign test (needs evalf)");
+                // floor(S.Half - e*arg(b)/(2*S.Pi))
+                let arg = crate::functions::call(C::Arg, vec![b.clone()]);
+                let two_pi = ops::mul(&Expr::integer(2), &s::pi());
+                let turns = ops::div(&ops::mul(&e, &arg), &two_pi);
+                s = branch_sign(expt, &ops::sub(&s::half(), &turns));
             }
         } else {
             // e.is_extended_real is False requires:
             //     _half(expt) with constant floor or
             //     floor(S.Half - im(e*log(b))/2/pi) == 0
-            not_ported("Pow._eval_power with a non-real exponent (needs evalf)");
+            s = crate::error::catch_kind(ErrorKind::PrecisionExhausted, || {
+                let log = crate::functions::call(C::Log, vec![b.clone()]);
+                let im = crate::functions::call(C::Im, vec![ops::mul(&e, &log)]);
+                let turns = ops::div(&ops::div(&im, &Expr::integer(2)), &s::pi());
+                branch_sign(expt, &ops::sub(&s::half(), &turns))
+            })
+            .flatten();
         }
     }
     s.map(|s| ops::mul(&s, &pow(&b, &ops::mul(&e, expt))))

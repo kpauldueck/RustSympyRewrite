@@ -63,7 +63,7 @@ fn eq(a: &Expr, b: &Expr) -> bool {
 
 /// `int(r)` for an expression: `None` where it raises `TypeError`
 /// ("Cannot convert symbols to int", which `Mod.eval` catches).
-pub(crate) fn py_int(r: &Expr) -> Option<Int> {
+pub fn py_int(r: &Expr) -> Option<Int> {
     // Integer.__int__, Rational.__int__, Float.__int__, NumberSymbol's
     if let Some(i) = crate::numbers::number_int(r) {
         return Some(i);
