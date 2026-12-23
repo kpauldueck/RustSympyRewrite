@@ -1,6 +1,7 @@
 //! `sympy.physics.mechanics`: classical mechanics.
 
 pub(crate) mod actuator;
+pub(crate) mod functions;
 pub(crate) mod loads;
 pub(crate) mod pathway;
 pub(crate) mod wrapping_geometry;
@@ -40,6 +41,7 @@ pub(crate) static OBJECTS: ObjectArea = ObjectArea {
         _ => None,
     },
     function: |path, args| match module(path) {
+        "functions" => functions::function(path, args),
         "loads" => loads::function(path, args),
         _ => None,
     },
