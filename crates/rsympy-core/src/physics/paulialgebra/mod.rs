@@ -296,9 +296,6 @@ mod tests {
             -&x
         );
         assert_ne!(x, crate::symbol::symbol("sigma1"));
-        assert_eq!(
-            crate::construct::raw(C::Mul, vec![x.clone(), y.clone()]),
-            ops::mul(&x, &pauli(2, "sigma"))
-        );
+        assert_eq!(ops::mul(&x, &pauli(2, "sigma")), s::imaginary_unit() * &z);
     }
 }
