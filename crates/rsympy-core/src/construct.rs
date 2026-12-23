@@ -97,6 +97,9 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
         {
             e.clone()
         }
+        C::AppliedPredicate | C::AppliedBinaryRelation => {
+            crate::assumptions::applied_new(e.cls(), args)
+        }
         // Tuple.__new__: Basic.__new__ of the (sympified) args
         C::Tuple => raw(C::Tuple, args),
         C::ExprCondPair => crate::functions::piecewise::expr_cond_pair_args(&args),
