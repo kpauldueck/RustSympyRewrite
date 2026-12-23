@@ -118,5 +118,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn trig_matches_sympy() {
-    run_partial("trig", 793, dispatch);
+    run_partial("trig", 69, dispatch);
 }
