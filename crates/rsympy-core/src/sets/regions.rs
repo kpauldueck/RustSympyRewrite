@@ -135,14 +135,11 @@ pub fn disjoint_union(sets: Vec<Expr>) -> Expr {
 }
 
 /// `DisjointUnion._eval_rewrite_as_Union(*sets)`.
-pub(crate) fn disjoint_union_as_union(e: &Expr) -> Expr {
-    e.args()
-        .iter()
-        .enumerate()
-        .fold(s::empty_set(), |u, (i, x)| {
-            let index = finite_set(vec![Expr::integer(i as i64)]);
-            union(vec![u, product_set(vec![x.clone(), index])])
-        })
+pub(crate) fn disjoint_union_as_union(sets: &[Expr]) -> Expr {
+    sets.iter().enumerate().fold(s::empty_set(), |u, (i, x)| {
+        let index = finite_set(vec![Expr::integer(i as i64)]);
+        union(vec![u, product_set(vec![x.clone(), index])])
+    })
 }
 
 /// `DisjointUnion._contains(element)`.

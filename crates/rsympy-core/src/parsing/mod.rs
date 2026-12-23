@@ -22,6 +22,7 @@ mod routes;
 mod routes_classes;
 mod routes_concrete;
 mod routes_gaps;
+mod routes_misc;
 mod routes_numbers;
 mod routes_simplify;
 

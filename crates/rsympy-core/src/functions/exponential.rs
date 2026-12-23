@@ -131,7 +131,7 @@ pub(crate) fn eval_expand_power_exp(e: &Expr, _hints: &Hints) -> Expr {
     if arg.is_Add() && arg.is_commutative() == Some(true) {
         return mul(arg.args().iter().map(func).collect());
     } else if arg.is_cls(C::Sum) && arg.is_commutative() == Some(true) {
-        not_ported("ExpBase._eval_expand_power_exp of a Sum");
+        return crate::rewrite_sums::exp_of_sum(arg, func);
     }
     func(arg)
 }

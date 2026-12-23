@@ -169,7 +169,7 @@ pub fn powsimp_deep_exp(expr: &Expr) -> Expr {
     powsimp_with(expr, Combine::Exp, true)
 }
 
-fn powsimp_with(expr: &Expr, combine: Combine, deep: bool) -> Expr {
+pub fn powsimp_with(expr: &Expr, combine: Combine, deep: bool) -> Expr {
     if expr.is_Atom() {
         return expr.clone();
     }

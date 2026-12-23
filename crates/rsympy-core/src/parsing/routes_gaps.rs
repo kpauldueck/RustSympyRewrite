@@ -35,6 +35,7 @@ use super::pyobj::Obj;
 use super::routes;
 use super::routes_classes;
 use super::routes_concrete;
+use super::routes_misc;
 use super::routes_numbers;
 use super::routes_simplify;
 
@@ -154,7 +155,10 @@ fn rule_name(o: &Obj) -> String {
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
     let set = e.is_a(Tag::Set);
-    if routes_numbers::has_method(e, name) || routes_concrete::has_method(e, name) {
+    if routes_numbers::has_method(e, name)
+        || routes_concrete::has_method(e, name)
+        || routes_misc::has_method(e, name)
+    {
         return true;
     }
     match name {
@@ -211,6 +215,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
         return Err(args);
     }
     args.name = name.to_string();
+    let args = match routes_misc::method(e, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     let args = match routes_concrete::method(e, name, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
@@ -570,7 +578,8 @@ fn get_o(e: &Expr) -> Option<Expr> {
 pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     let arg = |i: usize| Some(expr(e.arg(i).clone()));
     let cls = e.cls();
-    if let Some(v) = routes_classes::attribute(e, name) {
+    if let Some(v) = routes_classes::attribute(e, name).or_else(|| routes_misc::attribute(e, name))
+    {
         return Some(v);
     }
     if !is_plain(e) {
@@ -757,6 +766,10 @@ pub(super) fn class_method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj,
     let Some(cls) = eval::basic_class(entry) else {
         return Err(args);
     };
+    let mut args = match routes_misc::class_method(cls, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     Ok(match (cls, name) {
         (C::Add | C::Mul, "make_args") => {
             let [e] = args.bind(["expr"], 1);
@@ -830,7 +843,7 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
             _ => return None,
         }));
     }
-    None
+    routes_misc::class_attribute(eval::basic_class(entry)?, name)
 }
 
 /// `nargs` as the set SymPy keeps it as.
@@ -849,6 +862,10 @@ fn nargs(n: &functions::Nargs) -> Obj {
 /// Calls the SymPy function (or class) called `target`.
 pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
     let args = match routes_classes::function(target, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
+    let args = match routes_misc::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };
@@ -1223,6 +1240,11 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
         Err(args) => args,
     };
     Ok(match cls {
+        C::Xor if args.kw.iter().any(|(k, _)| k == "remove_true") => {
+            let remove_true = flag(args.take("remove_true"), true);
+            args.no_more_keywords();
+            crate::logic::boolalg::xor_with(args.sympify(), remove_true)
+        }
         C::AccumulationBounds => {
             let [a, b] = args.bind(["min", "max"], 2);
             accumbounds::new(&strict(a), &strict(b))
@@ -1440,10 +1462,10 @@ pub(super) fn subscript(e: &Expr, idx: &Obj) -> Option<Obj> {
 
 /// The first `limit` items of `iter(e)`, and whether that is all of them.
 pub(super) fn iterate(e: &Expr, limit: usize) -> Option<(Vec<Obj>, bool)> {
-    let of_products = e.is_cls(C::ProductSet);
+    let of_products = matches!(e.cls(), C::ProductSet | C::DisjointUnion);
     let v = match e.cls() {
         // (its items are Python tuples)
-        C::Union | C::Intersection | C::Complement
+        C::Union | C::Intersection | C::Complement | C::DisjointUnion
             if basic::has(e, &[crate::basic::Pattern::Class(C::ProductSet)]) =>
         {
             return None;

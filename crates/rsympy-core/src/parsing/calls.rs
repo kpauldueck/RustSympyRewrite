@@ -305,16 +305,21 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 not_ported("expand with positional arguments");
             }
             let mut deep = true;
+            let mut modulus = None;
             let mut hints = Hints::default();
             for (k, v) in &args.kw {
                 match (k.as_str(), v) {
                     ("deep", v) => deep = v.truthy(),
-                    ("modulus", _) => not_ported("expand with a modulus"),
+                    ("modulus", Obj::None) => {}
+                    ("modulus", v) => modulus = Some(super::eval::sympify_expr(v)),
                     (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
                     _ => not_ported("expand with this hint"),
                 }
             }
-            Obj::Expr(e.expand(deep, &hints))
+            Obj::Expr(match modulus {
+                None => e.expand(deep, &hints),
+                Some(m) => crate::expand::expand_modulus(e, deep, &hints, &m),
+            })
         }
         "conjugate" => {
             no_arguments(args);
@@ -325,10 +330,19 @@ pub(super) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             pair(e.as_numer_denom())
         }
         "as_real_imag" => {
-            if !args.pos.is_empty() || !args.kw.is_empty() {
-                not_ported("as_real_imag with arguments");
+            let deep = args.take("deep").is_none_or(|v| v.truthy());
+            let hints = routes_gaps::hints(std::mem::take(&mut args.kw), name);
+            if !args.pos.is_empty() {
+                not_ported("as_real_imag with positional arguments");
             }
-            pair(e.as_real_imag())
+            if hints.0.is_empty() {
+                pair(e.as_real_imag_deep(deep))
+            } else {
+                match e.as_real_imag_with(deep, &hints) {
+                    Some(p) => pair(p),
+                    None => Obj::None,
+                }
+            }
         }
         "has" => {
             args.no_more_keywords();
@@ -512,6 +526,7 @@ pub(super) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
             "could not convert string to float: 'true'",
         ),
         // mpf((man, exp))
+        (Obj::Tuple(t), _) if matches!(t.len(), 3 | 4) => float_of_mpf(t, precision),
         (Obj::Tuple(t), _) if t.len() < 2 => {
             raise(ErrorKind::ValueError, "unexpected tuple for an mpf")
         }
@@ -535,6 +550,58 @@ pub(super) fn new_float(n: &Obj, dps: Option<Obj>, precision: Option<Obj>) -> Ex
         (Obj::Entry(e), _) if super::eval::is_opaque(e) => invalid(type_name(n)),
         _ => not_ported(format!("Float of a {}", type_name(n))),
     }
+}
+
+/// `Float((sign, man, exp, bc))`: `man` may be a hexadecimal `str`.
+fn float_of_mpf(t: &[Obj], precision: i64) -> Expr {
+    let small = |o: Option<&Obj>| match o {
+        Some(o) => super::eval::index(o).and_then(|i| i.as_i64()),
+        None => Some(0),
+    };
+    let (Obj::Int(sign), Some(exp), Some(bc)) = (&t[0], small(t.get(2)), small(t.get(3))) else {
+        not_ported("Float of a tuple");
+    };
+    // (`Float._new` makes the zero S.Zero, but not of a pickled object)
+    let ints = matches!(t[1], Obj::Int(_));
+    let man = match &t[1] {
+        Obj::Str(m) => {
+            // the pickled form: strip a leading 0x and a trailing L
+            let m = m.strip_prefix("0x").unwrap_or(m);
+            let m = m.strip_suffix('L').unwrap_or(m);
+            let sixteen = Int::from(16);
+            m.chars().fold(Int::ZERO, |n, c| {
+                let Some(digit) = c.to_digit(16) else {
+                    raise(
+                        ErrorKind::ValueError,
+                        "invalid literal for int() with base 16",
+                    )
+                };
+                &(&n * &sixteen) + &Int::from(i64::from(digit))
+            })
+        }
+        Obj::Int(m) => m.clone(),
+        _ => not_ported("Float of a tuple"),
+    };
+    let normal = matches!(sign.as_i64(), Some(0 | 1)) && !man.is_negative();
+    if t.len() == 3 && ints && !normal {
+        raise(ErrorKind::ValueError, "malformed mpf");
+    }
+    if !normal || exp.abs() > 1 << 30 {
+        not_ported("Float of a tuple");
+    }
+    if man.is_zero() {
+        // fzero, and the mpfs of nan and the infinities
+        return match (sign.is_zero(), exp, bc) {
+            (_, 0, 0) => numbers::float_new(rsympy_mpf::FZERO, precision, ints),
+            (true, -123, -1) => crate::numbers::s::nan(),
+            (true, -456, -2) => crate::numbers::s::infinity(),
+            (false, -789, -3) => crate::numbers::s::negative_infinity(),
+            _ => not_ported("Float of a tuple"),
+        };
+    }
+    let man = if sign.is_zero() { man } else { -&man };
+    let m = rsympy_mpf::from_man_exp(&man, exp, precision, rsympy_mpf::Rnd::Nearest);
+    numbers::float_new(m, precision, false)
 }
 
 /// `factorint(n, limit, use_trial, use_rho, use_pm1, use_ecm, verbose,

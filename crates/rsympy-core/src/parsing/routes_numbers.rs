@@ -269,7 +269,7 @@ fn precision(mut args: Args) -> i64 {
 }
 
 /// `mod_inverse(a, m)`: a Python int for integers.
-fn mod_inverse(a: &Expr, m: &Expr) -> Obj {
+pub(super) fn mod_inverse(a: &Expr, m: &Expr) -> Obj {
     let none = || -> ! {
         raise(
             ErrorKind::ValueError,
@@ -563,11 +563,20 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 }
                 return Ok(Obj::Bool(a.to_string() == **z2));
             }
-            let (a, b) = (sympify_expr(&a), sympify_expr(&b));
+            let (a, b, z1, z2) = (sympify_expr(&a), sympify_expr(&b), a, b);
             match given(tol) {
                 None => Obj::Bool(nm::comp(&a, &b)),
                 Some(Obj::Str(t)) if t.is_empty() => {
-                    not_ported("comp with an empty tol");
+                    let text = |o: &Obj| {
+                        super::dispatch::call(
+                            &super::dispatch::object("builtins.str", true),
+                            vec![o.clone()],
+                            vec![],
+                        )
+                    };
+                    Obj::Bool(
+                        !(z1.truthy() || z2.truthy()) || super::eval::py_eq(&text(&z1), &text(&z2)),
+                    )
                 }
                 Some(t) => match nm::comp_tol(&a, &b, &sympify_expr(&t)) {
                     Comp::Bool(v) => Obj::Bool(v),

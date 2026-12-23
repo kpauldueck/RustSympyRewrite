@@ -93,6 +93,7 @@ pub mod py;
 pub mod radsimp;
 pub mod relational;
 pub mod rewrite;
+pub mod rewrite_sums;
 pub mod rounding;
 pub mod sets;
 

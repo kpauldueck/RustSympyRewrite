@@ -400,7 +400,7 @@ fn plain_coefficient(c: &Expr) -> bool {
 
 /// `_sqrt_numeric_denest(a, b, r, d2)`: denest $\sqrt{a + b\sqrt{r}}$,
 /// with $d^2 = a^2 - b^2 r > 0$; if it cannot be denested, return `None`.
-fn numeric_denest(a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Expr> {
+pub fn numeric_denest(a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Expr> {
     let d = sqrt(d2);
     let sum = ops::add(a, &d);
     // sqrt_depth(res) <= sqrt_depth(s) + 1

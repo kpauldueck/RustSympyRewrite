@@ -781,7 +781,7 @@ pub fn cartesian_complex_region(sets: &Expr) -> Expr {
 }
 
 /// `ComplexRegion.from_real(sets)`.
-fn complex_region_from_real(sets: &Expr) -> Expr {
+pub fn complex_region_from_real(sets: &Expr) -> Expr {
     if is_subset(sets, &reals()) != Some(true) {
         raise(
             ErrorKind::ValueError,

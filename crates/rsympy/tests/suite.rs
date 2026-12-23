@@ -211,7 +211,8 @@ fn decode(j: &Json) -> Obj {
         "slice" => Obj::Slice(Rc::new((decode(&v[0]), decode(&v[1]), decode(&v[2])))),
         "class" => dispatch::object(text(), true),
         "global" => dispatch::object(text(), false),
-        "fset" => unported("a frozenset"),
+        // (rsympy's sets are not told apart by whether they can change)
+        "fset" => Obj::Set(Rc::new(items())),
         "bytes" => unported("bytes"),
         "obj" => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
         _ => panic!("unknown value tag {tag}"),
@@ -407,13 +408,23 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         unported("printing to the screen");
     }
     let func = ev.get("f").map(decode);
+    // (the only place where rsympy would have to tell it from a set)
+    if name.contains("printing") && ev["a"].to_string().contains("\"fset\"") {
+        unported("printing a frozenset");
+    }
     let args: Vec<Obj> = ev["a"].as_array().expect("a").iter().map(decode).collect();
     let kwargs: Vec<(String, Obj)> = keywords
         .iter()
         .map(|(k, v)| (k.clone(), decode(v)))
         .collect();
     let member = || name.rsplit('.').next().expect("a name");
+    let some_items = || {
+        // one item more than the test took, to see that there are more
+        let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
+        Obj::list(dispatch::iterate_some(&args[0], taken.map_or(usize::MAX, |n| n + 1)).0)
+    };
     let run = || match op {
+        "call" if name == "builtins.iter" && ev["r"].get("iter").is_some() => some_items(),
         "call" => dispatch::call(func.as_ref().expect("f"), args.clone(), kwargs.clone()),
         "method" => dispatch::method(&args[0], member(), args[1..].to_vec(), kwargs.clone()),
         "getattr" => dispatch::attribute(&args[0], member()),
@@ -421,11 +432,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         "op" | "cmp" => dispatch::binary(name, &args[0], &args[1]),
         "unary" => dispatch::unary(name, &args[0]),
         "bool" => Obj::Bool(args[0].truthy()),
-        "iter" => {
-            // one item more than the test took, to see that there are more
-            let taken = ev["r"].get("iter").and_then(Json::as_array).map(Vec::len);
-            Obj::list(dispatch::iterate_some(&args[0], taken.map_or(usize::MAX, |n| n + 1)).0)
-        }
+        "iter" => some_items(),
         _ => unported(format!("the operation {op} {name}")),
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
