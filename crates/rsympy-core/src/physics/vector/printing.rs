@@ -7,12 +7,12 @@
 use std::rc::Rc;
 
 use crate::derivative::variables;
-use crate::error::not_ported;
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::dispatch;
-use crate::parsing::eval::Args;
+use crate::parsing::eval::{Args, type_error};
 use crate::parsing::instance::{Inst, int};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{latex_settings, printed, str_settings};
@@ -180,7 +180,7 @@ const DERIVED: [&str; 4] = [
     "diff_operator_latex",
 ];
 
-/// `LatexPrinter._default_settings`, and what follows from it.
+/// `LatexPrinter._default_settings`.
 fn default_settings() -> V {
     let text = |s: &str| Obj::str(s);
     let (yes, no, none) = (Obj::Bool(true), Obj::Bool(false), Obj::None);
@@ -211,11 +211,65 @@ fn default_settings() -> V {
         ("diff_operator", text("d")),
         ("adjoint_style", text("dagger")),
         ("disable_split_super_sub", no),
-        ("mul_symbol_latex", text(" ")),
-        ("mul_symbol_latex_numbers", text(r" \cdot ")),
-        ("imaginary_unit_latex", text("i")),
-        ("diff_operator_latex", text("d")),
     ])
+}
+
+/// The settings of `LatexPrinter(given)`.
+fn all_settings(given: Option<Obj>) -> V {
+    let all = default_settings();
+    if let Some(given) = given.filter(|g| !matches!(g, Obj::None)) {
+        let given = V(given);
+        let known: Vec<String> = all.pairs().iter().map(|(k, _)| k.str()).collect();
+        for (k, v) in given.pairs() {
+            if !known.contains(&k.str()) {
+                type_error(format!("Unknown setting '{}'.", k.str()));
+            }
+            all.put(k.str().as_str(), v.0);
+        }
+    }
+    let of = |k: &str| match all.at(k).0 {
+        Obj::None => None,
+        v => Some(V(v).str()),
+    };
+    let mode = of("mode").unwrap_or_default();
+    if !["inline", "plain", "equation", "equation*"].contains(&mode.as_str()) {
+        raise(
+            ErrorKind::ValueError,
+            "'mode' must be one of 'inline', 'plain', 'equation' or 'equation*'",
+        );
+    }
+    if mode == "inline" && of("fold_short_frac").is_none() {
+        all.put("fold_short_frac", Obj::Bool(true));
+    }
+    let table = |name: &str| match name {
+        "ldot" => Some(r" \,.\, "),
+        "dot" => Some(r" \cdot "),
+        "times" => Some(r" \times "),
+        _ => None,
+    };
+    let given = of("mul_symbol");
+    let symbol = given.as_deref().unwrap_or(" ");
+    let number = given.as_deref().filter(|m| !m.is_empty()).unwrap_or("dot");
+    let blank = ["", "\\", "\\,", "\\:", "\\;", "\\quad"].contains(&number.trim());
+    let number = table(number).unwrap_or(if blank { r" \cdot " } else { number });
+    all.put(
+        "mul_symbol_latex",
+        Obj::str(table(symbol).unwrap_or(symbol)),
+    );
+    all.put("mul_symbol_latex_numbers", Obj::str(number));
+    // `i`, or in roman (`ri`) or text (`ti`) letters
+    let letter = |setting: &str, plain: [&str; 2], default: &str| {
+        let given = of(setting).unwrap_or(default.to_string());
+        let text = match given.split_at_checked(1) {
+            Some(("r", x)) if plain.contains(&x) => format!(r"\mathrm{{{x}}}"),
+            Some(("t", x)) if plain.contains(&x) => format!(r"\text{{{x}}}"),
+            _ => given,
+        };
+        all.put(format!("{setting}_latex").as_str(), Obj::str(&text));
+    };
+    letter("imaginary_unit", ["i", "j"], "i");
+    letter("diff_operator", ["d", "d"], "d");
+    all
 }
 
 /// The methods of a `LatexPrinter` object.
@@ -223,11 +277,8 @@ pub(crate) fn latex_printer(name: &str, obj: &Rc<Inst>, args: &mut Args) -> Opti
     match name {
         "__init__" => {
             let [settings] = args.bind(["settings"], 0);
-            if settings.is_some_and(|s| s.truthy()) {
-                not_ported("a LatexPrinter object with settings");
-            }
             obj.set("_str", dispatch::object("builtins.str", true));
-            obj.set("_settings", default_settings().0);
+            obj.set("_settings", all_settings(settings).0);
             obj.set("_context", dict::<Obj, Obj>([]).0);
             obj.set("_print_level", int(0));
             obj.set("_delim_dict", dict([("(", ")"), ("[", "]")]).0);

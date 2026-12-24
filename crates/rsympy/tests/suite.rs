@@ -262,18 +262,13 @@ fn decode_value(j: &Json) -> Obj {
 /// them, or (`module_imports`) does not change what it prints.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
-    if !target.starts_with("sympy.printing.") {
+    if !target.starts_with("sympy.printing.") || target.ends_with(".LatexPrinter") {
         return None;
     }
     let text = v[1].as_str().expect("text");
     let settings = attribute_text(text, "_settings")?;
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");
-    // (what LatexPrinter.__init__ adds)
-    let settings = match settings.find(", 'mul_symbol_latex': ") {
-        Some(i) => format!("{}}}", &settings[..i]),
-        None => settings,
-    };
     let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
     let Obj::Printer(p) = dispatch::call(&dispatch::object(target, true), vec![settings], vec![])
     else {
