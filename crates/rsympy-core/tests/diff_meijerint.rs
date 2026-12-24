@@ -136,5 +136,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn meijerint_matches_sympy() {
-    run_partial("meijerint", 842, dispatch);
+    run_partial("meijerint", 93, dispatch);
 }

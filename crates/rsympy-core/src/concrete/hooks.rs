@@ -128,8 +128,8 @@ pub(crate) fn poly_expr(coeffs: &[Expr], x: &Expr) -> Expr {
 /// `apart` raised `PolynomialError`.
 pub(crate) struct PolynomialError;
 
-/// `apart(f, x)`: ported for polynomials, for monomials in `1/x`, for what
-/// is no rational function of `x`, and around non-commutative factors.
+/// `apart(f, x)`, with the quick answers for polynomials and monomials in
+/// `1/x` first.
 pub(crate) fn apart(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
     if f.is_Atom() {
         return Ok(f.clone());
@@ -143,7 +143,7 @@ pub(crate) fn apart(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
             return apart_nc(f, x);
         }
         (InPoly::Coeffs(p), InPoly::Coeffs(q)) => (p, q),
-        _ => not_ported("apart (sympy.polys)"),
+        _ => return apart_by_polys(f, x),
     };
     let rational = |c: &[Expr]| c.iter().all(Expr::is_Rational);
     let monomial = |c: &[Expr]| c.iter().filter(|c| !c.is_cls(C::Zero)).count() == 1;
@@ -155,7 +155,12 @@ pub(crate) fn apart(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
     } else if rational(&p) && p.len() == 1 && rational(&q) && monomial(&q) {
         return Ok(f.clone());
     }
-    not_ported("apart (sympy.polys)")
+    apart_by_polys(f, x)
+}
+
+fn apart_by_polys(f: &Expr, x: &Expr) -> Result<Expr, PolynomialError> {
+    let apart = || crate::polys::partfrac::apart(f, x);
+    crate::error::catch_kind(ErrorKind::PolynomialError, apart).ok_or(PolynomialError)
 }
 
 /// `apart`'s branch for a non-commutative `f`.
