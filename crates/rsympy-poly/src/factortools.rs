@@ -988,6 +988,7 @@ fn gauss_field() -> Dom {
         ext: i,
         alias: None,
         modulus: alg_modulus(&Dom::QQI),
+        given: None,
         powers: Default::default(),
     }))
 }

@@ -77,6 +77,7 @@ fn alg(name: &str, modulus: &[i64]) -> Dom {
         ext,
         alias: None,
         modulus: modulus.iter().map(q).collect(),
+        given: None,
         powers: Default::default(),
     }))
 }

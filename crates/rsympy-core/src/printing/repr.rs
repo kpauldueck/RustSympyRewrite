@@ -322,6 +322,10 @@ impl ReprPrinter {
                     _ => format!("FractionField({field})"),
                 }
             }
+            O::Inst(i) if i.is("sympy.polys.domains.old_fractionfield.FractionField") => raise(
+                ErrorKind::AttributeError,
+                "'FractionField' object has no attribute 'field'",
+            ),
             O::Elem(e) => match &e.1 {
                 El::Poly(p) => format!(
                     "PolyElement({}, {})",

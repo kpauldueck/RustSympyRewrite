@@ -102,6 +102,17 @@ pub(super) trait Names: Sized {
         false
     }
 
+    /// How many variables hold this very object, as far as that is known.
+    fn held(&self, _o: &Obj) -> usize {
+        1
+    }
+
+    /// Gives all variables that hold `old` the object `new`; false if there
+    /// are none.
+    fn replace(&mut self, _old: &Obj, _new: &Obj) -> bool {
+        false
+    }
+
     /// `eval(source)`, which sees the names of the code that calls it.
     fn call_eval(&mut self, _source: &str) -> Option<Obj> {
         None
@@ -386,20 +397,24 @@ impl<T: Names> Evaluator<'_, T> {
                 return answer;
             }
         }
-        let place = || {
-            let place = node.child("func").borrow().child("value");
-            let place = place.borrow();
-            (place.kind == Kind::Name).then(|| place.get("id").str().expect("Name.id").to_string())
+        let has_name = {
+            let func = node.child("func");
+            let func = func.borrow();
+            func.kind == Kind::Attribute && super::ast::kind(&func.child("value")) == Kind::Name
         };
         // (the elements do not change here: the variable gets a new one)
         if let Some((obj, name)) = &of
             && kwargs.is_empty()
             && let Some(changes) = Changes::of(obj, name)
-            && let Some(id) = place()
+            && has_name
         {
             drop(func);
+            // (the variables and `of`: nothing else sees the change)
+            if holders(obj) != self.names.held(obj) + 1 {
+                not_ported(format!("{name}() of an object that is in another one"));
+            }
             let (new, answer) = changes.made(obj, name, args);
-            if !self.names.change(&id, new) {
+            if !self.names.replace(obj, &new) {
                 not_ported(format!("{name}() here"));
             }
             return answer;
@@ -434,6 +449,15 @@ impl<T: Names> Evaluator<'_, T> {
     }
 }
 
+/// How many places hold an element or an expression.
+pub(super) fn holders(o: &Obj) -> usize {
+    match o {
+        Obj::Elem(e) => std::rc::Rc::strong_count(e),
+        Obj::Expr(e) => e.holders(),
+        _ => not_ported("a change of this object"),
+    }
+}
+
 /// A method that changes the object it belongs to, where the object is one
 /// that does not change here.
 enum Changes {
@@ -456,17 +480,12 @@ impl Changes {
         }
     }
 
-    /// The changed object, and what the method returns. The object has no
-    /// other place than its variable and this argument.
+    /// The changed object, and what the method returns.
     fn made(&self, obj: &Obj, name: &str, mut args: Vec<Obj>) -> (Obj, Obj) {
-        let holders = match obj {
-            Obj::Elem(e) => std::rc::Rc::strong_count(e),
-            Obj::Expr(e) => e.holders(),
-            _ => unreachable!("one of these"),
+        let as_poly = |o: &Obj| match o {
+            Obj::Elem(e) => e.1.as_poly().clone(),
+            _ => unreachable!("an element"),
         };
-        if holders != 2 {
-            not_ported(format!("{name}() of an object with two names"));
-        }
         match (self, obj) {
             (Changes::Polygon, Obj::Expr(e)) => {
                 let [angle] = Args::new(std::mem::take(&mut args), vec![]).bind(["angle"], 1);
@@ -477,13 +496,11 @@ impl Changes {
                 (Obj::Expr(crate::geometry::polygon::spun(e, &angle)), Obj::None)
             }
             _ => {
-                let new = super::dispatch::method(obj, name, args, vec![]);
-                match (&new, obj) {
-                    (Obj::None, Obj::Elem(e)) => {
-                        let zero = e.1.as_poly().ring.zero();
-                        (polyobj::poly_elem(zero), Obj::None)
-                    }
-                    _ => (new.clone(), new),
+                let own = polyobj::poly_elem(as_poly(obj));
+                let new = super::dispatch::method(&own, name, args, vec![]);
+                match new {
+                    Obj::None => (polyobj::poly_elem(as_poly(obj).ring.zero()), Obj::None),
+                    new => (new.clone(), new),
                 }
             }
         }

@@ -2138,7 +2138,13 @@ fn dense(name: &str, mut args: Args) -> Result<Obj, Args> {
             let k = u.k;
             let l = Work::new(&required(l), Some(&k)).rows;
             let b = Work::new(&b, Some(&k)).rows;
-            let mut w = Work::new(&x, Some(&k));
+            // (whatever is in `x` so far, it is not read)
+            let rows = items(&x).unwrap_or_default();
+            let rows = rows.iter().map(|r| {
+                let row = items(r).unwrap_or_default();
+                Obj::list(row.iter().map(|_| elem(&k, k.zero())).collect())
+            });
+            let mut w = Work::new(&Obj::list(rows.collect()), Some(&k));
             ddm::ilu_solve(
                 &mut w.rows,
                 &l,

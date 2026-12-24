@@ -794,6 +794,15 @@ enum ScopeKind {
     Eval,
 }
 
+/// Whether these are one element or one expression.
+fn same_place(a: &Obj, b: &Obj) -> bool {
+    match (a, b) {
+        (Obj::Elem(a), Obj::Elem(b)) => Rc::ptr_eq(a, b),
+        (Obj::Expr(a), Obj::Expr(b)) => a.ptr_eq(b),
+        _ => false,
+    }
+}
+
 /// The names of a running function, class body or module.
 pub struct Scope {
     kind: ScopeKind,
@@ -820,6 +829,18 @@ impl Scope {
             names_of_eval: None,
             star: Cell::new(false),
         })
+    }
+
+    /// All variables that the code of this scope sees or that another of the
+    /// same name hides.
+    fn each_name(&self, mut f: impl FnMut(&str, &mut Obj)) {
+        let mut at = Some(self);
+        while let Some(s) = at {
+            for (name, v) in s.names.borrow_mut().iter_mut() {
+                f(name, v);
+            }
+            at = s.outer.as_deref();
+        }
     }
 
     /// The scope of code that `eval` runs.
@@ -1565,6 +1586,23 @@ impl Names for Code {
         false
     }
 
+    fn held(&self, o: &Obj) -> usize {
+        let mut n = 0;
+        self.0.each_name(|_, v| n += usize::from(same_place(v, o)));
+        n
+    }
+
+    fn replace(&mut self, old: &Obj, new: &Obj) -> bool {
+        let mut found = false;
+        self.0.each_name(|_, v| {
+            if same_place(v, old) {
+                *v = new.clone();
+                found = true;
+            }
+        });
+        found
+    }
+
     /// `super()`: the class whose body defines the running function, and
     /// the function's first argument.
     fn call_super(&mut self) -> Option<Obj> {
@@ -1968,16 +2006,16 @@ impl Code {
         };
         drop(p);
         let old = self.name(&place);
-        // (the name and `old` itself)
-        if !matches!(&old, Obj::Elem(e) if Rc::strong_count(e) == 2) {
-            not_ported("item assignment to a PolyElement that has two names");
+        // (the variables and `old` itself)
+        if !matches!(old, Obj::Elem(_)) || eval::holders(&old) != self.held(&old) + 1 {
+            not_ported("item assignment to a PolyElement that is in another object");
         }
         let new = match part.as_deref() {
             None => new,
             Some(part) => crate::parsing::polyobj::with_part(&old, part, &new)
                 .unwrap_or_else(|| not_ported("item assignment to this attribute")),
         };
-        self.assign(name.as_ref().unwrap_or(node), new);
+        self.replace(&old, &new);
     }
 
     fn augmented(&mut self, n: &N) {
