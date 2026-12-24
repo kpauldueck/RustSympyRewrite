@@ -90,6 +90,21 @@ for n in ("cancel", "collect_const", "terms_gcd", "lcm", "simplify"):
 simple(M, "cse", lambda r: [[x for p in r[0] for x in p], r[1]])
 for n in ("simplify", "trigsimp", "besselsimp", "sqrtdenest"):
     simple(S, n)
+
+
+def posify(eq, original=S.posify):
+    """`posify`, whose dummies SymPy makes in the order of a set."""
+    eq = sp.sympify(eq)
+    new = {s: Dummy(s.name, positive=True, **s.assumptions0)
+           for s in sorted(eq.free_symbols, key=sp.default_sort_key)
+           if s.is_positive is None}
+    out = eq.subs(new), {r: s for s, r in new.items()}
+    again, back = original(eq)
+    assert again.subs(back) == out[0].subs(out[1]) and len(back) == len(new)
+    return out
+
+
+S.posify = posify
 simple(S, "posify", lambda r: [[r[0]], flat(r[1])])
 
 
