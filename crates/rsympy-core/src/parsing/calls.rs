@@ -14,7 +14,7 @@ use crate::evalf::{Chop, EvalfOptions, evalf_with, n_with};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{FunctionClass, HintValue, Hints};
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::{ClassId as C, NUM_CLASSES, Tag};
 use crate::numbers;
 use crate::py::PyDict;
 use crate::subs_class::SubsItem;
@@ -32,6 +32,10 @@ use super::routes;
 use super::routes_array;
 use super::routes_gaps;
 use super::routes_hooks;
+
+// A row for each class: a table that was not made again after a merge shall
+// not compile.
+const _: () = assert!(CLASS_ATTRIBUTES.len() == NUM_CLASSES && CLASS_FLAGS.len() == NUM_CLASSES);
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
