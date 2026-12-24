@@ -27,6 +27,8 @@ use std::rc::Rc;
 use rsympy_num::Int;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::generated::CLASSES;
 
 use super::dispatch;
 use super::namespace::{NsKind, default_global};
@@ -184,6 +186,8 @@ struct Reader<'a> {
     src: &'a str,
     pos: usize,
     objects: HashMap<u64, Obj>,
+    /// The expressions among them, by number.
+    exprs: HashMap<String, Expr>,
 }
 
 thread_local! {
@@ -201,17 +205,23 @@ pub fn forget() {
 /// Whether [`parse`] is for this text; the others are expressions
 /// ([`crate::testing::parse`]).
 pub fn is_instance(text: &str) -> bool {
-    // (`New_(1, 'sympy.codegen.ast.String', ...)` is an expression)
-    let first = text.split_once("New_(").map(|(_, rest)| {
-        let path = rest.split('\'').nth(1).unwrap_or_default();
-        crate::testing::class_by_path(path).is_none()
-    });
-    first == Some(true)
+    text.split("New_(").skip(1).any(|rest| !is_expression(rest))
         || text.starts_with("Cycle_(")
         || super::objects::PLAIN.iter().any(|p| {
             text.strip_prefix(p)
                 .is_some_and(|rest| rest.starts_with('('))
         })
+}
+
+/// Whether the rest of `New_(...)` is of an object that is an expression:
+/// of a class of an area.
+fn is_expression(rest: &str) -> bool {
+    let path = rest.split_once(", '").and_then(|(n, rest)| {
+        let number = n.bytes().all(|b| b.is_ascii_digit());
+        number.then(|| rest.split('\'').next().unwrap_or_default())
+    });
+    path.and_then(crate::testing::class_by_path)
+        .is_some_and(|c| CLASSES[c as usize].area)
 }
 
 /// Reads the text of an object.
@@ -220,6 +230,7 @@ pub fn parse(text: &str) -> Obj {
         src: text,
         pos: 0,
         objects: HashMap::new(),
+        exprs: HashMap::new(),
     };
     let v = r.value();
     if r.pos != text.len() {
@@ -344,6 +355,17 @@ impl Reader<'_> {
         Some(v)
     }
 
+    /// The expression up to `end`, which can name objects by number.
+    fn expression(&mut self, end: usize) -> Obj {
+        let start = std::mem::replace(&mut self.pos, end);
+        Obj::Expr(crate::testing::parse_part(
+            self.src,
+            start,
+            end,
+            &mut self.exprs,
+        ))
+    }
+
     fn value(&mut self) -> Obj {
         if self.eat("(") {
             return Obj::tuple(self.items(")"));
@@ -367,13 +389,21 @@ impl Reader<'_> {
         if self.eat("Ref_(") {
             let n = self.number();
             self.expect(")");
+            if let Some(e) = self.exprs.get(&n.to_string()) {
+                return Obj::Expr(e.clone());
+            }
             let known = self.objects.get(&n).cloned();
             return match known.or_else(|| READ.with(|r| r.borrow().get(&n).cloned())) {
                 Some(v) => v,
                 None if self.src.contains(&format!("New_({n}, {DIFFGEOM}")) => {
                     let text = format!("Ref_({n})");
                     let start = self.pos - text.len();
-                    Obj::Expr(crate::testing::parse_part(self.src, start, self.pos))
+                    Obj::Expr(crate::testing::parse_part(
+                        self.src,
+                        start,
+                        self.pos,
+                        &mut self.exprs,
+                    ))
                 }
                 None => not_ported("an object that refers to one written after it"),
             };
@@ -387,6 +417,9 @@ impl Reader<'_> {
             self.objects.insert(n, v.clone());
             return v;
         }
+        if self.rest().strip_prefix("New_(").is_some_and(is_expression) {
+            return self.expression(self.end());
+        }
         if self.eat("New_(") {
             let start = self.pos - "New_(".len();
             let n = self.number();
@@ -394,14 +427,6 @@ impl Reader<'_> {
                 return v;
             }
             self.expect(", ");
-            let ours = crate::diffgeom::DEPRECATED;
-            if self.rest().starts_with(DIFFGEOM) && !self.rest()[1..].starts_with(ours) {
-                // an expression of the core
-                self.pos = start;
-                let end = self.end();
-                self.pos = end;
-                return Obj::Expr(crate::testing::parse_part(self.src, start, end));
-            }
             let v = Instance::raw(Obj::None, Obj::None, vec![], false);
             self.objects.insert(n, Obj::Inst(v.clone()));
             let cls = match self.value() {
@@ -480,6 +505,9 @@ impl Reader<'_> {
             let args = self.items(")");
             return Obj::Inst(Instance::plain(path, args));
         }
+        if text.contains("New_(") || text.contains("Ref_(") {
+            return self.expression(end);
+        }
         self.pos = end;
         match text {
             "None" => Obj::None,
@@ -498,7 +526,10 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
-            _ => Obj::Expr(crate::testing::parse_part(self.src, end - text.len(), end)),
+            _ => {
+                self.pos = end - text.len();
+                self.expression(end)
+            }
         }
     }
 }
@@ -660,6 +691,10 @@ impl Writer {
                 v => format!("({})", v.join(", ")),
             };
             return format!("ImmutableDenseNDimArray({}, {shape})", self.value(&args[0]));
+        }
+        if path == super::objects::MPF {
+            let parts = self.all(&dispatch::iterate(&i.get("_mpf_")));
+            return format!("mpf_(({}))", parts.join(", "));
         }
         if i.plain {
             return format!("{path}({})", self.all(&i.args()).join(", "));

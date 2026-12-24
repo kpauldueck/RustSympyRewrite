@@ -1076,7 +1076,7 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 v
             }
             Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
-                if !is_plain(e) {
+                if !is_plain(e) && !e.is_cls(C::Basic) {
                     not_ported(format!("{} == a Python number", e.class_name()));
                 }
                 numbers::py_eq(e, &sympify_strict(o))

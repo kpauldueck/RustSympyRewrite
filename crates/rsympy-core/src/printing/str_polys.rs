@@ -9,6 +9,7 @@ use super::precedence::{PREC_ADD, PREC_ATOM, PREC_MUL};
 use super::pretty::{Item, PrettyPrinter, SEQ, Seq};
 use super::str::{StrPrinter, StrSettings};
 use super::stringpict::Pict;
+use crate::categories::grids;
 use crate::combinatorics::perm;
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -183,6 +184,23 @@ impl StrPrinter {
                 )
             }
             Obj::Array(a) => a.borrow().text(&|o| self.print_obj(&super::obj_from_py(o))),
+            // _print_DiagramGrid
+            Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
+                let columns = "c".repeat(rows.first().map_or(0, Vec::len));
+                let row = |r: &Vec<Option<Expr>>| {
+                    let cell = |c: &Option<Expr>| c.as_ref().map(super::latex::latex);
+                    let cells: Vec<String> = r
+                        .iter()
+                        .map(|c| cell(c).unwrap_or_default() + " ")
+                        .collect();
+                    cells.join("& ")
+                };
+                let rows: Vec<String> = rows.iter().map(row).collect();
+                format!(
+                    "\\begin{{array}}{{{columns}}}\n{}\n\\end{{array}}\n",
+                    rows.join("\\\\\n")
+                )
+            }
             // _print_Cycle
             o => match cycle_text(o) {
                 Some(t) => t.replace(',', ""),
@@ -454,6 +472,17 @@ impl PrettyPrinter {
                 Pict::from(StrPrinter::new(StrSettings::default()).print_polys(o))
             }
             Obj::Array(a) => self.print(&a.borrow().to_expr()),
+            // _print_DiagramGrid
+            Obj::Inst(i) if let Some(rows) = grids::cells(i) => {
+                let cell = |c: &Option<Expr>| match c {
+                    Some(c) => self.print(c),
+                    None => Pict::from(" "),
+                };
+                let rows: Vec<Vec<Pict>> = (rows.iter())
+                    .map(|r| r.iter().map(cell).collect())
+                    .collect();
+                self.grid(&rows)
+            }
             o => match cycle_array(o) {
                 Some(a) => self.pretty_cycle(&a),
                 None => not_ported("PrettyPrinter for this object of sympy.polys"),

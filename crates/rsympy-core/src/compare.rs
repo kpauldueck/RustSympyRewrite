@@ -16,6 +16,9 @@
 
 use std::any::Any;
 use std::cmp::Ordering;
+use std::collections::HashMap;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::LazyLock;
 
@@ -1329,23 +1332,24 @@ pub fn key_eq(a: &SortKey, b: &SortKey) -> bool {
 
 /// Python's `a < b` on sort keys (`TypeError` on mismatched types).
 pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
+    key_unequal_lt(a, b).unwrap_or(false)
+}
+
+/// `None` if `a == b`, else `a < b`: both in one pass, as the first items
+/// that differ decide.
+fn key_unequal_lt(a: &SortKey, b: &SortKey) -> Option<bool> {
     use SortKey as K;
-    match (a, b) {
-        (K::Tuple(x), K::Tuple(y)) => {
-            // The first index where the items differ decides; if there is
-            // none, the shorter tuple is smaller.
-            for (p, q) in x.iter().zip(y) {
-                if !key_eq(p, q) {
-                    return key_lt(p, q);
-                }
-            }
-            x.len() < y.len()
-        }
+    if let (K::Tuple(x), K::Tuple(y)) = (a, b) {
+        // If no item differs, the shorter tuple is smaller.
+        let first = x.iter().zip(y).find_map(|(p, q)| key_unequal_lt(p, q));
+        return first.or_else(|| (x.len() != y.len()).then_some(x.len() < y.len()));
+    }
+    if key_eq(a, b) {
+        return None;
+    }
+    Some(match (a, b) {
         (K::Str(x), K::Str(y)) => x < y,
         (K::Num(x), K::Num(y)) => numbers::number_lt(x, y),
-        (K::Num(_), _) | (_, K::Num(_)) => {
-            not_ported("sort key: a SymPy Number compared with a Python value")
-        }
         _ => match (py_num(a), py_num(b)) {
             (Some(x), Some(y)) => py_num_cmp(&x, &y) == Some(Ordering::Less),
             _ => raise(
@@ -1353,7 +1357,7 @@ pub fn key_lt(a: &SortKey, b: &SortKey) -> bool {
                 "'<' not supported between instances of different types",
             ),
         },
-    }
+    })
 }
 
 /// `args.sort(key=_args_sortkey)`: sort by `Basic.compare`
@@ -1681,6 +1685,43 @@ fn group_and_sort<T, K>(
     groups.into_iter().map(|(_, v)| v).collect()
 }
 
+/// [`group_and_sort`] by [`SortKey`]s. They can be long, so that only those
+/// with the same hash are compared.
+fn group_and_sort_keys(seq: Vec<Expr>, f: impl Fn(&Expr) -> SortKey) -> Vec<Vec<Expr>> {
+    let mut groups: Vec<(SortKey, Vec<Expr>)> = Vec::new();
+    let mut by_hash: HashMap<u64, Vec<usize>> = HashMap::new();
+    for a in seq {
+        let k = f(&a);
+        let mut hasher = DefaultHasher::new();
+        key_hash(&k, &mut hasher);
+        let same = by_hash.entry(hasher.finish()).or_default();
+        match same.iter().find(|i| key_eq(&groups[**i].0, &k)) {
+            Some(i) => groups[*i].1.push(a),
+            None => {
+                same.push(groups.len());
+                groups.push((k, vec![a]));
+            }
+        }
+    }
+    py_sort_by(&mut groups, |a, b| key_lt(&a.0, &b.0));
+    groups.into_iter().map(|(_, v)| v).collect()
+}
+
+/// A hash that is the same for keys that are [`key_eq`]: of the strings and
+/// the shape, with all numbers alike.
+fn key_hash(k: &SortKey, hasher: &mut DefaultHasher) {
+    match k {
+        SortKey::Str(s) => s.hash(hasher),
+        SortKey::Tuple(v) => {
+            v.len().hash(hasher);
+            for k in v {
+                key_hash(k, hasher);
+            }
+        }
+        _ => 0u8.hash(hasher),
+    }
+}
+
 /// `list(ordered(seq, keys, default=default))` for a list of key
 /// functions: group by the first key, sort the groups, and break ties in
 /// a group with the remaining keys (then, if `default`, with the default
@@ -1700,7 +1741,7 @@ pub fn ordered_with(
         return ordered(seq);
     };
     let mut out = Vec::new();
-    for value in group_and_sort(seq, |a| f(a), key_eq, key_lt) {
+    for value in group_and_sort_keys(seq, |a| f(a)) {
         if value.len() > 1 {
             if !rest.is_empty() {
                 out.extend(ordered_with(value, rest, default));
@@ -1743,7 +1784,7 @@ pub fn ordered(seq: Vec<Expr>) -> Vec<Expr> {
         if group.len() > 1 {
             // ordered(value, [default_sort_key], default=False): ties keep
             // their order.
-            let groups = group_and_sort(group, |e| default_sort_key(e, None), key_eq, key_lt);
+            let groups = group_and_sort_keys(group, |e| default_sort_key(e, None));
             out.extend(groups.into_iter().flatten());
         } else {
             out.extend(group);

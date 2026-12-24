@@ -423,7 +423,7 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("a Predicate with handlers");
             }
             let n = match n.expect("required") {
-                Obj::Str(n) => crate::symbol::str_(&n),
+                Obj::Str(n) => crate::symbol::str(&n),
                 Obj::Expr(e) if e.is_cls(C::Str) => e,
                 _ => not_ported("a Predicate whose name is no string"),
             };

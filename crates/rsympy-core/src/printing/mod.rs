@@ -117,6 +117,7 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         | Py::Order(_)
         | Py::Elem(_)
         | Py::Dmp(_) => Obj::Other(o.clone()),
+        Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
         _ if cycle_text(o).is_some() => Obj::Other(o.clone()),
         _ => not_ported(format!("printing {o:?}")),
     }

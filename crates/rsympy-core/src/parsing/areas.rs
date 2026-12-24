@@ -29,6 +29,8 @@ pub(crate) struct Area {
     pub eq: fn(&Obj, &Obj) -> Option<bool>,
     /// `obj[index]`.
     pub subscript: fn(&Obj, &Obj) -> Option<Obj>,
+    /// `obj[index] = value`: whether it is done.
+    pub set_subscript: fn(&Obj, &Obj, &Obj) -> bool,
     /// `item in obj`: (obj, item).
     pub contains: fn(&Obj, &Obj) -> Option<bool>,
     /// `list(obj)`.
@@ -46,18 +48,21 @@ impl Area {
         unary: |_, _| None,
         eq: |_, _| None,
         subscript: |_, _| None,
+        set_subscript: |_, _, _| false,
         contains: |_, _| None,
         iterate: |_| None,
         call_object: |_, args| Err(args),
     };
 }
 
-static AREAS: [&Area; 8] = [
+static AREAS: [&Area; 10] = [
     &crate::algebras::routes::AREA,
     &crate::diffgeom::routes::AREA,
+    &crate::categories::routes::AREA,
     &crate::codegen::routes::AREA,
     &crate::geometry::routes::AREA,
     &crate::stats::routes::AREA,
+    &crate::strategies::routes::AREA,
     &crate::tensor::array::routes::AREA,
     &crate::tensor::routes::AREA,
     &crate::vector::routes::AREA,
@@ -176,6 +181,10 @@ pub(crate) fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
         check(obj, "__getitem__");
     }
     v
+}
+
+pub(crate) fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> bool {
+    AREAS.iter().any(|a| (a.set_subscript)(obj, index, value))
 }
 
 pub(crate) fn contains(obj: &Obj, item: &Obj) -> Option<bool> {

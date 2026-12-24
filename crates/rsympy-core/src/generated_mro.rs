@@ -390,6 +390,13 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["ArrayContraction", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayContraction
     &["ArrayElementwiseApplyFunc", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // ArrayElementwiseApplyFunc
     &["Reshape", "_CodegenArrayAbstract", "Basic", "Printable", "object"], // Reshape
+    &["Class", "Set", "Basic", "Printable", "EvalfMixin", "object"], // CategoryClass
+    &["Object", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // CategoryObject
+    &["NamedMorphism", "Morphism", "Basic", "Printable", "object"], // NamedMorphism
+    &["IdentityMorphism", "Morphism", "Basic", "Printable", "object"], // IdentityMorphism
+    &["CompositeMorphism", "Morphism", "Basic", "Printable", "object"], // CompositeMorphism
+    &["Category", "Basic", "Printable", "object"], // Category
+    &["Diagram", "Basic", "Printable", "object"], // Diagram
     &["expm1", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Expm1
     &["log1p", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Log1p
     &["exp2", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Exp2
