@@ -16,6 +16,7 @@ import warnings
 
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr
+from sympy.tensor.array import arrayop
 from sympy.tensor.array.expressions import (
     array_expressions, arrayexpr_derivatives, from_array_to_indexed,
     from_array_to_matrix, from_indexed_to_array, from_matrix_to_array)
@@ -37,7 +38,8 @@ LOCALS["U"] = array_expressions.ArraySymbol("U", (2, 3))
 FUNCTIONS = [
     (array_expressions, "ArraySymbol ArrayElement ZeroArray OneArray ArrayTensorProduct ArrayAdd PermuteDims "
      "ArrayDiagonal ArrayContraction ArrayElementwiseApplyFunc Reshape _array_tensor_product _array_add "
-     "_array_contraction _array_diagonal _permute_dims nest_permutation"),
+     "_array_contraction _array_diagonal _permute_dims nest_permutation _EditArrayContraction _ArgE _IndPos"),
+    (arrayop, "Flatten"),
     (from_array_to_matrix, "convert_array_to_matrix _remove_trivial_dims _array2matrix"),
     (from_matrix_to_array, "convert_matrix_to_array"),
     (from_array_to_indexed, "convert_array_to_indexed"),
@@ -216,6 +218,24 @@ def cases():
               "[[[[1, 2], [3, 4]]]]", "[[[1, 2, 3]], [[3, 4, 5]]]", "5", "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]", "[[1], [2]]",
               "[[[[p, 1/p], [3, 4]], [[1, 2], [3, p]]], [[[1, 2], [3, 4]], [[1, 2], [3, 4]]]]"]:
         out.append(f"Array({a})")
+    for _ in range(60):
+        e, _ = array(R.randint(1, 3))
+        for f in ["to_array_contraction()", "get_contraction_indices()", "number_of_diagonal_indices"]:
+            out.append(f"_EditArrayContraction({e}).{f}")
+        for f in ["args_with_ind", "get_contraction_indices_to_ind_rel_pos()", "get_args_with_index(0)",
+                  "get_mapping_for_index(0)", "count_args_with_index(None)", "get_new_contraction_index()"]:
+            out.append(f"str(_EditArrayContraction({e}).{f})")
+    out += [
+        "list(_IndPos(1, 2))", "str(_ArgE(A, [None, 3]))", "str(_ArgE(T))", "_ArgE(T).indices",
+        "list(Flatten(Array([[1, p], [q, 2]])))", "list(Flatten([[1, p], [q, 2]]))", "list(Flatten(Matrix([[1, p], [q, 2]])))",
+        "list(Flatten((1, p, 3)))", "str(Flatten(Array([[1, p], [q, 2]])))", "Flatten(5)", "Flatten(p)",
+        "list(Flatten(Array({3: p}, (2, 3))))", "PermuteDims(T, [[0, 2]])", "PermuteDims(T, [[0, 4]])",
+        "PermuteDims(T, [[0, 1]])", "_permute_dims(tensorproduct(A, B), [[0, 3]])", "PermuteDims(T, [[0, 1], [1, 2]])",
+        "_permute_dims(tensorproduct(A, B), [[0, 1], [2, 3]])", "_permute_dims(tensorproduct(A, B), [[3, 0, 2]])",
+        "diff(ImmutableMatrix([[p, q**2], [p*q, 1]]), p)", "diff(ImmutableMatrix([[p, q**2], [p*q, 1]]), q, 2)", "diff(ImmutableMatrix([[1, 2]]), p)",
+        "Derivative(ImmutableMatrix([[p, q**2], [p*q, 1]]), p).doit()",
+        "diff(ImmutableMatrix([[p, q**2], [p*q, 1]]), q)", "diff(ImmutableMatrix([[p, q**2]]), p, q)",
+    ]
     return list(dict.fromkeys(out))
 
 

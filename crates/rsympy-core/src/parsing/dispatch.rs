@@ -99,6 +99,19 @@ pub(super) fn hidden_class(name: &str) -> Option<Obj> {
         | "PolarComplexRegion" => "sympy.sets.fancysets",
         "OrdinalZero" | "OrdinalOmega" => "sympy.sets.ordinals",
         "SetExpr" => "sympy.sets.setexpr",
+        "ArraySymbol"
+        | "ArrayElement"
+        | "ZeroArray"
+        | "OneArray"
+        | "ArrayTensorProduct"
+        | "ArrayAdd"
+        | "PermuteDims"
+        | "ArrayDiagonal"
+        | "ArrayElementwiseApplyFunc"
+        | "ArrayContraction"
+        | "Reshape" => "sympy.tensor.array.expressions.array_expressions",
+        "ArrayComprehension" => "sympy.tensor.array.array_comprehension",
+        "ArrayDerivative" => "sympy.tensor.array.array_derivatives",
         _ => return None,
     };
     Some(object(&format!("{module}.{name}"), true))

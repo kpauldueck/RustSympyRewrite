@@ -291,9 +291,6 @@ pub(crate) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let v = to_matrix::combine_removed(&a, &b);
             Obj::list(v.into_iter().map(axis).collect())
         }
-        "_ArgE" | "_IndPos" | "_EditArrayContraction" => {
-            not_ported("_EditArrayContraction as a Python object")
-        }
         _ => return Err(args),
     })
 }

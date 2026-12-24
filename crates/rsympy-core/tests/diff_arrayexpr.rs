@@ -44,7 +44,7 @@ fn locals() -> PyDict<String, Obj> {
             "ArraySymbol ArrayElement ZeroArray OneArray ArrayTensorProduct ArrayAdd \
              PermuteDims ArrayDiagonal ArrayContraction ArrayElementwiseApplyFunc Reshape \
              _array_tensor_product _array_add _array_contraction _array_diagonal _permute_dims \
-             nest_permutation",
+             nest_permutation _EditArrayContraction _ArgE _IndPos",
         ),
         (
             "from_array_to_matrix",
@@ -57,10 +57,14 @@ fn locals() -> PyDict<String, Obj> {
     ] {
         for name in names.split_whitespace() {
             let path = format!("sympy.tensor.array.expressions.{module}.{name}");
-            let is_type = name.starts_with(char::is_uppercase);
+            let is_type = name.trim_start_matches('_').starts_with(char::is_uppercase);
             set(name, dispatch::object(&path, is_type));
         }
     }
+    set(
+        "Flatten",
+        dispatch::object("sympy.tensor.array.arrayop.Flatten", true),
+    );
     d
 }
 

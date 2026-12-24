@@ -21112,6 +21112,5924 @@
    }
   },
   {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('M'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('x'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 1]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(M, [0, 0]), _ArgE(x, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(0, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(M, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(0, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(x, M), (3, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_tensor_product(c), [1, 0])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_contraction(_array_tensor_product(B, c, B, M), (1, 4)), (1, 4))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(PermuteDims(_array_contraction(_permute_dims(_array_tensor_product(A, b, c), [1, 3, 0, 2, 5, 4]), (0, 5, 2), (4, 1)), [0])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), Transpose(MatrixSymbol(Str('a'), Symbol('k'), Integer(1))), MatrixSymbol(Str('c'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(3)), Tuple(Integer(1), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 3], [1, 2]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(a, [0, 1]), _ArgE(a.T, [1, 0]), _ArgE(c, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 1)], [_IndPos(0, 1), _IndPos(1, 0)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(a, [0, 1]), _ArgE(a.T, [1, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(1, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_contraction(ArrayTensorProduct(c, a, a.T), (2, 5), (3, 4)), [0, 1])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "PermuteDims(ArrayDiagonal(ArrayTensorProduct(MatrixSymbol(Str('B'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('x'), Symbol('k'), Integer(1)), MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), MatrixSymbol(Str('y'), Symbol('k'), Integer(1))), Tuple(Integer(1), Integer(4)), Tuple(Integer(3), Integer(7))), Permutation([0, 1, 2, 3, 5, 4], 6))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "2"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(B, [None, -2]), _ArgE(x, [None, -1]), _ArgE(a, [-2, None]), _ArgE(y, [None, -1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'4'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(B, x, a, y), (7, 3), (1, 4))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, y.T, M), [3, 0, 2, 1, 5, 4])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, M, M), [1, 2, 5, 0, 3, 4])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(x)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(x)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(x)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b, a, b)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), MatrixSymbol(Str('b'), Symbol('k'), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b, a, b)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b, a, b)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, a, b)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(b, [None, None]), _ArgE(a, [None, None]), _ArgE(b, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, a, b)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, a, b)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, a, b)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, a, b)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, a, b)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(N, x, b, a)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('x'), Symbol('k'), Integer(1)), MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('a'), Symbol('k'), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(N, x, b, a)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(N, x, b, a)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(N, x, b, a)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [None, None]), _ArgE(x, [None, None]), _ArgE(b, [None, None]), _ArgE(a, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(N, x, b, a)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(N, x, b, a)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(N, x, b, a)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(N, x, b, a)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'4'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(N, x, b, a)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayDiagonal(ArrayTensorProduct(MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('x'), Symbol('k'), Integer(1)), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('a'), Symbol('k'), Integer(1))), Tuple(Integer(2), Integer(6)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [None, None]), _ArgE(x, [-1, None]), _ArgE(A, [None, None]), _ArgE(a, [-1, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'4'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(N, x, A, a), (6, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayDiagonal(ArrayTensorProduct(MatrixSymbol(Str('x'), Symbol('k'), Integer(1)), MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k'))), Tuple(Integer(2), Integer(5)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(x, [None, None]), _ArgE(a, [-1, None]), _ArgE(A, [None, -1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(x, a, A), (5, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_array_tensor_product(N, b.T), [1, 2, 0, 3]), (3, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_permute_dims(_permute_dims(_array_tensor_product(y, x, c, a), [7, 3, 4, 1, 5, 2, 0, 6]), [0, 5, 1, 2, 3, 7, 6, 4]), (6, 5))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayDiagonal(ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('x'), Symbol('k'), Integer(1)), MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k'))), Tuple(Integer(3), Integer(5))), Tuple(Integer(0), Integer(2), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 2, 3, 4, 5]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(x, [-1, None]), _ArgE(N, [-1, 0]), _ArgE(A, [-1, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 0), _IndPos(1, 1), _IndPos(2, 0), _IndPos(2, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [-1, 0]), _ArgE(A, [-1, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(1, 1), _IndPos(2, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayDiagonal(_array_contraction(_array_tensor_product(x, N, A), (5, 3)), (2, 0, 3))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('y'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(2)), Tuple(Integer(1), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 2], [1, 4]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [0, 1]), _ArgE(N, [0, None]), _ArgE(y, [1, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 0)], [_IndPos(0, 1), _IndPos(2, 0)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [0, 1]), _ArgE(N, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(1, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, y, N), (2, 5), (0, 4))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayDiagonal(ArrayTensorProduct(MatrixSymbol(Str('x'), Symbol('k'), Integer(1)), MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('y'), Symbol('k'), Integer(1)), MatrixSymbol(Str('N'), Symbol('k'), Symbol('k'))), Tuple(Integer(0), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(x, [-1, None]), _ArgE(b, [-1, None]), _ArgE(y, [None, None]), _ArgE(N, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'4'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(x, b, y, N), (2, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), MatrixSymbol(Str('x'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(2)), Tuple(Integer(1), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 2], [1, 3]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(a, [0, 1]), _ArgE(x, [0, 1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 0)], [_IndPos(0, 1), _IndPos(1, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(a, [0, 1]), _ArgE(x, [0, 1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(1, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(_array_tensor_product(a, x), (2, 0)), (1, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(b)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "MatrixSymbol(Str('b'), Symbol('k'), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(b)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(b)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(b)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(b, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(b)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(b)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(b)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(b)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(b)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(ArrayContraction(_array_tensor_product(C), (1, 0)), 2)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "AttributeError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(MatrixSymbol(Str('C'), Symbol('k'), Symbol('k')), Tuple(Integer(0), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 1]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(C, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(0, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(C, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(0, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(C), (1, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(y)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(y)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(y)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(y)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(y)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(y)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(y)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(y)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(y)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(x, B)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('x'), Symbol('k'), Integer(1)), MatrixSymbol(Str('B'), Symbol('k'), Symbol('k')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(x, B)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(x, B)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x, B)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(x, [None, None]), _ArgE(B, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x, B)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x, B)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x, B)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x, B)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(x, B)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayDiagonal(ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), MatrixSymbol(Str('M'), Symbol('k'), Symbol('k'))), Tuple(Integer(0), Integer(4))), Tuple(Integer(0), Integer(1), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 1, 2, 4, 5]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [0, -1]), _ArgE(a, [-1, None]), _ArgE(M, [0, -1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(0, 1), _IndPos(1, 0), _IndPos(2, 0), _IndPos(2, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [0, -1]), _ArgE(M, [0, -1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(2, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_contraction(_array_tensor_product(N, a, M), (4, 0)), (1, 3, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_add(_array_tensor_product(C, N), _array_tensor_product(M, C))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, M, N), [3, 0, 4, 1, 2, 5])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(a, a), [3, 2, 0, 1])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), MatrixSymbol(Str('a'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 2]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(a, [0, None]), _ArgE(a, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 0)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(a, [0, None]), _ArgE(a, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(1, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(a, a), (0, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(x)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "MatrixSymbol(Str('x'), Symbol('k'), Integer(1))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(x)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(x)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(x)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(x, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(x)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(x)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(x)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(x)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(x)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), ArraySymbol(Symbol('T'), Tuple(Symbol('k'), Symbol('k'), Symbol('k'))), MatrixSymbol(Str('C'), Symbol('k'), Symbol('k'))), Tuple(Integer(1), Integer(4)), Tuple(Integer(2), Integer(5)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[1, 4], [2, 5]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [None, 0]), _ArgE(T, [1, None, 0]), _ArgE(C, [1, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 1), _IndPos(1, 2)], [_IndPos(1, 0), _IndPos(2, 0)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [None, 0]), _ArgE(T, [1, None, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 1), _IndPos(1, 2)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_permute_dims(_array_tensor_product(A, C, T), [0, 5, 1, 4, 2, 3, 6]), (3, 4), (2, 6))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('M'), Symbol('k'), Symbol('k'))), Tuple(Integer(0), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 2]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [0, None]), _ArgE(M, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 0)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(N, [0, None]), _ArgE(M, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(1, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, M), (0, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(c)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(c)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(c)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(c)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(c)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(c)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(c)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(c)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(c)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(C, N, a)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('C'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('a'), Symbol('k'), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(C, N, a)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(C, N, a)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(C, N, a)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(C, [None, None]), _ArgE(N, [None, None]), _ArgE(a, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(C, N, a)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(C, N, a)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(C, N, a)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(C, N, a)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(C, N, a)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(A)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "MatrixSymbol(Str('A'), Symbol('k'), Symbol('k'))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(A)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(A)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(MatrixSymbol(Str('M'), Symbol('k'), Symbol('k')), Tuple(Integer(0), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 1]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(M, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(0, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(M, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(0, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(M), (1, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('B'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('B'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('C'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k'))), Tuple(Integer(0), Integer(7)), Tuple(Integer(1), Integer(3)), Tuple(Integer(2), Integer(5)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 7], [1, 3], [2, 5]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(B, [0, 1]), _ArgE(B, [2, 1]), _ArgE(C, [None, 2]), _ArgE(A, [None, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(3, 1)], [_IndPos(0, 1), _IndPos(1, 1)], [_IndPos(1, 0), _IndPos(2, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(B, [0, 1]), _ArgE(A, [None, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(3, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, B, B, A), (7, 2), (3, 5), (4, 1))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(b.T), [1, 0])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_permute_dims(_array_tensor_product(x.T, A.T), [0, 1, 3, 2]), [0, 3, 2, 1])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('b'), Symbol('k'), Integer(1))), Tuple(Integer(1), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[1, 2]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [None, 0]), _ArgE(b, [0, None]), _ArgE(b, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 1), _IndPos(1, 0)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [None, 0]), _ArgE(b, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 1), _IndPos(1, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(A, b, b), (1, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatMul(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('B'), Symbol('k'), Symbol('k'))), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('M'), Symbol('k'), Symbol('k'))), Tuple(Integer(0), Integer(6)), Tuple(Integer(1), Integer(3), Integer(5)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 6], [1, 3, 5]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [0, 1]), _ArgE(A*B, [None, 1]), _ArgE(A, [None, 1]), _ArgE(M, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(3, 0)], [_IndPos(0, 1), _IndPos(1, 1), _IndPos(2, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [0, 1]), _ArgE(M, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(3, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(A, A*B, A, M), (0, 6), (3, 5, 1))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(A, c)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('c'), Symbol('k'), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(A, c)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(A, c)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(A, c)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [None, None]), _ArgE(c, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(A, c)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(A, c)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(A, c)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(A, c)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(A, c)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(_array_tensor_product(x, I1, N, x), [0, 2, 6, 5, 7, 4, 1, 3])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(A, A)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(A, A)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayTensorProduct(A, A)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A, A)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [None, None]), _ArgE(A, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A, A)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A, A)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A, A)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A, A)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayTensorProduct(A, A)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayDiagonal(ArrayTensorProduct(MatrixSymbol(Str('M'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), Identity(Integer(1))), Tuple(Integer(0), Integer(4)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(M, [-1, None]), _ArgE(b, [None, None]), _ArgE(b, [-1, None]), _ArgE(I, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'4'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(ArrayTensorProduct(M, b, b, I1), (0, 4))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('C'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('c'), Symbol('k'), Integer(1))), Tuple(Integer(1), Integer(2)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[1, 2]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(C, [None, 0]), _ArgE(c, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 1), _IndPos(1, 0)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(C, [None, 0]), _ArgE(c, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 1), _IndPos(1, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(C, c), (1, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('y'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(2)), Tuple(Integer(1), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 2], [1, 3]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(b, [0, 1]), _ArgE(y, [0, 1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 0)], [_IndPos(0, 1), _IndPos(1, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(b, [0, 1]), _ArgE(y, [0, 1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(1, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(y, b), (1, 3)), (0, 1))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(MatrixSymbol(Str('B'), Symbol('k'), Symbol('k')), Tuple(Integer(0), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 1]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(B, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(0, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(B, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(0, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(B), (1, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(Identity(Integer(1)), MatrixSymbol(Str('a'), Symbol('k'), Integer(1)), MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k'))), Tuple(Integer(0), Integer(1), Integer(3)), Tuple(Integer(2), Integer(5), Integer(7)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 1, 3], [2, 5, 7]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(I, [0, 0]), _ArgE(a, [1, 0]), _ArgE(N, [None, 1]), _ArgE(A, [None, 1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(0, 1), _IndPos(1, 1)], [_IndPos(1, 0), _IndPos(2, 1), _IndPos(3, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(I, [0, 0]), _ArgE(a, [1, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(0, 1), _IndPos(1, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_tensor_product(N, I1, A, a), (6, 1, 5), (3, 7, 2))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).args_with_ind)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_permute_dims(ArrayTensorProduct(A, C, a), [5, 3, 1, 0, 4, 2])).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('c'), Symbol('k'), Integer(1)), MatrixSymbol(Str('y'), Symbol('k'), Integer(1)), MatrixSymbol(Str('a'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(1)), Tuple(Integer(2), Integer(4)), Tuple(Integer(3), Integer(7)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 1], [2, 4], [3, 7]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [0, 0]), _ArgE(c, [1, 2]), _ArgE(y, [1, None]), _ArgE(a, [None, 2])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(0, 1)], [_IndPos(1, 0), _IndPos(2, 0)], [_IndPos(1, 1), _IndPos(3, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(0, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(ArrayTensorProduct(y, A, c, a), (0, 4), (3, 2), (7, 5))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('M'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('c'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(1), Integer(4)), Tuple(Integer(2), Integer(3)), Tuple(Integer(5), Integer(7)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 2, 3], [1, 7], [4, 5]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(b, [0, 1]), _ArgE(A, [0, 0]), _ArgE(M, [2, 2]), _ArgE(c, [None, 1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(1, 0), _IndPos(1, 1)], [_IndPos(0, 1), _IndPos(3, 1)], [_IndPos(2, 0), _IndPos(2, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(b, [0, 1]), _ArgE(A, [0, 0])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(1, 0), _IndPos(1, 1)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(ArrayContraction(_array_tensor_product(b, A, M, c), (7, 1), (4, 5), (0, 2, 3))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayContraction(ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('C'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('C'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('y'), Symbol('k'), Integer(1))), Tuple(Integer(0), Integer(5), Integer(6)), Tuple(Integer(1), Integer(4)), Tuple(Integer(2), Integer(3)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[[0, 5, 6], [1, 4], [2, 3]]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [0, 1]), _ArgE(C, [2, 2]), _ArgE(C, [1, 0]), _ArgE(y, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[[_IndPos(0, 0), _IndPos(2, 1), _IndPos(3, 0)], [_IndPos(0, 1), _IndPos(2, 0)], [_IndPos(1, 0), _IndPos(1, 1)]]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [0, 1]), _ArgE(C, [1, 0]), _ArgE(y, [0, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[_IndPos(0, 0), _IndPos(2, 1), _IndPos(3, 0)]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'1'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_contraction(_array_contraction(ArrayTensorProduct(C, A, y, C), (6, 3)), (2, 3, 5), (1, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'3'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b, N, C, M)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('b'), Symbol('k'), Integer(1)), MatrixSymbol(Str('N'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('C'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('M'), Symbol('k'), Symbol('k')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b, N, C, M)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(b, N, C, M)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, N, C, M)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(b, [None, None]), _ArgE(N, [None, None]), _ArgE(C, [None, None]), _ArgE(M, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, N, C, M)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, N, C, M)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, N, C, M)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, N, C, M)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'4'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(b, N, C, M)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayDiagonal(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), Tuple(Integer(0), Integer(1)))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "1"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(A, [-1, -1])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_diagonal(_array_tensor_product(A), (1, 0))).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(M, M)).to_array_contraction()"
+    }
+   ],
+   "out": {
+    "str": "ArrayTensorProduct(MatrixSymbol(Str('M'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('M'), Symbol('k'), Symbol('k')))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(M, M)).get_contraction_indices()"
+    }
+   ],
+   "out": {
+    "str": "[]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_EditArrayContraction(_array_tensor_product(M, M)).number_of_diagonal_indices"
+    }
+   ],
+   "out": {
+    "str": "0"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(M, M)).args_with_ind)"
+    }
+   ],
+   "out": {
+    "str": "'[_ArgE(M, [None, None]), _ArgE(M, [None, None])]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(M, M)).get_contraction_indices_to_ind_rel_pos())"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(M, M)).get_args_with_index(0))"
+    }
+   ],
+   "out": {
+    "str": "'[]'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(M, M)).get_mapping_for_index(0))"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(M, M)).count_args_with_index(None))"
+    }
+   ],
+   "out": {
+    "str": "'2'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_EditArrayContraction(_array_tensor_product(M, M)).get_new_contraction_index())"
+    }
+   ],
+   "out": {
+    "str": "'0'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "list(_IndPos(1, 2))"
+    }
+   ],
+   "out": {
+    "str": "[1, 2]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_ArgE(A, [None, 3]))"
+    }
+   ],
+   "out": {
+    "str": "'_ArgE(A, [None, 3])'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(_ArgE(T))"
+    }
+   ],
+   "out": {
+    "str": "'_ArgE(T, [None, None, None])'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_ArgE(T).indices"
+    }
+   ],
+   "out": {
+    "str": "[None, None, None]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "list(Flatten(Array([[1, p], [q, 2]])))"
+    }
+   ],
+   "out": {
+    "str": "[Integer(1), Symbol('p'), Symbol('q'), Integer(2)]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "list(Flatten([[1, p], [q, 2]]))"
+    }
+   ],
+   "out": {
+    "str": "[Integer(1), Symbol('p'), Symbol('q'), Integer(2)]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "list(Flatten(Matrix([[1, p], [q, 2]])))"
+    }
+   ],
+   "out": {
+    "str": "[Integer(1), Symbol('p'), Symbol('q'), Integer(2)]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "list(Flatten((1, p, 3)))"
+    }
+   ],
+   "out": {
+    "str": "[1, Symbol('p'), 3]"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "str(Flatten(Array([[1, p], [q, 2]])))"
+    }
+   ],
+   "out": {
+    "str": "'Flatten([[1, p], [q, 2]])'"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Flatten(5)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Flatten(p)"
+    }
+   ],
+   "out": {
+    "error": "NotImplementedError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "list(Flatten(Array({3: p}, (2, 3))))"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "PermuteDims(T, [[0, 2]])"
+    }
+   ],
+   "out": {
+    "str": "PermuteDims(ArraySymbol(Symbol('T'), Tuple(Symbol('k'), Symbol('k'), Symbol('k'))), Permutation([2, 1, 0], 3))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "PermuteDims(T, [[0, 4]])"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "PermuteDims(T, [[0, 1]])"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_permute_dims(tensorproduct(A, B), [[0, 3]])"
+    }
+   ],
+   "out": {
+    "str": "PermuteDims(ArrayTensorProduct(MatrixSymbol(Str('B'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k'))), Permutation([1, 3, 0, 2], 4))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "PermuteDims(T, [[0, 1], [1, 2]])"
+    }
+   ],
+   "out": {
+    "str": "PermuteDims(ArraySymbol(Symbol('T'), Tuple(Symbol('k'), Symbol('k'), Symbol('k'))), Permutation([2, 0, 1], 3))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_permute_dims(tensorproduct(A, B), [[0, 1], [2, 3]])"
+    }
+   ],
+   "out": {
+    "str": "PermuteDims(ArrayTensorProduct(MatrixSymbol(Str('A'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('B'), Symbol('k'), Symbol('k'))), Permutation([1, 0, 3, 2], 4))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "_permute_dims(tensorproduct(A, B), [[3, 0, 2]])"
+    }
+   ],
+   "out": {
+    "str": "PermuteDims(ArrayTensorProduct(MatrixSymbol(Str('B'), Symbol('k'), Symbol('k')), MatrixSymbol(Str('A'), Symbol('k'), Symbol('k'))), Permutation([0, 3, 1, 2], 4))"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "diff(ImmutableMatrix([[p, q**2], [p*q, 1]]), p)"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseMatrix([[Integer(1), Integer(0)], [Symbol('q'), Integer(0)]])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "diff(ImmutableMatrix([[p, q**2], [p*q, 1]]), q, 2)"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseMatrix([[Integer(0), Integer(2)], [Integer(0), Integer(0)]])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "diff(ImmutableMatrix([[1, 2]]), p)"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseMatrix([[Integer(0), Integer(0)]])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Derivative(ImmutableMatrix([[p, q**2], [p*q, 1]]), p).doit()"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseMatrix([[Integer(1), Integer(0)], [Symbol('q'), Integer(0)]])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "diff(ImmutableMatrix([[p, q**2], [p*q, 1]]), q)"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseMatrix([[Integer(0), Mul(Integer(2), Symbol('q'))], [Symbol('p'), Integer(0)]])"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "diff(ImmutableMatrix([[p, q**2]]), p, q)"
+    }
+   ],
+   "out": {
+    "str": "ImmutableDenseMatrix([[Integer(0), Integer(0)]])"
+   }
+  },
+  {
    "op": "print",
    "args": [
     {

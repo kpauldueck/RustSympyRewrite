@@ -64,7 +64,12 @@ pub(crate) fn eval_derivative_n_times(e: &Expr, v: &Expr, count: &Expr) -> Optio
                 mat::special::zero_matrix(&r, &c)
             }
         },
-        (false, true) if e.as_mat().is_some() => not_ported("_matrix_derivative_old_algorithm"),
+        // `_matrix_derivative_old_algorithm`, whose one line for a matrix that
+        // is written out has its derivative by a scalar
+        (false, true) if e.as_mat().is_some() => {
+            let m = e.as_mat().expect("checked");
+            m.applyfunc(&mut |x| x.diff(v)).to_expr()
+        }
         (false, true) if mat::is_matrix(e) => mat::derivatives::eval(e, v)?,
         (false, true) => applyfunc(e, |x| x.diff(v)),
         // Both `expr` and `v` are some array/matrix type:

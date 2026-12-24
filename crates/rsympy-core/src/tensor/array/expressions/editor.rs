@@ -116,6 +116,16 @@ impl Editor {
         out
     }
 
+    /// The editor with these factors, whose `id`s are the caller's.
+    pub fn from_parts(args: Vec<ArgE>, contractions: i64, track: Option<Vec<Vec<i64>>>) -> Editor {
+        Editor {
+            args,
+            contractions,
+            track,
+            next_id: usize::MAX / 2,
+        }
+    }
+
     /// `_ArgE(element, indices)`.
     pub fn arg(&mut self, element: Expr, indices: Vec<Index>) -> ArgE {
         self.next_id += 1;
@@ -199,8 +209,13 @@ impl Editor {
         }
     }
 
-    /// `to_array_contraction()`.
+    /// `to_array_contraction()`, for an editor that is not used again.
     pub fn to_array_contraction(mut self) -> Expr {
+        self.rebuild()
+    }
+
+    /// `to_array_contraction()`, which changes the editor.
+    pub fn rebuild(&mut self) -> Expr {
         // Count the ranks of the arguments:
         let mut counter = 0;
         // Create a collector for the new diagonal indices:
@@ -278,11 +293,27 @@ impl Editor {
 
     /// `get_contraction_indices()`.
     pub fn contraction_indices(&self) -> Groups {
-        let mut out: Groups = vec![vec![]; self.contractions as usize];
-        let all = self.args.iter().flat_map(|a| &a.indices);
-        for (position, i) in all.enumerate() {
-            if let Some(i) = i {
-                out[*i as usize].push(position as i64);
+        let groups = self.relative_positions();
+        let starts: Vec<usize> = (0..self.args.len())
+            .map(|i| self.args[..i].iter().map(|a| a.indices.len()).sum())
+            .collect();
+        groups
+            .iter()
+            .map(|g| g.iter().map(|(a, rel)| (starts[*a] + rel) as i64).collect())
+            .collect()
+    }
+
+    /// `get_contraction_indices_to_ind_rel_pos()`: `(factor, axis of it)`.
+    pub fn relative_positions(&self) -> Vec<Vec<(usize, usize)>> {
+        let n = self.contractions.max(0);
+        let mut out = vec![vec![]; n as usize];
+        for (a, arg) in self.args.iter().enumerate() {
+            for (rel, i) in arg.indices.iter().enumerate() {
+                let Some(i) = *i else { continue };
+                if i >= n || i < -n {
+                    raise(ErrorKind::IndexError, "list index out of range");
+                }
+                out[i.rem_euclid(n) as usize].push((a, rel));
             }
         }
         out
