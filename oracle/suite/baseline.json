@@ -232,8 +232,8 @@
     4113
   ],
   "core/tests/test_args.py": [
-    916,
-    9745
+    917,
+    9749
   ],
   "core/tests/test_arit.py": [
     99,
@@ -2288,8 +2288,8 @@
     1042
   ],
   "utilities/tests/test_lambdify.py": [
-    86,
-    891
+    87,
+    892
   ],
   "utilities/tests/test_misc.py": [
     7,

@@ -9,6 +9,7 @@ use rsympy_core::functions::lambda::{self, lambda};
 use rsympy_core::functions::misc::real_root;
 use rsympy_core::functions::{self, FunctionClass, arg, call, call_undefined, call_with, head_of};
 use rsympy_core::logic::boolalg::and;
+use rsympy_core::matrices;
 use rsympy_core::numbers::s;
 use rsympy_core::ops;
 use rsympy_core::relational::{equality, unequality};
@@ -60,6 +61,14 @@ fn first_arg(e: &Expr) -> Expr {
 /// `f.inverse()` if `f` has that method. (`inverse` is defined by function
 /// classes only.)
 fn inverse(f: &Expr) -> Option<FunctionClass> {
+    if f.is_cls(C::ImmutableDenseMatrix) {
+        matrices::expressions::inverse(f);
+        // (its args are the shape and the entries)
+        raise(
+            ErrorKind::ValueError,
+            "Only functions with one argument are supported.",
+        );
+    }
     if !f.is_a(Tag::Function) && !f.is_a(Tag::ExpBase) {
         return None;
     }

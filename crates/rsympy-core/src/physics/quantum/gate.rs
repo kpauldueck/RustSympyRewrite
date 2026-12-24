@@ -449,8 +449,19 @@ fn cgate_method(name: &str, e: &Expr, a: &Args) -> Option<Obj> {
         "gate" => Obj::Expr(e.arg(1).clone()),
         "get_target_matrix" => call(&gate(), name, a.pos.clone(), &a.kw),
         "eval_controls" => {
-            let qubit = expr(a.pos[0].clone());
             let one = s::one();
+            let qubit = match &a.pos[0] {
+                Obj::Expr(e) => e.clone(),
+                // (whatever can be indexed)
+                o => {
+                    let bit = |b| crate::parsing::dispatch::subscript(o, &Obj::Expr(b));
+                    let one = Obj::Expr(one);
+                    let mut all = controls().into_iter().map(bit);
+                    return Some(Obj::Bool(
+                        all.all(|b| crate::parsing::eval::py_eq(&b, &one)),
+                    ));
+                }
+            };
             Obj::Bool(
                 controls()
                     .iter()

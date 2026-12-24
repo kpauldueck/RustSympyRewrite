@@ -9,6 +9,7 @@ use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::parsing::areas::Area;
 use crate::parsing::ast::Kind;
+use crate::parsing::dispatch;
 use crate::parsing::eval::{Args, sympify_expr, sympify_strict, type_error};
 use crate::parsing::pyobj::Obj;
 use crate::parsing::routes::{expr, exprs, flag, given, pair, sympified};
@@ -222,6 +223,14 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 given(key).as_ref().map(sympify_expr).as_ref(),
             )))
         }
+        "simple_rv" if p.is_cls(C::BernoulliProcess) => {
+            let [v] = args.bind(["rv"], 1);
+            let name = crate::parsing::eval::getattr(&v.expect("required"), "name");
+            let new = dispatch::object("sympy.stats.frv_types.Bernoulli", false);
+            let keyword = |k: &str, i: usize| (k.to_string(), expr(p.arg(i).clone()));
+            let kw = vec![keyword("p", 1), keyword("succ", 2), keyword("fail", 3)];
+            Ok(dispatch::call(&new, vec![name], kw))
+        }
         "density" => {
             let [x] = args.bind(["x"], 1);
             let x = sympified(x);
@@ -264,6 +273,13 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 ["expr", "condition", "evaluate"]
             };
             let [a, b, evaluate] = args.bind(first, 1);
+            if let (Some(a @ (Obj::Int(_) | Obj::Float(_))), true) = (&a, name == "expectation")
+                && p.is_cls(C::BernoulliProcess)
+                && b.is_none()
+            {
+                // (without a random symbol the expression is given back)
+                return Ok(a.clone());
+            }
             let (a, b) = (sympified(a), given(b).as_ref().map(sympify_expr));
             let evaluate = flag(evaluate, true);
             Ok(expr(if name == "probability" {

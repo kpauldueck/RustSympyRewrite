@@ -10,6 +10,7 @@ use crate::combinatorics::named;
 use crate::combinatorics::perm::{self as pm};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
+use crate::parsing::dispatch;
 
 use super::super::eval::{Args, index, py_eq, sympify_strict, type_error};
 use super::super::routes::{as_int, expr, flag, given};
@@ -627,7 +628,12 @@ pub(super) fn method(i: &Rc<Instance>, name: &str, mut args: Args) -> Option<Obj
         }
         "coset_unrank" => {
             let [r, af] = args.bind(["rank", "af"], 1);
-            match g.coset_unrank(&as_int(&required(r))) {
+            let r = match required(r) {
+                // (it is only divided)
+                Obj::Bool(b) => Int::from(i64::from(b)),
+                r => as_int(&r),
+            };
+            match g.coset_unrank(&r) {
                 None => Obj::None,
                 Some(q) if flag(af, false) => points(&q),
                 Some(q) => p_obj(&q),
@@ -1007,6 +1013,22 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let gens = named::rubik(n as usize).into_iter().map(Rc::new).collect();
             obj(&Group::new(gens))
         }
+        ("named_groups", "set_alternating_group_properties" | "set_symmetric_group_properties") => {
+            let [g, n, degree] = a.bind(["G", "n", "degree"], 3).map(required);
+            let n = usize::try_from(small(&n)).unwrap_or(0);
+            // (it sets attributes, which any object may have)
+            if is_group(&g) {
+                let g = group(&g);
+                if as_int(&degree).as_i64() != i64::try_from(g.degree).ok() {
+                    not_ported("a degree that is not the group's");
+                }
+                match f.contains("alternating") {
+                    true => named::alternating_properties(&g, n),
+                    false => named::symmetric_properties(&g, n),
+                }
+            }
+            Obj::None
+        }
         ("named_groups", _) => {
             let [n] = a.bind(["n"], 1);
             let n = size(n);
@@ -1037,6 +1059,36 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 "rubik" => named::rubik(n),
                 _ => not_ported(format!("the function {name}")),
             })
+        }
+        ("galois", "find_transitive_subgroups_of_S6") => {
+            let report = flag(a.take("print_report"), false);
+            a.no_more_keywords();
+            // (what is no member of the enumeration is never looked for)
+            let member = |name: &str| {
+                let path = "sympy.combinatorics.galois.S6TransitiveSubgroups";
+                dispatch::attribute(&dispatch::object(path, true), name)
+            };
+            const NAMES: [&str; 16] = [
+                "C6", "S3", "D6", "A4", "G18", "A4xC2", "S4m", "S4p", "G36m", "G36p", "S4xC2",
+                "PSL2F5", "G72", "PGL2F5", "A6", "S6",
+            ];
+            let targets: Vec<&str> = (NAMES.into_iter())
+                .filter(|n| a.pos.iter().any(|t| py_eq(t, &member(n))))
+                .collect();
+            let mut found = Vec::new();
+            for (name, g) in named::transitive_subgroups_of_s6(&targets) {
+                let g = g.map_or(Obj::None, |g| obj(&g));
+                if report {
+                    let print = dispatch::object("builtins.print", false);
+                    let line = |o: Obj| dispatch::call(&print, vec![o], vec![]);
+                    let text = crate::physics::py::str(&member(name));
+                    line(Obj::str(&"=".repeat(40)));
+                    line(Obj::str(&format!("{text}:")));
+                    line(dispatch::attribute(&g, "generators"));
+                }
+                found.push((member(name), g));
+            }
+            dict(found)
         }
         ("galois", _) => {
             // `Class.member.get_perm_group()`, or a function

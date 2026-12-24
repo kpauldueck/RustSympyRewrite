@@ -1887,6 +1887,12 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:SingletonRegistry" => singleton(name),
+        Obj::Entry(e)
+            if e.target == "sympy.functions.combinatorial.numbers.carmichael"
+                && name.contains("carmichael") =>
+        {
+            super::dispatch::object(&format!("sympy.ntheory.factor_.{name}"), false)
+        }
         Obj::Entry(e) if routes_matrices::class_attribute(e.target, name).is_some() => {
             routes_matrices::class_attribute(e.target, name).expect("just found")
         }
@@ -2350,10 +2356,11 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             } else {
                 objects::call_function(e.target, args)
             };
-            match args {
+            let v = match args {
                 Ok(v) => v,
                 Err(args) => call_entry(e, args),
-            }
+            };
+            as_generator(e.target, v)
         }
         Obj::Entry(e) if e.kind == NsKind::Other => not_ported(format!("calling {}", e.target)),
         Obj::UndefFunction(f) => {
@@ -2400,6 +2407,10 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 || matches!(&m.0, Obj::Entry(e) if matobj::matrix_class(e.target).is_some()) =>
         {
             matobj::method(&m.0, &m.1, args.pos, args.kw)
+        }
+        Obj::Method(m) if matches!(&m.0, Obj::Entry(e) if routes_gaps::evaluates(e, &m.1)) => {
+            let Obj::Entry(e) = &m.0 else { unreachable!() };
+            routes_gaps::evaluate(e, &m.1, args)
         }
         _ if objects::involved(func) => objects::call(func, args),
         Obj::Method(m) if objects::involved(&m.0) || objects::has_static(&m.0, &m.1) => {
@@ -2609,6 +2620,9 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
             };
         }
         _ => {
+            if let Some(v) = given_back(e.target, &args) {
+                return v;
+            }
             let args = match super::routes_polys::call_function(e.target, args) {
                 Ok(v) => return v,
                 Err(args) => args,
@@ -2644,6 +2658,111 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
             }
         }
     })
+}
+
+/// The functions of SymPy that are generators, of those that are ported as
+/// functions that make a list.
+const GENERATORS: [&str; 40] = [
+    "sympy.combinatorics.generators.alternating",
+    "sympy.combinatorics.generators.cyclic",
+    "sympy.combinatorics.generators.dihedral",
+    "sympy.combinatorics.generators.symmetric",
+    "sympy.combinatorics.graycode.graycode_subsets",
+    "sympy.core.sorting.ordered",
+    "sympy.core.traversal.iterargs",
+    "sympy.core.traversal.iterfreeargs",
+    "sympy.logic.boolalg.truth_table",
+    "sympy.ntheory.continued_fraction.continued_fraction_convergents",
+    "sympy.ntheory.generate.primerange",
+    "sympy.ntheory.multinomial.multinomial_coefficients_iterator",
+    "sympy.ntheory.residue_ntheory.sqrt_mod_iter",
+    "sympy.polys.monomials.itermonomials",
+    "sympy.series.approximants.approximants",
+    "sympy.solvers.diophantine.diophantine.partition",
+    "sympy.solvers.diophantine.diophantine.power_representation",
+    "sympy.solvers.diophantine.diophantine.sum_of_powers",
+    "sympy.solvers.diophantine.diophantine.sum_of_squares",
+    "sympy.unify.core.allcombinations",
+    "sympy.utilities.iterables.binary_partitions",
+    "sympy.utilities.iterables.generate_bell",
+    "sympy.utilities.iterables.generate_derangements",
+    "sympy.utilities.iterables.generate_involutions",
+    "sympy.utilities.iterables.generate_oriented_forest",
+    "sympy.utilities.iterables.kbins",
+    "sympy.utilities.iterables.multiset_combinations",
+    "sympy.utilities.iterables.multiset_derangements",
+    "sympy.utilities.iterables.multiset_partitions",
+    "sympy.utilities.iterables.multiset_permutations",
+    "sympy.utilities.iterables.necklaces",
+    "sympy.utilities.iterables.ordered_partitions",
+    "sympy.utilities.iterables.partitions",
+    "sympy.utilities.iterables.permute_signs",
+    "sympy.utilities.iterables.postfixes",
+    "sympy.utilities.iterables.prefixes",
+    "sympy.utilities.iterables.rotations",
+    "sympy.utilities.iterables.roundrobin",
+    "sympy.utilities.iterables.sequence_partitions",
+    "sympy.utilities.iterables.uniq",
+];
+
+/// What a function that leaves alone what is no SymPy object gives for a list,
+/// `None`, a class or a function, once `sympify` has seen it.
+fn given_back(target: &str, args: &Args) -> Option<Obj> {
+    let first = args.pos.first()?;
+    let class = match first {
+        Obj::List(_) | Obj::None => false,
+        Obj::UndefFunction(_) => true,
+        Obj::Entry(e) if e.kind == NsKind::Type => basic_class(e).is_some(),
+        _ => return None,
+    };
+    match target {
+        "sympy.polys.rationaltools.together" => {
+            fn together(o: Obj) -> Obj {
+                match &o {
+                    Obj::List(v) => Obj::list(v.borrow().iter().cloned().map(together).collect()),
+                    Obj::Expr(e) => {
+                        Obj::Expr(crate::polys::rationaltools::together(e, false, true))
+                    }
+                    _ => o,
+                }
+            }
+            let plain = args.pos.len() == 1 && args.kw.is_empty();
+            plain.then(|| together(sympify(first)))
+        }
+        "sympy.simplify.powsimp.powsimp"
+        | "sympy.simplify.trigsimp.trigsimp"
+        | "sympy.simplify.simplify.signsimp"
+        | "sympy.logic.boolalg.to_cnf"
+        | "sympy.logic.boolalg.to_dnf"
+        | "sympy.polys.polytools.terms_gcd"
+        | "sympy.polys.polyfuncs.horner" => Some(sympify(first)),
+        "sympy.core.exprtools.factor_terms" if !matches!(first, Obj::List(_)) => {
+            Some(sympify(first))
+        }
+        "sympy.polys.polytools.cancel"
+        | "sympy.simplify.powsimp.powdenest"
+        | "sympy.logic.boolalg.simplify_logic"
+        | "sympy.simplify.simplify.separatevars"
+        | "sympy.series.formal.fps"
+        | "sympy.series.fourier.fourier_series"
+        | "sympy.series.limits.limit"
+            if class =>
+        {
+            Some(sympify(first))
+        }
+        _ => None,
+    }
+}
+
+/// What the function gave, as the generator that it is in SymPy.
+fn as_generator(target: &str, v: Obj) -> Obj {
+    match &v {
+        Obj::List(items) if GENERATORS.contains(&target) => {
+            let items = items.borrow().clone();
+            Obj::Iter(std::rc::Rc::new(super::PyIter::new(items.into_iter())))
+        }
+        _ => v,
+    }
 }
 
 /// `Pow(b, e, evaluate)`.

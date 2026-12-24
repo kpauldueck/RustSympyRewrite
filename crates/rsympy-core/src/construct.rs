@@ -347,6 +347,8 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             let id = crate::parsing::pyrun::class_nodes::keep(f);
             Expr::make(C::OracleGateFunction, Data::Function(id), args)
         }
+        // (`explicit` follows from the args)
+        (crate::printing::rust::TYPE_CAST, _) => crate::printing::rust::cast(args),
         ("sympy.polys.rootoftools.RootSum", _) => {
             let (Some(p), Some(Obj::Expr(fun)), Some(Obj::Bool(auto))) =
                 (get("poly").and_then(poly), get("fun"), get("auto"))

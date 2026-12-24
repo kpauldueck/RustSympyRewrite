@@ -158,24 +158,28 @@ pub fn pprint_nodes(subtrees: &[String]) -> String {
     f
 }
 
-/// `tree(node, assumptions=False)`: a tree representation of `node`. (What
-/// `assumptions=True` shows depends on which facts were asked for before.)
-pub fn tree(o: &Obj, assumptions: bool) -> String {
+/// `print_node(node, assumptions=False)`: the class and the text of `node`.
+/// (What `assumptions=True` shows depends on which facts were asked for
+/// before.)
+pub fn print_node(o: &Obj, assumptions: bool) -> String {
     let Obj::Expr(e) = o else {
-        raise(ErrorKind::AttributeError, "no attribute 'args'")
+        not_ported("print_node of a Python object")
     };
     if assumptions {
         not_ported("tree with assumptions: the facts found so far");
     }
-    let subtrees: Vec<String> = e
-        .args()
-        .iter()
+    format!("{}: {}\n", e.class_name(), str_of(e))
+}
+
+/// `tree(node, assumptions=False)`: a tree representation of `node`.
+pub fn tree(o: &Obj, assumptions: bool) -> String {
+    let Obj::Expr(e) = o else {
+        raise(ErrorKind::AttributeError, "no attribute 'args'")
+    };
+    let node = print_node(o, assumptions);
+    let args = e.args().iter();
+    let subtrees: Vec<String> = args
         .map(|a| tree(&Obj::Expr(a.clone()), assumptions))
         .collect();
-    format!(
-        "{}: {}\n{}",
-        e.class_name(),
-        str_of(e),
-        pprint_nodes(&subtrees)
-    )
+    node + &pprint_nodes(&subtrees)
 }

@@ -184,13 +184,13 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")
         }
+        // (a member of an Enum)
+        Obj::Entry(e) if e.target.contains("TransitiveSubgroups.") => {
+            e.target["sympy.combinatorics.galois.".len()..].to_string()
+        }
         Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
             let name = e.target.rsplit('.').next().expect("a name");
             format!("<function {name} at 0x7f0000000000>")
-        }
-        // (a member of an Enum)
-        Obj::Entry(e) if e.target.starts_with("sympy.combinatorics.galois.S") => {
-            e.target["sympy.combinatorics.galois.".len()..].to_string()
         }
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),

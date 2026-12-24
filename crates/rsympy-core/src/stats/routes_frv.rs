@@ -88,7 +88,10 @@ pub(crate) static AREA: Area = Area {
             return Some(exprs(crate::sets::iter::list(e.arg(0))));
         }
         if e.is_instance("sympy.stats.frv.FiniteDomain") {
-            not_ported("the items of a finite domain: frozensets");
+            // the frozensets of pairs (symbol, value)
+            let pair = |(k, v): &(Expr, Expr)| Obj::tuple(vec![expr(k.clone()), expr(v.clone())]);
+            let elem = |e: &frv::Elem| Obj::FrozenSet(Rc::new(e.iter().map(pair).collect()));
+            return Some(frv::iter_domain(e).iter().map(elem).collect());
         }
         distribution(obj).map(|d| dispatch::iterate(&dict(d)))
     },

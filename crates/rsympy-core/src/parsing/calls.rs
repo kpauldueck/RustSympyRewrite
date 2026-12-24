@@ -201,6 +201,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
             ));
         }
         "kind" => return crate::kind::kind(e).to_obj(),
+        "is_symbol" => return Obj::Bool(e.info().is_symbol),
         "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
         "has" | "n" | "evalf" | "doit" | "expand" | "subs" => {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));

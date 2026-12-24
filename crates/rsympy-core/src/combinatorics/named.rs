@@ -1,7 +1,7 @@
 //! The groups with names: `named_groups`, `group_constructs`, `generators`,
 //! `galois` and `group_numbers`.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
 use rsympy_num::Int;
@@ -30,7 +30,7 @@ fn turn(n: usize) -> Af {
 }
 
 /// `set_alternating_group_properties(G, n, degree)`.
-fn alternating_properties(g: &Group, n: usize) {
+pub fn alternating_properties(g: &Group, n: usize) {
     g.is_abelian.set(Some(n < 4));
     g.is_nilpotent.set(Some(n < 4));
     g.is_solvable.set(Some(n < 5));
@@ -39,7 +39,7 @@ fn alternating_properties(g: &Group, n: usize) {
 }
 
 /// `set_symmetric_group_properties(G, n, degree)`.
-fn symmetric_properties(g: &Group, n: usize) {
+pub fn symmetric_properties(g: &Group, n: usize) {
     g.is_abelian.set(Some(n < 3));
     g.is_nilpotent.set(Some(n < 3));
     g.is_solvable.set(Some(n < 5));
@@ -512,6 +512,130 @@ pub fn galois(class: &str, member: &str) -> Option<Group> {
         ("S6TransitiveSubgroups", "S6") => symmetric_group(6),
         _ => return None,
     })
+}
+
+/// How many elements a group has of each order.
+fn order_profile(g: &Group) -> BTreeMap<Int, usize> {
+    let mut profile = BTreeMap::new();
+    for x in g.elements() {
+        *profile.entry(pm::order(x)).or_default() += 1;
+    }
+    profile
+}
+
+/// What a group that `find_transitive_subgroups_of_S6` looks for is like.
+#[derive(Default)]
+struct Wanted {
+    order: usize,
+    alt: Option<bool>,
+    profile: Option<BTreeMap<Int, usize>>,
+    anti_profile: Option<BTreeMap<Int, usize>>,
+}
+
+/// `find_transitive_subgroups_of_S6(*targets)`: the names and the groups, in
+/// the order in which they are found.
+pub fn transitive_subgroups_of_s6(targets: &[&str]) -> Vec<(&'static str, Option<Group>)> {
+    let s6 = symmetric_group(6);
+    let a6 = alternating_group(6);
+    let search = |existing: &[P], orders: &[i64], wanted: &Wanted| -> Option<Group> {
+        let pools: Vec<Vec<&P>> = (orders.iter())
+            .map(|n| {
+                let n = Int::from(*n);
+                s6.elements().iter().filter(|x| pm::order(x) == n).collect()
+            })
+            .collect();
+        let count: usize = pools.iter().map(Vec::len).product();
+        (0..count).find_map(|mut k| {
+            // itertools.product: the last one changes first
+            let mut gens: Vec<P> = Vec::new();
+            for pool in pools.iter().rev() {
+                gens.insert(0, pool[k % pool.len()].clone());
+                k /= pool.len();
+            }
+            if gens.iter().collect::<HashSet<_>>().len() < gens.len() {
+                return None;
+            }
+            let g = Group::new(existing.iter().cloned().chain(gens).collect());
+            let found = g.order() == Int::from(wanted.order)
+                && g.is_transitive()
+                && wanted.alt.is_none_or(|alt| g.is_subgroup(&a6, true) == alt)
+                && (wanted.profile.as_ref()).is_none_or(|p| order_profile(&g) == *p)
+                && (wanted.anti_profile.as_ref()).is_none_or(|p| order_profile(&g) != *p);
+            found.then_some(g)
+        })
+    };
+    let known = |g: &Group, alt: Option<bool>| {
+        let orders: Vec<i64> = (g.gens.iter())
+            .map(|x| pm::order(x).as_i64().expect("small"))
+            .collect();
+        let wanted = Wanted {
+            order: g.order().as_i64().expect("small") as usize,
+            alt,
+            profile: Some(order_profile(g)),
+            ..Wanted::default()
+        };
+        search(&[], &orders, &wanted)
+    };
+    let wants = |name: &str| targets.contains(&name);
+    let gens = |g: &Option<Group>| g.as_ref().expect("found").gens.clone();
+    let of_order = |order, alt| Wanted {
+        order,
+        alt,
+        ..Wanted::default()
+    };
+    let mut found = Vec::new();
+    let mut a4 = None;
+    if wants("A4") || wants("A4xC2") {
+        a4 = known(&alternating_group(4), None);
+        found.push(("A4", a4.clone()));
+    }
+    let mut s4m = None;
+    if wants("S4m") || wants("S4xC2") {
+        s4m = known(&symmetric_group(4), Some(false));
+        found.push(("S4m", s4m.clone()));
+    }
+    if wants("S4p") {
+        found.push(("S4p", known(&symmetric_group(4), Some(true))));
+    }
+    if wants("A4xC2") {
+        let wanted = Wanted {
+            order: 24,
+            anti_profile: Some(order_profile(&symmetric_group(4))),
+            ..Wanted::default()
+        };
+        found.push(("A4xC2", search(&gens(&a4), &[2], &wanted)));
+    }
+    if wants("S4xC2") {
+        found.push(("S4xC2", search(&gens(&s4m), &[2], &of_order(48, None))));
+    }
+    // N = C3^2, a normal factor of the G_n
+    let n = group(vec![cycles(6, &[&[0, 1, 2]]), cycles(6, &[&[3, 4, 5]])]);
+    for (name, orders, order, alt) in [
+        ("G18", &[2][..], 18, None),
+        ("G36m", &[2, 2], 36, Some(false)),
+        ("G36p", &[4], 36, Some(true)),
+        ("G72", &[4, 2], 72, None),
+    ] {
+        if wants(name) {
+            found.push((name, search(&n.gens, orders, &of_order(order, alt))));
+        }
+    }
+    type Make = fn() -> Group;
+    let rest: [(&'static str, Make); 7] = [
+        ("PSL2F5", || alternating_group(5)),
+        ("PGL2F5", || symmetric_group(5)),
+        ("C6", || cyclic_group(6)),
+        ("S3", || symmetric_group(3)),
+        ("D6", || dihedral_group(6)),
+        ("A6", || alternating_group(6)),
+        ("S6", || symmetric_group(6)),
+    ];
+    for (name, make) in rest {
+        if wants(name) {
+            found.push((name, known(&make(), None)));
+        }
+    }
+    found
 }
 
 // ---------------------------------------------------------------------------

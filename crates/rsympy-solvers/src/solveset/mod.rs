@@ -1044,7 +1044,14 @@ pub fn solveset(f: &Expr, symbol: Option<&Expr>, domain: &Expr) -> Expr {
     };
 
     // solveset should ignore assumptions on symbols
-    let orig = &symbol.symbol_data().expect("a Symbol").assumptions_orig;
+    let Some(data) = symbol.symbol_data() else {
+        let class = symbol.class_name();
+        raise(
+            ErrorKind::AttributeError,
+            format!("'{class}' object has no attribute '_assumptions_orig'"),
+        );
+    };
+    let orig = &data.assumptions_orig;
     let mut newsym = None;
     if in_reals(domain) {
         if orig.as_slice() != [(AssumptionKey::Fact(Fact::Real), true)] {

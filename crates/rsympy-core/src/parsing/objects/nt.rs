@@ -144,6 +144,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             for (i, key) in names.iter().enumerate() {
                 match args.take(key).or_else(|| args.pos.get(i).cloned()) {
                     Some(x) => v.push(x),
+                    // (`divisor_sigma(n, k=1)` hands its k on)
+                    None if i == 1 && name.ends_with("sigma") => v.push(int(1)),
                     None if i == 1 && !name.ends_with("symbol") => {}
                     None => type_error(format!("{name}() missing an argument")),
                 }
@@ -363,6 +365,41 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         // ------------------------------------------------- fractions
         "egyptian_fraction.egyptian_fraction" => egyptian_fraction(args),
+        "egyptian_fraction.egypt_harmonic" => {
+            let [r] = args.bind(["r"], 1);
+            let r = crate::parsing::eval::sympify_expr(&required(r));
+            let Some(r) = r.as_rational() else {
+                not_ported("egypt_harmonic of what is no Rational");
+            };
+            let (parts, left) = egypt_harmonic(r);
+            let parts = parts.into_iter().map(|i| expr(Expr::integer(i)));
+            Obj::tuple(vec![
+                Obj::list(parts.collect()),
+                expr(Expr::from_rational(&left)),
+            ])
+        }
+        "egyptian_fraction.egypt_greedy"
+        | "egyptian_fraction.egypt_graham_jewett"
+        | "egyptian_fraction.egypt_takenouchi"
+        | "egyptian_fraction.egypt_golomb" => {
+            let [x, y] = args.bind(["x", "y"], 2).map(required);
+            // (the numbers keep the type of the arguments, but for the ints
+            // that golomb works with)
+            let sympy = matches!(y, Obj::Expr(_)) || matches!(x, Obj::Expr(_));
+            let (x, y) = (whole(Some(x)), whole(Some(y)));
+            let v = match name {
+                "egyptian_fraction.egypt_greedy" => nt::egypt_greedy(&x, &y),
+                "egyptian_fraction.egypt_graham_jewett" => {
+                    nt::egypt_graham_jewett(size(&x) as usize, &y)
+                }
+                "egyptian_fraction.egypt_takenouchi" => nt::egypt_takenouchi(size(&x) as usize, &y),
+                _ => ok(nt::egypt_golomb(&x, &y)),
+            };
+            match sympy {
+                true => Obj::list(v.into_iter().map(|i| expr(Expr::integer(i))).collect()),
+                false => int_list(v),
+            }
+        }
         "continued_fraction.continued_fraction" => {
             let [a] = args.bind(["a"], 1);
             continued_fraction(&sympify_strict(&required(a)))
@@ -1433,8 +1470,14 @@ fn factor(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "is_carmichael" => {
             let [n] = args.bind(["n"], 1);
+            // `n % 2 and ...`: the 0 of an even number has the type of `n`
+            let integer = matches!(n, Some(Obj::Expr(_)));
             let n = whole(n);
-            with_nt(|c| nt::is_carmichael(c, &n)).map_or(int(0), Obj::Bool)
+            match with_nt(|c| nt::is_carmichael(c, &n)) {
+                Some(b) => Obj::Bool(b),
+                None if integer => Obj::Expr(Expr::integer(0)),
+                None => int(0),
+            }
         }
         "find_carmichael_numbers_in_range" => {
             let [x, y] = args.bind(["x", "y"], 2).map(whole);
@@ -1752,6 +1795,25 @@ fn integer_coefficients(e: &Expr) -> Vec<Int> {
 // ---------------------------------------------------------------------------
 // fractions
 
+/// `egypt_harmonic(r)`: the first unit fractions and what is left.
+fn egypt_harmonic(r: Rational) -> (Vec<Int>, Rational) {
+    let mut out = Vec::new();
+    let mut d = Int::ONE;
+    let mut left = r;
+    loop {
+        let part = Rational::new(Int::ONE, d.clone()).expect("d > 0");
+        if part > left {
+            break;
+        }
+        let den = left.denom() * &d;
+        let num = &(left.numer() * &d) - left.denom();
+        left = Rational::new(num, den).expect("d > 0");
+        out.push(d.clone());
+        d = &d + 1;
+    }
+    (out, left)
+}
+
 fn egyptian_fraction(mut args: Args) -> Obj {
     let [r, algorithm] = args.bind(["r", "algorithm"], 1);
     let r = match required(r) {
@@ -1785,21 +1847,7 @@ fn egyptian_fraction(mut args: Args) -> Obj {
     if x == &y + 1 {
         return whole_list(vec![Int::ONE, y]);
     }
-    // egypt_harmonic
-    let mut out = Vec::new();
-    let mut d = Int::ONE;
-    let mut left = r;
-    loop {
-        let part = Rational::new(Int::ONE, d.clone()).expect("d > 0");
-        if part > left {
-            break;
-        }
-        let den = left.denom() * &d;
-        let num = &(left.numer() * &d) - left.denom();
-        left = Rational::new(num, den).expect("d > 0");
-        out.push(d.clone());
-        d = &d + 1;
-    }
+    let (mut out, left) = egypt_harmonic(r);
     if left.is_zero() {
         return whole_list(out);
     }

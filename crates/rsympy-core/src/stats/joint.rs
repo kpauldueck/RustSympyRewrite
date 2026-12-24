@@ -133,7 +133,7 @@ pub(crate) fn distribution_set(d: &Expr) -> Expr {
 }
 
 /// `rv.pspace.set` of a single or joint space.
-fn pspace_set(ps: &Expr) -> Expr {
+pub(crate) fn pspace_set(ps: &Expr) -> Expr {
     if ps.is_cls(C::JointPSpace) && !random_symbols(ps.arg(1)).is_empty() {
         return rv::domain_set(&rv::domain(ps));
     }
@@ -393,7 +393,7 @@ fn marginal_pdf(d: &Expr, x: &[Expr]) -> Expr {
 }
 
 /// `self.marginalise_out(expr, rv)`.
-fn marginalise_out(expr: &Expr, r: &Expr) -> Expr {
+pub(crate) fn marginalise_out(expr: &Expr, r: &Expr) -> Expr {
     let ps = pspace_of(r);
     let sym = ps.arg(0).clone();
     let dom = pspace_set(ps);

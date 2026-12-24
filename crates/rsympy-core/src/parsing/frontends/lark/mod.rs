@@ -188,6 +188,11 @@ pub(crate) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [s] = args.bind(["s"], 1);
             Ok(parse_object(&text(s)))
         }
+        "sympy.parsing.latex.check_matrix_delimiters" => {
+            let [s] = args.bind(["latex_str"], 1);
+            check_matrix_delimiters(&text(s));
+            Ok(Obj::None)
+        }
         "sympy.parsing.latex.parse_latex" => {
             let backend = args.kw.iter().find(|(k, _)| k == "backend");
             match backend.map(|(_, v)| v).or(args.pos.get(2)) {

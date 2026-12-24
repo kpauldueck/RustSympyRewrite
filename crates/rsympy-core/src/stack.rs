@@ -1,0 +1,39 @@
+//! Python's recursion limit: what recurses without end raises a
+//! `RecursionError` instead of ending the program.
+
+use std::cell::Cell;
+
+use crate::error::{ErrorKind, raise};
+
+thread_local! {
+    /// The lowest address the stack may reach (0: not limited).
+    static LOWEST: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Room for what runs on after the limit, and for the unwinding.
+const RESERVE: usize = 1 << 20;
+
+fn here() -> usize {
+    let x = 0u8;
+    std::ptr::from_ref(std::hint::black_box(&x)).addr()
+}
+
+/// From now on, what recurses until this thread's stack of `size` bytes is
+/// nearly full raises Python's `RecursionError`. Call it first in a thread;
+/// Rust cannot tell how large the stack is, so without it nothing is limited
+/// and the program ends as any other whose stack overflows.
+pub fn limit_stack(size: usize) {
+    let room = size.saturating_sub(RESERVE.max(size / 8));
+    LOWEST.set(here().saturating_sub(room));
+}
+
+/// Raises the error if the stack is nearly full.
+#[inline]
+pub(crate) fn check() {
+    if here() < LOWEST.get() {
+        raise(
+            ErrorKind::RecursionError,
+            "maximum recursion depth exceeded",
+        );
+    }
+}

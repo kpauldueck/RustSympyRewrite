@@ -1108,6 +1108,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Obj::Tuple(t) => t.to_vec(),
                 Obj::Set(v) => v.to_vec(),
                 Obj::Expr(e) if e.is_a(Tag::Set) => dispatch::iterate(&seq),
+                Obj::Dict(_) => dispatch::iterate(&seq),
                 _ => not_ported(format!("ordered of a {}", type_name(&seq))),
             };
             let items = items
@@ -1127,7 +1128,14 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.simplify.simplify.logcombine" => {
             let [e, force] = args.bind(["expr", "force"], 1);
-            expr(simplify::logcombine(&sympified(e), flag(force, false)))
+            match e.expect("required") {
+                Obj::Expr(e) => expr(simplify::logcombine(&e, flag(force, false))),
+                Obj::Entry(e) if e.kind == NsKind::Type => {
+                    type_error("'property' object is not iterable")
+                }
+                // (what has no args is given back)
+                e => e,
+            }
         }
         "sympy.simplify.simplify.clear_coefficients" => {
             let [e, rhs] = args.bind(["expr", "rhs"], 1);
@@ -1314,14 +1322,14 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 | Obj::List(_)
                 | Obj::Tuple(_)
                 | Obj::Dict(_)
-                | Obj::Set(_),
+                | Obj::Set(_)
+                | Obj::Domain(_),
             ) = e
             {
                 // no class of its MRO is in a table: PRECEDENCE["Atom"]
                 return Ok(Obj::Int(Int::from(1000)));
             }
-            let p = precedence::precedence(&basic(e, "precedence"));
-            Obj::Int(Int::from(i64::from(p)))
+            super::objects::printing_helpers::number(precedence::prec(&basic(e, "precedence")))
         }
         "sympy.printing.conventions.split_super_sub" => {
             let [t] = args.bind(["text"], 1);

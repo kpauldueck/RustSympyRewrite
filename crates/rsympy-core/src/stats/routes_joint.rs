@@ -169,7 +169,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             "component_domain" => {
                 let [i] = args.bind(["index"], 1);
-                let set = joint::distribution_set(ps.arg(1));
+                let set = joint::pspace_set(ps);
                 let i = crate::parsing::routes::small(&i.expect("required"), "component_domain");
                 return match usize::try_from(i).ok().and_then(|i| set.args().get(i)) {
                     Some(e) => Ok(expr(e.clone())),
@@ -177,6 +177,22 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
                 };
             }
             _ => return Err(args),
+        }
+    }
+    if let Some(d) = joint_dist(obj)
+        && d.is_cls(C::MarginalDistribution)
+    {
+        match name {
+            "check" => {
+                args.bind::<0>([], 0);
+                return Ok(Obj::None);
+            }
+            "marginalise_out" => {
+                let [e, r] = args.bind(["expr", "rv"], 2);
+                let [e, r] = [e, r].map(|x| sympify_expr(&x.expect("required")));
+                return Ok(expr(joint::marginalise_out(&e, &r)));
+            }
+            _ => {}
         }
     }
     if let Some(d) = joint_dist(obj)
@@ -201,7 +217,7 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
             "distribution" => ps.arg(1).clone(),
             "value" => rv::value(ps),
             "pdf" => rv::pdf(ps),
-            "set" => joint::distribution_set(ps.arg(1)),
+            "set" => joint::pspace_set(ps),
             "component_count" => joint::component_count(ps),
             _ => return None,
         }));
@@ -209,6 +225,11 @@ fn attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let d = joint_dist(obj)?;
     match name {
         "set" => Some(expr(joint::distribution_set(d))),
+        "symbols" if d.is_cls(C::MarginalDistribution) => {
+            let symbol = |r: &Expr| expr(rv::pspace_of(r).arg(0).clone());
+            let all = d.arg(1).args().iter().map(symbol).collect();
+            Some(crate::parsing::eval::new_set(all))
+        }
         "pdf" if matches!(d.cls(), C::JointDistribution | C::JointDistributionHandmade) => {
             Some(expr(d.arg(0).clone()))
         }

@@ -59,7 +59,7 @@ pub(crate) fn str(p: &StrPrinter, method: &str, e: &Expr) -> Option<String> {
             }
             Some(plain())
         }
-        "_print_Function" if is_undefined(e) => Some(plain().replace(&format!("({})", time()), "")),
+        "_print_Function" if is_undefined(e) => Some(plain().replace("(t)", "")),
         "_print_Function" => Some(format!(
             "{}({})",
             e.class_name(),
