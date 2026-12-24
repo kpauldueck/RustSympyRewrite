@@ -307,16 +307,21 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
     if printers::is_function_class(c) {
         return Some(c.name.clone());
     }
-    // (the classes that this port keeps as Python code know their module)
-    let of_module = c.outer.kind == super::ScopeKind::Module
-        && c.source.is_none()
-        && c.outer.own("__name__").is_none();
+    // (a class inside a function has the function's name in its own; the
+    // classes that this port keeps as Python code know their module)
+    if c.outer.kind != super::ScopeKind::Module || c.source.is_some() {
+        return None;
+    }
+    let module = c.outer.module_name()?;
     let plain = (c.bases.iter()).all(|b| match b {
         Obj::Entry(e) => e.target.starts_with("builtins.") || eval::basic_class(e).is_some(),
         Obj::Run(p) => p.class().is_some_and(|c| class_text(c).is_some()),
         _ => false,
     });
-    (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+    plain.then(|| match &*module {
+        "builtins" => format!("<class '{}'>", c.name),
+        module => format!("<class '{module}.{}'>", c.name),
+    })
 }
 
 /// The class object of a [`PyClass`].

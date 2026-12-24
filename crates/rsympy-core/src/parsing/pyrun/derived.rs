@@ -120,7 +120,38 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         ))),
         LATTICE => Some(new_lattice(&c, class, args)),
         ASSOC => Some(new_assoc(&c, class, args)),
+        "sympy.core.add.Add" | "sympy.core.mul.Mul" => Some(new_operation(target, class, args)),
         _ => None,
+    }
+}
+
+/// `Add.__new__(cls, *args)` or `Mul.__new__(cls, *args)`: what is left of
+/// the arguments, in an object of the class.
+fn new_operation(target: &str, class: &Obj, args: &mut Args) -> Obj {
+    if !args.kw.is_empty() || !crate::ctx::evaluate() {
+        not_ported(format!(
+            "{target}.__new__ with keywords for a derived class"
+        ));
+    }
+    let given = args.pos.iter().map(eval::sympify_strict).collect();
+    let (mut parts, rest, order) = if target.ends_with("Add") {
+        let (c, nc) = crate::add::flatten(given);
+        (c, nc, None)
+    } else {
+        crate::mul::flatten_parts(given)
+    };
+    if order.is_some() {
+        not_ported(format!("an Order in a class derived from {target}"));
+    }
+    parts.extend(rest);
+    match parts.as_slice() {
+        [] if target.ends_with("Add") => Obj::Expr(crate::numbers::s::zero()),
+        [] => Obj::Expr(crate::numbers::s::one()),
+        [one] => Obj::Expr(one.clone()),
+        _ => {
+            let parts = parts.into_iter().map(Obj::Expr).collect();
+            Obj::Inst(Instance::of(class.clone(), Obj::tuple(parts), vec![]))
+        }
     }
 }
 
