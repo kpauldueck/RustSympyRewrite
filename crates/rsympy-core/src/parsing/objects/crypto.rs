@@ -348,7 +348,7 @@ fn hill(msg: Text, key: &Obj, symbols: Option<&Obj>, pad: Option<Text>) -> Obj {
             "integer division or modulo by zero",
         );
     }
-    if numbers.len() % k != 0 {
+    if !numbers.len().is_multiple_of(k) {
         let fill = match (&pad, letter.as_slice()) {
             (None, _) => 0,
             (_, [c]) => place(c),
@@ -464,11 +464,10 @@ fn lfsr_connection_polynomial(s: &[Obj]) -> Expr {
         let mut d = number(&s[n]);
         if l > 0 {
             let coeffs = coefficients(&c, &x);
-            let r = (l + 1).min(coeffs.len());
-            for i in 1..r {
+            for (i, c) in coeffs.iter().enumerate().take(l + 1).skip(1) {
                 // (s[N - i] counts from the end below zero)
                 let at = (n + s.len() - i) % s.len();
-                d = &d + &(&coeffs[i] * &number(&s[at]));
+                d = &d + &(c * &number(&s[at]));
             }
             d = md(&d, &p);
         }
@@ -978,7 +977,7 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [key, fill, n] = args.bind(["key", "fill", "n"], 3);
             let [key, fill] = [("key", key), ("fill", fill)].map(|(name, o)| match o {
                 Some(Obj::List(v)) => v.borrow().clone(),
-                _ => type_error(&format!("{name} must be a list")),
+                _ => type_error(format!("{name} must be a list")),
             });
             lfsr_sequence(&key, &fill, small(&required(n)))
         }

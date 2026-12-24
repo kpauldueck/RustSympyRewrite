@@ -357,9 +357,7 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "_reset" => {
             let names = ["_list", "_tlist", "_mlist"];
-            let given = args
-                .bind(["prime", "totient", "mobius"], 0)
-                .map(|o| given(o));
+            let given = args.bind(["prime", "totient", "mobius"], 0).map(given);
             let all = given.iter().all(Option::is_none);
             for ((name, which), code) in names.iter().zip(given).zip(["L", "L", "i"]) {
                 if all || which.is_some_and(|o| o.truthy()) {

@@ -214,6 +214,7 @@ fn sall(module: &str, rule: Obj, fns: &Obj) -> Obj {
 }
 
 type Join<'a> = &'a dyn Fn(Vec<Obj>) -> Obj;
+type OwnedJoin = Box<dyn Fn(Vec<Obj>) -> Obj>;
 
 /// `treeapply(tree, join, leaf)` for pairs of a class and what joins it.
 fn treeapply(tree: &Obj, join: &[(Obj, Join)], leaf: &dyn Fn(&Obj) -> Obj) -> Obj {
@@ -429,10 +430,10 @@ pub(super) fn call_function(name: &str, mut args: Args) -> Result<Obj, Args> {
                 not_ported("treeapply without a dict")
             };
             let d = d.borrow().clone();
-            let functions: Vec<(Obj, Box<dyn Fn(Vec<Obj>) -> Obj>)> = (d.into_iter())
+            let functions: Vec<(Obj, OwnedJoin)> = (d.into_iter())
                 .map(|(class, f)| {
                     let f = move |parts| eval::call(&f, parts, vec![]);
-                    (class, Box::new(f) as Box<dyn Fn(Vec<Obj>) -> Obj>)
+                    (class, Box::new(f) as OwnedJoin)
                 })
                 .collect();
             let join: Vec<(Obj, Join)> = (functions.iter())
@@ -762,7 +763,7 @@ fn branch(name: &str, get: &dyn Fn(&str) -> Obj, x: Obj) -> Vec<Obj> {
                 let ways = branches(&rule, &child);
                 let longer = |v: &Vec<Obj>| {
                     let v = v.clone();
-                    let with = move |y: &Obj| [v.as_slice(), &[y.clone()]].concat();
+                    let with = move |y: &Obj| [v.as_slice(), std::slice::from_ref(y)].concat();
                     ways.iter().map(with).collect::<Vec<_>>()
                 };
                 out = out.iter().flat_map(longer).collect();
