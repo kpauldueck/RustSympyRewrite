@@ -1494,6 +1494,15 @@ pub(super) fn call_method(o: &Obj, name: &str, mut args: Args) -> Obj {
         Obj::Ring(r) => ring_method(r, name, args),
         Obj::Field(r) => field_method(r, name, args),
         Obj::Elem(e) => match &e.1 {
+            El::Ff(_) if name == "to_int" => {
+                args.no_more_keywords();
+                if !args.pos.is_empty() {
+                    type_error("ModularInteger.to_int() takes 1 positional argument");
+                }
+                crate::ctx::warn_deprecated();
+                args.pos.push(o.clone());
+                domain_method(&e.0, name, args)
+            }
             El::Poly(p) => poly_method(o, p, name, args),
             El::Frac(f) => frac_method(o, f, name, args),
             El::GaussZ(_) | El::GaussQ(_) if name == "_get_xy" => {

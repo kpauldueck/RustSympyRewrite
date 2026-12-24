@@ -2399,7 +2399,10 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             // cls(a, b, left_open, right_open)
             let mut args = args;
             let Some((left, right)) = calls::interval_method(&m.1) else {
-                return calls::call_method(&m.0, &m.1, args);
+                return match routes_gaps::class_method(&m.0, &m.1, args) {
+                    Ok(v) => v,
+                    Err(args) => calls::call_method(&m.0, &m.1, args),
+                };
             };
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])

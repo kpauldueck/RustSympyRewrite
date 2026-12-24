@@ -105,6 +105,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             }
             return o;
         }
+        "printing.aesaracode.aesara_function" | "printing.aesaracode.aesara_code" => {
+            let name = target.rsplit('.').next().expect("a name");
+            crate::ctx::warn_deprecated();
+            raise(
+                ErrorKind::ImportError,
+                format!("Aesara is required for {name}"),
+            )
+        }
         "core.traversal.walk" => {
             args.no_more_keywords();
             let [e, targets @ ..] = args.pos.as_slice() else {

@@ -32,8 +32,6 @@ use super::eval::Args;
 use super::instance::Instance;
 use super::pyobj::Obj;
 
-const VECTORIZE: &str = "sympy.core.multidimensional.vectorize";
-
 pub(crate) const AREA: Area = Area {
     call,
     method,
@@ -160,7 +158,6 @@ pub(super) fn known(path: &str) -> bool {
         sieve::CLASSES,
         small::CLASSES,
         views::CLASSES,
-        &[VECTORIZE],
     ]
     .iter()
     .any(|c| c.contains(&path))

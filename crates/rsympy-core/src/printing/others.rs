@@ -127,6 +127,11 @@ pub(super) fn as_builtin(o: &Obj) -> Option<Obj> {
         }
         _ => return None,
     };
+    // (derived from a namedtuple)
+    if i.class_name() == "Inertia" {
+        let items = ["dyadic", "point"].map(|n| dispatch::attribute(o, n));
+        return Some(Obj::tuple(items.to_vec()));
+    }
     // (these have methods of their own in some printers)
     let own = |c: &str| matches!(c, "FreeGroupElement" | "MatrixBase" | "Cycle");
     let python = i.path().starts_with("collections.") || i.path().starts_with("sympy.");
@@ -255,7 +260,12 @@ pub(super) fn word_items(word: &Rc<Instance>) -> Vec<Obj> {
 /// `ReprPrinter.emptyPrinter(o)`; `print` is the printer.
 pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
     match o {
-        Obj::Entry(e) if e.kind == NsKind::Type => return format!("<'{}'>", e.target),
+        Obj::Entry(e)
+            if e.kind == NsKind::Type
+                || e.kind == NsKind::Callable && e.target.starts_with("sympy.") =>
+        {
+            return format!("<'{}'>", e.target);
+        }
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();
             return format!("({})", items.join(", "));

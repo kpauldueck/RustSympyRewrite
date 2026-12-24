@@ -2,8 +2,10 @@
 //! items as a list, which is all that most callers want; code that runs step
 //! by step sees the generator.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::parsing::dispatch;
 use crate::parsing::pyobj::{Obj, PyIter};
 
 /// Sorted.
@@ -84,9 +86,33 @@ const GENERATORS: [&str; 74] = [
     "sympy.utilities.iterables.uniq",
 ];
 
+/// `preorder_traversal(node, keys)`, given its nodes.
+fn preorder(f: &Obj, nodes: Vec<Obj>) -> Obj {
+    let flag = Rc::new(Cell::new(false));
+    let (skips, f) = (flag.clone(), f.clone());
+    let mut left = nodes;
+    left.reverse();
+    let mut last = None;
+    let it = std::iter::from_fn(move || {
+        if skips.take()
+            && let Some(node) = last.take()
+        {
+            // (as many as the traversal of that node alone gives)
+            let below = dispatch::iterate(&dispatch::call(&f, vec![node], vec![])).len() - 1;
+            left.truncate(left.len().saturating_sub(below));
+        }
+        last = left.pop();
+        last.clone()
+    });
+    Obj::Iter(Rc::new(PyIter::skipping(it, flag)))
+}
+
 /// What the call of `f` gives Python code.
 pub(super) fn result(f: &Obj, v: Obj) -> Obj {
     match (f, v) {
+        (Obj::Entry(e), Obj::List(l)) if e.target.ends_with(".preorder_traversal") => {
+            preorder(f, l.borrow().clone())
+        }
         (Obj::Entry(e), Obj::List(l)) if GENERATORS.binary_search(&e.target).is_ok() => {
             let items = l.borrow().clone();
             Obj::Iter(Rc::new(PyIter::new(items.into_iter())))

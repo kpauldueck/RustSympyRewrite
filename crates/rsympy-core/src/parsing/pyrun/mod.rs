@@ -31,8 +31,8 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::generated::{ClassId, Tag};
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
+use crate::generated::{ClassId, Tag};
 use crate::plotting::numeric;
 
 use super::areas::Area;
@@ -1234,6 +1234,11 @@ pub(in crate::parsing) fn inject(symbols: &Obj) {
     if let Some(name) = name {
         INJECTED.with_borrow_mut(|v| v.push((name, symbols.clone())));
     }
+}
+
+/// The same for one name.
+pub(in crate::parsing) fn inject_as(name: &str, o: Obj) {
+    INJECTED.with_borrow_mut(|v| v.push((name.to_string(), o)));
 }
 
 /// Statements that run one after the other, as at Python's prompt.

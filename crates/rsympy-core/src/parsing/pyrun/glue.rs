@@ -8,8 +8,20 @@ use crate::parsing::pyobj::Obj;
 
 use super::{Code, Flow, Scope};
 
-pub(crate) static OBJECTS: ObjectArea = ObjectArea {
-    prefix: "sympy.core.",
+pub(crate) static TUPLES: ObjectArea = ObjectArea {
+    prefix: "sympy.core.containers.tuple_wrapper",
+    function: call,
+    ..ObjectArea::NONE
+};
+
+pub(crate) static VECTORIZE: ObjectArea = ObjectArea {
+    prefix: "sympy.core.multidimensional.vectorize",
+    function: call,
+    ..ObjectArea::NONE
+};
+
+pub(crate) static METHODS: ObjectArea = ObjectArea {
+    prefix: "sympy.core.decorators.sympify_",
     function: call,
     ..ObjectArea::NONE
 };

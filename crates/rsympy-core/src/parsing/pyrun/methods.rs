@@ -513,6 +513,7 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         Obj::Str(s) if STR.contains(&name) => Ok(str_method(s, name, args)),
         Obj::Set(v) if SET.contains(&name) => Ok(set_method(v, name, args)),
         Obj::Tuple(t) if TUPLE.contains(&name) => Ok(sequence_method(t, name, &args)),
+        Obj::Iter(it) if name == "skip" && it.skip() => Ok(Obj::None),
         _ => Err(args),
     }
 }
