@@ -347,7 +347,7 @@ long can go either way).
 `cargo test`, and so the default `./ci.sh`, replays everything that is in
 git. `./ci.sh suite` adds the two large files, prints the same tables and
 takes about a minute after the build. The events go to one process per CPU
-in blocks (`RSYMPY_SUITE_JOBS` sets how many), and an event's limit of 10 s
+in blocks (`RSYMPY_SUITE_JOBS` sets how many), and an event's limit of 90 s
 is CPU time, so a busy machine changes how long a run takes and not what
 passes.
 

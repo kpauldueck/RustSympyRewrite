@@ -252,7 +252,7 @@ pub(super) fn truthy(o: &Obj) -> bool {
 
 /// Settings `C89CodePrinter.__init__` and `FCodePrinter.__init__` take
 /// out before `Printer.__init__` looks at them.
-const TYPE_SETTINGS: &[&str] = &[
+pub(crate) const TYPE_SETTINGS: &[&str] = &[
     "type_aliases",
     "type_mappings",
     "type_headers",
@@ -377,7 +377,7 @@ impl CodePrinter {
     // ----- settings -----
 
     /// The language, with `MpmathPrinter` and the like as "Python ...".
-    pub(super) fn language(&self) -> &'static str {
+    pub(crate) fn language(&self) -> &'static str {
         self.info.language
     }
 

@@ -8,7 +8,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
-use crate::printing::codeprinter::{CodePrinter, Statement};
+use crate::printing::codeprinter::{CodePrinter, Statement, TYPE_SETTINGS};
 use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::{mathml, pretty_mathml};
 use crate::printing::pretty::{PrettySettings, pretty};
@@ -16,6 +16,7 @@ use crate::printing::python_printer::python;
 use crate::printing::smtlib::smtlib_code;
 use crate::printing::str::FullPrec;
 use crate::printing::{obj_from_py, setting_from_py};
+use crate::utilities::codegen::printers;
 
 use super::eval::{Args, index, sympify, sympify_expr, type_error};
 use super::pyobj::{Obj, PrinterObj};
@@ -122,7 +123,7 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
     doprint_with(&CodePrinter::new(class, settings), expr, assign_to)
 }
 
-fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
+pub(crate) fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
         Obj::List(_) | Obj::Tuple(_) => p.doprint_block(&code_block(expr, assign_to)),
@@ -172,6 +173,12 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
         };
         (k.clone(), v)
     });
+    if printers::is_printer(target) {
+        // (those of the types are no `_settings`)
+        let types = |k: &str| k == "math_macros" || TYPE_SETTINGS.contains(&k);
+        let types = settings.iter().filter(|(k, _)| types(k)).cloned();
+        return Obj::Inst(printers::new(target, &all.chain(types).collect::<Vec<_>>()));
+    }
     object(all.collect())
 }
 

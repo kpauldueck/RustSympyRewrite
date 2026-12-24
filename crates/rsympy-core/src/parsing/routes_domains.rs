@@ -7,7 +7,7 @@ use rsympy_num::Int;
 use rsympy_poly::rings::Value;
 use rsympy_poly::{Dom, El, Order, PolyElem, PolyRing, Sign};
 
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::generated::Tag;
 use crate::ops;
@@ -1473,6 +1473,17 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
                 args.no_more_keywords();
                 match (name, a) {
                     ("parent", _) => Obj::Domain(e.0.clone()),
+                    ("_get_xy", El::GaussZ(_) | El::GaussQ(_)) => {
+                        // `cls._parent.convert(other)`, or (None, None)
+                        let other = match catch(|| convert(&e.0, one(&args.pos))) {
+                            Ok(v) => elem(&e.0, v),
+                            Err(e) if e.kind == ErrorKind::CoercionFailed => {
+                                return Obj::tuple(vec![Obj::None, Obj::None]);
+                            }
+                            Err(e) => reraise(e),
+                        };
+                        Obj::tuple(["x", "y"].map(|n| dispatch::attribute(&other, n)).to_vec())
+                    }
                     ("as_expr", El::Ex(_)) => Obj::Expr(domains::ex(a)),
                     ("quadrant", El::GaussZ(z)) => int(quadrant(z.0.signum(), z.1.signum())),
                     ("quadrant", El::GaussQ(z)) => {

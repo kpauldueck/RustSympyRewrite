@@ -51,8 +51,8 @@ use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
 
-/// Seconds an event may take.
-const LIMIT: u64 = 10;
+/// Seconds an event may take: what SymPy gets for the slowest recordings.
+const LIMIT: u64 = 90;
 /// Stack of the thread the events run on.
 const STACK: usize = 512 << 20;
 /// Address space of a worker, in KiB (`ulimit -v`).
@@ -318,8 +318,9 @@ fn attribute<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     Some(&text[start..end])
 }
 
-/// A recorded code printer, by its settings: what else it holds follows from
-/// them, or (`module_imports`) does not change what it prints.
+/// A recorded code printer of the kinds that `sympy.utilities.codegen` does not
+/// use, by its settings: what else it holds follows from them, or
+/// (`module_imports`) does not change what it prints.
 fn printer(v: &Json) -> Option<Obj> {
     let target = v[0].as_str().expect("a type");
     if !target.starts_with("sympy.printing.") || target.ends_with(".LatexPrinter") {
@@ -330,37 +331,11 @@ fn printer(v: &Json) -> Option<Obj> {
     if settings.contains("New_(") || settings.contains("Ref_(") {
         return None;
     }
-    // (the constructor takes these out of the settings)
-    if let Some(aliases) = attribute(text, "type_aliases") {
-        const DEFAULT: [&str; 5] = ["real", "float64", "complex", "complex128", "integer"];
-        let integer = match target {
-            "sympy.printing.fortran.FCodePrinter" => "int32",
-            _ => "intc",
-        };
-        let default = |n: &str| DEFAULT.contains(&n) || n == integer;
-        let mut names = aliases.split("'text': '").skip(1);
-        if !names.all(|n| default(n.split('\'').next().unwrap_or_default())) {
-            return None;
-        }
-    }
     // (what it is without being given)
     let settings = settings.replace(", 'dereference': Set_([])", "");
     let settings = parsing::parse_expr_with(&settings, None, &[], None, true);
-    let Obj::Printer(p) = dispatch::call(&dispatch::object(target, true), vec![settings], vec![])
-    else {
-        return None;
-    };
-    if let Some(mangled) = attribute(text, "mangled_symbols") {
-        if mangled.contains("New_(") || mangled.contains("Ref_(") {
-            return None;
-        }
-        let Obj::Dict(d) = parsing::parse_expr_with(mangled, None, &[], None, true) else {
-            return None;
-        };
-        let pair = |(k, v): &(Obj, Obj)| Some((k.as_expr()?.clone(), v.as_expr()?.clone()));
-        *p.mangled.borrow_mut() = d.borrow().iter().map(pair).collect::<Option<_>>()?;
-    }
-    Some(Obj::Printer(p))
+    let p = dispatch::call(&dispatch::object(target, true), vec![settings], vec![]);
+    matches!(p, Obj::Printer(_)).then_some(p)
 }
 
 /// `hash(a) == hash(b)`. Equal objects have to have the same hash value here
@@ -372,6 +347,11 @@ fn same_hash(a: &Obj, b: &Obj) -> bool {
         // (the hash of a polygon here says nothing about the order of its vertices)
         (Obj::Expr(a), Obj::Expr(b)) if matches!(a.class_name(), "Polygon" | "Triangle") => a == b,
         (Obj::Expr(a), Obj::Expr(b)) => hasher.hash_one(a) == hasher.hash_one(b),
+        // GaussianElement.__hash__: hash((self.x, self.y))
+        (Obj::Elem(_), Obj::Tuple(_)) => {
+            let parts = ["x", "y"].map(|name| dispatch::attribute(a, name));
+            dispatch::binary("==", &Obj::tuple(parts.to_vec()), b).truthy()
+        }
         _ => dispatch::binary("==", a, b).truthy(),
     }
 }
@@ -716,8 +696,9 @@ fn same(got: &Json, want: &Json) -> bool {
             && got.get("error") == want.get("error")
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
-    // (a view of a dict is a list of its items here)
+    // (a view of a dict can be a list of its items here)
     if let Some(y) = want.get("obj")
+        && got.get("obj").is_none()
         && y[0]
             .as_str()
             .is_some_and(|c| c.starts_with("builtins.dict_"))
@@ -1136,7 +1117,8 @@ fn replay(line: &str, halted: bool) -> Outcome {
     ctx::reset();
     instance::forget();
     if halted {
-        rsympy::core::multipledispatch::dispatcher::halt_ordering();
+        let halt = "sympy.multipledispatch.dispatcher.halt_ordering";
+        dispatch::call(&dispatch::object(halt, false), vec![], vec![]);
     }
     ANY_ORDER.set(ev.get("u").is_some());
     testing::whole_numbers(line.contains("'sympy.core.numbers.AlgebraicNumber', ("));

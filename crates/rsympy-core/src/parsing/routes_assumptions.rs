@@ -528,7 +528,7 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [keys, cnf] = args
                 .bind(["known_facts_keys", "known_facts_cnf"], 2)
                 .map(|o| o.expect("required"));
-            let v = facts::single_fact_lookup(&ordered_keys(keys), &sympify_expr(&cnf));
+            let v = facts::single_fact_lookup(&context(Some(keys)), &sympify_expr(&cnf));
             dict(v.into_iter().map(|(k, v)| (Obj::Expr(k), set(v))))
         }
         "facts.ask_full_inference" => {

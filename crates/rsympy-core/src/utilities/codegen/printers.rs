@@ -6,18 +6,16 @@
 //! [`Inst`] with these attributes, and a [`CodePrinter`] is made of them for
 //! each call and leaves behind what it changed.
 
-use std::any::Any;
 use std::rc::Rc;
 
-use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::parsing::eval::{Args, py_eq, type_error};
-use crate::parsing::ext::PyObject;
 use crate::parsing::instance::Inst;
 use crate::parsing::protocol::{dict_get, dict_set};
-use crate::parsing::routes_printing::{py_from_obj, target};
+use crate::parsing::routes_printing::{doprint_with, py_from_obj};
 use crate::parsing::{Obj, dispatch};
-use crate::printing::codeprinter::CodePrinter;
+use crate::printing::codeprinter::{CodePrinter, TYPE_SETTINGS};
 use crate::printing::setting_from_py;
 
 use super::generated_printers::PRINTERS;
@@ -48,36 +46,6 @@ pub(crate) fn ours(i: &Inst) -> bool {
     is_printer(i.path())
 }
 
-/// An attribute that cannot be read yet, since it holds objects of
-/// `sympy.codegen.ast`. No printer here looks at it.
-struct TypeTable(&'static str);
-
-impl PyObject for TypeTable {
-    fn class(&self) -> &'static str {
-        "builtins.dict"
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn text(&self) -> String {
-        not_ported(format!("a printer's {}, of sympy.codegen.ast", self.0))
-    }
-
-    fn eq(&self, _: &Obj) -> bool {
-        self.text().is_empty()
-    }
-
-    fn truthy(&self) -> bool {
-        !self.text().is_empty()
-    }
-
-    fn attribute(&self, _: &str) -> Option<Obj> {
-        not_ported(format!("a printer's {}, of sympy.codegen.ast", self.0))
-    }
-}
-
 /// The dict that a text of the table describes.
 fn read(text: &str) -> Vec<(Obj, Obj)> {
     let o = crate::testing::parse_object(text);
@@ -99,11 +67,7 @@ fn set(items: Vec<Obj>) -> Obj {
 pub(crate) fn new(path: &str, settings: &[(String, Obj)]) -> Rc<Inst> {
     let state = state(path);
     let own = read(state.own);
-    let types = match catch(|| read(state.types)) {
-        Ok(v) => Some(v),
-        Err(e) if e.kind == ErrorKind::NotPortedYet => None,
-        Err(e) => reraise(e),
-    };
+    let types = read(state.types);
     let setting = |name: &str| {
         let found = settings.iter().find(|(k, _)| k == name);
         found.map(|(_, v)| v.clone())
@@ -112,8 +76,9 @@ pub(crate) fn new(path: &str, settings: &[(String, Obj)]) -> Rc<Inst> {
     for name in state.names {
         let value = match *name {
             "_settings" => {
-                let pairs = settings.iter().map(|(k, v)| (Obj::str(k), v.clone()));
-                Obj::dict(pairs.collect())
+                // (`__init__` takes those of the types out)
+                let kept = settings.iter().filter(|(k, _)| find(&types, k).is_none());
+                Obj::dict(kept.map(|(k, v)| (Obj::str(k), v.clone())).collect())
             }
             "module_uses" => {
                 let factory = dispatch::object("builtins.set", true);
@@ -134,11 +99,17 @@ pub(crate) fn new(path: &str, settings: &[(String, Obj)]) -> Rc<Inst> {
                 }
                 known
             }
-            name => match (find(&own, name), &types) {
-                (Some(v), _) => v,
-                (None, Some(types)) => find(types, name).expect("in the table"),
-                (None, None) => Obj::Py(Rc::new(TypeTable(name))),
-            },
+            "math_macros" if let Some(v) = setting(name) => v,
+            name => {
+                let v = find(&own, name).or_else(|| find(&types, name));
+                let v = v.expect("in the table");
+                if let Some(Obj::Dict(given)) = setting(name) {
+                    for (k, x) in given.borrow().iter() {
+                        dict_set(v.as_dict(), k, x.clone());
+                    }
+                }
+                v
+            }
         };
         o.set(name, value);
     }
@@ -255,6 +226,11 @@ fn code_printer(i: &Inst) -> Rc<CodePrinter> {
         let names = setting_from_py("dereference", &names);
         settings.push(("dereference".to_string(), names));
     }
+    for name in TYPE_SETTINGS.iter().chain(&["math_macros"]) {
+        if let Some(v) = i.find(name) {
+            settings.push((name.to_string(), setting_from_py(name, &v)));
+        }
+    }
     let p = CodePrinter::new(&i.class_name(), settings);
     if let Some(mangled) = i.find("mangled_symbols") {
         let pair = |(k, v): &(Obj, Obj)| (sympified(k), sympified(v));
@@ -298,14 +274,12 @@ pub(crate) fn doprint(printer: &Inst, expr: &Obj, assign_to: &Obj) -> Obj {
         super::HashName::hidden();
     }
     let result = run(printer, |p| match assign_to {
-        Obj::None => p.doprint(&sympified(expr)),
-        Obj::List(_) | Obj::Tuple(_) => not_ported("a CodeGen that assigns to a list"),
         o if super::HashName::of(o).is_some() => super::HashName::hidden(),
-        to => p.doprint_assign(&sympified(expr), &target(expr, to)),
+        to => doprint_with(p, expr, to),
     });
     printer.set("_not_supported", set(vec![]));
     printer.set("_number_symbols", set(vec![]));
-    py_from_obj(&result)
+    result
 }
 
 /// `printer.indent_code(code)` for a string.
@@ -334,6 +308,18 @@ pub(crate) fn method(printer: &Rc<Inst>, name: &str, args: &mut Args) -> Option<
                 _ => type_error("indent_code of no str"),
             }
         }
+        "_print" => {
+            let [expr] = args.bind(["expr"], 1);
+            match needed(expr) {
+                Obj::Expr(e) => Some(Obj::str(&run(printer, |p| p.bare_print(&e)))),
+                o => not_ported(format!("_print of {o:?}")),
+            }
+        }
         _ => None,
     }
+}
+
+/// An attribute that the class has.
+pub(crate) fn attribute(printer: &Inst, name: &str) -> Option<Obj> {
+    (name == "language").then(|| Obj::str(code_printer(printer).language()))
 }

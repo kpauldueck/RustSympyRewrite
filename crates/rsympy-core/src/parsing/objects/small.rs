@@ -644,7 +644,7 @@ fn new_prufer(args: &[Obj]) -> Obj {
         raise(ErrorKind::IndexError, "tuple index out of range");
     };
     let first = &match first {
-        Obj::Inst(i) if i.path() == NDARRAY => match array(first) {
+        o if NDimArray::of(o).is_some() => match array(first) {
             (flat, shape) if shape.len() == 2 && shape[1] > 0 => Obj::tuple(
                 (flat.chunks(shape[1]))
                     .map(|c| Obj::tuple(c.to_vec()))

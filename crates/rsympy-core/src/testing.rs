@@ -1388,8 +1388,11 @@ impl Parser<'_> {
             self.value();
         }
         let known = pyrun::Native::by_place(&module, &name, &captured).or_else(|| {
-            if captured.is_empty() && name == "<lambda>" {
-                return pyrun::Native::lambda(&module, index);
+            if captured.is_empty()
+                && name == "<lambda>"
+                && let Some(f) = pyrun::Native::lambda(&module, index)
+            {
+                return Some(f);
             }
             pyrun::inner(&module, &name, index, captured.clone())
         });

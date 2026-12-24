@@ -568,6 +568,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             () if free::ours(i) => free::attribute(i, name),
             () if fp::ours(i) => fp::attribute(i, name),
             () if arrays::ours(i) => arrays::attribute(i, name),
+            () if printers::ours(i) => printers::attribute(i, name),
             () if elliptic::ours(i) => elliptic::attribute(i, name),
             () => None,
         }
