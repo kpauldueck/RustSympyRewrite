@@ -208,6 +208,16 @@ const TRANSFORMATION_NAMES: [(&str, Transformation); 13] = [
     ("split_symbols", Transformation::SplitSymbols),
 ];
 
+/// `sympy_parser.transformations`, which is also `str(T)`.
+pub(crate) fn transformations_text() -> String {
+    let line = |(i, t): (usize, &Transformation)| {
+        let name = TRANSFORMATION_NAMES.iter().find(|(_, of)| of == t);
+        format!("{i}: {}", name.expect("all have a name").0)
+    };
+    let lines: Vec<String> = TRANSFORMATIONS.iter().enumerate().map(line).collect();
+    lines.join("\n")
+}
+
 /// The transformation that is the function `name` of `sympy_parser`.
 pub fn transformation(name: &str) -> Option<Transformation> {
     let found = TRANSFORMATION_NAMES.iter().find(|(n, _)| *n == name);

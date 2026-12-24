@@ -243,7 +243,7 @@ struct Held {
 
 impl PyObject for Held {
     fn class(&self) -> &'static str {
-        "builtins.object"
+        not_ported(format!("the attribute {} of a class", self.name))
     }
 
     fn as_any(&self) -> &dyn Any {

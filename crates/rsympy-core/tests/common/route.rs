@@ -54,6 +54,10 @@ pub fn to_value(o: &Obj) -> Value {
                 .map(|(k, x)| (to_value(k), to_value(x)))
                 .collect(),
         ),
-        o => panic!("the answer {o:?}"),
+        o => {
+            // (first the text, which can be not ported)
+            let text = format!("{o:?}");
+            panic!("the answer {text}")
+        }
     }
 }

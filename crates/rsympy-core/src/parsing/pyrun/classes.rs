@@ -112,7 +112,7 @@ impl PyClass {
         self.attributes.borrow().clone()
     }
 
-    pub(crate) fn own(&self, name: &str) -> Option<Obj> {
+    pub(super) fn own(&self, name: &str) -> Option<Obj> {
         let attributes = self.attributes.borrow();
         attributes
             .iter()
@@ -323,6 +323,51 @@ pub(crate) fn class_text(c: &Rc<PyClass>) -> Option<String> {
         _ => false,
     });
     (of_module && plain).then(|| format!("<class '__main__.{}'>", c.name))
+}
+
+/// `cls.__dict__`.
+struct Names(Rc<PyClass>);
+
+impl crate::parsing::ext::PyObject for Names {
+    fn class(&self) -> &'static str {
+        "builtins.mappingproxy"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn text(&self) -> String {
+        not_ported("the text of the __dict__ of a class")
+    }
+
+    fn eq(&self, _: &Obj) -> bool {
+        not_ported("comparing the __dict__ of a class")
+    }
+
+    fn truthy(&self) -> bool {
+        true
+    }
+
+    fn contains(&self, item: &Obj) -> Option<bool> {
+        let Obj::Str(name) = item else {
+            return Some(false);
+        };
+        Some(match &**name {
+            "__module__" | "__doc__" | "__firstlineno__" | "__static_attributes__" => true,
+            // (only of a class whose bases have none)
+            "__dict__" | "__weakref__" | "__hash__" => not_ported(format!("{name} in a __dict__")),
+            name => self.0.own(name).is_some(),
+        })
+    }
+
+    fn subscript(&self, idx: &Obj) -> Obj {
+        match idx {
+            Obj::Str(name) if let Some(v) = self.0.own(name) => v,
+            _ if self.contains(idx) == Some(true) => not_ported("this key of a __dict__"),
+            _ => raise(ErrorKind::KeyError, super::methods::text(idx, "repr")),
+        }
+    }
 }
 
 /// The class object of a [`PyClass`].
@@ -678,6 +723,9 @@ pub(crate) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
 
 /// A class attribute as `obj.name` gives it.
 pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
+    if let Some(v) = described(&v, me, class) {
+        return v;
+    }
     match &v {
         Obj::Lambda(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
         Obj::Run(p) => match &**p {
@@ -691,8 +739,22 @@ pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
     }
 }
 
+/// What the `__get__` of a class attribute gives, if its class has one.
+fn described(v: &Obj, me: &Obj, class: &Obj) -> Option<Obj> {
+    let Obj::Inst(_) = v else { return None };
+    let get = own_attribute(&class_of(v)?, "__get__")?;
+    Some(eval::call(
+        &get,
+        vec![v.clone(), me.clone(), class.clone()],
+        vec![],
+    ))
+}
+
 /// A class attribute as `cls.name` gives it.
 fn unbound(v: Obj, class: &Obj) -> Obj {
+    if let Some(v) = described(&v, &Obj::None, class) {
+        return v;
+    }
     match &v {
         Obj::Run(p) => match &**p {
             PyObj::Static(f) => f.clone(),
@@ -797,6 +859,8 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 (_, Found::Own(v)) => unbound(v, o),
                 ("__name__" | "__qualname__", _) => Obj::str(&c.name),
                 ("__mro__", _) => Obj::tuple(mro(c)),
+                ("__dict__", _) => Obj::Py(Rc::new(Names(c.clone()))),
+                ("__module__", _) if c.source.is_none() => c.outer.module_name(),
                 (_, Found::Outside(b)) if matrices::is_part(&b) => matrices::attribute(o, &b, name),
                 (_, Found::Outside(_))
                     if predicates::is_predicate(c)
@@ -857,6 +921,7 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
                 let attributes = f.attributes.borrow();
                 match attributes.iter().find(|(k, _)| k == name) {
                     Some((_, v)) => v.clone(),
+                    None if name == "__globals__" && f.source.is_none() => f.globals(),
                     None if name == "__doc__" => f.docstring().map_or(Obj::None, |s| Obj::str(&s)),
                     None if name.starts_with("__") => {
                         not_ported(format!("the attribute {name} of a function"))

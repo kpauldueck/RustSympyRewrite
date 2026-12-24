@@ -631,6 +631,12 @@ impl Function {
         self.set_attribute("__wrapped__", wrapped.clone());
     }
 
+    /// `f.__globals__`.
+    fn globals(&self) -> Obj {
+        globals(&self.outer)
+            .unwrap_or_else(|| not_ported("the attribute __globals__ of this function"))
+    }
+
     /// `f.__dict__[name]`, or a `f.__doc__` that was set.
     pub fn attribute(&self, name: &str) -> Option<Obj> {
         let all = self.attributes.borrow();
@@ -783,6 +789,15 @@ pub struct Scope {
 /// `globals()` of the code of a module.
 struct Globals(Rc<Scope>);
 
+/// `globals()` of code in this scope, if its module is known.
+fn globals(mut scope: &Rc<Scope>) -> Option<Obj> {
+    while let Some(outer) = &scope.outer {
+        scope = outer;
+    }
+    let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
+    known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
+}
+
 impl super::ext::PyObject for Globals {
     fn class(&self) -> &'static str {
         "builtins.dict"
@@ -841,6 +856,18 @@ impl Scope {
             names_of_eval: None,
             star: Cell::new(false),
         })
+    }
+
+    /// `__name__` of the module around it.
+    fn module_name(&self) -> Obj {
+        match &self.outer {
+            Some(outer) => outer.module_name(),
+            None => match self.own("__name__") {
+                None => Obj::str("__main__"),
+                Some(Obj::Str(s)) if s.is_empty() => not_ported("the module of this class"),
+                Some(name) => name,
+            },
+        }
     }
 
     /// The scope of code that `eval` runs.
@@ -1582,12 +1609,7 @@ impl Names for Code {
     }
 
     fn globals(&mut self) -> Option<Obj> {
-        let mut scope = &self.0;
-        while let Some(outer) = &scope.outer {
-            scope = outer;
-        }
-        let known = scope.kind == ScopeKind::Module && scope.names_of_eval.is_none();
-        known.then(|| Obj::Py(Rc::new(Globals(scope.clone()))))
+        globals(&self.0)
     }
 
     fn run_here(&mut self, text: &str, exec: bool) -> Option<Obj> {
