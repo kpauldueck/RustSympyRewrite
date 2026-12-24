@@ -2,8 +2,7 @@
 //! `products.py`), and the methods of `ExprWithIntLimits`.
 //!
 //! Summing term by term, polynomials (Faulhaber's formula) and geometric
-//! terms work; `gosper_sum`, hypergeometric sums and residues need polys,
-//! and `apart` is only what leaves a polynomial or `1/(i + k)**n` alone.
+//! terms work; `gosper_sum`, hypergeometric sums and residues need polys.
 
 use rsympy_num::Int;
 
@@ -12,7 +11,7 @@ use crate::basic::Pattern;
 use crate::concrete::{self, Limit};
 use crate::delta::{self, Range};
 use crate::derivative::is_deep;
-use crate::error::{ErrorKind, catch_any, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::exprtools::py_gt;
 use crate::facts::Fact;
@@ -329,8 +328,9 @@ fn eval_sum_direct(e: &Expr, r: &Range, dif: i64) -> Expr {
 
 /// `apart(f, i)`, or `None` for a `PolynomialError`.
 fn apart(f: &Expr, i: &Expr) -> Option<Expr> {
-    let kinds = [ErrorKind::PolynomialError];
-    catch_any(&kinds, || crate::polyhooks::apart(f, Some(i))).ok()
+    catch_kind(ErrorKind::PolynomialError, || {
+        crate::polyhooks::apart(f, Some(i))
+    })
 }
 
 /// `eval_sum_symbolic(f, limits)`.

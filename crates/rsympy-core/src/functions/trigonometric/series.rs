@@ -167,7 +167,7 @@ pub(super) fn leading_term(e: &Expr, x: &Expr, _logx: Option<&Expr>, cdir: &Expr
 }
 
 /// `_eval_nseries` of `sin` and `cos`.
-fn sin_cos_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+fn sin_cos_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let mut arg = e.arg(0).clone();
     if let Some(logx) = logx {
         arg = arg.subs(&log(x), logx);
@@ -185,7 +185,7 @@ fn nonzero_integer(i: &Expr) -> bool {
 }
 
 /// `_eval_nseries` of the trigonometric functions.
-pub(super) fn nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+pub(super) fn nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let arg = e.arg(0);
     match e.cls() {
         C::Sin | C::Cos => sin_cos_nseries(e, x, n, logx, cdir),
@@ -358,7 +358,7 @@ fn root_point(e: &Expr, arg0: &Expr) -> Option<RootPoint> {
 pub(super) fn inverse_nseries(
     e: &Expr,
     x: &Expr,
-    n: i64,
+    n: &Expr,
     logx: Option<&Expr>,
     cdir: &Expr,
 ) -> Expr {

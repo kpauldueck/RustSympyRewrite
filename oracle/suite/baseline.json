@@ -220,12 +220,12 @@
     574
   ],
   "concrete/tests/test_sums_products.py": [
-    29,
-    3833
+    32,
+    3850
   ],
   "core/tests/test_args.py": [
-    288,
-    3993
+    289,
+    3994
   ],
   "core/tests/test_arit.py": [
     93,
@@ -280,8 +280,8 @@
     5470
   ],
   "core/tests/test_exprtools.py": [
-    8,
-    884
+    9,
+    885
   ],
   "core/tests/test_function.py": [
     59,
@@ -412,20 +412,20 @@
     2713
   ],
   "functions/combinatorial/tests/test_comb_numbers.py": [
-    27,
-    4801
+    29,
+    4810
   ],
   "functions/elementary/tests/test_complexes.py": [
-    25,
-    1673
+    26,
+    1675
   ],
   "functions/elementary/tests/test_exponential.py": [
     43,
     2668
   ],
   "functions/elementary/tests/test_hyperbolic.py": [
-    74,
-    3061
+    76,
+    3063
   ],
   "functions/elementary/tests/test_integers.py": [
     10,
@@ -444,24 +444,24 @@
     3054
   ],
   "functions/elementary/tests/test_trigonometric.py": [
-    94,
-    14112
+    95,
+    14113
   ],
   "functions/special/tests/test_bessel.py": [
-    28,
-    2617
+    29,
+    2618
   ],
   "functions/special/tests/test_beta_functions.py": [
     2,
     186
   ],
   "functions/special/tests/test_bsplines.py": [
-    7,
-    279
+    11,
+    283
   ],
   "functions/special/tests/test_delta_functions.py": [
-    1,
-    233
+    2,
+    246
   ],
   "functions/special/tests/test_elliptic_integrals.py": [
     3,
@@ -472,8 +472,8 @@
     2122
   ],
   "functions/special/tests/test_gamma_functions.py": [
-    17,
-    1544
+    18,
+    1599
   ],
   "functions/special/tests/test_hyper.py": [
     9,
@@ -496,8 +496,8 @@
     190
   ],
   "functions/special/tests/test_tensor_functions.py": [
-    1,
-    98
+    2,
+    107
   ],
   "functions/special/tests/test_zeta_functions.py": [
     10,
@@ -1049,7 +1049,7 @@
   ],
   "physics/mechanics/tests/test_pathway.py": [
     0,
-    98
+    100
   ],
   "physics/mechanics/tests/test_rigidbody.py": [
     0,
@@ -1557,7 +1557,7 @@
   ],
   "polys/tests/test_polyroots.py": [
     11,
-    1834
+    1837
   ],
   "polys/tests/test_polytools.py": [
     127,
@@ -1776,8 +1776,8 @@
     83
   ],
   "series/tests/test_limits.py": [
-    158,
-    2502
+    164,
+    2508
   ],
   "series/tests/test_limitseq.py": [
     9,
@@ -1804,8 +1804,8 @@
     402
   ],
   "series/tests/test_series.py": [
-    33,
-    1098
+    34,
+    1099
   ],
   "sets/tests/test_conditionset.py": [
     9,
@@ -2189,7 +2189,7 @@
   ],
   "utilities/tests/test_pickling.py": [
     1,
-    19071
+    19073
   ],
   "utilities/tests/test_wester.py": [
     139,

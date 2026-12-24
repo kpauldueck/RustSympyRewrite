@@ -13,13 +13,11 @@ use crate::functions::special::series::{
 use crate::functions::{Hints, call, cos, exp, gamma::gamma, log, sin};
 use crate::series::function::range_stop;
 use crate::series::hooks::prelude::*;
-use crate::series::protocol::{
-    eval_nseries_to, function_eval_as_leading_term, function_eval_aseries,
-};
+use crate::series::protocol::{eval_nseries, function_eval_as_leading_term, function_eval_aseries};
 
 /// `e._eval_nseries(x, n, logx, cdir)` of the Bessel functions, for an `n`
 /// that need not be an int, as `n`, and what `Function`'s does with it.
-fn function_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+fn function_eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     crate::series::function::eval_nseries(e, x, n, logx, cdir)
 }
 
@@ -95,9 +93,9 @@ pub(super) fn scaled_nseries(
         } else {
             super::scaled_besselk_rewrite_intractable(e, e.args(), &h)
         };
-        return eval_nseries_to(&f.expect("it always rewrites"), x, n, logx, &zero);
+        return eval_nseries(&f.expect("it always rewrites"), x, n, logx, &zero);
     }
-    function_nseries(e, x, n, logx, &zero)
+    function_eval_nseries(e, x, n, logx, &zero)
 }
 
 // ---------------------------------------------------------------------------
@@ -212,11 +210,11 @@ pub(super) fn nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &
         return e.clone();
     };
     if !yes(ex.is_positive()) {
-        return function_nseries(e, x, n, logx, cdir);
+        return function_eval_nseries(e, x, n, logx, cdir);
     }
     let newn = crate::functions::ceiling(&(n / &ex));
     let o = order_of(x, n);
-    let r = remove_o(&eval_nseries_to(&(z / 2), x, n, logx, cdir));
+    let r = remove_o(&eval_nseries(&(z / 2), x, n, logx, cdir));
     if is(&r, C::Zero) {
         return o;
     }
@@ -257,14 +255,14 @@ pub(super) fn bessely_nseries(
         return e.clone();
     };
     if !(yes(ex.is_positive()) && yes(nu.is_integer())) {
-        return function_nseries(e, x, n, logx, cdir);
+        return function_eval_nseries(e, x, n, logx, cdir);
     }
     let newn = crate::functions::ceiling(&(n / &ex));
     let a = (int(2) / &pi) * log(&(z / 2)) * besselj(nu, z);
-    let a = eval_nseries_to(&a, x, n, logx, cdir);
+    let a = eval_nseries(&a, x, n, logx, cdir);
 
     let o = order_of(x, n);
-    let r = remove_o(&eval_nseries_to(&(z / 2), x, n, logx, cdir));
+    let r = remove_o(&eval_nseries(&(z / 2), x, n, logx, cdir));
     if is(&r, C::Zero) {
         return o;
     }
@@ -299,9 +297,9 @@ pub(super) fn besselk_nseries(
     // In case of powers less than 1, number of terms need to be computed
     // separately to avoid repeated callings of _eval_nseries with wrong n
     if !yes(ex.is_positive()) {
-        return function_nseries(e, x, n, logx, cdir);
+        return function_eval_nseries(e, x, n, logx, cdir);
     }
-    let r = remove_o(&eval_nseries_to(&(z / 2), x, n, logx, cdir));
+    let r = remove_o(&eval_nseries(&(z / 2), x, n, logx, cdir));
     if is(&r, C::Zero) {
         return big_o(&(ops::pow(z, &-nu) + ops::pow(z, nu)), x);
     }
@@ -310,7 +308,7 @@ pub(super) fn besselk_nseries(
         // Reference: https://functions.wolfram.com/Bessel-TypeFunctions/BesselK/06/01/04/01/02/0008/ (only for integer order)
         let newn = crate::functions::ceiling(&(n / &ex));
         let a = minus_one_to(&(nu - 1)) * log(&(z / 2)) * besseli(nu, z);
-        let a = eval_nseries_to(&a, x, n, logx, cdir);
+        let a = eval_nseries(&a, x, n, logx, cdir);
         let t = mexpand(&ops::pow(&r, &int(2)));
 
         let mut b = vec![];

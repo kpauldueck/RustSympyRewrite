@@ -14,8 +14,8 @@ use crate::polyhooks::cancel;
 use crate::powsimp::{Combine, powsimp};
 use crate::series::outside::limit;
 use crate::series::protocol::{
-    as_leading_term, dir, eval_as_leading_term, eval_nseries, function_eval_nseries, nseries,
-    remove_o, series_terms,
+    TermCount, as_leading_term, dir, eval_as_leading_term, eval_nseries, function_eval_nseries,
+    nseries, remove_o, series_terms,
 };
 use crate::symbol::dummy;
 
@@ -104,7 +104,7 @@ pub(crate) fn leading(e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `e._eval_nseries(x, n, logx)`.
-pub(crate) fn plain_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
+pub(crate) fn plain_nseries(e: &Expr, x: &Expr, n: impl TermCount, logx: Option<&Expr>) -> Expr {
     eval_nseries(e, x, n, logx, &s::zero())
 }
 
@@ -192,7 +192,13 @@ pub(crate) fn leading_by_log(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir: &Exp
 }
 
 /// `self.rewrite(log)._eval_nseries(x, n, logx=logx, cdir=cdir)`.
-pub(crate) fn nseries_by_log(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+pub(crate) fn nseries_by_log(
+    e: &Expr,
+    x: &Expr,
+    n: &Expr,
+    logx: Option<&Expr>,
+    cdir: &Expr,
+) -> Expr {
     eval_nseries(&e.rewrite("log"), x, n, logx, cdir)
 }
 
@@ -213,13 +219,13 @@ pub(crate) struct RootPoint {
 pub(crate) fn nseries_at_root_point(
     e: &Expr,
     x: &Expr,
-    n: i64,
+    n: &Expr,
     logx: Option<&Expr>,
     point: RootPoint,
 ) -> Expr {
     let t = dummy(Some("t"), &[(Fact::Positive, true)]);
     let ser = func(e, &(point.near)(&t)).rewrite("log");
-    let ser = nseries(&ser, &t, 2 * n, None, &s::zero());
+    let ser = nseries(&ser, &t, &(int(2) * n), None, &s::zero());
     let arg1 = point.distance;
     let f = leading(&arg1, x);
     let g = (&arg1 - &f) / &f;
@@ -227,7 +233,7 @@ pub(crate) fn nseries_at_root_point(
         && !yes(super::meromorphic::is_meromorphic(&g, x, &s::zero()))
     {
         // cannot be expanded
-        return if n == 0 {
+        return if *n == s::zero() {
             order(&s::one(), &[])
         } else {
             value + big_o(&sqrt(x), x)
@@ -236,7 +242,7 @@ pub(crate) fn nseries_at_root_point(
     let res1 = plain_nseries(&sqrt(&(s::one() + g)), x, n, logx);
     let res = default_expand(&(remove_o(&res1) * sqrt(&f)));
     let ser = default_expand(&remove_o(&ser).subs(&t, &res));
-    powsimp(&ser, Combine::All) + big_o(&ops::pow(x, &int(n)), x)
+    powsimp(&ser, Combine::All) + big_o(&ops::pow(x, n), x)
 }
 
 /// `cut(e, x0, dir)`: what `e`'s class does at the point `x0`; `dir` gives
@@ -264,7 +270,7 @@ pub(crate) fn leading_on_branch(
 /// `Function._eval_nseries`, moved to the right branch by `cut(arg0, dir)`.
 pub(crate) fn nseries_on_branch(
     e: &Expr,
-    (x, n, logx, cdir): (&Expr, i64, Option<&Expr>, &Expr),
+    (x, n, logx, cdir): (&Expr, &Expr, Option<&Expr>, &Expr),
     arg0: &Expr,
     cut: CutAt,
 ) -> Expr {
@@ -310,31 +316,6 @@ macro_rules! series_hooks {
     };
     (@nseries $f:expr) => {
         fn eval_nseries(
-            &self,
-            e: &Expr,
-            x: &Expr,
-            n: i64,
-            logx: Option<&Expr>,
-            cdir: &Expr,
-        ) -> Expr {
-            let f: fn(&Expr, &Expr, i64, Option<&Expr>, &Expr) -> Expr = $f;
-            f(e, x, n, logx, cdir)
-        }
-    };
-    // (for a method that also takes an `n` that is no int)
-    (@nseries_to $f:expr) => {
-        fn eval_nseries(
-            &self,
-            e: &Expr,
-            x: &Expr,
-            n: i64,
-            logx: Option<&Expr>,
-            cdir: &Expr,
-        ) -> Expr {
-            self.eval_nseries_to(e, x, &Expr::integer(n), logx, cdir)
-        }
-
-        fn eval_nseries_to(
             &self,
             e: &Expr,
             x: &Expr,

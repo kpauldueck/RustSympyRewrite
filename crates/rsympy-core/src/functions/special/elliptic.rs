@@ -73,7 +73,7 @@ impl Head for EllipticKHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::nseries;
+        nseries = series::nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
@@ -251,7 +251,7 @@ impl Head for EllipticEHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::nseries;
+        nseries = series::nseries;
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {

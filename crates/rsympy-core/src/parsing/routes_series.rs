@@ -168,7 +168,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let required = if optional_logx { 2 } else { 3 };
             let [x, n, logx, cdir] = args.bind(["x", "n", "logx", "cdir"], required);
             let (n, logx, cdir) = (sympified(n), optional(logx), or_zero(cdir));
-            expr(protocol::eval_nseries_to(
+            expr(protocol::eval_nseries(
                 e,
                 &sympified(x),
                 &n,
@@ -189,7 +189,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 Some(x) if !x0.truthy() && dir == "+" => {
                     let (logx, cdir) = (optional(logx), or_zero(cdir));
                     let n = n.map_or_else(|| Expr::integer(6), |n| sympified(Some(n)));
-                    expr(protocol::eval_nseries_to(e, &x, &n, logx.as_ref(), &cdir))
+                    expr(protocol::eval_nseries(e, &x, &n, logx.as_ref(), &cdir))
                 }
                 x => expr(protocol::series(
                     e,

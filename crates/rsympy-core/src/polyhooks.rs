@@ -483,9 +483,12 @@ pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
         return None;
     };
     let (rest, one) = (add(rest), s::one());
-    // solveset would write one over a sum anew
-    let inverse = |e: &Expr| e.is_Pow() && e.arg(0).is_Add();
-    if preorder_traversal(&rest, Keys::None).any(|e| inverse(&e)) {
+    // (`solveset` starts with `together(e)`, which rewrites a constant with a
+    // sum in a denominator)
+    if crate::exprtools::fraction(&together(&rest), false)
+        .1
+        .has_cls(C::Add)
+    {
         return None;
     }
     let (a, power) = term.as_coeff_Mul(false);

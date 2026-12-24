@@ -27,7 +27,7 @@ pub(super) fn sign_nseries(e: &Expr, x: &Expr, cdir: &Expr) -> Expr {
 }
 
 /// `Abs._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn abs_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
+pub(super) fn abs_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     let arg = e.arg(0);
     let mut direction = leadterm(arg, x, None, &s::zero()).0;
     let log_x = log(x);
@@ -65,8 +65,8 @@ pub(super) fn arg_leading_term(e: &Expr, x: &Expr, cdir: &Expr) -> Expr {
 }
 
 /// `arg._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn arg_nseries(e: &Expr, x: &Expr, n: i64, cdir: &Expr) -> Expr {
-    if n <= 0 {
+pub(super) fn arg_nseries(e: &Expr, x: &Expr, n: &Expr, cdir: &Expr) -> Expr {
+    if ops::le(n, &s::zero()).truthy() {
         return order(&s::one(), &[]);
     }
     arg_leading_term(e, x, cdir)

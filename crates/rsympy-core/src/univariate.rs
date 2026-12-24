@@ -5,6 +5,7 @@
 //! `r - x0`).
 
 use rsympy_num::{Int, Rational};
+use rsympy_poly::Dom;
 
 use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
@@ -237,7 +238,7 @@ pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
         _ => return algebraic_root_sides(d, x, x0),
     };
     let x0 = Rational::new(x0.p(), x0.q()).expect("a nonzero denominator");
-    let seq = sturm(&p);
+    let seq = sturm(p);
     let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
     let at_inf = sign_changes(seq.iter().map(lead));
     let at_neg_inf = sign_changes(

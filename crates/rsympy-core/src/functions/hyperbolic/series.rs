@@ -275,7 +275,7 @@ fn root_point(e: &Expr, arg0: &Expr) -> Option<RootPoint> {
 pub(super) fn inverse_nseries(
     e: &Expr,
     x: &Expr,
-    n: i64,
+    n: &Expr,
     logx: Option<&Expr>,
     cdir: &Expr,
 ) -> Expr {

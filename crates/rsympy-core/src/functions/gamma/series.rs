@@ -13,7 +13,7 @@ use crate::series::protocol::function_eval_aseries;
 use crate::series::protocol::getn;
 
 /// `gamma._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn gamma_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
+pub(super) fn gamma_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     let arg = e.arg(0);
     let x0 = limit_at_zero(arg, x);
     if !(x0.is_Integer() && !x0.p().is_positive()) {
@@ -147,7 +147,7 @@ pub(super) fn gamma_order_leading_term(e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `loggamma._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn loggamma_nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
+pub(super) fn loggamma_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     let x0 = limit_at_zero(e.arg(0), x);
     if yes(x0.is_zero()) {
         let f = super::loggamma_rewrite_intractable(e, e.args(), &Hints::default())

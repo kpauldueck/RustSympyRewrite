@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use crate::compare::{SortKey, default_sort_key, key_lt, nodes};
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
-use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical, taylor};
+use crate::functions::special::{bessel, bsplines, errors, hyper, orthogonal, spherical};
 use crate::functions::{self, HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
 
@@ -17,12 +17,7 @@ use super::pyobj::Obj;
 
 /// The methods of [`call_method`]: those the classes here define, which
 /// `Expr` does not have.
-pub(super) const METHODS: &[&str] = &[
-    "_eval_expand_func",
-    "get_period",
-    "integrand",
-    "taylor_term",
-];
+pub(super) const METHODS: &[&str] = &["_eval_expand_func", "get_period", "integrand", "is_simple"];
 
 /// `for x in o` of a list, tuple or SymPy tuple; Python's `TypeError` for
 /// what has no items.
@@ -39,7 +34,7 @@ fn items(o: &Obj) -> Vec<Obj> {
         Obj::Int(_) | Obj::Float(_) | Obj::Bool(_) | Obj::None => {
             type_error(format!("'{}' object is not iterable", type_name(o)))
         }
-        _ => not_ported(format!("iterating over a {}", type_name(o))),
+        _ => super::dispatch::iterate(o),
     }
 }
 
@@ -125,6 +120,15 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             Obj::Expr(hyper::meijerg_ordered(parts, &sympify_expr(z), evaluate))
         }
+        "tensor_functions.Eijk" => {
+            let evaluate = args.take("evaluate").map(|v| v.truthy());
+            args.no_more_keywords();
+            Obj::Expr(functions::call_with(
+                C::LeviCivita,
+                args.sympify(),
+                evaluate,
+            ))
+        }
         "error_functions.E1" => {
             let [z] = args.bind(["z"], 1);
             Obj::Expr(errors::e1(&required(z)))
@@ -193,7 +197,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
 pub(super) fn is_method_of(e: &Expr, name: &str) -> bool {
     match name {
         "get_period" | "integrand" => e.is_cls(C::Meijerg),
-        "taylor_term" => taylor::CLASSES.contains(&e.cls()),
+        "is_simple" => e.is_cls(C::DiracDelta),
         "_eval_expand_func" => e.is_a(Tag::Function) && !e.is_a(Tag::AppliedUndef),
         _ => false,
     }
@@ -210,18 +214,10 @@ pub(super) fn call_method(e: &Expr, name: &str, args: &mut Args) -> Obj {
             let [s] = args.bind(["s"], 1);
             hyper::integrand(e, &sympify_expr(&s.expect("required")))
         }
-        "taylor_term" => {
-            args.no_more_keywords();
-            let mut pos = std::mem::take(&mut args.pos).into_iter();
-            let n = match pos.next() {
-                Some(n @ Obj::Int(_)) => int(Some(n), "an order"),
-                _ => not_ported("taylor_term of what is no Python int"),
-            };
-            let rest: Vec<Expr> = pos.map(|p| sympify_expr(&p)).collect();
-            let Some((x, previous)) = rest.split_first() else {
-                type_error("taylor_term() missing 1 required positional argument: 'x'")
-            };
-            taylor::taylor_term(e.cls(), n, x, previous)
+        "is_simple" => {
+            let [x] = args.bind(["x"], 1);
+            let x = sympify_expr(&x.expect("required"));
+            return Obj::Bool(crate::functions::delta::is_simple(e, &x));
         }
         _ => {
             let mut hints = Hints::default();

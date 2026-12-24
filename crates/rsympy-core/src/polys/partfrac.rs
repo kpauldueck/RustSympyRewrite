@@ -106,6 +106,21 @@ impl Apart {
 
     /// Where `f` is no rational function: its parts.
     fn non_commutative(&self, f: &Expr) -> Expr {
+        if f.is_cls(C::MatMul) {
+            // (is_Mul, and all of it is in the second part)
+            if f.args().iter().any(|a| a.is_commutative() == Some(true)) {
+                not_ported("apart of a matrix product with a coefficient");
+            }
+            return f.clone();
+        }
+        if f.is_cls(C::MatAdd) {
+            // (is_Add; the terms with commutative factors are an empty sum)
+            let tried = |e: &Expr| {
+                catch_any(&[ErrorKind::NotImplementedError], || self.apart(e))
+                    .unwrap_or_else(|_| e.clone())
+            };
+            return f.func(f.args().iter().map(tried).collect());
+        }
         if f.is_Mul() {
             let (c, nc) = f.args_cnc(false);
             let nc = mul(nc);

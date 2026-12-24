@@ -21,7 +21,7 @@ pub(super) fn leading_term(e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `Piecewise._eval_nseries(x, n, logx, cdir)`.
-pub(super) fn nseries(e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>) -> Expr {
+pub(super) fn nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     piecewise(
         e.args()
             .iter()

@@ -7,7 +7,7 @@ use crate::functions::{cos, sin};
 use crate::numbers::float_from_f64;
 
 /// The classes with a `taylor_term` here.
-pub const CLASSES: &[C] = &[
+pub(crate) const CLASSES: &[C] = &[
     C::Erf,
     C::Erfc,
     C::Erfi,
