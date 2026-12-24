@@ -9,7 +9,7 @@ mod codegen;
 mod crypto;
 mod discrete;
 mod factors;
-pub(super) mod facts;
+pub(in crate::parsing) mod facts;
 pub(crate) use discrete::linrec_coeffs;
 mod elliptic;
 mod fp;
@@ -133,9 +133,6 @@ const STATEFUL: &[&str] = &[
     ARRAY,
     RANDOM,
     EXCEPTION_INFO,
-    // (what an ExceptionInfo holds)
-    "builtins.NotImplementedError",
-    "builtins.ValueError",
     logic::CNF,
     logic::CONTEXT,
     logic::ENCODED_CNF,
@@ -165,7 +162,10 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(crate) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path)
+    // (what an ExceptionInfo holds)
+    let exception = |n: &str| n.ends_with("Error") || n == "Exception";
+    path.strip_prefix("builtins.").is_some_and(exception)
+        || STATEFUL.contains(&path)
         || super::routes_roots::OURS.contains(&path)
         || path == super::routes_monomials::MONOMIAL
         || fp::OURS.contains(&path)
@@ -175,7 +175,7 @@ pub(crate) fn known(path: &str) -> bool {
         || path == FINITE_DENSITY
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
-        || path == super::pyrun::DISPATCHER
+        || super::pyrun::DISPATCH_CLASSES.contains(&path)
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -539,6 +539,9 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             .or_else(|| factors::property(i, name))
     {
         return Some(v);
+    }
+    if super::pyrun::is_dispatcher_method(o, name) {
+        return Some(Obj::Method(Rc::new((o.clone(), name.to_string()))));
     }
     not_ported(format!("the attribute {}.{name}", type_name(o)))
 }

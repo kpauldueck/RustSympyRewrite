@@ -535,14 +535,14 @@ pub(crate) fn one_text(f: &dyn Fn() -> String) -> String {
         w.blank = false;
         w.places.clear();
         w.written.clear();
-        w.numbers.clone()
+        w.numbers.len() as u64
     });
     let text = f();
     if !writer(|w| w.places.values().any(|n| *n > 1)) {
         return text;
     }
     writer(|w| {
-        w.numbers = numbers;
+        w.numbers.retain(|_, n| *n <= numbers);
         w.written.clear();
         w.sharing = true;
     });
@@ -931,11 +931,11 @@ fn write_function(out: &mut String, f: &Rc<pyrun::Function>) {
 
 fn write_native(out: &mut String, at: &Rc<PyObj>, n: &pyrun::Native) {
     let (module, name) = n.target.rsplit_once('.').expect("a path");
-    if let Some((module, name, k, v)) = n.place() {
+    if let Some((module, name, captured)) = n.place() {
         if write_code(out, "Closure_", Rc::as_ptr(at) as usize, n.target) {
-            out.push_str(&format!("'{module}', '{name}', 0, {{'{k}': "));
-            write(out, v);
-            out.push_str("})");
+            out.push_str(&format!("'{module}', '{name}', 0, "));
+            write_names(out, &captured);
+            out.push(')');
         }
         return;
     }

@@ -4,10 +4,12 @@
 //! Generators give an [`Obj::Iter`]. Where SymPy yields one list again and
 //! again and changes it in between, every item here is a list of its own.
 
+pub(crate) mod counting;
 pub mod enumerative;
 pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
 mod misc;
+pub(crate) mod partition_objects;
 pub mod textwrap;
 
 use std::cell::RefCell;
@@ -87,6 +89,8 @@ impl Seq {
             Obj::Str(_) => SeqKind::Str,
             Obj::List(_) => SeqKind::List,
             Obj::Tuple(_) => SeqKind::Tuple,
+            // (only its items are read)
+            Obj::PyRange(..) => SeqKind::List,
             Obj::Int(_) | Obj::Bool(_) | Obj::None | Obj::Float(_) => {
                 type_error(format!("'{}' object is not subscriptable", type_name(o)))
             }

@@ -321,6 +321,9 @@ fn outside_has(class: &Obj, name: &str) -> bool {
         };
         return own.contains(&name) || filter || inherited;
     }
+    if e.target == NOT_ITERABLE {
+        return false;
+    }
     match eval::basic_class(e) {
         Some(c) => calls::class_has(c, name),
         None => not_ported(format!(
@@ -329,6 +332,10 @@ fn outside_has(class: &Obj, name: &str) -> bool {
         )),
     }
 }
+
+/// A class with no members, which says that its objects do not count as
+/// iterable.
+const NOT_ITERABLE: &str = "sympy.utilities.iterables.NotIterable";
 
 /// Looks `name` up in the class and its bases, or in those after `after`.
 fn find(c: &Rc<PyClass>, name: &str, after: Option<&Rc<PyClass>>) -> Found {
@@ -626,6 +633,7 @@ fn new_outside(base: &Obj, mut args: Args) -> Result<Obj, Args> {
         // (object.__new__ takes arguments only for a class with its own
         // __init__; what it does then is the same)
         "builtins.object" => Obj::None,
+        NOT_ITERABLE if args.pos.is_empty() && args.kw.is_empty() => Obj::None,
         "sympy.core.basic.Basic" | "sympy.core.expr.Expr" if args.kw.is_empty() => {
             Obj::tuple(std::mem::take(&mut args.pos))
         }
@@ -676,6 +684,9 @@ pub(super) fn call_object(f: &Obj, args: Args) -> Result<Obj, Args> {
 }
 
 fn with_self(f: &Obj, me: &Obj, mut args: Args) -> Obj {
+    if let Some(v) = multidispatch::call_of(f, me, &args) {
+        return v;
+    }
     args.pos.insert(0, me.clone());
     eval::call(f, args.pos, args.kw)
 }
@@ -756,6 +767,7 @@ pub(super) fn issubclass(a: &Obj, b: &Obj) -> bool {
             match (x.target, y.target) {
                 ("builtins.bool", "builtins.int") => true,
                 (x, y) if x.starts_with("builtins.") && plain_type(y) => false,
+                (x, "builtins.tuple" | "builtins.dict") if plain_type(x) => false,
                 (x, y) if x.starts_with("sympy.") && plain_type(y) => false,
                 (x, y) if plain_type(x) && y.starts_with("sympy.") => false,
                 (x, y) => not_ported(format!("whether {x} derives from {y}")),
@@ -770,7 +782,16 @@ fn plain_type(target: &str) -> bool {
     target.strip_prefix("builtins.").is_some_and(|n| {
         matches!(
             n,
-            "int" | "float" | "bool" | "str" | "list" | "bytes" | "complex" | "set"
+            "int"
+                | "float"
+                | "bool"
+                | "str"
+                | "list"
+                | "bytes"
+                | "complex"
+                | "set"
+                | "frozenset"
+                | "type"
         )
     })
 }

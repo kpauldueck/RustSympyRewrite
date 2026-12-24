@@ -1105,16 +1105,35 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.logic.boolalg.simplify_logic" => {
             let [e, form, deep, force, dontcare] =
                 args.bind(["expr", "form", "deep", "force", "dontcare"], 1);
-            if given(dontcare).is_some() {
-                not_ported("simplify_logic with dontcare");
-            }
             let form = given(form).map(|f| string(&f, "a form"));
-            expr(boolalg::simplify_logic(
+            let dontcare = given(dontcare).map(|d| sympify_expr(&d));
+            expr(boolalg::simplify_logic_dontcare(
                 &sympified(e),
                 form.as_deref(),
                 flag(deep, true),
                 flag(force, false),
+                dontcare.as_ref(),
             ))
+        }
+        "sympy.logic.boolalg.conjuncts" | "sympy.logic.boolalg.disjuncts" => {
+            // cls.make_args(expr): `expr.args` as they are, or `expr` in a set
+            let [e] = args.bind(["expr"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            let v = if target.ends_with("conjuncts") {
+                boolalg::conjuncts(&e)
+            } else {
+                boolalg::disjuncts(&e)
+            };
+            Obj::FrozenSet(Rc::new(exprs(v)))
+        }
+        path if path.starts_with("sympy.logic.boolalg._simplify_patterns_") => {
+            let name = &path["sympy.logic.boolalg._simplify_patterns_".len()..];
+            let Some(v) = crate::logic::simplify::patterns(name) else {
+                return Err(args);
+            };
+            args.bind::<0>([], 0);
+            let pair = |(a, b): &(Expr, Expr)| Obj::tuple(vec![expr(a.clone()), expr(b.clone())]);
+            Obj::tuple(v.iter().map(pair).collect())
         }
         "sympy.logic.boolalg.gateinputcount" => {
             let [e] = args.bind(["expr"], 1);
@@ -1384,6 +1403,9 @@ fn term_specs(o: &Obj) -> Vec<boolalg::TermSpec> {
                     .map(|(k, v)| (sympify_expr(k), small(v, "a bit")))
                     .collect(),
             ),
+            Obj::Str(_) | Obj::Float(_) | Obj::None | Obj::Set(_) | Obj::Expr(_) => {
+                type_error("A term list can only contain lists, ints or dicts.")
+            }
             _ => not_ported("a minterm of this type"),
         })
         .collect()
@@ -1783,7 +1805,20 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                     compare::py_sort_by(&mut v, lt);
                     Obj::list(v.into_iter().map(|p| p.1).collect())
                 }
-                Some(_) => not_ported("sorted() with this key"),
+                Some(key) => {
+                    let mut v: Vec<(Obj, Obj)> = items
+                        .into_iter()
+                        .map(|o| (eval::call(&key, vec![o.clone()], vec![]), o))
+                        .collect();
+                    let lt =
+                        |a: &(Obj, Obj), b: &(Obj, Obj)| dispatch::binary("<", &a.0, &b.0).truthy();
+                    if reverse {
+                        compare::py_sort_by_reverse(&mut v, lt);
+                    } else {
+                        compare::py_sort_by(&mut v, lt);
+                    }
+                    Obj::list(v.into_iter().map(|p| p.1).collect())
+                }
             }
         }
         _ => return Err(args),

@@ -21,7 +21,7 @@ use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PrinterObj};
 
 use super::classes::{self, PyClass};
-use super::{Native, PyObj};
+use super::{Native, PyObj, multidispatch};
 
 const FUNCTION: &str = "sympy.core.function.Function";
 const EXPR: &str = "sympy.core.expr.Expr";
@@ -769,6 +769,10 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 vec![b],
                 vec![("method".into(), method.clone())],
             )
+        }
+        (Native::REGISTER | Native::DISPATCH, _) => {
+            given(1, &args);
+            multidispatch::decorate(n, args.pos.remove(0))
         }
         _ => not_ported(format!("{} with these arguments", n.target)),
     }

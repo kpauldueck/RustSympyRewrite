@@ -317,7 +317,12 @@ fn dpll_parts(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [c, s, m] = args
                 .bind(["clauses", "symbols", "model"], 3)
                 .map(|o| o.expect("required"));
-            model(dpll::dpll(exprs(&c), exprs(&s), bool_model(Some(m))))
+            let mut symbols = exprs(&s);
+            let found = dpll::dpll(exprs(&c), &mut symbols, bool_model(Some(m)));
+            if let Obj::List(l) = &s {
+                *l.borrow_mut() = symbols.into_iter().map(Obj::Expr).collect();
+            }
+            model(found)
         }
         "dpll_int_repr" => {
             let [c, s, m] = args

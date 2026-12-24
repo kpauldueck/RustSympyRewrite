@@ -468,6 +468,17 @@ static OR: Patterns = LazyLock::new(|| parse_patterns(PATTERNS_OR));
 /// `_simplify_patterns_xor()`.
 static XOR: Patterns = LazyLock::new(|| parse_patterns(PATTERNS_XOR));
 
+/// The table of `_simplify_patterns_<name>()`.
+pub fn patterns(name: &str) -> Option<&'static [(Expr, Expr)]> {
+    Some(match name {
+        "and" => &AND,
+        "and3" => &AND3,
+        "or" => &OR,
+        "xor" => &XOR,
+        _ => return None,
+    })
+}
+
 fn is_inequality(r: &Expr) -> bool {
     r.is_a(Tag::Relational) && !matches!(r.cls(), C::Equality | C::Unequality)
 }

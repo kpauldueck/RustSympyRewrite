@@ -302,6 +302,10 @@ impl DefaultDict {
     }
 
     fn read(text: &str) -> Option<Obj> {
+        // (others are an `Instance`)
+        if !text.contains("'default_factory': builtins.int}") {
+            return None;
+        }
         let (_, base, attributes) = parse_new(text)?;
         let Obj::Dict(d) = base else { return None };
         match &attributes[..] {

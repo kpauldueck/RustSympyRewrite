@@ -185,7 +185,7 @@ fn flatten(v: Vec<Obj>, levels: Option<i64>, cls: Option<&Obj>) -> Vec<Obj> {
         if reducible(&el, cls) {
             let inner = match &el {
                 Obj::Expr(e) => e.args().iter().cloned().map(Obj::Expr).collect(),
-                Obj::Set(_) => not_ported("flatten of a set"),
+                el @ Obj::Set(_) => dispatch::iterate(el),
                 // (`el.args`, of a Basic whose class is Python code's)
                 o @ Obj::Inst(i) if instance::is_basic(i) => items(&eval::getattr(o, "args")),
                 el => items(el),
@@ -899,7 +899,9 @@ pub(super) fn multiset_partitions(multiset: &Obj, m: Option<i64>) -> Vec<Obj> {
         out.push(Obj::list(parts.collect()));
     };
     match m {
-        Some(m) if m != 0 => enumerative::enum_range(&multiplicities, m - 1, m, &mut visit),
+        Some(m) if m != 0 => {
+            enumerative::State::default().enum_range(&multiplicities, m - 1, m, &mut visit);
+        }
         _ => enumerative::multiset_partitions_taocp(&multiplicities, &mut visit),
     }
     out
@@ -1375,6 +1377,12 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [f] = args.bind(["func"], 1);
             Obj::str(&super::super::pyrun::capture(&f.expect("required")))
         }
+        // (deprecated names for functions of the core)
+        "ordered" | "default_sort_key" => {
+            crate::ctx::warn_deprecated();
+            let f = dispatch::object(&format!("sympy.core.sorting.{name}"), false);
+            dispatch::call(&f, args.pos, args.kw)
+        }
         "is_palindromic" => {
             let [s, i, j] = args.bind(["s", "i", "j"], 1);
             let s = Seq::new(&s.expect("required"));
@@ -1506,7 +1514,25 @@ pub(super) fn call(name: &str, mut args: Args) -> Result<Obj, Args> {
                 None | Some(Obj::None) => 0,
                 Some(b) => {
                     match crate::error::catch_kind(ErrorKind::ValueError, || as_int(&b, true)) {
-                        None => not_ported("ibin with all the numbers of n bits"),
+                        None => {
+                            let n = small(&Obj::Int(n), "a number of bits") as usize;
+                            let all = product(&[int(0), int(1)], n);
+                            let as_text = |v: Vec<Obj>| {
+                                let bit = |o: &Obj| if o.truthy() { '1' } else { '0' };
+                                Obj::str(&v.iter().map(bit).collect::<String>())
+                            };
+                            let text = text.is_some_and(|t| t.truthy());
+                            let all = all.into_iter();
+                            // (`"0"` for no bits: bin(0) has one)
+                            if text && n == 0 {
+                                return Ok(generator(vec![Obj::str("0")]));
+                            }
+                            return Ok(generator(if text {
+                                all.map(as_text).collect()
+                            } else {
+                                all.map(Obj::tuple).collect()
+                            }));
+                        }
                         Some(b) => {
                             let b = small(&Obj::Int(b), "a number of bits");
                             if width > b {

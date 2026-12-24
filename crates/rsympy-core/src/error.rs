@@ -85,6 +85,8 @@ pub enum ErrorKind {
     /// `sympy.printing.codeprinter.PrintMethodNotImplementedError` (a
     /// `NotImplementedError` subclass).
     PrintMethodNotImplementedError,
+    /// `sympy.multipledispatch.dispatcher.MDNotImplementedError` (another).
+    MDNotImplementedError,
     /// `sympy.printing.codeprinter.AssignmentError`.
     AssignmentError,
     /// `sympy.utilities.codegen.CodeGenError`.
@@ -232,6 +234,7 @@ impl ErrorKind {
         ErrorKind::IndexException,
         ErrorKind::IndexConformanceException,
         ErrorKind::PrintMethodNotImplementedError,
+        ErrorKind::MDNotImplementedError,
         ErrorKind::AssignmentError,
         ErrorKind::CodeGenError,
         ErrorKind::CodeGenArgumentListError,
@@ -323,6 +326,7 @@ impl ErrorKind {
             ErrorKind::IndexException => "IndexException",
             ErrorKind::IndexConformanceException => "IndexConformanceException",
             ErrorKind::PrintMethodNotImplementedError => "PrintMethodNotImplementedError",
+            ErrorKind::MDNotImplementedError => "MDNotImplementedError",
             ErrorKind::AssignmentError => "AssignmentError",
             ErrorKind::CodeGenError => "CodeGenError",
             ErrorKind::CodeGenArgumentListError => "CodeGenArgumentListError",
@@ -427,7 +431,8 @@ impl ErrorKind {
                     | (ErrorKind::ODENonlinearError, ErrorKind::NonlinearError)
                     | (ErrorKind::ODEOrderError, ErrorKind::ValueError)
                     | (
-                        ErrorKind::PrintMethodNotImplementedError,
+                        ErrorKind::PrintMethodNotImplementedError
+                            | ErrorKind::MDNotImplementedError,
                         ErrorKind::NotImplementedError
                     )
                     | (

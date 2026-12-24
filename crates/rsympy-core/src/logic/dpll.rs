@@ -157,7 +157,8 @@ pub fn find_unit_clause_int_repr(
 }
 
 /// `dpll(clauses, symbols, model)`.
-pub fn dpll(mut clauses: Vec<Expr>, mut symbols: Vec<Expr>, mut model: Model) -> Option<Model> {
+/// It removes the symbols that it sets from `symbols`.
+pub fn dpll(mut clauses: Vec<Expr>, symbols: &mut Vec<Expr>, mut model: Model) -> Option<Model> {
     let remove = |symbols: &mut Vec<Expr>, p: &Expr| match symbols.iter().position(|x| x == p) {
         Some(i) => drop(symbols.remove(i)),
         None => raise(ErrorKind::ValueError, "list.remove(x): x not in list"),
@@ -165,12 +166,12 @@ pub fn dpll(mut clauses: Vec<Expr>, mut symbols: Vec<Expr>, mut model: Model) ->
     let signed = |p: Expr, value: bool| if value { p } else { invert(&p) };
     while let Some((p, value)) = find_unit_clause(&clauses, &model) {
         set(&mut model, p.clone(), value);
-        remove(&mut symbols, &p);
+        remove(symbols, &p);
         clauses = unit_propagate(&clauses, &signed(p, value));
     }
-    while let Some((p, value)) = find_pure_symbol(&symbols, &clauses) {
+    while let Some((p, value)) = find_pure_symbol(symbols, &clauses) {
         set(&mut model, p.clone(), value);
-        remove(&mut symbols, &p);
+        remove(symbols, &p);
         clauses = unit_propagate(&clauses, &signed(p, value));
     }
     let mut unknown = Vec::new();
@@ -190,8 +191,10 @@ pub fn dpll(mut clauses: Vec<Expr>, mut symbols: Vec<Expr>, mut model: Model) ->
     let mut yes = model.clone();
     set(&mut yes, p.clone(), true);
     set(&mut model, p.clone(), false);
-    dpll(unit_propagate(&unknown, &p), symbols.clone(), yes)
-        .or_else(|| dpll(unit_propagate(&unknown, &not(&p)), symbols, model))
+    // (`symbols_copy = symbols[:]`)
+    let mut copy = symbols.clone();
+    dpll(unit_propagate(&unknown, &p), symbols, yes)
+        .or_else(|| dpll(unit_propagate(&unknown, &not(&p)), &mut copy, model))
 }
 
 /// `unit_propagate(clauses, symbol)`.
