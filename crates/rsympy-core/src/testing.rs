@@ -283,6 +283,8 @@ pub fn wild_property(name: &str) -> Option<WildProperty> {
             WildProperty::new("prop_is_Add", Expr::is_Add),
             WildProperty::new("prop_nonzero", |e| *e != s::zero()),
             WildProperty::new("prop_is_positive", |e| e.is_positive() == Some(true)),
+            // of the Wild `_n` in sympy.codegen.rewriting
+            WildProperty::new("sympy.codegen.rewriting.<lambda>4", Expr::is_number),
         ]
     });
     PROPERTIES.iter().find(|p| p.name() == name).cloned()
@@ -1224,17 +1226,14 @@ impl Parser<'_> {
         let name = self.string();
         self.expect(b',');
         // (which of the function objects made there it is)
-        self.int();
+        let index = self.int().as_i64().unwrap_or(-1);
         self.expect(b',');
         let captured = self.attributes();
         while self.eat(b',') {
             self.value();
         }
-        let known = pyrun::Native::by_place(&module, &name, &captured).or_else(|| {
-            (captured.is_empty())
-                .then(|| pyrun::inner(&module, &name))
-                .flatten()
-        });
+        let known = pyrun::Native::by_place(&module, &name, &captured)
+            .or_else(|| pyrun::inner(&module, &name, index, captured.clone()));
         if let Some(o) = known {
             if first {
                 instance::set_decoded(n, o.clone());
@@ -1807,6 +1806,11 @@ impl Parser<'_> {
                     Val::Expr(e) => exclude.push(Pattern::Expr(e)),
                     Val::Class(c) => exclude.push(c),
                     Val::Property(p) => properties.push(p),
+                    Val::Obj(Obj::Lambda(f)) if let pyrun::Origin::SymPy(f) = f.origin => {
+                        let name = format!("{}.{}{}", f.module, f.name, f.index);
+                        let p = wild_property(&name);
+                        properties.push(p.unwrap_or_else(|| not_ported(format!("a Wild with {name}"))));
+                    }
                     Val::Obj(_) => not_ported("a Wild with a Python function as a property"),
                     _ => self.fail("exclude=(expr or class, ...), properties=(prop_..., ...)"),
                 }

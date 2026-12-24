@@ -158,6 +158,7 @@ const STATEFUL: &[&str] = &[
     crate::codegen::routes::SUM_APPROX,
     crate::codegen::routes::SERIES_APPROX,
     crate::codegen::routes::REPLACE_OPTIM,
+    crate::codegen::routes::MINUS_ONE_OPTIM,
     "sympy.integrals.risch.DifferentialExtension",
     "sympy.polys.polymatrix.MutablePolyDenseMatrix",
 ];

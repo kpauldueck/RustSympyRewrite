@@ -113,13 +113,16 @@ pub(crate) fn replace_optim(rule: Rule) -> ReplaceOptim {
 /// What [`create_expand_pow_optimization`] makes.
 struct ExpandPow {
     limit: i64,
-    base_req: fn(&Expr) -> bool,
+    base_req: BaseReq,
 }
+
+/// What a base has to be to be expanded.
+pub type BaseReq = Rc<dyn Fn(&Expr) -> bool>;
 
 /// `create_expand_pow_optimization(limit, base_req=...)`: powers of a base
 /// that `base_req` holds for, with an integer exponent up to `limit`, as
 /// products.
-pub fn create_expand_pow_optimization(limit: i64, base_req: fn(&Expr) -> bool) -> Optim {
+pub fn create_expand_pow_optimization(limit: i64, base_req: BaseReq) -> Optim {
     Rc::new(ExpandPow { limit, base_req })
 }
 
@@ -289,7 +292,7 @@ fn sinc_opts() -> (ReplaceOptim, ReplaceOptim) {
 
 /// The cost of `log2_opt`: division and the evaluation of transcendentals
 /// are expensive floating point operations.
-fn log2_cost(expr: &Expr) -> i64 {
+pub(crate) fn log2_cost(expr: &Expr) -> i64 {
     let costly = |e: &Expr| {
         (e.is_Pow() && e.arg(1).is_negative() == Some(true))
             || ((e.is_cls(C::Log) || e.is_cls(C::Log2)) && !e.arg(0).is_number())
