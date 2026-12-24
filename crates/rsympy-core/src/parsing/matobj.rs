@@ -954,7 +954,10 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
         }
         "from_dok" => {
             let [rows, cols, dok] = args.bind(["rows", "cols", "dok"], 3);
-            let (r, c) = dimensions(&required(rows), cols);
+            let rows = required(rows);
+            // (the sizes are kept as they are given)
+            let integer_size = matches!(cols, Some(Obj::Expr(_)));
+            let (r, c) = dimensions(&rows, cols);
             let entries = match required(dok) {
                 Obj::Dict(d) => d.borrow().clone(),
                 o => not_ported(format!("from_dok of a {}", type_name(&o))),
@@ -979,7 +982,9 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
                 };
                 smat.push(((at(&i, r), at(&j, c)), v));
             }
-            wrap(Mat::from_dok(cls, r, c, smat))
+            let mut m = Mat::from_dok(cls, r, c, smat);
+            m.integer_size = integer_size;
+            wrap(m)
         }
         _ => return Err(args),
     })

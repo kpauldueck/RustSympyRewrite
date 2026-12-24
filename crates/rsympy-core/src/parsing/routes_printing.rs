@@ -135,8 +135,7 @@ const STR_PRINTER: &str = "sympy.printing.str.StrPrinter";
 /// `StrPrinter(settings).doprint(expr)`.
 fn sstr_with(settings: &[(String, Obj)], expr: Obj) -> Obj {
     let args = Args::new(vec![expr], settings.to_vec());
-    super::routes::call_function("sympy.sstr", args)
-        .unwrap_or_else(|_| unreachable!("a function"))
+    super::routes::call_function("sympy.sstr", args).unwrap_or_else(|_| unreachable!("a function"))
 }
 
 /// `target(settings)` for the class of a code printer.

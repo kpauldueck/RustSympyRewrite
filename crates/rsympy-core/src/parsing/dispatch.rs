@@ -410,9 +410,22 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
 /// So many items that Python would hardly get to the end either.
 const ENDLESS: usize = 200_000;
 
+/// `hash(o)`, if it is the same in every process.
+fn fixed_hash(o: &Obj) -> Option<u64> {
+    match o {
+        Obj::Int(i) => Some(crate::py::py_int_hash(i)),
+        Obj::Tuple(v) => {
+            let items: Option<Vec<u64>> = v.iter().map(fixed_hash).collect();
+            Some(crate::py::py_tuple_hash(&items?))
+        }
+        Obj::Expr(e) => crate::py::py_expr_hash(e),
+        _ => None,
+    }
+}
+
 /// The items of a set in an order that Python may have: CPython's for a set
-/// of ints; of all others the order depends on the hashes of strings, which
-/// are others in each process.
+/// of ints or of tuples of them; of all others the order depends on the
+/// hashes of strings, which are others in each process.
 fn set_order(items: &[Obj]) -> Vec<Obj> {
     let int = |o: &Obj| match o {
         Obj::Int(i) => Some(i.clone()),
@@ -420,7 +433,11 @@ fn set_order(items: &[Obj]) -> Vec<Obj> {
         _ => None,
     };
     let Some(ints) = items.iter().map(int).collect::<Option<Vec<_>>>() else {
-        return items.to_vec();
+        let hashes: Option<Vec<u64>> = items.iter().map(fixed_hash).collect();
+        return match hashes.and_then(|h| crate::py::py_set_order(&h)) {
+            Some(order) => order.into_iter().map(|i| items[i].clone()).collect(),
+            None => items.to_vec(),
+        };
     };
     let set: crate::py::PyIntSet = ints.iter().cloned().collect();
     let at = |i: &rsympy_num::Int| ints.iter().position(|x| x == i).expect("an item");

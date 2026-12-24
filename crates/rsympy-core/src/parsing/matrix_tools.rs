@@ -304,9 +304,8 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
         }
         "sparsetools._csrtodok" => {
             let [csr] = args.bind(["csr"], 1);
-            let part = |o: &Obj| {
-                sequence(o).unwrap_or_else(|| type_error("object is not subscriptable"))
-            };
+            let part =
+                |o: &Obj| sequence(o).unwrap_or_else(|| type_error("object is not subscriptable"));
             let parts = part(&csr.expect("required"));
             if parts.len() != 4 {
                 raise(ErrorKind::ValueError, "not four values to unpack");

@@ -1,0 +1,1349 @@
+{
+ "doc": "Everyday lines of code: their srepr, str, latex and pretty.",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "diophantine(x**2 + y**2 - 1)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{(Integer(-1), Integer(0)), (Integer(1), Integer(0)), (Integer(0), Integer(-1)), (Integer(0), Integer(1))}"
+     },
+     {
+      "str": "{(-1, 0), (0, -1), (0, 1), (1, 0)}"
+     },
+     {
+      "str": "\\left\\{\\left( -1, \\  0\\right), \\left( 0, \\  -1\\right), \\left( 0, \\  1\\right), \\left( 1, \\  0\\right)\\right\\}"
+     },
+     {
+      "str": "{(-1, 0), (0, -1), (0, 1), (1, 0)}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "solve(x**2 - 4, x, set=True)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "([Symbol('x')], {(Integer(2),), (Integer(-2),)})"
+     },
+     {
+      "str": "([x], {(-2,), (2,)})"
+     },
+     {
+      "str": "\\left( \\left[ x\\right], \\  \\left\\{\\left( -2,\\right), \\left( 2,\\right)\\right\\}\\right)"
+     },
+     {
+      "str": "([x], {(-2,), (2,)})"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "{S(5), S(3), S(9)}"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{Integer(9), Integer(3), Integer(5)}"
+     },
+     {
+      "str": "{3, 5, 9}"
+     },
+     {
+      "str": "\\left\\{3, 5, 9\\right\\}"
+     },
+     {
+      "str": "{3, 5, 9}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "{(1, 2), (3, 4), (0, 0)}"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{(Integer(1), Integer(2)), (Integer(3), Integer(4)), (Integer(0), Integer(0))}"
+     },
+     {
+      "str": "{(0, 0), (1, 2), (3, 4)}"
+     },
+     {
+      "str": "\\left\\{\\left( 0, \\  0\\right), \\left( 1, \\  2\\right), \\left( 3, \\  4\\right)\\right\\}"
+     },
+     {
+      "str": "{(0, 0), (1, 2), (3, 4)}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "[{S(8), S(1), S(0)}, set(), {7}]"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "[{Integer(8), Integer(1), Integer(0)}, Function('set')(), {Integer(7)}]"
+     },
+     {
+      "str": "[{0, 1, 8}, set(), {7}]"
+     },
+     {
+      "str": "\\left[ \\left\\{0, 1, 8\\right\\}, \\  \\operatorname{set}{\\left( \\right)}, \\  \\left\\{7\\right\\}\\right]"
+     },
+     {
+      "str": "[{0, 1, 8}, set(), {7}]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "nonlinsolve([x**2 + x*y + y**2 - 6, x**3 + y**3 - 9], x, y)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "FiniteSet(Tuple(Add(Rational(3, 2), Mul(Rational(-1, 3), Pow(ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(4)), Integer(3))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(4))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(4))), Tuple(Add(Rational(3, 2), Mul(Rational(-1, 3), Pow(ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(5)), Integer(3))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(5))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(5))), Tuple(Add(Rational(3, 2), Mul(Rational(-1, 3), Pow(ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(0)), Integer(3))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(0))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(0))), Tuple(Add(Rational(3, 2), Mul(Rational(-1, 3), Pow(ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(1)), Integer(3))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(1))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(1))), Tuple(Add(Rational(3, 2), Mul(Rational(-1, 3), Pow(ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(2)), Integer(3))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(2))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(2))), Tuple(Add(Rational(3, 2), Mul(Rational(-1, 3), Pow(ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(3)), Integer(3))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(3))), ComplexRootOf(Add(Integer(-135), Mul(Integer(-36), Pow(Symbol('x'), Integer(3))), Mul(Integer(-36), Pow(Symbol('x'), Integer(4))), Mul(Integer(4), Pow(Symbol('x'), Integer(6))), Mul(Integer(108), Pow(Symbol('x'), Integer(2))), Mul(Integer(162), Symbol('x'))), Integer(3))))"
+     },
+     {
+      "str": "{(3/2 + CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 4) - CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 4)**3/3, CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 4)), (3/2 - CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 5)**3/3 + CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 5), CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 5)), (CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 0) + 3/2 - CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 0)**3/3, CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 0)), (-CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 1)**3/3 + CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 1) + 3/2, CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 1)), (-CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 2)**3/3 + 3/2 + CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 2), CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 2)), (-CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 3)**3/3 + 3/2 + CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 3), CRootOf(4*x**6 - 36*x**4 - 36*x**3 + 108*x**2 + 162*x - 135, 3))}"
+     },
+     {
+      "str": "\\left\\{\\left( \\frac{3}{2} + \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 4\\right)} - \\frac{\\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 4\\right)}^{3}}{3}, \\  \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 4\\right)}\\right), \\left( \\frac{3}{2} - \\frac{\\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 5\\right)}^{3}}{3} + \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 5\\right)}, \\  \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 5\\right)}\\right), \\left( \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 0\\right)} + \\frac{3}{2} - \\frac{\\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 0\\right)}^{3}}{3}, \\  \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 0\\right)}\\right), \\left( - \\frac{\\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 1\\right)}^{3}}{3} + \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 1\\right)} + \\frac{3}{2}, \\  \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 1\\right)}\\right), \\left( - \\frac{\\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 2\\right)}^{3}}{3} + \\frac{3}{2} + \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 2\\right)}, \\  \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 2\\right)}\\right), \\left( - \\frac{\\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 3\\right)}^{3}}{3} + \\frac{3}{2} + \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 3\\right)}, \\  \\operatorname{CRootOf} {\\left(4 x^{6} - 36 x^{4} - 36 x^{3} + 108 x^{2} + 162 x - 135, 3\\right)}\\right)\\right\\}"
+     },
+     {
+      "str": "⎧⎛                                                                             ↪\n⎪⎜                                                                     ⎛   6   ↪\n⎨⎜3          ⎛   6       4       3        2                 ⎞   CRootOf⎝4⋅x  - ↪\n⎪⎜─ + CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 4⎠ - ────────────── ↪\n⎩⎝2                                                                            ↪\n\n↪                                          3                                   ↪\n↪      4       3        2                 ⎞                                    ↪\n↪  36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 4⎠          ⎛   6       4       3     ↪\n↪ ──────────────────────────────────────────, CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 1 ↪\n↪              3                                                               ↪\n\n↪                        ⎞  ⎛                                                  ↪\n↪                        ⎟  ⎜           ⎛   6       4       3        2         ↪\n↪     2                 ⎞⎟  ⎜3   CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x ↪\n↪ 08⋅x  + 162⋅x - 135, 4⎠⎟, ⎜─ - ───────────────────────────────────────────── ↪\n↪                        ⎠  ⎝2                              3                  ↪\n\n↪           3                                                                  ↪\n↪          ⎞                                                                   ↪\n↪  - 135, 5⎠           ⎛   6       4       3        2                 ⎞        ↪\n↪ ─────────── + CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 5⎠, CRoot ↪\n↪                                                                              ↪\n\n↪                                                   ⎞  ⎛                       ↪\n↪                                                   ⎟  ⎜                       ↪\n↪   ⎛   6       4       3        2                 ⎞⎟  ⎜       ⎛   6       4   ↪\n↪ Of⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 5⎠⎟, ⎜CRootOf⎝4⋅x  - 36⋅x  - ↪\n↪                                                   ⎠  ⎝                       ↪\n\n↪                                                                              ↪\n↪                                                ⎛   6       4       3         ↪\n↪      3        2                 ⎞   3   CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x ↪\n↪  36⋅x  + 108⋅x  + 162⋅x - 135, 0⎠ + ─ - ──────────────────────────────────── ↪\n↪                                     2                              3         ↪\n\n↪                    3                                                         ↪\n↪ 2                 ⎞                                                          ↪\n↪   + 162⋅x - 135, 0⎠          ⎛   6       4       3        2                  ↪\n↪ ────────────────────, CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 0 ↪\n↪                                                                              ↪\n\n↪  ⎞  ⎛                                                         3              ↪\n↪  ⎟  ⎜         ⎛   6       4       3        2                 ⎞               ↪\n↪ ⎞⎟  ⎜  CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 1⎠           ⎛   ↪\n↪ ⎠⎟, ⎜- ──────────────────────────────────────────────────────── + CRootOf⎝4⋅ ↪\n↪  ⎠  ⎝                             3                                          ↪\n\n↪                                                                              ↪\n↪                                                                              ↪\n↪  6       4       3        2                 ⎞   3         ⎛   6       4      ↪\n↪ x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 1⎠ + ─, CRootOf⎝4⋅x  - 36⋅x  - 36 ↪\n↪                                                 2                            ↪\n\n↪                               ⎞  ⎛                                           ↪\n↪                               ⎟  ⎜         ⎛   6       4       3        2    ↪\n↪   3        2                 ⎞⎟  ⎜  CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  +  ↪\n↪ ⋅x  + 108⋅x  + 162⋅x - 135, 1⎠⎟, ⎜- ──────────────────────────────────────── ↪\n↪                               ⎠  ⎝                             3             ↪\n\n↪                3                                                             ↪\n↪               ⎞                                                              ↪\n↪ 162⋅x - 135, 2⎠    3          ⎛   6       4       3        2                 ↪\n↪ ──────────────── + ─ + CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135,  ↪\n↪                    2                                                         ↪\n\n↪                                                            ⎞  ⎛              ↪\n↪                                                            ⎟  ⎜         ⎛    ↪\n↪  ⎞         ⎛   6       4       3        2                 ⎞⎟  ⎜  CRootOf⎝4⋅x ↪\n↪ 2⎠, CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 2⎠⎟, ⎜- ─────────── ↪\n↪                                                            ⎠  ⎝              ↪\n\n↪                                             3                                ↪\n↪ 6       4       3        2                 ⎞                                 ↪\n↪   - 36⋅x  - 36⋅x  + 108⋅x  + 162⋅x - 135, 3⎠    3          ⎛   6       4     ↪\n↪ ───────────────────────────────────────────── + ─ + CRootOf⎝4⋅x  - 36⋅x  - 3 ↪\n↪                 3                               2                            ↪\n\n↪                                                                              ↪\n↪                                                                              ↪\n↪    3        2                 ⎞         ⎛   6       4       3        2       ↪\n↪ 6⋅x  + 108⋅x  + 162⋅x - 135, 3⎠, CRootOf⎝4⋅x  - 36⋅x  - 36⋅x  + 108⋅x  + 162 ↪\n↪                                                                              ↪\n\n↪             ⎞⎫\n↪             ⎟⎪\n↪            ⎞⎟⎬\n↪ ⋅x - 135, 3⎠⎟⎪\n↪             ⎠⎭"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "factorial(*[4])"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Integer(24)"
+     },
+     {
+      "str": "24"
+     },
+     {
+      "str": "24"
+     },
+     {
+      "str": "24"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "[*[1, 2], 3]"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "[Integer(1), Integer(2), Integer(3)]"
+     },
+     {
+      "str": "[1, 2, 3]"
+     },
+     {
+      "str": "\\left[ 1, \\  2, \\  3\\right]"
+     },
+     {
+      "str": "[1, 2, 3]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Max(*(x, 2), *[1])"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Max(Integer(2), Symbol('x'))"
+     },
+     {
+      "str": "Max(2, x)"
+     },
+     {
+      "str": "\\max\\left(2, x\\right)"
+     },
+     {
+      "str": "Max(2, x)"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Symbol('x', **{'positive': True}).is_positive"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "True"
+     },
+     {
+      "str": "True"
+     },
+     {
+      "str": "\\text{True}"
+     },
+     {
+      "str": "True"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "{**{x: 1}, y: 2}"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{Symbol('x'): Integer(1), Symbol('y'): Integer(2)}"
+     },
+     {
+      "str": "{x: 1, y: 2}"
+     },
+     {
+      "str": "\\left\\{ x : 1, \\  y : 2\\right\\}"
+     },
+     {
+      "str": "{x: 1, y: 2}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.orthogonalize(*[Matrix([1, I]), Matrix([1, -I])])"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "[MutableDenseMatrix([[Integer(1)], [I]]), MutableDenseMatrix([[Integer(1)], [Mul(Integer(-1), I)]])]"
+     },
+     {
+      "str": "[Matrix([\n[1],\n[I]]), Matrix([\n[ 1],\n[-I]])]"
+     },
+     {
+      "str": "\\left[ \\left[\\begin{matrix}1\\\\i\\end{matrix}\\right], \\  \\left[\\begin{matrix}1\\\\- i\\end{matrix}\\right]\\right]"
+     },
+     {
+      "str": "⎡⎡1⎤  ⎡1 ⎤⎤\n⎢⎢ ⎥, ⎢  ⎥⎥\n⎣⎣ⅈ⎦  ⎣-ⅈ⎦⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "sin(**3)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "f(**[1])"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "class sympy.solvers.diophantine.diophantine.DiophantineSolutionSet as D\nD([x, y], [t, u])"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "set()"
+     },
+     {
+      "str": "set()"
+     },
+     {
+      "str": "\\left\\{\\right\\}"
+     },
+     {
+      "str": "set()"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "class sympy.solvers.diophantine.diophantine.Linear as Linear\nLinear(2*x - 3*y - 5).solve()"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{Tuple(Add(Integer(-5), Mul(Integer(3), Symbol('t_0', integer=True))), Add(Integer(-5), Mul(Integer(2), Symbol('t_0', integer=True))))}"
+     },
+     {
+      "str": "{(3*t_0 - 5, 2*t_0 - 5)}"
+     },
+     {
+      "str": "\\left\\{\\left( 3 t_{0} - 5, \\  2 t_{0} - 5\\right)\\right\\}"
+     },
+     {
+      "str": "{(3⋅t₀ - 5, 2⋅t₀ - 5)}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.solvers.solveset._masked as _masked\n_masked(cos(1 + cos(x)), cos)[1]"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "[(Dummy('a1', real=True, dummy_index=0), cos(Add(Integer(1), Dummy('a0', real=True, dummy_index=1)))), (Dummy('a0', real=True, dummy_index=1), cos(Symbol('x')))]"
+     },
+     {
+      "str": "[(_a1, cos(_a0 + 1)), (_a0, cos(x))]"
+     },
+     {
+      "str": "\\left[ \\left( a_{1}, \\  \\cos{\\left(a_{0} + 1 \\right)}\\right), \\  \\left( a_{0}, \\  \\cos{\\left(x \\right)}\\right)\\right]"
+     },
+     {
+      "str": "[(a₁, cos(a₀ + 1)), (a₀, cos(x))]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.solvers.solveset._masked as _masked\n_masked(exp(x) + sin(exp(x)), exp, sin)[1]"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "[(Dummy('a1', real=True, dummy_index=0), sin(Dummy('a0', real=True, dummy_index=1))), (Dummy('a0', real=True, dummy_index=1), exp(Symbol('x')))]"
+     },
+     {
+      "str": "[(_a1, sin(_a0)), (_a0, exp(x))]"
+     },
+     {
+      "str": "\\left[ \\left( a_{1}, \\  \\sin{\\left(a_{0} \\right)}\\right), \\  \\left( a_{0}, \\  e^{x}\\right)\\right]"
+     },
+     {
+      "str": "⎡               ⎛     x⎞⎤\n⎣(a₁, sin(a₀)), ⎝a₀, ℯ ⎠⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.solvers.solveset._masked as _masked\n_masked(cos(1 + cos(x)), sqrt)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "(cos(Add(Integer(1), cos(Symbol('x')))), [])"
+     },
+     {
+      "str": "(cos(cos(x) + 1), [])"
+     },
+     {
+      "str": "\\left( \\cos{\\left(\\cos{\\left(x \\right)} + 1 \\right)}, \\  \\left[ \\right]\\right)"
+     },
+     {
+      "str": "(cos(cos(x) + 1), [])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.solvers.solveset._invert_modular as inv\ninv(Mod(1**(x**2 + x + 1), 7), S(3), n, x)"
+    }
+   ],
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.solvers.bivariate._mostfunc as _mostfunc\n_mostfunc(tan(x) + sin(sin(x)), sin)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "sin(sin(Symbol('x')))"
+     },
+     {
+      "str": "sin(sin(x))"
+     },
+     {
+      "str": "\\sin{\\left(\\sin{\\left(x \\right)} \\right)}"
+     },
+     {
+      "str": "sin(sin(x))"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.solvers.bivariate._mostfunc as _mostfunc\n_mostfunc(exp(x), sqrt)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "None"
+     },
+     {
+      "str": "None"
+     },
+     {
+      "str": "\\text{None}"
+     },
+     {
+      "str": "None"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "(exp(x) + 1).atoms(sqrt)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "set()"
+     },
+     {
+      "str": "set()"
+     },
+     {
+      "str": "\\left\\{\\right\\}"
+     },
+     {
+      "str": "set()"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "(exp(x) + 1).atoms(sqrt, exp)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "{exp(Symbol('x'))}"
+     },
+     {
+      "str": "{exp(x)}"
+     },
+     {
+      "str": "\\left\\{e^{x}\\right\\}"
+     },
+     {
+      "str": "⎧ x⎫\n⎨ℯ ⎬\n⎩  ⎭"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "invert(x**2 - 4, integer_power=True)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "gcdex(x**2 - 4, foo=True)"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.from_dok(3, 3, {(0, 0): 0, (1, 3): 3})"
+    }
+   ],
+   "out": {
+    "error": "DMBadInputError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.from_dok(3, 3, {(0, 0): 1, (3, 1): 3})"
+    }
+   ],
+   "out": {
+    "error": "DMBadInputError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.from_dok(3, 3, {(0, 0): 1, (1, 2): 3})"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MutableDenseMatrix([[Integer(1), Integer(0), Integer(0)], [Integer(0), Integer(0), Integer(3)], [Integer(0), Integer(0), Integer(0)]])"
+     },
+     {
+      "str": "Matrix([\n[1, 0, 0],\n[0, 0, 3],\n[0, 0, 0]])"
+     },
+     {
+      "str": "\\left[\\begin{array}{ccc}1 & 0 & 0\\\\0 & 0 & 3\\\\0 & 0 & 0\\end{array}\\right]"
+     },
+     {
+      "str": "⎡1  0  0⎤\n⎢       ⎥\n⎢0  0  3⎥\n⎢       ⎥\n⎣0  0  0⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.from_dok(2, 2, {(0, 0): 1, (5, 5): 0})"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MutableDenseMatrix([[Integer(1), Integer(0)], [Integer(0), Integer(0)]])"
+     },
+     {
+      "str": "Matrix([\n[1, 0],\n[0, 0]])"
+     },
+     {
+      "str": "\\left[\\begin{array}{cc}1 & 0\\\\0 & 0\\end{array}\\right]"
+     },
+     {
+      "str": "⎡1  0⎤\n⎢    ⎥\n⎣0  0⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.jordan_block(0, x)._eval_matrix_exp_jblock()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.jordan_block(0, x)._eval_matrix_log_jblock()"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.jordan_block(3, x)._eval_matrix_log_jblock()"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MutableDenseMatrix([[log(Symbol('x')), Pow(Symbol('x'), Integer(-1)), Mul(Rational(-1, 2), Pow(Symbol('x'), Integer(-2)))], [Integer(0), log(Symbol('x')), Pow(Symbol('x'), Integer(-1))], [Integer(0), Integer(0), log(Symbol('x'))]])"
+     },
+     {
+      "str": "Matrix([\n[log(x),    1/x, -1/(2*x**2)],\n[     0, log(x),         1/x],\n[     0,      0,      log(x)]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\log{\\left(x \\right)} & \\frac{1}{x} & - \\frac{1}{2 x^{2}}\\\\0 & \\log{\\left(x \\right)} & \\frac{1}{x}\\\\0 & 0 & \\log{\\left(x \\right)}\\end{matrix}\\right]"
+     },
+     {
+      "str": "⎡          1      -1   ⎤\n⎢log(x)    ─      ──── ⎥\n⎢          x         2 ⎥\n⎢                 2⋅x  ⎥\n⎢                      ⎥\n⎢                  1   ⎥\n⎢  0     log(x)    ─   ⎥\n⎢                  x   ⎥\n⎢                      ⎥\n⎣  0       0     log(x)⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[1, 2], [-33, 4]]).table(StrPrinter())"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'[  1, 2]\\n[-33, 4]'"
+     },
+     {
+      "str": "[  1, 2]\n[-33, 4]"
+     },
+     {
+      "str": "\\mathtt{\\text{[  1, 2]\n[-33, 4]}}"
+     },
+     {
+      "str": "[  1, 2]\n[-33, 4]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[1, 2], [-33, 4]]).table(StrPrinter(), rowstart='{', rowend='}', align='<')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'{1  , 2}\\n{-33, 4}'"
+     },
+     {
+      "str": "{1  , 2}\n{-33, 4}"
+     },
+     {
+      "str": "\\mathtt{\\text{\\{1  , 2\\}\n\\{-33, 4\\}}}"
+     },
+     {
+      "str": "{1  , 2}\n{-33, 4}"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[1, x + 1], [-33, 4]]).table(StrPrinter(), align='center', colsep=' ')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'[ 1  x + 1]\\n[-33   4  ]'"
+     },
+     {
+      "str": "[ 1  x + 1]\n[-33   4  ]"
+     },
+     {
+      "str": "\\mathtt{\\text{[ 1  x + 1]\n[-33   4  ]}}"
+     },
+     {
+      "str": "[ 1  x + 1]\n[-33   4  ]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[1, 2], [-33, 4]]).table(StrPrinter(), align='middle')"
+    }
+   ],
+   "out": {
+    "error": "KeyError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "zeros(0, 2).table(StrPrinter())"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'[]'"
+     },
+     {
+      "str": "[]"
+     },
+     {
+      "str": "\\mathtt{\\text{[]}}"
+     },
+     {
+      "str": "[]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[0.5, 1]]).table(StrPrinter({'full_prec': True}))"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'[0.500000000000000, 1]'"
+     },
+     {
+      "str": "[0.500000000000000, 1]"
+     },
+     {
+      "str": "\\mathtt{\\text{[0.500000000000000, 1]}}"
+     },
+     {
+      "str": "[0.500000000000000, 1]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "StrPrinter({'foo': 1})"
+    }
+   ],
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "StrPrinter().doprint(x/2 + 1)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "'x/2 + 1'"
+     },
+     {
+      "str": "x/2 + 1"
+     },
+     {
+      "str": "\\mathtt{\\text{x/2 + 1}}"
+     },
+     {
+      "str": "x/2 + 1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.irregular(1, ones(2, 2), ones(1, 2)*2, ones(1, 2)*3)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MutableDenseMatrix([[Integer(1), Integer(1)], [Integer(1), Integer(1)], [Integer(2), Integer(2)], [Integer(3), Integer(3)]])"
+     },
+     {
+      "str": "Matrix([\n[1, 1],\n[1, 1],\n[2, 2],\n[3, 3]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}1 & 1\\\\1 & 1\\\\2 & 2\\\\3 & 3\\end{matrix}\\right]"
+     },
+     {
+      "str": "⎡1  1⎤\n⎢    ⎥\n⎢1  1⎥\n⎢    ⎥\n⎢2  2⎥\n⎢    ⎥\n⎣3  3⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.irregular(3, ones(1, 1), ones(3, 3)*2, ones(3, 2)*3, ones(2, 1)*4)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MutableDenseMatrix([[Integer(1), Integer(2), Integer(2), Integer(2), Integer(3), Integer(3)], [Integer(4), Integer(2), Integer(2), Integer(2), Integer(3), Integer(3)], [Integer(4), Integer(2), Integer(2), Integer(2), Integer(3), Integer(3)]])"
+     },
+     {
+      "str": "Matrix([\n[1, 2, 2, 2, 3, 3],\n[4, 2, 2, 2, 3, 3],\n[4, 2, 2, 2, 3, 3]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}1 & 2 & 2 & 2 & 3 & 3\\\\4 & 2 & 2 & 2 & 3 & 3\\\\4 & 2 & 2 & 2 & 3 & 3\\end{matrix}\\right]"
+     },
+     {
+      "str": "⎡1  2  2  2  3  3⎤\n⎢                ⎥\n⎢4  2  2  2  3  3⎥\n⎢                ⎥\n⎣4  2  2  2  3  3⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.irregular(2, ones(1, 1), ones(3, 3)*2)"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix.irregular(2, ones(2, 1), ones(3, 3)*2)"
+    }
+   ],
+   "out": {
+    "error": "IndexError"
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[1, 0], [2, 3]]).print_nonzero()"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "None"
+     },
+     {
+      "str": "None"
+     },
+     {
+      "str": "\\text{None}"
+     },
+     {
+      "str": "None"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "BlockMatrix([[MatrixSymbol('A', n, n), MatrixSymbol('B', n, m)], [MatrixSymbol('C', m, n), MatrixSymbol('D', m, m)]]).schur(generalized=True)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('C'), Symbol('m'), Symbol('n')), Inverse(MatrixSymbol(Str('A'), Symbol('n'), Symbol('n')), Integer(-1)), MatrixSymbol(Str('B'), Symbol('n'), Symbol('m'))), MatrixSymbol(Str('D'), Symbol('m'), Symbol('m')))"
+     },
+     {
+      "str": "-C*A**(-1)*B + D"
+     },
+     {
+      "str": "- C A^{-1} B + D"
+     },
+     {
+      "str": "    -1      \n-C⋅A  ⋅B + D"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "BlockMatrix([[MatrixSymbol('A', n, n), MatrixSymbol('B', n, m)], [MatrixSymbol('C', m, n), MatrixSymbol('D', m, m)]]).schur('B', generalized=True)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MatAdd(MatMul(Integer(-1), MatrixSymbol(Str('D'), Symbol('m'), Symbol('m')), Inverse(MatMul(Transpose(MatrixSymbol(Str('B'), Symbol('n'), Symbol('m'))), MatrixSymbol(Str('B'), Symbol('n'), Symbol('m'))), Integer(-1)), Transpose(MatrixSymbol(Str('B'), Symbol('n'), Symbol('m'))), MatrixSymbol(Str('A'), Symbol('n'), Symbol('n'))), MatrixSymbol(Str('C'), Symbol('m'), Symbol('n')))"
+     },
+     {
+      "str": "C - D*(B.T*B)**(-1)*B.T*A"
+     },
+     {
+      "str": "C - D \\left(B^{T} B\\right)^{-1} B^{T} A"
+     },
+     {
+      "str": "         -1         \n   ⎛ T  ⎞    T      \n-D⋅⎝B ⋅B⎠  ⋅B ⋅A + C"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "BlockMatrix([[Matrix([[1, 2]]), Matrix([[3]])], [Matrix([[1, 1]]), Matrix([[2]])]]).schur('B', True)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "ImmutableDenseMatrix([[Rational(1, 3), Rational(-1, 3)]])"
+     },
+     {
+      "str": "Matrix([[1/3, -1/3]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}\\frac{1}{3} & - \\frac{1}{3}\\end{matrix}\\right]"
+     },
+     {
+      "str": "[1/3  -1/3]"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.matrices.sparsetools._csrtodok as f\nf([[5, 8, 3, 6], [0, 1, 2, 1], [0, 0, 2, 3, 7], [4, 3]])"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MutableSparseMatrix([[Integer(0), Integer(0), Integer(0)], [Integer(5), Integer(8), Integer(0)], [Integer(0), Integer(0), Integer(3)], [Integer(0), Integer(6), Integer(0)]])"
+     },
+     {
+      "str": "Matrix([\n[0, 0, 0],\n[5, 8, 0],\n[0, 0, 3],\n[0, 6, 0]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}0 & 0 & 0\\\\5 & 8 & 0\\\\0 & 0 & 3\\\\0 & 6 & 0\\end{matrix}\\right]"
+     },
+     {
+      "str": "⎡0  0  0⎤\n⎢       ⎥\n⎢5  8  0⎥\n⎢       ⎥\n⎢0  0  3⎥\n⎢       ⎥\n⎣0  6  0⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.matrices.sparsetools._csrtodok as f\nf([[5, 8, 3, 6], [0, 1, 2], [0, -2, 2, 3, 4], [4, 3]])"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "MutableSparseMatrix([[Integer(5), Integer(0), Integer(0)], [Integer(0), Integer(0), Integer(0)], [Integer(0), Integer(0), Integer(3)], [Integer(0), Integer(0), Integer(0)]])"
+     },
+     {
+      "str": "Matrix([\n[5, 0, 0],\n[0, 0, 0],\n[0, 0, 3],\n[0, 0, 0]])"
+     },
+     {
+      "str": "\\left[\\begin{matrix}5 & 0 & 0\\\\0 & 0 & 0\\\\0 & 0 & 3\\\\0 & 0 & 0\\end{matrix}\\right]"
+     },
+     {
+      "str": "⎡5  0  0⎤\n⎢       ⎥\n⎢0  0  0⎥\n⎢       ⎥\n⎢0  0  3⎥\n⎢       ⎥\n⎣0  0  0⎦"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[I, x], [2, sqrt(2)]]).charpoly('y')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "PurePoly(Add(Pow(Symbol('y'), Integer(2)), Mul(Integer(-2), Symbol('x')), Mul(I, Pow(Integer(2), Rational(1, 2))), Mul(Symbol('y'), Add(Mul(Integer(-1), I), Mul(Integer(-1), Pow(Integer(2), Rational(1, 2)))))), Symbol('y'))"
+     },
+     {
+      "str": "PurePoly(y**2 + (-sqrt(2) - I)*y - 2*x + sqrt(2)*I, y, domain='EX')"
+     },
+     {
+      "str": "\\operatorname{PurePoly}{\\left( y^{2} + \\left(- \\sqrt{2} - i\\right) y -  2 x + \\sqrt{2} i, y, domain=\\mathtt{\\text{EX}} \\right)}"
+     },
+     {
+      "str": "PurePoly(y**2 + (-sqrt(2) - I)*y - 2*x + sqrt(2)*I, y, domain='EX')"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Matrix([[1, I], [2, a]]).charpoly(x).factor_list()"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "(Integer(1), [(PurePoly(Add(Symbol('a'), Pow(Symbol('x'), Integer(2)), Mul(Integer(-2), I), Mul(Symbol('x'), Add(Integer(-1), Mul(Integer(-1), Symbol('a'))))), Symbol('x')), 1)])"
+     },
+     {
+      "str": "(1, [(PurePoly(x**2 + (-a - 1)*x + a - 2*I, x, domain='ZZ_I[a]'), 1)])"
+     },
+     {
+      "str": "\\left( 1, \\  \\left[ \\left( \\operatorname{PurePoly}{\\left( x^{2} + \\left(- a - 1\\right) x + a - 2 i, x, domain=\\mathtt{\\text{ZZ\\_I}}\\left[a\\right] \\right)}, \\  1\\right)\\right]\\right)"
+     },
+     {
+      "str": "(1, [(PurePoly(x**2 + (-a - 1)*x + a - 2*I, x, domain='ZZ_I[a]'), 1)])"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Poly(I*a*x + 1, x)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Poly(Add(Integer(1), Mul(I, Symbol('a'), Symbol('x'))), Symbol('x'))"
+     },
+     {
+      "str": "Poly(I*a*x + 1, x, domain='ZZ_I[a]')"
+     },
+     {
+      "str": "\\operatorname{Poly}{\\left( i a x + 1, x, domain=\\mathtt{\\text{ZZ\\_I}}\\left[a\\right] \\right)}"
+     },
+     {
+      "str": "Poly(I*a*x + 1, x, domain='ZZ_I[a]')"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "(x + 1).evalf(subs={'x': 2})"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Float('3.0', precision=53)"
+     },
+     {
+      "str": "3.00000000000000"
+     },
+     {
+      "str": "3.0"
+     },
+     {
+      "str": "3.00000000000000"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "(sin(x) + y).evalf(30, subs={'x': 2, y: 0.1})"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Float('1.00929742682568170094713498903748', precision=103)"
+     },
+     {
+      "str": "1.00929742682568170094713498904"
+     },
+     {
+      "str": "1.00929742682568170094713498904"
+     },
+     {
+      "str": "1.00929742682568170094713498904"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "Integral(1/t, (t, 1, a)).evalf(subs={'a': 2})"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Float('0.69314718055994529', precision=53)"
+     },
+     {
+      "str": "0.693147180559945"
+     },
+     {
+      "str": "0.693147180559945"
+     },
+     {
+      "str": "0.693147180559945"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "(x + z).evalf(subs={'x': 2})"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Add(Float('2.0', precision=53), Symbol('z'))"
+     },
+     {
+      "str": "z + 2.0"
+     },
+     {
+      "str": "z + 2.0"
+     },
+     {
+      "str": "z + 2.0"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.parsing.latex.parse_latex as parse_latex\nparse_latex('f(x)', backend='lark')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Tree('_ambig', [f(x), f*x])"
+     },
+     {
+      "str": "Tree('_ambig', [f(x), f*x])"
+     },
+     {
+      "str": "\\mathtt{\\text{Tree('\\_ambig', [f(x), f*x])}}"
+     },
+     {
+      "error": "TypeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.parsing.latex.parse_latex as parse_latex\nparse_latex('\\\\frac{f(x)}{2} + g(y)', backend='lark')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Tree('_ambig', [f(x)/2 + g(y), g*y + f(x)/2, f*x/2 + g(y), f*x/2 + g*y])"
+     },
+     {
+      "str": "Tree('_ambig', [f(x)/2 + g(y), g*y + f(x)/2, f*x/2 + g(y), f*x/2 + g*y])"
+     },
+     {
+      "str": "\\mathtt{\\text{Tree('\\_ambig', [f(x)/2 + g(y), g*y + f(x)/2, f*x/2 + g(y), f*x/2 + g*y])}}"
+     },
+     {
+      "error": "TypeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.parsing.latex.parse_latex as parse_latex\nparse_latex('x (y + 1) = 3', backend='lark')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "Tree('_ambig', [Eq(x(y + 1), 3), Eq(x*(y + 1), 3)])"
+     },
+     {
+      "str": "Tree('_ambig', [Eq(x(y + 1), 3), Eq(x*(y + 1), 3)])"
+     },
+     {
+      "str": "\\mathtt{\\text{Tree('\\_ambig', [Eq(x(y + 1), 3), Eq(x*(y + 1), 3)])}}"
+     },
+     {
+      "error": "TypeError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.parsing.latex.parse_latex as parse_latex\nlen(parse_latex('f(x)', backend='lark').children)"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     },
+     {
+      "str": "2"
+     }
+    ]
+   }
+  },
+  {
+   "op": "ask",
+   "args": [
+    {
+     "str": "function sympy.parsing.latex.parse_latex as parse_latex\nparse_latex('f(x)', backend='lark') == parse_latex('f(x)', backend='lark')"
+    }
+   ],
+   "out": {
+    "list": [
+     {
+      "str": "True"
+     },
+     {
+      "str": "True"
+     },
+     {
+      "str": "\\text{True}"
+     },
+     {
+      "str": "True"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -361,6 +361,7 @@ fn mapping(o: &Obj) -> Vec<(Obj, Obj)> {
         Obj::List(_) | Obj::Tuple(_) | Obj::Set(_) | Obj::Int(_) | Obj::Str(_) | Obj::None => {
             type_error("argument after ** must be a mapping")
         }
+        Obj::Expr(e) if !e.is_cls(C::Dict) => type_error("argument after ** must be a mapping"),
         o => not_ported(format!("** of a {}", type_name(o))),
     }
 }

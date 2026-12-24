@@ -360,8 +360,10 @@ impl LatexPrinter {
                 format!(r"{k}\left({v}\right)")
             }
             // emptyPrinter
-            Dom::Ext(_) => format!(r"\mathtt{{\text{{{}}}}}", domains::name(k)),
-            _ => not_ported("LatexPrinter for this domain"),
+            k => format!(
+                r"\mathtt{{\text{{{}}}}}",
+                super::latex::latex_escape(&domains::name(k))
+            ),
         }
     }
 
@@ -495,7 +497,8 @@ impl PrettyPrinter {
             Dom::CC(p) => float("Complexes", "CC", *p),
             Dom::Poly(r) => over(r, "[", "]"),
             Dom::Frac(r) => over(r, "(", ")"),
-            _ => not_ported("PrettyPrinter for this domain"),
+            // emptyPrinter
+            k => Pict::from(domains::name(k)),
         }
     }
 

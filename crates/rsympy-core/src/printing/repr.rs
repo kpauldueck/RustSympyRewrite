@@ -209,13 +209,33 @@ impl ReprPrinter {
             }
             Obj::Set(v) if v.is_empty() => "set()".to_string(),
             Obj::Set(v) if v.len() == 1 => format!("{{{}}}", self.print_obj(&v[0])),
-            Obj::Set(_) => not_ported("ReprPrinter._print_set: Python's set order"),
+            Obj::Set(v) => {
+                let hashes: Option<Vec<u64>> = v.iter().map(fixed_hash).collect();
+                let Some(order) = hashes.and_then(|h| crate::py::py_set_order(&h)) else {
+                    not_ported("ReprPrinter._print_set: Python's set order")
+                };
+                let v: Vec<String> = order.iter().map(|i| self.print_obj(&v[*i])).collect();
+                format!("{{{}}}", v.join(", "))
+            }
             Obj::UndefFunction(u) => undefined_function(&u.name),
             Obj::Other(p) => (self.print_polys(p))
                 .unwrap_or_else(|| others::repr(p, &|x| self.print_obj(&obj_from_py(x)))),
             // _print_FunctionClass, and emptyPrinter: str(expr)
             o => o.py_str(),
         }
+    }
+}
+
+/// `hash(o)`, if it is the same in every process.
+fn fixed_hash(o: &Obj) -> Option<u64> {
+    match o {
+        Obj::Int(i) => Some(crate::py::py_int_hash(i)),
+        Obj::Tuple(v) => {
+            let items: Option<Vec<u64>> = v.iter().map(fixed_hash).collect();
+            Some(crate::py::py_tuple_hash(&items?))
+        }
+        Obj::Expr(e) => crate::py::py_expr_hash(e),
+        _ => None,
     }
 }
 

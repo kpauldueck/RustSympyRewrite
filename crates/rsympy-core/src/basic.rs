@@ -39,6 +39,9 @@ pub enum Pattern {
     Class(C),
     /// An undefined function `Function('f')`, used as a class.
     Undef(Arc<UndefData>),
+    /// A class of which no expression is an instance (`str`, or the type of
+    /// a Python function).
+    Never,
 }
 
 impl std::fmt::Debug for Pattern {
@@ -48,6 +51,7 @@ impl std::fmt::Debug for Pattern {
             Pattern::Tag(t) => write!(f, "Tag({t:?})"),
             Pattern::Class(c) => write!(f, "Class({c:?})"),
             Pattern::Undef(u) => write!(f, "Undef({})", u.name),
+            Pattern::Never => write!(f, "Never"),
         }
     }
 }
@@ -59,6 +63,7 @@ impl PartialEq for Pattern {
             (Pattern::Tag(a), Pattern::Tag(b)) => a == b,
             (Pattern::Class(a), Pattern::Class(b)) => a == b,
             (Pattern::Undef(a), Pattern::Undef(b)) => a == b,
+            (Pattern::Never, Pattern::Never) => true,
             _ => false,
         }
     }
@@ -73,6 +78,7 @@ impl std::hash::Hash for Pattern {
             Pattern::Tag(t) => (*t as u8).hash(state),
             Pattern::Class(c) => c.hash(state),
             Pattern::Undef(u) => u.hash(state),
+            Pattern::Never => {}
         }
     }
 }
@@ -95,7 +101,7 @@ impl Pattern {
     /// pattern, which is not a class).
     pub fn isinstance(&self, e: &Expr) -> bool {
         match self {
-            Pattern::Expr(_) => false,
+            Pattern::Expr(_) | Pattern::Never => false,
             Pattern::Tag(t) => e.is_a(*t),
             Pattern::Undef(u) => e.is_cls(C::AppliedUndef) && e.undef_data() == Some(u),
             Pattern::Class(c) => isinstance_class(e, *c),

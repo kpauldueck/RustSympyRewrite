@@ -240,14 +240,14 @@ pub(super) fn class_pattern(e: &NsEntry) -> Pattern {
         Some(c) => Pattern::Class(c),
         // (nothing in an expression is an object of these)
         None if matches!(e.target, "builtins.str" | "builtins.int" | "builtins.float") => {
-            Pattern::Class(C::FunctionBase)
+            Pattern::Never
         }
         None => not_ported(format!("the class {}", e.target)),
     }
 }
 
 /// An argument of `has`, `atoms`, `find`, ...
-pub fn pattern(o: &Obj) -> Pattern {
+pub(crate) fn pattern(o: &Obj) -> Pattern {
     match o {
         Obj::Entry(e) if e.kind == NsKind::Type => class_pattern(e),
         Obj::UndefFunction(f) => Pattern::Undef(f.clone()),
@@ -1611,7 +1611,27 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             if matches!(&o, Obj::Entry(e) if e.target == "object:SingletonRegistry") {
                 return Ok(Obj::str("S"));
             }
-            if name == "repr" || matches!(o, Obj::Set(_)) {
+            if let Obj::Py(p) = &o
+                && let Some(text) = p.repr()
+            {
+                return Ok(Obj::str(&text));
+            }
+            let same = matches!(
+                o,
+                Obj::None
+                    | Obj::Bool(_)
+                    | Obj::Int(_)
+                    | Obj::Float(_)
+                    | Obj::List(_)
+                    | Obj::Tuple(_)
+                    | Obj::Dict(_)
+            );
+            if let Obj::Str(s) = &o
+                && name == "repr"
+            {
+                return Ok(Obj::str(&super::pyrepr::str_repr(s)));
+            }
+            if name == "repr" && !same || matches!(o, Obj::Set(_)) {
                 // (a set's order is Python's)
                 not_ported(format!("{name}() of a {}", type_name(&o)));
             }
@@ -2418,6 +2438,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             // (the type of a Python value is the type of no part)
             let foreign = |o: &&Obj| {
                 index(o).is_some() && o.as_expr().is_none()
+                    || is_function_object(o)
                     || matches!(
                         o,
                         Obj::Bool(_) | Obj::Float(_) | Obj::Str(_) | Obj::Matrix(_)

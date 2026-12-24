@@ -126,6 +126,9 @@ pub enum Chop {
 #[derive(Clone, Debug)]
 pub struct EvalfOptions {
     pub subs: Option<Vec<(Expr, Expr)>>,
+    /// The keys of `subs` that were texts: `subs()` reads them, but they are
+    /// not equal to a Symbol.
+    pub text_subs: Vec<Expr>,
     pub maxn: i64,
     pub chop: Chop,
     pub strict: bool,
@@ -137,6 +140,7 @@ impl Default for EvalfOptions {
     fn default() -> Self {
         EvalfOptions {
             subs: None,
+            text_subs: Vec::new(),
             maxn: 100,
             chop: Chop::No,
             strict: false,
@@ -155,6 +159,8 @@ pub struct Options {
     strict: bool,
     /// `options['subs']`, when given.
     subs: Option<PyDict<Expr, Expr>>,
+    /// Its keys that are texts, as `subs()` reads them.
+    text_subs: Vec<Expr>,
     /// `options['_cache']`: evaluated symbols and their precision.
     cache: HashMap<Expr, (Res, i64)>,
     /// How many symbols' values are being evaluated inside each other.
@@ -1265,6 +1271,9 @@ fn evalf_piecewise(expr: &Expr, prec: i64, options: &Options) -> Res {
 /// that `subs` does not have.
 fn evalf_symbol(x: &Expr, prec: i64, options: &mut Options) -> Option<Res> {
     let subs = options.subs.as_ref()?;
+    if options.text_subs.contains(x) {
+        return None;
+    }
     let val = subs.get(x)?.clone();
     if options.mpf_subs && val.is_zero() == Some(true) {
         return Some(zero());
@@ -1814,6 +1823,7 @@ fn mixin_evalf(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         chop: opts.chop,
         strict: opts.strict,
         quadosc: opts.quadosc,
+        text_subs: opts.text_subs.clone(),
         subs: opts.subs.as_ref().map(|s| s.iter().cloned().collect()),
         cache: HashMap::new(),
         depth: 0,
