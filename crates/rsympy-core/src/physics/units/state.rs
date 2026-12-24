@@ -321,6 +321,15 @@ pub(super) fn set_dimension_system_maps(e: &Expr, maps: Maps) {
     with(|s| s.dimension_systems.insert(e.address(), (e.clone(), maps)));
 }
 
+/// The maps of a recorded `DimensionSystem`.
+pub(crate) fn read_maps(e: &Expr, dimensions: &Obj, scale_factors: &Obj) {
+    let maps = Maps {
+        dimensions: dimensions.clone(),
+        scale_factors: scale_factors.clone(),
+    };
+    set_dimension_system_maps(e, maps);
+}
+
 /// `quantity._is_prefixed`.
 pub(super) fn is_prefixed(quantity: &Expr) -> Obj {
     if with(|s| s.prefixed.contains_key(&quantity.address())) {

@@ -705,7 +705,12 @@ fn same(got: &Json, want: &Json) -> bool {
             .as_str()
             .is_some_and(|c| c.starts_with("builtins.dict_"))
     {
-        let view = || encode(&testing::parse_object(y[1].as_str().expect("a text")));
+        let view = || {
+            instance::forget();
+            let view = testing::parse_object(y[1].as_str().expect("a text"));
+            instance::begin_answer();
+            encode(&view)
+        };
         return catch(view).is_ok_and(|y| same(got, &y));
     }
     if let (Some(x), Some(y)) = (got.get("obj"), want.get("obj"))

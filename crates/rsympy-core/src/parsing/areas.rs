@@ -92,6 +92,8 @@ static AREAS: &[&Area] = &[
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
     &super::domainmatrix::AREA,
+    // (before `core`, for `rcall` of what holds its objects)
+    &crate::diffgeom::routes::AREA,
     &super::core::AREA,
     &super::numberfields::AREA,
     &super::routes_sdm::AREA,
@@ -119,7 +121,6 @@ static AREAS: &[&Area] = &[
     &crate::physics::vector::AREA,
     &crate::physics::wigner::AREA,
     &crate::algebras::routes::AREA,
-    &crate::diffgeom::routes::AREA,
     &crate::categories::routes::AREA,
     &crate::codegen::routes::AREA,
     &crate::multipledispatch::routes::AREA,

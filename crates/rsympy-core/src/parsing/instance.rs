@@ -794,13 +794,6 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
         out.push(')');
         return;
     }
-    if path == super::objects::MPF {
-        let parts = super::dispatch::iterate(&i.get("_mpf_"));
-        out.push_str("mpf_((");
-        separated(out, &parts, write);
-        out.push_str("))");
-        return;
-    }
     if path == super::objects::MODULE {
         out.push_str("Module_(");
         write(out, &i.base());

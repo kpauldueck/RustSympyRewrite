@@ -435,11 +435,18 @@ pub(crate) fn with_state(path: &str, args: Vec<Expr>, attrs: &[(String, Obj)]) -
             if !area {
                 unknown();
             }
-            let attrs = attrs
+            let kept = attrs
                 .iter()
                 .map(|(k, v)| (crate::py::intern(k), AttrValue::from_obj(v)))
                 .collect();
-            Expr::make_with_attrs(cls, args, attrs)
+            let e = Expr::make_with_attrs(cls, args, kept);
+            if cls == C::DimensionSystem {
+                let maps = ["_quantity_dimension_map", "_quantity_scale_factors"].map(get);
+                if let [Some(dimensions), Some(scales)] = maps {
+                    crate::physics::units::state::read_maps(&e, dimensions, scales);
+                }
+            }
+            e
         }
     }
 }
