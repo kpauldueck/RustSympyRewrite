@@ -85,7 +85,7 @@ def described(o):
 
     if isinstance(o, types.ModuleType):
         return None
-    for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo"):
+    for name in (getattr(o, "__name__", None), getattr(o, "name", None), "S", "Q", "pi", "E", "I", "oo", "nan", "zoo", "true", "false", "EmptySet", "Reals"):
         if isinstance(name, str) and name in sympy.__all__ and getattr(sympy, name) is o:
             return f"sympy {name}"
     module, name = getattr(o, "__module__", None), getattr(o, "__qualname__", None)
@@ -136,9 +136,10 @@ def value_of(o):
     return None
 
 
-def session(examples):
+def session(examples, left_out=None, encode=None):
     """The steps of these examples for `ask.rs`. What needs a module that
-    rsympy has no part of is left out."""
+    rsympy has no part of is left out; `left_out` collects its names.
+    `encode` may write other objects that are imported, or gives None."""
     steps, modules, unknown = [], {}, set()
 
     def bind(name, o):
@@ -154,6 +155,8 @@ def session(examples):
             steps.append(["run", f"{name} = {ast.unparse(value)}"])
         elif what := described(o):
             steps.append(["import", f"{what} as {name}"])
+        elif encode and (written := encode(o)):
+            steps.append(["value", name, written])
         else:
             unknown.add(name)
 
@@ -205,6 +208,8 @@ def session(examples):
             inline = Modules(modules)
             node = inline.visit(node)
             if used & unknown or inline.unknown or any(n in code for n in PROMPT):
+                if left_out is not None:
+                    left_out.update(used & unknown or {"a module"})
                 unknown |= stored
                 continue
             unknown -= stored

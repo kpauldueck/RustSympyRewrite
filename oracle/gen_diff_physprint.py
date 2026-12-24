@@ -65,7 +65,7 @@ render_label('q0', {'q0': '0'})
 render_label('q0')
 latex(Feedback(StateSpace(Matrix([[-1]]), Matrix([[1]]), Matrix([[-1]]), Matrix([1])), StateSpace(Matrix([[0]]), Matrix([[1]]), Matrix([[1]]), Matrix([[0]]))))
 O.set_vel(ReferenceFrame('N'), 0)
-bfs_identity_search([X(int_0)], int_1, max_depth=int_2)
+[*bfs_identity_search([X(int_0)], int_1, max_depth=int_2)]
 [pretty(GateIdentity(X(0), X(0))), sstr(GateIdentity(X(0), X(0))), latex(GateIdentity(X(0), X(0)))]
 srepr(Dagger(x))
 is_subscriptable_in_unicode('12')
