@@ -9,9 +9,6 @@ They are SymPy's own examples, programs written for the branches of
 `_listener_autolev_antlr.py`, statements put together at random, and
 examples with tokens lost, doubled or swapped.
 
-Needs antlr4-python3-runtime 4.11 (oracle/suite/requirements-extra.txt);
-without it the file stays as it is.
-
 `python oracle/gen_diff_autolev.py SEED FACTOR DIR` writes FACTOR times as
 many random programs of another seed to DIR/core_autolev.json, for a
 throwaway run with RSYMPY_DIFF_DIR.
@@ -23,17 +20,14 @@ import re
 import sys
 import warnings
 
+import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import sympy
+from antlr4.error.ErrorListener import ConsoleErrorListener
 from sympy.parsing.autolev import parse_autolev
 
 import exprenc
 from exprenc import vector, write
 
-try:
-    from antlr4.error.ErrorListener import ConsoleErrorListener
-except ImportError:
-    print("gen_diff_autolev.py: skipped, the ANTLR runtime is not installed")
-    sys.exit(0)
 
 STRESS = len(sys.argv) > 1
 R = random.Random(int(sys.argv[1]) if STRESS else 0)
