@@ -15,6 +15,7 @@ keep as a vector of a `gen_diff_*.py`.
 """
 
 import ast
+import builtins
 import collections
 import contextlib
 import importlib
@@ -563,6 +564,7 @@ def session(steps):
     from exprenc import fresh_state
 
     Numpy.show_to(json.dumps(steps))
+    vars(builtins).pop("_", None)  # (which an earlier session can have left there)
     signal.signal(signal.SIGALRM, stop)
     fresh_state()
     names, out = {"__name__": "__main__"}, []

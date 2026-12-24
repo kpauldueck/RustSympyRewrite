@@ -45,6 +45,8 @@ import antlr_runtime  # noqa: F401  (before SymPy looks for antlr4)
 import fuzz
 
 fuzz.Numpy.load()
+# (`sympy.testing.pytest` does other things where it is installed)
+sys.modules["pytest"] = None
 
 # (these set how everything prints from then on, or start a prompt)
 PROMPT = ("init_printing", "init_session", "interactive_traversal")
