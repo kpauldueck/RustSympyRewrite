@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
 use crate::generated::ClassId as C;
@@ -112,6 +112,15 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             let [symbol, upper, lower] = args.bind(["symbol", "upper", "lower"], 3);
             let items = |v: Option<Obj>| dispatch::iterate(&required(v));
             operators::antisymmetric_tensor(&required(symbol), &items(upper), &items(lower))
+        }
+        // Expr.__new__
+        "TensorSymbol" => {
+            args.no_more_keywords();
+            let items = args.pos.iter().map(|o| match o {
+                Obj::Expr(e) => e.clone(),
+                _ => not_ported("TensorSymbol of what is no expression"),
+            });
+            crate::construct::raw(C::TensorSymbol, items.collect())
         }
         "InnerProduct" => {
             let [bra, ket] = args.bind(["bra", "ket"], 2);

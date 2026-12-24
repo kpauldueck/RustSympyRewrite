@@ -76,17 +76,53 @@ fn perform(v: &Json) -> String {
             dispatch::call(&dispatch::object(f, class), args, keywords)
         }
     };
-    testing::number_objects(&text(&answer))
+    number_dummies(&testing::number_objects(&text(&answer)))
+}
+
+/// Numbers the Dummies that a call made from 1000000 in the order they
+/// appear, as `number_dummies` in oracle/suite/codec.py does.
+fn number_dummies(text: &str) -> String {
+    const KEY: &str = "dummy_index=";
+    const NEW: usize = 1_000_000;
+    let mut seen: Vec<usize> = vec![];
+    let mut parts = text.split(KEY);
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let digits = part.chars().take_while(char::is_ascii_digit).count();
+        let mut n: usize = part[..digits].parse().unwrap_or(0);
+        if n >= NEW {
+            n = NEW + seen.iter().position(|x| *x == n).unwrap_or(seen.len());
+            if n == NEW + seen.len() {
+                seen.push(part[..digits].parse().expect("a number"));
+            }
+        }
+        out.push_str(&format!("{KEY}{n}{}", &part[digits..]));
+    }
+    out
 }
 
 #[test]
 fn combi() {
-    const NOT_PORTED: usize = 0;
+    replay("core_combi.json", 0);
+}
+
+/// The vectors of `oracle/gen_diff_units.py`: units and the small modules of
+/// sympy.physics.
+#[test]
+fn physics_units() {
+    if std::env::var_os("RSYMPY_COMBI").is_none() {
+        replay("core_units.json", 0);
+    }
+}
+
+/// Replays a file of oracle/diff, of which `not_ported` vectors reach
+/// unported code.
+fn replay(file: &str, not_ported: usize) {
     let other = std::env::var_os("RSYMPY_COMBI");
     let path = other.clone().map_or_else(
         || {
             let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-            root.join("../../oracle/diff/core_combi.json")
+            root.join("../../oracle/diff").join(file)
         },
         Into::into,
     );
@@ -151,7 +187,7 @@ fn combi() {
     );
     println!("{} vectors, {missing} not ported", vectors.len());
     assert!(
-        other.is_some() || missing == NOT_PORTED,
-        "{missing} vectors are not ported, {NOT_PORTED} expected: update the number in diff_combi.rs if it went down"
+        other.is_some() || missing == not_ported,
+        "{missing} vectors are not ported, {not_ported} expected: update the number in diff_combi.rs if it went down"
     );
 }

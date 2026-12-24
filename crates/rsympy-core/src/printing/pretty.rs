@@ -73,7 +73,7 @@ pub struct PrettyPrinter {
 }
 
 /// An item of a sequence `_print_seq` prints.
-pub(super) enum Item<'a> {
+pub(crate) enum Item<'a> {
     E(&'a Expr),
     P(Pict),
 }
@@ -97,7 +97,7 @@ impl From<&str> for Item<'_> {
 }
 
 /// Which items `_print_seq` parenthesizes.
-pub(super) type Paren = fn(&Expr) -> bool;
+pub(crate) type Paren = fn(&Expr) -> bool;
 
 /// `is_ProductSet` and its like are attributes of sets only.
 fn set_flag(e: &Expr) -> bool {
@@ -114,16 +114,16 @@ fn set_flag(e: &Expr) -> bool {
 }
 
 /// How `_print_seq` joins its items.
-pub(super) struct Seq<'a> {
-    pub(super) left: &'a str,
-    pub(super) right: &'a str,
-    pub(super) delimiter: &'a str,
-    pub(super) parenthesize: Paren,
-    pub(super) ifascii_nougly: bool,
+pub(crate) struct Seq<'a> {
+    pub(crate) left: &'a str,
+    pub(crate) right: &'a str,
+    pub(crate) delimiter: &'a str,
+    pub(crate) parenthesize: Paren,
+    pub(crate) ifascii_nougly: bool,
 }
 
 /// `_print_seq`'s defaults.
-pub(super) const SEQ: Seq<'static> = Seq {
+pub(crate) const SEQ: Seq<'static> = Seq {
     left: "",
     right: "",
     delimiter: ", ",
@@ -190,9 +190,9 @@ impl PrettyPrinter {
         self.sym.unicode
     }
 
-    /// `self.emptyPrinter(expr)`.
+    /// `self.emptyPrinter(expr)`: `str(expr)`, with the class's own `__str__`.
     fn empty(&self, e: &Expr) -> Pict {
-        Pict::from(str_of(e))
+        Pict::from(crate::parsing::areas::text(e, "__str__").unwrap_or_else(|| str_of(e)))
     }
 
     /// `self._print(expr)`.
@@ -254,6 +254,11 @@ impl PrettyPrinter {
 
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> Pict {
+        if e.info().area
+            && let Some(p) = crate::parsing::areas::pretty(self, e)
+        {
+            return p;
+        }
         let sym = self.sym;
         if self.vector
             && let Some(p) = crate::physics::vector::printing::pretty(self, e)
@@ -560,6 +565,10 @@ impl PrettyPrinter {
             "_print_Complement" => self.print_set_op(e.args(), "\\", |s| {
                 set_flag(s) && matches!(s.cls(), C::ProductSet | C::Intersection | C::Union)
             }),
+            "adjoint._pretty" => {
+                let dagger = if self.unicode() { "\u{2020}" } else { "+" };
+                self.print(e.arg(0)).pow(sym, &Pict::from(dagger))
+            }
             "_print_SymmetricDifference" => {
                 if !self.unicode() {
                     raise(
@@ -613,7 +622,7 @@ impl PrettyPrinter {
 
     /// `self._print_seq(seq, left, right, delimiter, parenthesize,
     /// ifascii_nougly)`.
-    pub(super) fn print_seq(&self, seq: Vec<Item<'_>>, how: &Seq<'_>) -> Pict {
+    pub(crate) fn print_seq(&self, seq: Vec<Item<'_>>, how: &Seq<'_>) -> Pict {
         let mut pforms: Vec<Pict> = Vec::new();
         for item in seq {
             let pform = match item {
@@ -885,7 +894,12 @@ impl PrettyPrinter {
         } else {
             args.to_vec()
         };
-        // (quantities, which go last, are not modelled)
+        // If quantities are present append them at the back
+        let is_quantity = |x: &Expr| matches!(x.cls(), C::Quantity | C::PhysicalConstant);
+        let (quantities, mut args): (Vec<Expr>, Vec<Expr>) = args
+            .into_iter()
+            .partition(|x| is_quantity(x) || x.is_Pow() && is_quantity(x.arg(0)));
+        args.extend(quantities);
 
         // Gather terms for numerator/denominator
         for item in args {
