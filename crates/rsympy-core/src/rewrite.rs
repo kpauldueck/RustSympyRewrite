@@ -2,7 +2,7 @@
 //! through the `_eval_rewrite_as_<rule>` methods of its nodes; and the
 //! methods of that kind that `Pow` and `Exp1` have.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use crate::basic::{Pattern, has};
 use crate::error::{ErrorKind, raise};
@@ -12,6 +12,7 @@ use crate::functions::{
 };
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
+use crate::parsing::Obj;
 
 impl Expr {
     /// `self.rewrite(rule)` for a rule named `rule` (`rule.__name__`:
@@ -37,6 +38,31 @@ pub fn rewrite(expr: &Expr, pattern: &[Pattern], rule: &str, deep: bool, hints: 
     let _nested = Nested::enter();
     // hereafter, empty pattern is interpreted as all pattern.
     rewrite_node(expr, &present, rule, deep, hints)
+}
+
+thread_local! {
+    /// The rule that Python code gave, for the methods of its own classes.
+    static RULE: RefCell<Option<(String, Obj)>> = const { RefCell::new(None) };
+}
+
+/// Runs `f`, which rewrites by the rule `o` called `name`.
+pub(crate) fn with_rule<T>(name: &str, o: &Obj, f: impl FnOnce() -> T) -> T {
+    struct Back(Option<(String, Obj)>);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            RULE.set(self.0.take());
+        }
+    }
+    let _back = Back(RULE.replace(Some((name.to_string(), o.clone()))));
+    f()
+}
+
+/// The rule called `name`, as SymPy's code passes it on.
+pub(crate) fn rule_object(name: &str) -> Obj {
+    let given = RULE.with_borrow(|r| r.as_ref().filter(|r| r.0 == name).map(|r| r.1.clone()));
+    given
+        .or_else(|| crate::parsing::namespace::default_global_obj(name))
+        .unwrap_or_else(|| Obj::str(name))
 }
 
 /// Counts the `rewrite` calls that `_eval_rewrite_as_*` methods make inside

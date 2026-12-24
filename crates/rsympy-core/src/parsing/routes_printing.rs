@@ -493,8 +493,8 @@ fn printed_by(target: &str) -> Option<&'static str> {
     Some(match target.rsplit('.').next()? {
         "pretty_print" | "pprint" => "sympy.pretty",
         "print_latex" => "sympy.latex",
-        "print_ccode" => "sympy.ccode",
-        "print_fcode" => "sympy.fcode",
+        "print_ccode" => "sympy.printing.codeprinter.ccode",
+        "print_fcode" => "sympy.printing.codeprinter.fcode",
         "print_glsl" => "sympy.printing.glsl.glsl_code",
         "print_jscode" => "sympy.printing.jscode.jscode",
         "print_julia_code" => "sympy.printing.julia.julia_code",
@@ -554,8 +554,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.print_mathml" | "sympy.printing.mathml.print_mathml" => {
             let (expr, presentation) = mathml_arguments(&mut args);
             let settings = settings_of(args.kw);
-            // (what it writes to `sys.stdout` goes nowhere here)
-            pretty_mathml(&sympify(&expr), presentation, &settings);
+            crate::ctx::print_out(&pretty_mathml(&sympify(&expr), presentation, &settings));
             Obj::None
         }
         "sympy.printing.c.get_math_macros" => {

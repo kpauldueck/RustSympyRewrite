@@ -434,7 +434,7 @@ pub(super) fn class_inverse(class: &Obj, mut args: Args) -> Obj {
             let module = entry.target.rsplit_once('.').expect("a path").0;
             dispatch::object(&format!("{module}.{name}"), true)
         }
-        FunctionClass::Undefined(_) => unreachable!("the inverse of a known function"),
+        _ => unreachable!("the inverse of a known function"),
     }
 }
 

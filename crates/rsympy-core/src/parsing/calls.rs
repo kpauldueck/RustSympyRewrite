@@ -554,6 +554,12 @@ pub(crate) fn call_sympify(mut args: Args) -> Obj {
     ];
     let [a, locals, convert_xor, strict, rational, evaluate] = args.bind(names, 1);
     let a = a.expect("required");
+    // (what `_sympy_` returns is the answer, as a matrix that can change)
+    if let Obj::Inst(_) = &a
+        && let Some(v @ Obj::Matrix(_)) = super::pyrun::classes::converted(&a)
+    {
+        return v;
+    }
     if convert(&a).is_some() {
         return sympify(&a);
     }

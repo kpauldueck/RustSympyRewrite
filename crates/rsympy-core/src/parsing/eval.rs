@@ -83,6 +83,17 @@ pub(super) trait Names: Sized {
     fn call_super(&mut self) -> Option<Obj> {
         None
     }
+
+    /// What the code sees of `v`, which the call of `f` gave.
+    fn result(_f: &Obj, v: Obj) -> Obj {
+        v
+    }
+
+    /// Gives the variable `id` another value, for a method that changes a
+    /// set; false if this can't be done here.
+    fn change(&mut self, _id: &str, _value: Obj) -> bool {
+        false
+    }
 }
 
 impl Names for Namespace {
@@ -317,6 +328,28 @@ impl<T: Names> Evaluator<'_, T> {
         {
             return v;
         }
+        let mut of = of;
+        if let Some((Obj::Set(items), name)) = &mut of
+            && kwargs.is_empty()
+            && SET_CHANGES.contains(&name.as_str())
+        {
+            let place = node.child("func").borrow().child("value");
+            let place = place.borrow();
+            if place.kind == Kind::Name {
+                // (it holds the set too)
+                drop(func);
+                // the variable and `of`: nothing else sees the change
+                if std::rc::Rc::strong_count(items) != 2 {
+                    not_ported(format!("set.{name}() of a set with two names"));
+                }
+                let (left, answer) = change_set(items, name, &args);
+                let id = place.get("id").str().expect("Name.id");
+                if self.names.change(id, Obj::Set(std::rc::Rc::new(left))) {
+                    return answer;
+                }
+                not_ported(format!("set.{name}() here"));
+            }
+        }
         let (args, kwargs) = match &of {
             None => (args, kwargs),
             Some((obj, name)) => {
@@ -332,7 +365,7 @@ impl<T: Names> Evaluator<'_, T> {
             }
         };
         match (func, of) {
-            (Ok(func), _) => call(&func, args, kwargs),
+            (Ok(func), _) => T::result(&func, call(&func, args, kwargs)),
             // a method that is not known as an attribute
             (Err(_), Some((obj, name))) => super::dispatch::method(&obj, &name, args, kwargs),
             (Err(e), None) => crate::error::reraise(e),
@@ -1838,6 +1871,11 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e)
+            if name == "_sort_variable_count" && e.target == "sympy.core.function.Derivative" =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e)
             if name == "make_args"
                 && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
         {
@@ -1906,6 +1944,43 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
     }
 }
 
+/// The methods that change a set.
+const SET_CHANGES: [&str; 6] = ["add", "clear", "discard", "pop", "remove", "update"];
+
+/// The items of a set after `s.name(*args)`, and what the call gives.
+fn change_set(items: &[Obj], name: &str, args: &[Obj]) -> (Vec<Obj>, Obj) {
+    let without = |x: &Obj| -> Vec<Obj> {
+        let other = items.iter().filter(|y| !py_eq(x, y));
+        other.cloned().collect()
+    };
+    match (name, args) {
+        ("add", [x]) => {
+            let all = items.iter().chain([x]).cloned().collect();
+            (super::dispatch::iterate(&new_set(all)), Obj::None)
+        }
+        ("clear", []) => (vec![], Obj::None),
+        ("discard", [x]) => (without(x), Obj::None),
+        ("remove", [x]) => {
+            let left = without(x);
+            if left.len() == items.len() {
+                raise(ErrorKind::KeyError, format!("{x:?}"));
+            }
+            (left, Obj::None)
+        }
+        ("pop", []) => match items {
+            [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
+            [x] => (vec![], x.clone()),
+            _ => not_ported("set.pop(): Python's set order"),
+        },
+        ("update", more) => {
+            let more = more.iter().flat_map(super::dispatch::iterate);
+            let all = items.iter().cloned().chain(more).collect();
+            (super::dispatch::iterate(&new_set(all)), Obj::None)
+        }
+        _ => type_error(format!("set.{name}() with another number of arguments")),
+    }
+}
+
 /// `obj.name(*args, **kwargs)` where `obj` is no SymPy object.
 pub(super) fn call_class_method(
     obj: &Obj,
@@ -1926,6 +2001,9 @@ pub(super) fn call_class_method(
 
 /// `S.<name>`.
 fn singleton(name: &str) -> Obj {
+    if let Some(made) = super::pyrun::singleton(name) {
+        return made;
+    }
     Obj::Expr(match name {
         "Zero" => s::zero(),
         "One" => s::one(),
@@ -2281,7 +2359,10 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             // cls(a, b, left_open, right_open)
             let mut args = args;
             let Some((left, right)) = calls::interval_method(&m.1) else {
-                return calls::call_method(&m.0, &m.1, args);
+                return match routes_gaps::class_method(&m.0, &m.1, args) {
+                    Ok(v) => v,
+                    Err(args) => calls::call_method(&m.0, &m.1, args),
+                };
             };
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])

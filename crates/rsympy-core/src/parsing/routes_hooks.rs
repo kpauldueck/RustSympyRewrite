@@ -152,6 +152,7 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                         .unwrap_or_else(|| not_ported(format!("the class {name} as an object")))
                 }
                 FunctionClass::Undefined(f) => Obj::UndefFunction(f),
+                FunctionClass::Python(p) => super::pyrun::nodes::class_of_function(&p),
             }
         }
         "period" => {
@@ -182,10 +183,10 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
 fn rewrite(e: &Expr, mut args: Args) -> Obj {
     let deep = flag(args.take("deep"), true);
     let hints = hints(std::mem::take(&mut args.kw), "rewrite");
-    let Some((rule, patterns)) = args.pos.split_last() else {
+    let Some((given, patterns)) = args.pos.split_last() else {
         return expr(e.clone());
     };
-    let rule = match rule {
+    let rule = match given {
         // (only the function `abs` stands for `Abs`)
         Obj::Str(s) if &**s == "abs" => not_ported("rewrite with the string 'abs'"),
         Obj::Str(s) => s.to_string(),
@@ -209,7 +210,9 @@ fn rewrite(e: &Expr, mut args: Args) -> Obj {
         patterns => patterns.to_vec(),
     };
     let patterns: Vec<_> = patterns.iter().map(pattern).collect();
-    expr(crate::rewrite::rewrite(e, &patterns, &rule, deep, &hints))
+    expr(crate::rewrite::with_rule(&rule, given, || {
+        crate::rewrite::rewrite(e, &patterns, &rule, deep, &hints)
+    }))
 }
 
 /// `e.name` for the attributes of this area.

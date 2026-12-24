@@ -14,7 +14,7 @@ use std::sync::Arc;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{Data, Expr, PythonObject, SymbolExtra, WildProperty};
 use crate::facts::{Fact, Kb};
-use crate::functions::{self, FunctionClass, Head, Nargs};
+use crate::functions::{self, FunctionClass, Head, Hints, Nargs};
 use crate::generated::{ALL_FACTS, ClassId as C};
 use crate::parsing::ast::Kind;
 use crate::parsing::eval::{self, Args};
@@ -315,6 +315,42 @@ fn node_of(i: &Rc<Instance>, c: &Rc<PyClass>, cls: C) -> Option<Expr> {
     ))
 }
 
+/// A class derived from `Function`, as `e.func` and `f.inverse()` give it.
+pub(in crate::parsing) fn function_class(o: &Obj) -> Option<FunctionClass> {
+    let Obj::Run(p) = o else {
+        return None;
+    };
+    let c = p.class()?;
+    let base = node_class(c)?;
+    let function = crate::generated::CLASSES[base as usize].tags;
+    if function >> crate::generated::Tag::Application as u8 & 1 == 0 {
+        return None;
+    }
+    // (an object that only has the class)
+    let i = Instance::of(o.clone(), Obj::tuple(vec![]), vec![]);
+    NAMED.with(|t| t.borrow_mut().insert(i.id, i.clone()));
+    Some(FunctionClass::Python(Arc::new(PythonObject {
+        name: Arc::from(c.name.as_str()),
+        class: Rc::as_ptr(c) as *const u8 as u64,
+        object: i.id,
+        base,
+    })))
+}
+
+/// `cls.is_real` and the like for a class derived from `Basic`, if its
+/// attributes decide that.
+pub(super) fn class_fact(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
+    let name = name.strip_prefix("is_")?;
+    let kb = class_facts(c, node_class(c)?);
+    let (_, v) = (kb.items(true).into_iter()).find(|(f, _)| f.name() == name)?;
+    Some(v.map_or(Obj::None, Obj::Bool))
+}
+
+/// The class itself.
+pub(in crate::parsing) fn class_of_function(p: &PythonObject) -> Obj {
+    classes::object(&p.python_class())
+}
+
 /// What the class of the node defines in Python code under this name.
 pub(crate) fn has_own(e: &Expr, name: &str) -> bool {
     e.python().is_some()
@@ -432,6 +468,23 @@ impl Head for PythonObject {
                 format!("'{}' object has no attribute 'inverse'", self.name),
             ),
             None => functions::head(self.base).inverse(e, argindex),
+        }
+    }
+
+    fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> Option<(Expr, Expr)> {
+        if !has_own(e, "as_real_imag") {
+            return match self.is_plain_function() {
+                true => crate::complexparts::expr_as_real_imag(e, hints),
+                false => functions::head(self.base).as_real_imag(e, deep, hints),
+            };
+        }
+        let args = vec![Obj::Bool(deep)];
+        let v = crate::parsing::areas::overridden(e, "as_real_imag", args, hints)?;
+        match v {
+            Obj::Tuple(t) if t.len() == 2 => {
+                Some((eval::sympify_expr(&t[0]), eval::sympify_expr(&t[1])))
+            }
+            _ => not_ported("an as_real_imag that gives no pair"),
         }
     }
 

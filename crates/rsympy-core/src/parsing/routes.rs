@@ -624,6 +624,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         "sympy.core.numbers.all_close" => crate::comp::all_close(args),
         // ---------------------------------------------- sympy.core.symbol
         "sympy.core.symbol.symbols" => symbols(args),
+        "sympy.core.symbol.var" => {
+            let o = symbols(args);
+            super::pyrun::inject(&o);
+            o
+        }
         "sympy.core.function.WildFunction"
             if matches!(
                 (args.pos.as_slice(), args.kw.is_empty()),
@@ -1686,6 +1691,15 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             | Obj::Dict(_)
             | Obj::Set(_)) => super::dispatch::object(&format!("builtins.{}", type_name(&o)), true),
             Obj::Printer(p) => super::printers::class_of(&p),
+            o @ Obj::Elem(_) if type_name(&o) == "PolyElement" => {
+                super::dispatch::object("sympy.polys.rings.PolyElement", true)
+            }
+            o @ Obj::Elem(_) if type_name(&o) == "FracElement" => {
+                super::dispatch::object("sympy.polys.fields.FracElement", true)
+            }
+            o @ Obj::Elem(_) if type_name(&o) == "PythonMPQ" => {
+                super::dispatch::object("sympy.external.pythonmpq.PythonMPQ", true)
+            }
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),

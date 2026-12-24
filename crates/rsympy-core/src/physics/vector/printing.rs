@@ -23,7 +23,10 @@ use crate::symbol::symbol;
 
 /// `dynamicsymbols._t`.
 fn time() -> Expr {
-    symbol("t")
+    match super::functions::time() {
+        Obj::Expr(t) => t,
+        _ => not_ported("printing with this dynamicsymbols._t"),
+    }
 }
 
 /// `isinstance(type(e), UndefinedFunction)`.
@@ -44,7 +47,15 @@ pub(crate) fn str(p: &StrPrinter, method: &str, e: &Expr) -> Option<String> {
             let (variables, t) = (variables(e), time());
             let f = e.arg(0);
             if variables.contains(&t) && is_undefined(f) {
-                return Some(format!("{}{}", f.class_name(), "'".repeat(variables.len())));
+                let prime = match super::functions::prime() {
+                    Obj::Str(s) => s,
+                    _ => not_ported("printing with this dynamicsymbols._str"),
+                };
+                return Some(format!(
+                    "{}{}",
+                    f.class_name(),
+                    prime.repeat(variables.len())
+                ));
             }
             Some(plain())
         }
@@ -150,6 +161,12 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
             if text != "None" {
                 crate::ctx::print_out(&text);
             }
+            return Some(Obj::None);
+        }
+        "init_vprinting" => {
+            // (`sys.displayhook` is all that changes)
+            args.pos.clear();
+            args.kw.clear();
             return Some(Obj::None);
         }
         "vsprint" | "vsstrrepr" => {

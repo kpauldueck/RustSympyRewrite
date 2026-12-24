@@ -14,12 +14,16 @@
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(super) mod derived;
+mod generators;
+pub(crate) mod glue;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
 mod values;
 
+pub(crate) use classes::singleton;
+pub(crate) use multidispatch::own_case;
 pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
 
 use std::cell::{Cell, OnceCell, RefCell};
@@ -27,8 +31,8 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
-use crate::ctx;
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
+use crate::generated::ClassId;
 use crate::plotting::numeric;
 
 use super::areas::Area;
@@ -58,6 +62,12 @@ pub(crate) static AREA: Area = Area {
     call_object: classes::call_object,
     ..Area::NONE
 };
+
+/// Forgets what Python code added to SymPy.
+pub(crate) fn reset() {
+    classes::reset();
+    multidispatch::reset();
+}
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
@@ -1214,6 +1224,28 @@ pub(super) fn in_eval(n: &N, names: &Namespace) -> Obj {
     Code(Scope::of_eval(names)).eval(n)
 }
 
+thread_local! {
+    /// What `var` bound since a [`Session`] looked.
+    static INJECTED: RefCell<Vec<(String, Obj)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `sympy.var`: binds these in the module that calls it.
+pub(in crate::parsing) fn inject(symbols: &Obj) {
+    let name = match symbols {
+        Obj::Expr(e) => e.name().map(str::to_string),
+        Obj::UndefFunction(f) => Some(f.name.to_string()),
+        many => return items(many).for_each(|o| inject(&o)),
+    };
+    if let Some(name) = name {
+        INJECTED.with_borrow_mut(|v| v.push((name, symbols.clone())));
+    }
+}
+
+/// The same for one name.
+pub(in crate::parsing) fn inject_as(name: &str, o: Obj) {
+    INJECTED.with_borrow_mut(|v| v.push((name.to_string(), o)));
+}
+
 /// Statements that run one after the other, as at Python's prompt.
 pub struct Session {
     code: Code,
@@ -1264,6 +1296,9 @@ impl Session {
                     None
                 }
             });
+            for (name, o) in INJECTED.take() {
+                self.bind(&name, o);
+            }
             let mut found = Found::default();
             body.iter().for_each(|s| found.node(s));
             body.iter().for_each(|s| changed(s, &mut found.assigned));
@@ -1338,6 +1373,22 @@ impl Names for Code {
 
     fn other(ev: &mut Evaluator<'_, Self>, n: &N) -> Obj {
         ev.names.expression(n)
+    }
+
+    fn result(f: &Obj, v: Obj) -> Obj {
+        generators::result(f, v)
+    }
+
+    fn change(&mut self, id: &str, value: Obj) -> bool {
+        let mut at = Some(self.0.clone());
+        while let Some(s) = at {
+            if s.names.borrow().iter().any(|(n, _)| n == id) {
+                s.set(id, value);
+                return true;
+            }
+            at = s.outer.clone();
+        }
+        false
     }
 
     /// `super()`: the class whose body defines the running function, and
@@ -1712,7 +1763,8 @@ impl Code {
                 l.borrow_mut().extend(more);
                 old.clone()
             }
-            (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_) | Obj::Matrix(_), _) => {
+            // (matrices have no operators of this kind)
+            (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
             _ => eval::binop(op, &old, &v),
@@ -1780,6 +1832,49 @@ impl Code {
         }
     }
 
+    /// `with`, for the context managers of SymPy.
+    fn with(&mut self, managers: &[N], body: &[N]) -> Flow {
+        let [first, rest @ ..] = managers else {
+            return self.block(body);
+        };
+        let first = first.borrow();
+        let call = first.child("context_expr");
+        let call = call.borrow();
+        if first.get("optional_vars").node().is_some() || call.kind != Kind::Call {
+            not_ported("this with statement");
+        }
+        let manager = self.eval(&call.child("func"));
+        let Obj::Entry(manager) = &manager else {
+            not_ported("this with statement");
+        };
+        let mut args = vec![];
+        for a in call.children("args") {
+            match ast::kind(&a) {
+                Kind::Starred => args.extend(items(&self.eval(&a.borrow().child("value")))),
+                _ => args.push(self.eval(&a)),
+            }
+        }
+        let flag = || args.first().is_none_or(Obj::truthy);
+        let mut run = || self.with(rest, body);
+        match manager.target {
+            "sympy.assumptions.assume.assuming" => {
+                let facts = args.iter().map(eval::sympify_expr).collect();
+                crate::assumptions::assuming(facts, run)
+            }
+            "sympy.core.parameters.evaluate" => crate::ctx::with_evaluate(flag(), run),
+            "sympy.core.parameters.distribute" => crate::ctx::with_distribute(flag(), run),
+            "sympy.core.parameters._exp_is_pow" => crate::ctx::with_exp_is_pow(flag(), run),
+            // (rsympy has no warnings)
+            "sympy.utilities.exceptions.ignore_warnings" | "warnings.catch_warnings" => run(),
+            "sympy.testing.pytest.raises" if args.len() == 1 => match catch(run) {
+                Ok(_) => not_ported("sympy.testing.pytest.Failed"),
+                Err(e) if is_caught(&e, &args[0]) => Flow::Next,
+                Err(e) => reraise(e),
+            },
+            name => not_ported(format!("with {name}")),
+        }
+    }
+
     fn try_(&mut self, node: &ast::Node) -> Flow {
         let body = node.children("body");
         let result = catch(|| self.block(&body));
@@ -1797,92 +1892,6 @@ impl Code {
         match self.block(&node.children("finalbody")) {
             Flow::Next => result.unwrap_or_else(|e| reraise(e)),
             flow => flow,
-        }
-    }
-
-    /// `with items: body`.
-    fn with(&mut self, items: &[N], body: &[N]) -> Flow {
-        let Some((item, rest)) = items.split_first() else {
-            return self.block(body);
-        };
-        let item = item.borrow();
-        let manager = item.child("context_expr");
-        let target = item.get("optional_vars").node().cloned();
-        if let Some((name, args)) = self.sympy_manager(&manager) {
-            if target.is_some() {
-                not_ported(format!("with {name} as a variable"));
-            }
-            return self.with_sympy(name, &args, || {
-                // (the borrow of `self` ends with the manager's arguments)
-                Code(self.0.clone()).with(rest, body)
-            });
-        }
-        let manager = self.eval(&manager);
-        if !matches!(&manager, Obj::Inst(i) if matches!(i.class(), Obj::Run(_))) {
-            not_ported("with a context manager that is not the test's own");
-        }
-        let entered = dispatch::method(&manager, "__enter__", vec![], vec![]);
-        if let Some(target) = target {
-            self.assign(&target, entered);
-        }
-        let flow = match catch(|| self.with(rest, body)) {
-            Ok(flow) => flow,
-            Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
-            Err(_) => not_ported("an exception in a with of the test's own class"),
-        };
-        let nothing = vec![Obj::None, Obj::None, Obj::None];
-        dispatch::method(&manager, "__exit__", nothing, vec![]);
-        flow
-    }
-
-    /// The function and the arguments of a context manager of SymPy's that
-    /// is made in the `with` statement itself.
-    fn sympy_manager(&mut self, n: &N) -> Option<(&'static str, Vec<Obj>)> {
-        let node = n.borrow();
-        if node.kind != Kind::Call {
-            return None;
-        }
-        let Obj::Entry(f) = self.eval(&node.child("func")) else {
-            return None;
-        };
-        let known = matches!(
-            f.target,
-            "sympy.core.parameters.evaluate"
-                | "sympy.core.parameters.distribute"
-                | "sympy.core.parameters._exp_is_pow"
-                | "sympy.assumptions.assume.assuming"
-                | "sympy.utilities.exceptions.ignore_warnings"
-                | "sympy.testing.pytest.raises"
-        );
-        let args = node.children("args");
-        if !known
-            || !node.children("keywords").is_empty()
-            || args.iter().any(|a| ast::kind(a) == Kind::Starred)
-        {
-            return None;
-        }
-        Some((f.target, args.iter().map(|a| self.eval(a)).collect()))
-    }
-
-    fn with_sympy(&self, name: &str, args: &[Obj], body: impl FnOnce() -> Flow) -> Flow {
-        match (name.rsplit('.').next().expect("a name"), args) {
-            ("evaluate", [Obj::Bool(v)]) => ctx::with_evaluate(*v, body),
-            ("distribute", [Obj::Bool(v)]) => ctx::with_distribute(*v, body),
-            ("_exp_is_pow", [Obj::Bool(v)]) => ctx::with_exp_is_pow(*v, body),
-            ("assuming", facts) => {
-                let facts = facts.iter().map(eval::sympify_expr).collect();
-                crate::assumptions::assuming(facts, body)
-            }
-            // (warnings are not shown here)
-            ("ignore_warnings", [_]) => body(),
-            ("raises", [class]) => match catch(body) {
-                Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
-                Err(e) if is_caught(&e, class) => Flow::Next,
-                Err(e) => reraise(e),
-                Ok(Flow::Next) => not_ported("a raises that does not see its exception"),
-                Ok(flow) => flow,
-            },
-            _ => not_ported(format!("with {name} of these arguments")),
         }
     }
 
@@ -1990,6 +1999,17 @@ fn items(o: &Obj) -> Box<dyn Iterator<Item = Obj>> {
         }
         Obj::PyRange(a, b, c) => {
             Box::new(super::pyobj::py_range(*a, *b, *c).map(|i| Obj::Int(Int::from(i))))
+        }
+        Obj::Expr(e) if super::routes_sets::gives_items(e) => {
+            Box::new(super::routes_sets::iterate(e))
+        }
+        Obj::Expr(e) if e.is_cls(ClassId::RecursiveSeq) => {
+            let (e, mut at) = (e.clone(), e.arg(4).clone());
+            Box::new(std::iter::from_fn(move || {
+                let v = crate::series::sequences::coeff(&e, &at);
+                at = crate::ops::add(&at, &crate::numbers::s::one());
+                Some(Obj::Expr(v))
+            }))
         }
         o => Box::new(dispatch::iterate(o).into_iter()),
     }
