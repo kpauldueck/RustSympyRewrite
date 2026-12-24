@@ -439,8 +439,40 @@ pub fn check_hashable(o: &Obj) {
     }
 }
 
+/// An `int`, a `str` or a tuple of such, as a key to look it up by.
+#[derive(PartialEq, Eq, Hash)]
+enum Plain<'a> {
+    Int(&'a rsympy_num::Int),
+    Str(&'a str),
+    Tuple(Vec<Plain<'a>>),
+}
+
+impl<'a> Plain<'a> {
+    /// `None` for any other object: it may be equal to one of another kind.
+    fn new(o: &'a Obj) -> Option<Plain<'a>> {
+        Some(match o {
+            Obj::Int(i) => Plain::Int(i),
+            Obj::Str(s) => Plain::Str(s),
+            Obj::Tuple(v) => Plain::Tuple(v.iter().map(Plain::new).collect::<Option<_>>()?),
+            _ => return None,
+        })
+    }
+}
+
+/// Which of the items are the first of their kind, if all are plain.
+fn firsts(items: &[Obj]) -> Option<Vec<bool>> {
+    let keys: Vec<Plain> = items.iter().map(Plain::new).collect::<Option<_>>()?;
+    let mut seen = std::collections::HashSet::new();
+    Some(keys.into_iter().map(|k| seen.insert(k)).collect())
+}
+
 /// `{a, b, ...}`.
-pub fn new_set(items: Vec<Obj>) -> Obj {
+pub fn new_set(mut items: Vec<Obj>) -> Obj {
+    if let Some(first) = firsts(&items) {
+        let mut first = first.into_iter();
+        items.retain(|_| first.next().expect("one for each"));
+        return Obj::Set(std::rc::Rc::new(items));
+    }
     let mut set: Vec<Obj> = Vec::new();
     for o in items {
         check_hashable(&o);
@@ -586,7 +618,12 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             StandardNumber::Decimal(..) => calls::new_float(o, None, None),
         },
         // converter[dict], found along the __mro__
-        Obj::Inst(i) if i.is("collections.defaultdict") => return convert(&i.base()),
+        Obj::Inst(i)
+            if i.is("collections.defaultdict")
+                || i.is("sympy.combinatorics.permutations.Cycle") =>
+        {
+            return convert(&i.base());
+        }
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
             not_ported(format!("sympify of a {}", i.class.name()))
         }
@@ -1392,6 +1429,12 @@ fn args_eq(e: &Expr, o: &Obj) -> Option<bool> {
 
 /// `a == b`, as a `bool`.
 pub fn py_eq(a: &Obj, b: &Obj) -> bool {
+    match (a, b) {
+        (Obj::Int(a), Obj::Int(b)) => return a == b,
+        (Obj::Str(a), Obj::Str(b)) => return a == b,
+        (Obj::Int(_), Obj::Str(_)) | (Obj::Str(_), Obj::Int(_)) => return false,
+        _ => {}
+    }
     if let Some(v) = areas::eq(a, b) {
         return v;
     }
@@ -1923,6 +1966,10 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    // (`protocol::call_method` does it)
+    if name == "__setattr__" && matches!(obj, Obj::Inst(_)) {
+        return Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
+    }
     if let Some(v) = areas::attribute(obj, name) {
         return v;
     }
@@ -2051,6 +2098,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             }) =>
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e) if e.kind == NsKind::Type && name == "__module__" => {
+            Obj::str(e.target.rsplit_once('.').map_or("builtins", |p| p.0))
         }
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)

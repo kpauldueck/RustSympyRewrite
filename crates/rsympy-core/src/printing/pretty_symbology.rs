@@ -117,7 +117,7 @@ fn pretty_list(l: &[String], mapping: &[(&'static str, &'static str)]) -> Option
 impl Symbology {
     /// `xobj(symb, length)`: a spatial object of the given length, as the
     /// pieces it is made of.
-    fn pieces(self, symb: &str, length: usize) -> Vec<&'static str> {
+    pub(crate) fn pieces(self, symb: &str, length: usize) -> Vec<&'static str> {
         if length == 0 {
             raise(ErrorKind::ValueError, "Length should be greater than 0");
         }

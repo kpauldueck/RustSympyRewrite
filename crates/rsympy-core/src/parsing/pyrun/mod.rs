@@ -2205,19 +2205,7 @@ impl Code {
             if !matched {
                 continue;
             }
-            let object = error_object(&e);
-            let by_code = RAISED_TEXT.take().is_some_and(|s| s == e.message);
-            match e.kind {
-                // (the message of one that rsympy raises is the repr already)
-                ErrorKind::KeyError if !by_code && raised(&e).is_none() => {
-                    object.set(EXACT, Obj::Bool(true));
-                }
-                ErrorKind::KeyError => {}
-                kind if by_code || kind == ErrorKind::PrintMethodNotImplementedError => {
-                    object.set(EXACT, Obj::Bool(true));
-                }
-                _ => {}
-            }
+            let object = exception_object(&e);
             let before = self.0.own(HANDLED);
             self.0.set(HANDLED, Obj::Inst(object.clone()));
             let name = h.get("name").str();
@@ -2337,6 +2325,41 @@ fn derives_from(a: &Obj, b: &Obj) -> bool {
         a if classes::same_class(a, b) => true,
         Obj::Run(p) => (p.class()).is_some_and(|c| c.bases.iter().any(|a| derives_from(a, b))),
         a => exception_class(a).is_some_and(|kind| is_caught_kind(kind, b)),
+    }
+}
+
+/// The same for code that handles it, and whether its text is its message as
+/// it is.
+fn exception_object(e: &SympyError) -> Rc<Instance> {
+    let object = error_object(e);
+    let by_code = RAISED_TEXT.take().is_some_and(|s| s == e.message);
+    let exact = match e.kind {
+        // (the message of one that rsympy raises is the repr already)
+        ErrorKind::KeyError => !by_code && raised(e).is_none(),
+        kind => by_code || kind == ErrorKind::PrintMethodNotImplementedError,
+    };
+    if exact {
+        object.set(EXACT, Obj::Bool(true));
+    }
+    object
+}
+
+/// `raises(expectedException, code)`.
+pub(super) fn raises(expected: &Obj, code: &Obj) -> Obj {
+    if matches!(code, Obj::Str(_)) {
+        type_error("'raises(xxx, \"code\")' has been phased out");
+    }
+    if !code.callable() {
+        type_error("raises() expects a callable for the 2nd argument.");
+    }
+    match catch(|| eval::call(code, vec![], vec![])) {
+        Ok(_) => raise(ErrorKind::Failed, "DID NOT RAISE"),
+        Err(e) if is_caught(&e, expected) => Obj::Inst(Instance::new(
+            super::objects::EXCEPTION_INFO,
+            Obj::None,
+            vec![("value", Obj::Inst(exception_object(&e)))],
+        )),
+        Err(e) => reraise(e),
     }
 }
 

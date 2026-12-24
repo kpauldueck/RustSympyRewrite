@@ -379,7 +379,13 @@ impl LatexPrinter {
     }
 
     /// `self.parenthesize(item, level, is_neg, strict)`.
-    fn parenthesize_neg(&self, item: &Expr, level: i32, is_neg: bool, strict: bool) -> String {
+    pub(crate) fn parenthesize_neg(
+        &self,
+        item: &Expr,
+        level: i32,
+        is_neg: bool,
+        strict: bool,
+    ) -> String {
         let prec_val = prec_traditional(item);
         if is_neg && strict {
             return self.add_parens(&self.print(item));
