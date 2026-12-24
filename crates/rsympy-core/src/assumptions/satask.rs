@@ -80,7 +80,7 @@ pub(super) fn decide(can_be_true: bool, can_be_false: bool) -> Option<bool> {
 }
 
 /// `find_symbols(pred)`.
-fn find_symbols(e: &Expr) -> Vec<Expr> {
+pub fn find_symbols(e: &Expr) -> Vec<Expr> {
     crate::basic::atoms(e, &[Pattern::Tag(Tag::Symbol)])
 }
 

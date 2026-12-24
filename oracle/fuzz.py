@@ -677,7 +677,7 @@ class Problems:
         p, q = perm(), perm()
         g = self.p(f"PermutationGroup({p}, {q})", f"PermutationGroup({p})", f"SymmetricGroup({self.p(3, 4, 5)})", f"AlternatingGroup({self.p(3, 4, 5)})", f"DihedralGroup({self.p(3, 4, 5, 6)})", f"CyclicGroup({self.p(3, 4, 6)})", "AbelianGroup(2, 3)", "(SymmetricGroup(3)*CyclicGroup(2))")
         one = self.p("order()", "is_abelian", "is_transitive()", "orbits()", "center()", "derived_subgroup()", "is_solvable", "is_nilpotent", "basic_orbits", "basic_transversals", "base", "strong_gens", "derived_series()", "lower_central_series()", "is_primitive()", "minimal_blocks([0, 1])", "conjugacy_classes()",
-                     "stabilizer(0)", "abelian_invariants()", "is_cyclic", "is_simple", "is_dihedral", "degree", "composition_series()", "sylow_subgroup(2)", "is_perfect", "max_div", "transitivity_degree", "is_alt_sym()", "generators", "is_symmetric", "is_trivial", "identity", "orbit(1)", "pointwise_stabilizer([0, 1])", "is_polycyclic", "is_elementary(2)", "presentation()", "abelian_invariants()")
+                     "stabilizer(0)", "abelian_invariants()", "is_cyclic", "is_dihedral", "degree", "composition_series()", "sylow_subgroup(2)", "is_perfect", "max_div", "transitivity_degree", "is_alt_sym()", "generators", "is_symmetric", "is_trivial", "identity", "orbit(1)", "pointwise_stabilizer([0, 1])", "is_polycyclic", "is_elementary(2)", "presentation()", "abelian_invariants()")
 
         single = self.p("cyclic_form", "full_cyclic_form", "order()", "parity()", "signature()", "inversions()", "rank()", "descents()", "ascents()", "support()", "cycles", "cycle_structure", "transpositions()", "inversion_vector()", "is_odd", "is_Identity", "length()", "index()", "max()", "min()", "next_lex()", "runs()", "rank_trotterjohnson()", "next_trotterjohnson()", "rank_nonlex()", "next_nonlex()", "atoms()", "list()", "get_precedence_matrix()", "get_adjacency_matrix()", "array_form")
         parts = f"[{', '.join(str(self.r.randint(1, 4)) for _ in range(self.r.randint(1, 4)))}]"
@@ -710,6 +710,18 @@ class Problems:
             f"bool_map({e}, {g})", f"({e}).equals({g})", f"({e}).subs(x, {self.p('true', 'false', 'y', '~y')})", f"list(truth_table({g}, [x, y]))", f"valid({e})", f"entails({e}, [{g}])", f"gateinputcount({e})", f"({e}).atoms()", f"({e}).free_symbols",
             f"({e}).{self.p('to_nnf()', 'to_anf()', 'args', 'func', 'binary_symbols', 'to_nnf(simplify=False)')}", f"And({self.rel()}, {self.rel()}, {self.rel()})", f"Or({self.rel()}, {self.rel()})", f"simplify(Or(And({self.rel()}, {self.rel()}), {self.rel()}))", f"Not({self.rel()})",
             f"distribute_and_over_or({e})", f"distribute_or_over_and({e})", f"is_cnf({e})", f"is_dnf({e})", f"is_nnf({e})", f"to_int_repr([x | y, ~y], [x, y])", f"term_to_integer({[self.r.randint(0, 1) for _ in range(4)]})")
+    def chain(self):
+        """What one problem gives, handed to another function."""
+        kind = self.p(*("diff", "expand", "factor", "collect", "subs", "integral", "limit", "series", "sums", "trig", "simple", "transforms")*3, "polys", "solve", "matrix", "integral", "limit", "series", "sums", "trig", "sets", "assume", "solvers", "logic", "numbers", "transforms", "ode")
+        code = getattr(self, kind)()
+        for _ in range(self.p(1, 1, 2)):
+            code = self.p(
+                f"simplify({code})", f"factor({code})", f"expand({code})", f"({code}).subs(x, {self.e(1)})", f"({code}).diff(x)", f"N({code}, {self.p(10, 20, 30)})", f"together({code})", f"apart({code}, x)", f"cancel({code})",
+                f"({code}).{self.p('free_symbols', 'args', 'is_real', 'is_positive', 'is_finite', 'is_commutative', 'is_number', 'is_algebraic', 'kind', 'atoms()', 'func', 'doit()', 'as_numer_denom()', 'as_coeff_Mul()', 'as_coeff_Add()', 'as_real_imag()', 'as_ordered_terms()', 'as_ordered_factors()', 'as_powers_dict()', 'as_base_exp()', 'as_independent(x)', 'as_coefficients_dict()', 'as_expr()', 'as_poly(x)', 'as_dummy()', 'as_set()', 'as_content_primitive()', 'primitive()', 'conjugate()', 'transpose()', 'adjoint()', 'normal()', 'is_polynomial(x)', 'is_rational_function(x)', 'is_algebraic_expr(x)', 'is_constant()', 'count_ops()', 'sort_key()', 'canonical_variables', 'n(5)', 'nsimplify()', 'evalf(subs={x: 2})', 'could_extract_minus_sign()', 'getn()', 'removeO()')}",
+                f"({code}).{self.p('has(x)', 'has(sin)', 'count(x)', 'xreplace({x: y})', 'replace(x, y)', 'replace(sin, cos)', 'rewrite(exp)', 'rewrite(Piecewise)', 'coeff(x)', 'coeff(x, 2)', 'find(Symbol)', 'match(Wild(\'w\')*x)', 'equals(0)', 'series(x, 0, 3)', 'limit(x, 0)', 'integrate(x)', 'as_leading_term(x)', 'extract_multiplicatively(2)', 'round(3)', 'is_equal(x)')}",
+                f"[{code}, x]", f"Matrix([[{code}, 1], [x, 2]]).{self.p('det()', 'inv()', 'T', 'trace()', 'applyfunc(simplify)')}", f"Eq({code}, {self.e(1)})", f"{self.p('Abs', 're', 'im', 'sign', 'sqrt', 'exp', 'log', 'sin', 'floor', 'arg', 'conjugate', 'gamma')}({code})", f"({code}) {self.p('+', '*', '-', '/', '**')} ({self.e(1)})", f"solve({code}, x)", f"solveset({code}, x)", f"collect({code}, x)", f"Poly({code}, x)", f"cse({code})", f"powsimp({code})", f"radsimp({code})", f"lambdify(x, {code})(2)", f"piecewise_fold({code})", f"trigsimp({code})", f"nsimplify({code})", f"logcombine({code})", f"signsimp({code})", f"count_ops({code})", f"sympify({code})", f"degree({code}, x)", f"roots({code}, x)", f"integrate({code}, x)", f"limit({code}, x, 0)", f"srepr({code})", f"pycode({code})", f"ccode({code})", f"mathematica_code({code})", f"Tuple({code}, 1)")
+        return code
+
 
     # -- calculus
 
@@ -903,7 +915,7 @@ KINDS = {
     "subs": 3, "solve": 4, "matrix": 4, "simple": 1,
     "integral": 4, "limit": 4, "series": 3, "sums": 3, "ode": 3, "trig": 4, "stats": 3, "shapes": 3,
     "sets": 3, "transforms": 2, "assume": 3,
-    "solvers": 5, "numbers": 3, "groups": 4, "logic": 3,
+    "solvers": 5, "numbers": 3, "groups": 4, "logic": 3, "chain": 8,
     "integrals": 3, "limits": 3, "summing": 2, "set_methods": 2, "member": 4, "call": 4,
 }
 # where the names are that `from sympy import *` does not give

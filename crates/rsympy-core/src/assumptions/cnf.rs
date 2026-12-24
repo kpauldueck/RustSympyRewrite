@@ -122,6 +122,13 @@ fn composite(p: &Expr) -> Option<&'static [C]> {
         .map(|(_, v)| *v)
 }
 
+/// `get_composite_predicates()`.
+pub fn composites() -> Vec<(Expr, Expr)> {
+    let parts = |v: &[C]| or(v.iter().map(|c| predicate(*c)).collect());
+    let pair = |(c, v): &(C, &[C])| (predicate(*c), parts(v));
+    COMPOSITE.iter().map(pair).collect()
+}
+
 /// The `composite_map` of `to_NNF`.
 #[derive(Clone, Copy)]
 pub enum Composites<'a> {

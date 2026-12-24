@@ -11,7 +11,7 @@ use crate::generated::{ClassId as C, Tag};
 use crate::logic::{boolalg, dpll, inference};
 use crate::numbers::s;
 
-use super::eval::{Args, sympify, sympify_expr};
+use super::eval::{Args, sympify_expr};
 use super::objects::logic as objects;
 use super::pyobj::{Obj, PyIter};
 
@@ -462,6 +462,46 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
             let e = sympify_expr(&e.expect("required"));
             super::objects::logic::from_nnf(&to_nnf(&e, Composites::Map(&map)))
         }
+        "satask.find_symbols" => {
+            // (what has no `atoms` has an own rule for strings and clauses)
+            let [p] = args.bind(["pred"], 1);
+            match p.expect("required") {
+                Obj::Expr(e) => set(satask::find_symbols(&e)),
+                o => super::eval::getattr(&o, "atoms"),
+            }
+        }
+        "facts.get_composite_predicates" => {
+            args.bind([], 0);
+            dict(
+                (crate::assumptions::cnf::composites().into_iter())
+                    .map(|(k, v)| (Obj::Expr(k), Obj::Expr(v))),
+            )
+        }
+        "handlers.common.test_closed_group" => {
+            let [e, a, key] =
+                (args.bind(["expr", "assumptions", "key"], 3)).map(|o| o.expect("required"));
+            fuzzy(closed_group(
+                sympify_expr(&e).args(),
+                &sympify_expr(&a),
+                &key,
+            ))
+        }
+        "handlers.matrices.MatMul_elements" => {
+            let names = [
+                "matrix_predicate",
+                "scalar_predicate",
+                "expr",
+                "assumptions",
+            ];
+            let [matrix, scalar, e, a] = args.bind(names, 4).map(|o| o.expect("required"));
+            let (e, a) = (sympify_expr(&e), sympify_expr(&a));
+            let (matrices, factors): (Vec<Expr>, Vec<Expr>) =
+                (e.args().iter().cloned()).partition(|x| x.is_a(Tag::MatrixExpr));
+            // (a list: the second is asked even after a False)
+            let first = closed_group(&factors, &a, &scalar);
+            let second = closed_group(&matrices, &a, &matrix);
+            fuzzy(crate::assume::fuzzy_and([first, second]))
+        }
         "ask._extract_all_facts" => {
             let [assump, exprs] = (args.bind(["assump", "exprs"], 2)).map(|o| o.expect("required"));
             let exprs: Vec<Expr> = (super::dispatch::iterate(&exprs).iter())
@@ -491,8 +531,10 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "refine.refine" => {
             let [e, a] = args.bind(["expr", "assumptions"], 1);
-            match sympify(&e.expect("required")) {
+            // (what is no Basic is given back)
+            match e.expect("required") {
                 Obj::Expr(e) => Obj::Expr(refine::refine(&e, &assumed(a))),
+                o @ (Obj::Int(_) | Obj::Float(_)) => o,
                 o => o,
             }
         }
@@ -607,6 +649,24 @@ fn assumptions(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
         }
     })
+}
+
+/// `test_closed_group(expr, assumptions, key)` for the args of `expr`.
+fn closed_group(args: &[Expr], assumptions: &Expr, key: &Obj) -> Option<bool> {
+    let member = |a: &Expr| {
+        let p = super::eval::call(key, vec![Obj::Expr(a.clone())], vec![]);
+        asm::ask(&sympify_expr(&p), assumptions)
+    };
+    crate::assume::fuzzy_group(args.iter().map(member), true)
+}
+
+/// `predicate.eval(args, assumptions)`.
+pub(super) fn eval_predicate(p: &Expr, mut args: Args) -> Obj {
+    let [a, given] = args.bind(["args", "assumptions"], 1);
+    let a: Vec<Expr> = (super::dispatch::iterate(&a.expect("required")).iter())
+        .map(sympify_expr)
+        .collect();
+    fuzzy(asm::eval(p, &a, &assumed(given)))
 }
 
 /// `predicate(*args)`.

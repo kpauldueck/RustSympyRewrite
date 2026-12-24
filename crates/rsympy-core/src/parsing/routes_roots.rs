@@ -990,7 +990,8 @@ fn functions(name: &str, mut args: Args) -> Result<Obj, Args> {
                     d.borrow().iter().map(pair).unzip()
                 }
                 data => {
-                    let v = items(data).unwrap_or_else(|| type_error("a list expected"));
+                    let v = super::routes_poly::iterable(data)
+                        .unwrap_or_else(|| type_error("a list expected"));
                     if matches!(v.first(), Some(Obj::Tuple(_))) {
                         columns(&v)
                     } else {
