@@ -39,6 +39,15 @@ pub struct HashName {
 
 impl HashName {
     fn new(prefix: &'static str, expr: &Expr) -> Obj {
+        // (the hash of an Integer is that of the int: itself, but for -1)
+        if let Some(i) = expr
+            .as_int()
+            .and_then(|i| i.as_i64())
+            .filter(|i| i.unsigned_abs() < (1 << 61) - 1)
+        {
+            let hash = if i == -1 { 2 } else { i.unsigned_abs() };
+            return Obj::Expr(crate::symbol::symbol(&format!("{prefix}{hash}")));
+        }
         let expr = expr.clone();
         Obj::Py(Rc::new(HashName { prefix, expr }))
     }
@@ -48,6 +57,11 @@ impl HashName {
             Obj::Py(p) => p.as_any().downcast_ref(),
             _ => None,
         }
+    }
+
+    /// The name in the message of an error.
+    pub fn in_message(o: &Obj) -> Option<String> {
+        HashName::of(o).map(|n| format!("{}<hash of the expression>", n.prefix))
     }
 
     /// The name is asked for.

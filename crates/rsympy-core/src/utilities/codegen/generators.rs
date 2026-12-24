@@ -20,7 +20,7 @@ use super::routine::{
 };
 use super::{
     HashName, class_text, formatted, given, is_a, is_matrix, items, needed, plus, printers,
-    shape_of, string, sympified, text_of,
+    repr_of, shape_of, string, sympified, text_of,
 };
 
 /// The SymPy version in the headers.
@@ -323,8 +323,11 @@ pub fn routine(
 
 /// The `CodeGenArgumentListError` of these arguments.
 pub(crate) fn missing_arguments(missing: &[Rc<Inst>]) -> ! {
-    let names = missing.iter().map(|m| text_of(&m.attr("_name")));
-    let names: Vec<String> = names.collect();
+    let name = |m: &Rc<Inst>| {
+        let name = m.attr("_name");
+        HashName::in_message(&name).unwrap_or_else(|| text_of(&name))
+    };
+    let names: Vec<String> = missing.iter().map(name).collect();
     raise(
         ErrorKind::CodeGenArgumentListError,
         format!("Argument list didn't specify: {} ", names.join(", ")),
@@ -644,7 +647,7 @@ fn no() -> Obj {
 fn unsupported_name(e: &Expr) -> String {
     match e.is_a(Tag::Function) {
         true => e.class_name().to_string(),
-        false => crate::printing::str_of(e),
+        false => text_of(&Obj::Expr(e.clone())),
     }
 }
 
@@ -783,7 +786,7 @@ pub(crate) fn prototype(g: &Inst, r: &Inst) -> String {
             true => format!("*{}", formatted(&name)),
             false => match name {
                 Obj::Str(s) => s.to_string(),
-                _ => not_ported("a CodeGen whose printer has human=False"),
+                name => repr_of(&name),
             },
         };
         let t = text_of(&get_datatype(arg, of));
@@ -850,16 +853,16 @@ fn get_routine_opening(g: &Inst, r: &Inst) -> Vec<String> {
             vec![format!("function {}({})\n", name(), argument_names(g, r))]
         }
         Language::Octave => {
-            let outs = result_names(g, r);
-            let outs = match outs.len() {
-                0 | 1 => outs.concat(),
-                _ => format!("[{}]", outs.join(", ")),
-            };
             for a in items(r, "arguments") {
                 if is_a(&a, OUTPUT_ARGUMENT) || is_a(&a, INOUT_ARGUMENT) {
                     error("Octave: invalid argument");
                 }
             }
+            let outs = result_names(g, r);
+            let outs = match outs.len() {
+                0 | 1 => outs.concat(),
+                _ => format!("[{}]", outs.join(", ")),
+            };
             let args = argument_names(g, r);
             vec![format!("function {outs} = {}({args})\n", name())]
         }

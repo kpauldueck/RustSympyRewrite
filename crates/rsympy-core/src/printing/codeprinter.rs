@@ -1098,7 +1098,8 @@ impl CodePrinter {
                     }
                 }
                 "RCodePrinter._print_Assignment" | "RustCodePrinter._print_Assignment" => {
-                    if lhs.is_cls(C::MatrixSymbol) {
+                    // (the one of Rust does not go through the elements)
+                    if lhs.is_cls(C::MatrixSymbol) && self.language() != "Rust" {
                         return self.print_matrix_assignment(lhs, rhs);
                     }
                     if looped() {

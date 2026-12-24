@@ -300,7 +300,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -367,7 +370,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -402,7 +408,7 @@
         "str": "name.m"
        },
        {
-        "str": "function [out1, b] = name()\n  global w\n  out1 = false;\n  b = inf;\nend\n"
+        "str": "function [out1, b] = name()\n  global x z\n  out1 = false;\n  b = inf;\nend\n"
        }
       ]
      }
@@ -431,12 +437,12 @@
       "str": "Rust"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -563,12 +569,12 @@
       "str": "C99"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -1466,7 +1472,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -1873,12 +1879,9 @@
       ]
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      }
@@ -2032,12 +2035,9 @@
       "str": "rust"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -2068,7 +2068,7 @@
         "str": "name.rs"
        },
        {
-        "str": "\nfn name(z: f64) -> (f64, f64) {\n\n    // unsupported: floor\n    // unsupported: floor\n    let b = floor(x) + floor(z);\n    let c = x.powi(2)*(x - z);\n    (b, c)\n\n}\n"
+        "str": "\nfn name(x: f64, z: f64) -> (f64, f64) {\n\n    // unsupported: floor\n    // unsupported: floor\n    let b = floor(x) + floor(z);\n    let c = x.powi(2)*(x - z);\n    (b, c)\n\n}\n"
        }
       ]
      }
@@ -2610,12 +2610,12 @@
       "str": "f95"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -2650,7 +2650,7 @@
         "str": "my_func.f90"
        },
        {
-        "str": "\nREAL*8 function my_func(y)\nimplicit none\nREAL*8, intent(in) :: y\n\nmy_func = erf(abs(y))\n\nend function\n"
+        "str": "\nREAL*8 function my_func()\nimplicit none\n\nmy_func = erf(abs(y))\n\nend function\n"
        }
       ]
      },
@@ -2660,7 +2660,7 @@
         "str": "my_func.h"
        },
        {
-        "str": "\ninterface\nREAL*8 function my_func(y)\nimplicit none\nREAL*8, intent(in) :: y\nend function\nend interface\n\n"
+        "str": "\ninterface\nREAL*8 function my_func()\nimplicit none\nend function\nend interface\n\n"
        }
       ]
      }
@@ -2680,7 +2680,7 @@
        {
         "list": [
          {
-          "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
+          "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
          },
          {
           "expr": "Equality(Symbol('a'), Min(Symbol('x'), Symbol('y')))"
@@ -2842,12 +2842,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -4000,7 +4000,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -4695,12 +4695,9 @@
       "str": "C99"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -5312,7 +5309,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      }
@@ -5448,7 +5445,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -5787,7 +5787,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -6018,12 +6021,9 @@
       "str": "F95"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -6058,7 +6058,7 @@
         "str": "my_func.f90"
        },
        {
-        "str": "\nREAL*8 function my_func(z)\nimplicit none\nREAL*8, intent(in) :: z\n\nif (y > 2 .and. x < 1) then\n   my_func = 0.5d0\nelse if (x > 3 .or. y /= z) then\n   my_func = y\nelse\n   my_func = x\nend if\n\nend function\n"
+        "str": "\nREAL*8 function my_func(x, y, z)\nimplicit none\nREAL*8, intent(in) :: x\nREAL*8, intent(in) :: y\nREAL*8, intent(in) :: z\n\nif (y > 2 .and. x < 1) then\n   my_func = 0.5d0\nelse if (x > 3 .or. y /= z) then\n   my_func = y\nelse\n   my_func = x\nend if\n\nend function\n"
        }
       ]
      },
@@ -6068,7 +6068,7 @@
         "str": "my_func.h"
        },
        {
-        "str": "\ninterface\nREAL*8 function my_func(z)\nimplicit none\nREAL*8, intent(in) :: z\nend function\nend interface\n\n"
+        "str": "\ninterface\nREAL*8 function my_func(x, y, z)\nimplicit none\nREAL*8, intent(in) :: x\nREAL*8, intent(in) :: y\nREAL*8, intent(in) :: z\nend function\nend interface\n\n"
        }
       ]
      }
@@ -6772,12 +6772,12 @@
       "str": "Julia"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -6808,7 +6808,7 @@
         "str": "name.jl"
        },
        {
-        "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name(y)\n\n    x = x + exp(-y)\n\n    return x\nend\n"
+        "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name()\n\n    x = x + exp(-y)\n\n    return x\nend\n"
        }
       ]
      }
@@ -6834,12 +6834,12 @@
       "str": "C89"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -9728,7 +9728,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -10009,7 +10009,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -10088,7 +10088,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -10123,7 +10126,7 @@
         "str": "dir/file.c"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\nvoid name(int n, double x, double y, double z, double *b, double *c, double *e) {\n\n   (*b) = erf(atan2(x, z));\n   (*c) = exp(atan2(y, n));\n   (*e) = fabs(fmax(x, fmax(y, z)));\n\n}\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\nvoid name(int n, double y, double *b, double *c, double *e) {\n\n   (*b) = erf(atan2(x, z));\n   (*c) = exp(atan2(y, n));\n   (*e) = fabs(fmax(x, fmax(y, z)));\n\n}\n"
        }
       ]
      },
@@ -10133,7 +10136,7 @@
         "str": "dir/file.h"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n\n#ifndef PROJECT__DIR_FILE__H\n#define PROJECT__DIR_FILE__H\n\nvoid name(int n, double x, double y, double z, double *b, double *c, double *e);\n\n#endif\n\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n\n#ifndef PROJECT__DIR_FILE__H\n#define PROJECT__DIR_FILE__H\n\nvoid name(int n, double y, double *b, double *c, double *e);\n\n#endif\n\n"
        }
       ]
      }
@@ -11466,12 +11469,12 @@
       "str": "C99"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      }
@@ -12328,7 +12331,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -12363,7 +12366,7 @@
         "str": "name.c"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\ndouble name(double z) {\n   double name_result;\n   name_result = pow(n, 2)/sqrt(z);\n   return name_result;\n}\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\ndouble name(int n, double z) {\n   double name_result;\n   name_result = pow(n, 2)/sqrt(z);\n   return name_result;\n}\n"
        }
       ]
      },
@@ -12373,7 +12376,7 @@
         "str": "name.h"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\ndouble name(double z);\n#endif\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\ndouble name(int n, double z);\n#endif\n"
        }
       ]
      }
@@ -12767,12 +12770,12 @@
       "str": "c"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -12811,7 +12814,7 @@
         "str": "name.c"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\nvoid name(double y, double *d, double *e) {\n   double const EulerGamma = 0.57721566490153286;\n   (*d) = (((y + EulerGamma) > 0) - ((y + EulerGamma) < 0));\n   double const GoldenRatio = 1.6180339887498948;\n   (*e) = exp(exp(GoldenRatio));\n}\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\nvoid name(double *d, double *e) {\n   double const EulerGamma = 0.57721566490153286;\n   (*d) = (((y + EulerGamma) > 0) - ((y + EulerGamma) < 0));\n   double const GoldenRatio = 1.6180339887498948;\n   (*e) = exp(exp(GoldenRatio));\n}\n"
        }
       ]
      },
@@ -12821,7 +12824,7 @@
         "str": "name.h"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\nvoid name(double y, double *d, double *e);\n#endif\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\nvoid name(double *d, double *e);\n#endif\n"
        }
       ]
      }
@@ -12899,12 +12902,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -13006,7 +13009,7 @@
          {
           "list": [
            {
-            "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
+            "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
            },
            {
             "expr": "Equality(Symbol('a'), Piecewise(ExprCondPair(Symbol('z'), And(StrictGreaterThan(Symbol('y'), Integer(2)), StrictLessThan(Symbol('x'), Integer(1)))), ExprCondPair(Symbol('y'), Or(StrictGreaterThan(Symbol('x'), Integer(3)), Unequality(Symbol('y'), Symbol('z')))), ExprCondPair(Symbol('x'), true)))"
@@ -13033,7 +13036,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -13065,7 +13068,7 @@
     ]
    },
    "out": {
-    "error": "IndexConformanceException"
+    "error": "IndexException"
    }
   },
   {
@@ -13136,7 +13139,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -13854,12 +13857,12 @@
       "str": "Rust"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -13964,12 +13967,9 @@
       ]
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -15215,7 +15215,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -15380,7 +15383,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -17644,7 +17647,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -17675,7 +17681,7 @@
         "str": "my_func.m"
        },
        {
-        "str": "function out1 = my_func(x)\n  global w\n\n  out1 = x;\n\nend\n"
+        "str": "function out1 = my_func()\n  global x z\n\n  out1 = x;\n\nend\n"
        }
       ]
      }
@@ -18629,7 +18635,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -18882,12 +18888,12 @@
       "str": "Julia"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      }
@@ -18914,7 +18920,7 @@
         "str": "name.jl"
        },
        {
-        "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name(y)\n\n    out1 = (x - y .* floor(x ./ y))\n\n    return out1\nend\n"
+        "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name()\n\n    out1 = (x - y .* floor(x ./ y))\n\n    return out1\nend\n"
        }
       ]
      }
@@ -19334,7 +19340,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -19590,7 +19599,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -19625,7 +19637,7 @@
         "str": "file.f90"
        },
        {
-        "str": "!******************************************************************************\n!*                      Code generated with SymPy 1.14.0                      *\n!*                                                                            *\n!*              See http://www.sympy.org/ for more information.               *\n!*                                                                            *\n!*                       This file is part of 'project'                       *\n!******************************************************************************\n\nREAL*8 function my_func(n, x)\nimplicit none\nINTEGER*4, intent(in) :: n\nREAL*8, intent(in) :: x\n\nREAL*8 :: factorial\nif (x < 1) then\n   my_func = sqrt(erf(n))\nelse\n   my_func = asin(factorial(n))\nend if\n\nend function\n"
+        "str": "!******************************************************************************\n!*                      Code generated with SymPy 1.14.0                      *\n!*                                                                            *\n!*              See http://www.sympy.org/ for more information.               *\n!*                                                                            *\n!*                       This file is part of 'project'                       *\n!******************************************************************************\n\nREAL*8 function my_func(n)\nimplicit none\nINTEGER*4, intent(in) :: n\n\nREAL*8 :: factorial\nif (x < 1) then\n   my_func = sqrt(erf(n))\nelse\n   my_func = asin(factorial(n))\nend if\n\nend function\n"
        }
       ]
      },
@@ -19635,7 +19647,7 @@
         "str": "file.h"
        },
        {
-        "str": "!******************************************************************************\n!*                      Code generated with SymPy 1.14.0                      *\n!*                                                                            *\n!*              See http://www.sympy.org/ for more information.               *\n!*                                                                            *\n!*                       This file is part of 'project'                       *\n!******************************************************************************\n\n\ninterface\nREAL*8 function my_func(n, x)\nimplicit none\nINTEGER*4, intent(in) :: n\nREAL*8, intent(in) :: x\nend function\nend interface\n\n"
+        "str": "!******************************************************************************\n!*                      Code generated with SymPy 1.14.0                      *\n!*                                                                            *\n!*              See http://www.sympy.org/ for more information.               *\n!*                                                                            *\n!*                       This file is part of 'project'                       *\n!******************************************************************************\n\n\ninterface\nREAL*8 function my_func(n)\nimplicit none\nINTEGER*4, intent(in) :: n\nend function\nend interface\n\n"
        }
       ]
      }
@@ -19999,12 +20011,9 @@
       "str": "Julia"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      }
@@ -20031,7 +20040,7 @@
         "str": "name.jl"
        },
        {
-        "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name()\n\n    out1 = floor(golden ./ x)\n\n    return out1\nend\n"
+        "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name(x)\n\n    out1 = floor(golden ./ x)\n\n    return out1\nend\n"
        }
       ]
      }
@@ -20261,7 +20270,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -20530,12 +20539,12 @@
       "str": "C89"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -20566,7 +20575,7 @@
         "str": "name.c"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\n\ndouble name(double y) {\n\n   double name_result;\n   name_result = ((x < y) ? x : y);\n   return name_result;\n\n}\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\n\ndouble name() {\n\n   double name_result;\n   name_result = ((x < y) ? x : y);\n   return name_result;\n\n}\n"
        }
       ]
      },
@@ -20576,7 +20585,7 @@
         "str": "name.h"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\n\ndouble name(double y);\n\n#endif\n\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\n\ndouble name();\n\n#endif\n\n"
        }
       ]
      }
@@ -20650,12 +20659,9 @@
       "str": "Python"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -20841,7 +20847,7 @@
         "str": "name"
        },
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
        }
       ]
      },
@@ -20902,7 +20908,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -20972,7 +20978,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -21007,7 +21016,7 @@
         "str": "my_func.f90"
        },
        {
-        "str": "subroutine my_func(n, p, z, a, r)\nimplicit none\nINTEGER*4, intent(in) :: n\nREAL*8, intent(in) :: z\nREAL*8, intent(out) :: a\nREAL*8, intent(in), dimension(1:n) :: p\nREAL*8, intent(out), dimension(1:n) :: r\nINTEGER*4 :: i\nREAL*8 :: floor\na = floor(z)\ndo i = 1, n\n   r(i) = p(i)\nend do\nend subroutine\n"
+        "str": "subroutine my_func(n, p, a, r)\nimplicit none\nINTEGER*4, intent(in) :: n\nREAL*8, intent(out) :: a\nREAL*8, intent(in), dimension(1:n) :: p\nREAL*8, intent(out), dimension(1:n) :: r\nINTEGER*4 :: i\nREAL*8 :: floor\na = floor(z)\ndo i = 1, n\n   r(i) = p(i)\nend do\nend subroutine\n"
        }
       ]
      },
@@ -21017,7 +21026,7 @@
         "str": "my_func.h"
        },
        {
-        "str": "interface\nsubroutine my_func(n, p, z, a, r)\nimplicit none\nINTEGER*4, intent(in) :: n\nREAL*8, intent(in) :: z\nREAL*8, intent(out) :: a\nREAL*8, intent(in), dimension(1:n) :: p\nREAL*8, intent(out), dimension(1:n) :: r\nend subroutine\nend interface\n"
+        "str": "interface\nsubroutine my_func(n, p, a, r)\nimplicit none\nINTEGER*4, intent(in) :: n\nREAL*8, intent(out) :: a\nREAL*8, intent(in), dimension(1:n) :: p\nREAL*8, intent(out), dimension(1:n) :: r\nend subroutine\nend interface\n"
        }
       ]
      }
@@ -21043,12 +21052,9 @@
       "str": "F95"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -21072,7 +21078,28 @@
     ]
    },
    "out": {
-    "error": "KeyError"
+    "list": [
+     {
+      "tuple": [
+       {
+        "str": "name.f90"
+       },
+       {
+        "str": "!******************************************************************************\n!*                      Code generated with SymPy 1.14.0                      *\n!*                                                                            *\n!*              See http://www.sympy.org/ for more information.               *\n!*                                                                            *\n!*                         This file is part of 'a b'                         *\n!******************************************************************************\n\nsubroutine name(x)\nimplicit none\nREAL*8, intent(inout) :: x\n\nREAL*8 :: floor\nx = x + abs(floor(x))\n\nend subroutine\n"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name.h"
+       },
+       {
+        "str": "!******************************************************************************\n!*                      Code generated with SymPy 1.14.0                      *\n!*                                                                            *\n!*              See http://www.sympy.org/ for more information.               *\n!*                                                                            *\n!*                         This file is part of 'a b'                         *\n!******************************************************************************\n\n\ninterface\nsubroutine name(x)\nimplicit none\nREAL*8, intent(inout) :: x\nend subroutine\nend interface\n\n"
+       }
+      ]
+     }
+    ]
    }
   },
   {
@@ -22772,7 +22799,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -22807,7 +22834,7 @@
         "str": "my_func.rs"
        },
        {
-        "str": "fn my_func(x: f64) -> (f64, f64) {\n    // unsupported: floor\n    // unsupported: factorial\n    let b = floor(log(x));\n    let a = factorial(n);\n    (b, a)\n}\n"
+        "str": "fn my_func(n: i32, x: f64) -> (f64, f64) {\n    // unsupported: floor\n    // unsupported: factorial\n    let b = floor(log(x));\n    let a = factorial(n);\n    (b, a)\n}\n"
        }
       ]
      }
@@ -25091,7 +25118,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -25980,7 +26007,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -26015,7 +26045,7 @@
         "str": "dir/file.c"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\ndouble my_func(int n, double y, double z, double *a) {\n\n   (*a) = atan2(z, n);\n   double my_func_result;\n   my_func_result = log(y);\n   return my_func_result;\n\n}\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\ndouble my_func(int n, double y, double *a) {\n\n   (*a) = atan2(z, n);\n   double my_func_result;\n   my_func_result = log(y);\n   return my_func_result;\n\n}\n"
        }
       ]
      },
@@ -26025,7 +26055,7 @@
         "str": "dir/file.h"
        },
        {
-        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n\n#ifndef PROJECT__DIR_FILE__H\n#define PROJECT__DIR_FILE__H\n\ndouble my_func(int n, double y, double z, double *a);\n\n#endif\n\n"
+        "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n\n\n#ifndef PROJECT__DIR_FILE__H\n#define PROJECT__DIR_FILE__H\n\ndouble my_func(int n, double y, double *a);\n\n#endif\n\n"
        }
       ]
      }
@@ -26168,12 +26198,9 @@
       "str": "Octave"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -26208,7 +26235,7 @@
         "str": "name.m"
        },
        {
-        "str": "function out1 = name()\n  global x y\n\n  out1 = acosh(y);\n\nend\n"
+        "str": "function out1 = name(y)\n  global n\n\n  out1 = acosh(y);\n\nend\n"
        }
       ]
      }
@@ -26643,7 +26670,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      }
@@ -26670,7 +26700,7 @@
         "str": "my_func.rs"
        },
        {
-        "str": "/*\n *                      Code generated with SymPy 1.14.0\n *\n *              See http://www.sympy.org/ for more information.\n *\n *                       This file is part of 'project'\n */\n\nfn my_func(x: f64) -> f64 {\n\n    let D = [x.sin(), 0];\n    D\n\n}\n"
+        "str": "/*\n *                      Code generated with SymPy 1.14.0\n *\n *              See http://www.sympy.org/ for more information.\n *\n *                       This file is part of 'project'\n */\n\nfn my_func() -> f64 {\n\n    let D = [x.sin(), 0];\n    D\n\n}\n"
        }
       ]
      }
@@ -26813,7 +26843,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -27401,12 +27431,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -27647,7 +27677,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -27791,12 +27821,9 @@
       "str": "Python"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -27846,12 +27873,9 @@
       "str": "Rust"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -27882,7 +27906,7 @@
         "str": "my_func.rs"
        },
        {
-        "str": "/*\n *                      Code generated with SymPy 1.14.0\n *\n *              See http://www.sympy.org/ for more information.\n *\n *                       This file is part of 'project'\n */\n\nfn my_func(n: i32, z: f64) -> f64 {\n\n    // unsupported: ceiling\n    let out1 = (n*z).atan2(ceiling(y));\n    out1\n\n}\n"
+        "str": "/*\n *                      Code generated with SymPy 1.14.0\n *\n *              See http://www.sympy.org/ for more information.\n *\n *                       This file is part of 'project'\n */\n\nfn my_func(y: f64, z: f64) -> f64 {\n\n    // unsupported: ceiling\n    let out1 = (n*z).atan2(ceiling(y));\n    out1\n\n}\n"
        }
       ]
      }
@@ -27915,12 +27939,9 @@
       "str": "C99"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -27955,7 +27976,7 @@
         "str": "file.c"
        },
        {
-        "str": "#include \"file.h\"\n#include <math.h>\n\nvoid name(int n, double *b, double *d) {\n\n   (*b) = sin((((n) > 0) - ((n) < 0))) + cos(floor(x));\n   double const GoldenRatio = 1.6180339887498948;\n   (*d) = (1.0/2.0)*M_SQRT2*x/sqrt(pow(x, 2)) + cos(GoldenRatio/y);\n\n}\n"
+        "str": "#include \"file.h\"\n#include <math.h>\n\nvoid name(double x, double y, double *b, double *d) {\n\n   (*b) = sin((((n) > 0) - ((n) < 0))) + cos(floor(x));\n   double const GoldenRatio = 1.6180339887498948;\n   (*d) = (1.0/2.0)*M_SQRT2*x/sqrt(pow(x, 2)) + cos(GoldenRatio/y);\n\n}\n"
        }
       ]
      },
@@ -27965,7 +27986,7 @@
         "str": "file.h"
        },
        {
-        "str": "\n#ifndef PROJECT__FILE__H\n#define PROJECT__FILE__H\n\nvoid name(int n, double *b, double *d);\n\n#endif\n\n"
+        "str": "\n#ifndef PROJECT__FILE__H\n#define PROJECT__FILE__H\n\nvoid name(double x, double y, double *b, double *d);\n\n#endif\n\n"
        }
       ]
      }
@@ -28578,12 +28599,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -28651,12 +28672,9 @@
       "str": "OCTAVE"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -28691,7 +28709,7 @@
         "str": "name.m"
        },
        {
-        "str": "function r = name(n, p)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'a b'\n  global x y\n\n  for i = 1:n\n    r(i) = p(i).^2./n;\n  end\n\nend\n"
+        "str": "function r = name(n, p)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'a b'\n  global n\n\n  for i = 1:n\n    r(i) = p(i).^2./n;\n  end\n\nend\n"
        }
       ]
      }
@@ -29233,7 +29251,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -31058,12 +31076,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -31220,12 +31238,9 @@
       "str": "Octave"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -31281,7 +31296,7 @@
     ]
    },
    "out": {
-    "str": "function out1 = name()\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global x y\n\n  out1 = gamma(asin(y));\n\nend\n"
+    "str": "function out1 = name(y)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global n\n\n  out1 = gamma(asin(y));\n\nend\n"
    }
   },
   {
@@ -31419,12 +31434,9 @@
       "str": "Julia"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -31566,7 +31578,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -32267,7 +32279,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -32334,7 +32349,7 @@
     ]
    },
    "out": {
-    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                     This file is part of 'my project'                      *\n ******************************************************************************/\n\n\n#ifndef MY_PROJECT__NAME__H\n#define MY_PROJECT__NAME__H\n\ndouble name(double x, double y, double z);\n\n#endif\n\n"
+    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                     This file is part of 'my project'                      *\n ******************************************************************************/\n\n\n#ifndef MY_PROJECT__NAME__H\n#define MY_PROJECT__NAME__H\n\ndouble name(double y);\n\n#endif\n\n"
    }
   },
   {
@@ -32361,7 +32376,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -32422,7 +32440,7 @@
     ]
    },
    "out": {
-    "str": "/*\n *                      Code generated with SymPy 1.14.0\n *\n *              See http://www.sympy.org/ for more information.\n *\n *                       This file is part of 'project'\n */\n\nfn name(n: i32, y: f64, z: f64) -> (f64, f64) {\n\n    let out1 = z/n;\n    let out2 = n/y;\n    (out1, out2)\n\n}\n"
+    "str": "/*\n *                      Code generated with SymPy 1.14.0\n *\n *              See http://www.sympy.org/ for more information.\n *\n *                       This file is part of 'project'\n */\n\nfn name(n: i32, y: f64) -> (f64, f64) {\n\n    let out1 = z/n;\n    let out2 = n/y;\n    (out1, out2)\n\n}\n"
    }
   },
   {
@@ -33472,7 +33490,7 @@
      {
       "list": [
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
        },
        {
         "expr": "Equality(Symbol('a'), Piecewise(ExprCondPair(Symbol('x'), And(StrictGreaterThan(Symbol('y'), Integer(2)), StrictLessThan(Symbol('x'), Integer(1)))), ExprCondPair(Symbol('y'), Or(StrictGreaterThan(Symbol('x'), Integer(3)), Unequality(Symbol('y'), Symbol('z')))), ExprCondPair(Symbol('x'), true)))"
@@ -33935,7 +33953,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -33996,7 +34014,7 @@
     ]
    },
    "out": {
-    "str": "function out1 = name(x, y)\n  global n\n\n  out1 = atan2(mod(x, y), mod(x, y));\n\nend\n"
+    "str": "function out1 = name(x, y)\n  global w\n\n  out1 = atan2(mod(x, y), mod(x, y));\n\nend\n"
    }
   },
   {
@@ -34019,7 +34037,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -34082,7 +34103,7 @@
     ]
    },
    "out": {
-    "str": "#include \"name.h\"\n#include <math.h>\n\ndouble name(double x, double y, double z) {\n\n   double name_result;\n   name_result = sin(fabs((((z) > 0) - ((z) < 0)))) - 23.025850929940457/sqrt(pow(((x < y) ? x : y), 2) + 530.18981104783984);\n   return name_result;\n\n}\n"
+    "str": "#include \"name.h\"\n#include <math.h>\n\ndouble name(double y) {\n\n   double name_result;\n   name_result = sin(fabs((((z) > 0) - ((z) < 0)))) - 23.025850929940457/sqrt(pow(((x < y) ? x : y), 2) + 530.18981104783984);\n   return name_result;\n\n}\n"
    }
   },
   {
@@ -34287,7 +34308,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -34730,12 +34751,12 @@
       "str": "F95"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -34796,7 +34817,7 @@
     ]
    },
    "out": {
-    "str": "#include \"name.h\"\n#include <math.h>\n\ndouble name(double y) {\n\n   double name_result;\n   name_result = fabs(((x < y) ? x : y));\n   return name_result;\n\n}\n"
+    "str": "#include \"name.h\"\n#include <math.h>\n\ndouble name() {\n\n   double name_result;\n   name_result = fabs(((x < y) ? x : y));\n   return name_result;\n\n}\n"
    }
   },
   {
@@ -34942,12 +34963,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -35174,12 +35195,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -35650,7 +35671,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -36275,7 +36296,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -36496,12 +36517,9 @@
       ]
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -36835,7 +36853,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -36898,7 +36916,7 @@
     ]
    },
    "out": {
-    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                     This file is part of 'my project'                      *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\n\ndouble name() {\n\n   double name_result;\n   name_result = log(n);\n   return name_result;\n\n}\n"
+    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                     This file is part of 'my project'                      *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\n\ndouble name(int n) {\n\n   double name_result;\n   name_result = log(n);\n   return name_result;\n\n}\n"
    }
   },
   {
@@ -36984,12 +37002,9 @@
       "str": "C"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -37045,7 +37060,7 @@
     ]
    },
    "out": {
-    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\n\ndouble name(int n) {\n\n   double name_result;\n   name_result = (tgamma(n + 1));\n   return name_result;\n\n}\n"
+    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"name.h\"\n#include <math.h>\n\ndouble name() {\n\n   double name_result;\n   name_result = (tgamma(n + 1));\n   return name_result;\n\n}\n"
    }
   },
   {
@@ -37251,7 +37266,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -38427,7 +38442,7 @@
       "str": "name"
      },
      {
-      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
      },
      {
       "str": "Octave"
@@ -38504,7 +38519,7 @@
      {
       "list": [
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
        },
        {
         "expr": "Equality(Symbol('a'), Min(Symbol('x'), Symbol('y')))"
@@ -39166,7 +39181,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -39253,12 +39268,12 @@
       "str": "Octave"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -39319,7 +39334,7 @@
     ]
    },
    "out": {
-    "str": "function [r, a] = name(n)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global x z\n\n  for i = 1:n\n    r(i) = -7/2;\n  end\n  a = factorial(n);\n\nend\n"
+    "str": "function [r, a] = name(n)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global x y\n\n  for i = 1:n\n    r(i) = -7/2;\n  end\n  a = factorial(n);\n\nend\n"
    }
   },
   {
@@ -39728,7 +39743,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -39796,7 +39814,7 @@
       "str": "name"
      },
      {
-      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
      },
      {
       "str": "C99"
@@ -39950,7 +39968,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -40102,12 +40120,12 @@
       "str": "C99"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -41921,12 +41939,12 @@
       "str": "C"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -41991,7 +42009,7 @@
     ]
    },
    "out": {
-    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\ndouble name(double y) {\n\n   double name_result;\n   name_result = fabs(sqrt(y));\n   return name_result;\n\n}\n"
+    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\ndouble name() {\n\n   double name_result;\n   name_result = fabs(sqrt(y));\n   return name_result;\n\n}\n"
    }
   },
   {
@@ -42461,7 +42479,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -42522,7 +42543,7 @@
     ]
    },
    "out": {
-    "str": "#include \"name.h\"\n#include <math.h>\n\nvoid name(double x, double y, double z, double *D) {\n\n   D[0] = x;\n   D[1] = y;\n   D[2] = z;\n\n}\n"
+    "str": "#include \"name.h\"\n#include <math.h>\n\nvoid name(double y, double *D) {\n\n   D[0] = x;\n   D[1] = y;\n   D[2] = z;\n\n}\n"
    }
   },
   {
@@ -42547,12 +42568,9 @@
       "str": "C99"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -42631,12 +42649,9 @@
       "str": "Octave"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -43561,7 +43576,7 @@
       "str": "name"
      },
      {
-      "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+      "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
      },
      {
       "str": "C"
@@ -44154,12 +44169,9 @@
       ]
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -44478,12 +44490,9 @@
       "str": "F95"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -45493,7 +45502,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -45549,7 +45561,7 @@
     ]
    },
    "out": {
-    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\ndouble name(double x) {\n\n   double name_result;\n   name_result = (((x != 0) ? (\n      sin(x)/x\n   )\n   : (\n      1\n   )));\n   return name_result;\n\n}\n"
+    "str": "/******************************************************************************\n *                      Code generated with SymPy 1.14.0                      *\n *                                                                            *\n *              See http://www.sympy.org/ for more information.               *\n *                                                                            *\n *                       This file is part of 'project'                       *\n ******************************************************************************/\n#include \"file.h\"\n#include <math.h>\n\ndouble name() {\n\n   double name_result;\n   name_result = (((x != 0) ? (\n      sin(x)/x\n   )\n   : (\n      1\n   )));\n   return name_result;\n\n}\n"
    }
   },
   {
@@ -46739,12 +46751,12 @@
       ]
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -46810,7 +46822,7 @@
     ]
    },
    "out": {
-    "str": "function [out1, a] = name(z, d, A, b, y, r, p, a, e, c, B, q, i, n, m, x)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global x z\n\n  out1 = floor(y);\n  a = sin(z) + cos(z);\n\nend\n"
+    "str": "function [out1, a] = name(z, d, A, b, y, r, p, a, e, c, B, q, i, n, m, x)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global x y\n\n  out1 = floor(y);\n  a = sin(z) + cos(z);\n\nend\n"
    }
   },
   {
@@ -46824,7 +46836,7 @@
      {
       "list": [
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
        },
        {
         "expr": "Equality(Symbol('a'), factorial(Symbol('n', integer=True)))"
@@ -47208,12 +47220,9 @@
       "str": "Rust"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -49341,7 +49350,7 @@
      {
       "list": [
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
        },
        {
         "expr": "Equality(Symbol('a'), Add(Mul(Integer(-1), Symbol('z')), EulerGamma))"
@@ -49529,7 +49538,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -49916,7 +49925,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -51141,12 +51150,12 @@
       "str": "Julia"
      },
      {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
+      "tuple": [
        {
         "expr": "Symbol('x')"
+       },
+       {
+        "expr": "Symbol('y')"
        }
       ]
      },
@@ -51202,7 +51211,7 @@
     ]
    },
    "out": {
-    "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name(y)\n\n    out1 = (x - y .* floor(x ./ y))\n\n    return out1\nend\n"
+    "str": "#   Code generated with SymPy 1.14.0\n#\n#   See http://www.sympy.org/ for more information.\n#\n#   This file is part of 'project'\n\nfunction name()\n\n    out1 = (x - y .* floor(x ./ y))\n\n    return out1\nend\n"
    }
   },
   {
@@ -51222,7 +51231,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -51318,7 +51330,7 @@
     ]
    },
    "out": {
-    "str": "\nfunction name(x, y)\n\n    # unsupported: f\n    out1 = y + f(x)\n\n    return out1\nend\n\nfunction other(n, x, y)\n\n    b = erf((x - y .* floor(x ./ y)))\n    a = ((x < 1) ? (x ./ n) : (sinc(x / pi)))\n    e = abs(n)\n\n    return b, a, e\nend\n"
+    "str": "\nfunction name(y)\n\n    # unsupported: f\n    out1 = y + f(x)\n\n    return out1\nend\n\nfunction other(n, x, y)\n\n    b = erf((x - y .* floor(x ./ y)))\n    a = ((x < 1) ? (x ./ n) : (sinc(x / pi)))\n    e = abs(n)\n\n    return b, a, e\nend\n"
    }
   },
   {
@@ -51412,7 +51424,7 @@
      {
       "list": [
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
        },
        {
         "expr": "Equality(Symbol('a'), gamma(Symbol('n', integer=True)))"
@@ -51623,12 +51635,9 @@
       ]
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -52177,12 +52186,9 @@
       ]
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -52978,12 +52984,9 @@
       "str": "Rust"
      },
      {
-      "tuple": [
+      "list": [
        {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      },
@@ -53225,7 +53228,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('n', integer=True)"
+        "expr": "Symbol('w')"
        }
       ]
      },
@@ -53738,7 +53741,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -53819,7 +53825,7 @@
     ]
    },
    "out": {
-    "str": "function r = name(n)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global w\n\n  for i = 1:n\n    r(i) = (1+sqrt(5))/2;\n  end\n\nend\n\nfunction out1 = other(x, y, z)\n\n  out1 = z./sqrt(y.^2 + z.^2) + sin(mod(x, y));\n\nend\n"
+    "str": "function r = name(n)\n  %NAME  Autogenerated by SymPy\n  %   Code generated with SymPy 1.14.0\n  %\n  %   See http://www.sympy.org/ for more information.\n  %\n  %   This file is part of 'project'\n  global x z\n\n  for i = 1:n\n    r(i) = (1+sqrt(5))/2;\n  end\n\nend\n\nfunction out1 = other(x, y, z)\n\n  out1 = z./sqrt(y.^2 + z.^2) + sin(mod(x, y));\n\nend\n"
    }
   },
   {
@@ -54777,7 +54783,10 @@
      {
       "list": [
        {
-        "expr": "Symbol('w')"
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('x')"
        }
       ]
      },
@@ -56088,7 +56097,7 @@
      {
       "list": [
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
        },
        {
         "expr": "Equality(Symbol('a'), floor(Symbol('z')))"
@@ -69882,7 +69891,7 @@
         "str": "name"
        },
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
        }
       ]
      },
@@ -74741,7 +74750,7 @@
         "str": "name"
        },
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
        }
       ]
      },
@@ -77017,7 +77026,7 @@
         "str": "name"
        },
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))))))"
        }
       ]
      }
@@ -77055,7 +77064,7 @@
     ]
    },
    "out": {
-    "error": "IndexConformanceException"
+    "error": "IndexException"
    }
   },
   {
@@ -77525,10 +77534,7 @@
         "str": "name"
        },
        {
-        "obj": [
-         "sympy.matrices.dense.MutableDenseMatrix",
-         "MutableDenseMatrix(2, 2, (Symbol('x'), Symbol('y'), gamma(Symbol('z')), Integer(1), ))"
-        ]
+        "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))))"
        }
       ]
      },
@@ -77550,321 +77556,6 @@
      [
       "call",
       "utilities.codegen.C89CodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.c"
-       },
-       {
-        "str": "#include \"name.h\"\n#include <math.h>\n\nvoid name(double X, double if_, double x, double *a) {\n\n   (*a) = X*pow(x, 2) + if_;\n\n}\n"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name.h"
-       },
-       {
-        "str": "\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\n\nvoid name(double X, double if_, double x, double *a);\n\n#endif\n\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Symbol('x'))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.C89CodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "error": "NotImplementedError"
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('X'), Symbol('x')))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.C99CodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.c"
-       },
-       {
-        "str": "#include \"name.h\"\n#include <math.h>\n\nvoid name(double X, double if_, double x, double *a) {\n\n   (*a) = X*pow(x, 2) + if_;\n\n}\n"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name.h"
-       },
-       {
-        "str": "\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\n\nvoid name(double X, double if_, double x, double *a);\n\n#endif\n\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('b'), Mul(Symbol('if'), Symbol('x')))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.C99CodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.c"
-       },
-       {
-        "str": "#include \"name.h\"\n#include <math.h>\n\nvoid name(double X, double if_, double x, double *a) {\n\n   (*a) = X*pow(x, 2) + if_;\n\n}\n"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name.h"
-       },
-       {
-        "str": "\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\n\nvoid name(double X, double if_, double x, double *a);\n\n#endif\n\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Piecewise(ExprCondPair(Symbol('x'), StrictGreaterThan(Symbol('x'), Integer(1))), ExprCondPair(Symbol('y'), StrictLessThan(Symbol('x'), Integer(0))))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.C99CodeGen",
       [],
       {}
      ],
@@ -77906,10 +77597,7 @@
         "str": "name"
        },
        {
-        "obj": [
-         "sympy.matrices.dense.MutableDenseMatrix",
-         "MutableDenseMatrix(2, 2, (Integer(0), Integer(0), Integer(0), Integer(0), ))"
-        ]
+        "expr": "Equality(Symbol('a'), Add(Symbol('X'), Symbol('x')))"
        }
       ]
      },
@@ -77993,7 +77681,175 @@
         "str": "name"
        },
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Symbol('x'))"
+        "expr": "Equality(Symbol('b'), Mul(Symbol('if'), Symbol('x')))"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
+       }
+      ]
+     },
+     {
+      "bool": false
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.C99CodeGen",
+      [],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a0"
+      ],
+      {
+       "code_gen": "r0"
+      }
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a1"
+      ],
+      {
+       "code_gen": "r0",
+       "header": "a2"
+      }
+     ]
+    ]
+   },
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "str": "name.c"
+       },
+       {
+        "str": "#include \"name.h\"\n#include <math.h>\n\nvoid name(double X, double if_, double x, double *a) {\n\n   (*a) = X*pow(x, 2) + if_;\n\n}\n"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name.h"
+       },
+       {
+        "str": "\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\n\nvoid name(double X, double if_, double x, double *a);\n\n#endif\n\n"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "twice",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "expint(Integer(1), Symbol('z'))"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
+       }
+      ]
+     },
+     {
+      "bool": false
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.C99CodeGen",
+      [],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a0"
+      ],
+      {
+       "code_gen": "r0"
+      }
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a1"
+      ],
+      {
+       "code_gen": "r0",
+       "header": "a2"
+      }
+     ]
+    ]
+   },
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "str": "name.c"
+       },
+       {
+        "str": "#include \"name.h\"\n#include <math.h>\n\nvoid name(double X, double if_, double x, double *a) {\n\n   (*a) = X*pow(x, 2) + if_;\n\n}\n"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name.h"
+       },
+       {
+        "str": "\n#ifndef PROJECT__NAME__H\n#define PROJECT__NAME__H\n\nvoid name(double X, double if_, double x, double *a);\n\n#endif\n\n"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "twice",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))"
        }
       ]
      },
@@ -78203,7 +78059,70 @@
         "str": "name"
        },
        {
-        "expr": "Sum(Indexed(IndexedBase(Symbol('p')), Symbol('n', integer=True)), Tuple(Symbol('n', integer=True), Integer(0), Integer(4)))"
+        "expr": "nan"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
+       }
+      ]
+     },
+     {
+      "bool": false
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.FCodeGen",
+      [],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a0"
+      ],
+      {
+       "code_gen": "r0"
+      }
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a1"
+      ],
+      {
+       "code_gen": "r0",
+       "header": "a2"
+      }
+     ]
+    ]
+   },
+   "out": {
+    "error": "CodeGenError"
+   }
+  },
+  {
+   "op": "twice",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
        }
       ]
      },
@@ -78266,135 +78185,6 @@
         "str": "name"
        },
        {
-        "obj": [
-         "sympy.matrices.dense.MutableDenseMatrix",
-         "MutableDenseMatrix(2, 2, (Symbol('x'), Symbol('y'), factorial(Symbol('n', integer=True)), Integer(1), ))"
-        ]
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.FCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "error": "CodeGenError"
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Symbol('x'))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.FCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "error": "CodeGenError"
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
         "expr": "Equality(Symbol('a'), Add(Symbol('X'), Symbol('x')))"
        }
       ]
@@ -78543,73 +78333,7 @@
         "str": "name"
        },
        {
-        "expr": "Sum(Indexed(IndexedBase(Symbol('p')), Symbol('n', integer=True)), Tuple(Symbol('n', integer=True), Integer(0), Integer(4)))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.JuliaCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "error": "NotImplementedError"
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "obj": [
-         "sympy.matrices.sparse.MutableSparseMatrix",
-         "MutableSparseMatrix(2, 2, (Symbol('x'), Integer(0), Integer(0), Symbol('y'), ))"
-        ]
+        "expr": "Add(Symbol('X'), Symbol('x'))"
        }
       ]
      },
@@ -78683,7 +78407,7 @@
         "str": "name"
        },
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Mul(Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))))"
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), EulerGamma)"
        }
       ]
      },
@@ -78905,7 +78629,7 @@
         "str": "name"
        },
        {
-        "expr": "Integer(5)"
+        "expr": "Add(Integer(1), Symbol('lambda'))"
        }
       ]
      },
@@ -78979,10 +78703,7 @@
         "str": "name"
        },
        {
-        "obj": [
-         "sympy.matrices.dense.MutableDenseMatrix",
-         "MutableDenseMatrix(2, 2, (Integer(0), Integer(0), Integer(0), Integer(0), ))"
-        ]
+        "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))))"
        }
       ]
      },
@@ -79004,379 +78725,6 @@
      [
       "call",
       "utilities.codegen.OctaveCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.m"
-       },
-       {
-        "str": "function a = name(X, if, x)\n\n  a = X.*x.^2 + if;\n\nend\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Mul(Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.OctaveCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.m"
-       },
-       {
-        "str": "function a = name(X, if, x)\n\n  a = X.*x.^2 + if;\n\nend\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('X'), Symbol('x')))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.RustCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.rs"
-       },
-       {
-        "str": "\nfn name(X: f64, if_: f64, x: f64) -> f64 {\n\n    let a = X*x.powi(2) + if_;\n    a\n\n}\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('b'), Mul(Symbol('if'), Symbol('x')))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.RustCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.rs"
-       },
-       {
-        "str": "\nfn name(X: f64, if_: f64, x: f64) -> f64 {\n\n    let a = X*x.powi(2) + if_;\n    a\n\n}\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Add(Symbol('x'), sympy.matrices.expressions.matexpr.MatrixElement(MatrixSymbol(Str('A'), Integer(2), Integer(2)), Integer(0), Integer(1)))"
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.RustCodeGen",
-      [],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a0"
-      ],
-      {
-       "code_gen": "r0"
-      }
-     ],
-     [
-      "call",
-      "utilities.codegen.codegen",
-      [
-       "a1"
-      ],
-      {
-       "code_gen": "r0",
-       "header": "a2"
-      }
-     ]
-    ]
-   },
-   "out": {
-    "list": [
-     {
-      "tuple": [
-       {
-        "str": "name.rs"
-       },
-       {
-        "str": "\nfn name(X: f64, if_: f64, x: f64) -> f64 {\n\n    let a = X*x.powi(2) + if_;\n    a\n\n}\n"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "op": "twice",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "obj": [
-         "sympy.matrices.dense.MutableDenseMatrix",
-         "MutableDenseMatrix(2, 2, (Integer(1), Integer(0), Integer(0), Integer(1), ))"
-        ]
-       }
-      ]
-     },
-     {
-      "tuple": [
-       {
-        "str": "name"
-       },
-       {
-        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
-       }
-      ]
-     },
-     {
-      "bool": false
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.RustCodeGen",
       [],
       {}
      ],
@@ -79418,7 +78766,229 @@
         "str": "name"
        },
        {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Mul(Symbol('x'), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))))))"
+        "expr": "Equality(Symbol('a'), Add(Symbol('X'), Symbol('x')))"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
+       }
+      ]
+     },
+     {
+      "bool": false
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.RustCodeGen",
+      [],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a0"
+      ],
+      {
+       "code_gen": "r0"
+      }
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a1"
+      ],
+      {
+       "code_gen": "r0",
+       "header": "a2"
+      }
+     ]
+    ]
+   },
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "str": "name.rs"
+       },
+       {
+        "str": "\nfn name(X: f64, if_: f64, x: f64) -> f64 {\n\n    let a = X*x.powi(2) + if_;\n    a\n\n}\n"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "twice",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Symbol('b'), Mul(Symbol('if'), Symbol('x')))"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
+       }
+      ]
+     },
+     {
+      "bool": false
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.RustCodeGen",
+      [],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a0"
+      ],
+      {
+       "code_gen": "r0"
+      }
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a1"
+      ],
+      {
+       "code_gen": "r0",
+       "header": "a2"
+      }
+     ]
+    ]
+   },
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "str": "name.rs"
+       },
+       {
+        "str": "\nfn name(X: f64, if_: f64, x: f64) -> f64 {\n\n    let a = X*x.powi(2) + if_;\n    a\n\n}\n"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "twice",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Add(Integer(1000000000000), Symbol('x'))"
+       }
+      ]
+     },
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Add(Symbol('if'), Mul(Symbol('X'), Pow(Symbol('x'), Integer(2)))))"
+       }
+      ]
+     },
+     {
+      "bool": false
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.RustCodeGen",
+      [],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a0"
+      ],
+      {
+       "code_gen": "r0"
+      }
+     ],
+     [
+      "call",
+      "utilities.codegen.codegen",
+      [
+       "a1"
+      ],
+      {
+       "code_gen": "r0",
+       "header": "a2"
+      }
+     ]
+    ]
+   },
+   "out": {
+    "list": [
+     {
+      "tuple": [
+       {
+        "str": "name.rs"
+       },
+       {
+        "str": "\nfn name(X: f64, if_: f64, x: f64) -> f64 {\n\n    let a = X*x.powi(2) + if_;\n    a\n\n}\n"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "twice",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "tuple": [
+       {
+        "str": "name"
+       },
+       {
+        "expr": "Equality(Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))))"
        }
       ]
      },
@@ -87100,10 +86670,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('x')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      }
@@ -87132,7 +86699,7 @@
     ]
    },
    "out": {
-    "str": "Routine('name', [InputArgument(y)], [Result(Piecewise((x, (y > 2) & (x < 1)), (EulerGamma, (x > 3) | Ne(y, z)), (x, True)), out1, out1)], set(), {x, z})"
+    "str": "Routine('name', [InputArgument(x), InputArgument(y), InputArgument(z)], [Result(Piecewise((x, (y > 2) & (x < 1)), (EulerGamma, (x > 3) | Ne(y, z)), (x, True)), out1, out1)], set(), {n})"
    }
   },
   {
@@ -88729,9 +88296,6 @@
       "tuple": [
        {
         "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
        }
       ]
      }
@@ -89027,10 +88591,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('x')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      }
@@ -89077,9 +88638,6 @@
       "tuple": [
        {
         "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
        }
       ]
      }
@@ -89108,7 +88666,7 @@
     ]
    },
    "out": {
-    "str": "Routine('name', [], [Result(Mod(x, y), out1, out1)], set(), {y, x})"
+    "str": "Routine('name', [InputArgument(y)], [Result(Mod(x, y), out1, out1)], set(), {x})"
    }
   },
   {
@@ -89128,10 +88686,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('x')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      }
@@ -89157,7 +88712,7 @@
     ]
    },
    "out": {
-    "error": "KeyError"
+    "str": "name"
    }
   },
   {
@@ -89919,6 +89474,153 @@
       ]
      },
      {
+      "list": [
+       {
+        "expr": "Symbol('w')"
+       }
+      ]
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.make_routine",
+      [
+       "a0",
+       "a1"
+      ],
+      {
+       "language": "a2",
+       "argument_sequence": "a3",
+       "global_vars": "a4"
+      }
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r0"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "str": "Routine('name', [InputArgument(p), InputArgument(e), InputArgument(A), InputArgument(b), InputArgument(r), InputArgument(c), InputArgument(d), InputArgument(x), InputArgument(n), InputArgument(z), InputArgument(i), InputArgument(a), InputArgument(y), InputArgument(q), InputArgument(B), InputArgument(m)], [Result(x + tanh(atan2(2, z)), a, a)], set(), {w})"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "str": "name"
+     },
+     {
+      "list": [
+       {
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Piecewise(ExprCondPair(Symbol('x'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Symbol('z'), true)))"
+       }
+      ]
+     },
+     {
+      "str": "Rust"
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.make_routine",
+      [
+       "a0",
+       "a1"
+      ],
+      {
+       "language": "a2"
+      }
+     ],
+     [
+      "get",
+      "r0",
+      "name"
+     ]
+    ]
+   },
+   "out": {
+    "error": "TypeError"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "str": "name"
+     },
+     {
+      "expr": "MatMul(Integer(2), MatrixSymbol(Str('A'), Integer(2), Integer(2)))"
+     },
+     {
+      "str": "Octave"
+     },
+     {
+      "tuple": [
+       {
+        "expr": "Symbol('m', integer=True)"
+       },
+       {
+        "expr": "Symbol('b')"
+       },
+       {
+        "expr": "Symbol('y')"
+       },
+       {
+        "expr": "Symbol('i')"
+       },
+       {
+        "expr": "MatrixSymbol(Str('B'), Integer(2), Integer(2))"
+       },
+       {
+        "expr": "Symbol('e')"
+       },
+       {
+        "expr": "MatrixSymbol(Str('A'), Integer(2), Integer(2))"
+       },
+       {
+        "expr": "Symbol('a')"
+       },
+       {
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "Symbol('c')"
+       },
+       {
+        "expr": "Symbol('d')"
+       },
+       {
+        "expr": "IndexedBase(Symbol('q'))"
+       },
+       {
+        "expr": "IndexedBase(Symbol('r'))"
+       },
+       {
+        "expr": "IndexedBase(Symbol('p'))"
+       },
+       {
+        "expr": "Symbol('n', integer=True)"
+       },
+       {
+        "expr": "Symbol('x')"
+       }
+      ]
+     },
+     {
       "tuple": [
        {
         "expr": "Symbol('x')"
@@ -89951,7 +89653,7 @@
     ]
    },
    "out": {
-    "str": "Routine('name', [InputArgument(p), InputArgument(e), InputArgument(A), InputArgument(b), InputArgument(r), InputArgument(c), InputArgument(d), InputArgument(x), InputArgument(n), InputArgument(z), InputArgument(i), InputArgument(a), InputArgument(y), InputArgument(q), InputArgument(B), InputArgument(m)], [Result(x + tanh(atan2(2, z)), a, a)], set(), {x})"
+    "str": "Routine('name', [InputArgument(m), InputArgument(b), InputArgument(y), InputArgument(i), InputArgument(B), InputArgument(e), InputArgument(A), InputArgument(a), InputArgument(z), InputArgument(c), InputArgument(d), InputArgument(q), InputArgument(r), InputArgument(p), InputArgument(n), InputArgument(x)], [Result(2*A, out1, out1)], set(), {x})"
    }
   },
   {
@@ -89963,21 +89665,49 @@
       "str": "name"
      },
      {
-      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Indexed(IndexedBase(Symbol('P2'), Tuple(Symbol('n', integer=True), Symbol('m', integer=True))), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True)))), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))"
+      "list": [
+       {
+        "expr": "sinc(Symbol('x'))"
+       },
+       {
+        "expr": "exp(Symbol('n', integer=True))"
+       }
+      ]
      },
      {
-      "str": "Octave"
+      "str": "C89"
      },
      {
       "list": [
        {
+        "expr": "Symbol('d')"
+       },
+       {
+        "expr": "Symbol('z')"
+       },
+       {
+        "expr": "MatrixSymbol(Str('A'), Integer(2), Integer(2))"
+       },
+       {
         "expr": "IndexedBase(Symbol('p'))"
+       },
+       {
+        "expr": "Symbol('c')"
+       },
+       {
+        "expr": "MatrixSymbol(Str('B'), Integer(2), Integer(2))"
+       },
+       {
+        "expr": "Symbol('y')"
        },
        {
         "expr": "Symbol('a')"
        },
        {
-        "expr": "Symbol('x')"
+        "expr": "Symbol('n', integer=True)"
+       },
+       {
+        "expr": "IndexedBase(Symbol('r'))"
        },
        {
         "expr": "Symbol('i')"
@@ -89986,37 +89716,23 @@
         "expr": "Symbol('b')"
        },
        {
-        "expr": "MatrixSymbol(Str('B'), Integer(2), Integer(2))"
-       },
-       {
         "expr": "IndexedBase(Symbol('q'))"
        },
        {
-        "expr": "IndexedBase(Symbol('r'))"
-       },
-       {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('n', integer=True)"
-       },
-       {
-        "expr": "Symbol('y')"
+        "expr": "Symbol('x')"
        },
        {
         "expr": "Symbol('m', integer=True)"
        },
        {
-        "expr": "Symbol('c')"
-       },
-       {
         "expr": "Symbol('e')"
-       },
+       }
+      ]
+     },
+     {
+      "tuple": [
        {
-        "expr": "Symbol('d')"
-       },
-       {
-        "expr": "MatrixSymbol(Str('A'), Integer(2), Integer(2))"
+        "expr": "Symbol('x')"
        }
       ]
      }
@@ -90031,21 +89747,19 @@
       ],
       {
        "language": "a2",
-       "argument_sequence": "a3"
+       "argument_sequence": "a3",
+       "global_vars": "a4"
       }
      ],
      [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
+      "get",
+      "r0",
+      "name"
      ]
     ]
    },
    "out": {
-    "error": "CodeGenArgumentListError"
+    "str": "name"
    }
   },
   {
@@ -90055,67 +89769,19 @@
     "args": [
      {
       "str": "name"
-     },
-     {
-      "expr": "factorial(Symbol('n', integer=True))"
-     },
-     {
-      "str": "C"
      },
      {
       "list": [
        {
-        "expr": "Symbol('d')"
+        "expr": "Mul(Rational(1, 2), Symbol('n', integer=True))"
        },
        {
-        "expr": "Symbol('e')"
-       },
-       {
-        "expr": "Symbol('c')"
+        "expr": "Equality(Symbol('b'), Piecewise(ExprCondPair(Symbol('x'), StrictGreaterThan(Symbol('x'), Integer(1))), ExprCondPair(Symbol('y'), StrictLessThan(Symbol('x'), Integer(0)))))"
        }
       ]
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2",
-       "argument_sequence": "a3"
-      }
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "CodeGenArgumentListError"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
      },
      {
-      "expr": "Equality(Symbol('a'), Add(Symbol('x'), Mul(Abs(Symbol('y')), exp(Symbol('n', integer=True)))))"
-     },
-     {
-      "str": "Octave"
+      "str": "C"
      }
     ],
     "steps": [
@@ -90131,17 +89797,14 @@
       }
      ],
      [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
+      "get",
+      "r0",
+      "name"
      ]
     ]
    },
    "out": {
-    "str": "Routine('name', [InputArgument(n), InputArgument(x), InputArgument(y)], [Result(x + exp(n)*Abs(y), a, a)], set(), set())"
+    "str": "name"
    }
   },
   {
@@ -90153,7 +89816,14 @@
       "str": "name"
      },
      {
-      "expr": "Equality(Symbol('x'), Add(Symbol('x'), Mul(Symbol('z'), Pow(Symbol('x'), Integer(-1)), tanh(Symbol('z')))))"
+      "list": [
+       {
+        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Mul(Symbol('x'), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))))"
+       },
+       {
+        "expr": "Equality(Symbol('a'), Mod(Symbol('x'), Symbol('y')))"
+       }
+      ]
      },
      {
       "str": "F95"
@@ -90182,7 +89852,7 @@
     ]
    },
    "out": {
-    "str": "Routine('name', [InputArgument(z), InOutArgument(x, x + z*tanh(z)/x, x)], [], set(), set())"
+    "str": "Routine('name', [InputArgument(m), InputArgument(p), InputArgument(x), InputArgument(y), OutputArgument(a, a, Mod(x, y)), OutputArgument(r, r[j], x*p[j])], [], {j}, set())"
    }
   },
   {
@@ -90194,7 +89864,7 @@
       "str": "name"
      },
      {
-      "expr": "asin(Abs(Mul(Symbol('x'), Pow(Symbol('z'), Integer(-1)))))"
+      "expr": "Piecewise(ExprCondPair(floor(Add(cos(Symbol('y')), sin(Symbol('z')))), And(StrictGreaterThan(Symbol('y'), Integer(2)), StrictLessThan(Symbol('x'), Integer(1)))), ExprCondPair(Add(Symbol('z'), cos(Mul(Rational(1, 3), Symbol('z')))), Or(StrictGreaterThan(Symbol('x'), Integer(3)), Unequality(Symbol('y'), Symbol('z')))), ExprCondPair(Symbol('x'), true))"
      },
      {
       "str": "Julia"
@@ -90232,373 +89902,124 @@
       "str": "name"
      },
      {
+      "expr": "factorial(Symbol('n', integer=True))"
+     },
+     {
+      "str": "Octave"
+     },
+     {
       "list": [
        {
-        "expr": "Equality(Symbol('d'), Mul(Pow(Symbol('x'), Symbol('n', integer=True)), Pow(gamma(Symbol('y')), Integer(-1))))"
+        "expr": "Symbol('n', integer=True)"
+       }
+      ]
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.make_routine",
+      [
+       "a0",
+       "a1"
+      ],
+      {
+       "language": "a2",
+       "global_vars": "a3"
+      }
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r0"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "str": "Routine('name', [], [Result(factorial(n), out1, out1)], set(), {n})"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "str": "name"
+     },
+     {
+      "list": [
+       {
+        "expr": "Equality(Symbol('e'), Mul(exp(Mul(Integer(-1), Symbol('n', integer=True))), floor(Symbol('y'))))"
        },
        {
-        "expr": "Equality(Symbol('b'), Add(Pow(Add(Integer(1), Mul(Integer(-1), Pow(Symbol('z'), Integer(2)))), Rational(1, 2)), sin(Piecewise(ExprCondPair(Symbol('y'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Symbol('z'), true)))))"
+        "expr": "Equality(Symbol('d'), Mod(Symbol('x'), Symbol('y')))"
        },
        {
-        "expr": "Equality(Symbol('a'), Max(Symbol('x'), Symbol('y'), Symbol('z')))"
+        "expr": "Equality(Symbol('a'), ceiling(Mul(Symbol('y'), Pow(Symbol('n', integer=True), Integer(-1)))))"
        }
       ]
      },
      {
-      "str": "C"
+      "str": "C99"
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.make_routine",
+      [
+       "a0",
+       "a1"
+      ],
+      {
+       "language": "a2"
+      }
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r0"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "str": "Routine('name', [InputArgument(n), InputArgument(x), InputArgument(y), OutputArgument(a, a, ceiling(y/n)), OutputArgument(d, d, Mod(x, y)), OutputArgument(e, e, exp(-n)*floor(y))], [], set(), set())"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "str": "name"
+     },
+     {
+      "obj": [
+       "sympy.matrices.dense.MutableDenseMatrix",
+       "MutableDenseMatrix(2, 2, (Integer(1), Integer(0), Integer(0), Integer(1), ))"
+      ]
+     },
+     {
+      "str": "C89"
      },
      {
       "list": [
-       {
-        "expr": "IndexedBase(Symbol('p'))"
-       },
-       {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('e')"
-       },
-       {
-        "expr": "Symbol('b')"
-       },
-       {
-        "expr": "Symbol('y')"
-       },
-       {
-        "expr": "Symbol('d')"
-       },
-       {
-        "expr": "MatrixSymbol(Str('A'), Integer(2), Integer(2))"
-       },
-       {
-        "expr": "Symbol('n', integer=True)"
-       },
-       {
-        "expr": "Symbol('c')"
-       },
-       {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "MatrixSymbol(Str('B'), Integer(2), Integer(2))"
-       },
-       {
-        "expr": "Symbol('a')"
-       },
-       {
-        "expr": "IndexedBase(Symbol('r'))"
-       },
        {
         "expr": "IndexedBase(Symbol('q'))"
        },
        {
-        "expr": "Symbol('i')"
-       },
-       {
-        "expr": "Symbol('m', integer=True)"
-       }
-      ]
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2",
-       "argument_sequence": "a3"
-      }
-     ],
-     [
-      "get",
-      "r0",
-      "name"
-     ]
-    ]
-   },
-   "out": {
-    "str": "name"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
-     },
-     {
-      "expr": "Pow(Max(Symbol('x'), Symbol('y'), Symbol('z')), Rational(1, 2))"
-     },
-     {
-      "str": "Rust"
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2"
-      }
-     ],
-     [
-      "get",
-      "r0",
-      "name"
-     ]
-    ]
-   },
-   "out": {
-    "str": "name"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
-     },
-     {
-      "expr": "Equality(MatrixSymbol(Str('D'), Integer(2), Integer(2)), ImmutableDenseMatrix(2, 2, (Symbol('x'), Symbol('y'), Mod(Symbol('x'), Symbol('y')), Integer(1), )))"
-     },
-     {
-      "str": "C89"
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2"
-      }
-     ],
-     [
-      "get",
-      "r0",
-      "name"
-     ]
-    ]
-   },
-   "out": {
-    "str": "name"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
-     },
-     {
-      "list": [
-       {
-        "expr": "Equality(Symbol('e'), tanh(ceiling(Symbol('y'))))"
-       },
-       {
-        "expr": "Equality(Symbol('c'), ceiling(sign(Symbol('z'))))"
-       },
-       {
-        "expr": "Equality(Symbol('d'), Piecewise(ExprCondPair(Integer(0), And(StrictGreaterThan(Symbol('y'), Integer(2)), StrictLessThan(Symbol('x'), Integer(1)))), ExprCondPair(Add(Symbol('z'), Mul(Integer(-1), Symbol('n', integer=True))), Or(StrictGreaterThan(Symbol('x'), Integer(3)), Unequality(Symbol('y'), Symbol('z')))), ExprCondPair(Symbol('x'), true)))"
-       }
-      ]
-     },
-     {
-      "str": "Octave"
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2"
-      }
-     ],
-     [
-      "get",
-      "r0",
-      "name"
-     ]
-    ]
-   },
-   "out": {
-    "str": "name"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
-     },
-     {
-      "list": [
-       {
-        "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
-       },
-       {
-        "expr": "Equality(Symbol('a'), gamma(Symbol('y')))"
-       }
-      ]
-     },
-     {
-      "str": "Octave"
-     },
-     {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('x')"
-       }
-      ]
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2",
-       "global_vars": "a3"
-      }
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "str": "Routine('name', [InputArgument(m), InputArgument(p), InputArgument(y)], [Result(p[j + 1] - p[j], r, r[j]), Result(gamma(y), a, a)], {j}, {x, z})"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
-     },
-     {
-      "expr": "sign(gamma(Symbol('z')))"
-     },
-     {
-      "str": "Rust"
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2"
-      }
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "str": "Routine('name', [InputArgument(z)], [Result(sign(gamma(z)), out1, out1)], set(), set())"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
-     },
-     {
-      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('i', integer=True), Tuple(Integer(0), Add(Integer(-1), Symbol('n', integer=True))))), Catalan)"
-     },
-     {
-      "str": "C99"
-     },
-     {
-      "tuple": [
-       {
-        "expr": "IndexedBase(Symbol('r'))"
-       },
-       {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('d')"
-       },
-       {
-        "expr": "Symbol('e')"
-       },
-       {
-        "expr": "Symbol('y')"
-       },
-       {
         "expr": "Symbol('n', integer=True)"
        },
        {
-        "expr": "Symbol('a')"
-       },
-       {
-        "expr": "Symbol('i')"
-       },
-       {
-        "expr": "Symbol('b')"
-       },
-       {
-        "expr": "Symbol('m', integer=True)"
-       },
-       {
-        "expr": "MatrixSymbol(Str('A'), Integer(2), Integer(2))"
-       },
-       {
-        "expr": "IndexedBase(Symbol('p'))"
+        "expr": "MatrixSymbol(Str('B'), Integer(2), Integer(2))"
        }
       ]
      }
@@ -90617,17 +90038,14 @@
       }
      ],
      [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
+      "get",
+      "r0",
+      "name"
      ]
     ]
    },
    "out": {
-    "str": "Routine('name', [OutputArgument(r, r[i], Catalan), InputArgument(x), InputArgument(d), InputArgument(e), InputArgument(y), InputArgument(n), InputArgument(a), InputArgument(i), InputArgument(b), InputArgument(m), InputArgument(A), InputArgument(p)], [], {i}, set())"
+    "error": "CodeGenArgumentListError"
    }
   },
   {
@@ -90639,20 +90057,10 @@
       "str": "name"
      },
      {
-      "expr": "Max(Symbol('x'), Symbol('y'), Symbol('z'))"
+      "expr": "Add(cos(Piecewise(ExprCondPair(log(Symbol('y')), And(StrictGreaterThan(Symbol('y'), Integer(2)), StrictLessThan(Symbol('x'), Integer(1)))), ExprCondPair(factorial(Symbol('n', integer=True)), Or(StrictGreaterThan(Symbol('x'), Integer(3)), Unequality(Symbol('y'), Symbol('z')))), ExprCondPair(Symbol('x'), true))), sin(floor(Min(Symbol('x'), Symbol('y')))))"
      },
      {
       "str": "C99"
-     },
-     {
-      "tuple": [
-       {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "Symbol('y')"
-       }
-      ]
      }
     ],
     "steps": [
@@ -90664,8 +90072,45 @@
        "a1"
       ],
       {
-       "language": "a2",
-       "global_vars": "a3"
+       "language": "a2"
+      }
+     ],
+     [
+      "get",
+      "r0",
+      "name"
+     ]
+    ]
+   },
+   "out": {
+    "str": "name"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "str": "name"
+     },
+     {
+      "expr": "Add(Mul(Integer(-1), cos(Piecewise(ExprCondPair(Symbol('y'), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Symbol('z'), true)))), Mul(Integer(-1), sin(Abs(Symbol('x')))), factorial(Symbol('n', integer=True)))"
+     },
+     {
+      "str": "Julia"
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.make_routine",
+      [
+       "a0",
+       "a1"
+      ],
+      {
+       "language": "a2"
       }
      ],
      [
@@ -90967,10 +90412,7 @@
      {
       "list": [
        {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('x')"
+        "expr": "Symbol('n', integer=True)"
        }
       ]
      }
@@ -91005,137 +90447,10 @@
    "params": {
     "args": [
      {
-      "str": "name"
+      "expr": "Symbol('y')"
      },
-     {
-      "list": [
-       {
-        "expr": "Equality(Symbol('e'), tanh(Pow(Symbol('n', integer=True), Rational(1, 2))))"
-       }
-      ]
-     },
-     {
-      "str": "C"
-     },
-     {
-      "tuple": [
-       {
-        "expr": "Symbol('i')"
-       },
-       {
-        "expr": "MatrixSymbol(Str('A'), Integer(2), Integer(2))"
-       },
-       {
-        "expr": "IndexedBase(Symbol('p'))"
-       },
-       {
-        "expr": "Symbol('z')"
-       },
-       {
-        "expr": "Symbol('x')"
-       },
-       {
-        "expr": "IndexedBase(Symbol('r'))"
-       },
-       {
-        "expr": "Symbol('n', integer=True)"
-       },
-       {
-        "expr": "MatrixSymbol(Str('B'), Integer(2), Integer(2))"
-       },
-       {
-        "expr": "Symbol('m', integer=True)"
-       },
-       {
-        "expr": "Symbol('d')"
-       },
-       {
-        "expr": "Symbol('c')"
-       },
-       {
-        "expr": "Symbol('b')"
-       }
-      ]
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2",
-       "argument_sequence": "a3"
-      }
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "CodeGenArgumentListError"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "str": "name"
-     },
-     {
-      "expr": "Equality(MatrixSymbol(Str('D'), Integer(1), Integer(3)), ImmutableDenseMatrix(1, 3, (Symbol('x'), Symbol('y'), Symbol('z'), )))"
-     },
-     {
-      "str": "C89"
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.make_routine",
-      [
-       "a0",
-       "a1"
-      ],
-      {
-       "language": "a2"
-      }
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r0"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "str": "Routine('name', [InputArgument(x), InputArgument(y), InputArgument(z), OutputArgument(D, D, Matrix([[x, y, z]]))], [], set(), set())"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
      {
       "expr": "Symbol('x')"
-     },
-     {
-      "expr": "Symbol('y')"
      },
      {
       "expr": "Symbol('a')"
@@ -91151,6 +90466,113 @@
      },
      {
       "expr": "Symbol('y')"
+     },
+     {
+      "str": "name"
+     },
+     {
+      "list": []
+     },
+     {
+      "list": [
+       {
+        "expr": "Symbol('z')"
+       }
+      ]
+     },
+     {
+      "list": []
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a0"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a1"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.OutputArgument",
+      [
+       "a2",
+       "a3",
+       "a4"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Result",
+      [
+       "a5",
+       "a6"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Routine",
+      [
+       "a7",
+       [
+        "r0"
+       ],
+       "a8",
+       "a9",
+       "a10"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r4"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "str": "Routine('name', [InputArgument(y)], [], [z], [])"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "expr": "Symbol('y')"
+     },
+     {
+      "expr": "Symbol('z')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "str": "out"
      },
      {
       "str": "name"
@@ -91228,7 +90650,7 @@
     ]
    },
    "out": {
-    "str": "Routine('name', [InputArgument(y), OutputArgument(a, a, x + y), InputArgument(x)], [], [], [])"
+    "error": "ValueError"
    }
   },
   {
@@ -91237,10 +90659,118 @@
    "params": {
     "args": [
      {
+      "expr": "Symbol('x')"
+     },
+     {
       "expr": "Symbol('z')"
      },
      {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
       "expr": "Symbol('y')"
+     },
+     {
+      "str": "name"
+     },
+     {
+      "list": [
+       {
+        "expr": "Symbol('z')"
+       }
+      ]
+     },
+     {
+      "list": []
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a0"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a1"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.OutputArgument",
+      [
+       "a2",
+       "a3",
+       "a4"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Result",
+      [
+       "a5",
+       "a6"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Routine",
+      [
+       "a7",
+       [
+        "r0",
+        "r2",
+        "r1"
+       ],
+       [
+        "r3"
+       ],
+       "a8",
+       "a9"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r4"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "expr": "Symbol('y')"
+     },
+     {
+      "expr": "Symbol('z')"
      },
      {
       "expr": "Symbol('a')"
@@ -91347,7 +90877,531 @@
       "expr": "Symbol('z')"
      },
      {
+      "expr": "Symbol('y')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "str": "out"
+     },
+     {
+      "str": "name"
+     },
+     {
+      "list": []
+     },
+     {
+      "list": []
+     },
+     {
+      "list": []
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a0"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a1"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.OutputArgument",
+      [
+       "a2",
+       "a3",
+       "a4"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Result",
+      [
+       "a5",
+       "a6"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Routine",
+      [
+       "a7",
+       [
+        "r1"
+       ],
+       "a8",
+       "a9",
+       "a10"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r4"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "str": "Routine('name', [InputArgument(y)], [], [], [])"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "expr": "Symbol('y')"
+     },
+     {
       "expr": "Symbol('x')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Symbol('y')"
+     },
+     {
+      "str": "name"
+     },
+     {
+      "list": []
+     },
+     {
+      "list": []
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a0"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a1"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.OutputArgument",
+      [
+       "a2",
+       "a3",
+       "a4"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Result",
+      [
+       "a5",
+       "a6"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Routine",
+      [
+       "a7",
+       [
+        "r0",
+        "r1",
+        "r2"
+       ],
+       [
+        "r3"
+       ],
+       "a8",
+       "a9"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r4"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "str": "Routine('name', [InputArgument(y), InputArgument(x), OutputArgument(a, a, x + y)], [Result(x*y, y, y)], [], [])"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "expr": "Symbol('y')"
+     },
+     {
+      "expr": "Symbol('x')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "str": "out"
+     },
+     {
+      "str": "name"
+     },
+     {
+      "list": []
+     },
+     {
+      "list": []
+     },
+     {
+      "list": []
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a0"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a1"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.OutputArgument",
+      [
+       "a2",
+       "a3",
+       "a4"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Result",
+      [
+       "a5",
+       "a6"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Routine",
+      [
+       "a7",
+       [
+        "r2",
+        "r1",
+        "r0"
+       ],
+       "a8",
+       "a9",
+       "a10"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r4"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "str": "Routine('name', [OutputArgument(a, a, x + y), InputArgument(x), InputArgument(y)], [], [], [])"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "expr": "Symbol('z')"
+     },
+     {
+      "expr": "Symbol('y')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "str": "out"
+     },
+     {
+      "str": "name"
+     },
+     {
+      "list": [
+       {
+        "expr": "Symbol('z')"
+       }
+      ]
+     },
+     {
+      "list": []
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a0"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a1"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.OutputArgument",
+      [
+       "a2",
+       "a3",
+       "a4"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Result",
+      [
+       "a5",
+       "a6"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Routine",
+      [
+       "a7",
+       [
+        "r1",
+        "r0",
+        "r2"
+       ],
+       [
+        "r3"
+       ],
+       "a8",
+       "a9"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r4"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "expr": "Symbol('z')"
+     },
+     {
+      "expr": "Symbol('x')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Symbol('a')"
+     },
+     {
+      "expr": "Add(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "expr": "Mul(Symbol('x'), Symbol('y'))"
+     },
+     {
+      "str": "out"
+     },
+     {
+      "str": "name"
+     },
+     {
+      "list": []
+     },
+     {
+      "list": []
+     }
+    ],
+    "steps": [
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a0"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.InputArgument",
+      [
+       "a1"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.OutputArgument",
+      [
+       "a2",
+       "a3",
+       "a4"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Result",
+      [
+       "a5",
+       "a6"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "utilities.codegen.Routine",
+      [
+       "a7",
+       [
+        "r1",
+        "r2",
+        "r0"
+       ],
+       [
+        "r3"
+       ],
+       "a8",
+       "a9"
+      ],
+      {}
+     ],
+     [
+      "call",
+      "str",
+      [
+       "r4"
+      ],
+      {}
+     ]
+    ]
+   },
+   "out": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "op": "routine",
+   "args": [],
+   "params": {
+    "args": [
+     {
+      "expr": "Symbol('y')"
+     },
+     {
+      "expr": "Symbol('z')"
      },
      {
       "expr": "Symbol('a')"
@@ -91423,7 +91477,9 @@
       [
        "a7",
        [
-        "r0"
+        "r1",
+        "r0",
+        "r2"
        ],
        "a8",
        "a9",
@@ -91442,7 +91498,7 @@
     ]
    },
    "out": {
-    "str": "Routine('name', [InputArgument(z)], [], [z], [])"
+    "error": "ValueError"
    }
   },
   {
@@ -92398,111 +92454,6 @@
    },
    "out": {
     "str": "Routine('name', [InputArgument(z)], [], [z], [])"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "expr": "Symbol('z')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "str": "out"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": []
-     },
-     {
-      "list": []
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r1",
-        "r2",
-        "r0"
-       ],
-       "a8",
-       "a9",
-       "a10"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "ValueError"
    }
   },
   {
@@ -94523,747 +94474,6 @@
    }
   },
   {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "expr": "Symbol('z')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "str": "out"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": []
-     },
-     {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       }
-      ]
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r0"
-       ],
-       "a8",
-       "a9",
-       "a10"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "str": "Routine('name', [InputArgument(y)], [], [z], [])"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('x')"
-     },
-     {
-      "expr": "Symbol('z')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "str": "out"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": []
-     },
-     {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       }
-      ]
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r1",
-        "r0",
-        "r2"
-       ],
-       "a8",
-       "a9",
-       "a10"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('x')"
-     },
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       }
-      ]
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r2"
-       ],
-       [
-        "r3"
-       ],
-       "a8",
-       "a9"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('z')"
-     },
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "str": "out"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": [
-       {
-        "expr": "Symbol('z')"
-       }
-      ]
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r0"
-       ],
-       [
-        "r3"
-       ],
-       "a8",
-       "a9"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('z')"
-     },
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "str": "out"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": []
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r2",
-        "r0",
-        "r1"
-       ],
-       [
-        "r3"
-       ],
-       "a8",
-       "a9"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "expr": "Symbol('x')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": []
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r0",
-        "r1",
-        "r2"
-       ],
-       [
-        "r3"
-       ],
-       "a8",
-       "a9"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "str": "Routine('name', [InputArgument(y), InputArgument(x), OutputArgument(a, a, x + y)], [Result(x*y, y, y)], [], [])"
-   }
-  },
-  {
-   "op": "routine",
-   "args": [],
-   "params": {
-    "args": [
-     {
-      "expr": "Symbol('z')"
-     },
-     {
-      "expr": "Symbol('y')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Symbol('a')"
-     },
-     {
-      "expr": "Add(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "expr": "Mul(Symbol('x'), Symbol('y'))"
-     },
-     {
-      "str": "out"
-     },
-     {
-      "str": "name"
-     },
-     {
-      "list": []
-     },
-     {
-      "list": []
-     },
-     {
-      "list": []
-     }
-    ],
-    "steps": [
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a0"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.InputArgument",
-      [
-       "a1"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.OutputArgument",
-      [
-       "a2",
-       "a3",
-       "a4"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Result",
-      [
-       "a5",
-       "a6"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "utilities.codegen.Routine",
-      [
-       "a7",
-       [
-        "r2",
-        "r1",
-        "r0"
-       ],
-       "a8",
-       "a9",
-       "a10"
-      ],
-      {}
-     ],
-     [
-      "call",
-      "str",
-      [
-       "r4"
-      ],
-      {}
-     ]
-    ]
-   },
-   "out": {
-    "error": "ValueError"
-   }
-  },
-  {
    "op": "wrapper",
    "args": [],
    "params": {
@@ -95910,7 +95120,7 @@
       "str": "name0"
      },
      {
-      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
      },
      {
       "str": "C"
@@ -99367,7 +98577,7 @@
       "str": "name1"
      },
      {
-      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('p')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
+      "expr": "Equality(Indexed(IndexedBase(Symbol('r')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))), Add(Mul(Integer(-1), Indexed(IndexedBase(Symbol('q')), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True))))), Indexed(IndexedBase(Symbol('p')), Add(Integer(1), Idx(Symbol('j', integer=True), Tuple(Integer(1), Symbol('m', integer=True)))))))"
      },
      {
       "str": "C"

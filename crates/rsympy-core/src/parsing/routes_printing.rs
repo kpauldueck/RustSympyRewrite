@@ -126,9 +126,6 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
 
 /// `target(settings)` for the class of a code printer.
 fn new_printer(target: &str, mut args: Args) -> Obj {
-    if target.ends_with(".FCodePrinter") {
-        not_ported("FCodePrinter as an object, which keeps the names it has mangled");
-    }
     let [settings] = args.bind(["settings"], 0);
     let class = target.rsplit('.').next().expect("a name");
     let settings: Vec<(String, Obj)> = match settings {
@@ -162,6 +159,11 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
     let Obj::Entry(entry) = super::dispatch::object(target, true) else {
         unreachable!("a class outside the namespace")
     };
+    if class == "FCodePrinter" {
+        // (it keeps the names it has mangled)
+        let all: Vec<(String, Obj)> = all.collect();
+        return Obj::Inst(crate::utilities::codegen::printers::new(target, &all));
+    }
     Obj::Printer(std::rc::Rc::new((entry.target, all.collect())))
 }
 

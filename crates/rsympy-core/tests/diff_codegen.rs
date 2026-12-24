@@ -85,9 +85,7 @@ fn call(path: &str, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
 fn step(values: &Values, step: &[Json]) -> Obj {
     let named = |v: &Json| values.look(v);
     match (text(&step[0]), &step[1..]) {
-        ("call", [path, pos, kw]) => {
-            call(text(path), values.positional(pos), values.keywords(kw))
-        }
+        ("call", [path, pos, kw]) => call(text(path), values.positional(pos), values.keywords(kw)),
         ("method", [o, name, pos, kw]) => dispatch::method(
             &named(o),
             text(name),
@@ -110,10 +108,19 @@ fn step(values: &Values, step: &[Json]) -> Obj {
 }
 
 fn replay(v: &Vector) -> Value {
-    let args = v.params["args"].as_array().expect("args").iter().enumerate();
+    let args = v.params["args"]
+        .as_array()
+        .expect("args")
+        .iter()
+        .enumerate();
     let mut values = Values(args.map(|(k, a)| (format!("a{k}"), decode(a))).collect());
     let mut last = Obj::None;
-    for (k, s) in v.params["steps"].as_array().expect("steps").iter().enumerate() {
+    for (k, s) in v.params["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .enumerate()
+    {
         last = step(&values, s.as_array().expect("a step"));
         values.0.insert(format!("r{k}"), last.clone());
     }
@@ -122,5 +129,5 @@ fn replay(v: &Vector) -> Value {
 
 #[test]
 fn codegen_matches_sympy() {
-    run_partial("codegen", 0, replay);
+    run_partial("codegen", 1, replay);
 }

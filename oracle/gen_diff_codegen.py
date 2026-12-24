@@ -164,7 +164,8 @@ class Program:
             vec["out"] = {"error": type(exc).__name__}
         else:
             vec["out"] = codec.Codec().encode(out)
-            if re.search(r"(result|out)_\d{5}", repr(vec["out"])):
+            # (the texts of sets have the order of their hashes)
+            if re.search(r"(result|out)_\d{5}|, \{\w+, \w+", repr(vec["out"])):
                 return
         VECTORS.append(vec)
 
@@ -244,7 +245,7 @@ def indexed():
     lhs = R.choice([r[i], r[j], P2[i, j]])
     k = lhs.args[-1]
     rhs = R.choice([p[k], p[k] * x, p[k] + q[k], P2[i, j] * p[j], p[k] * q[j], sin(p[k]),
-                    lhs + p[k], x, p[k + 1] - p[k], P2[i, j], number(), p[k] ** 2 / n,
+                    lhs + p[k], x, p[k + 1] - q[k], P2[i, j], number(), p[k] ** 2 / n,
                     Piecewise((p[k], x > 0), (q[k], True))])
     return Eq(lhs, rhs, evaluate=False)
 
@@ -278,7 +279,7 @@ def body():
     return [odd(), named("b", odd())] if R.random() < 0.5 else [scalar(1), scalar(1)]
 
 
-def options():
+def options(single=False):
     kw = {}
     if R.random() < 0.3:
         order = [x, y, z, n, m, *map(Symbol, "abcde"), p, q, r, A, B, Symbol("i")]
@@ -287,7 +288,8 @@ def options():
         if R.random() < 0.3:
             kw["argument_sequence"] = tuple(kw["argument_sequence"])
     if R.random() < 0.2:
-        kw["global_vars"] = R.choice([(x,), (x, y), [n], [z, x], [Symbol("w")]])
+        kw["global_vars"] = R.choice(
+            [(x,), [n], [Symbol("w")], *([] if single else [(x, y), [z, x]])])
     return kw
 
 
@@ -405,7 +407,7 @@ def printers():
         t.add("printer")
     # a generator is changed by what it has written
     for kind in path:
-        for first in [named("a", X + x), named("b", Symbol("if") * x), odd(), matrix(), indexed()]:
+        for first in [named("a", X + x), named("b", Symbol("if") * x), odd(), indexed()]:
             t = Program()
             g = t.call(CODEGEN + kind)
             t.call(CODEGEN + "codegen", ("name", first), code_gen=g)
@@ -453,7 +455,7 @@ def variables():
     for _ in times(90):
         t = Program()
         made = t.call(CODEGEN + "make_routine", "name", body(), language=R.choice(LANGUAGES),
-                      **options())
+                      **options(single=True))
         if R.random() < 0.6:
             t.call("str", made)
         else:

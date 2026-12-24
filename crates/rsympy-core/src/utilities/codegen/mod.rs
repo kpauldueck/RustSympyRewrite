@@ -204,7 +204,8 @@ fn indexable(o: &Obj) -> Vec<Obj> {
 pub(super) fn text_of(o: &Obj) -> String {
     match o {
         Obj::Str(s) => s.to_string(),
-        Obj::Expr(e) => str_of(e),
+        // (`str(matrix)` is not what the printer makes of it)
+        Obj::Expr(e) if e.as_mat().is_none() => str_of(e),
         o if HashName::of(o).is_some() => HashName::hidden(),
         o => match dispatch::call(
             &dispatch::object("builtins.str", true),
@@ -221,6 +222,9 @@ pub(super) fn text_of(o: &Obj) -> String {
 pub(super) fn repr_of(o: &Obj) -> String {
     match o {
         Obj::Expr(e) => str_of(e),
+        Obj::None => "None".to_string(),
+        Obj::Bool(true) => "True".to_string(),
+        Obj::Bool(false) => "False".to_string(),
         o if HashName::of(o).is_some() => HashName::hidden(),
         Obj::Tuple(v) => {
             let items: Vec<String> = v.iter().map(repr_of).collect();

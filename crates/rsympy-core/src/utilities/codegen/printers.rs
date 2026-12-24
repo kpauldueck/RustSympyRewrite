@@ -95,7 +95,7 @@ fn set(items: Vec<Obj>) -> Obj {
 }
 
 /// `cls(settings)`, for the class called `path`.
-pub(super) fn new(path: &str, settings: &[(String, Obj)]) -> Rc<Inst> {
+pub(crate) fn new(path: &str, settings: &[(String, Obj)]) -> Rc<Inst> {
     let state = state(path);
     let own = read(state.own);
     let types = match catch(|| read(state.types)) {
@@ -242,7 +242,16 @@ fn code_printer(i: &Inst) -> Rc<CodePrinter> {
         let v = if &**k == "user_functions" { &user } else { v };
         (k.to_string(), setting_from_py(k, v))
     });
-    let p = CodePrinter::new(&i.class_name(), settings.collect());
+    let mut settings: Vec<_> = settings.collect();
+    if i.class_name() == "RustCodePrinter" {
+        // (this one looks at the attribute)
+        let names = i.attr("_dereference");
+        let names = Obj::list(dispatch::iterate(&names));
+        settings.retain(|(k, _)| k != "dereference");
+        let names = setting_from_py("dereference", &names);
+        settings.push(("dereference".to_string(), names));
+    }
+    let p = CodePrinter::new(&i.class_name(), settings);
     if let Some(mangled) = i.find("mangled_symbols") {
         let pair = |(k, v): &(Obj, Obj)| (sympified(k), sympified(v));
         *p.mangled_symbols.borrow_mut() = mangled.as_dict().borrow().iter().map(pair).collect();

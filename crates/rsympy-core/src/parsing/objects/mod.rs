@@ -817,6 +817,9 @@ pub(super) fn truthy(o: &Obj) -> bool {
     {
         return free::len(i) != 0;
     }
+    if matches!(o, Obj::Inst(i) if printers::ours(i)) {
+        return true;
+    }
     if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
         return true;
     }
