@@ -1134,6 +1134,7 @@ pub fn parse_array(text: &str) -> NDimArray {
     let mut p = Parser {
         src: text.as_bytes(),
         pos: 0,
+        objects: HashMap::new(),
     };
     let name = p.ident();
     let class = array_class(&name).unwrap_or_else(|| p.fail("an array"));
