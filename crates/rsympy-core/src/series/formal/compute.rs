@@ -206,10 +206,10 @@ fn first_of(v: &[Expr]) -> &Expr {
 
 /// `simpleDE(f, x, g, order)`: differential equations of `f` of the orders 1
 /// to `order` with coefficients rational in `x`, one at a time.
-pub struct SimpleDE<'a> {
-    f: &'a Expr,
-    x: &'a Expr,
-    g: &'a Unknown,
+pub struct SimpleDE {
+    f: Expr,
+    x: Expr,
+    g: Unknown,
     order: i64,
     /// `a0, a1, ...`, the unknown coefficients.
     a: Vec<Expr>,
@@ -218,14 +218,14 @@ pub struct SimpleDE<'a> {
 }
 
 /// See [`SimpleDE`].
-pub fn simple_de<'a>(f: &'a Expr, x: &'a Expr, g: &'a Unknown, order: i64) -> SimpleDE<'a> {
+pub fn simple_de(f: &Expr, x: &Expr, g: &Unknown, order: i64) -> SimpleDE {
     let a = (0..order)
         .map(|i| symbol::symbol(&format!("a{i}")))
         .collect();
     SimpleDE {
-        f,
-        x,
-        g,
+        f: f.clone(),
+        x: x.clone(),
+        g: g.clone(),
         order,
         a,
         k: 0,
@@ -233,17 +233,17 @@ pub fn simple_de<'a>(f: &'a Expr, x: &'a Expr, g: &'a Unknown, order: i64) -> Si
     }
 }
 
-impl SimpleDE<'_> {
+impl SimpleDE {
     /// `f.diff(x, k) + a0*f + a1*f.diff(x) + ...`
     fn equation(&self, f: &Expr) -> Expr {
         let lower = (0..self.k)
             .zip(&self.a)
-            .map(|(i, a)| ops::mul(a, &nth_diff(f, self.x, i)));
-        ops::add(&nth_diff(f, self.x, self.k), &new_add(lower.collect()))
+            .map(|(i, a)| ops::mul(a, &nth_diff(f, &self.x, i)));
+        ops::add(&nth_diff(f, &self.x, self.k), &new_add(lower.collect()))
     }
 }
 
-impl Iterator for SimpleDE<'_> {
+impl Iterator for SimpleDE {
     /// The equation (`... = 0`) and its order.
     type Item = (Expr, i64);
 
@@ -251,10 +251,10 @@ impl Iterator for SimpleDE<'_> {
         while self.k < self.order {
             self.k += 1;
             let k = self.k as usize;
-            let g = self.g.at(self.x);
-            let (eq, mut de) = (self.equation(self.f), self.equation(&g));
+            let g = self.g.at(&self.x);
+            let (eq, mut de) = (self.equation(&self.f), self.equation(&g));
             let terms = as_ordered_terms(&expand(&eq), None);
-            let ind = rational_independent(&terms, self.x);
+            let ind = rational_independent(&terms, &self.x);
             if self.found || ind.len() == k {
                 let sol = linsolve(&ind, &self.a[..k]);
                 if !sol.is_empty() {

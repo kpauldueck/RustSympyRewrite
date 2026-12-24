@@ -366,6 +366,14 @@ pub fn solve(e: &Expr, x: &Expr) -> Vec<Expr> {
     }
 }
 
+/// `solve(eqs, *symbols)`: a dict, or a list.
+pub fn solve_system(eqs: &[&Expr], symbols: &[&Expr]) -> Obj {
+    let list = |v: &[&Expr]| v.iter().map(|e| Obj::Expr((*e).clone())).collect();
+    let mut args = vec![Obj::list(list(eqs))];
+    args.extend::<Vec<Obj>>(list(symbols));
+    dispatch::call(&dispatch::object(SOLVE, false), args, vec![])
+}
+
 const SOLVE: &str = "sympy.solvers.solvers.solve";
 
 /// `_minimal_polynomial_sq(p, n, x)` of `sympy.polys.numberfields.minpoly`.

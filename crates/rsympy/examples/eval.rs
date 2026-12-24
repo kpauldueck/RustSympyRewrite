@@ -1,5 +1,5 @@
 //! Evaluate Python expressions with SymPy's names, one per argument, and
-//! print each answer's `srepr` (or the error):
+//! print each answer (or the error):
 //!
 //!     cargo run --release -p rsympy --example eval -- "solve(Symbol('x')**2 - 2)"
 //!
@@ -7,7 +7,8 @@
 //! RUST_BACKTRACE=1` it shows where each error is raised.
 
 use rsympy::core::parsing::{STANDARD_TRANSFORMATIONS, parse_expr_with};
-use rsympy::core::printing::repr::{ReprSettings, srepr_obj};
+use rsympy::core::printing::{obj_from_py, str::sstr_obj};
+use rsympy::StrSettings;
 
 fn main() {
     rsympy::install();
@@ -15,8 +16,8 @@ fn main() {
         rsympy::core::ctx::reset();
         let t = std::time::Instant::now();
         let run = || {
-            let o = parse_expr_with(&text, &STANDARD_TRANSFORMATIONS, true);
-            srepr_obj(&o, ReprSettings::default())
+            let o = parse_expr_with(&text, None, &STANDARD_TRANSFORMATIONS, None, true);
+            sstr_obj(&obj_from_py(&o), StrSettings::default())
         };
         match rsympy::catch(run) {
             Ok(answer) => println!("{answer}"),

@@ -724,10 +724,14 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     }
     let taken = ev["r"].get("iter").and_then(Json::as_array);
     let answer = match (&answer, taken) {
-        // one more than the test took, to see whether it goes on
-        (Obj::Iter(it), Some(taken)) => encode(&Obj::list(
-            (0..=taken.len()).map_while(|_| it.next()).collect(),
-        )),
+        // One more than the test took if that was all, to see whether it goes
+        // on. (If the test stopped before the end, SymPy did not compute the
+        // next item, which can take very long.)
+        (Obj::Iter(it), Some(taken)) => {
+            let more = usize::from(ev["r"]["done"] == json!(true));
+            let n = taken.len() + more;
+            encode(&Obj::list((0..n).map_while(|_| it.next()).collect()))
+        }
         // (nothing is recorded for a statement)
         _ if ev.get("r").is_none() => json!({"none": null}),
         _ => encode(&answer),

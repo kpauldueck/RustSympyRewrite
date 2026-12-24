@@ -86,7 +86,11 @@ impl Poly {
         let rational = vec![("rational".to_string(), Obj::Bool(true))];
         let target = "sympy.simplify.simplify.nsimplify";
         let e = sympify_expr(&call_by_name(target, &[&self.0.expr()], rational));
-        Poly(polytools::poly(&e, &Options::default()))
+        // (without Floats it stays a Poly)
+        Poly(match CorePoly::of(&e) {
+            Some(p) => p.clone(),
+            None => polytools::poly(&e, &Options::default()),
+        })
     }
 }
 

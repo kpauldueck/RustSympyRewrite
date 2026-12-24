@@ -23,7 +23,7 @@ use crate::series::{fourier, series_class};
 use crate::symbol;
 
 use super::eval::{Args, index, is_plain, sympify_expr, type_error, type_name};
-use super::pyobj::Obj;
+use super::pyobj::{Obj, PyIter};
 use super::routes::{as_int, expr, exprs, given, small};
 
 /// The functions of this area by module path.
@@ -646,8 +646,8 @@ fn call_formal(name: &str, mut args: Args) -> Result<Obj, Args> {
             let order = formal_options([None, order, None, None]).order;
             let (f, x, g) = (e(f), e(x), unknown(g));
             let pair = |(de, k)| Obj::tuple(vec![expr(de), Obj::Int(Int::from(k))]);
-            // (a generator in SymPy)
-            Obj::list(compute::simple_de(&f, &x, &g, order).map(pair).collect())
+            let all = compute::simple_de(&f, &x, &g, order).map(pair);
+            Obj::Iter(Rc::new(PyIter::new(all)))
         }
         "exp_re" | "hyper_re" => {
             let [de, r, k] = args.bind(["DE", "r", "k"], 3);

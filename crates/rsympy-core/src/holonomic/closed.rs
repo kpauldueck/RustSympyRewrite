@@ -10,6 +10,7 @@ use crate::generated::ClassId as C;
 use crate::numbers::{equal_valued, int_valued, s};
 use crate::ops;
 use crate::parsing::Obj;
+use crate::parsing::eval::sympify_expr;
 use crate::polys::DMP;
 use crate::polys::domains;
 use crate::simplify::hyperexpand::hyperexpand;
@@ -69,14 +70,14 @@ fn solve_linear(eqs: &[Expr], unknowns: &[Expr]) -> Option<Vec<(Expr, Expr)>> {
         return None;
     }
     if !m.iter().flatten().all(Expr::is_Rational) {
-        // one homogeneous equation in one unknown
-        if n == 1
-            && m.iter()
-                .all(|r| zero(&r[1]) && r[0].is_zero() == Some(false))
-        {
-            return Some(vec![(unknowns[0].clone(), s::zero())]);
-        }
-        not_ported("solve (sympy.solvers) with coefficients that are not rational");
+        let args: Vec<&Expr> = unknowns.iter().collect();
+        return match crate::polyhooks::solve_system(eqs.as_slice(), &args) {
+            Obj::Dict(d) => {
+                let pair = |(k, v): &(Obj, Obj)| (sympify_expr(k), sympify_expr(v));
+                Some(d.borrow().iter().map(pair).collect())
+            }
+            _ => None,
+        };
     }
     let mut pivots = Vec::new();
     for col in 0..=n {
