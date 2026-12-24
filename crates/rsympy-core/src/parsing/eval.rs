@@ -1353,7 +1353,7 @@ fn num_eq(x: &Num, y: &Num) -> bool {
 }
 
 /// `a is b`, where that can be told.
-pub(super) fn is_same_object(a: &Obj, b: &Obj) -> bool {
+pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
     match (a, b) {
         (Obj::Inst(x), Obj::Inst(y)) => objects::same_object(x, y),
         (Obj::MadeClass(x), Obj::MadeClass(y)) => std::rc::Rc::ptr_eq(x, y),

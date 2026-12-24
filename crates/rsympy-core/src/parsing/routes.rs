@@ -697,6 +697,35 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 factor,
             ))
         }
+        "sympy.core.function.arity" => {
+            let [cls] = args.bind(["cls"], 1);
+            match cls.expect("required") {
+                Obj::Lambda(f) => f.sympy_arity(),
+                // (for a class without nargs of its own they are the arity)
+                Obj::Entry(e) if e.target == "sympy.functions.elementary.exponential.log" => {
+                    let n = functions::head(C::Log).class_nargs().expect("one or two");
+                    Obj::tuple(n.into_iter().map(|n| Obj::Int(n.into())).collect())
+                }
+                _ => not_ported("the arity of a class"),
+            }
+        }
+        "sympy.utilities.lambdify.implemented_function" => {
+            use functions::implementation::Implementation;
+            let [f, implementation] = args.bind(["symfunc", "implementation"], 2);
+            let f = match f.expect("required") {
+                Obj::UndefFunction(f) => f,
+                Obj::Str(name) => functions::undefined_function(&name, &[]),
+                _ => raise(
+                    ErrorKind::ValueError,
+                    "symfunc should be either a string or an UndefinedFunction instance.",
+                ),
+            };
+            let implementation = Implementation::new(&implementation.expect("required"));
+            if f.implementation.is_some() {
+                type_error("got multiple values for keyword argument '_imp_'");
+            }
+            Obj::UndefFunction(functions::application::implemented(&f, implementation))
+        }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
             count_ops(&e.expect("required"), flag(visual, false))
@@ -942,11 +971,21 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            if given(keys).is_some() || !flag(default, true) {
-                not_ported("ordered with keys");
-            }
             let seq = seq.expect("required");
-            let warn = flag(warn, false);
+            let (default, warn) = (flag(default, true), flag(warn, false));
+            let keys = given(keys).filter(Obj::truthy);
+            if keys.is_some() || !default {
+                let keys = match keys {
+                    None => vec![],
+                    Some(Obj::List(l)) => l.borrow().clone(),
+                    Some(Obj::Tuple(t)) => t.to_vec(),
+                    Some(f) => vec![f],
+                };
+                let items = dispatch::iterate(&seq);
+                return Ok(Obj::list(super::routes_core::ordered_by(
+                    items, &keys, default, warn,
+                )));
+            }
             if warn
                 || dispatch::iterate(&seq)
                     .iter()
@@ -1603,6 +1642,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             [o, Obj::Str(name)] if let Some(v) = super::domainmatrix::hasattr(o, name) => {
                 Obj::Bool(v)
+            }
+            [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
+                Obj::Bool(f.implementation.is_some())
             }
             _ => not_ported("hasattr of this object"),
         },

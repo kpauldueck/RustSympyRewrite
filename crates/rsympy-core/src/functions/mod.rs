@@ -141,6 +141,7 @@ pub mod exponential;
 pub mod factorials;
 pub mod gamma;
 pub mod hyperbolic;
+pub mod implementation;
 pub mod integers;
 pub mod lambda;
 pub mod minmax;
