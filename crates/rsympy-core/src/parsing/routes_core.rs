@@ -876,6 +876,10 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     }
     Ok(match name {
         "gcd" | "lcm" | "cofactors" => {
+            // (_sympifyit takes no strings)
+            if e.is_Rational() && matches!(args.pos.as_slice(), [Obj::Str(_)]) {
+                return Ok(dispatch::object("builtins.NotImplemented", false));
+            }
             let both_rational = args.pos.len() == 1
                 && e.is_Rational()
                 && eval::convert(&args.pos[0]).is_some_and(|o| o.is_Rational());

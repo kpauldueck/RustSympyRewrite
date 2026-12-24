@@ -86,6 +86,11 @@ pub(super) trait Names: Sized {
         None
     }
 
+    /// `globals()`.
+    fn globals(&mut self) -> Option<Obj> {
+        None
+    }
+
     /// `eval(text)`, or `exec(text)`, with the names that the code sees.
     fn run_here(&mut self, _text: &str, _exec: bool) -> Option<Obj> {
         None
@@ -209,7 +214,7 @@ impl<T: Names> Evaluator<'_, T> {
             Kind::Call => self.call(n),
             Kind::Attribute => {
                 let obj = self.eval(&node.child("value"));
-                super::members::read(&obj, node.get("attr").str().expect("Attribute.attr"))
+                super::members::attribute(&obj, node.get("attr").str().expect("Attribute.attr"))
             }
             Kind::Subscript => {
                 let obj = self.eval(&node.child("value"));
@@ -339,6 +344,13 @@ impl<T: Names> Evaluator<'_, T> {
             && kwargs.is_empty()
             && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.super")
             && let Some(v) = self.names.call_super()
+        {
+            return v;
+        }
+        if args.is_empty()
+            && kwargs.is_empty()
+            && matches!(&func, Ok(Obj::Entry(e)) if e.target == "builtins.globals")
+            && let Some(v) = self.names.globals()
         {
             return v;
         }
@@ -1628,6 +1640,9 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
         (Obj::List(x), Obj::List(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Dict(x), Obj::Dict(y)) => std::rc::Rc::ptr_eq(x, y),
         (Obj::Lambda(x), Obj::Lambda(y)) => std::rc::Rc::ptr_eq(x, y),
+        (Obj::Py(x), Obj::Py(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Elem(x), Obj::Elem(y)) if std::rc::Rc::ptr_eq(x, y) => true,
+        (Obj::Dmp(x), Obj::Dmp(y)) if std::rc::Rc::ptr_eq(x, y) => true,
         (Obj::UndefFunction(x), Obj::UndefFunction(y)) if x == y => {
             std::sync::Arc::ptr_eq(x, y)
                 || not_ported("whether two equal functions are the same object")
@@ -1649,6 +1664,11 @@ pub(crate) fn is_same_object(a: &Obj, b: &Obj) -> bool {
 /// `item in container`.
 pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
     if let Some(v) = areas::contains(container, item) {
+        return v;
+    }
+    if let Obj::Py(o) = container
+        && let Some(v) = o.contains(item)
+    {
         return v;
     }
     if objects::involved(container) {
@@ -1938,7 +1958,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         return Obj::Bool(v);
     }
     if matobj::is_matrix(obj) {
-        return matobj::attribute(obj, name);
+        return matobj::given_attribute(obj, name).unwrap_or_else(|| matobj::attribute(obj, name));
     }
     if let Some(v) = objects::getattr(obj, name) {
         return v;
@@ -2052,7 +2072,10 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.kind == NsKind::Type && name == "__module__" => {
-            Obj::str(e.target.rsplit_once('.').map_or("builtins", |p| p.0))
+            Obj::str(match e.target.contains('.') {
+                true => super::modules::of_class(e.target),
+                false => "builtins",
+            })
         }
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)
@@ -2659,6 +2682,7 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
         "sympy.core.numbers.Rational" => {
             let [p, q, gcd] = args.bind(["p", "q", "gcd"], 1);
             if let Some(gcd) = gcd.filter(|o| !matches!(o, Obj::None)) {
+                crate::ctx::warn_deprecated();
                 let int = |o: Option<Obj>| match o {
                     Some(Obj::Int(i)) => i,
                     _ => not_ported("Rational(p, q, gcd) of other objects than ints"),

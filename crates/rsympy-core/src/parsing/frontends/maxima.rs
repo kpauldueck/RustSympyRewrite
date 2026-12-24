@@ -135,6 +135,7 @@ fn parse_maxima(s: &str, globals: Option<Obj>, names: Option<Obj>) -> Obj {
     if let (Some(name), Some(g)) = (assign_var, globals.filter(Obj::truthy)) {
         match &g {
             Obj::Dict(g) => dict_set(g, &Obj::str(&name), obj.clone()),
+            Obj::Py(g) => g.set_item(&Obj::str(&name), &obj),
             _ => type_error("object does not support item assignment"),
         }
     }

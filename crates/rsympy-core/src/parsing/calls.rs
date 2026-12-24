@@ -14,7 +14,7 @@ use crate::evalf::{Chop, EvalfOptions, evalf_with, n_with};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::functions::{FunctionClass, HintValue, Hints};
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::{ClassId as C, NUM_CLASSES, Tag};
 use crate::numbers;
 use crate::py::PyDict;
 use crate::subs_class::SubsItem;
@@ -32,6 +32,10 @@ use super::routes;
 use super::routes_array;
 use super::routes_gaps;
 use super::routes_hooks;
+
+// A row for each class: a table that was not made again after a merge shall
+// not compile.
+const _: () = assert!(CLASS_ATTRIBUTES.len() == NUM_CLASSES && CLASS_FLAGS.len() == NUM_CLASSES);
 
 /// The methods [`call_method`] knows.
 const METHODS: [&str; 9] = [
@@ -368,11 +372,13 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             }
         }
         "subs" => {
-            if let [Obj::Inst(_)] = args.pos.as_slice()
-                && let Some(pairs) = super::objects::facts::pairs_of(&args.pos[0])
-            {
-                // (an OrderedDict, ChainMap, ...: any Mapping is a dict here)
-                args.pos[0] = Obj::dict(pairs);
+            // (an OrderedDict, ChainMap, ...: any Mapping is a dict here)
+            if let [Obj::Inst(_)] = args.pos.as_slice() {
+                if let Some(pairs) = super::objects::facts::pairs_of(&args.pos[0]) {
+                    args.pos[0] = Obj::dict(pairs);
+                } else if let Some(d @ Obj::Dict(_)) = super::pyrun::python_value(&args.pos[0]) {
+                    args.pos[0] = d;
+                }
             }
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {

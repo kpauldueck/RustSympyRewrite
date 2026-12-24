@@ -50,9 +50,7 @@ def helpers(node):
     """The statement, with one import for each name. For an import from another
     test file, what that defines."""
     if isinstance(node, ast.Import):
-        # (SymPy's own `raises` will do)
-        return [ast.parse("import sympy.testing.pytest as pytest").body[0] if a.name == "pytest" else ast.Import([a])
-                for a in node.names]
+        return [ast.Import([a]) for a in node.names]
     if isinstance(node, ast.ImportFrom) and node.module and ".tests." in node.module:
         source = ROOT.joinpath(*node.module.split(".")[1:]).with_suffix(".py").read_text()
         body = [n for n in ast.parse(source).body

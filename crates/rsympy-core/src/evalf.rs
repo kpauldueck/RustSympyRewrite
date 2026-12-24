@@ -1253,6 +1253,11 @@ fn evalf_atan(v: &Expr, prec: i64, options: &mut Options) -> Res {
     }
 }
 
+/// `b._eval_evalf(prec)` of a Float.
+pub(crate) fn float_to_prec(b: &Expr, prec: i64) -> Expr {
+    float_new(numbers::as_mpf_val(b, prec), prec, true)
+}
+
 /// `evalf_subs(prec, subs)`: change all Float entries in `subs` to have
 /// precision prec.
 fn evalf_subs(prec: i64, subs: &PyDict<Expr, Expr>) -> SubsArgs {
@@ -1260,7 +1265,7 @@ fn evalf_subs(prec: i64, subs: &PyDict<Expr, Expr>) -> SubsArgs {
         subs.iter()
             .map(|(a, b)| {
                 let b = if b.is_Float() {
-                    float_new(numbers::as_mpf_val(b, prec), prec, true)
+                    float_to_prec(b, prec)
                 } else {
                     b.clone()
                 };

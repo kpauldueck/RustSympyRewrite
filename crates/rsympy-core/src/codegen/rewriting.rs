@@ -24,6 +24,12 @@ pub trait Optimization {
     /// `self(expr)`.
     fn apply(&self, expr: &Expr) -> Expr;
 
+    /// `self.value(expr)`, or `self.replace_in_Add(expr)`: what replaces a
+    /// part that was found.
+    fn value(&self, _: &Expr) -> Option<Expr> {
+        None
+    }
+
     /// `self.cost_function(expr)`; `None` when there is no such function.
     fn cost(&self, expr: &Expr) -> Option<i64> {
         let _ = expr;
@@ -244,6 +250,10 @@ impl Optimization for FuncMinusOneOptim {
         let alt1 = self.replace(expr);
         let alt2 = self.replace(&super::factor(expr));
         cheapest(self, alt1, alt2)
+    }
+
+    fn value(&self, e: &Expr) -> Option<Expr> {
+        Some(self.replace_in_add(e))
     }
 
     fn cost(&self, expr: &Expr) -> Option<i64> {

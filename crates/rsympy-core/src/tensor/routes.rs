@@ -6,6 +6,8 @@ use rsympy_num::Int;
 use super::tensor::{self as t, IndexTypeOptions, Repl};
 use super::{toperators, wild};
 use crate::containers::tuple;
+use std::rc::Rc;
+
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{HintValue, Hints};
@@ -28,6 +30,9 @@ pub(crate) static AREA: Area = Area {
     unary,
     eq,
     call_object,
+    iterate: super::data::iterate,
+    subscript: super::data::subscript,
+    text: super::printing::text,
     ..Area::NONE
 };
 
@@ -245,6 +250,16 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             expr(t::tensor_symmetry_args(as_tuple(base), as_tuple(gens)))
         }
+        "TensorType" => {
+            crate::ctx::warn_deprecated();
+            let [types, symmetry] = args.bind(["index_types", "symmetry"], 2);
+            let types: Vec<Expr> = items(&need(types));
+            let symmetry = basic(&need(symmetry));
+            if t::symmetry_rank(&symmetry) != types.len() as i64 {
+                raise(ErrorKind::AssertionError, "");
+            }
+            expr(t::tensor_type(types, symmetry))
+        }
         "TensorHead" | "tensorhead" | "tensor_heads" => {
             let [n, types, sym, comm] = if name == "tensorhead" {
                 args.bind(["name", "typ", "sym", "comm"], 2)
@@ -354,6 +369,9 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
         },
         "tensor_mul" => {
             args.no_more_keywords();
+            if let [a] = &args.pos[..] {
+                return Ok(a.clone());
+            }
             expr(t::tensor_mul(&args.sympify()))
         }
         "riemann_cyclic_replace" => {
@@ -433,8 +451,16 @@ fn tableaux(v: &[Obj]) -> Vec<Vec<i64>> {
 }
 
 /// `head(*indices)`, `t(*indices)`, `w(*indices)`.
-fn call_object(o: &Obj, args: Args) -> Result<Obj, Args> {
+fn call_object(o: &Obj, mut args: Args) -> Result<Obj, Args> {
     let Obj::Expr(e) = o else { return Err(args) };
+    if e.is_cls(C::TensorType) {
+        let [s, comm] = args.bind(["s", "comm"], 1);
+        let comm = comm.map_or_else(s::zero, |o| arg(&o));
+        let head = |n: &Expr| t::tensor_head(n, e.arg(0).args(), Some(e.arg(1)), Some(&comm));
+        return Ok(one_or_list(
+            names(&s.expect("required")).iter().map(head).collect(),
+        ));
+    }
     let head = t::is_head(e);
     if !(head || t::is_tens_expr(e) || e.is_cls(C::WildTensExpr)) {
         return Err(args);
@@ -647,16 +673,7 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             if (class, name) == ("_TensorDataLazyEvaluator", "parse_data") {
                 let [data] = args.bind(["data"], 1);
-                let data = data.expect("required");
-                if matches!(data, Obj::Array(_)) {
-                    return Ok(data);
-                }
-                let items = iterate(&data);
-                if items.len() == 2 && items[0].callable() {
-                    not_ported("parse_data of a function");
-                }
-                let class = super::array::Class::MUTABLE_DENSE;
-                return Ok(super::array::NDimArray::new(class, Some(&data), None).into_obj());
+                return Ok(super::data::parse_data(&data.expect("required")).into_obj());
             }
             return class_method(class, name, &mut args).map(expr).ok_or(args);
         }
@@ -671,6 +688,10 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     if let Some(r) = class_method(e.class_name(), name, &mut args) {
         return Ok(expr(r));
     }
+    args = match super::data::method(e, name, args) {
+        Ok(v) => return Ok(v),
+        Err(args) => args,
+    };
     if name == "matches" {
         let [x, d, old] = args.bind(["expr", "repl_dict", "old"], 1);
         let x = match x.expect("required") {
@@ -725,6 +746,9 @@ fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         _ if !own => return Err(args),
         "get_indices" | "get_free_indices" => {
             none(&mut args);
+            if name == "get_free_indices" && e.is_cls(C::TensAdd) && !t::is_tens_expr(e.arg(0)) {
+                return Ok(Obj::Set(Default::default()));
+            }
             Obj::list(exprs(if name == "get_indices" {
                 t::get_indices(e)
             } else {
@@ -836,6 +860,9 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
     if name == "func" || name == "__class__" {
         return Some(dispatch::object(e.info().path, true));
     }
+    if name == "data" {
+        return super::data::data(e);
+    }
     let list = |v: Vec<Expr>| Obj::list(exprs(v));
     let tuples = |v: Vec<Vec<Obj>>| Obj::list(v.into_iter().map(Obj::tuple).collect());
     let v = match (e.cls(), name) {
@@ -853,6 +880,9 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         (C::TensorSymmetry, "base") => expr(e.arg(0).clone()),
         (C::TensorSymmetry, "generators") => expr(e.arg(1).clone()),
         (C::TensorSymmetry, "rank") => Obj::Int(Int::from(t::symmetry_rank(e))),
+        (C::TensorType, "index_types") => expr(e.arg(0).clone()),
+        (C::TensorType, "symmetry") => expr(e.arg(1).clone()),
+        (C::TensorType, "types") => list(t::type_types(e)),
         (C::TensorHead | C::WildTensorHead, _) => match name {
             "name" => Obj::str(t::head_name(e)),
             "index_types" => list(t::head_index_types(e)),
@@ -863,9 +893,12 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
             _ => return None,
         },
         (C::Tensor | C::WildTensor, "head" | "component") => expr(e.arg(0).clone()),
-        (C::Tensor | C::WildTensor, "indices") => list(t::get_indices(e)),
+        (C::Tensor | C::WildTensor, "indices") => expr(e.arg(1).clone()),
         (C::Tensor | C::WildTensor, "is_canon_bp") | (C::TensMul, "_is_canon_bp") => {
             Obj::Bool(t::is_canon_bp(e))
+        }
+        (C::Tensor | C::WildTensor | C::TensMul | C::TensAdd, "free_indices") => {
+            Obj::Set(Rc::new(exprs(t::get_free_indices(e))))
         }
         (C::Tensor | C::WildTensor | C::TensMul, _) => match name {
             "free" => free_list(t::free(e)),
@@ -963,6 +996,12 @@ fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         Obj::Matrix(m) if op == Kind::Mult => Some(m.borrow().as_immutable().to_expr()),
         _ => None,
     };
+    if op == Kind::Pow
+        && let Obj::Expr(e) = a
+        && let Some(v) = super::data::pow(e, b)
+    {
+        return Some(v);
+    }
     t::binary(name, &number(a)?, &number(b)?).map(expr)
 }
 

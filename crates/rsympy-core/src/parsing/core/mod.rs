@@ -6,16 +6,20 @@
 pub(super) mod args;
 mod assume;
 pub(crate) mod basics;
+pub(super) mod classmethods;
 mod evalfs;
 mod extras;
 mod funcs;
 pub(crate) mod held;
+mod helpers;
 pub(crate) mod lra;
 mod misc;
 pub(super) mod mpctx;
 pub(crate) mod mpnum;
 mod ntheory;
 mod odd;
+pub(super) mod pickle;
+pub(super) mod plain;
 mod pyhash;
 pub(crate) mod registry;
 mod rules;
@@ -54,7 +58,11 @@ pub(crate) const AREA: Area = Area {
             .or_else(|| registry::subscript(o, i))
     },
     call_object: registry::call_object,
-    contains: |o, x| sieve::contains(o, x).or_else(|| rules::contains(o, x)),
+    contains: |o, x| {
+        sieve::contains(o, x)
+            .or_else(|| rules::contains(o, x))
+            .or_else(|| plain::contains(o, x))
+    },
     ..Area::NONE
 };
 
@@ -62,7 +70,7 @@ type Call = fn(&str, Args) -> Result<Obj, Args>;
 type Method = fn(&Obj, &str, Args) -> Result<Obj, Args>;
 
 fn call(target: &str, args: Args) -> Result<Obj, Args> {
-    let parts: [Call; 16] = [
+    let parts: [Call; 19] = [
         args::call,
         assume::call,
         basics::call,
@@ -70,9 +78,12 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
         extras::call,
         funcs::call,
         held::call,
+        helpers::call,
         misc::call,
         ntheory::call,
         odd::call,
+        pickle::call,
+        plain::call,
         registry::call,
         rules::call,
         sandbox::call,
@@ -90,7 +101,15 @@ fn call(target: &str, args: Args) -> Result<Obj, Args> {
     Err(args)
 }
 
-fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    if let Obj::Expr(e) = o
+        && classmethods::has_basic_method(e, name)
+    {
+        args = match classmethods::basic_method(e, name, args) {
+            Ok(v) => return Ok(v),
+            Err(args) => args,
+        };
+    }
     let parts: [Method; 15] = [
         assume::method,
         basics::method,
@@ -108,7 +127,6 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         small::method,
         views::method,
     ];
-    let mut args = args;
     for part in parts {
         args = match part(o, name, args) {
             Ok(v) => return Ok(v),
@@ -119,6 +137,18 @@ fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
 }
 
 fn attribute(o: &Obj, name: &str) -> Option<Obj> {
+    if let Obj::Expr(e) = o
+        && name == "is_comparable"
+        && !e.is_a(crate::generated::Tag::Expr)
+        && e.python().is_none()
+    {
+        return Some(Obj::Bool(false));
+    }
+    if let Obj::Expr(e) = o
+        && classmethods::has_basic_method(e, name)
+    {
+        return Some(Obj::Method(std::rc::Rc::new((o.clone(), name.to_string()))));
+    }
     mpnum::attribute(o, name)
         .or_else(|| args::attribute(o, name))
         .or_else(|| assume::attribute(o, name))
@@ -128,6 +158,7 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         .or_else(|| misc::attribute(o, name))
         .or_else(|| odd::attribute(o, name))
         .or_else(|| stdlib::attribute(o, name))
+        .or_else(|| plain::attribute(o, name))
 }
 
 fn eq(a: &Obj, b: &Obj) -> Option<bool> {
@@ -140,6 +171,7 @@ fn eq(a: &Obj, b: &Obj) -> Option<bool> {
         .or_else(|| odd::eq(a, b))
         .or_else(|| views::eq(a, b))
         .or_else(|| lra::eq(a, b))
+        .or_else(|| plain::eq(a, b))
 }
 
 /// `a < b` and the others, before [`super::eval::order`]'s own rules.
@@ -156,6 +188,7 @@ pub(super) fn known(path: &str) -> bool {
         args::CLASSES,
         lra::CLASSES,
         odd::CLASSES,
+        plain::CLASSES,
         registry::CLASSES,
         rules::CLASSES,
         sandbox::CLASSES,
@@ -169,7 +202,7 @@ pub(super) fn known(path: &str) -> bool {
 
 /// The classes of the instances known here that derive from `Basic`.
 pub(super) fn is_basic(path: &str) -> bool {
-    [args::CLASSES, held::CLASSES, sandbox::CLASSES]
+    [args::CLASSES, held::CLASSES, plain::BASIC, sandbox::CLASSES]
         .iter()
         .any(|c| c.contains(&path))
 }
