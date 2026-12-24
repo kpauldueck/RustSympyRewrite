@@ -16,6 +16,7 @@ use crate::error::{ErrorKind, catch_kind, raise};
 use crate::expr::Expr;
 use crate::facts::Fact;
 use crate::generated::{ClassId as C, Tag};
+use crate::kind::{Kind, kind};
 use crate::numbers::{py_eq, s};
 use crate::ops;
 use crate::polyhooks::solve_univariate_inequality;
@@ -43,8 +44,7 @@ pub fn as_set(e: &Expr) -> Expr {
             "Sorry, as_set has not yet been implemented for multivariate expressions",
         )
     };
-    if crate::kind::kind(x) == crate::kind::Kind::Number {
-        // x.kind is NumberKind
+    if kind(x) == Kind::Number {
         let mut reps = Vec::new();
         for r in atoms(e, &[Pattern::Tag(Tag::Relational)]) {
             if not_periodic(&r, x)

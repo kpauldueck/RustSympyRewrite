@@ -13,7 +13,7 @@ use crate::assume::fuzzy_and;
 use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::functions::{Hints, piecewise::piecewise_fold};
+use crate::functions::Hints;
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
 use crate::parsing::Obj;
@@ -250,27 +250,15 @@ pub(crate) fn telescopic_shift(l: &Expr, r: &Expr, i: &Expr) -> Option<Expr> {
     Some(s_.clone())
 }
 
-/// `factor(hypersimp(f, k))`, with a Float made rational first.
+pub(crate) use crate::simplify::special::hypersimp;
+
+/// `factor(hypersimp(f, k))`, of a Rational where the ratio is a Float.
 pub(crate) fn factored_hypersimp(f: &Expr, k: &Expr) -> Option<Expr> {
-    let mut hs = crate::simplify::special::hypersimp(f, k)?;
+    let mut hs = hypersimp(f, k)?;
     if hs.is_Float() {
         hs = nsimplify(&hs);
     }
     Some(factor(&hs))
-}
-
-/// The rational function `f(k + 1)/f(k)` that `hypersimp` simplifies;
-/// `None` when it is not rational.
-pub(crate) fn hypersimp_ratio(f: &Expr, k: &Expr) -> Option<Expr> {
-    let mut g = f.subs(k, &(k + 1)) / f;
-    g = g.rewrite("gamma");
-    if g.has_cls(C::Piecewise) {
-        g = piecewise_fold(&g, Some(true));
-        g = g.args().last().expect("a piece").arg(0).clone();
-    }
-    g = crate::expand::expand_func(&g, true);
-    g = crate::powsimp::powsimp_deep_exp(&g);
-    (g.is_rational_function(std::slice::from_ref(k)) == Some(true)).then_some(g)
 }
 
 /// `e.is_hypergeometric(k)`.
@@ -278,54 +266,23 @@ pub(crate) fn is_hypergeometric(e: &Expr, k: &Expr) -> Option<bool> {
     if e.has_cls(C::Piecewise) {
         return None;
     }
-    Some(hypersimp_ratio(e, k).is_some())
+    Some(hypersimp(e, k).is_some())
 }
 
-/// `simplify(e, ratio=S.Infinity)`.
-pub(crate) fn simplify_ratio_inf(e: &Expr) -> Expr {
-    let options = crate::simplify::SimplifyOptions {
-        ratio: f64::INFINITY,
-        ..Default::default()
-    };
-    crate::simplify::simplify_with(e, &options)
+/// `simplify(e)`.
+pub(crate) fn simplify(e: &Expr) -> Expr {
+    crate::simplify::simplify(e)
 }
-
-pub(crate) use crate::simplify::simplify;
 
 /// `simplify(e) == 0`.
 pub(crate) fn simplifies_to_zero(e: &Expr) -> bool {
-    match e.is_zero() {
-        Some(true) => true,
-        Some(false) => false,
-        None if is_somewhere_nonzero(e) => false,
-        None => simplify(e).is_cls(C::Zero),
-    }
+    simplify(e).is_cls(C::Zero)
 }
 
-/// Whether `e` has a value that is not zero where its symbols are small
-/// numbers.
-fn is_somewhere_nonzero(e: &Expr) -> bool {
-    let mut values = PyDict::new();
-    for (i, v) in e.free_symbols().iter().enumerate() {
-        let n = Expr::integer(i as i64 + 2);
-        let q = Expr::rational(2 * i as i64 + 3, 7);
-        let positive = if v.is_integer() == Some(true) { n } else { q };
-        let value = if v.is_extended_positive() == Some(false) {
-            -positive
-        } else {
-            positive
-        };
-        if check_assumptions(&value, v) != Some(true) {
-            return false;
-        }
-        values.insert(v.clone(), value);
-    }
-    let value = crate::evalf::evalf(&e.xreplace(&values), 15);
-    value.is_Float()
-        && crate::ops::gt(&crate::ops::abs(&value), &Expr::rational(1, 1_000_000)) == s::true_()
+/// `nsimplify(e)`.
+pub(crate) fn nsimplify(e: &Expr) -> Expr {
+    crate::nsimplify::nsimplify(e, &Default::default())
 }
-
-pub(crate) use crate::polyhooks::nsimplify;
 
 pub(crate) use crate::simplify::combsimp::combsimp;
 
@@ -354,7 +311,10 @@ pub(crate) fn solveset(e: &Expr, x: &Expr, domain: &Expr) -> Expr {
     crate::polyhooks::solveset(e, Some(x), domain)
 }
 
-pub(crate) use crate::series::residues::residue;
+/// `residue(e, x, x0)`.
+pub(crate) fn residue(e: &Expr, x: &Expr, x0: &Expr) -> Expr {
+    crate::series::residues::residue(e, x, x0)
+}
 
 /// `poly.sqf_part().all_roots()`.
 pub(crate) fn all_roots_of_sqf_part(_p: &Poly) -> Vec<Expr> {

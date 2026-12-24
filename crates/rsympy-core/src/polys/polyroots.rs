@@ -89,8 +89,6 @@ fn q(p: i64, q: i64) -> Expr {
 fn simplified(e: &Expr, dom: &Dom) -> Expr {
     if dom.is_composite() {
         polytools::factor(e)
-    } else if e.is_Atom() {
-        e.clone()
     } else {
         crate::simplify::simplify(e)
     }

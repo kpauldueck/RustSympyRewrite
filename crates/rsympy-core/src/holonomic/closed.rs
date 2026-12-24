@@ -790,7 +790,10 @@ pub(super) fn nsimplify(e: &Expr) -> Expr {
     not_ported("nsimplify")
 }
 
-use crate::simplify::simplify;
+/// `e.simplify()`, for what has nothing to simplify.
+fn simplify(e: &Expr) -> Expr {
+    crate::simplify::simplify(e)
+}
 
 /// `_hyper_to_meijerg(func)`.
 fn hyper_to_meijerg(func: &Expr) -> Expr {

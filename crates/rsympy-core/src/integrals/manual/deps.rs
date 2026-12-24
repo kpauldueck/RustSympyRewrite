@@ -37,21 +37,7 @@ pub fn solve(f: &Expr, x: &Expr) -> Vec<Expr> {
 
 /// `f.equals(g)`, for `f` and `g` that are not both constant.
 pub fn equals(f: &Expr, g: &Expr) -> Option<bool> {
-    if crate::numbers::py_eq(f, g) {
-        return Some(true);
-    }
-    // (what differs at a point is not equal)
-    let diff = f - g;
-    let at = |v: Expr| {
-        let rule = diff.free_symbols().into_iter().map(|x| (x, v.clone()));
-        let d = diff.xreplace(&rule.collect());
-        let d = crate::evalf::n_with(&crate::ops::abs(&d), 15, &Default::default());
-        d.is_Float() && crate::ops::gt(&d, &Expr::rational(1, 1000)).truthy()
-    };
-    if at(Expr::rational(7, 19)) || at(Expr::rational(13, 9)) {
-        return Some(false);
-    }
-    not_ported("Expr.equals")
+    crate::simplify::constant::equals(f, g)
 }
 
 /// `gcd_list(seq)` for Integers.

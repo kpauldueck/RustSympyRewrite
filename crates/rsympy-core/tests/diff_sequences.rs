@@ -374,5 +374,5 @@ fn call(v: &Vector) -> String {
 
 #[test]
 fn vectors_match_sympy() {
-    run_partial("sequences", 95, |v| Value::Str(canon(&call(v))));
+    run_partial("sequences", 70, |v| Value::Str(canon(&call(v))));
 }

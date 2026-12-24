@@ -1,21 +1,21 @@
 //! `sympy.functions.elementary.piecewise`: `ExprCondPair`, `Piecewise`,
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
-//! `piecewise_simplify` is in `piecewise_simplify.rs`, the integration
-//! methods are in [`crate::integrals::interval`]. Not ported: the solvers
-//! (`_intervals` for a relational that is not solved for the symbol
-//! already).
+//! `piecewise_simplify` is in `piecewise_simplify.rs`, the series methods
+//! are in `series`, the integration methods in
+//! [`crate::integrals::interval`].
 
 mod series;
 
 use crate::basic::{Pattern, atoms, has};
 use crate::compare::ordered;
 use crate::ctx;
-use crate::error::{ErrorKind, catch, raise, reraise};
+use crate::error::{ErrorKind, catch, catch_kind, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::minmax::{max, min};
 use crate::functions::{Head, Hints, call};
 use crate::generated::{ClassId as C, Tag};
+use crate::inequality::solve_inequality;
 use crate::logic::boolalg::{
     and, distribute_and_over_or, distribute_or_over_and, eq_py_bool, ite, not, or, simplify_logic,
     to_cnf, to_nnf,
@@ -722,9 +722,20 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     if keys.iter().any(|r| !r.free_symbols().contains(sym)) {
         return None;
     }
+    let all_finite = and(vec![
+        ops::lt(&s::negative_infinity(), sym),
+        ops::lt(sym, &s::infinity()),
+    ]);
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
-        let mut rv = crate::inequality::solve_inequality(&r, sym, false);
+        let solved = catch_kind(ErrorKind::NotImplementedError, || {
+            solve_inequality(&r, sym, false)
+        });
+        let mut rv = solved?;
+        if rv.is_a(Tag::Relational) && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
+        {
+            return None; // Unable to solve relational
+        }
         match rv.cls() {
             // this equality has been affirmed to have the form
             // Eq(sym, rhs) where rhs is sym-free; it represents
@@ -741,12 +752,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
                     Err(e) => reraise(e),
                 };
             }
-            C::And => {
-                let (oo, noo) = (s::infinity(), s::negative_infinity());
-                if and(vec![ops::lt(&noo, sym), ops::lt(sym, &oo)]) == rv {
-                    rv = s::true_();
-                }
-            }
+            C::And if rv == all_finite => rv = s::true_(),
             _ => {}
         }
         reps.insert(r, rv);

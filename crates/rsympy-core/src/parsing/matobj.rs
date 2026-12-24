@@ -1708,9 +1708,7 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
             pos: args.pos.clone(),
             kw: args.kw.clone(),
         };
-        let v = match name {
-            _ => calls::call_method(&Obj::Expr(e.clone()), name, args),
-        };
+        let v = calls::call_method(&Obj::Expr(e.clone()), name, args);
         match v {
             Obj::Expr(e) => e,
             o => sympify_expr(&o),

@@ -110,14 +110,20 @@ pub fn factor(e: &Expr) -> Expr {
     polytools::factor(e)
 }
 
-pub use crate::simplify::simplify;
+/// `simplify(e)`.
+pub fn simplify(e: &Expr) -> Expr {
+    crate::simplify::simplify(e)
+}
 
 /// `simplify(e) == 0`.
 pub fn simplifies_to_zero(e: &Expr) -> bool {
     e.is_zero() == Some(true) || simplify(e).is_cls(C::Zero)
 }
 
-pub use crate::trigsimp::trigsimp;
+/// `e.trigsimp()`.
+pub fn trigsimp(e: &Expr) -> Expr {
+    crate::trigsimp::trigsimp(e)
+}
 
 // ---------------------------------------------------------------------------
 // polynomials in one variable

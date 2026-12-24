@@ -321,7 +321,6 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             _ => not_ported("listing the items of a long generator"),
         },
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
-        Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
         // (the sequence protocol: __getitem__ until it raises IndexError)
         Obj::Expr(e) if crate::matrices::operators::is_symbolic(e) => {
             let mut v = Vec::new();
@@ -345,11 +344,8 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
         Obj::Expr(e) if e.is_a(Tag::SeqBase) => {
             sequences::terms(e).into_iter().map(Obj::Expr).collect()
         }
-        Obj::Expr(e) if !eval::is_plain(e) => match routes_gaps::iterate(e, ENDLESS) {
-            Some((v, true)) => v,
-            Some(_) => not_ported(format!("listing the items of a large {}", e.class_name())),
-            None => not_ported(format!("iterating over a {}", e.class_name())),
-        },
+        Obj::Expr(e) if !eval::is_plain(e) => routes_gaps::iterate(e)
+            .unwrap_or_else(|| not_ported(format!("iterating over a {}", e.class_name()))),
         Obj::Expr(e) if eval::is_plain(e) => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
@@ -381,21 +377,17 @@ fn set_order(items: &[Obj]) -> Vec<Obj> {
 /// The first items of `for x in obj`, at most `limit`, and whether there
 /// are no more.
 pub fn iterate_some(obj: &Obj, limit: usize) -> (Vec<Obj>, bool) {
-    let some = |items: &mut dyn Iterator<Item = crate::expr::Expr>| {
-        let v: Vec<Obj> = items.take(limit).map(Obj::Expr).collect();
+    let some = |items: &mut dyn Iterator<Item = Obj>| {
+        let v: Vec<Obj> = items.take(limit).collect();
         let done = v.len() < limit;
         (v, done)
     };
     match obj {
-        Obj::Expr(e) if e.is_a(Tag::Set) => return some(&mut crate::sets::iter::iter(e)),
-        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => return some(&mut series_class::terms(e)),
+        Obj::Expr(e) if e.is_a(Tag::Set) => return some(&mut super::routes_sets::iterate(e)),
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
+            return some(&mut series_class::terms(e).map(Obj::Expr));
+        }
         _ => {}
-    }
-    if let Obj::Expr(e) = obj
-        && !eval::is_plain(e)
-        && let Some(v) = routes_gaps::iterate(e, limit)
-    {
-        return v;
     }
     if let Obj::Iter(it) = obj {
         // (it may not end)

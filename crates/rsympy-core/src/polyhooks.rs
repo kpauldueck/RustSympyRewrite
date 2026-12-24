@@ -201,8 +201,7 @@ pub fn lcm(a: &Expr, b: &Expr) -> Expr {
 
 /// `integrate(f, limits)` with `limits` a symbol or `Tuple(x, a, b)`.
 pub fn integrate(f: &Expr, limits: &Expr) -> Expr {
-    let limits = crate::concrete::Limit::Expr(limits.clone());
-    crate::integrals::engine::integrate(f, &[limits], &Default::default())
+    crate::integrals::engine::integrate_1(f, limits, &Default::default())
 }
 
 /// `apart(e, x)`.
@@ -661,16 +660,16 @@ mod tests {
         crate::ctx::reset();
         let key = "Add(Symbol('x'), Dummy('Dummy_0', dummy_index=1))";
         let answers = HashMap::from([(
-            ("hyperexpand".to_string(), key.to_string()),
+            ("compogen".to_string(), key.to_string()),
             vec!["Dummy('Dummy_0', dummy_index=1)".to_string()],
         )]);
         let d = dummy(None, &[]);
         let e = crate::add::from_args(vec![symbol("x"), d.clone()], None);
         with_answers(Rc::new(answers), || {
-            assert_eq!(hyperexpand(&e), d);
-            let unknown = crate::catch(|| hyperexpand(&d)).unwrap_err();
+            assert_eq!(compogen(&[], &e), d);
+            let unknown = crate::catch(|| compogen(&[], &d)).unwrap_err();
             assert_eq!(unknown.kind, ErrorKind::NotPortedYet);
         });
-        assert!(crate::catch(|| hyperexpand(&e)).is_err());
+        assert!(crate::catch(|| compogen(&[], &e)).is_err());
     }
 }

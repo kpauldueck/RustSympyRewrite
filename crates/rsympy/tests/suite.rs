@@ -1241,7 +1241,7 @@ fn print_details(reports: &[Report], opts: &Options) {
                             Outcome::NotPorted(m) | Outcome::Label(_, m) | Outcome::Wrong(m) => m,
                             o => &format!("{o:?}"),
                         };
-                        json!([why, show(&r.shard.events[i], 1500)])
+                        json!([why, show(&r.shard.events[i], 1 << 20)])
                     })
                     .collect();
                 let line = json!({
@@ -1275,8 +1275,8 @@ fn print_details(reports: &[Report], opts: &Options) {
                         "WRONG {} {}\n   {}\n   got {}",
                         r.shard.file,
                         event_id(e),
-                        show(e, 1500),
-                        clip(m, 1500)
+                        show(e, 1 << 20),
+                        clip(m, 1 << 20)
                     );
                 }
             }

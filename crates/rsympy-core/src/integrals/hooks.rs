@@ -124,7 +124,7 @@ pub fn solve_inequality(rel: &Expr, x: &Expr) -> Expr {
     if higher {
         super::needs::solve_inequality(rel, x)
     } else {
-        crate::inequalities::solve_inequality(rel, x)
+        crate::inequality::solve_inequality(rel, x, false)
     }
 }
 

@@ -12,17 +12,15 @@ use std::rc::Rc;
 use rsympy_num::Int;
 
 use crate::accumbounds;
-use crate::basic::{self, Pattern, SubsArgs};
+use crate::basic::{self, SubsArgs};
 use crate::concrete;
 use crate::containers;
-use crate::ctx;
 use crate::derivative;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{self, HintValue, Hints, lambda};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers::s;
-use crate::ops;
 use crate::py::PyDict;
 use crate::sets;
 
@@ -124,72 +122,23 @@ fn variables(v: &[Obj]) -> Vec<Expr> {
         .collect()
 }
 
-fn diff_options(args: &mut Args) -> derivative::Options {
-    let evaluate = flag(args.take("evaluate"), true);
-    let simplify = flag(args.take("simplify"), true);
-    if !args.kw.is_empty() {
-        not_ported("diff with other options");
-    }
-    derivative::Options { evaluate, simplify }
-}
-
-/// The name of a `rewrite` rule: `rule.__name__`, or the class's.
-fn rule_name(o: &Obj) -> String {
-    match o {
-        Obj::Str(t) => t.to_string(),
-        Obj::Entry(e) => {
-            let name = e.target.rsplit('.').next().expect("a name");
-            name.to_string()
-        }
-        Obj::UndefFunction(f) => f.name.to_string(),
-        Obj::Expr(e) => e.class_name().to_string(),
-        o => not_ported(format!("rewrite in terms of a {}", type_name(o))),
-    }
-}
-
 // ---------------------------------------------------------------------------
 // methods
 
 /// Whether [`method`] has a route for `e.name(...)`.
 pub(super) fn has_method(e: &Expr, name: &str) -> bool {
-    let set = e.is_a(Tag::Set);
     if routes_numbers::has_method(e, name) || routes_misc::has_method(e, name) {
         return true;
     }
     match name {
-        "rewrite" | "doit" | "as_dummy" => true,
+        "doit" | "as_dummy" => true,
         // Basic's, which routes::call_method knows; the containers and sets
         // that have one of their own are below
         "atoms" | "compare" | "dummy_eq" | "find" | "has" | "has_free" | "has_xfree" | "match"
         | "replace" | "xreplace" | "count" | "subs" | "matches" => true,
         "diff" => e.is_a(Tag::Expr) || e.is_a(Tag::BooleanFunction),
         "evalf" | "n" => !is_plain(e),
-        "intersect"
-        | "union"
-        | "contains"
-        | "is_subset"
-        | "is_superset"
-        | "issubset"
-        | "issuperset"
-        | "is_proper_subset"
-        | "is_proper_superset"
-        | "is_disjoint"
-        | "isdisjoint"
-        | "complement"
-        | "powerset"
-        | "symmetric_difference"
-        | "as_relational"
-        | "_contains"
-            if set =>
-        {
-            true
-        }
-        "intersection" | "union" if e.is_cls(C::AccumulationBounds) => true,
         "contains" if e.is_cls(C::Order) => true,
-        "simplify" if e.is_a(Tag::Expr) && is_plain(e) || set => true,
-        "_eval_func" => e.is_cls(C::SetExpr),
-        "as_set" => e.is_a(Tag::Boolean) || set,
-        "flatten" => e.is_cls(C::ProductSet),
         "tuple_count" | "index" if e.is_cls(C::Tuple) => true,
         "get" | "keys" | "values" | "items" => e.is_cls(C::Dict),
         "rcall" => true,
@@ -197,12 +146,10 @@ pub(super) fn has_method(e: &Expr, name: &str) -> bool {
         "removeO" | "getO" => e.is_a(Tag::Expr),
         "as_expr" => e.is_a(Tag::Expr),
         "equals" => is_plain(e),
-        "taylor_term" => e.is_a(Tag::Application),
-        "as_finite_difference" => e.is_cls(C::Derivative),
         "to_nnf" | "to_anf" | "simplify" if e.is_a(Tag::Boolean) && !e.is_a(Tag::Expr) => true,
         "simplify" => e.is_a(Tag::Expr),
         "to_nnf" => e.is_a(Tag::Boolean),
-        "as_expr_set_pairs" | "_intervals" | "piecewise_integrate" => e.is_cls(C::Piecewise),
+        "_intervals" | "piecewise_integrate" => e.is_cls(C::Piecewise),
         _ => false,
     }
 }
@@ -224,33 +171,11 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
     let none = |args: &mut Args| {
         args.bind::<0>([], 0);
     };
-    let is_set = e.is_a(Tag::Set);
     let one = |args: &mut Args, name: &str| -> Expr {
         let [x] = args.bind([name], 1);
         sympify_expr(&x.expect("required"))
     };
     Ok(match name {
-        "rewrite" => {
-            let deep = flag(args.take("deep"), true);
-            let hints = hints(std::mem::take(&mut args.kw), "rewrite");
-            let Some((rule, pattern)) = args.pos.split_last() else {
-                return Ok(expr(e.clone()));
-            };
-            let pattern: Vec<Pattern> = match pattern {
-                // if iterable(pattern[0]): pattern = pattern[0]
-                [p @ (Obj::List(_) | Obj::Tuple(_))] => {
-                    items(p, name).iter().map(routes::pattern).collect()
-                }
-                p => p.iter().map(routes::pattern).collect(),
-            };
-            expr(crate::rewrite::rewrite(
-                e,
-                &pattern,
-                &rule_name(rule),
-                deep,
-                &hints,
-            ))
-        }
         "doit" => {
             if !args.pos.is_empty() {
                 type_error("doit() takes 1 positional argument");
@@ -258,7 +183,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             expr(e.doit(&hints(args.kw, name)))
         }
         "diff" => {
-            let options = diff_options(&mut args);
+            let options = calls::derivative_options(&mut args);
             expr(derivative::diff_with(e, &variables(&args.pos), options))
         }
         "as_dummy" => {
@@ -351,42 +276,6 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 crate::logic::simplify::simplify(e)
             })
         }
-        "taylor_term" => {
-            args.no_more_keywords();
-            if args.pos.len() < 2 {
-                type_error("taylor_term() missing required arguments");
-            }
-            let n = small(&args.pos[0], "taylor_term");
-            let rest: Vec<Expr> = args.pos[1..].iter().map(sympify_expr).collect();
-            expr(taylor_term(e.cls(), n, &rest[0], &rest[1..]))
-        }
-        "as_finite_difference" => {
-            let [points, x0, wrt] = args.bind(["points", "x0", "wrt"], 0);
-            let x0 = given(x0).map(|x| sympify_expr(&x));
-            let wrt = given(wrt).map(|x| sympify_expr(&x));
-            let points = match points {
-                None => derivative::Points::Step(s::one()),
-                Some(o @ (Obj::List(_) | Obj::Tuple(_))) => {
-                    derivative::Points::List(items(&o, name).iter().map(sympify_expr).collect())
-                }
-                Some(Obj::Expr(t)) if t.is_cls(C::Tuple) => {
-                    derivative::Points::List(t.args().to_vec())
-                }
-                Some(o) => derivative::Points::Step(sympify_expr(&o)),
-            };
-            expr(derivative::as_finite_difference(
-                e,
-                &points,
-                x0.as_ref(),
-                wrt.as_ref(),
-            ))
-        }
-        "as_expr_set_pairs" => {
-            let [domain] = args.bind(["domain"], 0);
-            let domain = given(domain).map(|d| sympify_expr(&d));
-            let v = functions::piecewise::as_expr_set_pairs(e, domain.as_ref());
-            Obj::list(v.into_iter().map(|(a, b)| pair(a, b)).collect())
-        }
         "_intervals" | "piecewise_integrate" => return Err(args),
         // ------------------------------------------------------ containers
         "tuple_count" => {
@@ -419,78 +308,13 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
             }
         }
         "keys" | "values" | "items" => return Err(args),
-        // ------------------------------------------------------------ sets
-        "intersection" if !is_set => {
-            let other = one(&mut args, "other");
-            accumbounds::intersection(e, &other).map_or(Obj::None, expr)
-        }
-        "union" if !is_set => {
-            let other = one(&mut args, "other");
-            accumbounds::union(e, &other).map_or(Obj::None, expr)
-        }
-        "contains" if !is_set => {
+        // ---------------------------------------------------------- Order
+        "contains" => {
             let other = one(&mut args, "expr");
             fuzzy(crate::order::contains(e, &other))
         }
-        "intersect" => expr(sets::intersection(vec![e.clone(), one(&mut args, "other")])),
-        "union" => expr(sets::union(vec![e.clone(), one(&mut args, "other")])),
-        "contains" => {
-            let [other] = args.bind(["other"], 1);
-            expr(sets::contains(e, &strict(other)))
-        }
-        "_contains" => {
-            let [other] = args.bind(["other"], 1);
-            let other = match other.expect("required") {
-                Obj::Expr(e) => e,
-                o if matches!(e.cls(), C::ImageSet | C::FiniteSet) => sympify_strict(&o),
-                _ => return Err(args),
-            };
-            if e.is_cls(C::PowerSet) {
-                not_ported("PowerSet._contains");
-            }
-            sets::contains_(e, &other).map_or(Obj::None, expr)
-        }
-        "is_subset" | "issubset" => fuzzy(sets::is_subset(e, &set_arg(&mut args))),
-        "is_superset" | "issuperset" => fuzzy(sets::is_superset(e, &set_arg(&mut args))),
-        "is_proper_subset" => fuzzy(sets::is_proper_subset(e, &set_arg(&mut args))),
-        "is_proper_superset" => fuzzy(sets::is_proper_superset(e, &set_arg(&mut args))),
-        "is_disjoint" | "isdisjoint" => Obj::Bool(sets::is_disjoint(e, &one(&mut args, "other"))),
-        "complement" => {
-            let [u] = args.bind(["universe"], 1);
-            expr(sets::complement(&strict(u), e))
-        }
-        "symmetric_difference" => expr(sets::symmetric_difference(e, &one(&mut args, "other"))),
-        "powerset" => {
-            none(&mut args);
-            expr(sets::powerset(e))
-        }
-        "as_set" => {
-            none(&mut args);
-            expr(if is_set {
-                e.clone()
-            } else {
-                sets::as_set::as_set(e)
-            })
-        }
-        "as_relational" => {
-            args.no_more_keywords();
-            expr(sets::as_relational(e, &args.sympify()))
-        }
-        "flatten" => {
-            none(&mut args);
-            expr(sets::product_flatten(e))
-        }
         _ => return Err(args),
     })
-}
-
-/// The argument of `is_subset` and its relatives, which must be a set.
-fn set_arg(args: &mut Args) -> Expr {
-    let [other] = args.bind(["other"], 1);
-    match other.expect("required") {
-        Obj::Expr(e) if e.is_a(Tag::Set) => e,
-        o => raise(ErrorKind::ValueError, format!("Unknown argument '{o:?}'")),
-    }
 }
 
 /// `e.subs(*args, simultaneous=simultaneous)`.
@@ -606,7 +430,6 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         }
     }
     match (cls, name) {
-        (_, "is_comparable") if e.is_a(Tag::Expr) => return Some(Obj::Bool(e.is_comparable())),
         (_, "_diff_wrt") if e.is_a(Tag::Expr) => {
             return Some(Obj::Bool(derivative::diff_wrt(e)));
         }
@@ -621,7 +444,9 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                     .collect(),
             ));
         }
-        (_, "bound_symbols") => {
+        // (`bound_symbols = variables` in the class)
+        (C::Subs, "bound_symbols") => return arg(1),
+        (_, "bound_symbols") if !matches!(cls, C::Lambda | C::IdentityFunction) => {
             return crate::binding::bound_symbols(e).map(|v| Obj::list(exprs(v)));
         }
         (C::Float, "_mpf_") => {
@@ -636,35 +461,6 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (C::BooleanTrue | C::BooleanFalse, "canonical") => return Some(expr(e.clone())),
         (C::BooleanTrue, "negated") => return Some(expr(s::false_())),
         (C::BooleanFalse, "negated") => return Some(expr(s::true_())),
-        (C::Exp, "exp") => return arg(0),
-        (C::Exp, "base") => return Some(expr(s::exp1())),
-        (C::ExprCondPair, "expr") => return arg(0),
-        (C::ExprCondPair, "cond") => return arg(1),
-        (C::Lambda | C::IdentityFunction, _) => {
-            return Some(match name {
-                "expr" => expr(lambda::expr(e)),
-                "signature" => expr(lambda::signature(e)),
-                "variables" => Obj::tuple(exprs(lambda::variables(e))),
-                "is_identity" => Obj::Bool(lambda::is_identity(e)),
-                _ => return None,
-            });
-        }
-        (C::Derivative, _) => {
-            return Some(match name {
-                "expr" => return arg(0),
-                "variables" => Obj::tuple(exprs(derivative::variables(e))),
-                "_wrt_variables" => Obj::list(
-                    e.args()[1..]
-                        .iter()
-                        .map(|t| expr(t.arg(0).clone()))
-                        .collect(),
-                ),
-                "variable_count" => Obj::tuple(exprs(e.args()[1..].to_vec())),
-                "derivative_count" => expr(derivative::derivative_count(e)),
-                "canonical" => expr(derivative::canonical(e)),
-                _ => return None,
-            });
-        }
         (C::Subs, _) => {
             return match name {
                 "expr" => arg(0),
@@ -686,84 +482,9 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
                 _ => return None,
             });
         }
-        (C::AccumulationBounds, _) => {
-            return match name {
-                "min" => arg(0),
-                "max" => arg(1),
-                "delta" => Some(expr(accumbounds::delta(e))),
-                "mid" => Some(expr(accumbounds::mid(e))),
-                _ => None,
-            };
-        }
         _ => {}
     }
-    if !e.is_a(Tag::Set) {
-        return None;
-    }
-    Some(match (cls, name) {
-        (_, "inf") => expr(sets::inf(e)),
-        (_, "sup") => expr(sets::sup(e)),
-        (_, "is_empty") => fuzzy(sets::is_empty(e)),
-        (_, "is_finite_set") => fuzzy(sets::is_finite_set(e)),
-        (_, "is_iterable") => fuzzy(sets::is_iterable(e)),
-        (_, "is_EmptySet") => {
-            crate::ctx::warn_deprecated();
-            if e.is_cls(C::EmptySet) {
-                Obj::Bool(true)
-            } else {
-                Obj::None
-            }
-        }
-        // (a class attribute of Set, and of the one class)
-        (_, "is_Union") => Obj::Bool(e.is_cls(C::Union)),
-        (_, "boundary") => expr(sets::boundary(e)),
-        (_, "interior") => expr(sets::interior(e)),
-        (_, "closure") => expr(sets::closure(e)),
-        (_, "is_open") => fuzzy(sets::is_open(e)),
-        (_, "is_closed") => fuzzy(sets::is_closed(e)),
-        // FiniteSet._measure is the int 0, and EmptySet's
-        (C::FiniteSet | C::EmptySet | C::Union, "measure") => {
-            let m = sets::measure(e);
-            if m.is_cls(C::Zero) { int(0) } else { expr(m) }
-        }
-        (_, "measure") => expr(sets::measure(e)),
-        (C::Interval, "start" | "left" | "_inf") => return arg(0),
-        (C::Interval, "end" | "right" | "_sup") => return arg(1),
-        (C::Interval, "left_open") => return arg(2),
-        (C::Interval, "right_open") => return arg(3),
-        (C::Interval, "is_left_unbounded") => Obj::Bool(
-            e.arg(0).is_cls(C::NegativeInfinity)
-                || *e.arg(0) == crate::numbers::float_from_f64(f64::NEG_INFINITY),
-        ),
-        (C::Interval, "is_right_unbounded") => Obj::Bool(
-            e.arg(1).is_cls(C::Infinity)
-                || *e.arg(1) == crate::numbers::float_from_f64(f64::INFINITY),
-        ),
-        (C::Range, "start") => return arg(0),
-        (C::Range, "stop") => return arg(1),
-        (C::Range, "step") => return arg(2),
-        (C::Range, "size") => expr(sets::range::size(e)),
-        (C::Range, "reversed") => expr(sets::range::reversed(e)),
-        (C::ConditionSet, "sym") => return arg(0),
-        (C::ConditionSet, "condition") => return arg(1),
-        (C::ConditionSet, "base_set") => return arg(2),
-        (C::ImageSet, "lamda") => return arg(0),
-        (C::ImageSet, "base_sets") => Obj::tuple(exprs(e.args()[1..].to_vec())),
-        (C::ImageSet, "base_pset") => expr(sets::product_flatten(&sets::product_set(
-            e.args()[1..].to_vec(),
-        ))),
-        (C::ImageSet, "base_set") => {
-            let sets = &e.args()[1..];
-            expr(if sets.len() == 1 {
-                sets[0].clone()
-            } else {
-                sets::product_flatten(&sets::product_set(sets.to_vec()))
-            })
-        }
-        (C::PowerSet, "arg") => return arg(0),
-        (C::ProductSet, "sets") => Obj::tuple(exprs(e.args().to_vec())),
-        _ => return None,
-    })
+    None
 }
 
 // ---------------------------------------------------------------------------
@@ -857,14 +578,6 @@ pub(super) fn class_attribute(obj: &Obj, name: &str) -> Option<Obj> {
     let Obj::Entry(entry) = obj else {
         return None;
     };
-    if entry.target == "sympy.core.add.global_parameters" {
-        return Some(Obj::Bool(match name {
-            "exp_is_pow" => ctx::exp_is_pow(),
-            "evaluate" => ctx::evaluate(),
-            "distribute" => ctx::distribute(),
-            _ => return None,
-        }));
-    }
     routes_misc::class_attribute(eval::basic_class(entry)?, name)
 }
 
@@ -896,57 +609,7 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         Err(args) => args,
     };
     Ok(match target {
-        "sympy.core.function.diff" => {
-            let options = diff_options(&mut args);
-            let Some((f, v)) = args.pos.split_first() else {
-                type_error("diff() missing 1 required positional argument: 'f'");
-            };
-            let f = match f {
-                Obj::Expr(e) => e.clone(),
-                Obj::Int(_) | Obj::Float(_) => sympify_expr(f),
-                _ => return Err(args),
-            };
-            expr(derivative::diff_function(&f, &variables(v), options))
-        }
         "sympy.parsing.sympy_parser.parse_expr" => return parse_expr(args),
-        "sympy.functions.elementary.piecewise.piecewise_fold" => {
-            let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
-            if matches!(e, Some(Obj::None)) {
-                return Ok(Obj::None); // (what is no Basic comes back)
-            }
-            let evaluate = match evaluate {
-                None => Some(true),
-                Some(Obj::None) => None,
-                Some(v) => Some(v.truthy()),
-            };
-            expr(functions::piecewise::piecewise_fold(
-                &sympify_expr(&e.expect("required")),
-                evaluate,
-            ))
-        }
-        "sympy.functions.elementary.piecewise.piecewise_exclusive" => {
-            let skip = flag(args.take("skip_nan"), false);
-            let deep = flag(args.take("deep"), true);
-            let [e] = args.bind(["expr"], 1);
-            expr(functions::piecewise::piecewise_exclusive(
-                &sympify_expr(&e.expect("required")),
-                skip,
-                deep,
-            ))
-        }
-        "sympy.functions.elementary.miscellaneous.real_root" => {
-            let [arg, n, evaluate] = args.bind(["arg", "n", "evaluate"], 1);
-            let n = given(n).map(|n| sympify_expr(&n));
-            expr(functions::misc::real_root(
-                &sympify_expr(&arg.expect("required")),
-                n.as_ref(),
-                given(evaluate).map(|v| v.truthy()),
-            ))
-        }
-        "sympy.sets.sets.imageset" => {
-            args.no_more_keywords();
-            return imageset(args);
-        }
         "sympy.core.function._mexpand" => {
             let [e, recursive] = args.bind(["expr", "recursive"], 1);
             let recursive = flag(recursive, false);
@@ -1062,57 +725,8 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
                 crate::logic::boolalg::convert_to_vars_pos(&m, &v)
             })
         }
-        "sympy.functions.elementary.exponential.match_real_imag" => {
-            let [e] = args.bind(["expr"], 1);
-            match functions::exponential::match_real_imag(&strict(e)) {
-                Some((a, b)) => pair(a, b),
-                None => Obj::tuple(vec![Obj::None, Obj::None]),
-            }
-        }
-        _ => {
-            if let Some(name) = target.strip_prefix("builtins.") {
-                return builtin(name, args);
-            }
-            return Err(args);
-        }
+        _ => return Err(args),
     })
-}
-
-/// `imageset(*args)`.
-fn imageset(args: Args) -> Result<Obj, Args> {
-    if args.pos.len() < 2 {
-        raise(
-            ErrorKind::ValueError,
-            format!("imageset expects at least 2 args, got: {}", args.pos.len()),
-        );
-    }
-    let symbolic = |o: &Obj| match o {
-        Obj::Expr(e) => e.is_symbol(),
-        Obj::Tuple(t) => t.iter().all(|o| matches!(o, Obj::Expr(e) if e.is_symbol())),
-        _ => false,
-    };
-    let (f, rest) = if args.pos.len() > 2 && symbolic(&args.pos[0]) {
-        let f = lambda::lambda(&sympify_expr(&args.pos[0]), &sympify_expr(&args.pos[1]));
-        (f, &args.pos[2..])
-    } else {
-        let f = match &args.pos[0] {
-            Obj::Expr(e) if e.is_cls(C::Lambda) || e.is_cls(C::IdentityFunction) => e.clone(),
-            Obj::Entry(_) | Obj::Lambda(_) | Obj::UndefFunction(_) => return Err(args),
-            o => type_error(format!(
-                "expecting lambda, Lambda, or FunctionClass, not '{}'.",
-                type_name(o)
-            )),
-        };
-        (f, &args.pos[1..])
-    };
-    let sets: Vec<Expr> = rest.iter().map(sympify_strict).collect();
-    if !sets.iter().all(|x| x.is_a(Tag::Set)) {
-        raise(
-            ErrorKind::ValueError,
-            "arguments after mapping should be sets",
-        );
-    }
-    Ok(expr(sets::arith::imageset(&f, sets)))
 }
 
 /// `parse_expr(s, local_dict, transformations, global_dict, evaluate)`.
@@ -1174,77 +788,6 @@ fn parse_expr(mut args: Args) -> Result<Obj, Args> {
     ))
 }
 
-/// Python's own functions on SymPy objects.
-fn builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
-    match (name, args.pos.as_slice()) {
-        ("list" | "tuple" | "set", []) if args.kw.is_empty() => {
-            return Ok(match name {
-                "list" => Obj::list(vec![]),
-                "tuple" => Obj::tuple(vec![]),
-                _ => Obj::Set(Rc::new(vec![])),
-            });
-        }
-        ("list" | "tuple" | "set", [o]) if args.kw.is_empty() => {
-            let v = dispatch::iterate(o);
-            return Ok(match name {
-                "list" => Obj::list(v),
-                "tuple" => Obj::tuple(v),
-                _ => eval::new_set(v),
-            });
-        }
-        ("len", [Obj::Expr(e)]) if !is_plain(e) => {
-            return Ok(match e.cls() {
-                C::Tuple => int(e.args().len() as i64),
-                C::Dict => int(containers::dict_keys(e).len() as i64),
-                _ if e.is_a(Tag::Point) => int(e.args().len() as i64),
-                _ if e.has_own("__len__") => not_ported(format!("len() of a {}", e.class_name())),
-                _ if e.is_a(Tag::Set) => Obj::Int(sets::iter::len(e)),
-                _ => type_error(format!("object of type '{}' has no len()", e.class_name())),
-            });
-        }
-        (
-            "len",
-            [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..))],
-        ) => {
-            return Ok(int(match o {
-                Obj::List(l) => l.borrow().len(),
-                Obj::Tuple(t) => t.len(),
-                Obj::Dict(d) => d.borrow().len(),
-                Obj::Set(v) => v.len(),
-                Obj::PyRange(a, b, c) => super::pyobj::py_range(*a, *b, *c).count(),
-                _ => unreachable!("matched"),
-            } as i64));
-        }
-        ("divmod", [Obj::Expr(a), b]) => {
-            let (a, b) = (a.clone(), sympify_strict(b));
-            return divmod(&a, &b);
-        }
-        ("divmod", [a, Obj::Expr(b)]) => {
-            let (a, b) = (sympify_strict(a), b.clone());
-            return divmod(&a, &b);
-        }
-        ("type", [Obj::Entry(e)]) => {
-            let _ = e;
-        }
-        _ => {}
-    }
-    args.name = name.to_string();
-    Err(args)
-}
-
-/// `divmod(a, b)` of two SymPy objects.
-fn divmod(a: &Expr, b: &Expr) -> Result<Obj, Args> {
-    if a.is_Number() && b.is_Number() {
-        if a.is_infinite() == Some(true) || a.is_cls(C::NaN) || b.is_cls(C::NaN) {
-            return Ok(pair(s::nan(), s::nan()));
-        }
-        return Ok(expr(crate::number_methods::number_divmod(a, b)));
-    }
-    // Expr.__divmod__: floor(self / other), Mod(self, other)
-    let q = functions::call(C::Floor, vec![ops::div(a, b)]);
-    Ok(pair(q, functions::mod_(a, b)))
-}
-
 // ---------------------------------------------------------------------------
 // constructors
 
@@ -1279,82 +822,6 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
                 o => type_error(format!("name should be a string, not {}", type_name(&o))),
             }
         }
-        C::Range => {
-            args.no_more_keywords();
-            if args.pos.iter().any(|a| matches!(a, Obj::None)) {
-                return Err(args);
-            }
-            if let [Obj::PyRange(..)] = args.pos.as_slice() {
-                type_error("use sympify(range(...)) to convert range to Range");
-            }
-            sets::range::new(&args.sympify_strict())
-        }
-        C::ImageSet => {
-            args.no_more_keywords();
-            let Some((f, rest)) = args.pos.split_first() else {
-                type_error("ImageSet needs a Lambda");
-            };
-            let f = match f {
-                Obj::Expr(e) => e.clone(),
-                _ => raise(ErrorKind::ValueError, "First argument must be a Lambda"),
-            };
-            sets::image_set(&f, rest.iter().map(sympify_strict).collect())
-        }
-        C::ConditionSet => {
-            let [sym, condition, base] = args.bind(["sym", "condition", "base_set"], 2);
-            let base = base.map_or_else(
-                || singleton(C::UniversalSet).expect("a singleton"),
-                |b| sympify_strict(&b),
-            );
-            let condition = match condition.expect("required") {
-                Obj::Expr(e) => e,
-                Obj::Bool(b) => sympify_strict(&Obj::Bool(b)),
-                Obj::Set(v) if !v.is_empty() => {
-                    crate::ctx::warn_deprecated();
-                    let zero =
-                        |lhs: &Obj| crate::relational::equality(&sympify_strict(lhs), &s::zero());
-                    crate::logic::boolalg::and(v.iter().map(zero).collect())
-                }
-                o => match o {
-                    Obj::Lambda(_) | Obj::Entry(_) => not_ported("ConditionSet of a function"),
-                    o => type_error(format!("expecting bool or Boolean, not `{o:?}`.")),
-                },
-            };
-            sets::conditionset::new(&strict(sym), &condition, &base)
-        }
-        C::Contains => {
-            let [x, set, evaluate] = args.bind(["x", "s", "evaluate"], 2);
-            if matches!(set, Some(Obj::None)) {
-                type_error("expecting Set, not NoneType");
-            }
-            sets::contains_new(
-                &sympify_expr(&x.expect("required")),
-                &sympify_expr(&set.expect("required")),
-                given(evaluate).map(|v| v.truthy()),
-            )
-        }
-        C::PowerSet => {
-            let [a, _evaluate] = args.bind(["arg", "evaluate"], 1);
-            sets::power_set(&strict(a))
-        }
-        C::ProductSet => {
-            if !args.kw.is_empty() {
-                return Err(args);
-            }
-            let given = match args.pos.as_slice() {
-                [o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Iter(_))] => {
-                    crate::ctx::warn_deprecated();
-                    dispatch::iterate(o)
-                }
-                v => v.to_vec(),
-            };
-            let given: Vec<Obj> = given.iter().map(eval::sympify).collect();
-            let is_set = |o: &Obj| matches!(o, Obj::Expr(e) if e.is_a(Tag::Set));
-            if !given.iter().all(is_set) {
-                type_error("Arguments to ProductSet should be of type Set");
-            }
-            sets::product_set(given.iter().map(sympify_expr).collect())
-        }
         C::Subs => {
             let [e, v, p] = args.bind(["expr", "variables", "point"], 3);
             let seq = |o: Option<Obj>| match o.expect("required") {
@@ -1376,10 +843,6 @@ pub(super) fn construct(cls: C, args: Args) -> Result<Expr, Args> {
                 }
                 _ => containers::dict(args.sympify()),
             }
-        }
-        C::CartesianComplexRegion => {
-            let [sets_] = args.bind(["sets"], 1);
-            sets::cartesian_complex_region(&sympify_expr(&sets_.expect("required")))
         }
         C::ExprCondPair => {
             args.no_more_keywords();
@@ -1487,7 +950,6 @@ pub(super) fn contains(e: &Expr, item: &Obj) -> Option<bool> {
             None => false,
         },
         C::AccumulationBounds => accumbounds::contains(e, &sympify_strict(item)),
-        _ if e.is_a(Tag::Set) => sets::is_in(&sympify_strict(item), e),
         _ => return None,
     })
 }
@@ -1507,65 +969,15 @@ pub(super) fn subscript(e: &Expr, idx: &Obj) -> Option<Obj> {
             Some(k) => containers::dict_item(e, &k),
             None => raise(ErrorKind::KeyError, "a key"),
         },
-        (C::Range, Obj::Slice(v)) => sets::range::slice(e, at(&v.0), at(&v.1), at(&v.2)),
-        (C::Range, i) => sets::range::item(
-            e,
-            &index(i).unwrap_or_else(|| type_error("indices must be integers")),
-        ),
         _ => return None,
     }))
 }
 
-/// The first `limit` items of `iter(e)`, and whether that is all of them.
-pub(super) fn iterate(e: &Expr, limit: usize) -> Option<(Vec<Obj>, bool)> {
-    let of_products = matches!(e.cls(), C::ProductSet | C::DisjointUnion);
-    let v = match e.cls() {
-        // (its items are Python tuples)
-        C::Union | C::Intersection | C::Complement | C::DisjointUnion
-            if basic::has(e, &[crate::basic::Pattern::Class(C::ProductSet)]) =>
-        {
-            return None;
-        }
-        C::Tuple => return Some((exprs(e.args().to_vec()), true)),
-        C::Dict => return Some((exprs(containers::dict_keys(e)), true)),
-        _ if e.is_a(Tag::Set) => sets::iter::iter(e),
-        _ => return None,
-    };
-    let mut out = Vec::new();
-    for x in v {
-        if out.len() == limit {
-            return Some((out, false));
-        }
-        out.push(if of_products {
-            Obj::tuple(exprs(x.args().to_vec()))
-        } else {
-            expr(x)
-        });
-    }
-    Some((out, true))
-}
-
-/// `cls.taylor_term(n, x, *previous)`.
-fn taylor_term(cls: C, n: i64, x: &Expr, previous: &[Expr]) -> Expr {
-    use crate::functions::{exponential, hyperbolic, trigonometric};
-    match cls {
-        C::Exp => exponential::exp_taylor_term(n, x, previous.last()),
-        C::Log if n > 0 && !previous.is_empty() => {
-            not_ported("log.taylor_term with previous terms")
-        }
-        C::Log => exponential::log_taylor_term(n, x),
-        C::Sinh
-        | C::Tanh
-        | C::Asinh
-        | C::Atanh
-        | C::Cosh
-        | C::Sech
-        | C::Coth
-        | C::Csch
-        | C::Acosh
-        | C::Acoth
-        | C::Asech
-        | C::Acsch => hyperbolic::taylor_term(cls, n, x, previous),
-        _ => trigonometric::taylor_term(cls, n, x, previous),
+/// `list(e)` for a Tuple or a Dict.
+pub(super) fn iterate(e: &Expr) -> Option<Vec<Obj>> {
+    match e.cls() {
+        C::Tuple => Some(exprs(e.args().to_vec())),
+        C::Dict => Some(exprs(containers::dict_keys(e))),
+        _ => None,
     }
 }

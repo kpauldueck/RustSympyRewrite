@@ -36,6 +36,7 @@ use super::routes;
 use super::routes_classes;
 use super::routes_gaps;
 use super::routes_matrices;
+use super::routes_trig;
 use crate::matrices::operators;
 
 /// A Python `lambda` object. The evaluator makes none yet: SymPy's
@@ -1490,7 +1491,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             super::routes_hooks::global_parameter(name)
                 .unwrap_or_else(|| not_ported(format!("global_parameters.{name}")))
         }
-        Obj::Entry(e) if name == "inverse" && super::routes_trig::has_inverse(e) => {
+        Obj::Entry(e) if name == "inverse" && routes_trig::has_inverse(e) => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e) if e.target == "object:AssumptionKeys" => {
@@ -1815,19 +1816,14 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
                 evaluate.map(|v| cached_truthy(&v)),
             ))
         }
-        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "inverse" => {
-            super::routes_trig::class_inverse(&m.0, args)
+        Obj::Method(m)
+            if m.1 == "inverse" && matches!(&m.0, Obj::Entry(e) if routes_trig::has_inverse(e)) =>
+        {
+            routes_trig::class_inverse(&m.0, args)
         }
-        Obj::Method(m) if m.0.as_expr().is_none() && m.1 == "make_args" => {
-            // AssocOp.make_args(expr)
-            let mut args = args;
-            let [e] = args.bind(["expr"], 1);
-            let Some(Obj::Expr(e)) = e else {
-                not_ported("make_args of what is no SymPy object")
-            };
-            let is_add = matches!(&m.0, Obj::Entry(c) if c.target == "sympy.core.add.Add");
-            let args = if is_add { e.add_args() } else { e.mul_args() };
-            Obj::tuple(args.into_iter().map(Obj::Expr).collect())
+        Obj::Method(m) if m.1 == "make_args" && matches!(m.0, Obj::Entry(_)) => {
+            routes_gaps::class_method(&m.0, &m.1, args)
+                .unwrap_or_else(|_| not_ported(format!("{}.make_args", type_name(&m.0))))
         }
         Obj::Method(m)
             if matobj::is_matrix(&m.0)
@@ -2273,6 +2269,23 @@ fn new_node(cls: C, args: Args) -> Expr {
     functions::call_with(cls, a, evaluate.map(|v| cached_truthy(&v)))
 }
 
+/// One of the `*symbols` of `Integral(function, *symbols)`: a Python tuple
+/// or list may hold `None`.
+pub(super) fn limit_arg(o: &Obj) -> crate::concrete::Limit {
+    use crate::concrete::Limit;
+    let items: Vec<Obj> = match o {
+        Obj::List(l) => l.borrow().clone(),
+        Obj::Tuple(t) if t.iter().any(|i| matches!(i, Obj::None)) => t.to_vec(),
+        o => return Limit::Expr(sympify_expr(o)),
+    };
+    Limit::Seq(
+        items
+            .iter()
+            .map(|i| (!matches!(i, Obj::None)).then(|| sympify_expr(i)))
+            .collect(),
+    )
+}
+
 /// `Subs(expr, variables, point)`: a sequence of variables, or one.
 fn new_subs(mut args: Args) -> Expr {
     let [e, variables, point] = args
@@ -2300,23 +2313,6 @@ pub(super) fn direction(dir: Option<Obj>) -> Expr {
         Some(Obj::Expr(dir)) => dir,
         Some(_) => s::zero(),
     }
-}
-
-/// One of the `*symbols` of `Integral(function, *symbols)`: a Python tuple
-/// or list may hold `None`.
-pub(super) fn limit_arg(o: &Obj) -> crate::concrete::Limit {
-    use crate::concrete::Limit;
-    let items: Vec<Obj> = match o {
-        Obj::List(l) => l.borrow().clone(),
-        Obj::Tuple(t) if t.iter().any(|i| matches!(i, Obj::None)) => t.to_vec(),
-        o => return Limit::Expr(sympify_expr(o)),
-    };
-    Limit::Seq(
-        items
-            .iter()
-            .map(|i| (!matches!(i, Obj::None)).then(|| sympify_expr(i)))
-            .collect(),
-    )
 }
 
 /// `Limit(e, z, z0, dir="+")`.

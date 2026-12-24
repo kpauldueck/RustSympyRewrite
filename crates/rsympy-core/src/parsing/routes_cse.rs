@@ -472,17 +472,14 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "_random" => {
             let [n, re_min, im_min, re_max, im_max] =
                 args.bind(["n", "re_min", "im_min", "re_max", "im_max"], 0);
-            let bound = |o: Option<Obj>, default: f64| {
-                o.map_or(default, |o| crate::rounding::py_float(&sympify_expr(&o)))
-            };
-            let region = Region {
-                a: bound(re_min, -1.0),
-                b: bound(im_min, -1.0),
-                c: bound(re_max, 1.0),
-                d: bound(im_max, 1.0),
-            };
+            let mut region = Region::from([-1.0, -1.0, 1.0, 1.0]);
+            for (side, given) in region.0.iter_mut().zip([re_min, im_min, re_max, im_max]) {
+                if let Some(given) = given {
+                    *side = sympify_expr(&given);
+                }
+            }
             let n = given(n).map(|n| small(&n, "a number of digits"));
-            random_value(e, n, region).map_or(Obj::None, expr)
+            random_value(e, n, &region).map_or(Obj::None, expr)
         }
         "nsimplify" => {
             args.pos.insert(0, expr(e.clone()));

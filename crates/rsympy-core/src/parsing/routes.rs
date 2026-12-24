@@ -17,7 +17,7 @@ use rsympy_num::Int;
 use crate::basic::{self, Pattern};
 use crate::compare;
 use crate::ctx;
-use crate::error::{ErrorKind, catch, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expand;
 use crate::expr::Expr;
 use crate::exprtools;
@@ -611,17 +611,6 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos.clear();
             calls::call_method(&expr(sympify_expr(&e)), "expand", args)
         }
-        "sympy.functions.elementary.miscellaneous.root" => {
-            let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
-            let k = k.map_or_else(s::zero, |k| sympify_expr(&k));
-            let evaluate = given(evaluate).map(|v| v.truthy());
-            expr(functions::misc::root(
-                &sympified(arg),
-                &sympified(n),
-                &k,
-                evaluate,
-            ))
-        }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
         "sympy.core.function._mexpand" => {
             let [e, recursive] = args.bind(["expr", "recursive"], 1);
@@ -1115,6 +1104,9 @@ fn count_ops(o: &Obj, visual: bool) -> Obj {
         }
         Obj::Set(v) => v.to_vec(),
         Obj::List(_) | Obj::Tuple(_) => dispatch::iterate(o),
+        // not isinstance(expr, Basic)
+        Obj::None if visual => return expr(s::zero()),
+        Obj::None => return Obj::Int(Int::from(0)),
         o => {
             let e = sympify_expr(o);
             return if visual {
@@ -1333,21 +1325,17 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
-        "list" | "tuple" => {
+        "list" | "tuple" | "set" => {
+            args.no_more_keywords();
             let v = match args.pos.as_slice() {
                 [] => vec![],
-                [Obj::Set(_) | Obj::Dict(_)] => not_ported(format!("{name}() of a set or dict")),
-                [Obj::Expr(e)] if e.is_a(Tag::Set) => match e.is_cls(C::FiniteSet) {
-                    true => exprs(e.args().to_vec()),
-                    false => not_ported(format!("{name}() of a {}", e.class_name())),
-                },
                 [o] => dispatch::iterate(o),
                 _ => type_error(format!("{name} expected at most 1 argument")),
             };
-            if name == "list" {
-                Obj::list(v)
-            } else {
-                Obj::tuple(v)
+            match name {
+                "list" => Obj::list(v),
+                "tuple" => Obj::tuple(v),
+                _ => eval::new_set(v),
             }
         }
         "len" => match one(&args) {
@@ -1355,17 +1343,25 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
                 let m = super::matobj::matrix(&o).expect("a matrix");
                 Obj::Int(Int::from(m.len() as i64))
             }
-            Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
             Obj::Py(o) => Obj::Int(Int::from(o.length() as i64)),
             Obj::Expr(e) if e.is_cls(C::Dict) => {
                 Obj::Int(Int::from(crate::containers::dict_items(&e).len() as i64))
             }
             Obj::Expr(e) if e.is_a(Tag::Set) => Obj::Int(crate::sets::iter::len(&e)),
-            Obj::Expr(e) if is_plain(&e) || e.is_a(Tag::SeqBase) => {
-                type_error(format!("object of type '{}' has no len()", e.class_name()))
+            Obj::Expr(e) if matches!(e.cls(), C::Tuple | C::Dict) => {
+                Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
+            }
+            Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
+            o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..)) => {
+                Obj::Int(Int::from(dispatch::iterate(&o).len() as i64))
             }
             o => not_ported(format!("len() of a {}", type_name(&o))),
+        },
+        "divmod" => match args.pos.as_slice() {
+            [Obj::Expr(a), b] => divmod(a, &sympify_strict(b)),
+            [a, Obj::Expr(b)] => divmod(&sympify_strict(a), b),
+            _ => return Err(args),
         },
         "int" => match one(&args) {
             Obj::Expr(e) if is_plain(&e) => {
@@ -1397,11 +1393,22 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "hasattr" => match args.pos.as_slice() {
             [Obj::Expr(e), Obj::Str(name)] if is_plain(e) => {
-                let has = catch(|| calls::check_attribute(e, name)).is_ok();
-                // a property may raise AttributeError itself
-                if has && !name.starts_with("is_") && !calls::has_method(name) {
-                    not_ported(format!("hasattr with {name}"));
-                }
+                let has = catch_kind(ErrorKind::AttributeError, || {
+                    calls::check_attribute(e, name)
+                });
+                // no class has one of these as a property, which may raise
+                // an AttributeError itself
+                let method = name.starts_with("_eval_")
+                    || name.starts_with("is_")
+                    || name.starts_with("__")
+                    || calls::has_method(name)
+                    || routes_gaps::has_method(e, name);
+                let has = has.is_some()
+                    && (method
+                        || catch_kind(ErrorKind::AttributeError, || {
+                            calls::expr_attribute(e, name)
+                        })
+                        .is_some());
                 Obj::Bool(has)
             }
             _ => not_ported("hasattr of this object"),
@@ -1475,6 +1482,19 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// `divmod(a, b)` of two SymPy objects.
+fn divmod(a: &Expr, b: &Expr) -> Obj {
+    if a.is_Number() && b.is_Number() {
+        if a.is_infinite() == Some(true) || a.is_cls(C::NaN) || b.is_cls(C::NaN) {
+            return pair(s::nan(), s::nan());
+        }
+        return expr(crate::number_methods::number_divmod(a, b));
+    }
+    // Expr.__divmod__: floor(self / other), Mod(self, other)
+    let q = functions::call(C::Floor, vec![crate::ops::div(a, b)]);
+    pair(q, functions::mod_(a, b))
 }
 
 /// `symbols(names, cls=Symbol, **args)`.
@@ -1684,7 +1704,6 @@ pub(crate) const METHODS: &[&str] = &[
     "as_coefficient",
     "as_coefficients_dict",
     "as_content_primitive",
-    "as_dummy",
     "as_independent",
     "as_ordered_factors",
     "as_ordered_terms",
@@ -1719,7 +1738,8 @@ pub(crate) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 13] = [
+const OF_BASIC: [&str; 14] = [
+    "as_set",
     "atoms",
     "compare",
     "count",
@@ -1889,13 +1909,6 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let [radical, clear] = args.bind(["radical", "clear"], 0);
             let (c, p) = e.as_content_primitive(flag(radical, false), flag(clear, true));
             pair(c, p)
-        }
-        "as_dummy" => {
-            none(&mut args);
-            if !e.is_a(Tag::Symbol) {
-                not_ported("Basic.as_dummy");
-            }
-            expr(symbol::as_dummy(e))
         }
         "as_coefficients_dict" => {
             args.no_more_keywords();
@@ -2111,15 +2124,12 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             whole.unwrap_or_else(|| expr(e.xreplace(&rule(&r, name))))
         }
-        _ if super::routes_special::METHODS.contains(&name) => {
+        _ if super::routes_special::is_method_of(e, name) => {
             super::routes_special::call_method(e, name, &mut args)
         }
         _ => {
             if let Some(area) = AREAS.iter().find(|a| a.0.contains(&name)) {
                 return (area.2)(e, name, args);
-            }
-            if super::routes_hooks::METHODS.contains(&name) {
-                return super::routes_hooks::call_method(e, name, args);
             }
             not_ported(format!("the method {name}"))
         }

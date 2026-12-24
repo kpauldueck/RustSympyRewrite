@@ -90,7 +90,10 @@ fn is_monomial(e: &Expr) -> bool {
     c.is_Rational() && matches!(&r[..], [f] if f.is_Symbol() || power(f))
 }
 
-pub use crate::simplify::simplify;
+/// `simplify(e)`, for what it does not change.
+pub fn simplify(e: &Expr) -> Expr {
+    crate::simplify::simplify(e)
+}
 
 /// Stands for `simplify(e)` where only a number in the answer matters: a
 /// linear combination of symbols comes back as it is, since `simplify`

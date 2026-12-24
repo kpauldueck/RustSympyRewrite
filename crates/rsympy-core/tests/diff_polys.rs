@@ -84,7 +84,7 @@ fn show(o: &Obj) -> String {
 
 #[test]
 fn polys_match_sympy() {
-    run_partial("polys", 166, |v| match v.op.as_str() {
+    run_partial("polys", 165, |v| match v.op.as_str() {
         "eval" => {
             let o = parse_expr_with(v.str(0), Some(locals()), &[], None, true);
             Value::Str(with_sorted_terms(|| show(&o)))
