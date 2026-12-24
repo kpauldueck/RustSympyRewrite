@@ -415,6 +415,15 @@ fn printer(v: &Json) -> Option<Obj> {
         };
         p.module_imports().swap(&d);
     }
+    for name in ["headers", "libraries", "macros"] {
+        if let Some((_, words)) = text.split_once(&format!("'{name}': Set_([")) {
+            let words = words.split("])").next().unwrap_or_default().split('\'');
+            let words: Vec<Obj> = words.skip(1).step_by(2).map(Obj::str).collect();
+            if !words.is_empty() {
+                p.set(name, Obj::Set(Rc::new(words)));
+            }
+        }
+    }
     // (what tests set, for older versions of the printers)
     for name in ["_not_c", "_not_r"] {
         if text.contains(&format!("'{name}': Set_([])")) {

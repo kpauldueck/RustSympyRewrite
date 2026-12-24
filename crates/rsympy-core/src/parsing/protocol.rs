@@ -121,6 +121,9 @@ fn owner_area(path: &str) -> Option<&'static ObjectArea> {
     if path.starts_with("sympy.matrices.") {
         return Some(&super::matobj::SUBCLASSES);
     }
+    if path == "sympy.printing.printer.Printer" {
+        return Some(&crate::printing::PRINTER_OBJECTS); // (of MathML's printers)
+    }
     area(path)
 }
 

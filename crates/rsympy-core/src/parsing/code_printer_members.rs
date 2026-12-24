@@ -175,6 +175,7 @@ pub(super) fn attribute(p: &PrinterObj, code: &CodePrinter, name: &str) -> Optio
         "standard" | "_ns" | "headers" | "libraries" | "macros" | "math_macros" if !of_c => {
             missing()
         }
+        "headers" | "libraries" | "macros" => Some(Obj::Set(Rc::default())),
         "_lead" if language == Some("Fortran") => {
             let pairs = code.lead().map(|(k, v)| (Obj::str(k), Obj::str(v)));
             Some(Obj::dict(pairs.to_vec()))
@@ -197,6 +198,11 @@ pub(super) fn set_attribute(p: &PrinterObj, name: &str, v: Obj) {
 }
 
 impl PrinterObj {
+    /// `self.name` for what was set on the object.
+    pub(crate) fn own_attribute(&self, name: &str) -> Option<Obj> {
+        super::printers::instance_attribute(self, name)
+    }
+
     /// Keeps `name` as an attribute of the object.
     pub fn set(&self, name: &str, v: Obj) {
         let mut attributes = self.attributes.borrow_mut();

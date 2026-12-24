@@ -59,7 +59,8 @@ impl PrinterObj {
         result.unwrap_or_else(|e| reraise(e))
     }
 
-    /// `self.module_imports[module].add(name)` for what `p` has registered.
+    /// `self.module_imports[module].add(name)` for what `p` has registered,
+    /// and the same for `headers`, `libraries` and `macros`.
     pub(super) fn keep_modules(&self, p: &CodePrinter) {
         let dict = self.module_imports();
         let mut dict = dict.borrow_mut();
@@ -82,6 +83,21 @@ impl PrinterObj {
             }
             dict[i].1 = Obj::Set(Rc::new(new));
         }
+        for kind in NEEDS {
+            let needs = p.needs(kind);
+            if !needs.is_empty() {
+                let mut all = match super::printers::instance_attribute(self, kind) {
+                    Some(o) => dispatch::iterate(&o),
+                    None => vec![],
+                };
+                for name in needs {
+                    if !all.iter().any(|n| is_text(n, &name)) {
+                        all.push(Obj::str(&name));
+                    }
+                }
+                self.set(kind, Obj::Set(Rc::new(all)));
+            }
+        }
     }
 
     fn setting(&self, name: &str) -> Option<Obj> {
@@ -91,6 +107,9 @@ impl PrinterObj {
             .map(|x| x.1)
     }
 }
+
+/// The attributes of the C printers that say what the code needs.
+pub(crate) const NEEDS: [&str; 3] = ["headers", "libraries", "macros"];
 
 fn no_attribute(p: &PrinterObj, name: &str) -> ! {
     raise(

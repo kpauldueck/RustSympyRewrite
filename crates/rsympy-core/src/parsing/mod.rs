@@ -17,7 +17,7 @@ pub(crate) mod anp;
 pub(crate) mod areas;
 pub(crate) mod calls;
 mod code_printer_members;
-mod code_printers;
+pub(crate) mod code_printers;
 pub(crate) mod core;
 pub mod domainmatrix;
 mod generated_attributes;
