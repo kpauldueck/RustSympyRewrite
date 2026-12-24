@@ -284,7 +284,7 @@ pub(crate) static DEFAULT_GLOBALS: &[NsEntry] = &[
         "sympy.functions.special.tensor_functions.Eijk",
     ),
     e("Ellipse", Type, "dc", T, "sympy.geometry.ellipse.Ellipse"),
-    e("EmptySequence", Basic, "d", T, "unmodelled:EmptySequence"),
+    e("EmptySequence", Basic, "d", T, "basic:EmptySequence"),
     e("EmptySet", Basic, "d", F, "basic:EmptySet"),
     e("Eq", Type, "dc", T, "sympy.core.relational.Equality"),
     e("Equality", Type, "dc", T, "sympy.core.relational.Equality"),

@@ -2,30 +2,31 @@
 //!
 //! | Rust | Python |
 //! |---|---|
-//! | [`powsimp`] | `powsimp(expr, deep=False, combine=.., force=False)` |
-//! | [`powdenest`] | `powdenest(eq, force=False, polar=False)` |
+//! | [`powsimp_with`] | `powsimp(expr, deep, combine, force, measure)` |
+//! | [`powsimp`] | `powsimp(expr, combine=..)` |
+//! | [`powdenest_with`] | `powdenest(eq, force, polar)` |
+//! | [`powdenest`] | `powdenest(eq)` |
 //! | `denest_pow` | `_denest_pow` |
-//!
-//! Only what `Mul._eval_subs` and `Order` ask for is here: `deep` works
-//! with `combine='exp'` only, and the `force` and `polar` options are not
-//! ported.
 
 use std::sync::LazyLock;
 
 use rsympy_num::Int;
 
+use crate::basic::SubsArgs;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand::expand_log;
 use crate::expr::Expr;
 use crate::exprtools::py_lt;
 use crate::functions::call;
+use crate::functions::complexes::{polarify, unpolarify, unpolarify_subs};
 use crate::generated::ClassId as C;
 use crate::mul::{keep_coeff, rational_multiplicity};
 use crate::numbers::{equal_valued, s};
 use crate::ops;
-use crate::power::pow;
+use crate::power::{pow, pow_with};
 use crate::py::PyDict;
 use crate::simplify::logcombine;
+use crate::simptools::{coeff_isneg, count_ops};
 
 /// `_y`: `Dummy('y')`, made once when SymPy imports powsimp. Its index only
 /// has to differ from every other Dummy's.
@@ -33,11 +34,39 @@ static Y: LazyLock<Expr> =
     LazyLock::new(|| crate::symbol::dummy_with_index("y", i64::MAX as u64, &[]));
 
 /// The `combine` argument of `powsimp`.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum Combine {
+    #[default]
     All,
     Base,
     Exp,
+}
+
+/// The `measure` argument of `powsimp`: how complex a base is. Its argument
+/// is the pair `(b, q)` of a base and the denominator of its exponent.
+pub type Measure<'a> = &'a dyn Fn(&Expr, &Expr) -> i64;
+
+/// The keyword arguments of `powsimp`; `measure: None` is `count_ops`.
+#[derive(Clone, Copy, Default)]
+pub struct PowsimpOptions<'a> {
+    pub deep: bool,
+    pub combine: Combine,
+    pub force: bool,
+    pub measure: Option<Measure<'a>>,
+}
+
+impl PowsimpOptions<'_> {
+    /// `recurse(.., combine=combine)`.
+    fn combine(self, combine: Combine) -> Self {
+        Self { combine, ..self }
+    }
+
+    fn shallow(self) -> Self {
+        Self {
+            deep: false,
+            ..self
+        }
+    }
 }
 
 /// `isinstance(e, exp)`: also true for a Pow with the base E.
@@ -62,132 +91,119 @@ pub fn powdenest(eq: &Expr) -> Expr {
     )
 }
 
-/// `powdenest(eq, force=True)`.
-pub fn powdenest_force(eq: &Expr) -> Expr {
-    fn denest(b: &Expr, e: &Expr) -> (Option<bool>, Expr) {
-        if !(b.is_Pow() || is_exp(b)) {
-            return (b.is_positive(), crate::power::pow_with(b, e, false));
-        }
-        let (base, exp) = base_exp(b);
-        denest(&base, &ops::mul(&exp, e))
-    }
-    let types = [
-        crate::basic::Pattern::Class(C::Pow),
-        crate::basic::Pattern::Class(C::Exp),
-    ];
-    let mut reps = Vec::new();
-    for p in crate::basic::atoms(eq, &types) {
-        let (b, e) = base_exp(&p);
-        if b.is_Pow() || is_exp(&b) {
-            let (ok, dp) = denest(&b, &e);
-            if ok != Some(false) {
+/// `powdenest(eq, force=force, polar=polar)`. With `force`, symbols whose
+/// sign is unknown count as positive; with `polar`, the simplification is
+/// done on the Riemann surface of the logarithm.
+pub fn powdenest_with(eq: &Expr, force: bool, polar: bool) -> Expr {
+    if force {
+        let mut reps = Vec::new();
+        for p in eq.atoms_where(|e| e.is_Pow() || is_exp(e)) {
+            // (the base of an exp is E)
+            if p.is_Pow()
+                && (p.arg(0).is_Pow() || is_exp(p.arg(0)))
+                && let (ok, dp) = denest_forced(p.arg(0), p.arg(1).clone())
+                && ok != Some(false)
+            {
                 reps.push((p, dp));
             }
         }
-    }
-    let mut eq = eq.clone();
-    if !reps.is_empty() {
-        let new = crate::exprtools::via::subs_list(&eq, &reps);
-        // SymPy's order is that of a set
-        reps.reverse();
-        if reps.len() > 1 && crate::exprtools::via::subs_list(&eq, &reps) != new {
-            not_ported("powdenest(force=True): the hash order of a set of powers");
+        // (the answers for all orders of the set that SymPy iterates)
+        let mut answers = subs_in_all_orders(eq, &reps).into_iter().map(|eq| {
+            let (eq, reps) = crate::simplify::posify(&eq);
+            powdenest_with(&eq, false, polar).xreplace(&reps)
+        });
+        let first = answers.next().expect("one order at least");
+        if !answers.all(|a| a == first) {
+            not_ported("powdenest(force=True): the order of a set of powers");
         }
-        eq = new;
+        return first;
     }
-    let (eq, back) = posify(&eq);
-    powdenest(&eq).xreplace(&back)
-}
-
-/// `p.base` and `p.exp` of a Pow or an exp.
-fn base_exp(p: &Expr) -> (Expr, Expr) {
-    if p.is_Pow() {
-        (p.arg(0).clone(), p.arg(1).clone())
-    } else {
-        (s::exp1(), p.arg(0).clone())
+    if polar {
+        let (eq, rep) = polarify(eq, true, false);
+        let new = powdenest(&unpolarify(&eq, true));
+        return unpolarify_subs(&new, rep.unwrap_or_default());
     }
+    powdenest(eq)
 }
 
-/// `posify(eq)` for an expression: `eq` with positive Dummy symbols for the
-/// ones whose sign is not known, and the way back.
-pub fn posify(eq: &Expr) -> (Expr, PyDict<Expr, Expr>) {
-    let (reps, back) = posify_reps(eq);
-    (crate::exprtools::via::subs_dict(eq, &reps), back)
-}
-
-/// The `reps` of [`posify`], and the same reversed.
-fn posify_reps(eq: &Expr) -> (Vec<(Expr, Expr)>, PyDict<Expr, Expr>) {
-    let (mut reps, mut back) = (Vec::new(), PyDict::new());
-    for x in eq.free_symbols() {
-        if x.is_positive().is_some() {
-            continue;
-        }
-        let Some(data) = x.symbol_data() else {
-            not_ported("posify of a free symbol that is not a Symbol");
+/// The different values of `eq.subs(reps)` for pairs that SymPy collects from
+/// a set, whose order is that of the hash seed.
+fn subs_in_all_orders(eq: &Expr, reps: &[(Expr, Expr)]) -> Vec<Expr> {
+    if reps.len() > 5 {
+        not_ported("powdenest(force=True): the order of a large set of powers");
+    }
+    let mut orders: Vec<Vec<(Expr, Expr)>> = vec![vec![]];
+    for rep in reps {
+        let longer = |v: &Vec<(Expr, Expr)>, i: usize| {
+            let mut v = v.clone();
+            v.insert(i, rep.clone());
+            v
         };
-        let mut facts = vec![(crate::facts::Fact::Positive, true)];
-        let known = data.assumptions0.items(false).into_iter();
-        facts.extend(known.filter_map(|(f, v)| Some((f, v?))));
-        let r = crate::symbol::dummy(Some(&data.name), &facts);
-        back.insert(r.clone(), x.clone());
-        reps.push((x, r));
+        orders = orders
+            .iter()
+            .flat_map(|v| (0..=v.len()).map(|i| longer(v, i)).collect::<Vec<_>>())
+            .collect();
     }
-    (reps, back)
+    let mut out: Vec<Expr> = Vec::new();
+    for reps in orders {
+        let new = crate::basic::subs(eq, SubsArgs::Sequence(reps), false);
+        if !out.contains(&new) {
+            out.push(new);
+        }
+    }
+    out
 }
 
-/// `posify(eq)` for a list or tuple.
-pub fn posify_seq(eq: &[Expr]) -> (Vec<Expr>, PyDict<Expr, Expr>) {
-    let mut syms: Vec<Expr> = Vec::new();
-    for e in eq {
-        for x in crate::basic::atoms(e, &[]) {
-            if x.is_Symbol() && !syms.contains(&x) {
-                syms.push(x);
-            }
-        }
-    }
-    let (mut reps, mut back) = (Vec::new(), PyDict::new());
-    for x in &syms {
-        for (d, x) in posify_reps(x).1.iter() {
-            reps.push((x.clone(), d.clone()));
-            back.insert(d.clone(), x.clone());
-        }
-    }
-    let new = eq
-        .iter()
-        .map(|e| crate::exprtools::via::subs_dict(e, &reps))
-        .collect();
-    (new, back)
+/// `_denest(b, e)` in `powdenest`: whether the innermost base is positive,
+/// and that base with the product of all exponents.
+fn denest_forced(b: &Expr, e: Expr) -> (Option<bool>, Expr) {
+    let base = match b.cls() {
+        C::Pow => b.arg(0).clone(),
+        C::Exp => s::exp1(),
+        _ => return (b.is_positive(), pow_with(b, &e, false)),
+    };
+    denest_forced(&base, ops::mul(exponent_of(b), &e))
 }
 
 /// `powsimp(expr, combine=combine)`.
 pub fn powsimp(expr: &Expr, combine: Combine) -> Expr {
-    powsimp_with(expr, combine, false)
+    powsimp_with(expr, PowsimpOptions::default().combine(combine))
 }
 
 /// `powsimp(expr, deep=True, combine='exp')`.
 pub fn powsimp_deep_exp(expr: &Expr) -> Expr {
-    powsimp_with(expr, Combine::Exp, true)
+    let options = PowsimpOptions {
+        deep: true,
+        combine: Combine::Exp,
+        ..Default::default()
+    };
+    powsimp_with(expr, options)
 }
 
-pub fn powsimp_with(expr: &Expr, combine: Combine, deep: bool) -> Expr {
+/// `powsimp(expr, deep, combine, force, measure)`: combines powers with
+/// similar bases and exponents.
+pub fn powsimp_with(expr: &Expr, options: PowsimpOptions<'_>) -> Expr {
     if expr.is_Atom() {
+        return expr.clone();
+    }
+    if expr.is_cls(C::ExpPolar) && (expr.arg(0).is_cls(C::Zero) || expr.arg(0).is_cls(C::One)) {
         return expr.clone();
     }
     let y = &*Y;
     let mut expr = expr.clone();
-    if deep || expr.is_Add() || expr.is_Mul() && !expr.args().contains(y) {
+    if options.deep || expr.is_Add() || expr.is_Mul() && !expr.args().contains(y) {
         let args = expr.args().iter();
-        expr = expr.func(args.map(|w| powsimp_with(w, combine, deep)).collect());
+        expr = expr.func(args.map(|w| powsimp_with(w, options)).collect());
     }
     if expr.is_Pow() {
-        return ops::div(&powsimp(&ops::mul(&expr, y), combine), y);
+        return ops::div(&powsimp_with(&ops::mul(&expr, y), options.shallow()), y);
     }
     if !expr.is_Mul() {
         return expr;
     }
-    match combine {
-        Combine::All | Combine::Exp => combine_exponents(&expr, combine, deep),
-        Combine::Base => combine_bases(&expr),
+    match options.combine {
+        Combine::All | Combine::Exp => combine_exponents(&expr, options),
+        Combine::Base => combine_bases(&expr, options),
     }
 }
 
@@ -201,7 +217,7 @@ fn add_to(d: &mut PyDict<Expr, Expr>, k: Expr, v: &Expr) {
 }
 
 /// The part of `powsimp` for a Mul with `combine='all'` or `'exp'`.
-fn combine_exponents(expr: &Expr, combine: Combine, deep: bool) -> Expr {
+fn combine_exponents(expr: &Expr, options: PowsimpOptions<'_>) -> Expr {
     // Collect base/exp data, while maintaining order in the
     // non-commutative parts of the product
     let mut lists: PyDict<Expr, Vec<Expr>> = PyDict::new();
@@ -219,9 +235,9 @@ fn combine_exponents(expr: &Expr, combine: Combine, deep: bool) -> Expr {
         };
         if yes(term.is_commutative()) {
             let (mut b, mut e) = term.as_base_exp();
-            if deep {
-                b = powsimp_with(&b, combine, deep);
-                e = powsimp_with(&e, combine, deep);
+            if options.deep {
+                b = powsimp_with(&b, options);
+                e = powsimp_with(&e, options);
             }
             if b.is_Pow() || is_exp(&b) {
                 // don't let smthg like sqrt(x**a) split into x**a, 1/2
@@ -329,18 +345,17 @@ fn combine_exponents(expr: &Expr, combine: Combine, deep: bool) -> Expr {
     // filter c_powers and convert to a list
     let mut c_powers = items(&c_powers);
     c_powers.retain(|(_, e)| e.truthy());
-    let c_powers = join_radicals(c_powers);
+    let c_powers = join_radicals(c_powers, options.measure);
 
     // rebuild the expression
     let newexpr = expr.func(c_powers.iter().map(|(b, e)| pow(b, e)).collect());
-    if combine == Combine::Exp {
-        let mut args = vec![newexpr];
-        args.extend(nc_part);
-        return expr.func(args);
+    if options.combine == Combine::Exp {
+        return expr.func(vec![newexpr, expr.func(nc_part)]);
     }
+    let base = options.combine(Combine::Base);
     ops::mul(
-        &powsimp(&expr.func(nc_part), Combine::Base),
-        &powsimp(&newexpr, Combine::Base),
+        &powsimp_with(&expr.func(nc_part), base),
+        &powsimp_with(&newexpr, base),
     )
 }
 
@@ -440,7 +455,7 @@ fn update(b: &Key, common_b: &mut PyDict<Key, Expr>, bases: &mut Vec<Key>) {
 /// Checks for Mul bases of Rational powers that can be combined with
 /// separated bases, e.g. `x*sqrt(x*y)*sqrt(x*sqrt(x*y))` ->
 /// `(x*sqrt(x*y))**(3/2)`.
-fn join_radicals(c_powers: Vec<(Expr, Expr)>) -> Vec<(Expr, Expr)> {
+fn join_radicals(c_powers: Vec<(Expr, Expr)>, measure: Option<Measure<'_>>) -> Vec<(Expr, Expr)> {
     // assemble a dictionary of the factors having a Rational power
     let mut common_b: PyDict<Key, Expr> = PyDict::new();
     let mut done: Vec<(Expr, Expr)> = Vec::new();
@@ -465,9 +480,8 @@ fn join_radicals(c_powers: Vec<(Expr, Expr)>) -> Vec<(Expr, Expr)> {
             .map(|t| (t.arg(0).clone(), t.arg(1).clone()))
             .collect();
         // handle longest first
-        let measure =
-            |k: &Key| crate::simptools::count_ops(&k.0) + crate::simptools::count_ops(&k.1);
-        bases.sort_by_key(|k| std::cmp::Reverse(measure(k)));
+        let measure = measure.unwrap_or(&|b, q| count_ops(b) + count_ops(q));
+        bases.sort_by_key(|k| std::cmp::Reverse(measure(&k.0, &k.1)));
     }
     // (`update` can append to the list that is being iterated)
     let mut index = 0;
@@ -591,12 +605,6 @@ fn exponent_of(b: &Expr) -> &Expr {
     b.arg(b.args().len() - 1)
 }
 
-/// `_coeff_isneg(a)`.
-fn coeff_isneg(a: &Expr) -> bool {
-    let a = if a.is_Mul() { a.arg(0) } else { a };
-    a.is_Number() && yes(a.is_extended_negative())
-}
-
 /// `_terms(e)`: the number of terms of this expression when multiplied out,
 /// assuming no joining of terms.
 fn terms(e: &Expr) -> usize {
@@ -610,7 +618,7 @@ fn terms(e: &Expr) -> usize {
 }
 
 /// The part of `powsimp` for a Mul with `combine='base'`.
-fn combine_bases(expr: &Expr) -> Expr {
+fn combine_bases(expr: &Expr, options: PowsimpOptions<'_>) -> Expr {
     // Build c_powers and nc_part.  These must both be lists not
     // dicts because exp's are not combined.
     let mut c_powers: Vec<(Expr, Expr)> = Vec::new();
@@ -628,7 +636,7 @@ fn combine_bases(expr: &Expr) -> Expr {
     for (b, e) in &mut c_powers {
         let (n, d) = b.as_numer_denom();
         let nonnegative = yes(n.is_nonnegative()) && yes(d.is_nonnegative());
-        if !(nonnegative || yes(e.is_integer()) || yes(b.is_polar())) {
+        if !(nonnegative || yes(e.is_integer()) || options.force || yes(b.is_polar())) {
             continue;
         }
         let (exp_c, exp_t) = e.as_coeff_Mul(true);
@@ -643,6 +651,9 @@ fn combine_bases(expr: &Expr) -> Expr {
     // first gather the potential bases under the common exponent
     let mut c_exp: PyDict<Expr, Vec<Expr>> = PyDict::new();
     for (mut b, mut e) in c_powers {
+        if options.deep {
+            e = powsimp_with(&e, options);
+        }
         if e.is_Add() && (yes(b.is_positive()) || yes(e.is_integer())) {
             e = crate::exprtools::factor_terms(&e, false, false, false, true);
             if coeff_isneg(&e) {
@@ -659,7 +670,7 @@ fn combine_bases(expr: &Expr) -> Expr {
         // calculate the new base for e
         let new_base = if let [base] = bases.as_slice() {
             base.clone()
-        } else if yes(e.is_integer()) {
+        } else if yes(e.is_integer()) || options.force {
             expr.func(bases.clone())
         } else {
             // see which ones can be joined

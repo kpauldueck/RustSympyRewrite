@@ -227,49 +227,65 @@ pub fn application_new<H: Head + ?Sized>(h: &H, args: Vec<Expr>, evaluate: Optio
     h.raw(args)
 }
 
+/// A call of `cls.eval`, with the global parameters it can depend on.
+#[derive(PartialEq, Eq, Hash)]
+struct MemoKey {
+    cls: C,
+    args: Vec<Expr>,
+    flags: (bool, bool, bool),
+}
+
+const EVAL_MEMO_SIZE: usize = 1000;
+
+thread_local! {
+    static EVAL_MEMO: RefCell<HashMap<MemoKey, Option<Expr>>> = RefCell::new(HashMap::new());
+}
+
+/// Forgets the values of [`eval_cached`].
+pub(crate) fn clear_eval_memo() {
+    EVAL_MEMO.with(|m| m.borrow_mut().clear());
+}
+
+/// The classes that call each other through `as_real_imag`.
+fn is_memoized(cls: C) -> bool {
+    matches!(
+        cls,
+        C::Abs | C::Re | C::Im | C::Arg | C::Atan2 | C::Sign | C::Log
+    )
+}
+
 /// `cls.eval(*args)` as `Application.__new__` calls it: under `@cacheit`,
 /// whose handler of a `TypeError` looks at `e.args[0].startswith`. The
 /// message of `Relational.__bool__`'s `TypeError` is a
 /// `LazyExceptionMessage`, which has no such method.
+///
+/// The values of the classes in [`is_memoized`] are kept, as they are in
+/// SymPy: evaluating them recurses into each other's arguments, which takes
+/// exponential time without it.
 fn eval_cached<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
-    if !keeps_values(h.class_id(), args) {
-        return eval_checked(h, args);
-    }
-    let key = (h.class_id(), args.to_vec());
-    if let Some(v) = VALUES.with_borrow(|m| m.get(&key).cloned()) {
-        return v;
-    }
-    let v = eval_checked(h, args);
-    VALUES.with_borrow_mut(|m| {
-        if m.len() >= 1000 {
-            m.clear();
-        }
-        m.insert(key, v.clone());
+    let key = is_memoized(h.class_id()).then(|| MemoKey {
+        cls: h.class_id(),
+        args: args.to_vec(),
+        flags: (ctx::evaluate(), ctx::distribute(), ctx::exp_is_pow()),
     });
-    v
-}
-
-/// A function with its arguments, and what `eval` gave for it.
-type Values = HashMap<(C, Vec<Expr>), Option<Expr>>;
-
-thread_local! {
-    /// What `eval` gave for the last arguments of [`keeps_values`].
-    static VALUES: RefCell<Values> = RefCell::default();
-}
-
-/// Whether to keep the value of the function for these arguments: numbers
-/// that are no atoms, whose parts, sign and angle take an evaluation, and
-/// which these functions ask for again and again as they call each other.
-fn keeps_values(cls: C, args: &[Expr]) -> bool {
-    matches!(cls, C::Abs | C::Re | C::Im | C::Arg | C::Atan2)
-        && args.iter().any(|a| a.is_Add() || a.is_Mul())
-        && args.iter().all(Expr::is_number)
-}
-
-/// [`eval_cached`] without the cache.
-fn eval_checked<H: Head + ?Sized>(h: &H, args: &[Expr]) -> Option<Expr> {
+    if let Some(key) = &key
+        && let Some(known) = EVAL_MEMO.with(|m| m.borrow().get(key).cloned())
+    {
+        return known;
+    }
     match crate::error::catch(|| h.eval(args)) {
-        Ok(v) => v,
+        Ok(v) => {
+            if let Some(key) = key {
+                EVAL_MEMO.with(|m| {
+                    let mut m = m.borrow_mut();
+                    if m.len() >= EVAL_MEMO_SIZE {
+                        m.clear();
+                    }
+                    m.insert(key, v.clone());
+                });
+            }
+            v
+        }
         Err(e)
             if e.kind == ErrorKind::TypeError
                 && e.message.starts_with("cannot determine truth value") =>

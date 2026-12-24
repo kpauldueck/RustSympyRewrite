@@ -9,6 +9,7 @@
 //! `ExprWithLimits` in `concrete` and `integrals`, `Order` in `order`.
 
 use crate::basic::{self, _subs, Pattern, SubsArgs, eval_subs as basic_eval_subs, has, xreplace};
+use crate::calculus::finite_diff::apply_finite_diff;
 use crate::compare::{default_sort_key, key_eq, key_lt, ordered, py_sort_by};
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
@@ -731,6 +732,9 @@ pub fn eval_derivative(e: &Expr, v: &Expr) -> Option<Expr> {
         "Product" => crate::concrete::product_eval_derivative(e, v),
         "Order" => Some(crate::order::eval_derivative(e, v)),
         "Indexed" => Some(indexed_eval_derivative(e, v)),
+        "FormalPowerSeries" | "FiniteFormalPowerSeries" => {
+            Some(crate::series::formal::eval_derivative(e, v))
+        }
         "" => attribute_error(e, "_eval_derivative"),
         o => not_ported(format!("{o}._eval_derivative")),
     }
@@ -1202,50 +1206,7 @@ pub fn as_finite_difference(
             derivative(&at, &others)
         })
         .collect();
-    // apply_finite_diff(order, points, ys, x0)
-    let delta = finite_diff_weights(order as usize, &points, x0);
-    let n = points.len() - 1;
-    ys.iter().enumerate().fold(s::zero(), |acc, (nu, y)| {
-        ops::add(&acc, &ops::mul(&delta[order as usize][n][nu], y))
-    })
-}
-
-/// `finite_diff_weights(order, x_list, x0)`: `weights[m][n][nu]`.
-pub fn finite_diff_weights(order: usize, x_list: &[Expr], x0: &Expr) -> Vec<Vec<Vec<Expr>>> {
-    let len = x_list.len();
-    let mut delta = vec![vec![vec![s::zero(); len]; len]; order + 1];
-    if len == 0 {
-        raise(ErrorKind::IndexError, "list index out of range");
-    }
-    delta[0][0][0] = s::one();
-    let mut c1 = s::one();
-    // m*delta[m-1][..] is an int 0 for m = 0, whatever delta[-1] is
-    let scaled = |delta: &[Vec<Vec<Expr>>], m: usize, n: usize, nu: usize| {
-        let prev = if m == 0 { order } else { m - 1 };
-        ops::mul(&Expr::integer(m as i64), &delta[prev][n][nu])
-    };
-    for n in 1..len {
-        let mut c2 = s::one();
-        for nu in 0..n {
-            let c3 = ops::sub(&x_list[n], &x_list[nu]);
-            c2 = ops::mul(&c2, &c3);
-            if n <= order {
-                delta[n][n - 1][nu] = s::zero();
-            }
-            for m in 0..=n.min(order) {
-                let a = ops::mul(&ops::sub(&x_list[n], x0), &delta[m][n - 1][nu]);
-                let b = scaled(&delta, m, n - 1, nu);
-                delta[m][n][nu] = ops::div(&ops::sub(&a, &b), &c3);
-            }
-        }
-        for m in 0..=n.min(order) {
-            let a = scaled(&delta, m, n - 1, n - 1);
-            let b = ops::mul(&ops::sub(&x_list[n - 1], x0), &delta[m][n - 1][n - 1]);
-            delta[m][n][n] = ops::mul(&ops::div(&c1, &c2), &ops::sub(&a, &b));
-        }
-        c1 = c2;
-    }
-    delta
+    apply_finite_diff(order as usize, &points, &ys, x0)
 }
 
 /// Python's `sorted(set(v), key=default_sort_key)`.

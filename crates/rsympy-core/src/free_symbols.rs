@@ -71,6 +71,8 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
             out.retain(|x| *x != args[1]);
         }
         "Poly" => out = crate::polys::Poly::of(e).expect("a Poly").free_symbols(),
+        "SeqBase" => out = crate::series::sequences::free_symbols(e),
+        "SeriesBase" => out = crate::series::series_class::free_symbols(e),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
         o => not_ported(format!("{o}.free_symbols")),
     }

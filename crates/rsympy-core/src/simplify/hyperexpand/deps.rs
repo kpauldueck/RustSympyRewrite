@@ -92,10 +92,7 @@ fn is_monomial(e: &Expr) -> bool {
 
 /// `simplify(e)`, for what it does not change.
 pub fn simplify(e: &Expr) -> Expr {
-    if e.args().is_empty() || is_monomial(e) {
-        return e.clone();
-    }
-    not_ported("simplify")
+    crate::simplify::simplify(e)
 }
 
 /// Stands for `simplify(e)` where only a number in the answer matters: a
@@ -119,8 +116,8 @@ pub(super) fn apart(e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `residue(e, x, x0)`.
-pub(super) fn residue(_e: &Expr, _x: &Expr, _x0: &Expr) -> Expr {
-    not_ported("residue (sympy.series)")
+pub(super) fn residue(e: &Expr, x: &Expr, x0: &Expr) -> Expr {
+    crate::series::residues::residue(e, x, x0)
 }
 
 /// `powdenest(eq, polar=True)`.

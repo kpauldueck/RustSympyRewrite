@@ -11,6 +11,8 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
+use crate::generated::{ClassId as C, Tag};
+use crate::series::{sequences, series_class};
 
 use super::areas;
 use super::ast::Kind;
@@ -285,6 +287,14 @@ pub fn unary(sign: &str, a: &Obj) -> Obj {
     eval::unary(op, a)
 }
 
+/// `next(iterator)` for a generator: `None` at its end.
+pub fn next(iterator: &Obj) -> Option<Obj> {
+    match iterator {
+        Obj::Iter(i) => i.next(),
+        o => not_ported(format!("next of a {}", eval::type_name(o))),
+    }
+}
+
 /// `list(obj)`: the items `for x in obj` gives.
 pub fn iterate(obj: &Obj) -> Vec<Obj> {
     if let Some(v) = areas::iterate(obj) {
@@ -311,6 +321,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             _ => not_ported("listing the items of a long generator"),
         },
         Obj::Str(s) => s.chars().map(|c| Obj::str(&c.to_string())).collect(),
+        Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().iter().cloned().map(Obj::Expr).collect(),
         // (the sequence protocol: __getitem__ until it raises IndexError)
         Obj::Expr(e) if crate::matrices::operators::is_symbolic(e) => {
             let mut v = Vec::new();
@@ -323,6 +334,16 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
                     None => return v,
                 }
             }
+        }
+        Obj::Expr(e) if e.is_cls(C::FiniteFourierSeries) => {
+            series_class::terms(e).map(Obj::Expr).collect()
+        }
+        Obj::Expr(e) if e.is_a(Tag::Set) => super::routes_sets::items(e),
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => {
+            not_ported("iterating over a series that never ends")
+        }
+        Obj::Expr(e) if e.is_a(Tag::SeqBase) => {
+            sequences::terms(e).into_iter().map(Obj::Expr).collect()
         }
         Obj::Expr(e) if !eval::is_plain(e) => match routes_gaps::iterate(e, ENDLESS) {
             Some((v, true)) => v,
@@ -360,6 +381,16 @@ fn set_order(items: &[Obj]) -> Vec<Obj> {
 /// The first items of `for x in obj`, at most `limit`, and whether there
 /// are no more.
 pub fn iterate_some(obj: &Obj, limit: usize) -> (Vec<Obj>, bool) {
+    let some = |items: &mut dyn Iterator<Item = crate::expr::Expr>| {
+        let v: Vec<Obj> = items.take(limit).map(Obj::Expr).collect();
+        let done = v.len() < limit;
+        (v, done)
+    };
+    match obj {
+        Obj::Expr(e) if e.is_a(Tag::Set) => return some(&mut crate::sets::iter::iter(e)),
+        Obj::Expr(e) if e.is_a(Tag::SeriesBase) => return some(&mut series_class::terms(e)),
+        _ => {}
+    }
     if let Obj::Expr(e) = obj
         && !eval::is_plain(e)
         && let Some(v) = routes_gaps::iterate(e, limit)

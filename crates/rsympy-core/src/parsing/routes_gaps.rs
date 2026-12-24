@@ -36,7 +36,6 @@ use super::routes;
 use super::routes_classes;
 use super::routes_misc;
 use super::routes_numbers;
-use super::routes_simplify;
 
 pub(super) fn expr(e: Expr) -> Obj {
     Obj::Expr(e)
@@ -317,7 +316,7 @@ pub(super) fn method(e: &Expr, name: &str, mut args: Args) -> Result<Obj, Args> 
                 // other = sympify(other); if not isinstance(other, Expr)
                 Obj::Bool(false)
             } else {
-                fuzzy(crate::rounding::expr_equals(e, &other))
+                fuzzy(crate::relational::equals(e, &other))
             }
         }
         "to_nnf" => {
@@ -858,10 +857,6 @@ pub(super) fn function(target: &str, args: Args) -> Result<Obj, Args> {
         Err(args) => args,
     };
     let args = match routes_misc::function(target, args) {
-        Ok(v) => return Ok(v),
-        Err(args) => args,
-    };
-    let args = match routes_simplify::function(target, args) {
         Ok(v) => return Ok(v),
         Err(args) => args,
     };

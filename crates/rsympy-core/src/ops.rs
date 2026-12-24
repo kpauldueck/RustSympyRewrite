@@ -72,7 +72,11 @@ fn check_operands(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
 /// The operators of `Set` and `Tuple`: `None` for `NotImplemented` (or
 /// where they have none).
 fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
+    use crate::series::sequences;
     use crate::{containers, sets};
+    if a.is_a(Tag::SeqBase) || b.is_a(Tag::SeqBase) {
+        return sequences::binary(op, a, b);
+    }
     let set = |e: &Expr| e.is_a(Tag::Set);
     if set(a) && set(b) {
         return match op {
@@ -109,7 +113,7 @@ fn containers_op(a: &Expr, b: &Expr, op: &str) -> Option<Expr> {
 
 /// Python's unary operators (`-a`, `abs(a)`) on a non-`Expr`: `Expr`
 /// defines `__neg__` and `__abs__`, no other class of the class table does,
-/// so Python raises TypeError.
+/// so Python raises TypeError. (`SeqBase.__neg__` is handled by [`neg`].)
 fn check_unary(a: &Expr, op: &str) {
     if a.is_a(Tag::Expr) {
         return;
@@ -132,6 +136,9 @@ pub fn add(a: &Expr, b: &Expr) -> Expr {
         // NaN.__add__ returns self for anything sympify takes.
         return a.clone();
     }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::add(a, b);
+    }
     if let Some(r) = check_operands(a, b, "add") {
         return r;
     }
@@ -147,6 +154,9 @@ pub fn sub(a: &Expr, b: &Expr) -> Expr {
         // NaN.__sub__ returns self for anything sympify takes.
         return a.clone();
     }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::sub(a, b);
+    }
     if let Some(r) = check_operands(a, b, "sub") {
         return r;
     }
@@ -161,6 +171,11 @@ pub fn mul(a: &Expr, b: &Expr) -> Expr {
     if a.is_cls(C::NaN) {
         // NaN.__mul__ returns self for anything sympify takes.
         return a.clone();
+    }
+    if a.is_a(Tag::SeriesBase)
+        && let Some(r) = crate::series::series_class::mul(a, b)
+    {
+        return r;
     }
     if let Some(r) = check_operands(a, b, "mul") {
         return r;
@@ -200,6 +215,12 @@ pub fn pow(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a`.
 pub fn neg(a: &Expr) -> Expr {
+    if a.is_a(Tag::SeqBase) {
+        return crate::series::sequences::neg(a);
+    }
+    if a.is_a(Tag::SeriesBase) {
+        return crate::series::series_class::neg(a);
+    }
     check_unary(a, "neg");
     match a.cls() {
         C::Integer
@@ -288,6 +309,11 @@ pub mod reflected {
             || e.is_a(Tag::MatrixExpr)
     }
 
+    /// The reflected operators of a FormalPowerSeries.
+    fn series(o: &Expr, e: &Expr, op: &str) -> Option<Expr> {
+        crate::series::series_class::reflected(op, o, e)
+    }
+
     fn infinite(e: &Expr) -> bool {
         matches!(e.cls(), C::Infinity | C::NegativeInfinity)
     }
@@ -296,6 +322,11 @@ pub mod reflected {
     pub fn add(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::add(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "add")
+        {
+            return r;
         }
         // __radd__ = __add__ in Rational and the infinities
         if e.is_Rational() && evaluate() || infinite(e) {
@@ -308,6 +339,11 @@ pub mod reflected {
     pub fn sub(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::sub(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "sub")
+        {
+            return r;
         }
         if e.is_Rational() && evaluate() && o.is_Rational() {
             return numbers::sub(o, e);
@@ -322,6 +358,11 @@ pub mod reflected {
     pub fn mul(o: &Expr, e: &Expr) -> Expr {
         if boolean(o, e) {
             return super::mul(o, e);
+        }
+        if e.is_a(Tag::SeriesBase)
+            && let Some(r) = series(o, e, "mul")
+        {
+            return r;
         }
         // __rmul__ = __mul__ in Rational and the infinities
         if e.is_Rational() && evaluate() || infinite(e) {

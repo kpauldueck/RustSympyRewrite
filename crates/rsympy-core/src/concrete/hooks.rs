@@ -292,16 +292,17 @@ pub(crate) fn is_hypergeometric(e: &Expr, k: &Expr) -> Option<bool> {
 }
 
 /// `simplify(e, ratio=S.Infinity)`.
-pub(crate) fn simplify_ratio_inf(_e: &Expr) -> Expr {
-    not_ported("simplify (sympy.simplify)")
+pub(crate) fn simplify_ratio_inf(e: &Expr) -> Expr {
+    let options = crate::simplify::SimplifyOptions {
+        ratio: f64::INFINITY,
+        ..Default::default()
+    };
+    crate::simplify::simplify_with(e, &options)
 }
 
 /// `simplify(e)`.
 pub(crate) fn simplify(e: &Expr) -> Expr {
-    if e.is_Atom() {
-        return e.clone();
-    }
-    not_ported("simplify (sympy.simplify)")
+    crate::simplify::simplify(e)
 }
 
 /// `e.simplify(**hints)`.
@@ -343,8 +344,8 @@ fn is_somewhere_nonzero(e: &Expr) -> bool {
 }
 
 /// `nsimplify(e)`.
-pub(crate) fn nsimplify(_e: &Expr) -> Expr {
-    not_ported("nsimplify (sympy.simplify)")
+pub(crate) fn nsimplify(e: &Expr) -> Expr {
+    crate::nsimplify::nsimplify(e, &Default::default())
 }
 
 pub(crate) use crate::simplify::combsimp::combsimp;
@@ -360,13 +361,13 @@ pub(crate) fn hyper_sum(ap: &[Expr], bq: &[Expr], x: &Expr) -> (Expr, Expr) {
 }
 
 /// `limit_seq(e, n)`.
-pub(crate) fn limit_seq(_e: &Expr, _n: &Expr) -> Option<Expr> {
-    not_ported("limit_seq (sympy.series)")
+pub(crate) fn limit_seq(e: &Expr, n: &Expr) -> Option<Expr> {
+    crate::series::limitseq::limit_seq(e, Some(n), 5)
 }
 
 /// `is_decreasing(e, interval)`.
-pub(crate) fn is_decreasing(_e: &Expr, _interval: &Expr) -> Option<bool> {
-    not_ported("is_decreasing (sympy.calculus)")
+pub(crate) fn is_decreasing(e: &Expr, interval: &Expr) -> Option<bool> {
+    crate::calculus::singularities::is_decreasing(e, interval, None)
 }
 
 /// `solveset(e, x, domain)`.
@@ -375,8 +376,8 @@ pub(crate) fn solveset(_e: &Expr, _x: &Expr, _domain: &Expr) -> Expr {
 }
 
 /// `residue(e, x, x0)`.
-pub(crate) fn residue(_e: &Expr, _x: &Expr, _x0: &Expr) -> Expr {
-    not_ported("residue (sympy.series)")
+pub(crate) fn residue(e: &Expr, x: &Expr, x0: &Expr) -> Expr {
+    crate::series::residues::residue(e, x, x0)
 }
 
 /// `poly.sqf_part().all_roots()`.

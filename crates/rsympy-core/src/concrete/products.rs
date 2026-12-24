@@ -171,16 +171,6 @@ pub(crate) fn rewrite_sum(e: &Expr, _args: &[Expr], _h: &Hints) -> Option<Expr> 
     Some(exp(&with_limits(C::Sum, &log(e.arg(0)), limits(e))))
 }
 
-/// `Product._eval_simplify(**kwargs)`.
-pub fn eval_simplify(e: &Expr, hints: &Hints) -> Expr {
-    let rv = crate::simplify::sums::product_simplify(e, hints);
-    if hints.is_set("doit") {
-        rv.doit(&Hints::default())
-    } else {
-        rv
-    }
-}
-
 /// `Product.is_convergent()`.
 pub fn product_is_convergent(e: &Expr) -> Expr {
     let term = e.arg(0);

@@ -7,6 +7,8 @@
 //! are not ported, nor are results that need `Piecewise`, `Heaviside` or
 //! `DiracDelta`.
 
+mod series;
+
 use crate::add::add;
 use crate::assume::{fuzzy_not, fuzzy_or};
 use crate::basic::{Pattern, SubsArgs, atoms, has};
@@ -269,6 +271,10 @@ impl Head for SignHead {
         let two_da = ops::mul(&Expr::integer(2), &a.diff(x));
         Some(ops::mul(&two_da, &call(C::DiracDelta, vec![at])))
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, _, _, cdir| series::sign_nseries(e, x, cdir);
+    }
 }
 
 /// `sign.eval(arg)`.
@@ -442,6 +448,10 @@ impl Head for AbsHead {
         let term = |part: &Expr| ops::mul(part, &part.diff(x));
         let sum = ops::add(&term(&re(a)), &term(&im(a)));
         Some(ops::div(&sum, &abs(a)).rewrite("sign"))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::abs_nseries(e, x, n, logx);
     }
 }
 
@@ -680,6 +690,11 @@ impl Head for ArgHead {
         let two = Expr::integer(2);
         let den = ops::add(&ops::pow(&x, &two), &ops::pow(&y, &two));
         Some(ops::div(&num, &den))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, _, cdir| series::arg_nseries(e, x, n, cdir);
+        leading_term = |e, x, _, cdir| series::arg_leading_term(e, x, cdir);
     }
 }
 

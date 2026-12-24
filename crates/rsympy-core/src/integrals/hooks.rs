@@ -82,12 +82,12 @@ pub fn ratsimp(e: &Expr) -> Expr {
 }
 
 /// `simplify(e, doit=doit)`.
-pub fn simplify(e: &Expr, _doit: bool) -> Expr {
-    // Atoms come back before anything is tried.
-    if e.args().is_empty() {
-        return e.clone();
-    }
-    not_ported("simplify")
+pub fn simplify(e: &Expr, doit: bool) -> Expr {
+    let options = crate::simplify::SimplifyOptions {
+        doit,
+        ..Default::default()
+    };
+    crate::simplify::simplify_with(e, &options)
 }
 
 /// `powdenest(e, polar=True)`.

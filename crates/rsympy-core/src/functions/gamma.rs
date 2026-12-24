@@ -3,6 +3,8 @@
 //!
 //! Not ported: the series methods, `_eval_is_meromorphic`, `multigamma`.
 
+mod series;
+
 use rsympy_num::Int;
 
 use crate::add::add;
@@ -159,6 +161,11 @@ impl Head for GammaHead {
             _ => default_eval_is(e, fact),
         }
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::gamma_nseries(e, x, n, logx);
+        leading_term = |e, x, _, _| series::gamma_leading_term(e, x);
+    }
 }
 
 /// `gamma._eval_expand_func()`.
@@ -306,6 +313,10 @@ impl Head for LowergammaHead {
 
     fn eval_evalf(&self, e: &Expr, prec: i64) -> Option<Expr> {
         Some(evalfs::incomplete_gamma(e, prec))
+    }
+
+    crate::series::hooks::series_hooks! {
+        aseries = |e, n, args0, x, _| series::lowergamma_aseries(e, n, args0, x);
     }
 }
 
@@ -567,6 +578,11 @@ impl Head for PolygammaHead {
         let res = res.unwrap_or_else(|e| crate::error::raise_ctx(e));
         Some(crate::evalf::from_mpmath(&res, prec))
     }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = |e, x, logx, _| series::polygamma_leading_term(e, x, logx);
+        aseries = series::polygamma_aseries;
+    }
 }
 
 /// `x._to_mpmath(prec)` as an mpmath number.
@@ -737,6 +753,11 @@ impl Head for GammaOrderHead {
         let nprec = rsympy_mpf::prec_to_dps(prec);
         Some(crate::evalf::evalf(&as_polygamma(e), nprec))
     }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = |e, x, _, _| series::gamma_order_leading_term(e, x);
+        aseries = series::gamma_order_aseries;
+    }
 }
 
 /// `digamma._eval_expand_func` and `trigamma._eval_expand_func`:
@@ -833,6 +854,11 @@ impl Head for LoggammaHead {
     fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
         let z = e.arg(0);
         (!z.is_cls(C::Zero) && !z.is_cls(C::NegativeInfinity)).then(|| loggamma(&conjugate(z)))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::loggamma_nseries(e, x, n, logx);
+        aseries = series::loggamma_aseries;
     }
 }
 

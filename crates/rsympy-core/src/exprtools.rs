@@ -194,6 +194,14 @@ impl Exponent {
         }
     }
 
+    /// `self * other`.
+    pub fn mul(&self, other: &Exponent) -> Exponent {
+        match (self, other) {
+            (Exponent::Int(a), Exponent::Int(b)) => Exponent::Int(a * b),
+            _ => Exponent::Expr(ops::mul(&self.to_expr(), &other.to_expr())),
+        }
+    }
+
     /// `self*n` for a Python int `n`.
     pub fn mul_int(&self, n: &Int) -> Exponent {
         match self {
@@ -2077,8 +2085,9 @@ pub fn fraction(e: &Expr, exact: bool) -> (Expr, Expr) {
 /// `Expr.is_constant` simplifies, then evaluates at 0, at 1 and at random
 /// points until two values differ. A polynomial in the free symbols that has
 /// a nonconstant term cannot pass that as a constant, so for those the
-/// answer is `False` without the search; other expressions need `simplify`.
+/// answer is `False` without the search.
 fn negative_exponent_is_constant(ex: &Expr) -> bool {
+    let is_constant = || crate::simplify::constant::is_constant(ex, &[]) == Some(true);
     if ex.is_number() {
         return true;
     }
@@ -2104,12 +2113,12 @@ fn negative_exponent_is_constant(ex: &Expr) -> bool {
                     None => powers.push((b, n)),
                 }
             } else if !((f.is_Rational() || f.is_NumberSymbol()) && f.is_zero() == Some(false)) {
-                not_ported("fraction(exact=True): Expr.is_constant (needs simplify)");
+                return is_constant();
             }
         }
         powers.sort_by(|a, b| crate::compare::compare(&a.0, &b.0));
         if !powers.is_empty() && monomials.contains(&powers) {
-            not_ported("fraction(exact=True): Expr.is_constant (needs simplify)");
+            return is_constant();
         }
         monomials.push(powers);
     }

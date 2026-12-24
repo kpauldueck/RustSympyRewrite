@@ -1,16 +1,41 @@
-//! The parts of `sympy.simplify` that evaluation itself calls:
-//! `signsimp` (`Abs.eval`), `logcombine` (`exp.eval`), with
-//! `simplify.cse_opts.sub_pre`/`sub_post`, `Expr.count_ops` for an `Expr`,
-//! and `Basic.replace` with a callable or a class as the query.
+//! `sympy.simplify.simplify`, with `combsimp`, `ratsimp`, and the methods of
+//! `Expr` that are built on `simplify`.
+//!
+//! | Rust | Python |
+//! |---|---|
+//! | [`simplify`], [`simplify_with`] | `simplify(expr, **kwargs)`, the pipeline |
+//! | `eval` | the `_eval_simplify` methods |
+//! | `stages` | the pipeline's calls into the rest of SymPy |
+//! | [`separate`] | `separatevars` |
+//! | [`sums`] | `sum_simplify`, `sum_combine`, `product_simplify`, ... |
+//! | [`special`] | `hypersimp`, `inversecombine`, `kroneckersimp`, `nthroot`, ... |
+//! | [`combsimp`], [`ratsimp`] | the modules of these names |
+//! | [`constant`] | `Expr.equals`, `Expr.is_constant`, `Expr._random` |
+//!
+//! This file has the parts that evaluation itself calls: `signsimp`
+//! (`Abs.eval`), `logcombine` (`exp.eval`) and `posify`.
 
+pub mod bessel;
 pub mod combsimp;
+pub mod constant;
+pub mod dotprod;
+mod eval;
 pub mod gammasimp;
 pub mod hyperexpand;
+mod pipeline;
+pub mod ratsimp;
+pub mod separate;
+pub mod special;
+pub mod stages;
 pub mod sums;
 
+pub use pipeline::{Measure, SimplifyOptions, simplify, simplify_with};
+
+
 use crate::add::add;
-use crate::basic::{Pattern, atoms};
+use crate::basic::SubsArgs;
 use crate::expr::Expr;
+use crate::facts::Fact;
 use crate::functions::{call_with, log};
 use crate::generated::{ClassId as C, Tag};
 use crate::matching::replace_where;
@@ -19,7 +44,7 @@ use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
 use crate::simptools::count_ops;
-use crate::traversal::{Keys, bottom_up, preorder_traversal};
+use crate::traversal::bottom_up;
 
 /// `expr.replace(cls, value)`: `value(*e.args)` for every instance `e` of
 /// `cls`.
@@ -43,7 +68,7 @@ pub fn signsimp(expr: &Expr, evaluate: Option<bool>) -> Expr {
     // get rid of an pre-existing unevaluation regarding sign
     let twice = |x: &Expr| ops::neg(&ops::neg(x));
     let e = replace_where(expr, &hollow_sign, &twice);
-    let e = sub_post(&sub_pre(&e));
+    let e = crate::cse::sub_post(&crate::cse::sub_pre(&e));
     if simple(&e) {
         return e;
     }
@@ -56,65 +81,6 @@ pub fn signsimp(expr: &Expr, evaluate: Option<bool>) -> Expr {
     }
     if evaluate {
         return replace_where(&e, &hollow_sign, &twice);
-    }
-    e
-}
-
-/// `sub_pre(e)`: replaces `y - x` with `-(x - y)` if -1 can be extracted
-/// from `y - x`.
-pub fn sub_pre(e: &Expr) -> Expr {
-    // replacing Add, A, from which -1 can be extracted with -1*-A
-    let adds = |e: &Expr| atoms(e, &[Pattern::Class(C::Add)]);
-    let mut reps: PyDict<Expr, Expr> = PyDict::new();
-    let mut ignore = Vec::new();
-    for a in adds(e) {
-        if !a.could_extract_minus_sign() {
-            continue;
-        }
-        let na = ops::neg(&a);
-        if na.is_Mul() {
-            // e.g. MatExpr
-            ignore.push(a);
-            continue;
-        }
-        reps.insert(a, crate::mul::from_args(vec![s::negative_one(), na], None));
-    }
-
-    let e = e.xreplace(&reps);
-
-    // repeat again for persisting Adds but mark these with a leading 1, -1
-    // e.g. y - x -> 1*-1*(x - y)
-    let mut negs: PyDict<Expr, Expr> = PyDict::new();
-    let mut again = adds(&e);
-    crate::compare::sorted_default(&mut again);
-    for a in again {
-        if ignore.contains(&a) {
-            continue;
-        }
-        if let Some(r) = reps.get(&a) {
-            negs.insert(a, r.clone());
-        } else if a.could_extract_minus_sign() {
-            let v = vec![s::one(), s::negative_one(), ops::neg(&a)];
-            negs.insert(a, crate::mul::from_args(v, None));
-        }
-    }
-    e.xreplace(&negs)
-}
-
-/// `sub_post(e)`: replaces `1*-1*x` with `-x`.
-pub fn sub_post(e: &Expr) -> Expr {
-    let mut replacements = Vec::new();
-    for node in preorder_traversal(e, Keys::None) {
-        if node.is_Mul() && node.arg(0).is_cls(C::One) && node.arg(1).is_cls(C::NegativeOne) {
-            let r = ops::neg(&crate::mul::from_args(node.args()[2..].to_vec(), None));
-            replacements.push((node, r));
-        }
-    }
-    let mut e = e.clone();
-    for (node, r) in replacements {
-        let mut rule = PyDict::new();
-        rule.insert(node, r);
-        e = e.xreplace(&rule);
     }
     e
 }
@@ -276,4 +242,25 @@ fn logcombine_node(rv: &Expr, force: bool) -> Expr {
     }
 
     add(other)
+}
+
+/// `posify(eq)`: `eq` with every symbol whose sign is unknown replaced by a
+/// positive Dummy of the same name, and `{dummy: symbol}`.
+pub fn posify(eq: &Expr) -> (Expr, PyDict<Expr, Expr>) {
+    let mut reps = Vec::new();
+    for symbol in eq.free_symbols() {
+        if symbol.is_positive().is_some() {
+            continue;
+        }
+        let Some(data) = symbol.symbol_data() else {
+            crate::error::not_ported(format!("posify with a {}", symbol.class_name()));
+        };
+        let known = data.assumptions0.items(false).into_iter();
+        let mut facts = vec![(Fact::Positive, true)];
+        facts.extend(known.filter_map(|(fact, v)| Some((fact, v?))));
+        let positive = crate::symbol::dummy(Some(&data.name), &facts);
+        reps.push((symbol, positive));
+    }
+    let eq = crate::basic::subs(eq, SubsArgs::Unordered(reps.clone()), false);
+    (eq, reps.into_iter().map(|(s, r)| (r, s)).collect())
 }

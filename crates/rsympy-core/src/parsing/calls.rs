@@ -42,6 +42,21 @@ const METHODS: [&str; 11] = [
     "subs",
 ];
 
+/// The keyword arguments of `expand`: `deep`, and the other hints.
+pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
+    let mut deep = true;
+    let mut hints = Hints::default();
+    for (k, v) in &kw {
+        match (k.as_str(), v) {
+            ("deep", v) => deep = v.truthy(),
+            ("modulus", _) => not_ported("expand with a modulus"),
+            (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+            _ => not_ported("expand with this hint"),
+        }
+    }
+    (deep, hints)
+}
+
 /// Whether [`call_method`] knows the method `name`.
 pub(crate) fn has_method(name: &str) -> bool {
     METHODS.contains(&name)
@@ -86,13 +101,27 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         return v;
     }
     check_attribute(e, name);
+    if e.is_cls(C::ExprCondPair)
+        && let Some(o) = super::routes_hooks::attribute(e, name)
+    {
+        return o;
+    }
+    if let Some(o) = super::routes_sequences::own_attribute(e, name) {
+        return o;
+    }
+    if e.is_a(Tag::Set)
+        && let Some(o) = super::routes_sets::attribute(e, name)
+    {
+        return o;
+    }
     if routes_gaps::has_method(e, name) {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
     if let Some(v) = routes_gaps::attribute(e, name) {
         return v;
     }
-    if !is_plain(e) {
+    let known = is_plain(e) || e.is_a(Tag::SeqBase) || e.is_a(Tag::Set) || e.is_cls(C::Tuple);
+    if !known && !(e.is_cls(C::Indexed) && name == "subs") {
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -222,6 +251,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         Err(args) => args,
     };
     let e = obj.as_expr().expect("a method of a SymPy object");
+    if super::routes_sequences::has_own_method(e, name) {
+        return super::routes_sequences::call_method(e, name, args);
+    }
     args = match super::routes_matrices::method(e, name, args) {
         Ok(v) => return v,
         Err(args) => args,
@@ -333,6 +365,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 },
             };
             let options = EvalfOptions {
+                subs,
                 maxn: small(maxn, 100),
                 chop: match chop {
                     None | Some(Obj::Bool(false)) => Chop::No,
@@ -346,7 +379,6 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 },
                 quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
-                subs,
             };
             let n = small(n, 15);
             Obj::Expr(if name == "n" {

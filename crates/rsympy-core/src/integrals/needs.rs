@@ -11,7 +11,7 @@ use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expand::expand_mul;
 use crate::expr::Expr;
 use crate::functions::Hints;
-use crate::generated::{ClassId as C, Tag};
+use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::parsing::Obj;
@@ -110,59 +110,19 @@ pub fn factor(e: &Expr) -> Expr {
     polytools::factor(e)
 }
 
-/// `simplify(e, **kwargs)`: atoms, a function of a rational multiple of a
-/// symbol, a rational power of a symbol, Booleans and Relationals.
+/// `simplify(e)`.
 pub fn simplify(e: &Expr) -> Expr {
-    if !e.is_a(Tag::Expr) || e.is_Atom() || e.is_zero() == Some(true) {
-        return crate::logic::simplify::simplify(e);
-    }
-    let multiple = |a: &Expr| {
-        let (_, v) = a.as_coeff_Mul(true);
-        v.is_Symbol() && v.is_commutative() == Some(true)
-    };
-    let simple = match e.cls() {
-        C::Exp
-        | C::Sin
-        | C::Cos
-        | C::Log
-        | C::Asin
-        | C::Acos
-        | C::Atan
-        | C::Sinh
-        | C::Cosh
-        | C::Asinh
-        | C::Acosh => multiple(e.arg(0)),
-        C::Pow => e.arg(1).is_Rational() && multiple(e.arg(0)) && e.arg(0).is_Symbol(),
-        _ => false,
-    };
-    if simple {
-        return e.clone();
-    }
-    not_ported("simplify")
+    crate::simplify::simplify(e)
 }
 
 /// `simplify(e) == 0`.
 pub fn simplifies_to_zero(e: &Expr) -> bool {
-    if e.is_zero() == Some(true) {
-        return true;
-    }
-    if e.is_Atom() {
-        return false;
-    }
-    // simplify starts with cancel and together, and finds 0 for a rational
-    // function that is 0; it gives 0 for nothing else
-    if e.free_symbols().is_empty() || e.is_rational_function(&[]) != Some(true) {
-        if e.is_zero() == Some(false) {
-            return false;
-        }
-        not_ported("simplify");
-    }
-    polytools::cancel(e).is_zero() == Some(true)
+    e.is_zero() == Some(true) || simplify(e).is_cls(C::Zero)
 }
 
 /// `e.trigsimp()`.
-pub fn trigsimp(_e: &Expr) -> Expr {
-    not_ported("trigsimp")
+pub fn trigsimp(e: &Expr) -> Expr {
+    crate::trigsimp::trigsimp(e)
 }
 
 // ---------------------------------------------------------------------------

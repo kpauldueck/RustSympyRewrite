@@ -260,45 +260,6 @@ pub fn eval_difference_delta(e: &Expr, n: &Expr, step: &Expr) -> Expr {
     sum3(&f, k, &(upper + 1), &new_upper).doit(&Hints::default())
 }
 
-/// `Sum._eval_simplify(**kwargs)`.
-pub fn eval_simplify(e: &Expr, hints: &Hints) -> Expr {
-    let mut function = e.arg(0).clone();
-    if is_deep(hints) {
-        function = hooks::simplify_with(&function, hints);
-    }
-
-    // split the function into adds
-    let (mut s_t, mut o_t) = (Vec::new(), Vec::new());
-    for term in function.expand(true, &Hints::default()).add_args() {
-        if term.has_cls(C::Sum) {
-            // if there is an embedded sum here
-            // it is of the form x * (Sum(whatever))
-            // hence we make a Mul out of it, and simplify all interior sum terms
-            let out_terms = term
-                .expand(true, &Hints::default())
-                .mul_args()
-                .iter()
-                .map(|t| {
-                    if t.is_cls(C::Sum) {
-                        eval_simplify(t, hints)
-                    } else {
-                        t.clone()
-                    }
-                })
-                .collect();
-            // turn it back into a Mul
-            s_t.push(crate::mul::mul(out_terms));
-        } else {
-            o_t.push(term);
-        }
-    }
-
-    // next try to combine any interior sums for further simplification
-    let mut terms = vec![crate::simplify::sums::sum_combine(&s_t)];
-    terms.extend(o_t);
-    crate::simplify::sums::factor_sum(&crate::add::add(terms), limits(e))
-}
-
 /// `Sum.reverse_order(*indices)`.
 pub fn reverse_order(e: &Expr, indices: &[LimitRef]) -> Expr {
     let (sign, limits) = reversed_limits(e, indices);

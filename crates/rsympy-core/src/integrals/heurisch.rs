@@ -328,8 +328,7 @@ fn solve_without(eqs: &[Expr], x: &Expr) -> Vec<PyDict<Expr, Expr>> {
             kept.push(e.clone());
         } else if !free.is_empty() {
             // solve leaves out what is not constant and has no unknown
-            let at = |p: i64| e.subs(x, &Expr::rational(p, 13));
-            if !crate::radsimp::surely_different(&at(17), &at(23)) {
+            if crate::simplify::constant::is_constant(e, &[]) != Some(false) {
                 not_ported("solve: is_constant of an equation without unknowns");
             }
         } else if e.is_zero() != Some(true) {

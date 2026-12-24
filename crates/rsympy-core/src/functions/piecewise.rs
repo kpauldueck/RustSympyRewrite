@@ -1,8 +1,11 @@
 //! `sympy.functions.elementary.piecewise`: `ExprCondPair`, `Piecewise`,
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
-//! Not ported: `piecewise_simplify` and the series methods. The
-//! integration methods are in [`crate::integrals::interval`].
+//! `piecewise_simplify` is in `piecewise_simplify.rs`, the series methods
+//! are in `series`, the integration methods in
+//! [`crate::integrals::interval`].
+
+mod series;
 
 use crate::basic::{Pattern, atoms, has};
 use crate::compare::ordered;
@@ -12,7 +15,6 @@ use crate::expr::Expr;
 use crate::functions::minmax::{max, min};
 use crate::functions::{Head, Hints, call};
 use crate::generated::{ClassId as C, Tag};
-use crate::inequalities::solve_inequality;
 use crate::logic::boolalg::{
     and, distribute_and_over_or, distribute_or_over_and, eq_py_bool, ite, not, or, simplify_logic,
     to_cnf, to_nnf,
@@ -22,6 +24,8 @@ use crate::numbers::s;
 use crate::ops;
 use crate::py::PyDict;
 use crate::relational::{canonical, canonical_coeff, negated, weak};
+
+pub use super::piecewise_simplify::piecewise_simplify;
 
 const PIECEWISE: Pattern = Pattern::Class(C::Piecewise);
 
@@ -142,6 +146,11 @@ impl Head for PiecewiseHead {
 
     fn eval_power(&self, e: &Expr, exp: &Expr) -> Option<Expr> {
         Some(map_exprs(e, &|x| ops::pow(x, exp)))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::nseries(e, x, n, logx);
+        leading_term = |e, x, _, _| series::leading_term(e, x);
     }
 }
 
@@ -714,22 +723,7 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
     }
     let mut reps: PyDict<Expr, Expr> = PyDict::new();
     for r in keys {
-        let mut rv = match catch(|| solve_inequality(&r, sym)) {
-            Ok(v) => v,
-            Err(e) if e.kind.is_subclass_of(ErrorKind::NotImplementedError) => return None,
-            Err(e) => reraise(e),
-        };
-        if rv.is_a(Tag::Relational) && (rv.arg(0) != sym || rv.arg(1).free_symbols().contains(sym))
-        {
-            return None; // Unable to solve relational
-        }
-        let line = [
-            ops::lt(&s::negative_infinity(), sym),
-            ops::lt(sym, &s::infinity()),
-        ];
-        if rv == and(line.to_vec()) {
-            rv = s::true_();
-        }
+        let mut rv = crate::inequality::solve_inequality(&r, sym, false);
         match rv.cls() {
             // this equality has been affirmed to have the form
             // Eq(sym, rhs) where rhs is sym-free; it represents
