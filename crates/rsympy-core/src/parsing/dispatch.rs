@@ -41,7 +41,8 @@ static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::
 static OTHERS: LazyLock<Mutex<HashMap<String, &'static NsEntry>>> = LazyLock::new(Mutex::default);
 
 /// The class or function whose `module.qualname` is `target`. It need not
-/// be ported: using it then says so.
+/// be ported: using it then says so. What rsympy knows to be a class is one
+/// whatever `is_class` says, as the first caller makes the entry for all.
 pub fn object(target: &str, is_class: bool) -> Obj {
     let known = match target {
         "sympy.S" => super::namespace::default_global("S"),
@@ -67,7 +68,10 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         name: name.rsplit('.').next().expect("a name"),
         kind: if enum_member(name) {
             NsKind::Other
-        } else if is_class {
+        } else if is_class
+            || crate::testing::class_by_path(name).is_some()
+            || super::instance::class_row(name).is_some()
+        {
             NsKind::Type
         } else {
             NsKind::Callable
