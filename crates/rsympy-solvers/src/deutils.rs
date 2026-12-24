@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use rsympy_core::basic::{self, Pattern, SubsArgs};
-use rsympy_core::error::{ErrorKind, raise};
+use rsympy_core::error::{ErrorKind, not_ported, raise};
 use rsympy_core::expr::Expr;
 use rsympy_core::functions::Hints as DoitHints;
 use rsympy_core::ops;
@@ -133,6 +133,28 @@ impl From<&Expr> for Key {
 /// What a classifier found for one hint, as a dict. (Python ints are
 /// Integers here.)
 pub type MatchDict = PyDict<Key, Expr>;
+
+/// The dict that a caller gives as `match`.
+pub(crate) fn match_arg(o: Option<Obj>, what: &str) -> MatchDict {
+    const NAMES: [&str; 14] = [
+        "a3", "b", "b3", "c", "c3", "d", "e", "f0", "f0val", "p", "q", "terms", "x0", "y",
+    ];
+    let Some(Obj::Dict(d)) = o else {
+        not_ported(format!("{what} with a match that is no dict"));
+    };
+    let mut m = MatchDict::new();
+    for (k, v) in d.borrow().iter() {
+        let key = match k {
+            Obj::Str(k) => match NAMES.iter().find(|n| ***n == **k) {
+                Some(n) => Key::Str(n),
+                None => continue, // (nothing reads it)
+            },
+            k => Key::Expr(sympify_expr(k)),
+        };
+        m.insert(key, sympify_expr(v));
+    }
+    m
+}
 
 /// `match[key]`.
 pub(crate) fn item(m: &MatchDict, key: impl Into<Key>) -> Expr {

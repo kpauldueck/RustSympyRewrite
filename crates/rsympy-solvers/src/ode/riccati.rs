@@ -478,12 +478,11 @@ pub(crate) fn compute_m_ybar(
 
 /// What `solve_aux_eq` finds.
 enum AuxSolution {
-    /// `m == 0`, and `1` is a solution (`psol == 1 and coeffs == 0`).
-    One,
-    /// The polynomial and its coefficients (`len(coeffs) > 0`).
+    /// `m == 0`: what is left of the equation for `p(x) = 1`, 0 if that is a
+    /// solution.
+    One(Poly),
+    /// The polynomial and its coefficients, none if it is no solution.
     Polynomial(Poly, PyDict<Expr, Expr>),
-    /// No solution.
-    Nothing,
 }
 
 /// `solve_aux_eq(numa, dena, numy, deny, x, m)`: a polynomial solution of
@@ -519,15 +518,10 @@ fn solve_aux_eq(
     if m != 0 {
         // m is a non-zero integer. Find the constant terms using undetermined coefficients
         let coeffs = linsolve_dict(&auxeq.all_coeffs(), &psyms);
-        if coeffs.is_empty() {
-            return AuxSolution::Nothing;
-        }
         AuxSolution::Polynomial(psol, coeffs)
-    } else if auxeq.is_zero() {
-        // m == 0 . Check if 1 (x**0) is a solution to the auxiliary equation
-        AuxSolution::One
     } else {
-        AuxSolution::Nothing
+        // m == 0 . Check if 1 (x**0) is a solution to the auxiliary equation
+        AuxSolution::One(auxeq)
     }
 }
 
@@ -710,15 +704,15 @@ pub fn solve_riccati(
             match solve_aux_eq(&num, &den, &numy, &deny, x, m as usize) {
                 // Step 12 : If valid polynomial solution exists, append solution.
                 // m == 0 case: p(x) = 1, so p'(x)/p(x) term need not be added
-                AuxSolution::One => presol.push(ybar),
+                AuxSolution::One(left) if left.is_zero() => presol.push(ybar),
                 // m is a positive integer and there are valid coefficients
-                AuxSolution::Polynomial(psol, coeffs) => {
+                AuxSolution::Polynomial(psol, coeffs) if !coeffs.is_empty() => {
                     // Substitute the valid coefficients to get p(x)
                     let psol = psol.xreplace(&coeffs);
                     // y(x) = ybar(x) + p'(x)/p(x)
                     presol.push(ybar + psol.diff().expr() / psol.expr());
                 }
-                AuxSolution::Nothing => {}
+                _ => {}
             }
         }
     }
@@ -854,6 +848,24 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             let (num, den) = (poly_arg(num), poly_arg(den));
             vectors_obj(construct_c_case_2(&num, &den, &x, &pole, mul))
         }
+        "construct_c" => {
+            let [num, den, x, poles, muls] = args.bind(["num", "den", "x", "poles", "muls"], 5);
+            let (num, den) = (poly_arg(num), poly_arg(den));
+            let muls = ints(muls);
+            let c = construct_c(&num, &den, &expr_arg(x, name), &exprs(poles), &muls);
+            // (the one choice of a simple pole is a Python 1)
+            let vectors = |(c, mul): (_, &_)| match mul {
+                1 => Obj::list(vec![Obj::list(vec![Obj::Int(1.into())])]),
+                _ => vectors_obj(c),
+            };
+            Obj::list(c.into_iter().zip(&muls).map(vectors).collect())
+        }
+        "construct_d" => {
+            let [num, den, x, val_inf] = args.bind(["num", "den", "x", "val_inf"], 4);
+            let (num, den) = (poly_arg(num), poly_arg(den));
+            let val_inf = int_arg(&val_inf.expect("required"));
+            vectors_obj(construct_d(&num, &den, &expr_arg(x, name), val_inf))
+        }
         "construct_d_case_6" => {
             let [num, den, x] = args.bind(["num", "den", "x"], 3);
             let x = expr_arg(x, name);
@@ -884,6 +896,31 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
                 None => Obj::list(vec![]),
             }
         }
+        "linsolve_dict" => {
+            let [eqs, syms] = args.bind(["eq", "syms"], 2).map(exprs);
+            dict_obj(linsolve_dict(&eqs, &syms))
+        }
+        "solve_aux_eq" => {
+            let names = ["numa", "dena", "numy", "deny", "x", "m"];
+            let [numa, dena, numy, deny, x, m] = args.bind(names, 6);
+            let [numa, dena, numy, deny] = [numa, dena, numy, deny].map(poly_arg);
+            let m = usize::try_from(int_arg(&m.expect("required")))
+                .unwrap_or_else(|_| not_ported("solve_aux_eq of a negative degree"));
+            Obj::tuple(
+                match solve_aux_eq(&numa, &dena, &numy, &deny, &expr_arg(x, name), m) {
+                    // (SymPy's Poly has the domain ZZ[] without generators)
+                    AuxSolution::One(_) => not_ported("solve_aux_eq of degree 0"),
+                    AuxSolution::Polynomial(psol, coeffs) => {
+                        vec![Obj::Expr(psol.node()), dict_obj(coeffs), Obj::Bool(true)]
+                    }
+                },
+            )
+        }
+        "remove_redundant_sols" => {
+            let [sol1, sol2, x] = args.bind(["sol1", "sol2", "x"], 3);
+            let [sol1, sol2, x] = [sol1, sol2, x].map(|o| expr_arg(o, name));
+            remove_redundant_sols(&sol1, &sol2, &x).map_or(Obj::None, Obj::Expr)
+        }
         "solve_riccati" => {
             let [fx, x, b0, b1, b2, gensol] = args.bind(["fx", "x", "b0", "b1", "b2", "gensol"], 5);
             let [fx, x, b0, b1, b2] = [fx, x, b0, b1, b2].map(|o| expr_arg(o, name));
@@ -893,6 +930,20 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         _ => return Err(args),
     })
+}
+
+/// The expressions in a list or tuple.
+fn exprs(o: Option<Obj>) -> Vec<Expr> {
+    let items = rsympy_core::parsing::dispatch::iterate(&o.expect("required"));
+    items.iter().map(sympify_expr).collect()
+}
+
+fn dict_obj(d: PyDict<Expr, Expr>) -> Obj {
+    Obj::dict(
+        d.into_iter()
+            .map(|(k, v)| (Obj::Expr(k), Obj::Expr(v)))
+            .collect(),
+    )
 }
 
 fn int_arg(o: &Obj) -> i64 {

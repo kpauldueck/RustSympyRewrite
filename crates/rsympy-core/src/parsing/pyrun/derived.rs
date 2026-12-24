@@ -1073,6 +1073,16 @@ pub(super) fn call_native(n: &Native, mut args: Args) -> Obj {
                 vec![("method".into(), method.clone())],
             )
         }
+        (Native::WRAPS, [f]) => {
+            given(1, &args);
+            let g = args.pos.remove(0);
+            let Obj::Lambda(function) = &g else {
+                not_ported("functools.wraps for what is no Python function");
+            };
+            function.set_attribute("__name__", dispatch::attribute(f, "__name__"));
+            function.set_attribute("__wrapped__", f.clone());
+            g
+        }
         (Native::REPLACE, [reps]) => {
             given(1, &args);
             crate::parsing::utilities::replaced(reps, args.pos.remove(0))
