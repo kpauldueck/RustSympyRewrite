@@ -221,12 +221,12 @@ pub fn factor(e: &Expr) -> Expr {
     if e.mul_args().iter().all(gen_power) {
         return e.clone();
     }
-    not_ported("factor (sympy.polys)")
+    crate::polys::polytools::factor(e)
 }
 
 /// `together(e)`.
-pub(crate) fn together(_e: &Expr) -> Expr {
-    not_ported("together (sympy.polys)")
+pub(crate) fn together(e: &Expr) -> Expr {
+    crate::polys::rationaltools::together(e, false, true)
 }
 
 /// `check_assumptions(e, **like.assumptions0)`.
@@ -495,8 +495,8 @@ pub(crate) fn is_decreasing(_e: &Expr, _interval: &Expr) -> Option<bool> {
 }
 
 /// `solveset(e, x, domain)`.
-pub(crate) fn solveset(_e: &Expr, _x: &Expr, _domain: &Expr) -> Expr {
-    not_ported("solveset (sympy.solvers)")
+pub(crate) fn solveset(e: &Expr, x: &Expr, domain: &Expr) -> Expr {
+    crate::polyhooks::solveset(e, Some(x), domain)
 }
 
 /// `residue(e, x, x0)`.
