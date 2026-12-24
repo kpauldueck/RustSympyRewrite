@@ -1,8 +1,11 @@
 //! Functions and classes of SymPy that only pass Python functions around.
 //! They are run from their source, without what a call can't show.
 
+use std::rc::Rc;
+
 use crate::parsing::dispatch;
-use crate::parsing::eval::Args;
+use crate::parsing::eval::{Args, type_error};
+use crate::parsing::instance::Inst;
 use crate::parsing::protocol::ObjectArea;
 use crate::parsing::pyobj::Obj;
 
@@ -16,7 +19,7 @@ pub(crate) static TUPLES: ObjectArea = ObjectArea {
 
 pub(crate) static VECTORIZE: ObjectArea = ObjectArea {
     prefix: "sympy.core.multidimensional.vectorize",
-    function: call,
+    method: vectorize,
     ..ObjectArea::NONE
 };
 
@@ -25,6 +28,26 @@ pub(crate) static METHODS: ObjectArea = ObjectArea {
     function: call,
     ..ObjectArea::NONE
 };
+
+fn vectorize(_: &str, name: &str, obj: &Rc<Inst>, args: &mut Args) -> Option<Obj> {
+    let pos = std::mem::take(&mut args.pos);
+    match name {
+        "__init__" => {
+            args.no_more_keywords();
+            if !(pos.iter()).all(|a| matches!(a, Obj::Int(_) | Obj::Bool(_) | Obj::Str(_))) {
+                type_error("a is of invalid type");
+            }
+            obj.set("mdargs", Obj::tuple(pos));
+            Some(Obj::None)
+        }
+        "__call__" => {
+            let mdargs = dispatch::iterate(&obj.get("mdargs"));
+            let made = dispatch::call(&defined(MULTIDIMENSIONAL, "vectorize"), mdargs, vec![]);
+            Some(dispatch::call(&made, pos, std::mem::take(&mut args.kw)))
+        }
+        _ => None,
+    }
+}
 
 const CONTAINERS: &str = "
 def tuple_wrapper(method):
@@ -140,10 +163,16 @@ fn call(path: &str, args: &mut Args) -> Option<Obj> {
     let (module, name) = path.rsplit_once('.')?;
     let source = match (module, name) {
         ("sympy.core.containers", "tuple_wrapper") => CONTAINERS,
-        ("sympy.core.multidimensional", "vectorize") => MULTIDIMENSIONAL,
         ("sympy.core.decorators", "sympify_return" | "sympify_method_args") => DECORATORS,
         _ => return None,
     };
+    let made = defined(source, name);
+    let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
+    Some(dispatch::call(&made, pos, kw))
+}
+
+/// What `source` defines as `name`.
+fn defined(source: &str, name: &str) -> Obj {
     let module = Scope::module(vec![]);
     module.star.set(true);
     let body = crate::parsing::parser::parse_module(source);
@@ -152,7 +181,5 @@ fn call(path: &str, args: &mut Args) -> Option<Obj> {
         Flow::Next => {}
         _ => unreachable!("definitions only"),
     }
-    let made = module.lookup(name);
-    let (pos, kw) = (std::mem::take(&mut args.pos), std::mem::take(&mut args.kw));
-    Some(dispatch::call(&made, pos, kw))
+    module.lookup(name)
 }
