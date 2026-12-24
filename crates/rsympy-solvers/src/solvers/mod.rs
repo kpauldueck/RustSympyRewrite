@@ -290,10 +290,10 @@ fn replace_cls(e: &Expr, cls: C, value: &dyn Fn(&Expr) -> Expr) -> Expr {
     .0
 }
 
-/// `warnings.warn(...)`: the text is not kept, but asking for warnings must
-/// not go unnoticed.
-fn warn(what: &str) -> ! {
-    not_ported(format!("a warning: {what}"))
+/// `warnings.warn(text)`: Python prints it to stderr and goes on. (SymPy
+/// breaks the lines of some of these texts at 70 characters.)
+fn warn(text: &str) {
+    eprintln!("UserWarning: \n\tWarning: {text}");
 }
 
 /// `recast_to_symbols(eqs, symbols)`: the equations and symbols with a
@@ -510,7 +510,9 @@ pub fn checksol_dict(f: &Expr, sol: &mut Sol, flags: &Flags) -> Option<bool> {
     }
 
     if flags.warn.unwrap_or(false) {
-        warn("could not verify solution");
+        let pairs = sol.iter().map(|(k, v)| format!("{k}: {v}"));
+        let sol = pairs.collect::<Vec<_>>().join(", ");
+        warn(&format!("could not verify solution {{{sol}}}."));
     }
     None
 }
@@ -662,7 +664,10 @@ pub fn solve(eqs: Eqs, symbols: Syms, mut flags: Flags) -> Solution {
                 );
             }
             if warns {
-                warn("assumptions about the variable are not handled currently");
+                warn(&format!(
+                    "assumptions about variable '{}' are not handled currently.",
+                    symbols[0]
+                ));
             }
             return Solution::Expr(polys::reduce_inequalities(&f, &symbols));
         }
@@ -990,17 +995,23 @@ pub fn solve(eqs: Eqs, symbols: Syms, mut flags: Flags) -> Solution {
 
     if check && !solution.is_empty() {
         // assumption checking
-        let mut got_none = false; // whether one or more symbols gave None
+        let mut got_none = Vec::new(); // solutions for which one or more symbols gave None
         solution.retain(|sol| {
             let v = fuzzy_and(
                 sol.iter()
                     .map(|(symb, val)| check_assumptions_of(val, symb)),
             );
-            got_none |= v.is_none();
+            if v.is_none() && warns {
+                let pairs = sol.iter().map(|(k, v)| format!("{k}: {v}"));
+                got_none.push(format!("{{{}}}", pairs.collect::<Vec<_>>().join(", ")));
+            }
             v != Some(false)
         });
-        if warns && got_none {
-            warn("assumptions concerning following solution(s) cannot be checked");
+        if !got_none.is_empty() {
+            warn(&format!(
+                "assumptions concerning following solution(s) cannot be checked:\n\t{}",
+                got_none.join(", ")
+            ));
         }
     }
 

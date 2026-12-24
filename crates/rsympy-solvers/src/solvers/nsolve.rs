@@ -119,6 +119,9 @@ pub fn nsolve(args: &NsolveArgs) -> NsolveResult {
             "\nexpected a one-dimensional and numerical function",
         )
     };
+    if syms.is_empty() && args.fargs.is_none() {
+        raise(ErrorKind::KeyError, "'pop from an empty set'");
+    }
     let [sym] = syms.as_slice() else { not_one() };
     match &args.fargs {
         None => {}
@@ -141,6 +144,7 @@ pub fn nsolve(args: &NsolveArgs) -> NsolveResult {
     // but sending the numerator is left to the user since sometimes
     // the function is better behaved when the denominator is present
     // e.g., issue 11768
+    no_derivative(&f);
     let vars = std::slice::from_ref(sym);
     let call = |x: &[Value]| vec![eval(&f, vars, x).value()];
     let x = findroot(&call, None, args);
@@ -166,6 +170,7 @@ fn nsolve_system(f: &[Expr], fargs: &Fs, args: &NsolveArgs) -> NsolveResult {
         .iter()
         .map(|fi| fargs.iter().map(|x| fi.diff(x)).collect())
         .collect();
+    f.iter().chain(j.iter().flatten()).for_each(no_derivative);
     let call = |x: &[Value]| f.iter().map(|fi| eval(fi, fargs, x).value()).collect();
     let jacobian = |x: &[Value]| -> Vec<Vec<Value>> {
         j.iter()
@@ -301,6 +306,21 @@ fn eval(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
         C::Pi => constant(CtxConstant::Pi),
         C::Exp1 => constant(CtxConstant::E),
         C::GoldenRatio => constant(CtxConstant::Phi),
+        C::EulerGamma | C::Catalan => {
+            let (prec, rnd) = (ctx::prec(), rsympy_mpf::Rnd::Nearest);
+            N::Val(Value::Mpf(match e.cls() {
+                C::Catalan => rsympy_mpf::mpf_catalan(prec, rnd),
+                _ => rsympy_mpf::mpf_euler(prec, rnd),
+            }))
+        }
+        C::Mod => match (ev(e.arg(0)).value(), ev(e.arg(1)).value()) {
+            (Value::Mpf(a), Value::Mpf(b)) => {
+                let (prec, rnd) = (ctx::prec(), rsympy_mpf::Rnd::Nearest);
+                let v = rsympy_mpf::mpf_mod(&a, &b, prec, rnd);
+                N::Val(Value::Mpf(ok(v.map_err(Into::into))))
+            }
+            _ => raise(TypeError, "unsupported operand type(s) for %"),
+        },
         C::ImaginaryUnit => N::Complex(0.0, 1.0),
         C::Add => {
             // StrPrinter._print_Add
@@ -334,8 +354,35 @@ fn eval(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
         C::Acsc => ev(&e.rewrite("asin")),
         C::Asec => ev(&e.rewrite("acos")),
         C::Coth | C::Csch | C::Sech => ev(&e.rewrite("exp")),
+        C::Binomial => ev(&e.rewrite("gamma")),
+        C::Sinc => ev(&e.rewrite("sin")),
+        C::Heaviside => ev(&e.rewrite("Piecewise")),
         C::Acoth | C::Acsch | C::Asech => ev(&e.rewrite("log")),
+        C::Max | C::Min => {
+            // (Python's: the first of the greatest ones, as it is)
+            let mut items = e.args().iter().map(ev);
+            let first = items.next().expect("Max has arguments");
+            items.fold(first, |best, x| {
+                let (a, b) = (x.value(), best.value());
+                let better = if e.is_cls(C::Max) {
+                    ctx::gt(&a, &b)
+                } else {
+                    ctx::lt(&a, &b)
+                };
+                if ok(better) { x } else { best }
+            })
+        }
+        C::And | C::Or | C::Not => N::Int(Int::from(i64::from(eval_cond(e, &ev)))),
+        _ if e.is_a(Tag::Relational) || e.is_a(Tag::BooleanAtom) => {
+            N::Int(Int::from(i64::from(eval_cond(e, &ev))))
+        }
+        // (a Symbol that is no argument stands for itself, and mpmath's
+        // matrix takes no Symbols)
+        C::Symbol | C::Dummy => raise(TypeError, format!("cannot create mpf from {e}")),
         cls => {
+            if let Some(v) = eval_special(e, &ev) {
+                return v;
+            }
             let f = match cls {
                 C::Exp => Builtin::Exp,
                 C::Sin => Builtin::Sin,
@@ -351,6 +398,7 @@ fn eval(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
                 C::Acosh => Builtin::Acosh,
                 C::Atanh => Builtin::Atanh,
                 C::Floor => Builtin::Floor,
+                C::Frac => Builtin::Frac,
                 C::Ceiling => Builtin::Ceil,
                 C::Gamma => Builtin::Gamma,
                 C::Loggamma => Builtin::Loggamma,
@@ -360,6 +408,102 @@ fn eval(e: &Expr, vars: &[Expr], x: &[Value]) -> N {
             N::Val(ok(ctx::builtin(f, &ev(e.arg(0)).value())))
         }
     }
+}
+
+/// `CodePrinter._print_Derivative` refuses every Derivative but that of a
+/// function it has a method for, at the time the function is made.
+fn no_derivative(e: &Expr) {
+    if e.is_cls(C::Derivative) {
+        let obj = e.arg(0);
+        if !obj.args().iter().all(Expr::is_Symbol) {
+            raise(
+                ValueError,
+                "MpmathPrinter._print_Derivative(...) only supports functions with symbols as \
+                 arguments.",
+            );
+        } else if obj.is_cls(C::Zeta) {
+            not_ported("lambdify of a derivative of zeta");
+        }
+        raise(
+            ErrorKind::PrintMethodNotImplementedError,
+            format!(
+                "Printer has no method: _print_Derivative_{}",
+                obj.class_name()
+            ),
+        );
+    }
+    e.args().iter().for_each(no_derivative);
+}
+
+/// The functions that mpmath's module has under SymPy's name, or under the
+/// one in `lambdify.MPMATH_TRANSLATIONS`.
+fn eval_special(e: &Expr, ev: &dyn Fn(&Expr) -> N) -> Option<N> {
+    use rsympy_mpf::{ctx_bessel, ctx_elliptic, ctx_expint, ctx_gamma, ctx_hyper, ctx_zeta};
+    let args: Vec<pynum::N> = e
+        .args()
+        .iter()
+        .map(|a| match ev(a) {
+            N::Int(i) => pynum::N::I(i),
+            N::Complex(re, im) => pynum::N::C(re, im),
+            N::Val(v) => pynum::N::V(v),
+        })
+        .collect();
+    let one = |f: fn(&pynum::N) -> pynum::N| f(&args[0]);
+    let two = |f: fn(&pynum::N, &pynum::N) -> pynum::N| f(&args[0], &args[1]);
+    let n = args.len();
+    let first = |f: fn(&Value) -> Value| pynum::N::V(f(&args[0].value()));
+    let v = pynum::attempt(|| {
+        Some(match (e.cls(), n) {
+            (C::Re, 1) => first(ctx::re),
+            (C::Im, 1) => first(ctx::im),
+            (C::Conjugate, 1) => first(ctx::conj),
+            (C::Arg, 1) => pynum::N::V(pynum::ok(ctx::arg(&args[0].value()))),
+            (C::Erf, 1) => one(ctx_expint::erf),
+            (C::Erfc, 1) => one(ctx_expint::erfc),
+            (C::Erfi, 1) => one(ctx_expint::erfi),
+            (C::Erfinv, 1) => one(ctx_expint::erfinv),
+            (C::LambertW, 1 | 2) => {
+                let branch = if n == 2 {
+                    args[1].value()
+                } else {
+                    ctx::convert_int(&Int::ZERO)
+                };
+                pynum::N::V(pynum::ok(ctx_gamma::lambertw(&args[0].value(), &branch)))
+            }
+            (C::Besselj, 2) => ctx_bessel::besselj(&args[0], &args[1], 0),
+            (C::Bessely, 2) => ctx_bessel::bessely(&args[0], &args[1], 0),
+            (C::Besseli, 2) => two(ctx_bessel::besseli),
+            (C::Besselk, 2) => two(ctx_bessel::besselk),
+            (C::Airyai, 1) => ctx_bessel::airyai(&args[0], 0),
+            (C::Airybi, 1) => ctx_bessel::airybi(&args[0], 0),
+            (C::Polygamma, 2) => {
+                let pynum::N::I(m) = &args[0] else {
+                    return None;
+                };
+                pynum::psi(m.as_i64()?, &args[1])
+            }
+            (C::Zeta, 1) => ctx_zeta::zeta(&args[0], &pynum::N::from(1), 0),
+            (C::Zeta, 2) => ctx_zeta::zeta(&args[0], &args[1], 0),
+            (C::Harmonic, 1) => one(ctx_zeta::harmonic),
+            (C::Polylog, 2) => two(ctx_zeta::polylog),
+            (C::Ei, 1) => one(ctx_expint::ei),
+            (C::Si, 1) => one(ctx_expint::si),
+            (C::Ci, 1) => one(ctx_expint::ci),
+            (C::Shi, 1) => one(ctx_expint::shi),
+            (C::Chi, 1) => one(ctx_expint::chi),
+            (C::Li, 1) => ctx_expint::li(&args[0], false),
+            (C::Expint, 2) => two(ctx_expint::expint),
+            (C::Fresnels, 1) => one(ctx_expint::fresnels),
+            (C::Fresnelc, 1) => one(ctx_expint::fresnelc),
+            (C::Beta, 2) => two(ctx_hyper::beta),
+            (C::EllipticK, 1) => one(ctx_elliptic::ellipk),
+            (C::EllipticE, 1) => one(ctx_elliptic::ellipe),
+            (C::EllipticE, 2) => two(ctx_elliptic::ellipe_incomplete),
+            (C::EllipticF, 2) => two(ctx_elliptic::ellipf),
+            _ => return None,
+        })
+    });
+    ok(v).map(|v| N::Val(v.value()))
 }
 
 /// `MpmathPrinter._print_Integral`: `mpmath.quad` of a lambda.

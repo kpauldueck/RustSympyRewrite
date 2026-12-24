@@ -167,7 +167,11 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
         "solve_linear_system" | "minsolve_linear_system" => {
             let flags = take_flags(&mut args);
             args.kw.clear();
+            let columns = columns(&args);
             let (system, symbols) = matrix_and_rest(&mut args)?;
+            if name == "solve_linear_system" && columns != Some(symbols.len() + 1) {
+                raise(ErrorKind::AssertionError, "");
+            }
             let sol = if name == "solve_linear_system" {
                 solve_linear_system(&system, &symbols)
             } else {
@@ -176,7 +180,11 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             sol.map_or(Obj::None, dict)
         }
         "solve_linear_system_LU" => {
+            let columns = columns(&args);
             let (system, symbols) = matrix_and_rest(&mut args)?;
+            if columns != Some(system.len() + 1) {
+                raise(ErrorKind::ValueError, "Rows should be equal to columns - 1");
+            }
             dict(solve_linear_system_lu(&system, &symbols))
         }
         "det_perm" => Obj::Expr(det_perm(&matrix_and_rest(&mut args)?.0)),
@@ -260,7 +268,17 @@ fn items(o: &Obj) -> Vec<Expr> {
 /// The first argument of `solve`.
 fn equations(f: &Obj) -> Eqs {
     match f {
-        f if python_items(f).is_some() => Eqs::Many(items(f)),
+        f if let Some(v) = python_items(f) => {
+            // (`sympify` leaves these as they are)
+            let nested = |o: &Obj| matches!(o, Obj::List(_) | Obj::Set(_) | Obj::Dict(_));
+            if v.iter().any(nested) {
+                raise(
+                    ErrorKind::AttributeError,
+                    "'list' object has no attribute 'is_Relational'",
+                );
+            }
+            Eqs::Many(items(f))
+        }
         f => sympify_expr(f).into(),
     }
 }
@@ -305,6 +323,16 @@ fn first_and_rest(args: &mut Args) -> (Expr, Vec<Expr>) {
 
 /// `(matrix, *symbols)`, or `(matrix, symbols)`
 #[allow(clippy::type_complexity)]
+/// `system.cols` of the first argument, a Matrix (its rows do not tell when
+/// there are none).
+fn columns(args: &Args) -> Option<usize> {
+    let system = args
+        .pos
+        .first()
+        .and_then(rsympy_core::parsing::matobj::matrix)?;
+    Some(system.cols())
+}
+
 fn matrix_and_rest(args: &mut Args) -> Result<(Vec<Vec<Expr>>, Vec<Expr>), Args> {
     let rows = args.pos.first().and_then(matrix_rows);
     let Some(rows) = rows else {

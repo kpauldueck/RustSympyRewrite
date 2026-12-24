@@ -5,6 +5,7 @@
 //! `r - x0`).
 
 use rsympy_num::{Int, Rational};
+use rsympy_poly::Dom;
 
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -273,11 +274,22 @@ pub struct RootSides {
 /// whether `(r - x0).is_nonpositive` holds for every root `r`, and whether
 /// `(r - x0).is_nonnegative` does.
 pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
-    let Some(p) = coeffs(d, x) else {
-        not_ported("real_roots of a polynomial with coefficients that are not rational");
+    let p = match coeffs(d, x) {
+        Some(p) if x0.is_Rational() => p,
+        _ => {
+            let roots = real_roots_or_roots(d, x);
+            let all = |fact: fn(&Expr) -> Option<bool>| {
+                let mut roots = roots.iter();
+                roots.all(|r| fact(&crate::ops::sub(r, x0)) == Some(true))
+            };
+            return RootSides {
+                none_above: all(Expr::is_nonpositive),
+                none_below: all(Expr::is_nonnegative),
+            };
+        }
     };
-    if p.len() < 2 || !x0.is_Rational() {
-        not_ported("real_roots of a constant, or about a point that is not rational");
+    if p.len() < 2 {
+        not_ported("real_roots of a constant");
     }
     let x0 = Rational::new(x0.p(), x0.q()).expect("a nonzero denominator");
     let seq = sturm(&p);
@@ -294,6 +306,55 @@ pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
         none_above: at_x0 == at_inf,
         none_below: at_neg_inf - at_x0 == is_root,
     }
+}
+
+/// The distinct items of
+///
+/// ```text
+/// try:
+///     currentroots = real_roots(d)
+/// except (PolynomialError, NotImplementedError):
+///     currentroots = [r for r in roots(d, x) if r.is_extended_real]
+/// ```
+fn real_roots_or_roots(d: &Expr, x: &Expr) -> Vec<Expr> {
+    use crate::polys::{options::Options, polyroots, polytools};
+    let options = Options {
+        greedy: Some(false),
+        ..Options::default()
+    };
+    let sorted_roots = || {
+        let (f, _) = polytools::poly_from_expr(d, &options).ok()?;
+        if f.gens != [x.clone()] {
+            return None; // multivariate
+        }
+        let f = match f.dom() {
+            Dom::RR(_) => f.to_exact(),
+            Dom::ZZI | Dom::QQI | Dom::CC(_) | Dom::Alg(_) | Dom::FF(_) => {
+                not_ported("real_roots over this domain")
+            }
+            _ => f,
+        };
+        let (coeff, f) = polyroots::preprocess_roots(&f);
+        if *f.dom() != Dom::ZZ {
+            return None; // sorted roots not supported
+        }
+        let mut roots = Vec::new();
+        for (f, _) in f.factor_list().1 {
+            roots.extend(match f.degree(0) {
+                Some(1) => polyroots::roots_linear(&f),
+                Some(2) => polyroots::roots_quadratic(&f),
+                _ => not_ported("real_roots with a CRootOf"),
+            });
+        }
+        roots.retain(|r| r.is_extended_real() == Some(true));
+        Some(roots.iter().map(|r| crate::ops::mul(&coeff, r)).collect())
+    };
+    sorted_roots().unwrap_or_else(|| {
+        let gens = [crate::parsing::Obj::Expr(x.clone())];
+        let roots = polyroots::roots(d, &gens, &polyroots::RootsOptions::default());
+        let real = |r: &&Expr| r.is_extended_real() == Some(true);
+        roots.iter().map(|(r, _)| r).filter(real).cloned().collect()
+    })
 }
 
 /// `Poly(e, x)`'s coefficients in ascending order, for an expression whose
