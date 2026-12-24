@@ -6,22 +6,23 @@
 
 use rsympy_num::{Int, Rational};
 
-use crate::error::not_ported;
+use crate::error::{ErrorKind, catch_any, not_ported};
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::ops;
 
 /// The coefficients of a univariate polynomial, constant term first, with
 /// no zero leading coefficient (empty for 0).
 pub(crate) type Coeffs = Vec<Rational>;
 
-fn trim(mut p: Coeffs) -> Coeffs {
+pub(crate) fn trim(mut p: Coeffs) -> Coeffs {
     while p.last().is_some_and(Rational::is_zero) {
         p.pop();
     }
     p
 }
 
-fn mul_coeffs(a: &Coeffs, b: &Coeffs) -> Coeffs {
+pub(crate) fn mul_coeffs(a: &Coeffs, b: &Coeffs) -> Coeffs {
     if a.is_empty() || b.is_empty() {
         return vec![];
     }
@@ -81,6 +82,79 @@ pub(crate) fn coeffs(e: &Expr, x: &Expr) -> Option<Coeffs> {
     }
 }
 
+/// Why [`poly_coeffs`] has no answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NoCoeffs {
+    /// `PolynomialError`: `x` occurs in what is no power of it.
+    NotPolynomial,
+    /// A polynomial whose coefficients are not all rational.
+    Domain,
+}
+
+/// The coefficients of `poly(e, x)`.
+pub(crate) fn poly_coeffs(e: &Expr, x: &Expr) -> Result<Coeffs, NoCoeffs> {
+    let (coeffs, rational) = poly_terms(e, x)?;
+    if rational {
+        Ok(coeffs)
+    } else {
+        Err(NoCoeffs::Domain)
+    }
+}
+
+/// [`poly_coeffs`] with a 1 for a coefficient that is not rational, and
+/// whether there was none of these.
+fn poly_terms(e: &Expr, x: &Expr) -> Result<(Coeffs, bool), NoCoeffs> {
+    let mut rational = true;
+    let mut out: Coeffs = vec![];
+    for term in e.add_args() {
+        let mut product: Coeffs = vec![Rational::from(1)];
+        for factor in term.mul_args() {
+            let (base, exp) = crate::exprtools::decompose_power_int(&factor);
+            let next = if factor.is_Rational() {
+                trim(vec![
+                    Rational::new(factor.p(), factor.q()).expect("a nonzero denominator"),
+                ])
+            } else if factor.is_Add() {
+                let (c, r) = poly_terms(&factor, x)?;
+                rational &= r;
+                c
+            } else if factor.is_Pow()
+                && factor.arg(0).is_Add()
+                && factor.arg(1).is_Integer()
+                && !factor.arg(1).p().is_negative()
+            {
+                let (c, r) = poly_terms(factor.arg(0), x)?;
+                rational &= r;
+                power(&c, &exp)
+            } else if base == *x && exp.is_positive() {
+                power(&vec![Rational::from(0), Rational::from(1)], &exp)
+            } else if factor.free_symbols().contains(x) {
+                return Err(NoCoeffs::NotPolynomial);
+            } else {
+                rational = false;
+                vec![Rational::from(1)]
+            };
+            product = mul_coeffs(&product, &next);
+        }
+        if out.len() < product.len() {
+            out.resize(product.len(), Rational::from(0));
+        }
+        for (o, v) in out.iter_mut().zip(&product) {
+            *o = &*o + v;
+        }
+    }
+    Ok((trim(out), rational))
+}
+
+/// `base**n`.
+fn power(base: &Coeffs, n: &Int) -> Coeffs {
+    let n = n
+        .as_u64()
+        .filter(|&n| n <= 1000)
+        .unwrap_or_else(|| not_ported("a polynomial of a large degree"));
+    (0..n).fold(vec![Rational::from(1)], |acc, _| mul_coeffs(&acc, base))
+}
+
 fn derivative(p: &Coeffs) -> Coeffs {
     p.iter()
         .enumerate()
@@ -90,7 +164,7 @@ fn derivative(p: &Coeffs) -> Coeffs {
 }
 
 /// Quotient and remainder of `a` by the nonzero `b`.
-fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
+pub(crate) fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
     let lead = b.last().expect("a nonzero divisor");
     let mut r = a.clone();
     let mut q = vec![Rational::from(0); (a.len() + 1).saturating_sub(b.len())];
@@ -108,6 +182,37 @@ fn div_rem(a: &Coeffs, b: &Coeffs) -> (Coeffs, Coeffs) {
         r = trim(r);
     }
     (trim(q), r)
+}
+
+/// `p` over its leading coefficient.
+pub(crate) fn monic(p: &Coeffs) -> Coeffs {
+    let lead = p.last().expect("a nonzero polynomial");
+    p.iter()
+        .map(|c| c.div(lead).expect("a nonzero divisor"))
+        .collect()
+}
+
+/// The monic greatest common divisor; not both are zero.
+pub(crate) fn gcd(a: &Coeffs, b: &Coeffs) -> Coeffs {
+    let (mut a, mut b) = (a.clone(), b.clone());
+    while !b.is_empty() {
+        let r = div_rem(&a, &b).1;
+        (a, b) = (b, r);
+    }
+    monic(&a)
+}
+
+/// `p(x + h)`.
+pub(crate) fn shift(p: &Coeffs, h: i64) -> Coeffs {
+    let step = vec![Rational::from(h), Rational::from(1)];
+    p.iter().rev().fold(vec![], |acc, c| {
+        let mut out = mul_coeffs(&acc, &step);
+        match out.first_mut() {
+            Some(c0) => *c0 = &*c0 + c,
+            None => out.push(c.clone()),
+        }
+        trim(out)
+    })
 }
 
 /// The Sturm sequence of the square-free part of the nonzero `p`.
@@ -145,6 +250,17 @@ fn sign_at(p: &Coeffs, at: &Rational) -> i32 {
         .signum()
 }
 
+/// The number of distinct real roots of the nonzero `p`.
+pub(crate) fn count_real_roots(p: &Coeffs) -> usize {
+    let seq = sturm(p);
+    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
+    let at_neg_inf = sign_changes(
+        seq.iter()
+            .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
+    );
+    at_neg_inf - sign_changes(seq.iter().map(lead))
+}
+
 /// Where the real roots of a polynomial lie relative to a point.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RootSides {
@@ -158,20 +274,10 @@ pub struct RootSides {
 /// whether `(r - x0).is_nonpositive` holds for every root `r`, and whether
 /// `(r - x0).is_nonnegative` does.
 pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
-    let monomial = || {
-        // c*x**n, whatever number c is: only 0 is a root
-        let c = symbolic_coeffs(d, x)?;
-        let (_, below) = c.split_last()?;
-        (!below.is_empty() && below.iter().all(|c| c.is_cls(C::Zero)))
-            .then(|| (0..c.len()).map(|i| Rational::from(i64::from(i + 1 == c.len()))))
-            .map(Iterator::collect)
+    let p = match coeffs(d, x) {
+        Some(p) if p.len() >= 2 && x0.is_Rational() => p,
+        _ => return algebraic_root_sides(d, x, x0),
     };
-    let Some(p) = coeffs(d, x).or_else(monomial) else {
-        not_ported("real_roots of a polynomial with coefficients that are not rational");
-    };
-    if p.len() < 2 || !x0.is_Rational() {
-        not_ported("real_roots of a constant, or about a point that is not rational");
-    }
     let x0 = Rational::new(x0.p(), x0.q()).expect("a nonzero denominator");
     let seq = sturm(&p);
     let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
@@ -186,6 +292,22 @@ pub fn root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
     RootSides {
         none_above: at_x0 == at_inf,
         none_below: at_neg_inf - at_x0 == is_root,
+    }
+}
+
+/// [`root_sides`] for other coefficients, from the roots themselves.
+fn algebraic_root_sides(d: &Expr, x: &Expr, x0: &Expr) -> RootSides {
+    let kinds = [ErrorKind::PolynomialError, ErrorKind::NotImplementedError];
+    let found = catch_any(&kinds, || crate::polys::roots::real_roots(d));
+    let found = found.unwrap_or_else(|_| {
+        let roots = crate::polyhooks::roots(d, x);
+        let real = roots.keys().filter(|r| r.is_extended_real() == Some(true));
+        real.cloned().collect()
+    });
+    let away: Vec<Expr> = found.iter().map(|r| ops::sub(r, x0)).collect();
+    RootSides {
+        none_above: away.iter().all(|r| r.is_nonpositive() == Some(true)),
+        none_below: away.iter().all(|r| r.is_nonnegative() == Some(true)),
     }
 }
 
@@ -283,6 +405,30 @@ fn find_root(p: &Coeffs) -> Option<Rational> {
     None
 }
 
+/// Whether the nonzero `p` has no real root `r` with `a < r < b`; `None`
+/// is the infinity on that side.
+pub(crate) fn no_root_between(p: &Coeffs, a: Option<&Rational>, b: Option<&Rational>) -> bool {
+    if p.is_empty() {
+        return false;
+    }
+    let seq = sturm(p);
+    let lead = |p: &Coeffs| p.last().map_or(0, Rational::signum);
+    let from = match a {
+        Some(a) => sign_changes(seq.iter().map(|p| sign_at(p, a))),
+        None => sign_changes(
+            seq.iter()
+                .map(|p| if p.len() % 2 == 0 { -lead(p) } else { lead(p) }),
+        ),
+    };
+    // the roots in (a, b]
+    let count = from
+        - match b {
+            Some(b) => sign_changes(seq.iter().map(|p| sign_at(p, b))),
+            None => sign_changes(seq.iter().map(lead)),
+        };
+    count == usize::from(b.is_some_and(|b| sign_at(&seq[0], b) == 0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -299,6 +445,12 @@ mod tests {
         assert_eq!(at(-3) - at(3), 2);
         assert_eq!(at(0) - at(3), 1);
         assert_eq!(at(1) - at(3), 0);
+        let none = |a: Option<i64>, b: Option<i64>| {
+            let (a, b) = (a.map(Rational::from), b.map(Rational::from));
+            no_root_between(&poly(&[2, -3, 0, 1]), a.as_ref(), b.as_ref())
+        };
+        assert!(none(Some(-2), Some(1)) && none(Some(1), None) && none(None, Some(-2)));
+        assert!(!none(Some(-3), Some(1)) && !none(None, None) && !none(Some(0), Some(2)));
         // x**2 + 1
         let seq = sturm(&poly(&[1, 0, 1]));
         let at = |v: i64| sign_changes(seq.iter().map(|p| sign_at(p, &Rational::from(v))));

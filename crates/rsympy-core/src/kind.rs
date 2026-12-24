@@ -17,6 +17,8 @@ pub enum Kind {
     Number,
     Boolean,
     Matrix(Box<Kind>),
+    /// `VectorKind(element_kind)` of `sympy.vector`.
+    Vector(Box<Kind>),
     /// `TupleKind(*args)`.
     Tuple(Vec<Kind>),
     /// `SetKind(element_kind)`; `None` is the empty set's.
@@ -66,6 +68,7 @@ impl fmt::Display for Kind {
             Kind::Number => f.write_str("NumberKind"),
             Kind::Boolean => f.write_str("BooleanKind"),
             Kind::Matrix(k) => write!(f, "MatrixKind({k})"),
+            Kind::Vector(k) => write!(f, "VectorKind({k})"),
             Kind::Tuple(v) => {
                 let v: Vec<String> = v.iter().map(Kind::to_string).collect();
                 write!(f, "TupleKind({})", v.join(", "))
@@ -117,6 +120,10 @@ fn mul_two(a: &Kind, b: &Kind) -> Kind {
         }
         (Kind::Number, k @ (Kind::Ket | Kind::Bra | Kind::Operator))
         | (k @ (Kind::Ket | Kind::Bra | Kind::Operator), Kind::Number) => k.clone(),
+        // num_vec_mul of sympy/vector/kind.py
+        (Kind::Number, Kind::Vector(k)) | (Kind::Vector(k), Kind::Number) => {
+            Kind::Vector(Box::new(mul_two(&Kind::Number, k)))
+        }
         _ => Kind::Undefined,
     }
 }
@@ -128,10 +135,21 @@ fn elements(entries: &[Expr]) -> Kind {
 
 /// `e.kind`.
 pub fn kind(e: &Expr) -> Kind {
+    if e.info().area && crate::stats::matrix::shape(e).is_some() {
+        return Kind::Matrix(Box::new(Kind::Number));
+    }
+    if e.is_cls(C::BaseScalar) {
+        return Kind::Number;
+    }
+    // (the class attribute of `Vector`)
+    if crate::vector::vector::is_vector(e) {
+        return Kind::Vector(Box::new(Kind::Number));
+    }
     if let Some(k) = areas::overridden(e, "kind", vec![], &Hints::default()) {
         return Kind::from_obj(&k)
             .unwrap_or_else(|| not_ported(format!("this kind of a {}", e.class_name())));
     }
+    e.check_own("kind");
     let of = |i: usize| kind(e.arg(i));
     let args = || e.args().iter().map(kind);
     if e.is_a(Tag::Number) || e.is_a(Tag::NumberSymbol) {
@@ -224,6 +242,7 @@ fn set_kind(e: &Expr) -> Kind {
         ),
         C::Complement | C::CartesianComplexRegion => kind(e.arg(0)),
         C::EmptySet => Kind::Set(None),
+        C::DisjointUnion => same(parts(C::SetBase), Kind::Set(None), set(Kind::Undefined)),
         C::FiniteSet => set(elements(e.args())),
         C::ProductSet => {
             let v = e.args().iter().map(|a| match kind(a) {

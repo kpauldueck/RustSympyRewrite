@@ -159,6 +159,10 @@ impl ExOps for CoreOps {
         })
     }
 
+    fn sum(&self, items: &[Obj]) -> Obj {
+        wrap(&crate::add::add(unwrap_all(items)))
+    }
+
     fn neg(&self, _raw: bool, a: &Obj) -> Obj {
         wrap(&ops::neg(&unwrap(a)))
     }
@@ -192,6 +196,15 @@ impl ExOps for CoreOps {
             Sign::NonPositive => lead().is_nonpositive() == Some(true),
             Sign::NonNegative => lead().is_nonnegative() == Some(true),
         }
+    }
+
+    fn below_zero(&self, k: &Dom, a: &El) -> Option<bool> {
+        let Dom::Alg(field) = k else { return None };
+        if !unwrap(&field.ext).is_comparable() {
+            return None;
+        }
+        let a = to_sympy(k, a);
+        Some(a != s::zero() && ops::lt(&a, &s::zero()).truthy())
     }
 
     fn numer_denom(&self, a: &Obj) -> (Obj, Obj) {

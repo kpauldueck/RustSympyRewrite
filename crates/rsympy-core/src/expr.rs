@@ -66,6 +66,12 @@ pub(crate) enum Data {
     SubsUnknown,
     /// A `Poly` or `PurePoly`.
     Poly(Arc<crate::polys::Poly>),
+    /// A `GroebnerBasis`.
+    Groebner(Arc<crate::polys::groebner::GroebnerBasis>),
+    /// A `ComplexRootOf`, which its args do not take part in comparing.
+    Root(Arc<crate::polys::rootoftools::RootOf>),
+    /// A `RootSum`, likewise.
+    RootSum(Arc<crate::polys::rootoftools::RootSum>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
 }
@@ -370,12 +376,20 @@ impl Node {
         }
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
+        if matches!(cls, ClassId::Polygon | ClassId::Triangle) {
+            // the same for every order of the vertices that is equal
+            h.write_u64(crate::geometry::polygon::ring_hash(args));
+            return h.finish();
+        }
         // the Attrs are no part of the hash
         match &data {
             Data::Attrs(_) => Data::None.hash(&mut h),
             data => data.hash(&mut h),
         }
-        if !matches!(data, Data::Subs(_) | Data::SubsUnknown) {
+        if !matches!(
+            data,
+            Data::Subs(_) | Data::SubsUnknown | Data::Root(_) | Data::RootSum(_)
+        ) {
             for a in args {
                 h.write_u64(a.0.hash);
             }
@@ -414,7 +428,13 @@ impl Expr {
         Expr::make_full(cls, Data::None, args, kb, Some(commutative))
     }
 
-    fn make_full(
+    /// A node of a class whose `is_commutative` is a property that is True.
+    pub(crate) fn make_commuting(cls: ClassId, data: Data, args: Vec<Expr>) -> Expr {
+        let kb = CLASS_DEFAULTS[cls as usize];
+        Expr::make_full(cls, data, args, kb, Some(Some(true)))
+    }
+
+    pub(crate) fn make_full(
         cls: ClassId,
         data: Data,
         args: Vec<Expr>,
@@ -756,7 +776,11 @@ impl Expr {
             // ExprWithLimits.is_number, meijerg.is_number
             None if matches!(
                 self.cls(),
-                ClassId::Integral | ClassId::Sum | ClassId::Product | ClassId::Meijerg
+                ClassId::Integral
+                    | ClassId::NonElementaryIntegral
+                    | ClassId::Sum
+                    | ClassId::Product
+                    | ClassId::Meijerg
             ) =>
             {
                 self.free_symbols().is_empty()
@@ -796,10 +820,12 @@ impl PartialEq for Expr {
                     (&a.data, &b.data),
                     (Data::None, Data::Attrs(_)) | (Data::Attrs(_), Data::None)
                 ))
-            && (matches!(a.data, Data::Subs(_))
+            && (matches!(a.data, Data::Subs(_) | Data::Root(_) | Data::RootSum(_))
                 || a.args == b.args
                     && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
                         || a.facts.load().items(false) == b.facts.load().items(false))
+                || matches!(a.cls, ClassId::Polygon | ClassId::Triangle)
+                    && crate::geometry::polygon::same_ring(&a.args, &b.args)
                 || matches!(a.data, Data::SubsUnknown)
                     && crate::error::not_ported("Subs._hashable_content of an unported function"))
     }

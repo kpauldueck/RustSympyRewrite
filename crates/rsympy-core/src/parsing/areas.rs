@@ -84,6 +84,11 @@ impl Area {
 }
 
 static AREAS: &[&Area] = &[
+    &super::ext::AREA,
+    &super::routes_groebner::AREA,
+    &super::routes_roots::AREA,
+    &super::routes_monomials::AREA,
+    &super::domainmatrix::AREA,
     &crate::geometry::routes::AREA,
     &crate::physics::biomechanics::AREA,
     &crate::physics::continuum_mechanics::AREA,
@@ -100,6 +105,23 @@ static AREAS: &[&Area] = &[
     &crate::physics::wigner::AREA,
     &crate::stats::routes::AREA,
     &crate::vector::routes::AREA,
+    &super::routes_integrals::AREA,
+];
+
+/// Methods of the packages' classes that take no `self`: a first argument of
+/// the class is not the object they belong to.
+const STATIC: [&str; 11] = [
+    "affine_rank",
+    "are_collinear",
+    "are_concurrent",
+    "are_coplanar",
+    "check",
+    "is_collinear",
+    "is_concyclic",
+    "from_args",
+    "locate_new",
+    "project",
+    "sample",
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
@@ -135,7 +157,25 @@ pub(crate) fn head(cls: ClassId) -> Option<&'static dyn Head> {
     AREAS.iter().find_map(|a| (a.head)(cls))
 }
 
-pub(crate) fn method(obj: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
+pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    // Class.method(obj, ...) is obj.method(...)
+    if let Obj::Entry(class) = obj
+        && let Some(Obj::Expr(e)) = args.pos.first()
+        && e.info().area
+        && crate::testing::class_by_path(class.target) == Some(e.cls())
+        && e.info().own.binary_search(&name).is_ok()
+        && !name.starts_with("__")
+        && !STATIC.contains(&name)
+    {
+        let slf = args.pos.remove(0);
+        return match method(&slf, name, args) {
+            Err(mut args) => {
+                args.pos.insert(0, slf);
+                Err(args)
+            }
+            v => v,
+        };
+    }
     let args = AREAS
         .iter()
         .try_fold(args, |args, a| match (a.method)(obj, name, args) {
@@ -156,10 +196,22 @@ fn check(obj: &Obj, name: &str) {
     }
 }
 
+/// Whether the core's own dispatch has the methods of this area class.
+pub(crate) fn in_core(e: &Expr) -> bool {
+    const MODULES: [&str; 5] = [
+        "sympy.integrals.",
+        "sympy.polys.rootoftools.",
+        "sympy.geometry.",
+        "sympy.stats.",
+        "sympy.vector.",
+    ];
+    MODULES.iter().any(|m| e.info().path.starts_with(m))
+}
+
 /// `e.name(*args, **hints)` for core code that asks an object of any class:
 /// `None` if the class has no such method, or none but the core's own.
 pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) -> Option<Obj> {
-    if !e.info().area || e.info().own.binary_search(&name).is_err() {
+    if !e.info().area || e.info().own.binary_search(&name).is_err() || in_core(e) {
         return None;
     }
     let args = Args {

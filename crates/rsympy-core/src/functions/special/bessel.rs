@@ -1,8 +1,10 @@
 //! `sympy.functions.special.bessel`: the Bessel, Hankel, spherical Bessel
 //! and Airy functions, and Marcum's Q.
 //!
-//! Not ported: the series methods, `_eval_is_meromorphic` and
+//! `_eval_is_meromorphic` is in `series::meromorphic`. Not ported:
 //! `jn_zeros(method='scipy')`.
+
+mod series;
 
 use super::hyper::hyper;
 use super::*;
@@ -349,6 +351,11 @@ impl Head for BesseljHead {
         C::Besselj
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
+    }
+
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
         bessel_fdiff(e, argindex)
     }
@@ -455,6 +462,11 @@ impl Head for BesselyHead {
         C::Bessely
     }
 
+    crate::series::hooks::series_hooks! {
+        nseries = series::bessely_nseries;
+        leading_term = series::leading_term;
+    }
+
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
         bessel_fdiff(e, argindex)
     }
@@ -541,6 +553,12 @@ pub struct BesseliHead;
 impl Head for BesseliHead {
     fn class_id(&self) -> C {
         C::Besseli
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
+        leading_term = series::leading_term;
+        aseries = series::aseries;
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
@@ -654,6 +672,12 @@ pub struct BesselkHead;
 impl Head for BesselkHead {
     fn class_id(&self) -> C {
         C::Besselk
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::besselk_nseries;
+        leading_term = series::besselk_leading_term;
+        aseries = series::aseries;
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {
@@ -1016,6 +1040,10 @@ impl Head for AiryaiHead {
         C::Airyai
     }
 
+    crate::series::hooks::series_hooks! {
+        taylor_term = super::taylor::taylor_term;
+    }
+
     fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
         Some(call(e.cls(), vec![conjugate(e.arg(0))]))
     }
@@ -1117,6 +1145,10 @@ pub struct AirybiHead;
 impl Head for AirybiHead {
     fn class_id(&self) -> C {
         C::Airybi
+    }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = super::taylor::taylor_term;
     }
 
     fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
@@ -1556,6 +1588,11 @@ impl Head for BesseliScaledHead {
     fn class_id(&self) -> C {
         C::BesseliScaled
     }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::scaled_nseries;
+        aseries = series::aseries;
+    }
 }
 
 /// `_besseli._eval_rewrite_as_intractable`.
@@ -1574,6 +1611,11 @@ pub struct BesselkScaledHead;
 impl Head for BesselkScaledHead {
     fn class_id(&self) -> C {
         C::BesselkScaled
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::scaled_nseries;
+        aseries = series::aseries;
     }
 }
 

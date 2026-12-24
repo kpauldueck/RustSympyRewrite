@@ -17,11 +17,11 @@ use crate::symbol::dummy;
 
 use super::expr::{as_leading_term, except_not_implemented, get_o, getn, remove_o};
 use super::outside::trigsimp;
-use super::protocol::{eval_nseries_to, nseries_to};
+use super::protocol::{eval_nseries as own_nseries, nseries};
 
 /// `Add._eval_nseries(x, n, logx, cdir)`.
 pub(super) fn eval_nseries(e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
-    let terms = e.args().iter().map(|t| nseries_to(t, x, n, logx, cdir));
+    let terms = e.args().iter().map(|t| nseries(t, x, n, logx, cdir));
     add(terms.collect())
 }
 
@@ -116,7 +116,7 @@ pub(super) fn eval_as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir
         let two = Expr::integer(2);
         loop {
             let n = ops::add(&n0, &incr);
-            let res = cancel(&eval_nseries_to(&old, x, &n, logx, cdir));
+            let res = cancel(&own_nseries(&old, x, &n, logx, cdir));
             let res = trigsimp(&powsimp(&res, Combine::All));
             if !res.is_Order() {
                 return as_leading_term(&res, x, logx, cdir);
@@ -132,38 +132,4 @@ pub(super) fn eval_as_leading_term(e: &Expr, x: &Expr, logx: Option<&Expr>, cdir
         return ops::add(&from_args(infinite, None), &o);
     }
     new_expr
-}
-
-/// `Add.extract_leading_order(symbols, point)`: the leading terms, each with
-/// its order.
-pub fn extract_leading_order(
-    e: &Expr,
-    symbols: &[Expr],
-    point: Option<&[Expr]>,
-) -> Vec<(Expr, Expr)> {
-    let zeros = vec![s::zero(); symbols.len()];
-    let point = point.filter(|p| !p.is_empty()).unwrap_or(&zeros);
-    let vp: Vec<Expr> = symbols
-        .iter()
-        .zip(point)
-        .map(|(v, p)| crate::derivative::pair(v, p))
-        .collect();
-    let mut lst: Vec<(Expr, Expr)> = Vec::new();
-    for ef in e.args() {
-        let of = order(ef, &vp);
-        if lst
-            .iter()
-            .any(|(_, o)| contains(o, &of) == Some(true) && *o != of)
-        {
-            continue;
-        }
-        let mut new_lst = vec![(ef.clone(), of.clone())];
-        for (e, o) in lst {
-            if !(contains(&of, &o) == Some(true) && o != of) {
-                new_lst.push((e, o));
-            }
-        }
-        lst = new_lst;
-    }
-    lst
 }

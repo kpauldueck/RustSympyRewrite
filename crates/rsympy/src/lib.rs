@@ -19,6 +19,7 @@
 pub use rsympy_core as core;
 pub use rsympy_ntheory as ntheory;
 pub use rsympy_num as num;
+pub use rsympy_solvers as solvers;
 
 pub use rsympy_core::derivative::diff;
 pub use rsympy_core::evalf::{N, evalf};
@@ -36,4 +37,11 @@ pub use rsympy_core::{ErrorKind, Expr, Fact, SympyError, SympyResult, catch};
 /// `expand(e)` with SymPy's default hints.
 pub fn expand(e: &Expr) -> Expr {
     e.expand(true, &Hints::default())
+}
+
+/// Makes the functions of the domain crates known to [`parse_expr`] and to
+/// `core::parsing::dispatch`, by their SymPy names. Call it once at the
+/// start; calling it again does nothing.
+pub fn install() {
+    rsympy_solvers::install();
 }

@@ -74,6 +74,12 @@ impl Head for ReciprocalHead {
     fn as_real_imag(&self, e: &Expr, deep: bool, hints: &Hints) -> RealImag {
         (s::one() / reciprocal_of(self.0, e.arg(0))).as_real_imag_with(deep, hints)
     }
+
+    crate::series::hooks::series_hooks! {
+        taylor_term = series::taylor_term;
+        nseries = series::nseries;
+        leading_term = series::leading_term;
+    }
 }
 
 /// `ReciprocalTrigonometricFunction.eval(arg)`.
@@ -195,6 +201,10 @@ impl Head for SincHead {
             }
             _ => default_eval_is(e, fact),
         }
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = series::nseries;
     }
 }
 

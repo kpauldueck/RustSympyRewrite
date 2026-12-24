@@ -5,7 +5,7 @@
 //! The image of an Interval needs singularities, limits and the zeros of
 //! the derivative. For a polynomial with rational coefficients whose
 //! derivative is linear or constant they are read off here; the others
-//! wait for `solveset` and `limit`.
+//! ask `singularities`, `limit` and `solveset` by name.
 
 use super::{
     dispatch, end, finite_set, image_set, intersection, interval_with, is_in, is_set, left_open,
@@ -13,6 +13,7 @@ use super::{
 };
 use crate::add::add;
 use crate::basic::Pattern;
+use crate::calculus::singularities::singularities;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expand::expand_mul;
 use crate::expr::Expr;
@@ -21,8 +22,10 @@ use crate::functions::exponential::match_real_imag;
 use crate::functions::lambda;
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_sets::{SET_ADD, SET_DIV, SET_FUNCTION, SET_MUL, SET_POW, SET_SUB};
+use crate::limit::compute_limit;
 use crate::numbers::{py_eq, s};
 use crate::ops;
+use crate::polyhooks;
 use crate::symbol::{dummy, symbol, wild_with};
 use crate::univariate::coeffs;
 use rsympy_num::Rational;
@@ -30,6 +33,12 @@ use rsympy_num::Rational;
 /// The coefficients of `e` as a polynomial in `v`, constant first, when
 /// they are Rationals and `e` has no Float.
 pub(crate) fn rational_coeffs(e: &Expr, v: &Expr) -> Option<Vec<Rational>> {
+    if v.has_cls(C::Float) {
+        // (a random variable whose space has Floats)
+        let x = dummy(Some("x"), &[]);
+        let e = e.xreplace(&std::iter::once((v.clone(), x.clone())).collect());
+        return rational_coeffs(&e, &x);
+    }
     if e.has_cls(C::Float) {
         return None;
     }
@@ -231,76 +240,136 @@ fn interval_image(f: &Expr, x: &Expr) -> Option<Expr> {
     }
     // A polynomial has no singularities, and its limits are its values.
     let p = rational_coeffs(&expr, var);
+    let float_end = |end: &Expr, open: bool| open && end.is_finite() == Some(true);
     if p.is_none()
         && let Some((lead, _)) = real_linear(&expr, var)
+        // (limit rationalizes Floats)
+        && !(expr.has_cls(C::Float)
+            && (float_end(&a, left_open(x)) || float_end(&b, right_open(x))))
     {
         // the derivative has no zeros
-        if expr.has_cls(C::Float)
-            && [(&a, left_open(x)), (&b, right_open(x))]
-                .iter()
-                .any(|(end, open)| *open && end.is_finite() == Some(true))
-        {
-            not_ported("the image of an Interval (needs limit)"); // (rationalizes Floats)
-        }
         let value = |at: &Expr| match at.cls() {
             C::Infinity | C::NegativeInfinity => ops::mul(&lead, at),
             _ => call1(f, at),
         };
-        let (start_, end_) = (value(&a), value(&b));
-        return Some(if ops::le(&start_, &end_).truthy() {
-            interval_with(&start_, &end_, left_open(x), right_open(x))
-        } else {
-            interval_with(&end_, &start_, right_open(x), left_open(x))
-        });
+        return Some(monotonic_image(x, &value(&a), &value(&b), &[], vec![]));
     }
-    let Some(p) = p else {
-        not_ported("the image of an Interval (needs singularities, limit and solveset)");
-    };
-    let solns: Vec<Expr> = match p.as_slice() {
-        // the derivative is zero, solved by every number
-        [] | [_] => return None,
-        [_, _] => vec![],
-        [_, p1, p2] => {
-            let two = Expr::integer(2);
-            let (p1, p2) = (Expr::from_rational(p1), Expr::from_rational(p2));
-            vec![ops::neg(&ops::div(&p1, &ops::mul(&two, &p2)))]
-        }
-        _ => not_ported("the image of an Interval (needs solveset)"),
-    };
-    let lead = Expr::from_rational(p.last().expect("not a constant"));
-    let value = |at: &Expr| -> Expr {
-        match at.cls() {
+    let value = |p: &[Rational], at: &Expr| -> Option<Expr> {
+        let lead = Expr::from_rational(p.last().expect("not a constant"));
+        Some(match at.cls() {
             C::Infinity => ops::mul(&lead, at),
             C::NegativeInfinity if p.len() == 2 => ops::mul(&lead, at),
             C::NegativeInfinity => ops::mul(&lead, &s::infinity()),
-            _ if at.is_Rational() => lambda::call(f, std::slice::from_ref(at)),
-            _ => not_ported("the image of an Interval (needs limit)"),
+            _ if at.is_Rational() => call1(f, at),
+            _ => return None,
+        })
+    };
+    match p.as_deref() {
+        // the derivative is zero, solved by every number
+        Some([] | [_]) => return None,
+        Some(p @ ([_, _] | [_, _, _])) => {
+            if let (Some(start_), Some(end_)) = (value(p, &a), value(p, &b)) {
+                let solns = match p {
+                    [_, p1, p2] => {
+                        let two = Expr::integer(2);
+                        let (p1, p2) = (Expr::from_rational(p1), Expr::from_rational(p2));
+                        vec![ops::neg(&ops::div(&p1, &ops::mul(&two, &p2)))]
+                    }
+                    _ => vec![],
+                };
+                let inner = solns.iter().filter(|i| is_in(i, x));
+                let inner = inner.map(|i| call1(f, i)).collect();
+                return Some(monotonic_image(x, &start_, &end_, &solns, inner));
+            }
+        }
+        _ => {}
+    }
+
+    let sing = catch_kind(ErrorKind::NotImplementedError, || {
+        let sing = super::iter::list(&singularities(&expr, var, Some(x)));
+        if sing.len() > 1 {
+            polyhooks::nsort(&sing)
+        } else {
+            sing
+        }
+    })?;
+    // (the values are asked for before `sing` is looked at)
+    let side = |at: &Expr, open: bool, dir: &str| {
+        if open {
+            if !expr.is_a(Tag::Expr) {
+                not_ported(format!("the limit of a {}", expr.class_name()));
+            }
+            Some(compute_limit(&expr, var, at, dir))
+        } else if !sing.contains(at) {
+            Some(call1(f, at))
+        } else {
+            None
         }
     };
-    let (start_, end_) = (value(&a), value(&b));
+    let start_ = side(&a, left_open(x), "+");
+    let end_ = side(&b, right_open(x), "-");
+    let part = |lo: &Expr, hi: &Expr, left: bool, right: bool| {
+        imageset(f, vec![interval_with(lo, hi, left, right)])
+    };
+    if let (Some(first), Some(last)) = (sing.first(), sing.last()) {
+        let between = sing.windows(2);
+        return Some(union(vec![
+            part(&a, first, left_open(x), true),
+            union(between.map(|w| part(&w[0], &w[1], true, true)).collect()),
+            part(last, &b, true, right_open(x)),
+        ]));
+    }
+    let (Some(start_), Some(end_)) = (start_, end_) else {
+        raise(ErrorKind::UnboundLocalError, "_start")
+    };
+    if !expr.is_a(Tag::Expr) {
+        // diff(expr, var) stays a Derivative, which solveset makes a
+        // ConditionSet of
+        if expr.is_cls(C::Tuple) {
+            return None;
+        }
+        not_ported(format!("the image under a {}", expr.class_name()));
+    }
+    let soln_expr = polyhooks::solveset(&expr.diff(var), Some(var), &super::complexes());
+    if !matches!(soln_expr.cls(), C::FiniteSet | C::EmptySet) {
+        return None;
+    }
+    let solns = super::iter::list(&soln_expr);
+    let inner = solns
+        .iter()
+        .filter(|i| i.is_real() == Some(true) && is_in(i, x))
+        .map(|i| call1(f, i))
+        .collect();
+    Some(monotonic_image(x, &start_, &end_, &solns, inner))
+}
+
+/// The Interval that a function without singularities maps `x` to:
+/// `start_` and `end_` are its values or limits at the ends, `solns` the
+/// zeros of its derivative and `inner` its values at those in `x`.
+fn monotonic_image(x: &Expr, start_: &Expr, end_: &Expr, solns: &[Expr], inner: Vec<Expr>) -> Expr {
     let mut extr = vec![start_.clone(), end_.clone()];
-    extr.extend(solns.iter().filter(|i| is_in(i, x)).map(|i| call1(f, i)));
+    extr.extend(inner);
     let (lo, hi) = (min_max(extr.clone(), false), min_max(extr, true));
     let (mut left, mut right) = (false, false);
-    if ops::le(&start_, &end_).truthy() {
+    if ops::le(start_, end_).truthy() {
         // the minimum or maximum value can occur simultaneously
         // on both the edge of the interval and in some interior
         // point
-        if py_eq(&lo, &start_) && !solns.contains(&lo) {
+        if py_eq(&lo, start_) && !solns.contains(&lo) {
             left = left_open(x);
         }
-        if py_eq(&hi, &end_) && !solns.contains(&hi) {
+        if py_eq(&hi, end_) && !solns.contains(&hi) {
             right = right_open(x);
         }
     } else {
-        if py_eq(&lo, &end_) && !solns.contains(&lo) {
+        if py_eq(&lo, end_) && !solns.contains(&lo) {
             left = right_open(x);
         }
-        if py_eq(&hi, &start_) && !solns.contains(&hi) {
+        if py_eq(&hi, start_) && !solns.contains(&hi) {
             right = left_open(x);
         }
     }
-    Some(interval_with(&lo, &hi, left, right))
+    interval_with(&lo, &hi, left, right)
 }
 
 fn call1(f: &Expr, v: &Expr) -> Expr {

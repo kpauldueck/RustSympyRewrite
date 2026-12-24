@@ -54,6 +54,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["conjugate", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Conjugate
     &["floor", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Floor
     &["ceiling", "RoundFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Ceiling
+    &["frac", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Frac
     &["factorial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Factorial
     &["binomial", "CombinatorialFunction", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Binomial
     &["Mod", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Mod
@@ -176,6 +177,22 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["PowerSet", "Set", "Basic", "Printable", "EvalfMixin", "object"], // PowerSet
     &["Contains", "Boolean", "Basic", "Printable", "object"], // Contains
     &["Dict", "Basic", "Printable", "object"], // Dict
+    &["EmptySequence", "SeqBase", "Basic", "Printable", "object"], // EmptySequence
+    &["SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqExpr
+    &["SeqPer", "SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqPer
+    &["SeqFormula", "SeqExpr", "SeqBase", "Basic", "Printable", "object"], // SeqFormula
+    &["RecursiveSeq", "SeqBase", "Basic", "Printable", "object"], // RecursiveSeq
+    &["SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqExprOp
+    &["SeqAdd", "SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqAdd
+    &["SeqMul", "SeqExprOp", "SeqBase", "Basic", "Printable", "object"], // SeqMul
+    &["FourierSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FourierSeries
+    &["FiniteFourierSeries", "FourierSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiniteFourierSeries
+    &["FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeries
+    &["FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiniteFormalPowerSeries
+    &["FormalPowerSeriesProduct", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesProduct
+    &["FormalPowerSeriesCompose", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesCompose
+    &["FormalPowerSeriesInverse", "FiniteFormalPowerSeries", "FormalPowerSeries", "SeriesBase", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FormalPowerSeriesInverse
+    &["Coeff", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Coeff
     &["Basic", "Printable", "object"], // Basic
     &["AppliedPredicate", "Boolean", "Basic", "Printable", "object"], // AppliedPredicate
     &["AppliedBinaryRelation", "AppliedPredicate", "Boolean", "Basic", "Printable", "object"], // AppliedBinaryRelation
@@ -244,7 +261,6 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Permutation", "Atom", "Basic", "Printable", "object"], // Permutation
     &["AppliedPermutation", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // AppliedPermutation
     &["UnevaluatedExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UnevaluatedExpr
-    &["frac", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Frac
     &["udivisor_sigma", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // UdivisorSigma
     &["DisjointUnion", "Set", "Basic", "Printable", "EvalfMixin", "object"], // DisjointUnion
     &["Ordinal", "Basic", "Printable", "object"], // Ordinal
@@ -297,6 +313,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["airyaiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airyaiprime
     &["airybiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airybiprime
     &["marcumq", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Marcumq
+    &["multigamma", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Multigamma
     &["jacobi", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Jacobi
     &["gegenbauer", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Gegenbauer
     &["chebyshevt_root", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ChebyshevtRoot
@@ -373,9 +390,13 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["CompanionMatrix", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CompanionMatrix
     &["DotProduct", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // DotProduct
     &["ElementwiseApplyFunction", "MatrixExpr", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ElementwiseApplyFunction
+    &["GeometryEntity", "Basic", "Printable", "EvalfMixin", "object"], // GeometryEntity
     &["Curve", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Curve
     &["Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ellipse
     &["Circle", "Ellipse", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Circle
+    &["Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line
+    &["Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray
+    &["Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment
     &["Line2D", "LinearEntity2D", "Line", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Line2D
     &["Ray2D", "LinearEntity2D", "Ray", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Ray2D
     &["Segment2D", "LinearEntity2D", "Segment", "LinearEntity", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Segment2D
@@ -390,6 +411,22 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Polygon
     &["RegularPolygon", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // RegularPolygon
     &["Triangle", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Triangle
+    &["Hyper_Function", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HyperFunction
+    &["G_Function", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // GFunction
+    &["_rf", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Rf
+    &["LaplaceTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // LaplaceTransform
+    &["InverseLaplaceTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseLaplaceTransform
+    &["MellinTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // MellinTransform
+    &["InverseMellinTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseMellinTransform
+    &["FourierTransform", "FourierTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FourierTransform
+    &["InverseFourierTransform", "FourierTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseFourierTransform
+    &["SineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // SineTransform
+    &["InverseSineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseSineTransform
+    &["CosineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CosineTransform
+    &["InverseCosineTransform", "SineCosineTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseCosineTransform
+    &["HankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // HankelTransform
+    &["InverseHankelTransform", "HankelTypeTransform", "IntegralTransform", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // InverseHankelTransform
+    &["NonElementaryIntegral", "Integral", "AddWithLimits", "ExprWithLimits", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // NonElementaryIntegral
     &["CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // CharacteristicCurveFunction
     &["FiberForceLengthActiveDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthActiveDeGroote2016
     &["FiberForceLengthPassiveDeGroote2016", "CharacteristicCurveFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // FiberForceLengthPassiveDeGroote2016
@@ -580,6 +617,9 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Quantity", "AtomicExpr", "Atom", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Quantity
     &["CoordinateSym", "Symbol", "AtomicExpr", "Atom", "Expr", "Boolean", "Basic", "Printable", "EvalfMixin", "object"], // CoordinateSym
     &["Wigner3j", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Wigner3j
+    &["GroebnerBasis", "Basic", "Printable", "object"], // GroebnerBasis
+    &["ComplexRootOf", "RootOf", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ComplexRootOf
+    &["RootSum", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RootSum
     &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
     &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
     &["SingleContinuousDomain", "ContinuousDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleContinuousDomain
@@ -694,6 +734,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["GaussianUnitaryEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianUnitaryEnsembleModel
     &["GaussianOrthogonalEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianOrthogonalEnsembleModel
     &["GaussianSymplecticEnsembleModel", "GaussianEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // GaussianSymplecticEnsembleModel
+    &["CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularEnsembleModel
     &["CircularUnitaryEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularUnitaryEnsembleModel
     &["CircularOrthogonalEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularOrthogonalEnsembleModel
     &["CircularSymplecticEnsembleModel", "CircularEnsembleModel", "RandomMatrixEnsembleModel", "Basic", "Printable", "object"], // CircularSymplecticEnsembleModel

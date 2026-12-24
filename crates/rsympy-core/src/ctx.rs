@@ -142,13 +142,20 @@ pub fn reset() {
     WARNED.with(|w| w.set(false));
     DUMMY_COUNT.with(|c| c.set(0));
     rsympy_ntheory::reset_nt();
+    rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
     crate::assume::clear_shared_nodes();
+    crate::compare::clear_sort_keys();
+    crate::functions::complexes::clear_parts();
+    crate::functions::application::clear_eval_memo();
+    crate::series::gruntz::clear_cache();
+    crate::series::expr::clear_cache();
     crate::assumptions::set_global_assumptions(Vec::new());
     crate::parsing::instance::reset();
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
+    crate::integrals::manual::reset();
 }
 
 /// Undoes what earlier calls changed in SymPy's modules and classes, which

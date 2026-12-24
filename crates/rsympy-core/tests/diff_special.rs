@@ -7,7 +7,7 @@ mod common;
 use common::{Value, Vector, run_partial};
 use rsympy_core::functions::special::{bessel, bsplines, hyper, taylor};
 use rsympy_core::functions::{self, FunctionClass, HintValue, Hints, head_of};
-use rsympy_core::numerically::{self, Answer, Rect, Tol};
+use rsympy_core::random::{self, Comparison, Region};
 use rsympy_core::{ClassId, Expr, Fact, containers, derivative, evalf, expand, ops, testing};
 
 /// `text` of the generator: an expression with Dummies in it as its
@@ -38,15 +38,15 @@ fn text(e: Expr) -> Value {
 }
 
 /// The default tolerance of the numerical checks.
-fn tol() -> Tol {
-    Tol::Number(testing::parse("Float('1.0e-6', precision=53)"))
+fn tol() -> Expr {
+    testing::parse("Float('1.0e-6', precision=53)")
 }
 
 /// Python's booleans and SymPy's differ in the vectors.
-fn answer(a: Answer) -> Value {
+fn answer(a: Comparison) -> Value {
     match a {
-        Answer::Python(b) => Value::Bool(b),
-        a => Value::Expr(a.into()),
+        Comparison::Python(b) => Value::Bool(b),
+        Comparison::Sympy(e) => Value::Expr(e),
     }
 }
 
@@ -126,23 +126,21 @@ fn dispatch(v: &Vector) -> Value {
             e().args(),
             v.expr(1).args(),
         )),
-        "random_complex_number" => {
-            Value::Expr(numerically::random_complex_number(&Rect::default()))
-        }
-        "verify_numerically" => answer(numerically::verify_numerically(
+        "random_complex_number" => Value::Expr(random::random_complex_number(&Region::default())),
+        "verify_numerically" => answer(random::verify_numerically(
             &e(),
             &v.expr(1),
             None,
             &tol(),
-            &Rect::default(),
+            &Region::default(),
         )),
-        "test_derivative_numerically" => answer(numerically::test_derivative_numerically(
+        "test_derivative_numerically" => answer(random::test_derivative_numerically(
             &e(),
             &v.expr(1),
             &tol(),
-            &Rect::default(),
+            &Region::default(),
         )),
-        "doit_numerically" => Value::Expr(numerically::doit_numerically(
+        "doit_numerically" => Value::Expr(random::doit_numerically(
             &derivative::derivative(&e(), &[v.expr(1)]),
             &v.expr(2),
         )),
@@ -153,7 +151,7 @@ fn dispatch(v: &Vector) -> Value {
             let n = v.params["n"].as_i64().expect("a small int");
             Value::Expr(taylor::taylor_term(cls, n, &e(), &previous))
         }
-        "comp" => answer(numerically::comp(&e(), &v.expr(1), &Tol::Precision)),
+        "comp" => answer(random::comp(&e(), &v.expr(1), None)),
         "jn_zeros" => Value::Expr(containers::tuple(bessel::jn_zeros(&e(), small(1), 15))),
         "is" => {
             let fact = Fact::from_name(v.str(1)).expect("a fact name");
@@ -165,5 +163,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn special_matches_sympy() {
-    run_partial("special", 15, dispatch);
+    run_partial("special", 9, dispatch);
 }

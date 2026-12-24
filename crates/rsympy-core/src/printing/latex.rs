@@ -435,7 +435,7 @@ impl LatexPrinter {
             return true;
         }
         !last
-            && [C::Integral, C::Product, C::Sum]
+            && [C::Integral, C::NonElementaryIntegral, C::Product, C::Sum]
                 .iter()
                 .any(|&c| e.has_cls(c))
     }
@@ -482,7 +482,8 @@ impl LatexPrinter {
 
     fn dispatch(&self, e: &Expr, exp: Option<&str>) -> String {
         if e.info().area
-            && let Some(text) = crate::parsing::areas::latex(self, e, exp)
+            && let Some(text) =
+                crate::vector::latex(self, e).or_else(|| crate::parsing::areas::latex(self, e, exp))
         {
             return text;
         }
@@ -514,6 +515,29 @@ impl LatexPrinter {
             "_print_Rational" => self.print_Rational(e),
             "_print_Float" => self.print_Float(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_RandomSymbol" => {
+                if let Some(name) = self.settings.symbol_names.get(e) {
+                    return name.clone();
+                }
+                self.print(e.arg(0))
+            }
+            "_print_RandomDomain" => format!(
+                r"\text{{Domain: }}{}",
+                self.print(&crate::stats::rv::as_boolean(e))
+            ),
+            "_print_Expectation" => {
+                format!(r"\operatorname{{E}}\left[{}\right]", self.print(e.arg(0)))
+            }
+            "_print_Variance" => {
+                format!(r"\operatorname{{Var}}\left({}\right)", self.print(e.arg(0)))
+            }
+            "_print_Covariance" => format!(
+                r"\operatorname{{Cov}}\left({}\right)",
+                self.print_all(e.args()).join(", ")
+            ),
+            "_print_Probability" => {
+                format!(r"\operatorname{{P}}\left({}\right)", self.print(e.arg(0)))
+            }
             "_print_Permutation" => {
                 let a = e.permutation().expect("a Permutation");
                 if self.settings.perm_cyclic {
@@ -559,6 +583,13 @@ impl LatexPrinter {
             ),
             "_print_ceiling" => with_exp(
                 format!(r"\left\lceil{{{}}}\right\rceil", self.print(arg(e, 0))),
+                exp,
+            ),
+            "_print_frac" => with_exp(
+                format!(
+                    r"\operatorname{{frac}}{{\left({}\right)}}",
+                    self.print(arg(e, 0))
+                ),
                 exp,
             ),
             "_print_factorial" => with_exp(
@@ -662,13 +693,6 @@ impl LatexPrinter {
                 }
                 format!(r"{tex}\left({}\right)", self.print(arg(e, 0)))
             }
-            "_print_frac" => with_exp(
-                format!(
-                    r"\operatorname{{frac}}{{\left({}\right)}}",
-                    self.print(arg(e, 0))
-                ),
-                exp,
-            ),
             "_print_udivisor_sigma" => {
                 let mut tex = with_exp(r"\sigma^*".to_string(), exp);
                 if let Some(k) = e.args().get(1) {
@@ -729,6 +753,18 @@ impl LatexPrinter {
 
             "_print_Piecewise" => self.print_Piecewise(e),
             "_print_Tuple" => self.print_tuple(self.print_all(e.args())),
+            "_print_ComplexRootOf" | "_print_RootSum" => {
+                let root = e.is_cls(C::ComplexRootOf);
+                let mut args = vec![self.print(arg(e, 0))];
+                if root || !crate::functions::lambda::is_identity(arg(e, 1)) {
+                    args.push(self.print(arg(e, 1)));
+                }
+                let name = if root { "CRootOf" } else { "RootSum" };
+                format!(
+                    r"\operatorname{{{name}}} {{\left({}\right)}}",
+                    args.join(", ")
+                )
+            }
             "_print_Lambda" => {
                 let [symbols, body] = unpack(e);
                 let v = items(symbols, 0);
@@ -779,6 +815,11 @@ impl LatexPrinter {
                 }
                 _ => self.print_set_op(e, r" \times "),
             },
+            "_print_SeqFormula" | "_print_SeqPer" | "_print_SeqAdd" | "_print_SeqMul" => {
+                self.print_SeqFormula(e)
+            }
+            "_print_FourierSeries" => self.print_FourierSeries(e),
+            "_print_FormalPowerSeries" => self.print_Add(&crate::series::formal::infinite(e), None),
             "_print_UniversalSet" => r"\mathbb{U}".to_string(),
             "_print_Naturals" => r"\mathbb{N}".to_string(),
             "_print_Naturals0" => r"\mathbb{N}_0".to_string(),
@@ -881,11 +922,32 @@ impl LatexPrinter {
             ),
             "_print_IndexedBase" => self.print(arg(e, 0)),
             "_print_Idx" => self.print_Idx(e),
+            "_print_MellinTransform" => self.print_UnifiedTransform(e, "M", false),
+            "_print_InverseMellinTransform" => self.print_UnifiedTransform(e, "M", true),
+            "_print_LaplaceTransform" => self.print_UnifiedTransform(e, "L", false),
+            "_print_InverseLaplaceTransform" => self.print_UnifiedTransform(e, "L", true),
+            "_print_FourierTransform" => self.print_UnifiedTransform(e, "F", false),
+            "_print_InverseFourierTransform" => self.print_UnifiedTransform(e, "F", true),
+            "_print_SineTransform" => self.print_UnifiedTransform(e, "SIN", false),
+            "_print_InverseSineTransform" => self.print_UnifiedTransform(e, "SIN", true),
+            "_print_CosineTransform" => self.print_UnifiedTransform(e, "COS", false),
+            "_print_InverseCosineTransform" => self.print_UnifiedTransform(e, "COS", true),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
             m => self
                 .print_matrix_expr(m, e)
                 .unwrap_or_else(|| not_ported(format!("LatexPrinter.{m}"))),
         }
+    }
+
+    /// `_print_UnifiedTransform(expr, s, inverse)`.
+    fn print_UnifiedTransform(&self, e: &Expr, s: &str, inverse: bool) -> String {
+        format!(
+            r"\mathcal{{{s}}}{}_{{{}}}\left[{}\right]\left({}\right)",
+            if inverse { "^{-1}" } else { "" },
+            self.print(arg(e, 1)),
+            self.print(arg(e, 0)),
+            self.print(arg(e, 2)),
+        )
     }
 
     /// `__print_number_polynomial(expr, letter, exp)`, and `_print_euler`.
@@ -1742,6 +1804,63 @@ impl LatexPrinter {
             self.print(start),
             self.print(end)
         )
+    }
+
+    /// `_print_SeqFormula`, which prints every kind of sequence.
+    fn print_SeqFormula(&self, e: &Expr) -> String {
+        use crate::series::sequences as seq;
+        let (start, stop) = (seq::start(e), seq::stop(e));
+        if !start.free_symbols().is_empty() || !stop.free_symbols().is_empty() {
+            if !e.is_cls(C::SeqFormula) {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'formula'", e.class_name()),
+                );
+            }
+            return format!(
+                r"\left\{{{}\right\}}_{{{}={}}}^{{{}}}",
+                self.print(&seq::generator(e)),
+                self.print(&seq::variables(e)[0]),
+                self.print(&start),
+                self.print(&stop)
+            );
+        }
+        let four = Expr::integer(4);
+        const DOTS: &str = r"\ldots";
+        let printset = if start.is_cls(C::NegativeInfinity) {
+            let term = |i: i64| seq::coeff(e, &ops::sub(&stop, &Expr::integer(i)));
+            let mut out = vec![DOTS.to_string()];
+            out.extend(self.print_all(&[term(3), term(2), term(1), seq::coeff(e, &stop)]));
+            out
+        } else if stop.is_cls(C::Infinity) || crate::relational::gt(&seq::length(e), &four).truthy()
+        {
+            let mut out = self.print_all(&seq::slice(e, None, Some(&four), None));
+            out.push(DOTS.to_string());
+            out
+        } else {
+            self.print_all(&seq::terms(e))
+        };
+        format!(r"\left[{}\right]", printset.join(", "))
+    }
+
+    /// `_print_FourierSeries`.
+    fn print_FourierSeries(&self, e: &Expr) -> String {
+        use crate::series::{fourier, sequences};
+        let (a0, an, bn) = fourier::coefficients(e);
+        let is_zero = |q: &Expr| {
+            if !q.is_cls(C::SeqFormula) {
+                raise(
+                    ErrorKind::AttributeError,
+                    format!("'{}' object has no attribute 'formula'", q.class_name()),
+                );
+            }
+            sequences::generator(q).is_cls(C::Zero)
+        };
+        if is_zero(an) && is_zero(bn) {
+            return self.print(a0);
+        }
+        let sum = fourier::truncate(e, Some(3));
+        format!(r"{} + \ldots", self.print_Add(&sum, None))
     }
 
     /// `_print_Range`.

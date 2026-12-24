@@ -2,56 +2,44 @@
 
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, simp, special};
-use crate::error::{ErrorKind, not_ported, raise};
+use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
-use crate::polys::constructor::construct_domain;
-use crate::polys::domains;
-use crate::polys::options::Options;
+use crate::parsing::domainmatrix;
+use crate::polys::domains::{ex_domain, to_sympy};
+use crate::polys::matrices::DomainMatrix;
 use rsympy_num::Rational;
-use rsympy_poly::{Dom, El};
-
-/// Gauss-Jordan elimination of the first `n` columns over a field: the
-/// reduced rows and the determinant of the square part (then zero if the
-/// elimination stopped).
-fn eliminate(k: &Dom, mut rows: Vec<Vec<El>>, n: usize) -> (Vec<Vec<El>>, El) {
-    let mut det = k.one();
-    for c in 0..n {
-        let Some(p) = (c..n).find(|&i| !k.is_zero(&rows[i][c])) else {
-            return (rows, k.zero());
-        };
-        if p != c {
-            rows.swap(p, c);
-            det = k.neg(&det);
-        }
-        let pivot = rows[c][c].clone();
-        det = k.mul(&det, &pivot);
-        for x in &mut rows[c] {
-            if !k.is_zero(x) {
-                *x = k.truediv(x, &pivot);
-            }
-        }
-        let by = rows[c].clone();
-        for (i, row) in rows.iter_mut().enumerate() {
-            let factor = row[c].clone();
-            if i == c || k.is_zero(&factor) {
-                continue;
-            }
-            for (x, y) in row.iter_mut().zip(&by) {
-                if !k.is_zero(y) {
-                    *x = k.sub(x, &k.mul(&factor, y));
-                }
-            }
-        }
-    }
-    (rows, det)
-}
 
 fn not_square() -> ! {
     raise(
         ErrorKind::NonSquareMatrixError,
         "A Matrix must be square to invert.",
     )
+}
+
+/// `_inv_DM(dM, cancel)`.
+fn inv_dom(m: &DomainMatrix, cancel: bool) -> Mat {
+    let k = m.domain();
+    // RR[a, b, ...] is computed in QQ[a, b, ...]
+    let exact = (!k.is_rr() && !k.is_cc() && !k.is_exact()).then(|| k.get_exact());
+    let work = exact.as_ref().map(|k| m.convert_to(k));
+    let work = work.as_ref().unwrap_or(m);
+    let inverse = catch_any(&[ErrorKind::DMNonInvertibleMatrixError], || {
+        work.inv_den(None)
+    });
+    let Ok((mut inverse, mut den)) = inverse else {
+        non_invertible()
+    };
+    if let Some(exact) = &exact {
+        inverse = inverse.convert_to(k);
+        den = k.convert_from(&den, exact);
+    }
+    if cancel {
+        let inverse = inverse.to_field();
+        domainmatrix::to_matrix(&inverse.div(&den, k))
+    } else {
+        domainmatrix::to_matrix(&inverse).scalar_div(&to_sympy(k, &den))
+    }
 }
 
 impl Mat {
@@ -69,21 +57,27 @@ impl Mat {
             return special::block_diag(MatClass::Dense, &blocks);
         }
         let rv = match method {
-            None | Some("DM") if self.rationals().is_some() => self.inv_dm(),
-            // `_try_DM` finds no domain but EX: LDL for a sparse matrix, GE
-            None => match self.inv_domain() {
-                Some(inverse) => inverse,
-                None if self.cls.is_sparse() => {
-                    self.verify_invertible();
-                    self.ldl_solve(&self.eye_like())
+            None => match self.rationals() {
+                Some(_) => self.inv_dm(),
+                None => {
+                    let m = domainmatrix::to_dm(self, None, None);
+                    if !m.domain().is_exraw() {
+                        inv_dom(&m, true)
+                    } else if self.cls.is_sparse() {
+                        self.inv(Some("LDL"), false)
+                    } else {
+                        self.inv_ge()
+                    }
                 }
-                None => self.inv_ge(),
             },
-            Some("DM") => self
-                .inv_domain()
-                .unwrap_or_else(|| not_ported("Matrix.inv: DomainMatrix over EX")),
-            Some("DMNC") if self.rationals().is_some() => self.inv_dm(),
-            Some("DMNC") => not_ported("Matrix.inv: DMNC over other domains"),
+            Some("DM") if self.rationals().is_some() => self.inv_dm(),
+            Some("DM" | "DMNC") => {
+                let mut m = domainmatrix::to_dm(self, None, None);
+                if m.domain().is_exraw() {
+                    m = m.convert_to(&ex_domain());
+                }
+                inv_dom(&m, method == Some("DM"))
+            }
             Some("GE") => self.inv_ge(),
             Some("LU") => self.inv_lu(),
             Some("ADJ") => {
@@ -138,47 +132,6 @@ impl Mat {
         }
         let v: Vec<Vec<Rational>> = red.block(0..n, n..2 * n).rationals().expect("Rationals");
         Mat::from_rationals(MatClass::Dense, n, n, &v)
-    }
-
-    /// `_inv_DM(dM)` over the domain of the entries; `None` if that is EX.
-    fn inv_domain(&self) -> Option<Mat> {
-        let n = self.rows();
-        let (k, rows) = self.over_field()?;
-        let one = |i: usize, j: usize| if i == j { k.one() } else { k.zero() };
-        let rows = rows
-            .into_iter()
-            .enumerate()
-            .map(|(i, mut row)| {
-                row.extend((0..n).map(|j| one(i, j)));
-                row
-            })
-            .collect();
-        let (rows, det) = eliminate(&k, rows, n);
-        if k.is_zero(&det) {
-            non_invertible();
-        }
-        let flat = rows.iter().flat_map(|r| &r[n..]);
-        let flat = flat.map(|e| domains::to_sympy(&k, e)).collect();
-        Some(Mat::new(MatClass::Dense, n, n, flat))
-    }
-
-    /// The entries in the field of the domain that SymPy finds for them;
-    /// `None` if that is EX. Elements of these fields have one form, so it
-    /// does not matter by which steps a result was computed.
-    pub(super) fn over_field(&self) -> Option<(Dom, Vec<Vec<El>>)> {
-        let rows = self.tolist();
-        let entries: Vec<Expr> = self.todok().into_iter().map(|(_, e)| e).collect();
-        let (domain, _) = construct_domain(&entries, &Options::default());
-        if domain.is_ex() {
-            return None;
-        }
-        if !domain.is_exact() {
-            // (there the steps matter)
-            not_ported("Matrix.inv: DomainMatrix over inexact domains");
-        }
-        let k = domain.get_field();
-        let row = |r: &Vec<Expr>| r.iter().map(|e| domains::from_sympy(&k, e)).collect();
-        Some((k.clone(), rows.iter().map(row).collect()))
     }
 
     /// `_inv_GE(M)`.

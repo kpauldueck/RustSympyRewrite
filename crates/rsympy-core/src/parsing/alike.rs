@@ -56,6 +56,20 @@ impl Pairs {
                         })
                     })
             }
+            (
+                Obj::Elem(_)
+                | Obj::Domain(_)
+                | Obj::Ring(_)
+                | Obj::Field(_)
+                | Obj::Dmp(_)
+                | Obj::Py(_),
+                _,
+            ) => {
+                let text =
+                    |o: &Obj| crate::testing::with_sorted_terms(|| crate::testing::encode_obj(o));
+                text(a).is_some_and(|x| text(b) == Some(x))
+            }
+            (Obj::Order(x), Obj::Order(y)) => x == y,
             (Obj::Inst(x), Obj::Inst(y)) => self.instances(x, y),
             (Obj::MadeClass(_), Obj::MadeClass(_)) => class_path(a) == class_path(b),
             (Obj::Matrix(x), Obj::Matrix(y)) => {

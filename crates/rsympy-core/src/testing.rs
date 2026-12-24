@@ -38,10 +38,14 @@ use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::pyfunc::PyLambda;
 use crate::parsing::{Obj, dispatch, matobj, namespace, objects};
 use crate::plotting::{array, numeric};
+use crate::py::PyDict;
+use crate::series::gruntz::SubsSet;
 use crate::symbol;
 
 mod polys;
-pub use polys::{domain_type, element_type, encode_obj, parse_obj, with_sorted_terms};
+pub use polys::{
+    domain_type, element_type, encode_obj, matrix_text, parse_obj, scalar_text, with_sorted_terms,
+};
 
 /// Parses the oracle's encoding of a SymPy object into a raw tree.
 ///
@@ -81,6 +85,45 @@ pub fn parse_object(text: &str) -> Obj {
 /// The inverse of [`parse_object`].
 pub fn encode_object(o: &Obj) -> String {
     instance::encode(o)
+}
+
+const SUBS_SET: &str = "'sympy.series.gruntz.SubsSet'";
+
+/// Parses the recorded form of a `gruntz.SubsSet`:
+/// `New_(1, 'sympy.series.gruntz.SubsSet', {...}, {'rewrites': {...}})`.
+pub fn parse_subs_set(text: &str) -> SubsSet {
+    let mut p = Parser {
+        src: text.as_bytes(),
+        pos: 0,
+        unmade: Vec::new(),
+    };
+    p.literal("New_(");
+    p.int();
+    p.literal(",");
+    p.literal(SUBS_SET);
+    p.literal(",");
+    let vars = p.expr_dict();
+    p.literal(",");
+    p.literal("{'rewrites':");
+    let rewrites = p.expr_dict();
+    p.literal("})");
+    SubsSet { vars, rewrites }
+}
+
+/// The text [`parse_subs_set`] reads.
+pub fn encode_subs_set(s: &SubsSet) -> String {
+    let dict = |d: &PyDict<Expr, Expr>| {
+        let items: Vec<String> = d
+            .iter()
+            .map(|(k, v)| format!("{}: {}", encode(k), encode(v)))
+            .collect();
+        format!("{{{}}}", items.join(", "))
+    };
+    format!(
+        "New_(1, {SUBS_SET}, {}, {{'rewrites': {}}})",
+        dict(&s.vars),
+        dict(&s.rewrites)
+    )
 }
 
 /// Parses `Function('f', ...)` on its own: the undefined function itself.
@@ -146,6 +189,16 @@ pub fn encode(e: &Expr) -> String {
     })
 }
 
+/// The modelled classes outside `from sympy import *`, which an encoding
+/// names with their module.
+const DOTTED: [(C, &str); 2] = [
+    (
+        C::HyperFunction,
+        "sympy.simplify.hyperexpand.Hyper_Function",
+    ),
+    (C::GFunction, "sympy.simplify.hyperexpand.G_Function"),
+];
+
 // ---------------------------------------------------------------------------
 // parsing
 
@@ -197,9 +250,9 @@ fn constant(c: C) -> bool {
     ) || number_set(c)
 }
 
-/// A set that is a singleton and prints as its name.
+/// A set (or `EmptySequence`) that is a singleton and prints as its name.
 fn number_set(c: C) -> bool {
-    crate::sets::singleton(c).is_some()
+    crate::sets::singleton(c).is_some() || c == C::EmptySequence
 }
 
 /// The functions `oracle/exprenc.py` can put in a Wild's `properties`
@@ -285,6 +338,27 @@ impl Parser<'_> {
         if !self.eat(c) {
             self.fail(&format!("expected '{}'", c as char));
         }
+    }
+
+    fn literal(&mut self, text: &str) {
+        self.skip_ws();
+        if !self.src[self.pos..].starts_with(text.as_bytes()) {
+            self.fail(&format!("expected {text}"));
+        }
+        self.pos += text.len();
+    }
+
+    /// `{expr: expr, ...}`.
+    fn expr_dict(&mut self) -> PyDict<Expr, Expr> {
+        let mut out = PyDict::new();
+        self.expect(b'{');
+        while !self.eat(b'}') {
+            let k = self.expr();
+            self.expect(b':');
+            out.insert(k, self.expr());
+            self.eat(b',');
+        }
+        out
     }
 
     fn ident(&mut self) -> String {
@@ -598,6 +672,10 @@ impl Parser<'_> {
                                 let path = std::str::from_utf8(&self.src[save..self.pos])
                                     .expect("ascii")
                                     .trim();
+                                if let "sympy.lex" | "sympy.grlex" | "sympy.grevlex" = path {
+                                    let order = rsympy_poly::Order::from_name(&path[6..]);
+                                    return Val::Obj(Obj::Order(order));
+                                }
                                 let name = path.rsplit('.').next().expect("a name");
                                 let class = name
                                     .trim_start_matches('_')
@@ -662,6 +740,9 @@ impl Parser<'_> {
                                 return Val::Class(Pattern::Class(c));
                             }
                             self.pos = save;
+                            if let Some(o) = self.poly_object() {
+                                return Val::Obj(o);
+                            }
                         }
                     }
                 }
@@ -695,7 +776,7 @@ impl Parser<'_> {
             _ => {}
         }
         if self.src.get(self.pos) == Some(&b'.') {
-            // sympy.physics.units.quantities.Quantity(...): a class outside
+            // sympy.series.sequences.SeqExpr(...): a class outside
             // `from sympy import *` (oracle/suite/codec.py)
             let mut path = name;
             while self.eat(b'.') {
@@ -720,6 +801,9 @@ impl Parser<'_> {
             }
         }
         if self.peek() != Some(b'(') {
+            if name == "EmptySequence" {
+                return crate::series::sequences::empty_sequence();
+            }
             if let Some(e) = class_by_name(&name).and_then(crate::sets::singleton) {
                 return e;
             }
@@ -825,6 +909,21 @@ impl Parser<'_> {
                 let kb = f.assumptions;
                 Expr::make_with_kb(C::AppliedUndef, Data::Undef(f), applied, kb)
             }
+            // TEMPORARY (vector::tmp_matrix)
+            "ImmutableDenseMatrix" => {
+                let mut vals = args.into_iter().map(|a| a.val);
+                let (Some(Val::Int(r)), Some(Val::Int(c)), Some(Val::Tuple(flat))) =
+                    (vals.next(), vals.next(), vals.next())
+                else {
+                    self.fail("ImmutableDenseMatrix(rows, cols, (...))")
+                };
+                let flat = flat.into_iter().map(|v| match v {
+                    Val::Expr(e) => e,
+                    _ => not_ported("a Python object in an encoded matrix"),
+                });
+                let size = |i: Int| i.as_i64().unwrap_or_else(|| self.fail("a size")) as usize;
+                crate::vector::tmp_matrix::matrix(size(r), size(c), flat.collect())
+            }
             _ => {
                 let Some(&cls) = CLASS_BY_NAME.get(name.as_str()) else {
                     not_ported(format!("class {name} in an encoded expression"))
@@ -837,6 +936,15 @@ impl Parser<'_> {
                         a.is_commutative() == Some(true) || cls == C::Add && a.is_cls(C::Order)
                     });
                     return crate::construct::assoc_from_args(cls, args, Some(Some(c)));
+                }
+                if cls == C::GroebnerBasis {
+                    return crate::polys::groebner::GroebnerBasis::from_args(&args).expr();
+                }
+                if cls == C::ComplexRootOf {
+                    return crate::polys::rootoftools::RootOf::from_args(&args);
+                }
+                if cls == C::RootSum {
+                    return crate::polys::rootoftools::RootSum::from_args(&args);
                 }
                 crate::construct::raw(cls, args)
             }
@@ -963,7 +1071,14 @@ impl Parser<'_> {
                 }
                 o
             }
-            _ => self.new_object(n, known.is_none()),
+            _ => match self.new_object(n, known.is_none()) {
+                Obj::Inst(i) if crate::parsing::domainmatrix::is_class(i.path()) => {
+                    let made = crate::parsing::domainmatrix::from_instance(&i);
+                    instance::set_decoded(n, made.clone());
+                    made
+                }
+                o => o,
+            },
         };
         self.expect(b')');
         known.unwrap_or(out)
@@ -976,11 +1091,8 @@ impl Parser<'_> {
         while !self.eat(b'}') {
             let k = self.string();
             self.expect(b':');
-            let rep = if k == "_rep" { self.matrix_rep() } else { None };
-            let v = rep.unwrap_or_else(|| {
-                let v = self.value();
-                self.object(v)
-            });
+            let v = self.value();
+            let v = self.object(v);
             out.push((k, v));
             self.eat(b',');
         }
@@ -994,7 +1106,10 @@ impl Parser<'_> {
                 let path = self.string();
                 match instance::class_row(&path) {
                     Some(row) => ObjClass::Known(row),
-                    None if crate::parsing::objects::known(&path) || path == array::PATH => {
+                    None if crate::parsing::objects::known(&path)
+                        || crate::parsing::domainmatrix::is_class(&path)
+                        || path == array::PATH =>
+                    {
                         ObjClass::of_path(&path)
                     }
                     None => {
@@ -1222,7 +1337,7 @@ impl Parser<'_> {
                 _ => not_ported(format!("an object written with {k}=")),
             });
         }
-        Expr::make_with_attrs(cls, exprs, attrs)
+        crate::vector::raw_with_attrs(cls, exprs, attrs)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -1446,6 +1561,10 @@ fn write_expr(out: &mut String, e: &Expr) {
                         C::BaseVector
                             | C::BaseScalar
                             | C::CoordSys3D
+                            | C::VectorAdd
+                            | C::VectorMul
+                            | C::DyadicAdd
+                            | C::DyadicMul
                             | C::Dimension
                             | C::PhysicalConstant
                             | C::Prefix
@@ -1538,6 +1657,10 @@ fn needs_state(e: &Expr) -> bool {
         C::BaseVector
             | C::BaseScalar
             | C::CoordSys3D
+            | C::VectorAdd
+            | C::VectorMul
+            | C::DyadicAdd
+            | C::DyadicMul
             | C::Dimension
             | C::PhysicalConstant
             | C::Prefix
@@ -1562,6 +1685,10 @@ fn write_area_node(out: &mut String, e: &Expr) {
         // the recorder's rule: no constructor text gives an equal object
         instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
         return;
+    }
+    if !crate::vector::given_by_args(e) {
+        // (codec.py writes `New_(...)`)
+        not_ported("encoding an object that its args do not give back");
     }
     out.push_str(e.info().path);
     out.push('(');

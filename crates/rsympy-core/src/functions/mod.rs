@@ -121,6 +121,7 @@
 //!   `transpose`, `adjoint`, the polar numbers;
 //! - `trigonometric`: the trigonometric functions and their inverses;
 //! - `hyperbolic`: the hyperbolic functions and their inverses;
+//! - `integers`: `floor`, `ceiling`, `frac`;
 //! - `integers`: `floor`, `ceiling`;
 //! - `factorials`: `functions.combinatorial.factorials`;
 //! - `combnumbers`: `functions.combinatorial.numbers`;
@@ -147,6 +148,7 @@ pub mod misc;
 pub mod named_polys;
 pub mod partitions;
 pub mod piecewise;
+mod piecewise_simplify;
 pub mod special;
 pub mod tensor;
 pub mod trigonometric;
@@ -157,7 +159,7 @@ use std::sync::{Arc, LazyLock, RwLock};
 use rsympy_num::Int;
 
 use crate::assume::{fuzzy_and, torf};
-use crate::error::{ErrorKind, catch_any, catch_kind, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::{Data, Expr, UndefData};
 use crate::facts::Fact;
 use crate::generated::{CLASSES, ClassId, Method, NUM_CLASSES, Tag};
@@ -388,30 +390,10 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_nseries(x, n, logx, cdir)`; the default is `Function`'s.
-    fn eval_nseries(&self, e: &Expr, x: &Expr, n: i64, logx: Option<&Expr>, cdir: &Expr) -> Expr {
+    fn eval_nseries(&self, e: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
         match hook_owner(self, Hook::EvalNseries) {
             "Function" => crate::series::protocol::function_eval_nseries(e, x, n, logx, cdir),
             o => not_ported(format!("{o}._eval_nseries")),
-        }
-    }
-
-    /// [`Head::eval_nseries`] for an `n` that SymPy worked out from the
-    /// order of a term, which need not be an int (`3/2`). A class whose
-    /// method can use such an `n` implements this one too.
-    fn eval_nseries_to(
-        &self,
-        e: &Expr,
-        x: &Expr,
-        n: &Expr,
-        logx: Option<&Expr>,
-        cdir: &Expr,
-    ) -> Expr {
-        if let Some(n) = n.as_int().and_then(Int::as_i64) {
-            return self.eval_nseries(e, x, n, logx, cdir);
-        }
-        match hook_owner(self, Hook::EvalNseries) {
-            "Function" => crate::series::function::eval_nseries(e, x, n, logx, cdir),
-            o => not_ported(format!("{o}._eval_nseries with an n that is no int")),
         }
     }
 
@@ -429,7 +411,7 @@ pub trait Head: Send + Sync {
     fn eval_aseries(
         &self,
         e: &Expr,
-        n: i64,
+        n: &Expr,
         args0: &[Expr],
         x: &Expr,
         logx: Option<&Expr>,
@@ -453,7 +435,8 @@ pub trait Head: Send + Sync {
     }
 
     /// `e._eval_simplify(**kwargs)`.
-    fn eval_simplify(&self, e: &Expr) -> Expr {
+    fn eval_simplify(&self, e: &Expr, opts: &crate::simplify::SimplifyOptions) -> Expr {
+        let _ = opts;
         let owner = hook_owner(self, Hook::EvalSimplify);
         not_ported(format!("{owner}._eval_simplify ({})", e.class_name()))
     }
@@ -579,7 +562,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::FloatFloor => &crate::printing::rust::FloatFloorHead,
         ClassId::FloatCeiling => &crate::printing::rust::FloatCeilingHead,
         ClassId::Ceiling => &integers::CeilingHead,
-        ClassId::Frac => &integers::FracHead,
+        ClassId::Frac => &integers::frac::FracHead,
         ClassId::Factorial => &factorials::FactorialHead,
         ClassId::Subfactorial => &factorials::SubfactorialHead,
         ClassId::Factorial2 => &factorials::Factorial2Head,
@@ -593,6 +576,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Trigamma => &gamma::GammaOrderHead(ClassId::Trigamma),
         ClassId::Lowergamma => &gamma::LowergammaHead,
         ClassId::Uppergamma => &gamma::UppergammaHead,
+        ClassId::Multigamma => &gamma::MultigammaHead,
         ClassId::Zeta => &zeta::ZetaHead,
         ClassId::DiracDelta => &delta::DiracDeltaHead,
         ClassId::Heaviside => &delta::HeavisideHead,
@@ -600,6 +584,7 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::LeviCivita => &tensor::LeviCivitaHead,
         ClassId::Wigner3j => &crate::physics::wigner::Wigner3jHead,
         ClassId::SqCommutator => &crate::physics::secondquant::wick::CommutatorHead,
+        ClassId::Coeff => &crate::series::formal::CoeffHead,
         ClassId::Chebyshevt => &chebyshev::ChebyshevHead(ClassId::Chebyshevt),
         ClassId::Chebyshevu => &chebyshev::ChebyshevHead(ClassId::Chebyshevu),
         ClassId::Fibonacci => &combnumbers::NumberHead(ClassId::Fibonacci),
@@ -625,6 +610,13 @@ pub fn head(cls: ClassId) -> &'static dyn Head {
         ClassId::Totient => &combnumbers::NumberHead(ClassId::Totient),
         ClassId::ReducedTotient => &combnumbers::NumberHead(ClassId::ReducedTotient),
         ClassId::Primepi => &combnumbers::NumberHead(ClassId::Primepi),
+        ClassId::InverseLaplaceTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseLaplaceTransform)
+        }
+        ClassId::InverseMellinTransform => {
+            &crate::integrals::transforms::InverseHead(ClassId::InverseMellinTransform)
+        }
+        ClassId::Rf => &crate::simplify::gammasimp::RfHead,
         _ if CLASSES[cls as usize].area => {
             crate::parsing::areas::head(cls).unwrap_or(&GENERIC[cls as usize])
         }
@@ -713,6 +705,18 @@ one_argument! {
     sin => Sin,
     /// `cos(x)`.
     cos => Cos,
+    /// `tan(x)`.
+    tan => Tan,
+    /// `cot(x)`.
+    cot => Cot,
+    /// `sinh(x)`.
+    sinh => Sinh,
+    /// `cosh(x)`.
+    cosh => Cosh,
+    /// `tanh(x)`.
+    tanh => Tanh,
+    /// `coth(x)`.
+    coth => Coth,
     /// `floor(x)`.
     floor => Floor,
     /// `ceiling(x)`.
@@ -760,7 +764,9 @@ pub(crate) fn handler(e: &Expr, fact: Fact) -> Option<bool> {
         C::Lambda | C::IdentityFunction => lambda::eval_is(e, fact),
         // Derivative._eval_is_commutative
         C::Derivative if fact == Fact::Commutative => e.arg(0).is_commutative(),
-        C::Integral if fact == Fact::Zero => crate::integrals::eval_is_zero(e),
+        C::Integral | C::NonElementaryIntegral if fact == Fact::Zero => {
+            crate::integrals::eval_is_zero(e)
+        }
         C::Sum | C::Product => match e.handler_owner(fact) {
             Some(o) if !o.starts_with("Expr.") => crate::concrete::eval_is(e, fact, o),
             _ => default_eval_is(e, fact),
@@ -807,6 +813,7 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
         Some("Piecewise.<lambda>") => None,
         Some("Quantity._eval_is_positive") => Some(true),
         Some("AccumulationBounds._eval_is_real") => crate::accumbounds::eval_is_real(e),
+        Some(owner) if e.info().area => crate::stats::rv::eval_is(owner, e),
         Some(owner) => not_ported(owner),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
     }
@@ -872,15 +879,11 @@ pub(crate) fn expr_eval_is_extended_positive_negative(e: &Expr, positive: bool) 
                 ),
             );
         }
-        if crate::assume::handler(e, Fact::Algebraic) == Some(true) && !e.has_a(Tag::Function) {
-            let kinds = [ErrorKind::NotAlgebraic, ErrorKind::NotImplementedError];
-            let x = crate::symbol::dummy(Some("x"), &[]);
-            let found = catch_any(&kinds, || {
-                crate::polys::numberfields::minimal_polynomial(e, &x, true, None)
-            });
-            if found.is_ok_and(|p| p.is_Symbol()) {
-                return Some(false);
-            }
+        if crate::assume::handler(e, Fact::Algebraic) == Some(true)
+            && !e.has_a(Tag::Function)
+            && crate::polyhooks::minimal_polynomial_is_symbol(e) == Some(true)
+        {
+            return Some(false);
         }
     }
     None
@@ -1093,6 +1096,7 @@ pub enum HintValue {
     Bool(bool),
     Int(Int),
     Expr(Expr),
+    Str(std::sync::Arc<str>),
     None,
 }
 
@@ -1138,6 +1142,7 @@ impl HintValue {
             HintValue::Bool(b) => Obj::Bool(*b),
             HintValue::Int(i) => Obj::Int(i.clone()),
             HintValue::Expr(e) => Obj::Expr(e.clone()),
+            HintValue::Str(s) => Obj::str(s),
         }
     }
 }
@@ -1152,6 +1157,12 @@ pub type ExpandFn = fn(e: &Expr, hints: &Hints) -> Expr;
 /// target, function).
 pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("Mod", "floor", core_mod::eval_rewrite_as_floor),
+    (
+        "Sum",
+        "Product",
+        crate::concrete::summations::rewrite_product,
+    ),
+    ("Product", "Sum", crate::concrete::products::rewrite_sum),
     ("Pow", "exp", crate::rewrite::pow_rewrite_exp),
     ("Exp1", "sin", crate::rewrite::exp1_rewrite_sin),
     ("Exp1", "cos", crate::rewrite::exp1_rewrite_cos),
@@ -1169,6 +1180,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         "Piecewise",
         "KroneckerDelta",
         piecewise::rewrite_kronecker_delta,
+    ),
+    (
+        "PowerSet",
+        "FiniteSet",
+        crate::sets::power_set_rewrite_finite_set,
+    ),
+    (
+        "FiniteSet",
+        "PowerSet",
+        crate::sets::finite_set_rewrite_power_set,
     ),
     ("And", "Nor", boolmap::and_rewrite_nor),
     ("Or", "Nand", boolmap::or_rewrite_nand),
@@ -1192,13 +1213,16 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ("arg", "atan2", complexes::arg_rewrite_atan2),
     // (the rest of `trigonometric` is in `trigonometric::REWRITES`)
     ("atan2", "log", trigonometric::atan2_rewrite_log),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
+    ("Equality", "Add", crate::relational::eq_rewrite_add),
     ("atan2", "arg", trigonometric::atan2_rewrite_arg),
+    ("atan2", "atan", trigonometric::atan2_rewrite_atan),
     ("floor", "ceiling", integers::rewrite_as_other),
     ("ceiling", "floor", integers::rewrite_as_other),
-    ("floor", "frac", integers::rewrite_with_frac),
-    ("ceiling", "frac", integers::rewrite_with_frac),
-    ("frac", "floor", integers::frac_rewrite_floor),
-    ("frac", "ceiling", integers::frac_rewrite_ceiling),
+    ("floor", "frac", integers::frac::floor_as_frac),
+    ("ceiling", "frac", integers::frac::ceiling_as_frac),
+    ("frac", "floor", integers::frac::rewrite_as_floor),
+    ("frac", "ceiling", integers::frac::rewrite_as_ceiling),
     ("factorial", "gamma", factorials::factorial_rewrite_gamma),
     (
         "factorial",
@@ -1294,8 +1318,28 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
     ),
     ("zeta", "bernoulli", zeta::zeta_rewrite_bernoulli),
     ("DiracDelta", "Piecewise", delta::dirac_rewrite_piecewise),
+    (
+        "DiracDelta",
+        "SingularityFunction",
+        delta::dirac_rewrite_singularity,
+    ),
+    (
+        "Heaviside",
+        "SingularityFunction",
+        delta::heaviside_rewrite_singularity,
+    ),
     ("Heaviside", "Piecewise", delta::heaviside_rewrite_piecewise),
     ("Heaviside", "sign", delta::heaviside_rewrite_sign),
+    (
+        "DiracDelta",
+        "SingularityFunction",
+        delta::dirac_rewrite_singularity,
+    ),
+    (
+        "Heaviside",
+        "SingularityFunction",
+        delta::heaviside_rewrite_singularity,
+    ),
     (
         "KroneckerDelta",
         "Piecewise",
@@ -1341,6 +1385,7 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::catalan_rewrite_factorial,
     ),
     ("catalan", "gamma", combnumbers::catalan_rewrite_gamma),
+    ("catalan", "hyper", combnumbers::catalan_rewrite_hyper),
     (
         "harmonic",
         "polygamma",
@@ -1378,6 +1423,11 @@ pub static BUILTIN_REWRITES: &[(&str, &str, RewriteFn)] = &[
         combnumbers::harmonic_rewrite_tractable,
     ),
     ("trigamma", "polygamma", gamma::digamma_rewrite_polygamma),
+    (
+        "IntegralTransform",
+        "Integral",
+        crate::integrals::transforms::rewrite_integral,
+    ),
 ];
 
 /// The ported `_eval_expand_<hint>` methods: (defining class, hint,
@@ -1405,11 +1455,17 @@ pub static BUILTIN_EXPANDS: &[(&str, &str, ExpandFn)] = &[
         trigonometric::trig_expand_complex,
     ),
     ("binomial", "func", factorials::binomial_expand_func),
+    (
+        "DiracDelta",
+        "diracdelta",
+        crate::integrals::deltafunctions::expand_diracdelta,
+    ),
     ("gamma", "func", gamma::gamma_expand_func),
     ("polygamma", "func", gamma::polygamma_expand_func),
     ("digamma", "func", gamma::digamma_expand_func),
     ("trigamma", "func", gamma::digamma_expand_func),
     ("loggamma", "func", gamma::loggamma_expand_func),
+    ("DiracDelta", "diracdelta", delta::dirac_expand_diracdelta),
     ("zeta", "func", zeta::zeta_expand_func),
     ("harmonic", "func", combnumbers::harmonic_expand_func),
 ];
@@ -1478,6 +1534,7 @@ pub fn default_eval_rewrite_as(
         BUILTIN_REWRITES,
         trigonometric::REWRITES,
         hyperbolic::REWRITES,
+        crate::stats::symbolic_probability::REWRITES,
         crate::rewrite_sums::REWRITES,
     ];
     let found = lookup(builtin, &EXTRA_REWRITES, owner, target);

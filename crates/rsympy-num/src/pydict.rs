@@ -324,6 +324,24 @@ impl<K: Hash + Eq + Clone, V> IntoIterator for PyDict<K, V> {
     }
 }
 
+impl<K: Hash + Eq + Clone, V> std::ops::Index<&K> for PyDict<K, V> {
+    type Output = V;
+
+    /// `d[k]` for a key that is there.
+    fn index(&self, k: &K) -> &V {
+        self.get(k).expect("a key of the dict")
+    }
+}
+
+impl<K: Hash + Eq + Clone, V> Extend<(K, V)> for PyDict<K, V> {
+    /// `d.update(items)`.
+    fn extend<I: IntoIterator<Item = (K, V)>>(&mut self, items: I) {
+        for (k, v) in items {
+            self.insert(k, v);
+        }
+    }
+}
+
 impl<K: Hash + Eq + Clone, V> FromIterator<(K, V)> for PyDict<K, V> {
     /// `dict(pairs)`: a later duplicate key overwrites the value in place.
     fn from_iter<I: IntoIterator<Item = (K, V)>>(iter: I) -> Self {

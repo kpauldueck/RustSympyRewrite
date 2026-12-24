@@ -13,10 +13,11 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::evalf::{Chop, EvalfOptions, evalf_with, n_with};
 use crate::expr::Expr;
 use crate::facts::Fact;
-use crate::functions::{HintValue, Hints};
+use crate::functions::{FunctionClass, HintValue, Hints};
 use crate::generated::{ClassId as C, Tag};
 use crate::numbers;
 use crate::py::PyDict;
+use crate::subs_class::SubsItem;
 use crate::sympify::{SympifyOptions, sympify_str_with};
 
 use super::eval::{
@@ -28,20 +29,33 @@ use super::routes;
 use super::routes_gaps;
 
 /// The methods [`call_method`] knows.
-const METHODS: [&str; 12] = [
+const METHODS: [&str; 9] = [
     "as_numer_denom",
     "as_real_imag",
     "conjugate",
-    "diff",
-    "doit",
     "evalf",
     "expand",
     "has",
     "is_polynomial",
     "n",
-    "rewrite",
     "subs",
 ];
+
+/// The keyword arguments of `expand`: `deep`, and the other hints.
+pub(super) fn expand_hints(kw: Vec<(String, Obj)>) -> (bool, Hints) {
+    let mut deep = true;
+    let mut hints = Hints::default();
+    for (k, v) in &kw {
+        match (k.as_str(), v) {
+            ("deep", v) => deep = v.truthy(),
+            ("modulus", _) => not_ported("expand with a modulus"),
+            (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+            (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
+            _ => not_ported("expand with this hint"),
+        }
+    }
+    (deep, hints)
+}
 
 /// Whether [`call_method`] knows the method `name`.
 pub(crate) fn has_method(name: &str) -> bool {
@@ -62,7 +76,8 @@ pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
     let has = class_has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
-    if !has && e.info().area {
+    let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_');
+    if !has && e.info().area && !known {
         // (what its __init__ sets is not in the table)
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -81,7 +96,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     }
     if name == "_argset" && matches!(e.cls(), C::Union | C::Intersection) {
         // set by their constructors, not in the class
-        return Obj::Set(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
+        return Obj::FrozenSet(Rc::new(e.args().iter().cloned().map(Obj::Expr).collect()));
     }
     if let Some(v) = super::routes_matrices::attribute(e, name) {
         return v;
@@ -97,13 +112,33 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if e.info().area && matches!(name, "subs" | "doit" | "rewrite" | "xreplace") {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
+    if let Some(o) = super::routes_sequences::own_attribute(e, name) {
+        return o;
+    }
+    if e.is_a(Tag::Set)
+        && let Some(o) = super::routes_sets::attribute(e, name)
+    {
+        return o;
+    }
     if routes_gaps::has_method(e, name) {
         return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
     }
     if let Some(v) = routes_gaps::attribute(e, name) {
         return v;
     }
-    if !is_plain(e) {
+    let known = is_plain(e) || e.is_a(Tag::SeqBase) || e.is_a(Tag::Set) || e.is_cls(C::Tuple);
+    if !known && !e.is_a(Tag::GeometryEntity) && !(e.is_cls(C::Indexed) && name == "subs") {
+        // What Basic gives the classes of an area that have none of their own
+        // (areas::attribute has looked).
+        if e.info().area {
+            match name {
+                "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
+                "subs" | "has" | "xreplace" | "atoms" => {
+                    return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+                }
+                _ => {}
+            }
+        }
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {
@@ -121,7 +156,7 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
         }
         "kind" => return crate::kind::kind(e).to_obj(),
         "is_number" => return Obj::Bool(e.is_a(Tag::Expr) && e.is_number()),
-        "has" | "n" | "evalf" | "doit" | "expand" | "rewrite" | "subs" => {
+        "has" | "n" | "evalf" | "doit" | "expand" | "subs" => {
             return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
         }
         _ => {}
@@ -205,18 +240,6 @@ pub(crate) fn missing_singleton(name: &str) -> ! {
     not_ported(format!("S.{name}"))
 }
 
-/// The keywords as the hints of `method`.
-fn hints(args: &Args, method: &str) -> Hints {
-    let mut hints = Hints::default();
-    for (k, v) in &args.kw {
-        match v {
-            Obj::Bool(b) if k != "modulus" => hints.set(k, HintValue::Bool(*b)),
-            _ => not_ported(format!("{method} with the hint {k}")),
-        }
-    }
-    hints
-}
-
 /// The options of `diff`, taken from the keywords.
 pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options {
     let mut flag = |k: &str| args.take(k).is_none_or(|v| v.truthy());
@@ -230,6 +253,24 @@ pub(super) fn derivative_options(args: &mut Args) -> crate::derivative::Options 
     options
 }
 
+/// The pair `(old, new)` of `subs`, if one of them is a function class and
+/// the other a function class or a SymPy object.
+fn class_pair(old: &Obj, new: &Obj) -> Option<(SubsItem, SubsItem)> {
+    let class = |o: &Obj| match o {
+        Obj::UndefFunction(f) => Some(FunctionClass::Undefined(f.clone())),
+        o => super::eval::application_class(o).map(FunctionClass::Defined),
+    };
+    if class(old).is_none() && class(new).is_none() {
+        return None;
+    }
+    let item = |o: &Obj| match class(o) {
+        Some(c) => Some(SubsItem::Class(c)),
+        None if matches!(o, Obj::Str(_)) => None,
+        None => convert(o).map(SubsItem::Expr),
+    };
+    Some((item(old)?, item(new)?))
+}
+
 /// `obj.name(*args, **kwargs)`.
 pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
     args.name = name.to_string();
@@ -238,6 +279,9 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         Err(args) => args,
     };
     let e = obj.as_expr().expect("a method of a SymPy object");
+    if super::routes_sequences::has_own_method(e, name) {
+        return super::routes_sequences::call_method(e, name, args);
+    }
     args = match super::routes_matrices::method(e, name, args) {
         Ok(v) => return v,
         Err(args) => args,
@@ -263,7 +307,22 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
         "subs" => {
             let simultaneous = args.take("simultaneous").is_some_and(|v| v.truthy());
             if !args.kw.is_empty() || !(1..=2).contains(&args.pos.len()) {
-                not_ported("subs called with other than (old, new) or (pairs)");
+                if args.kw.is_empty() {
+                    type_error("Basic.subs() takes from 2 to 3 positional arguments");
+                }
+                not_ported("subs with a keyword other than simultaneous");
+            }
+            if let [o, n] = args.pos.as_slice()
+                && let Some(pair) = class_pair(o, n)
+            {
+                return match crate::subs_class::subs(e, vec![pair], false, simultaneous) {
+                    SubsItem::Expr(e) => Obj::Expr(e),
+                    // the class took the place of the whole expression
+                    SubsItem::Class(_) => n.clone(),
+                };
+            }
+            if let Some(v) = super::routes_core::subs_with_class(e, &args.pos, simultaneous) {
+                return v;
             }
             let strict = |o: &Obj| {
                 if matches!(o, Obj::List(_)) {
@@ -290,6 +349,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             };
             let pairs = match args.pos.as_slice() {
                 [o, n] => SubsArgs::Pair(old(o), new(n)),
+                [Obj::Set(v)] => SubsArgs::Unordered(v.iter().map(pair).collect()),
                 [Obj::Dict(d)] => {
                     let pairs = d.borrow();
                     SubsArgs::Unordered(pairs.iter().map(|(o, n)| (old(o), new(n))).collect())
@@ -320,11 +380,12 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             Obj::Expr(crate::basic::subs(e, pairs, simultaneous))
         }
         "n" | "evalf" => {
-            let [n, subs, maxn, chop, strict, _quad, _verbose] = args.bind(
+            let [n, subs, maxn, chop, strict, quad, _verbose] = args.bind(
                 ["n", "subs", "maxn", "chop", "strict", "quad", "verbose"],
                 0,
             );
-            // (`quad` is for evalf_table[Integral], which says so itself)
+            // (`quad` is for evalf_table[Integral])
+            let quadosc = matches!(&quad, Some(Obj::Str(q)) if &**q == "osc");
             let subs = match subs {
                 None | Some(Obj::None) => None,
                 Some(Obj::Dict(d)) => Some(
@@ -348,6 +409,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 },
             };
             let options = EvalfOptions {
+                subs,
                 maxn: small(maxn, 100),
                 chop: match chop {
                     None | Some(Obj::Bool(false)) => Chop::No,
@@ -359,8 +421,8 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ),
                     _ => not_ported("evalf with this chop in evaluated code"),
                 },
+                quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
-                subs,
             };
             let n = small(n, 15);
             Obj::Expr(if name == "n" {
@@ -368,16 +430,6 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             } else {
                 evalf_with(e, n, &options)
             })
-        }
-        "doit" => {
-            if !args.pos.is_empty() {
-                type_error("doit() takes 1 positional argument");
-            }
-            Obj::Expr(e.doit(&hints(&args, "doit")))
-        }
-        "diff" => {
-            let options = derivative_options(&mut args);
-            Obj::Expr(crate::derivative::diff_with(e, &args.sympify(), options))
         }
         "expand" => {
             if !args.pos.is_empty() {
@@ -392,6 +444,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ("modulus", Obj::None) => {}
                     ("modulus", v) => modulus = Some(super::eval::sympify_expr(v)),
                     (_, Obj::Bool(b)) => hints.set(k, HintValue::Bool(*b)),
+                    (_, Obj::Expr(e)) => hints.set(k, HintValue::Expr(e.clone())),
                     _ => not_ported("expand with this hint"),
                 }
             }
@@ -399,24 +452,6 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                 None => e.expand(deep, &hints),
                 Some(m) => crate::expand::expand_modulus(e, deep, &hints, &m),
             })
-        }
-        "rewrite" => {
-            let deep = args.take("deep").is_none_or(|v| v.truthy());
-            let hints = Hints::from_kwargs(&args.kw);
-            let Some((rule, pattern)) = args.pos.split_last() else {
-                return Obj::Expr(e.clone());
-            };
-            if !pattern.is_empty() {
-                not_ported("rewrite with a pattern");
-            }
-            let rule = match rule {
-                Obj::Str(s) => s.to_string(),
-                Obj::Entry(t) if t.kind == super::namespace::NsKind::Type => {
-                    t.target.rsplit('.').next().expect("a name").to_string()
-                }
-                _ => not_ported("rewrite to this object"),
-            };
-            Obj::Expr(crate::rewrite::rewrite(e, &[], &rule, deep, &hints))
         }
         "conjugate" => {
             no_arguments(args);

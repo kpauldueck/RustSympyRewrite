@@ -17,7 +17,7 @@ use rsympy_num::Int;
 use crate::basic::{self, Pattern};
 use crate::compare;
 use crate::ctx;
-use crate::error::{ErrorKind, catch, not_ported, raise};
+use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expand;
 use crate::expr::Expr;
 use crate::exprtools;
@@ -26,7 +26,6 @@ use crate::generated::{CLASSES, ClassId as C, Flag, Tag};
 use crate::logic::boolalg;
 use crate::matching::{Repl, ReplaceQuery, ReplaceValue};
 use crate::numbers::{self, s};
-use crate::powsimp;
 use crate::printing::latex::{LatexSettings, latex_obj};
 use crate::printing::repr::{ReprSettings, srepr_obj};
 use crate::printing::str::{FullPrec, StrSettings, sstr_obj, sstrrepr};
@@ -81,6 +80,9 @@ pub(super) const AREAS: &[Area] = areas! {
     routes_series
     routes_limits
     routes_sequences
+    routes_calculus
+    routes_hooks
+    routes_sets
 };
 
 pub(crate) fn expr(e: Expr) -> Obj {
@@ -165,7 +167,7 @@ pub(crate) fn expr_items(o: &Obj, what: &str) -> Vec<Expr> {
 // ---------------------------------------------------------------------------
 // classes
 
-const TAGS: [(&str, Tag); 29] = [
+const TAGS: [(&str, Tag); 31] = [
     (
         "sympy.matrices.expressions.matexpr.MatrixExpr",
         Tag::MatrixExpr,
@@ -225,6 +227,8 @@ const TAGS: [(&str, Tag); 29] = [
         Tag::ReciprocalTrigonometricFunction,
     ),
     ("sympy.logic.boolalg.BooleanFunction", Tag::BooleanFunction),
+    ("sympy.series.sequences.SeqBase", Tag::SeqBase),
+    ("sympy.series.series_class.SeriesBase", Tag::SeriesBase),
 ];
 
 /// The class as `has`, `atoms`, `isinstance` and the like take it.
@@ -252,8 +256,8 @@ pub(crate) fn pattern(o: &Obj) -> Pattern {
 
 /// `type(e)`.
 pub(crate) fn class_of(e: &Expr) -> Obj {
-    if e.is_a(Tag::AppliedUndef) {
-        return Obj::UndefFunction(e.undef_data().expect("AppliedUndef").clone());
+    if let Some(f) = e.undef_data() {
+        return Obj::UndefFunction(f.clone());
     }
     class_named(e.cls())
 }
@@ -287,6 +291,7 @@ pub(crate) fn isinstance(o: &Obj, class: &Obj) -> bool {
         _ => type_error("isinstance() arg 2 must be a type, a tuple of types, or a union"),
     };
     if let Some(v) = super::matobj::isinstance(o, e)
+        .or_else(|| super::domainmatrix::isinstance(o, e.target))
         .or_else(|| super::routes_matrices::kind_isinstance(o, e.target))
     {
         return v;
@@ -486,6 +491,24 @@ pub(super) fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> O
     fuzzy(f(&basic(a, "a comparison"), &basic(b, "a comparison")))
 }
 
+/// `Basic.is_same(a, b, approx)`: the first pair of numbers decides.
+fn is_same_approx(a: &Expr, b: &Expr, approx: &Obj) -> Obj {
+    let (pa, pb) = (
+        traversal::postorder_traversal(a, Keys::None),
+        traversal::postorder_traversal(b, Keys::None),
+    );
+    for (x, y) in pa.iter().zip(&pb) {
+        if x.is_a(Tag::Number) && y.is_a(Tag::Number) {
+            let pair = vec![expr(x.clone()), expr(y.clone())];
+            return super::eval::call(approx, pair, vec![]);
+        }
+        if !(x == y && x.cls() == y.cls()) {
+            return Obj::Bool(false);
+        }
+    }
+    Obj::Bool(pa.len() == pb.len())
+}
+
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
 pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -598,10 +621,15 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.basic.Basic.is_same" => {
             let [a, b, approx] = args.bind(["a", "b", "approx"], 2);
-            if given(approx).is_some() {
-                not_ported("is_same with approx");
+            let (a, b) = (a.expect("required"), b.expect("required"));
+            match (given(approx), a, b) {
+                (Some(approx), a, b) => {
+                    let (a, b) = (basic(Some(a), "is_same"), basic(Some(b), "is_same"));
+                    is_same_approx(&a, &b, &approx)
+                }
+                (None, Obj::Expr(a), Obj::Expr(b)) => Obj::Bool(basic::is_same(&a, &b)),
+                (None, a, b) => Obj::Bool(super::routes_core::is_same(&a, &b)),
             }
-            Obj::Bool(basic::is_same(&basic(a, "is_same"), &basic(b, "is_same")))
         }
         // -------------------------------------------- sympy.core.function
         "sympy.core.function.diff" => {
@@ -616,7 +644,10 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let Some((f, symbols)) = a.split_first() else {
                 type_error("diff() missing 1 required positional argument: 'f'");
             };
-            if f.info().area && f.info().own.binary_search(&"diff").is_ok() {
+            if !super::areas::in_core(f)
+                && f.info().area
+                && f.info().own.binary_search(&"diff").is_ok()
+            {
                 not_ported(format!("{}.diff", f.class_name()));
             }
             expr(crate::derivative::diff_function(f, symbols, options))
@@ -629,18 +660,17 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             args.pos.clear();
             calls::call_method(&expr(sympify_expr(&e)), "expand", args)
         }
-        "sympy.functions.elementary.miscellaneous.root" => {
-            let [arg, n, k, evaluate] = args.bind(["arg", "n", "k", "evaluate"], 2);
-            let k = k.map_or_else(s::zero, |k| sympify_expr(&k));
-            let evaluate = given(evaluate).map(|v| v.truthy());
-            expr(functions::misc::root(
-                &sympified(arg),
-                &sympified(n),
-                &k,
-                evaluate,
-            ))
-        }
         "sympy.core.function.expand_mul" => deep(expand::expand_mul, args),
+        "sympy.core.function._mexpand" => {
+            let [e, recursive] = args.bind(["expr", "recursive"], 1);
+            match e.expect("required") {
+                Obj::None => Obj::None,
+                e => expr(expand::mexpand_with(
+                    &sympify_expr(&e),
+                    flag(recursive, false),
+                )),
+            }
+        }
         "sympy.core.function.expand_multinomial" => deep(expand::expand_multinomial, args),
         "sympy.core.function.expand_func" => deep(expand::expand_func, args),
         "sympy.core.function.expand_trig" => deep(expand::expand_trig, args),
@@ -670,21 +700,7 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
-            // (a list counts as the Tuple of its items)
-            let e = match e.expect("required") {
-                Obj::List(l) => {
-                    // (what is no Basic counts nothing)
-                    let items = l.borrow();
-                    let some = items.iter().filter(|o| !matches!(o, Obj::None));
-                    sympify_expr(&Obj::tuple(some.cloned().collect()))
-                }
-                e => sympified(Some(e)),
-            };
-            if flag(visual, false) {
-                expr(simptools::count_ops_visual(&e))
-            } else {
-                Obj::Int(Int::from(simptools::count_ops(&e)))
-            }
+            count_ops(&e.expect("required"), flag(visual, false))
         }
         // ------------------------------------ core.add, mul, exprtools, ...
         "sympy.core.mul._unevaluated_Mul" => expr(crate::mul::unevaluated_mul(plain(&args))),
@@ -709,7 +725,14 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let (prim, clear, fraction) =
                 (flag(prim, false), flag(clear, true), flag(fraction, true));
             expr(match t.expect("required") {
-                Obj::Expr(e) if is_plain(&e) => exprtools::gcd_terms(&e, prim, clear, fraction),
+                Obj::Expr(e) => exprtools::gcd_terms(&e, prim, clear, fraction),
+                o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Set(_)) => {
+                    let v: Vec<Expr> = dispatch::iterate(&o).iter().map(sympify_expr).collect();
+                    exprtools::gcd_terms_seq(&v, prim, clear, fraction)
+                }
+                o @ (Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) | Obj::None | Obj::Bool(_)) => {
+                    return Ok(o);
+                }
                 o => not_ported(format!("gcd_terms of a {}", type_name(&o))),
             })
         }
@@ -890,30 +913,53 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         // --------------------------------------- traversal and sorting
-        "sympy.core.traversal.preorder_traversal" | "sympy.core.traversal.postorder_traversal" => {
+        "sympy.core.traversal.preorder_traversal"
+        | "sympy.core.traversal.postorder_traversal"
+        | "sympy.utilities.iterables.postorder_traversal" => {
+            if target.starts_with("sympy.utilities.") {
+                crate::ctx::warn_deprecated();
+            }
             let [node, keys] = args.bind(["node", "keys"], 1);
-            let node = basic(node, "a traversal");
+            let by_sort_key: [&dyn Fn(&Expr) -> compare::SortKey; 1] =
+                [&|e| compare::default_sort_key(e, None)];
             let keys = match given(keys) {
                 None => Keys::None,
                 Some(Obj::Bool(true)) => Keys::Default,
+                Some(Obj::Entry(f)) if f.target == "sympy.core.sorting.default_sort_key" => {
+                    Keys::With(&by_sort_key)
+                }
                 Some(_) => not_ported("a traversal with keys"),
             };
-            Obj::list(exprs(if target.ends_with("preorder_traversal") {
-                traversal::preorder_traversal(&node, keys).collect()
-            } else {
-                traversal::postorder_traversal(&node, keys)
-            }))
+            let pre = target.ends_with("preorder_traversal");
+            let mut nodes = Vec::new();
+            super::routes_core::traverse(&node.expect("required"), &mut nodes, pre, &|e| {
+                if pre {
+                    traversal::preorder_traversal(e, keys).collect()
+                } else {
+                    traversal::postorder_traversal(e, keys)
+                }
+            });
+            Obj::list(nodes)
         }
         "sympy.core.sorting.ordered" => {
             let [seq, keys, default, warn] = args.bind(["seq", "keys", "default", "warn"], 1);
-            if given(keys).is_some() || !flag(default, true) || flag(warn, false) {
+            if given(keys).is_some() || !flag(default, true) {
                 not_ported("ordered with keys");
             }
             let seq = seq.expect("required");
+            let warn = flag(warn, false);
+            if warn
+                || dispatch::iterate(&seq)
+                    .iter()
+                    .any(|o| o.as_expr().is_none())
+            {
+                return Ok(super::routes_core::ordered(&seq, warn));
+            }
             let items = match &seq {
                 Obj::List(l) => l.borrow().clone(),
                 Obj::Tuple(t) => t.to_vec(),
                 Obj::Set(v) => v.to_vec(),
+                Obj::Expr(e) if e.is_a(Tag::Set) => dispatch::iterate(&seq),
                 _ => not_ported(format!("ordered of a {}", type_name(&seq))),
             };
             let items = items
@@ -926,41 +972,6 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::list(exprs(compare::ordered(items)))
         }
         // --------------------------------------------- sympy.simplify
-        "sympy.simplify.powsimp.powsimp" => {
-            let [e, deep, combine, force, measure] =
-                args.bind(["expr", "deep", "combine", "force", "measure"], 1);
-            let deep = flag(deep, false);
-            if flag(force, false) || measure.is_some() {
-                not_ported("powsimp with force or a measure");
-            }
-            let combine = match given(combine).as_ref() {
-                None => powsimp::Combine::All,
-                Some(Obj::Str(t)) if &**t == "all" => powsimp::Combine::All,
-                Some(Obj::Str(t)) if &**t == "base" => powsimp::Combine::Base,
-                Some(Obj::Str(t)) if &**t == "exp" => powsimp::Combine::Exp,
-                Some(_) => raise(
-                    ErrorKind::ValueError,
-                    "combine must be one of ('all', 'exp', 'base').",
-                ),
-            };
-            expr(powsimp::powsimp_with(&sympified(e), combine, deep))
-        }
-        "sympy.simplify.powsimp.powdenest" => {
-            let [e, force, polar] = args.bind(["eq", "force", "polar"], 1);
-            if flag(polar, false) {
-                not_ported("powdenest with polar");
-            }
-            if flag(force, false) {
-                return Ok(expr(powsimp::powdenest_force(&sympified(e))));
-            }
-            expr(powsimp::powdenest(&sympified(e)))
-        }
-        "sympy.simplify.ratsimp.ratsimp" => {
-            let [e] = args.bind(["expr"], 1);
-            Obj::Expr(crate::polys::polytools::ratsimp(&sympify_expr(
-                &e.expect("required"),
-            )))
-        }
         "sympy.simplify.simplify.signsimp" => {
             let [e, evaluate] = args.bind(["expr", "evaluate"], 1);
             let evaluate = given(evaluate).map(|v| v.truthy());
@@ -975,55 +986,6 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             let rhs = rhs.map_or_else(s::zero, |r| basic(Some(r), "clear_coefficients"));
             let (a, b) = simplify::clear_coefficients(&basic(e, "clear_coefficients"), &rhs);
             pair(a, b)
-        }
-        "sympy.simplify.radsimp.fraction" => {
-            let [e, exact] = args.bind(["expr", "exact"], 1);
-            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
-            pair(n, d)
-        }
-        "sympy.simplify.radsimp.numer" | "sympy.simplify.radsimp.denom" => {
-            let [e, exact] = args.bind(["expr", "exact"], 1);
-            let (n, d) = exprtools::fraction(&sympified(e), flag(exact, false));
-            expr(if target.ends_with("numer") { n } else { d })
-        }
-        "sympy.simplify.radsimp.collect" => {
-            let [e, syms, func, evaluate, exact, order] = args.bind(
-                [
-                    "expr",
-                    "syms",
-                    "func",
-                    "evaluate",
-                    "exact",
-                    "distribute_order_term",
-                ],
-                2,
-            );
-            if given(func).is_some() || !flag(order, true) {
-                not_ported("collect with func or distribute_order_term");
-            }
-            if matches!(exact, Some(Obj::None)) {
-                not_ported("collect with exact=None");
-            }
-            // syms = [sympify(i) for i in (syms if iterable(syms) else [syms])]
-            let syms = match syms.expect("required") {
-                o @ (Obj::List(_) | Obj::Tuple(_)) => expr_items(&o, "collect"),
-                o @ (Obj::Set(_) | Obj::Dict(_)) => {
-                    not_ported(format!("collect with a {}", type_name(&o)))
-                }
-                o => vec![sympify_expr(&o)],
-            };
-            let e = sympified(e);
-            let exact = flag(exact, false);
-            let evaluate = given(evaluate).map(|v| v.truthy());
-            if !evaluate.unwrap_or_else(ctx::evaluate) {
-                let d = simptools::collect_dict(&e, &syms, exact);
-                dict(
-                    d.iter().map(|(k, v)| (k.clone(), expr(v.clone()))),
-                    Obj::Expr,
-                )
-            } else {
-                expr(simptools::collect(&e, &syms, evaluate, exact))
-            }
         }
         // ---------------------------------------------- sympy.core.evalf
         "sympy.core.evalf.N" => {
@@ -1211,6 +1173,38 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// `count_ops(expr, visual)`: for a container, the sum over its items.
+fn count_ops(o: &Obj, visual: bool) -> Obj {
+    let items = match o {
+        Obj::Dict(d) => {
+            let pairs = d.borrow();
+            pairs
+                .iter()
+                .flat_map(|(k, v)| [k.clone(), v.clone()])
+                .collect()
+        }
+        Obj::Set(v) => v.to_vec(),
+        Obj::List(_) | Obj::Tuple(_) => dispatch::iterate(o),
+        // not isinstance(expr, Basic)
+        Obj::None if visual => return expr(s::zero()),
+        Obj::None => return Obj::Int(Int::from(0)),
+        o => {
+            let e = sympify_expr(o);
+            return if visual {
+                expr(simptools::count_ops_visual(&e))
+            } else {
+                Obj::Int(Int::from(simptools::count_ops(&e)))
+            };
+        }
+    };
+    let counts = items.iter().map(|i| count_ops(i, visual));
+    if visual {
+        expr(crate::add::add(counts.map(|c| sympify_expr(&c)).collect()))
+    } else {
+        counts.fold(Obj::Int(Int::from(0)), |a, b| dispatch::binary("+", &a, &b))
+    }
+}
+
 /// `int(n)` for what is an integer already.
 pub(super) fn as_int_plain(o: &Option<Obj>) -> Int {
     let o = o.as_ref().expect("required");
@@ -1386,11 +1380,13 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
     if let ("hasattr", [Obj::Inst(i), Obj::Str(attribute)]) = (name, args.pos.as_slice())
         && protocol::handles(&args.pos[0]).is_some()
     {
-        return Ok(Obj::Bool(match catch(|| protocol::getattr(i, attribute)) {
-            Ok(_) => true,
-            Err(e) if e.kind == ErrorKind::AttributeError => false,
-            Err(e) => crate::error::reraise(e),
-        }));
+        return Ok(Obj::Bool(
+            match crate::error::catch(|| protocol::getattr(i, attribute)) {
+                Ok(_) => true,
+                Err(e) if e.kind == ErrorKind::AttributeError => false,
+                Err(e) => crate::error::reraise(e),
+            },
+        ));
     }
     let one = |args: &Args| -> Obj {
         match args.pos.as_slice() {
@@ -1399,19 +1395,6 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
     };
     Ok(match name {
-        "list" | "tuple" if args.kw.is_empty() && args.pos.len() == 1 => {
-            let items = match &args.pos[0] {
-                Obj::List(l) => l.borrow().clone(),
-                Obj::Tuple(t) => t.to_vec(),
-                Obj::Expr(e) if e.is_cls(C::Tuple) => exprs(e.args().to_vec()),
-                o => not_ported(format!("{name}() of a {}", type_name(o))),
-            };
-            if name == "list" {
-                Obj::list(items)
-            } else {
-                Obj::tuple(items)
-            }
-        }
         "isinstance" => match args.pos.as_slice() {
             [o, class] => Obj::Bool(isinstance(o, class)),
             _ => type_error("isinstance expected 2 arguments"),
@@ -1436,6 +1419,9 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             if super::objects::involved(&o) || super::objects::holds(&o) {
                 return Ok(Obj::str(&super::objects::py_str(&o, name == "repr")));
+            }
+            if let Some(text) = super::domainmatrix::py_str(&o, name == "repr") {
+                return Ok(Obj::str(&text));
             }
             if matches!(&o, Obj::Expr(_) | Obj::Matrix(_)) {
                 return Ok(Obj::str(&sstr_obj(
@@ -1473,36 +1459,82 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             o => not_ported(format!("type() of a {}", type_name(&o))),
         },
         "bool" => Obj::Bool(one(&args).truthy()),
-        "list" | "tuple" => {
+        "dict" if args.kw.is_empty() => match args.pos.as_slice() {
+            [] => Obj::Dict(Rc::default()),
+            [Obj::Expr(_) | Obj::Inst(_)] => not_ported("dict() of this object"),
+            [o] => {
+                if let Some(d) = super::domainmatrix::entries(o) {
+                    return Ok(d);
+                }
+                let mut d: Vec<(Obj, Obj)> = vec![];
+                for pair in dispatch::iterate(o) {
+                    let Ok([k, v]) = <[Obj; 2]>::try_from(dispatch::iterate(&pair)) else {
+                        raise(
+                            ErrorKind::ValueError,
+                            "dictionary update sequence element has the wrong length",
+                        );
+                    };
+                    eval::check_hashable(&k);
+                    match d.iter_mut().find(|(l, _)| eval::py_eq(l, &k)) {
+                        Some((_, old)) => *old = v,
+                        None => d.push((k, v)),
+                    }
+                }
+                Obj::Dict(Rc::new(d.into()))
+            }
+            _ => type_error("dict expected at most 1 argument"),
+        },
+        "list" | "tuple" | "set" => {
+            args.no_more_keywords();
             let v = match args.pos.as_slice() {
                 [] => vec![],
-                [Obj::Set(_) | Obj::Dict(_)] => not_ported(format!("{name}() of a set or dict")),
-                [Obj::Expr(e)] if e.is_a(Tag::Set) => match e.is_cls(C::FiniteSet) {
-                    true => exprs(e.args().to_vec()),
-                    false => not_ported(format!("{name}() of a {}", e.class_name())),
-                },
                 [o] => dispatch::iterate(o),
                 _ => type_error(format!("{name} expected at most 1 argument")),
             };
-            if name == "list" {
-                Obj::list(v)
-            } else {
-                Obj::tuple(v)
+            match name {
+                "list" => Obj::list(v),
+                "tuple" => Obj::tuple(v),
+                _ => eval::new_set(v),
             }
+        }
+        "iter" => {
+            let v = dispatch::iterate(&one(&args));
+            Obj::Iter(Rc::new(super::pyobj::PyIter::new(v.into_iter())))
         }
         "len" => match one(&args) {
             o if let Some(n) = super::areas::len(&o) => Obj::Int(Int::from(n as i64)),
-            Obj::Expr(e) if e.is_cls(C::FiniteSet) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::matobj::is_matrix(&o) => {
                 let m = super::matobj::matrix(&o).expect("a matrix");
                 Obj::Int(Int::from(m.len() as i64))
             }
-            Obj::Expr(e) if e.is_cls(C::Tuple) => Obj::Int(Int::from(e.args().len() as i64)),
             o if super::objects::involved(&o) => super::objects::len(&o),
-            Obj::Expr(e) if is_plain(&e) => {
-                type_error(format!("object of type '{}' has no len()", e.class_name()))
+            Obj::Py(o) => Obj::Int(Int::from(o.length() as i64)),
+            Obj::Expr(e) if e.is_cls(C::Dict) => {
+                Obj::Int(Int::from(crate::containers::dict_items(&e).len() as i64))
+            }
+            Obj::Expr(e) if e.is_a(Tag::Set) => Obj::Int(crate::sets::iter::len(&e)),
+            Obj::Expr(e) if matches!(e.cls(), C::Tuple | C::Dict) => {
+                Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
+            }
+            // (a Point: `__len__`)
+            Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__len__").is_ok() => {
+                Obj::Int(Int::from(dispatch::iterate(&expr(e)).len() as i64))
+            }
+            Obj::Expr(e) => type_error(format!("object of type '{}' has no len()", e.class_name())),
+            o @ (Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_) | Obj::Set(_) | Obj::PyRange(..)) => {
+                Obj::Int(Int::from(dispatch::iterate(&o).len() as i64))
             }
             o => not_ported(format!("len() of a {}", type_name(&o))),
+        },
+        "divmod" => match args.pos.as_slice() {
+            [a, b] if let Some(v) = super::domainmatrix::divmod(a, b) => v,
+            [Obj::Expr(a), b] => divmod(a, &sympify_strict(b)),
+            [a, Obj::Expr(b)] => divmod(&sympify_strict(a), b),
+            [a, b] => match super::objects::divmod(a, b) {
+                Some(v) => v,
+                None => return Err(args),
+            },
+            _ => return Err(args),
         },
         "int" => match one(&args) {
             Obj::Expr(e) if is_plain(&e) => {
@@ -1569,16 +1601,30 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "callable" => Obj::Bool(one(&args).callable()),
         "hasattr" => match args.pos.as_slice() {
-            [Obj::Expr(e), Obj::Str(name)] if e.info().area => {
+            [Obj::Expr(e), Obj::Str(name)] if e.info().area && !super::areas::in_core(e) => {
                 not_ported(format!("hasattr of a {}", e.class_name()))
             }
             [Obj::Expr(e), Obj::Str(name)] if is_plain(e) => {
-                let has = catch(|| calls::check_attribute(e, name)).is_ok();
-                // a property may raise AttributeError itself
-                if has && !name.starts_with("is_") && !calls::has_method(name) {
-                    not_ported(format!("hasattr with {name}"));
-                }
+                let has = catch_kind(ErrorKind::AttributeError, || {
+                    calls::check_attribute(e, name)
+                });
+                // no class has one of these as a property, which may raise
+                // an AttributeError itself
+                let method = name.starts_with("_eval_")
+                    || name.starts_with("is_")
+                    || name.starts_with("__")
+                    || calls::has_method(name)
+                    || routes_gaps::has_method(e, name);
+                let has = has.is_some()
+                    && (method
+                        || catch_kind(ErrorKind::AttributeError, || {
+                            calls::expr_attribute(e, name)
+                        })
+                        .is_some());
                 Obj::Bool(has)
+            }
+            [o, Obj::Str(name)] if let Some(v) = super::domainmatrix::hasattr(o, name) => {
+                Obj::Bool(v)
             }
             _ => not_ported("hasattr of this object"),
         },
@@ -1586,9 +1632,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [items, start] = args.bind(["iterable", "start"], 1);
             let items = dispatch::iterate(&items.expect("required"));
             let start = start.unwrap_or_else(|| Obj::Int(Int::from(0)));
-            items
-                .iter()
-                .fold(start, |a, b| dispatch::binary("+", &a, b))
+            dispatch::sum(items, start)
         }
         "max" | "min" if args.kw.is_empty() => {
             let items = match args.pos.as_slice() {
@@ -1655,6 +1699,19 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
     })
 }
 
+/// `divmod(a, b)` of two SymPy objects.
+fn divmod(a: &Expr, b: &Expr) -> Obj {
+    if a.is_Number() && b.is_Number() {
+        if a.is_infinite() == Some(true) || a.is_cls(C::NaN) || b.is_cls(C::NaN) {
+            return pair(s::nan(), s::nan());
+        }
+        return expr(crate::number_methods::number_divmod(a, b));
+    }
+    // Expr.__divmod__: floor(self / other), Mod(self, other)
+    let q = functions::call(C::Floor, vec![crate::ops::div(a, b)]);
+    pair(q, functions::mod_(a, b))
+}
+
 /// `symbols(names, cls=Symbol, **args)`.
 fn symbols(mut args: Args) -> Obj {
     let cls = args
@@ -1683,6 +1740,19 @@ fn symbols(mut args: Args) -> Obj {
             } else {
                 Obj::tuple(items)
             };
+        }
+        Obj::Set(v) => {
+            let mut kw = args.kw.clone();
+            kw.push(("cls".to_string(), cls.clone()));
+            let f = dispatch::object("sympy.core.symbol.symbols", false);
+            let mut items: Vec<Obj> = Vec::new();
+            for n in v.iter() {
+                let made = dispatch::call(&f, vec![n.clone()], kw.clone());
+                if !items.iter().any(|o| eval::py_eq(o, &made)) {
+                    items.push(made);
+                }
+            }
+            return Obj::Set(Rc::new(items));
         }
         o => not_ported(format!("symbols() of a {}", type_name(&o))),
     };
@@ -1860,8 +1930,8 @@ pub(crate) const METHODS: &[&str] = &[
     "as_coeff_exponent",
     "as_coeff_mul",
     "as_coefficient",
+    "as_coefficients_dict",
     "as_content_primitive",
-    "as_dummy",
     "as_independent",
     "as_ordered_factors",
     "as_ordered_terms",
@@ -1882,6 +1952,7 @@ pub(crate) const METHODS: &[&str] = &[
     "find",
     "has_free",
     "has_xfree",
+    "is_hypergeometric",
     "is_rational_function",
     "match",
     "matches",
@@ -1895,24 +1966,32 @@ pub(crate) const METHODS: &[&str] = &[
 ];
 
 /// The [`METHODS`] that are Basic's, so that Booleans have them too.
-const OF_BASIC: [&str; 11] = [
+const OF_BASIC: [&str; 14] = [
+    "as_set",
     "atoms",
     "compare",
     "count",
     "count_ops",
+    "doit",
     "dummy_eq",
     "find",
     "has_free",
     "has_xfree",
     "match",
     "replace",
+    "rewrite",
     "xreplace",
 ];
 
 /// Whether `e.name` can be handed out as a bound method.
 pub(crate) fn is_method_of(e: &Expr, name: &str) -> bool {
+    let of_class = if e.is_a(Tag::Set) {
+        super::routes_sets::METHODS.contains(&name)
+    } else {
+        e.is_a(Tag::Expr)
+    };
     (METHODS.contains(&name) || AREAS.iter().any(|a| a.0.contains(&name)))
-        && (e.is_a(Tag::Expr) || OF_BASIC.contains(&name))
+        && (of_class || OF_BASIC.contains(&name))
         || super::routes_special::is_method_of(e, name)
 }
 
@@ -1958,6 +2037,13 @@ pub(super) fn query(o: &Obj) -> ReplaceQuery<'static> {
 
 /// `e.name(*args, **kwargs)` for [`METHODS`].
 pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
+    if e.is_a(Tag::Set) && super::routes_sets::METHODS.contains(&name) {
+        return super::routes_sets::call_method(e, name, args);
+    }
+    // (a FormalPowerSeries has an `inverse` too)
+    if name == "inverse" && e.is_a(Tag::Application) {
+        return super::routes_hooks::call_method(e, name, args);
+    }
     let none = |args: &mut Args| {
         args.bind::<0>([], 0);
     };
@@ -2052,12 +2138,12 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             let (c, p) = e.as_content_primitive(flag(radical, false), flag(clear, true));
             pair(c, p)
         }
-        "as_dummy" => {
-            none(&mut args);
-            if !e.is_a(Tag::Symbol) {
-                not_ported("Basic.as_dummy");
-            }
-            expr(symbol::as_dummy(e))
+        "as_coefficients_dict" => {
+            args.no_more_keywords();
+            let syms: Vec<Pattern> = args.pos.iter().map(pattern).collect();
+            let items = e.as_coefficients_dict(&syms);
+            let items = items.into_iter().map(|(k, v)| (expr(k), expr(v)));
+            Obj::Py(Rc::new(super::ext::DefaultDict::new(items.collect())))
         }
         "as_independent" => {
             let as_add = args.take("as_Add");
@@ -2152,7 +2238,9 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "find" => {
             let [q, group] = args.bind(["query", "group"], 1);
             if flag(group, false) {
-                not_ported("find with group");
+                let found = crate::matching::find_group(e, &query(&q.expect("required")));
+                let found = found.into_iter().map(|(e, n)| (expr(e), int(n as i64)));
+                return super::routes_gaps::dict(found.collect());
             }
             Obj::Set(Rc::new(exprs(e.find(&query(&q.expect("required"))))))
         }
@@ -2161,6 +2249,10 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             if let [Obj::Set(_) | Obj::List(_) | Obj::Tuple(_) | Obj::Dict(_)] = args.pos.as_slice()
             {
                 type_error("Expecting 1 or more Basic args, not a single iterable");
+            }
+            // set(patterns)
+            if (args.pos.iter()).any(|o| matches!(o, Obj::Set(_) | Obj::List(_) | Obj::Dict(_))) {
+                type_error("unhashable type");
             }
             let p: Vec<Pattern> = args.pos.iter().map(pattern).collect();
             if p.iter().any(Pattern::is_type) {
@@ -2177,6 +2269,11 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 }
                 _ => type_error("expecting a set argument"),
             }
+        }
+        "is_hypergeometric" => {
+            let [k] = args.bind(["k"], 1);
+            let k = sympify_expr(&k.expect("required"));
+            fuzzy(crate::concrete::hooks::is_hypergeometric(e, &k))
         }
         "is_rational_function" => {
             args.no_more_keywords();
@@ -2205,9 +2302,10 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "replace" => {
             let [q, v, map, simultaneous, exact] =
                 args.bind(["query", "value", "map", "simultaneous", "exact"], 2);
-            if flag(map, false) || !flag(simultaneous, true) || given(exact).is_some() {
-                not_ported("replace with map, simultaneous or exact");
-            }
+            let options = crate::matching::ReplaceOptions {
+                simultaneous: flag(simultaneous, true),
+                exact: given(exact).map(|x| x.truthy()),
+            };
             let (q, v) = (q.expect("required"), v.expect("required"));
             if [&q, &v].iter().any(|o| matches!(o, Obj::None)) {
                 type_error("an argument to replace() must be a type, an expression or a callable");
@@ -2240,7 +2338,11 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
                 Obj::Entry(_) | Obj::Lambda(_) => not_ported("replace with a Python function"),
                 v => ReplaceValue::Expr(sympify_expr(v)),
             };
-            expr(e.replace(&q, &value))
+            let (e, changes) = crate::matching::replace(e, &q, &value, options);
+            if flag(map, false) {
+                return Obj::tuple(vec![expr(e), repl(Some(changes))]);
+            }
+            expr(e)
         }
         "round" => {
             let [n] = args.bind(["n"], 0);
@@ -2288,7 +2390,7 @@ pub(crate) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
             };
             whole.unwrap_or_else(|| expr(e.xreplace(&rule(&r, name))))
         }
-        _ if super::routes_special::METHODS.contains(&name) => {
+        _ if super::routes_special::is_method_of(e, name) => {
             super::routes_special::call_method(e, name, &mut args)
         }
         _ => {
@@ -2325,19 +2427,24 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
     }
     if e.is_cls(C::KroneckerDelta) {
         use crate::functions::tensor::{above, below, delta};
-        return Some(match name {
-            "is_above_fermi" => Obj::Bool(delta::is_above_fermi(e)),
-            "is_below_fermi" => Obj::Bool(delta::is_below_fermi(e)),
-            "is_only_above_fermi" => Obj::Bool(delta::is_only(e, above)),
-            "is_only_below_fermi" => Obj::Bool(delta::is_only(e, below)),
+        let v = match name {
+            "is_above_fermi" => Some(Obj::Bool(delta::is_above_fermi(e))),
+            "is_below_fermi" => Some(Obj::Bool(delta::is_below_fermi(e))),
+            "is_only_above_fermi" => Some(Obj::Bool(delta::is_only(e, above))),
+            "is_only_below_fermi" => Some(Obj::Bool(delta::is_only(e, below))),
             "indices_contain_equal_information" => {
-                Obj::Bool(delta::indices_contain_equal_information(e))
+                Some(Obj::Bool(delta::indices_contain_equal_information(e)))
             }
-            "preferred_index" => expr(delta::preferred_index(e).clone()),
-            "killable_index" => expr(delta::killable_index(e).clone()),
-            "indices" => Obj::tuple(e.args()[..2].iter().cloned().map(expr).collect()),
-            _ => return super::routes_special::attribute(e, name),
-        });
+            "preferred_index" => Some(expr(delta::preferred_index(e).clone())),
+            "killable_index" => Some(expr(delta::killable_index(e).clone())),
+            "indices" => Some(Obj::tuple(
+                e.args()[..2].iter().cloned().map(expr).collect(),
+            )),
+            _ => None,
+        };
+        if v.is_some() {
+            return v;
+        }
     }
     if e.is_a(Tag::Relational) {
         let f: fn(&Expr) -> Expr = match name {
@@ -2361,7 +2468,7 @@ pub(crate) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
 }
 
 /// The class attributes `is_Add`, `is_Symbol`, ...
-fn class_flag(name: &str) -> Option<Flag> {
+pub(super) fn class_flag(name: &str) -> Option<Flag> {
     Some(match name {
         "Add" => Flag::Add,
         "AlgebraicNumber" => Flag::AlgebraicNumber,

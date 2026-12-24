@@ -7,10 +7,15 @@
 //! are not ported, nor are results that need `Piecewise`, `Heaviside` or
 //! `DiracDelta`.
 
+mod series;
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use crate::add::add;
 use crate::assume::{fuzzy_not, fuzzy_or};
 use crate::basic::{Pattern, SubsArgs, atoms, has};
 use crate::complexparts::RealImag;
+use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expand::expand_mul;
 use crate::expr::Expr;
@@ -57,6 +62,43 @@ pub struct ReHead;
 
 /// The head of `im`.
 pub struct ImHead;
+
+/// An argument, whether of `im`, and the state `eval` can depend on.
+type PartKey = (Expr, bool, bool, bool);
+
+thread_local! {
+    static PARTS: RefCell<HashMap<PartKey, Option<Expr>>> = RefCell::new(HashMap::new());
+}
+
+/// How many values the cache holds before it starts anew.
+const PARTS_MAX: usize = 2000;
+
+/// `clear_cache()`, for the values of `re` and `im`.
+pub(crate) fn clear_parts() {
+    PARTS.with(|c| c.borrow_mut().clear());
+}
+
+/// [`re_im_eval`] under the `@cacheit` of `Application.__new__`. The parts
+/// of nested sums and powers ask for each other again and again, so without
+/// the cache the work grows exponentially.
+fn re_im_cached(arg: &Expr, imag: bool) -> Option<Expr> {
+    if arg.is_Atom() || !ctx::evaluate() {
+        return re_im_eval(arg, imag);
+    }
+    let key = (arg.clone(), imag, ctx::exp_is_pow(), ctx::distribute());
+    if let Some(v) = PARTS.with(|c| c.borrow().get(&key).cloned()) {
+        return v;
+    }
+    let v = re_im_eval(arg, imag);
+    PARTS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= PARTS_MAX {
+            c.clear();
+        }
+        c.insert(key, v.clone());
+    });
+    v
+}
 
 /// `re.eval(arg)` (`imag` false) and `im.eval(arg)`, which differ in what
 /// they do with each term.
@@ -165,7 +207,7 @@ impl Head for ReHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        re_im_eval(&args[0], false)
+        re_im_cached(&args[0], false)
     }
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
@@ -188,7 +230,7 @@ impl Head for ImHead {
     }
 
     fn eval(&self, args: &[Expr]) -> Option<Expr> {
-        re_im_eval(&args[0], true)
+        re_im_cached(&args[0], true)
     }
 
     fn eval_is(&self, e: &Expr, fact: Fact) -> Option<bool> {
@@ -268,6 +310,10 @@ impl Head for SignHead {
         };
         let two_da = ops::mul(&Expr::integer(2), &a.diff(x));
         Some(ops::mul(&two_da, &call(C::DiracDelta, vec![at])))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, _, _, cdir| series::sign_nseries(e, x, cdir);
     }
 }
 
@@ -442,6 +488,10 @@ impl Head for AbsHead {
         let term = |part: &Expr| ops::mul(part, &part.diff(x));
         let sum = ops::add(&term(&re(a)), &term(&im(a)));
         Some(ops::div(&sum, &abs(a)).rewrite("sign"))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, logx, _| series::abs_nseries(e, x, n, logx);
     }
 }
 
@@ -685,6 +735,11 @@ impl Head for ArgHead {
         let two = Expr::integer(2);
         let den = ops::add(&ops::pow(&x, &two), &ops::pow(&y, &two));
         Some(ops::div(&num, &den))
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries = |e, x, n, _, cdir| series::arg_nseries(e, x, n, cdir);
+        leading_term = |e, x, _, cdir| series::arg_leading_term(e, x, cdir);
     }
 }
 
@@ -1202,7 +1257,18 @@ fn polarify_node(eq: &Expr, lift: bool, pause: bool) -> Expr {
                 .collect(),
         );
     } else if eq.is_cls(C::Integral) {
-        not_ported("_polarify of an Integral");
+        // Don't lift the integration variable
+        let func = polarify_node(eq.arg(0), lift, pause);
+        let limits: Vec<Expr> = eq.args()[1..]
+            .iter()
+            .map(|limit| {
+                let (var, rest) = limit.args().split_first().expect("a variable");
+                let mut parts = vec![polarify_node(var, false, pause)];
+                parts.extend(rest.iter().map(|a| polarify_node(a, lift, pause)));
+                crate::containers::tuple(parts)
+            })
+            .collect();
+        return crate::concrete::with_limits(C::Integral, &func, &limits);
     }
     eq.func(
         eq.args()

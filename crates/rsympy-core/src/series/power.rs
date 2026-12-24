@@ -2,7 +2,7 @@
 
 use crate::basic::{Pattern, has};
 use crate::error::{ErrorKind, catch, raise, reraise};
-use crate::expand::{expand_mul, expand_multinomial};
+use crate::expand::mexpand;
 use crate::expr::Expr;
 use crate::exprtools::py_lt;
 use crate::functions::{Hints, call, ceiling, exp, im, log};
@@ -21,7 +21,9 @@ use super::expr::{as_leading_term, dir, except_not_implemented, leadterm, order_
 use super::function::range_stop;
 use super::mul::leadterm_or_whole;
 use super::outside::{limit_at_zero, powdenest_force, simplify, trigsimp};
-use super::protocol::{eval_as_leading_term as own_leading_term, eval_nseries_to, nseries_to};
+use super::protocol::{
+    eval_as_leading_term as own_leading_term, eval_nseries as own_nseries, nseries,
+};
 
 /// `raise PoleError(...)`.
 fn pole_error(message: impl Into<String>) -> ! {
@@ -30,11 +32,6 @@ fn pole_error(message: impl Into<String>) -> ! {
 
 fn not_implemented() -> ! {
     raise(ErrorKind::NotImplementedError, "")
-}
-
-/// `_mexpand(e)`.
-fn mexpand(e: &Expr) -> Expr {
-    expand_mul(&expand_multinomial(e, true), true)
 }
 
 fn yes(b: Option<bool>) -> bool {
@@ -107,7 +104,7 @@ pub(super) fn eval_nseries(
     }
 
     if e.has(x) {
-        return eval_nseries_to(&as_exp(&b, &e), x, n, logx, cdir);
+        return own_nseries(&as_exp(&b, &e), x, n, logx, cdir);
     }
 
     if let Some(logx) = logx
@@ -151,7 +148,7 @@ pub(super) fn eval_nseries(
             } else {
                 two
             };
-            b = remove_o(&eval_nseries_to(&b, x, &more, logx, cdir));
+            b = remove_o(&own_nseries(&b, x, &more, logx, cdir));
             if b.has(&s::nan()) || b.has(&s::complex_infinity()) {
                 not_implemented();
             }
@@ -168,7 +165,7 @@ pub(super) fn eval_nseries(
         && own_leading_term(&slf, x, logx, cdir).as_ref() == Some(&slf)
     {
         let rewritten = as_exp(&b, &e);
-        let res = eval_nseries_to(&rewritten, x, n, logx, cdir);
+        let res = own_nseries(&rewritten, x, n, logx, cdir);
         if res == rewritten {
             return slf;
         }
@@ -235,7 +232,7 @@ pub(super) fn eval_nseries(
         }
     }
 
-    let gpoly = remove_o(&eval_nseries_to(&g, x, &ceiling(&maxpow), logx, cdir));
+    let gpoly = remove_o(&own_nseries(&g, x, &ceiling(&maxpow), logx, cdir));
     let mut gterms: PyDict<Expr, Expr> = PyDict::new();
     for term in gpoly.add_args() {
         let (co1, e1) = coeff_exp(&term, x);
@@ -296,7 +293,7 @@ pub(super) fn eval_nseries(
     if !exact {
         return match except_not_implemented(|| ops::add(&res, &order_term(x, n))) {
             Some(res) => res,
-            None => eval_nseries_to(&as_exp(&b, &e), x, n, logx, cdir),
+            None => own_nseries(&as_exp(&b, &e), x, n, logx, cdir),
         };
     }
     res
@@ -310,7 +307,7 @@ fn full_turn_back(e: &Expr) -> Expr {
 /// The part of `Pow._eval_nseries` for the base E.
 fn exp_eval_nseries(slf: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr {
     let zero = s::zero();
-    let e_series = nseries_to(slf.arg(1), x, n, logx, &zero);
+    let e_series = nseries(slf.arg(1), x, n, logx, &zero);
     if e_series.is_Order() {
         return ops::add(&s::one(), &e_series);
     }
@@ -327,7 +324,7 @@ fn exp_eval_nseries(slf: &Expr, x: &Expr, n: &Expr, logx: Option<&Expr>) -> Expr
     // series of exp(e0 + t) in t
     for i in 1..range_stop(n) {
         term = ops::mul(&term, &ops::div(&t, &Expr::integer(i)));
-        term = nseries_to(&term, x, n, logx, &zero);
+        term = nseries(&term, x, n, logx, &zero);
         exp_series = ops::add(&exp_series, &term);
     }
     let rest = crate::order::order(&ops::pow(&t, n), std::slice::from_ref(x));

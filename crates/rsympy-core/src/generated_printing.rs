@@ -442,6 +442,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // Frac
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_frac",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
     // Factorial
     PrintInfo {
         repr_print: "_print_Function",
@@ -1418,6 +1426,134 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // EmptySequence
+    PrintInfo {
+        repr_print: "_print_EmptySequence",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqExpr
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqPer
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqPer",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqFormula
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqFormula",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RecursiveSeq
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqExprOp
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqAdd
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqAdd",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // SeqMul
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_SeqMul",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FourierSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FourierSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FiniteFourierSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FourierSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FiniteFormalPowerSeries
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeriesProduct
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeriesCompose
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // FormalPowerSeriesInverse
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_FormalPowerSeries",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Coeff
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
     // Basic
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -1962,14 +2098,6 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::UnevaluatedExpr,
         traditional: None,
     },
-    // Frac
-    PrintInfo {
-        repr_print: "_print_Function",
-        latex_print: "_print_frac",
-        latex_exp: true,
-        precedence: Precedence::Value(70),
-        traditional: None,
-    },
     // UdivisorSigma
     PrintInfo {
         repr_print: "_print_Function",
@@ -2379,6 +2507,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         traditional: None,
     },
     // Marcumq
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // Multigamma
     PrintInfo {
         repr_print: "_print_Function",
         latex_print: "_print_Function",
@@ -2994,6 +3130,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Default,
         traditional: None,
     },
+    // GeometryEntity
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // Curve
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -3011,6 +3155,30 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         traditional: None,
     },
     // Circle
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Line
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Ray
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Segment
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
@@ -3126,6 +3294,134 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // HyperFunction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // GFunction
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // Rf
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // LaplaceTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_LaplaceTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // InverseLaplaceTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_InverseLaplaceTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // MellinTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_MellinTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // InverseMellinTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_InverseMellinTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // FourierTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_FourierTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // InverseFourierTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_InverseFourierTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // SineTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_SineTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // InverseSineTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_InverseSineTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // CosineTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_CosineTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // InverseCosineTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_InverseCosineTransform",
+        latex_exp: false,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // HankelTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // InverseHankelTransform
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
+    // NonElementaryIntegral
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Integral",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,
@@ -4650,6 +4946,30 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // GroebnerBasis
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ComplexRootOf
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ComplexRootOf",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RootSum
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RootSum",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
     // CompoundPSpace
     PrintInfo {
         repr_print: "emptyPrinter",
@@ -5555,6 +5875,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         traditional: None,
     },
     // GaussianSymplecticEnsembleModel
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // CircularEnsembleModel
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",

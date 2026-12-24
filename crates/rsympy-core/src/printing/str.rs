@@ -270,6 +270,11 @@ impl StrPrinter {
 
     /// The method `Printer._print` finds for `e`'s class.
     fn dispatch(&self, e: &Expr) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::sympystr(self, e)
+        {
+            return t;
+        }
         match self.derived() {
             Some(p) => p.dispatch(e),
             None if e.info().area
@@ -308,6 +313,10 @@ impl StrPrinter {
             "_print_GoldenRatio" => self.print_GoldenRatio(e),
             "_print_TribonacciConstant" => self.print_TribonacciConstant(e),
             "_print_Symbol" => self.print_Symbol(e),
+            "_print_RandomSymbol" => self.print(e.arg(0)),
+            "_print_RandomDomain" => {
+                format!("Domain: {}", self.print(&crate::stats::rv::as_boolean(e)))
+            }
             "_print_Dummy" => self.print_Dummy(e),
             "_print_Wild" => self.print_Wild(e),
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
@@ -364,6 +373,7 @@ impl StrPrinter {
             "_print_FiniteSet" => self.print_FiniteSet(e),
             "_print_EmptySet"
             | "_print_UniversalSet"
+            | "_print_EmptySequence"
             | "_print_Naturals"
             | "_print_Naturals0"
             | "_print_Integers"
@@ -381,6 +391,18 @@ impl StrPrinter {
             "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
+            "_print_GroebnerBasis" => self.print_GroebnerBasis(e),
+            "_print_ComplexRootOf" => {
+                let f = self.print_Add(e.arg(0), Some("lex"));
+                format!("CRootOf({f}, {})", self.print(e.arg(1)))
+            }
+            "_print_RootSum" => {
+                let mut args = vec![self.print_Add(e.arg(0), Some("lex"))];
+                if !crate::functions::lambda::is_identity(e.arg(1)) {
+                    args.push(self.print(e.arg(1)));
+                }
+                format!("RootSum({})", args.join(", "))
+            }
             // An object printing itself.
             "Indexed._sympystr" => {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();

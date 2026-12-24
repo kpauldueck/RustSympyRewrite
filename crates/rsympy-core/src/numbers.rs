@@ -229,7 +229,7 @@ fn literal_float(s: &str) -> bool {
 
 /// `(value, number of coefficient digits)` of `decimal.Decimal(s)` as
 /// `_decimal_to_Rational_prec` computes them, for a literal float string.
-fn decimal_rational_prec(s: &str) -> (Expr, usize) {
+pub(crate) fn decimal_rational_prec(s: &str) -> (Expr, usize) {
     let s = s.replace('_', "");
     let (mant, exp) = match s.find('e') {
         Some(k) => (&s[..k], s[k + 1..].parse::<i64>().expect("valid exponent")),
@@ -959,7 +959,7 @@ pub(crate) fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
         C::ImaginaryUnit => imaginary_unit_eval_power(expt),
         C::Exp1 => {
             if ctx::exp_is_pow() {
-                return exp1_eval_power_exp_is_pow(expt);
+                return crate::functions::exponential::eval_power_exp_is_pow(expt);
             }
             Some(crate::functions::exp(expt))
         }
@@ -1637,7 +1637,7 @@ pub(crate) fn number_int(n: &Expr) -> Option<Int> {
 
 /// Python's `x == y` for two SymPy objects: the Numbers' `__eq__`
 /// between two Numbers, `Basic.__eq__` (structural equality) otherwise.
-pub(crate) fn py_eq(x: &Expr, y: &Expr) -> bool {
+pub fn py_eq(x: &Expr, y: &Expr) -> bool {
     if x.is_Number() && y.is_Number() {
         number_eq(x, y)
     } else {

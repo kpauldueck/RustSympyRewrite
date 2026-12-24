@@ -67,6 +67,11 @@ impl ReprPrinter {
 
     /// `self._print(expr)`.
     pub fn print(&self, e: &Expr) -> String {
+        if e.info().area
+            && let Some(t) = crate::vector::sympyrepr(self, e)
+        {
+            return t;
+        }
         match self.derived() {
             Some(p) => p.dispatch(e),
             None if e.info().area
@@ -99,6 +104,7 @@ impl ReprPrinter {
             "_print_BooleanFalse" => "false".to_string(),
             "_print_EmptySet"
             | "_print_UniversalSet"
+            | "_print_EmptySequence"
             | "_print_Naturals"
             | "_print_Naturals0"
             | "_print_Integers"

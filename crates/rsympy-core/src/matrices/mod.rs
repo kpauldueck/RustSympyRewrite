@@ -9,8 +9,7 @@
 //! What a method does in place is done on `&mut Mat`; the callers that need
 //! Python's object identity (`parsing::matobj`) share a `RefCell<Mat>`.
 //!
-//! `Simplify`-like steps that need polynomials are in [`simp`], in one
-//! place, and raise `NotPortedYet`.
+//! The simplifying steps in the algorithms are in [`simp`].
 
 pub mod arith;
 pub mod basics;

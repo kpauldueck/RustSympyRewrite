@@ -1,6 +1,833 @@
 //! The names, methods and operators of `sympy.stats` (see
-//! `parsing::areas`).
+//! `parsing::areas`): what is common to all kinds of random variables, then
+//! the hooks of each `routes_<module>.rs`.
 
+use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
+use crate::functions::HintValue;
+use crate::generated::ClassId as C;
 use crate::parsing::areas::Area;
+use crate::parsing::ast::Kind;
+use crate::parsing::dispatch;
+use crate::parsing::eval::{Args, sympify, sympify_expr, sympify_strict, type_name};
+use crate::parsing::instance::Instance;
+use crate::parsing::pyobj::Obj;
+use crate::parsing::routes::{expr, exprs, flag, fuzzy, given};
+use crate::symbol::symbol;
+use crate::testing::class_by_path;
+use crate::{containers, sets};
 
-pub(crate) static AREA: Area = Area::NONE;
+use super::rv::{self, Answer, Given, Kwargs};
+use super::rv_interface as ri;
+use super::{
+    crv, frv, frv_types, routes_compound, routes_crv, routes_drv, routes_frv, routes_joint,
+    routes_matrix, routes_stochastic, routes_symbolic, symbolic_probability,
+};
+
+/// `frv.FiniteDensity`, a dict that can be called.
+pub(crate) const FINITE_DENSITY: &str = "sympy.stats.frv.FiniteDensity";
+
+/// The hooks of the modules, asked before the common ones below.
+static MODULES: [&Area; 8] = [
+    &routes_frv::AREA,
+    &routes_crv::AREA,
+    &routes_drv::AREA,
+    &routes_compound::AREA,
+    &routes_joint::AREA,
+    &routes_matrix::AREA,
+    &routes_stochastic::AREA,
+    &routes_symbolic::AREA,
+];
+
+pub(crate) static AREA: Area = Area {
+    call: |target, args| {
+        if !target.starts_with("sympy.stats.") {
+            return Err(args);
+        }
+        chain(
+            args,
+            |m, args| (m.call)(target, args),
+            |args| call(target, args),
+        )
+    },
+    method: |obj, name, args| {
+        chain(
+            args,
+            |m, args| (m.method)(obj, name, args),
+            |args| method(obj, name, args),
+        )
+    },
+    attribute: |obj, name| {
+        first(|m| (m.attribute)(obj, name)).or_else(|| {
+            let e = obj.as_expr()?;
+            attribute(e, name).or_else(|| {
+                // a bound method of a class of the package
+                (e.info().area
+                    && METHODS.contains(&name)
+                    && e.info().own.binary_search(&name).is_ok())
+                .then(|| Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string()))))
+            })
+        })
+    },
+    binop: |op: Kind, a, b| first(|m| (m.binop)(op, a, b)),
+    unary: |op: Kind, a| first(|m| (m.unary)(op, a)),
+    eq: |a, b| first(|m| (m.eq)(a, b)),
+    subscript: |a, b| first(|m| (m.subscript)(a, b)),
+    contains: |a, b| first(|m| (m.contains)(a, b)),
+    iterate: |a| first(|m| (m.iterate)(a)),
+    call_object: |obj, args| {
+        chain(
+            args,
+            |m, args| (m.call_object)(obj, args),
+            |args| call_object(obj, args),
+        )
+    },
+    ..Area::NONE
+};
+
+/// The methods of the classes of `sympy.stats`.
+const METHODS: [&str; 39] = [
+    "absorbing_probabilities",
+    "as_boolean",
+    "canonical_form",
+    "check",
+    "communication_classes",
+    "component_domain",
+    "compute_cdf",
+    "compute_characteristic_function",
+    "compute_density",
+    "compute_expectation",
+    "compute_moment_generating_function",
+    "compute_quantile",
+    "conditional_space",
+    "decompose",
+    "density",
+    "distribution",
+    "doit",
+    "evaluate_integral",
+    "evaluate_sum",
+    "expand",
+    "expectation",
+    "fixed_row_vector",
+    "fundamental_matrix",
+    "is_absorbing_chain",
+    "is_absorbing_state",
+    "is_ergodic",
+    "is_regular",
+    "joint_distribution",
+    "limiting_distribution",
+    "marginal_distribution",
+    "pdf",
+    "pmf",
+    "probability",
+    "sample",
+    "simple_rv",
+    "split",
+    "stationary_distribution",
+    "transition_probabilities",
+    "where",
+];
+
+fn first<T>(f: impl Fn(&Area) -> Option<T>) -> Option<T> {
+    MODULES.iter().find_map(|m| f(m))
+}
+
+fn chain(
+    args: Args,
+    f: impl Fn(&Area, Args) -> Result<Obj, Args>,
+    last: impl Fn(Args) -> Result<Obj, Args>,
+) -> Result<Obj, Args> {
+    let mut args = args;
+    for m in MODULES {
+        match f(m, args) {
+            Ok(v) => return Ok(v),
+            Err(a) => args = a,
+        }
+    }
+    last(args)
+}
+
+// ---------------------------------------------------------------------------
+// arguments and answers
+
+/// `_symbol_converter(sym)`.
+pub(crate) fn symbol_arg(o: &Obj) -> Expr {
+    match o {
+        Obj::Str(s) => symbol(s),
+        Obj::Expr(e) => rv::symbol_converter(e),
+        _ => raise(
+            ErrorKind::TypeError,
+            format!("{} is neither a Symbol nor a string", type_name(o)),
+        ),
+    }
+}
+
+/// The keyword arguments left over, as `**kwargs`.
+pub(crate) fn kwargs(args: &mut Args) -> Kwargs {
+    let mut out = Kwargs::default();
+    for (k, v) in std::mem::take(&mut args.kw) {
+        let v = match v {
+            Obj::Bool(b) => HintValue::Bool(b),
+            Obj::Int(i) => HintValue::Int(i),
+            Obj::Expr(e) => HintValue::Expr(e),
+            Obj::None => HintValue::None,
+            _ => not_ported(format!("{} with this {k}", args.name)),
+        };
+        out.set(&k, v);
+    }
+    out
+}
+
+/// Binds the parameters `names` and leaves the other keywords as `**kwargs`.
+pub(crate) fn bind_kwargs<const K: usize>(
+    args: &mut Args,
+    names: [&str; K],
+    required: usize,
+) -> ([Option<Obj>; K], Kwargs) {
+    let extra: Vec<_> = args
+        .kw
+        .extract_if(.., |(k, _)| !names.contains(&k.as_str()))
+        .collect();
+    let bound = args.bind(names, required);
+    args.kw = extra;
+    let kw = kwargs(args);
+    (bound, kw)
+}
+
+/// An optional condition.
+pub(crate) fn condition(o: Option<Obj>) -> Option<Expr> {
+    given(o).map(|o| sympify_strict(&o))
+}
+
+/// What `density`, `cdf` and `quantile` answered.
+pub(crate) fn answer(a: Answer) -> Obj {
+    match a {
+        Answer::Expr(e) => expr(e),
+        Answer::Dict(d) => dict_obj(&d, false),
+        Answer::FiniteDensity(d) => {
+            Obj::Inst(Instance::new(FINITE_DENSITY, dict_obj(&d, false), vec![]))
+        }
+    }
+}
+
+/// A Python dict; with ints as its keys if `ints`.
+pub(crate) fn dict_obj(d: &crate::py::PyDict<Expr, Expr>, ints: bool) -> Obj {
+    let key = |k: &Expr| match k.as_int() {
+        Some(i) if ints => Obj::Int(i.clone()),
+        _ => expr(k.clone()),
+    };
+    Obj::Dict(std::rc::Rc::new(std::cell::RefCell::new(
+        d.iter().map(|(k, v)| (key(k), expr(v.clone()))).collect(),
+    )))
+}
+
+/// A moment of `x` given `cond`: Python's `sum` of nothing is the int 0.
+fn moment_answer(e: Expr, x: &Expr, cond: Option<&Expr>, kw: &Kwargs) -> Obj {
+    if e.is_cls(C::Zero)
+        && cond.is_some()
+        && !x.has_cls(C::RandomIndexedSymbol)
+        && let Given::Expr(x) = rv::given(x, cond, kw)
+        && rv::is_random(&x)
+        && rv::is_finite(&rv::pspace(&x)) == Some(true)
+        && frv::is_empty(&rv::pspace(&x))
+    {
+        return Obj::Int(0.into());
+    }
+    expr(e)
+}
+
+fn no_sampling(numsamples: &Option<Obj>, what: &str) {
+    if numsamples.as_ref().is_some_and(Obj::truthy) {
+        not_ported(format!("sampling: {what}"));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// functions
+
+/// The class of `sympy.stats` whose `module.qualname` is `target`.
+fn stats_class(target: &str) -> Option<C> {
+    class_by_path(target).filter(|_| target.starts_with("sympy.stats."))
+}
+
+fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
+    use crate::parsing::routes::sympified;
+    let module = |m: &str| target.strip_prefix(m);
+    if let Some(name) = module("sympy.stats.rv.") {
+        return Ok(match name {
+            "is_random" => {
+                let [x] = args.bind(["x"], 1);
+                Obj::Bool(match x.expect("required") {
+                    Obj::Expr(e) => rv::is_random(&e),
+                    Obj::Matrix(m) => m.borrow().flat().iter().any(rv::is_random),
+                    _ => false,
+                })
+            }
+            "random_symbols" => {
+                let [e] = args.bind(["expr"], 1);
+                Obj::list(match e.expect("required") {
+                    Obj::Expr(e) => {
+                        let rvs = rv::random_symbols(&e);
+                        rv::check_order(&rvs);
+                        exprs(rvs)
+                    }
+                    Obj::Int(_) | Obj::Bool(_) | Obj::Str(_) | Obj::None | Obj::Float(_) => vec![],
+                    o => not_ported(format!("random_symbols of a {}", type_name(&o))),
+                })
+            }
+            "pspace" => {
+                let [e] = args.bind(["expr"], 1);
+                let e = sympified(e);
+                rv::check_order(&rv::random_symbols(&e));
+                expr(rv::pspace(&e))
+            }
+            "rv_subs" => {
+                let [e, symbols] = args.bind(["expr", "symbols"], 1);
+                if given(symbols).is_some() {
+                    not_ported("rv_subs with symbols");
+                }
+                expr(rv::rv_subs(&sympified(e), None))
+            }
+            "_value_check" => {
+                let [c, message] = args.bind(["condition", "message"], 2);
+                let _ = message;
+                let one = |o: &Obj| match o {
+                    Obj::Bool(b) => Some(*b),
+                    Obj::Expr(e) => rv::fuzzy(e),
+                    Obj::None => None,
+                    o => not_ported(format!("_value_check of a {}", type_name(o))),
+                };
+                let items: Vec<Option<bool>> = match c.expect("required") {
+                    Obj::Tuple(v) => v.iter().map(one).collect(),
+                    Obj::List(v) => v.borrow().iter().map(one).collect(),
+                    o => vec![one(&o)],
+                };
+                Obj::Bool(rv::value_check(&items, "a condition is False"))
+            }
+            "_symbol_converter" => {
+                let [sym] = args.bind(["sym"], 1);
+                expr(symbol_arg(&sym.expect("required")))
+            }
+            "rs_swap" => {
+                let [a, b] = args.bind(["a", "b"], 2).map(|o| {
+                    crate::parsing::dispatch::iterate(&o.expect("required"))
+                        .iter()
+                        .map(sympify_expr)
+                        .collect::<Vec<_>>()
+                });
+                dict_obj(&rv::rs_swap(&a, &b), false)
+            }
+            "given" => {
+                let ([e, c], kw) = bind_kwargs(&mut args, ["expr", "condition"], 1);
+                let e = e.expect("required");
+                let Some(c) = condition(c) else {
+                    return Ok(e);
+                };
+                if !rv::is_random(&c) {
+                    return Ok(e);
+                }
+                match rv::given(&sympify_expr(&e), Some(&c), &kw) {
+                    Given::Bool(b) => Obj::Bool(b),
+                    Given::Expr(e) => expr(e),
+                }
+            }
+            "expectation" => {
+                let ([e, c, numsamples, evaluate], kw) = bind_kwargs(
+                    &mut args,
+                    ["expr", "condition", "numsamples", "evaluate"],
+                    1,
+                );
+                let e = e.expect("required");
+                let Obj::Expr(x) = &e else {
+                    if matches!(e, Obj::Int(_) | Obj::Float(_) | Obj::Bool(_)) {
+                        return Ok(e);
+                    }
+                    not_ported(format!("expectation of a {}", type_name(&e)));
+                };
+                if !rv::is_random(x) {
+                    return Ok(e);
+                }
+                no_sampling(&numsamples, "E");
+                let c = condition(c);
+                let v = rv::expectation(x, c.as_ref(), flag(evaluate, true), &kw);
+                moment_answer(v, x, c.as_ref(), &kw)
+            }
+            "probability" => {
+                let ([cond, c, numsamples, evaluate], kw) = bind_kwargs(
+                    &mut args,
+                    ["condition", "given_condition", "numsamples", "evaluate"],
+                    1,
+                );
+                no_sampling(&numsamples, "P");
+                let cond = sympify_strict(&cond.expect("required"));
+                let c = condition(c);
+                expr(rv::probability(
+                    &cond,
+                    c.as_ref(),
+                    flag(evaluate, true),
+                    &kw,
+                ))
+            }
+            "density" => {
+                let ([e, c, evaluate, numsamples], kw) = bind_kwargs(
+                    &mut args,
+                    ["expr", "condition", "evaluate", "numsamples"],
+                    1,
+                );
+                no_sampling(&numsamples, "density");
+                let e = sympify_strict(&e.expect("required"));
+                let c = condition(c);
+                density_answer(&e, rv::density(&e, c.as_ref(), flag(evaluate, true), &kw))
+            }
+            "cdf" => {
+                let ([e, c, evaluate], kw) =
+                    bind_kwargs(&mut args, ["expr", "condition", "evaluate"], 1);
+                let c = condition(c);
+                answer(rv::cdf(
+                    &sympified(e),
+                    c.as_ref(),
+                    flag(evaluate, true),
+                    &kw,
+                ))
+            }
+            "characteristic_function" | "moment_generating_function" => {
+                let ([e, c, evaluate], kw) =
+                    bind_kwargs(&mut args, ["expr", "condition", "evaluate"], 1);
+                let c = condition(c);
+                let f = if name == "characteristic_function" {
+                    rv::characteristic_function
+                } else {
+                    rv::moment_generating_function
+                };
+                expr(f(&sympified(e), c.as_ref(), flag(evaluate, true), &kw))
+            }
+            "where" => {
+                let ([cond, c], kw) = bind_kwargs(&mut args, ["condition", "given_condition"], 1);
+                let c = condition(c);
+                expr(rv::where_(&sympified(cond), c.as_ref(), &kw))
+            }
+            "quantile" => {
+                let ([e, evaluate], kw) = bind_kwargs(&mut args, ["expr", "evaluate"], 1);
+                answer(rv::quantile(&sympified(e), flag(evaluate, true), &kw))
+            }
+            "dependent" | "independent" | "pspace_independent" => {
+                let [a, b] = args.bind(["a", "b"], 2).map(sympified);
+                match name {
+                    "dependent" => Obj::Bool(rv::dependent(&a, &b)),
+                    "independent" => Obj::Bool(rv::independent(&a, &b)),
+                    _ => fuzzy(rv::pspace_independent(&a, &b)),
+                }
+            }
+            "sample_stochastic_process"
+                if matches!(args.pos.as_slice(), [Obj::Expr(e)] if args.kw.is_empty()
+                    && !e.is_instance("sympy.stats.stochastic_process_types.StochasticProcess")) =>
+            {
+                raise(
+                    ErrorKind::ValueError,
+                    "Process must be an instance of Stochastic Process",
+                )
+            }
+            "sample"
+            | "sample_iter"
+            | "sampling_P"
+            | "sampling_E"
+            | "sampling_density"
+            | "sample_iter_lambdify"
+            | "sample_iter_subs"
+            | "sample_stochastic_process" => not_ported(format!("sampling: {name}")),
+            _ => return construct(target, args),
+        });
+    }
+    if let Some(name) = module("sympy.stats.rv_interface.") {
+        return interface(name, args);
+    }
+    construct(target, args)
+}
+
+/// What `density(expr)` or `Density(expr).doit()` answered.
+fn density_answer(e: &Expr, a: Answer) -> Obj {
+    match a {
+        Answer::Dict(d) => dict_obj(&d, frv_types::python_int_keys(e)),
+        a => answer(a),
+    }
+}
+
+/// The classes of `sympy.stats` called by the test itself.
+fn construct(target: &str, mut args: Args) -> Result<Obj, Args> {
+    use crate::parsing::routes::sympified;
+    let Some(cls) = stats_class(target) else {
+        return Err(args);
+    };
+    Ok(match cls {
+        C::RandomSymbol | C::JointRandomSymbol => {
+            let [sym, ps] = args.bind(["symbol", "pspace"], 1);
+            let ps = match given(ps) {
+                None => rv::empty_pspace(),
+                Some(Obj::Expr(ps)) if rv::is_pspace(&ps) => ps,
+                Some(_) => raise(
+                    ErrorKind::TypeError,
+                    "pspace variable should be of type PSpace",
+                ),
+            };
+            let sym = symbol_arg(&sym.expect("required"));
+            expr(rv::new(cls, &[sym, ps]).expect("a class with a port"))
+        }
+        C::SingleFinitePSpace | C::SingleContinuousPSpace | C::SingleDiscretePSpace => {
+            let [s, d] = args.bind(["s", "distribution"], 2);
+            let s = symbol_arg(&s.expect("required"));
+            expr(rv::single_pspace(cls, &s, &sympified(d)))
+        }
+        C::Density => {
+            let [e, c] = args.bind(["expr", "condition"], 1);
+            let e = sympify_strict(&e.expect("required"));
+            expr(rv::density_node(&e, condition(c).as_ref()))
+        }
+        C::PSpace
+        | C::SingleFiniteDomain
+        | C::ConditionalFiniteDomain
+        | C::FinitePSpace
+        | C::ProductPSpace
+        | C::IndependentProductPSpace
+        | C::ProductFinitePSpace
+        | C::ProductDomain
+        | C::ProductFiniteDomain
+        | C::ProductContinuousDomain
+        | C::ProductDiscreteDomain => {
+            args.no_more_keywords();
+            let v: Vec<Expr> = args
+                .pos
+                .iter()
+                .map(|o| match o {
+                    Obj::Expr(e) => e.clone(),
+                    o => not_ported(format!("{target} of a {}", type_name(o))),
+                })
+                .collect();
+            expr(rv::new(cls, &v).expect("a class with a port"))
+        }
+        _ => {
+            let info = rv::stats_class_of(cls);
+            // args = list(map(sympify, args)): Basic.__new__(cls, *args)
+            if matches!(
+                info.new,
+                "SingleFiniteDistribution"
+                    | "SingleContinuousDistribution"
+                    | "SingleDiscreteDistribution"
+            ) {
+                args.no_more_keywords();
+                return Ok(expr(crate::construct::raw(cls, args.sympify())));
+            }
+            return Err(args);
+        }
+    })
+}
+
+fn interface(name: &str, mut args: Args) -> Result<Obj, Args> {
+    use crate::parsing::routes::sympified;
+    type F = fn(&Expr, Option<&Expr>, &Kwargs) -> Expr;
+    type G = fn(&Expr, &Expr, Option<&Expr>, &Kwargs) -> Expr;
+    let one = |f: F, x: &str, mut args: Args| {
+        let ([e, c], kw) = bind_kwargs(&mut args, [x, "condition"], 1);
+        expr(f(&sympified(e), condition(c).as_ref(), &kw))
+    };
+    let two = |f: G, names: [&str; 3], mut args: Args| {
+        let ([a, b, c], kw) = bind_kwargs(&mut args, names, 2);
+        expr(f(&sympified(a), &sympified(b), condition(c).as_ref(), &kw))
+    };
+    Ok(match name {
+        "variance" => {
+            let ([x, c], kw) = bind_kwargs(&mut args, ["X", "condition"], 1);
+            let (x, c) = (sympified(x), condition(c));
+            moment_answer(ri::variance(&x, c.as_ref(), &kw), &x, c.as_ref(), &kw)
+        }
+        "standard_deviation" => one(ri::std, "X", args),
+        "entropy" => one(ri::entropy, "expr", args),
+        "skewness" => one(ri::skewness, "X", args),
+        "kurtosis" => one(ri::kurtosis, "X", args),
+        "covariance" => two(ri::covariance, ["X", "Y", "condition"], args),
+        "correlation" => two(ri::correlation, ["X", "Y", "condition"], args),
+        "cmoment" => {
+            let ([x, n, c], kw) = bind_kwargs(&mut args, ["X", "n", "condition"], 2);
+            let (x, n, c) = (sympified(x), sympified(n), condition(c));
+            moment_answer(ri::cmoment(&x, &n, c.as_ref(), &kw), &x, c.as_ref(), &kw)
+        }
+        "smoment" => two(ri::smoment, ["X", "n", "condition"], args),
+        "factorial_moment" => two(ri::factorial_moment, ["X", "n", "condition"], args),
+        "moment" => {
+            let evaluate = flag(args.take("evaluate"), true);
+            // (moment ignores its **kwargs)
+            let ([x, n, c, cond], _) = bind_kwargs(&mut args, ["X", "n", "c", "condition"], 2);
+            let c = c.map_or_else(|| Expr::integer(0), |c| sympify_strict(&c));
+            let (x, cond) = (sympified(x), condition(cond));
+            let v = ri::moment(&x, &sympified(n), &c, cond.as_ref(), evaluate);
+            moment_answer(v, &x, cond.as_ref(), &Kwargs::default())
+        }
+        "median" => {
+            let ([x, _evaluate], _) = bind_kwargs(&mut args, ["X", "evaluate"], 1);
+            let x = x.expect("required");
+            match &x {
+                Obj::Expr(e) if rv::is_random(e) => expr(ri::median(e)),
+                _ => x,
+            }
+        }
+        "coskewness" => {
+            let ([x, y, z, c], kw) = bind_kwargs(&mut args, ["X", "Y", "Z", "condition"], 3);
+            expr(ri::coskewness(
+                &sympified(x),
+                &sympified(y),
+                &sympified(z),
+                condition(c).as_ref(),
+                &kw,
+            ))
+        }
+        _ => return Err(args),
+    })
+}
+
+// ---------------------------------------------------------------------------
+// methods
+
+/// The (symbol, value) pairs of an item of a domain.
+pub(crate) fn item(o: &Obj) -> Vec<(Expr, Expr)> {
+    let items: Vec<Obj> = match o {
+        Obj::Set(v) => v.to_vec(),
+        Obj::Tuple(v) => v.to_vec(),
+        Obj::List(v) => v.borrow().clone(),
+        Obj::Expr(e) if e.is_cls(C::FiniteSet) || e.is_cls(C::Tuple) => {
+            e.args().iter().cloned().map(Obj::Expr).collect()
+        }
+        o => not_ported(format!("a {} in a domain", type_name(o))),
+    };
+    items
+        .iter()
+        .map(|p| match p {
+            Obj::Tuple(t) if t.len() == 2 => (sympify_expr(&t[0]), sympify_expr(&t[1])),
+            Obj::Expr(e) if e.is_cls(C::Tuple) && e.args().len() == 2 => {
+                (e.arg(0).clone(), e.arg(1).clone())
+            }
+            _ => not_ported("this item in a domain"),
+        })
+        .collect()
+}
+
+fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
+    let Some(e) = obj.as_expr().filter(|e| e.info().area) else {
+        return Err(args);
+    };
+    if rv::stats_class(e).is_none() {
+        return Err(args);
+    }
+    if e.is_cls(C::SingleContinuousDomain) && name == "compute_expectation" {
+        let ([x, variables], kw) = bind_kwargs(&mut args, ["expr", "variables"], 1);
+        let variables = given(variables).map(|v| {
+            (dispatch::iterate(&v).iter())
+                .map(sympify_expr)
+                .collect::<Vec<_>>()
+        });
+        let x = crate::parsing::routes::sympified(x).into();
+        return Ok(expr(
+            crv::domain_expectation(e, &x, variables.as_deref(), &kw).expr(),
+        ));
+    }
+    if rv::is_domain(e) && name == "as_boolean" {
+        args.bind::<0>([], 0);
+        return Ok(expr(rv::as_boolean(e)));
+    }
+    if rv::is_pspace(e) {
+        use crate::parsing::routes::sympified;
+        let ops = rv::pspace_ops(e);
+        return Ok(match name {
+            "where" => {
+                let [c] = args.bind(["condition"], 1);
+                expr(ops.where_(e, &sympified(c)))
+            }
+            "probability" => {
+                let ([c], kw) = bind_kwargs(&mut args, ["condition"], 1);
+                expr(ops.probability(e, &sympified(c), &kw))
+            }
+            "conditional_space" => {
+                let ([c], kw) = bind_kwargs(&mut args, ["condition"], 1);
+                expr(ops.conditional_space(e, &sympified(c), &kw))
+            }
+            "compute_density" => {
+                let ([x], kw) = bind_kwargs(&mut args, ["expr"], 1);
+                answer(ops.compute_density(e, &sympified(x), &kw))
+            }
+            "compute_cdf" => {
+                let ([x], kw) = bind_kwargs(&mut args, ["expr"], 1);
+                answer(ops.compute_cdf(e, &sympified(x), &kw))
+            }
+            "compute_quantile" => {
+                let ([x], kw) = bind_kwargs(&mut args, ["expr"], 1);
+                answer(ops.compute_quantile(e, &sympified(x), &kw))
+            }
+            "compute_expectation" => {
+                let ([x, rvs, evaluate], kw) =
+                    bind_kwargs(&mut args, ["expr", "rvs", "evaluate"], 1);
+                if given(rvs).is_some() {
+                    not_ported("compute_expectation with rvs");
+                }
+                let evaluate = evaluate.map(|v| v.truthy());
+                expr(ops.compute_expectation(e, &sympified(x), None, evaluate, &kw))
+            }
+            "compute_characteristic_function" | "compute_moment_generating_function" => {
+                let ([x], kw) = bind_kwargs(&mut args, ["expr"], 1);
+                let x = sympified(x);
+                expr(if name == "compute_characteristic_function" {
+                    ops.compute_characteristic_function(e, &x, &kw)
+                } else {
+                    ops.compute_moment_generating_function(e, &x, &kw)
+                })
+            }
+            "sample" => not_ported("sampling: sample"),
+            _ => return Err(args),
+        });
+    }
+    if e.is_cls(C::Density) && name == "doit" {
+        let ([evaluate], kw) = bind_kwargs(&mut args, ["evaluate"], 0);
+        let a = rv::density_doit(e, flag(evaluate, true), &kw);
+        return Ok(density_answer(e.arg(0), a));
+    }
+    if rv::is_distribution(e) && name == "sample" {
+        not_ported("sampling: sample");
+    }
+    match e.cls() {
+        C::Expectation | C::Variance | C::Covariance if name == "expand" => {
+            // (the hints are ignored)
+            args.kw.clear();
+            args.bind::<0>([], 0);
+            Ok(expr(symbolic_probability::expand(e).expect("they have it")))
+        }
+        C::Probability
+        | C::Expectation
+        | C::Variance
+        | C::Covariance
+        | C::Moment
+        | C::CentralMoment
+            if matches!(name, "evaluate_integral" | "evaluate_sum")
+                && e.info().own.binary_search(&name).is_ok() =>
+        {
+            args.bind::<0>([], 0);
+            Ok(expr(symbolic_probability::evaluate_integral(e)))
+        }
+        // these override nothing the core gets wrong
+        _ => Err(args),
+    }
+}
+
+fn call_object(obj: &Obj, args: Args) -> Result<Obj, Args> {
+    let Some(e) = obj.as_expr().filter(|e| e.info().area) else {
+        return Err(args);
+    };
+    if rv::is_distribution(e) && rv::stats_class(e).is_some() {
+        args.no_more_keywords();
+        let v: Vec<Expr> = args.pos.iter().map(sympify_expr).collect();
+        return Ok(expr(rv::call_distribution(e, &v)));
+    }
+    Err(args)
+}
+
+// ---------------------------------------------------------------------------
+// attributes
+
+fn attribute(e: &Expr, name: &str) -> Option<Obj> {
+    if !e.info().area || rv::stats_class(e).is_none() {
+        return None;
+    }
+    if rv::is_random_symbol(e) {
+        return Some(match name {
+            "symbol" => expr(e.arg(0).clone()),
+            "pspace" => expr(rv::pspace_of(e).clone()),
+            "name" => match e.arg(0).name() {
+                Some(n) if !e.is_cls(C::RandomIndexedSymbol) => Obj::str(n),
+                _ => Obj::str(&crate::printing::str::sstr(e.arg(0))),
+            },
+            "key" if e.is_cls(C::RandomIndexedSymbol) => {
+                let s = e.arg(0);
+                expr(s.arg(usize::from(s.is_cls(C::Indexed))).clone())
+            }
+            "_diff_wrt" => Obj::Bool(true),
+            // {self}
+            "free_symbols" if !e.is_cls(C::RandomMatrixSymbol) => Obj::Set(std::rc::Rc::new(
+                e.free_symbols().into_iter().map(Obj::Expr).collect(),
+            )),
+            _ => return None,
+        });
+    }
+    if rv::is_pspace(e) {
+        return pspace_attribute(e, name);
+    }
+    if rv::is_domain(e) {
+        let single = e.is_instance("sympy.stats.rv.SingleDomain");
+        return Some(match name {
+            "symbols" => expr(rv::symbols(e)),
+            "set" => expr(rv::domain_set(e)),
+            "symbol" if single || matches!(e.cls(), C::MatrixDomain | C::SingleFiniteDomain) => {
+                expr(e.arg(0).clone())
+            }
+            "fulldomain" if rv::is_conditional_domain(e) => expr(e.arg(0).clone()),
+            "condition" if rv::is_conditional_domain(e) => expr(e.arg(1).clone()),
+            "is_Finite" => fuzzy(rv::stats_class(e)?.is_finite),
+            "is_Continuous" => fuzzy(rv::stats_class(e)?.is_continuous),
+            "is_Discrete" => fuzzy(rv::stats_class(e)?.is_discrete),
+            "is_ProductDomain" => fuzzy(rv::stats_class(e)?.is_product_domain),
+            "domains" if e.is_instance("sympy.stats.rv.ProductDomain") => {
+                Obj::tuple(exprs(e.args().to_vec()))
+            }
+            _ => return None,
+        });
+    }
+    if e.is_cls(C::Density) {
+        return Some(match name {
+            "expr" => expr(e.arg(0).clone()),
+            "condition" => e.args().get(1).cloned().map_or(Obj::None, expr),
+            _ => return None,
+        });
+    }
+    rv::named_arg(e, name).map(expr)
+}
+
+fn pspace_attribute(e: &Expr, name: &str) -> Option<Obj> {
+    let ops = rv::pspace_ops(e);
+    let single = e.is_instance("sympy.stats.rv.SinglePSpace");
+    Some(match name {
+        "domain" => expr(ops.domain(e)),
+        "symbols" => expr(ops.symbols(e)),
+        "symbol" if single => expr(e.arg(0).clone()),
+        "value" => expr(ops.value(e)),
+        "values" => not_ported("PSpace.values: a frozenset"),
+        "distribution" => expr(ops.distribution(e)?),
+        "pdf" => expr(ops.pdf(e)),
+        "is_Finite" => fuzzy(ops.is_finite(e)),
+        "is_Continuous" => fuzzy(ops.is_continuous(e)),
+        "is_Discrete" => fuzzy(ops.is_discrete(e)),
+        "spaces" if e.is_instance("sympy.stats.rv.IndependentProductPSpace") => {
+            expr(sets::finite_set(e.args().to_vec()))
+        }
+        "density" => match e.cls() {
+            C::ProductFinitePSpace => expr(frv::density(e)),
+            C::IndependentProductPSpace => raise(
+                ErrorKind::NotImplementedError,
+                "Density not available for ProductSpaces",
+            ),
+            // PSpace.density
+            _ => expr(e.args().get(1)?.clone()),
+        },
+        _ => return None,
+    })
+}
+
+/// `Dict` of a Python dict (`sympify(d)`).
+pub(crate) fn sympify_dict(o: &Obj) -> Expr {
+    match o {
+        Obj::Dict(d) => containers::dict(
+            d.borrow()
+                .iter()
+                .map(|(k, v)| containers::tuple(vec![sympify_expr(k), sympify_expr(v)]))
+                .collect(),
+        ),
+        o => match sympify(o) {
+            Obj::Expr(e) => e,
+            o => not_ported(format!("a {} as a density", type_name(&o))),
+        },
+    }
+}

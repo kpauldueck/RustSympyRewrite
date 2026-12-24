@@ -22,9 +22,10 @@ use crate::ops;
 
 use super::ast::Kind;
 use super::calls;
+use super::domainmatrix;
 use super::eval::{self, Args, index, py_eq, sympify_expr, sympify_strict, type_error, type_name};
 use super::namespace::{NsEntry, NsKind};
-use super::protocol::ObjectArea;
+use super::protocol::{self, ObjectArea};
 use super::pyobj::Obj;
 
 // ---------------------------------------------------------------------------
@@ -32,14 +33,13 @@ use super::pyobj::Obj;
 
 /// What the classes that derive from `MutableDenseMatrix`
 /// (`RayTransferMatrix`) have from their base. Such an object is an instance
-/// with the attributes `rows`, `cols` and `_rep`; `_rep` holds a plain matrix
-/// here, of which the `DomainMatrix` is written.
+/// with the attributes `rows`, `cols` and `_rep`.
 pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
     method: |_, name, obj, args| match (name, args.pos.as_slice()) {
-        ("__eq__", [other]) => Some(Obj::Bool(eq(&obj.attr("_rep"), other))),
+        ("__eq__", [other]) => Some(Obj::Bool(eq(&protocol::matrix_of(obj)?, other))),
         // (a slice gives an object of the subclass)
         ("__getitem__", [key]) => {
-            let v = subscript(&obj.attr("_rep"), key);
+            let v = subscript(&protocol::matrix_of(obj)?, key);
             (!is_matrix(&v)).then_some(v)
         }
         _ => None,
@@ -51,7 +51,7 @@ pub(super) static SUBCLASSES: ObjectArea = ObjectArea {
 /// is.
 fn plain(o: &Obj) -> Obj {
     match o {
-        Obj::Inst(i) if i.is_instance("sympy.matrices.dense.MutableDenseMatrix") => i.attr("_rep"),
+        Obj::Inst(i) => protocol::matrix_of(i).unwrap_or_else(|| o.clone()),
         o => o.clone(),
     }
 }
@@ -74,7 +74,7 @@ pub fn matrix(o: &Obj) -> Option<Mat> {
     }
 }
 
-pub(super) fn is_matrix(o: &Obj) -> bool {
+pub(crate) fn is_matrix(o: &Obj) -> bool {
     match o {
         Obj::Matrix(_) => true,
         Obj::Expr(e) => e.as_mat().is_some(),
@@ -235,6 +235,10 @@ pub(super) fn sequence(o: &Obj) -> Option<Vec<Obj>> {
             .into_iter()
             .map(Obj::Expr)
             .collect(),
+        // (a Point: `__getitem__` and `__iter__`)
+        Obj::Expr(e) if e.info().area && e.info().own.binary_search(&"__getitem__").is_ok() => {
+            return super::areas::iterate(o);
+        }
         o if is_matrix(o) => {
             let m = matrix(o).expect("a matrix");
             m.flat().into_iter().map(Obj::Expr).collect()
@@ -311,7 +315,8 @@ fn make_explicit(o: &Obj) -> Obj {
     match o {
         Obj::Expr(e)
             if matches!(e.cls(), C::BlockMatrix | C::BlockDiagMatrix)
-                || e.is_cls(C::MatrixSymbol) && e.args()[1..].iter().all(|a| a.is_Integer()) =>
+                || matches!(e.cls(), C::MatrixSymbol | C::RandomMatrixSymbol)
+                    && e.args()[1..3].iter().all(|a| a.is_Integer()) =>
         {
             wrap(mex::as_explicit(e))
         }
@@ -661,7 +666,7 @@ fn sparse_inputs(pos: &[Obj], evaluate: bool) -> (usize, usize, Smat) {
 }
 
 /// `cls(*args, **kwargs)`.
-pub(super) fn new(cls: MatClass, mut args: Args) -> Obj {
+pub(crate) fn new(cls: MatClass, mut args: Args) -> Obj {
     if cls == MatClass::ImmutableDense
         && let [Obj::Expr(e)] = args.pos.as_slice()
         && e.is_cls(C::ImmutableDenseMatrix)
@@ -793,6 +798,7 @@ pub(super) fn is_class_method(name: &str) -> bool {
         "hstack",
         "vstack",
         "irregular",
+        "_fromrep",
     ]
     .contains(&name)
 }
@@ -817,6 +823,13 @@ fn class_method(cls: MatClass, name: &str, mut args: Args) -> Result<Obj, Args> 
             })
         }
         "diag" => diag(cls, args, false, true),
+        "_fromrep" => {
+            let [rep] = args.bind(["rep"], 1);
+            match domainmatrix::domain_matrix(&required(rep)) {
+                Some(rep) => wrap(domainmatrix::from_rep(cls, &rep)),
+                None => not_ported("_fromrep of another object"),
+            }
+        }
         "jordan_block" => {
             let cls = target(&mut args);
             let band = args.take("band");
@@ -1232,7 +1245,7 @@ fn operand(o: &Obj) -> Option<Operand> {
 }
 
 /// `a <op> b` where one is an explicit matrix.
-pub(super) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
+pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     let (Some(x), Some(y)) = (operand(a), operand(b)) else {
         for o in [a, b] {
             match o {
@@ -1418,7 +1431,7 @@ fn size(m: &Mat, n: usize) -> Obj {
 
 fn value_attribute(m: &Mat, name: &str) -> Option<Obj> {
     Some(match name {
-        "_rep" => not_ported("the DomainMatrix of a matrix"),
+        "_rep" => domainmatrix::wrap(domainmatrix::rep_of(m)),
         "T" => wrap(m.transpose()),
         "H" => wrap(m.adjoint()),
         "C" => wrap(m.conjugate()),
@@ -1678,6 +1691,10 @@ pub(super) fn method(o: &Obj, name: &str, args: Vec<Obj>, kwargs: Vec<(String, O
         Ok(v) => return v,
         Err(args) => args,
     };
+    if name == "to_DM" {
+        let domain = given(args.take("domain")).or_else(|| args.pos.pop());
+        return domainmatrix::to_dm_call(&m, domain, args);
+    }
     if ELEMENTWISE.contains(&name) {
         return elementwise(o, &m, name, args);
     }
@@ -1710,11 +1727,12 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
         let Obj::Matrix(rc) = o else {
             unreachable!("mutable")
         };
-        if !args.pos.is_empty() || !args.kw.is_empty() {
-            not_ported("simplify with options");
-        }
+        let mut args = args;
+        let opts = super::routes_simp::simplify_options(&mut args);
+        let [] = args.bind([], 0);
         for ((i, j), e) in m.todok() {
-            rc.borrow_mut().set(i, j, simp::simplify(&e));
+            rc.borrow_mut()
+                .set(i, j, crate::simplify::simplify_with(&e, &opts));
         }
         return Obj::None;
     }
@@ -1744,10 +1762,7 @@ fn elementwise(o: &Obj, m: &Mat, name: &str, args: Args) -> Obj {
             pos: args.pos.clone(),
             kw: args.kw.clone(),
         };
-        let v = match name {
-            "simplify" => return simp::simplify(e),
-            _ => calls::call_method(&Obj::Expr(e.clone()), name, args),
-        };
+        let v = calls::call_method(&Obj::Expr(e.clone()), name, args);
         match v {
             Obj::Expr(e) => e,
             o => sympify_expr(&o),

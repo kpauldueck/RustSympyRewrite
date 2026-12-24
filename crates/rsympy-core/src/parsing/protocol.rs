@@ -466,6 +466,15 @@ fn rich(name: &str, a: &Obj, b: &Obj) -> Option<Obj> {
     })
 }
 
+/// The matrix that an object of a subclass of `MutableDenseMatrix` is.
+pub(crate) fn matrix_of(i: &Inst) -> Option<Obj> {
+    if !i.is_instance("sympy.matrices.dense.MutableDenseMatrix") {
+        return None;
+    }
+    let rep = super::domainmatrix::domain_matrix(&i.find("_rep")?)?;
+    Some(super::matobj::wrap(super::domainmatrix::to_matrix(&rep)))
+}
+
 /// `a == b` where at least one is an [`Inst`].
 pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
     eq_value(a, b).truthy()
@@ -489,10 +498,10 @@ pub(super) fn eq_value(a: &Obj, b: &Obj) -> Obj {
             }
             // a tuple's or a list's own comparison
             let plain = |o: &Obj| match o {
-                Obj::Inst(i) => i.base(),
+                Obj::Inst(i) => matrix_of(i).unwrap_or_else(|| i.base()),
                 o => o.clone(),
             };
-            let base = i.base();
+            let base = plain(o);
             if !matches!(base, Obj::None) {
                 return Obj::Bool(py_eq(&base, &plain(other)));
             }

@@ -13,6 +13,7 @@ use super::poly::{Poly, PolyOr};
 use super::polytools::{
     Method, Polified, generic_factor_list, parallel_poly_from_expr, poly_from_expr,
 };
+use super::polyutils::expand;
 use super::specialpolys::cyclotomic_poly;
 use crate::add::add;
 use crate::basic::{SubsArgs, subs};
@@ -21,7 +22,7 @@ use crate::error::{ErrorKind, catch_any, not_ported, raise};
 use crate::evalf::evalf;
 use crate::expand::{expand_mul, expand_multinomial};
 use crate::expr::Expr;
-use crate::exprtools::{Exponent, Factors};
+use crate::exprtools::Factors;
 use crate::functions::misc::{cbrt, sqrt};
 use crate::functions::{cos, exponential};
 use crate::generated::ClassId as C;
@@ -90,7 +91,7 @@ fn factor_list(e: &Expr, gens: &[Expr], dom: Option<&Dom>) -> Vec<Poly> {
 }
 
 /// `_choose_factor(factors, x, v, dom)`: the factor that has the root `v`.
-fn choose_factor(factors: &[Poly], x: &Expr, v: &Expr, dom: &Dom) -> Poly {
+pub fn choose_factor(factors: &[Poly], x: &Expr, v: &Expr, dom: &Dom) -> Poly {
     if let [f] = factors {
         return f.clone();
     }
@@ -165,7 +166,7 @@ fn with_replacement(n: i64, k: usize) -> Vec<Vec<i64>> {
 }
 
 /// `_is_sum_surds(p)`.
-fn is_sum_surds(p: &Expr) -> bool {
+pub(crate) fn is_sum_surds(p: &Expr) -> bool {
     add_args(p).iter().flat_map(mul_args).all(|f| {
         f.is_Rational()
             || (f.is_Pow()
@@ -177,7 +178,7 @@ fn is_sum_surds(p: &Expr) -> bool {
 
 /// `_separate_sq(p)`: the square roots of `p` halved; None where `p` is
 /// returned as it is.
-fn separate_sq(p: &Expr) -> Option<Expr> {
+pub fn separate_sq(p: &Expr) -> Option<Expr> {
     let is_sqrt = |e: &Expr| e.is_Pow() && *e.arg(1) == s::half();
     let mut a: Vec<(Expr, Expr)> = vec![];
     for y in p.args() {
@@ -227,7 +228,7 @@ fn separate_sq(p: &Expr) -> Option<Expr> {
 }
 
 /// `_minimal_polynomial_sq(p, n, x)`: of the n-th root of a sum of surds.
-fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr> {
+pub(crate) fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr> {
     if !n.is_Integer() || !ops::gt(n, &s::zero()).truthy() || !is_sum_surds(p) {
         return None;
     }
@@ -251,7 +252,7 @@ fn minimal_polynomial_sq(p: &Expr, n: &Expr, x: &Expr) -> Option<Expr> {
 
 /// The operation of `_minpoly_op_algebraic_element`.
 #[derive(Clone, Copy, PartialEq)]
-enum Op {
+pub enum Op {
     Add,
     Mul,
 }
@@ -267,7 +268,7 @@ fn resultant(f: &Expr, g: &Expr, y: &Expr, x: &Expr) -> Expr {
 }
 
 /// `_minpoly_op_algebraic_element(op, ex1, ex2, x, dom, mp1, mp2)`.
-fn minpoly_op(
+pub fn minpoly_op(
     op: Op,
     ex1: &Expr,
     ex2: &Expr,
@@ -500,6 +501,13 @@ fn minpoly_exp(ex: &Expr, x: &Expr) -> Expr {
     choose_factor(&factors, x, ex, &Dom::QQ).as_expr()
 }
 
+/// `_minpoly_rootof(ex, x)`.
+fn minpoly_rootof(ex: &Expr, r: &super::rootoftools::RootOf, x: &Expr) -> Expr {
+    let p = r.poly.as_expr_in(std::slice::from_ref(x));
+    let factors = factor_list(&p, std::slice::from_ref(x), None);
+    choose_factor(&factors, x, ex, &Dom::QQ).as_expr()
+}
+
 /// `_minpoly_compose(ex, x, dom)`.
 fn minpoly_compose(ex: &Expr, x: &Expr, dom: &Dom) -> Expr {
     let gens = std::slice::from_ref(x);
@@ -554,6 +562,8 @@ fn minpoly_compose(ex: &Expr, x: &Expr, dom: &Dom) -> Expr {
         minpoly_tan(ex, x)
     } else if exponential::is_exp(ex) {
         minpoly_exp(ex, x)
+    } else if let Some(r) = super::rootoftools::RootOf::of(ex) {
+        minpoly_rootof(ex, r, x)
     } else {
         not_algebraic(ex)
     }
@@ -564,10 +574,7 @@ fn minpoly_mul(ex: &Expr, x: &Expr, dom: &Dom) -> Expr {
     let mut rational: Vec<(Expr, Rational)> = vec![];
     let mut others = vec![];
     for (b, e) in Factors::from_expr(ex).factors.iter() {
-        let e = match e {
-            Exponent::Int(i) => int(i.clone()),
-            Exponent::Expr(e) => e.clone(),
-        };
+        let e = e.to_expr();
         if b.is_Rational() && e.is_Rational() {
             rational.push((b.clone(), Rational::new(e.p(), e.q()).expect("not zero")));
         } else {
@@ -645,7 +652,75 @@ fn minimal_polynomial_raw(ex: &Expr, x: &Expr, compose: bool, domain: Option<&Do
     minpoly_groebner(ex, x)
 }
 
-/// `_minpoly_groebner(ex, x, cls)`, where no Groebner basis is needed.
+/// The relations between the numbers in an expression, each of which
+/// `_minpoly_groebner` gives a symbol.
+struct Scan<'a> {
+    x: &'a Expr,
+    /// The number, its symbol `a` and a polynomial in `a` that is 0.
+    mapping: Vec<(Expr, Expr, Expr)>,
+}
+
+impl Scan<'_> {
+    /// `symbols[ex]`, new with `a**exp + base` where `ex` had none.
+    fn symbol(&mut self, ex: &Expr, exp: &Expr, base: &Expr) -> Expr {
+        if let Some((_, a, _)) = self.mapping.iter().find(|m| m.0 == *ex) {
+            return a.clone();
+        }
+        let a = dummy(Some(&format!("a{}", self.mapping.len())), &[]);
+        let relation = ops::pow(&a, exp) + base;
+        self.mapping.push((ex.clone(), a.clone(), relation));
+        a
+    }
+
+    /// `bottom_up_scan(ex)`: a transformation of the given algebraic
+    /// expression into a multivariate polynomial, by introducing fresh
+    /// variables with defining equations.
+    fn up(&mut self, ex: &Expr) -> Expr {
+        if ex.is_cls(C::ImaginaryUnit) {
+            return self.symbol(ex, &int(2), &s::one());
+        }
+        if ex.is_Rational() {
+            return ex.clone();
+        }
+        if ex.is_Add() {
+            return add(ex.args().iter().map(|g| self.up(g)).collect());
+        }
+        if ex.is_Mul() {
+            return mul(ex.args().iter().map(|g| self.up(g)).collect());
+        }
+        if !ex.is_Pow() || !ex.arg(1).is_Rational() {
+            not_algebraic(ex);
+        }
+        let (mut base, mut exp) = (ex.arg(0).clone(), ex.arg(1).clone());
+        if exp.is_negative() == Some(true) {
+            let minpoly = minpoly_groebner(&base, self.x);
+            let opt = Options::default();
+            let (f, g, _) = out(super::polytools::pair_from_expr(self.x, &minpoly, &opt));
+            let inverse = f.invert(&g, true).as_expr();
+            let inverse = expand(&inverse.subs(self.x, &base));
+            if exp == s::negative_one() {
+                return self.up(&inverse);
+            }
+            let e = ops::pow(&inverse, &-exp);
+            if !e.is_Pow() {
+                not_ported("minimal_polynomial of a power that is none after its inversion");
+            }
+            (base, exp) = (e.arg(0).clone(), e.arg(1).clone());
+        }
+        if !exp.is_Integer() {
+            base = expand(&pow(&base, exp.p()));
+            exp = Expr::rational(1, exp.q());
+        }
+        let base = self.up(&base);
+        let e = ops::pow(&base, &exp);
+        if exp.is_Integer() && !self.mapping.iter().any(|m| m.0 == e) {
+            return expand(&e);
+        }
+        self.symbol(&e, &(s::one() / exp), &-base)
+    }
+}
+
+/// `_minpoly_groebner(ex, x, cls)`.
 fn minpoly_groebner(ex: &Expr, x: &Expr) -> Expr {
     let mut ex = expand_multinomial(ex, true);
     if ex.is_Rational() {
@@ -671,7 +746,21 @@ fn minpoly_groebner(ex: &Expr, x: &Expr) -> Expr {
     } else {
         None
     };
-    let mut result = found.unwrap_or_else(|| not_ported("minimal_polynomial by groebner"));
+    let mut result = found.unwrap_or_else(|| {
+        let mut scan = Scan { x, mapping: vec![] };
+        let mut basis = vec![x - scan.up(&ex)];
+        basis.extend(scan.mapping.iter().map(|(_, _, p)| p.clone()));
+        let mut gens: Vec<Expr> = scan.mapping.iter().map(|(_, a, _)| a.clone()).collect();
+        gens.push(x.clone());
+        let opt = Options {
+            order: Some(rsympy_poly::Order::Lex),
+            ..Options::with_gens(&gens)
+        };
+        let g = super::groebner::groebner(&basis, &opt).exprs();
+        let factors = factor_list(g.last().expect("a basis"), &[], None);
+        // by construction G[-1] has root `ex`
+        choose_factor(&factors, x, &ex, &Dom::QQ).as_expr()
+    });
     if inverted {
         result = invertx(&result, x);
         let c = result.coeff(&pow(x, degree(&result, x)), 1, false);
@@ -887,26 +976,23 @@ pub fn field_isomorphism(a: &Expr, k: &Dom, modulus: &[El], theta: &Expr) -> Vec
 }
 
 /// `f.same_root(a, b)`.
-fn same_root(f: &Poly, a: &Expr, b: &Expr) -> bool {
-    // dup_mignotte_sep_bound_squared, over 9
-    let f = f.to_field();
-    let n = f.degree(0).expect("not zero") as u64;
-    let k = &Dom::QQ;
-    let disc = match f.discriminant() {
-        PolyOr::Expr(d) => domains::from_sympy(k, &d),
-        PolyOr::Poly(_) => unreachable!("univariate"),
-    };
-    let square = k.pow(&f.rep.l2_norm_squared(), n as i64 - 1);
-    let bound = k.mul(&k.pow(&k.from_i64(n as i64), n as i64 + 1), &square);
-    let eps_sq = k.truediv(&k.abs(&disc), &k.mul(&k.from_i64(3), &bound));
-    let El::Rat(eps_sq) = eps_sq else {
-        unreachable!("an element of QQ")
-    };
-    // enough digits to see eps
-    let bits = eps_sq.denom().bit_length() as i64;
-    let digits = bits / 6 + 15;
-    let d = pow(&ops::abs(&(evalf(a, digits) - evalf(b, digits))), 2);
-    ops::lt(&evalf(&d, digits), &Expr::from_rational(&eps_sq)).truthy()
+pub fn same_root(f: &Poly, a: &Expr, b: &Expr) -> bool {
+    if !f.is_univariate() {
+        raise(
+            ErrorKind::MultivariatePolynomialError,
+            "Must be a univariate polynomial",
+        );
+    }
+    let delta_sq = rsympy_poly::rootisolation::dup_mignotte_sep_bound_squared(&f.rep.rep, f.dom());
+    // delta_sq = delta**2, where delta is a lower bound on the minimum
+    // separation between any two roots of this polynomial; eps = delta/3
+    let eps_sq = Expr::from_rational(&delta_sq) / 9;
+    let m = crate::evalf::log_bound(&(s::one() / &eps_sq));
+    // Then 2^m > 1/eps**2, and with n = ceiling(m/2), 2^(-n) < eps.
+    let m = m.div_euclid(2) + m.rem_euclid(2);
+    // for any complex numbers a, b: |a - ev(a)| < eps and |b - ev(b)| < eps.
+    // So if |ev(a) - ev(b)|**2 < eps**2, then |a - b| < 3*eps = delta.
+    crate::evalf::close_with_bounded_error(a, b, m, &eps_sq)
 }
 
 /// `powers` of `_make_converter(K)` for an extension that is an Add: the

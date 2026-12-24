@@ -45,7 +45,7 @@ use rsympy::core::expr::Expr;
 use rsympy::core::kind::Kind;
 use rsympy::core::matrices::simp::with_dotprodsimp;
 use rsympy::core::parsing::alike::alike;
-use rsympy::core::parsing::{self, Obj, dispatch, instance, matobj, pyrepr};
+use rsympy::core::parsing::{self, Obj, dispatch, ext, instance, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
@@ -175,6 +175,8 @@ fn unported(what: impl std::fmt::Display) -> ! {
     rsympy::core::error::not_ported(what.to_string())
 }
 
+const SUBS_SET: &str = "sympy.series.gruntz.SubsSet";
+
 /// The object of a recorded value. Making it is no Python call.
 fn decode(j: &Json) -> Obj {
     ctx::without_warnings(|| decode_value(j))
@@ -239,6 +241,10 @@ fn decode_value(j: &Json) -> Obj {
         "global" => dispatch::object(text(), false),
         "fset" => Obj::FrozenSet(Rc::new(items())),
         "bytes" => unported("bytes"),
+        "obj" if v[0] == SUBS_SET => {
+            let text = v[1].as_str().expect("text");
+            Obj::SubsSet(Rc::new(testing::parse_subs_set(text)))
+        }
         "obj"
             if v[0]
                 .as_str()
@@ -249,7 +255,8 @@ fn decode_value(j: &Json) -> Obj {
             matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
         }
         "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
-        "obj" => printer(v)
+        "obj" => ext::read_object(v[0].as_str().expect("a type"), v[1].as_str().expect("text"))
+            .or_else(|| printer(v))
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
                 text if instance::is_instance(text)
@@ -327,9 +334,14 @@ fn range(text: &str) -> Obj {
     Obj::PyRange(v[0], v[1], v.get(2).copied().unwrap_or(1))
 }
 
+/// How codec.py writes `VectorKind()`: it has no form of its own there.
+const VECTOR_KIND: &str =
+    "New_(1, 'sympy.vector.kind.VectorKind', None, {'element_kind': sympy.core.NumberKind})";
+
 /// A `Kind` as codec.py writes it, if `text` is one.
 fn kind_from(text: &str) -> Option<Kind> {
     match text {
+        VECTOR_KIND => return Some(Kind::Vector(Box::new(Kind::Number))),
         "sympy.core.NumberKind" => return Some(Kind::Number),
         "sympy.core.UndefinedKind" => return Some(Kind::Undefined),
         "sympy.core.BooleanKind" => return Some(Kind::Boolean),
@@ -374,6 +386,7 @@ fn kind_text(k: &Kind) -> String {
         Kind::Ket | Kind::Bra | Kind::Operator => format!("sympy.physics.quantum.kind.{k}"),
         Kind::Number | Kind::Undefined | Kind::Boolean => format!("sympy.core.{k}"),
         Kind::Matrix(k) => format!("MatrixKind_({})", kind_text(k)),
+        Kind::Vector(_) => VECTOR_KIND.to_string(),
         Kind::Set(None) => "SetKind_(None)".to_string(),
         Kind::Set(Some(k)) => format!("SetKind_({})", kind_text(k)),
         Kind::Tuple(v) => {
@@ -385,6 +398,11 @@ fn kind_text(k: &Kind) -> String {
 
 fn float(text: &str) -> f64 {
     text.parse().expect("a float")
+}
+
+/// `{key: value}`, without the copy that `json!` makes of the value.
+fn entry(key: &str, value: Json) -> Json {
+    Json::Object([(key.to_string(), value)].into_iter().collect())
 }
 
 /// The recorded form of an object (`encode` in oracle/suite/codec.py).
@@ -400,8 +418,8 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::Str(s) => json!({"str": &**s}),
         Obj::Ellipsis => json!({"global": "builtins.Ellipsis"}),
-        Obj::Tuple(t) => json!({"tuple": items(t)}),
-        Obj::List(l) => json!({"list": items(&l.borrow())}),
+        Obj::Tuple(t) => entry("tuple", Json::Array(items(t))),
+        Obj::List(l) => entry("list", Json::Array(items(&l.borrow()))),
         Obj::Set(v) => {
             let mut v = items(v);
             v.sort_by_cached_key(set_key);
@@ -420,7 +438,8 @@ fn encode(o: &Obj) -> Json {
                 .collect();
             json!({ "dict": pairs })
         }
-        Obj::Expr(e) => json!({"expr": testing::encode(e)}),
+        Obj::Expr(e) => entry("expr", Json::String(testing::encode(e))),
+        Obj::Py(o) => json!({"obj": [o.class(), o.text()]}),
         Obj::Inst(_) if let Some(path) = rsympy_core::physics::units::module_path(o) => {
             json!({"global": path})
         }
@@ -437,6 +456,7 @@ fn encode(o: &Obj) -> Json {
         Obj::Kind(k) => {
             let class = match &**k {
                 Kind::Matrix(_) => "sympy.matrices.kind.MatrixKind",
+                Kind::Vector(_) => "sympy.vector.kind.VectorKind",
                 Kind::Tuple(_) => "sympy.core.containers.TupleKind",
                 Kind::Set(_) => "sympy.sets.sets.SetKind",
                 k => return json!({"global": kind_text(k)}),
@@ -444,6 +464,7 @@ fn encode(o: &Obj) -> Json {
             json!({"obj": [class, kind_text(k)]})
         }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
+        Obj::SubsSet(s) => json!({"obj": [SUBS_SET, testing::encode_subs_set(s)]}),
         Obj::Entry(e) => {
             let name = match e.target {
                 "object:SingletonRegistry" => "sympy.S",
@@ -703,6 +724,16 @@ impl<'de> serde::Deserialize<'de> for Keywords {
     }
 }
 
+/// The settings of `sympy.polys.polyconfig` the test had changed.
+fn configure_polys(settings: Option<&Json>) {
+    for (key, v) in settings.and_then(Json::as_object).into_iter().flatten() {
+        let text = v.as_str().map_or_else(|| v.to_string(), str::to_string);
+        if !rsympy::core::polys::configure(key, &text) {
+            unported("polys configuration settings");
+        }
+    }
+}
+
 /// Performs an event and returns rsympy's answer.
 fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let name = ev["n"].as_str().expect("n");
@@ -737,7 +768,6 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     };
     let flag = |k: &str| ev["c"].get(k).and_then(Json::as_bool);
     for (k, what) in [
-        ("polys", "polys configuration settings"),
         ("seterr", "seterr(divide=True)"),
         ("printer", "global settings of the printers"),
     ] {
@@ -756,6 +786,7 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
             unported("attributes set on a class");
         }
     }
+    configure_polys(ev["c"].get("polys"));
     let facts = match ev["c"].get("assuming") {
         None => Vec::new(),
         Some(Json::Bool(_)) => unported("facts set with assuming()"),
@@ -788,10 +819,14 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     }
     let taken = ev["r"].get("iter").and_then(Json::as_array);
     let answer = match (&answer, taken) {
-        // one more than the test took, to see whether it goes on
-        (Obj::Iter(it), Some(taken)) => encode(&Obj::list(
-            (0..=taken.len()).map_while(|_| it.next()).collect(),
-        )),
+        // One more than the test took if that was all, to see whether it goes
+        // on. (If the test stopped before the end, SymPy did not compute the
+        // next item, which can take very long.)
+        (Obj::Iter(it), Some(taken)) => {
+            let more = usize::from(ev["r"]["done"] == json!(true));
+            let n = taken.len() + more;
+            encode(&Obj::list((0..n).map_while(|_| it.next()).collect()))
+        }
         // (nothing is recorded for a statement)
         _ if ev.get("r").is_none() => json!({"none": null}),
         _ => encode(&answer),
@@ -926,6 +961,8 @@ fn worker() {
                     .events
                     .iter()
                     .any(|ev| ev.contains("sympy.physics.quantum."));
+                // (what `verify.py` keeps between the events of a file)
+                rsympy::core::polys::rootoftools::clear_cache();
                 for ev in &shard.events[start.parse().expect("a number")..] {
                     STARTED_REAL.store(clock.elapsed().as_millis() as u64, Ordering::Relaxed);
                     STARTED.store(cpu_millis() + 1, Ordering::Relaxed);
@@ -1199,6 +1236,7 @@ fn options() -> Options {
 }
 
 fn main() -> ExitCode {
+    rsympy::install();
     if std::env::args().any(|a| a == "--worker") {
         worker();
         return ExitCode::SUCCESS;
@@ -1404,7 +1442,7 @@ fn print_details(reports: &[Report], opts: &Options) {
                             Outcome::NotPorted(m) | Outcome::Label(_, m) | Outcome::Wrong(m) => m,
                             o => &format!("{o:?}"),
                         };
-                        json!([why, show(&r.shard.events[i], 1500)])
+                        json!([why, show(&r.shard.events[i], 1 << 20)])
                     })
                     .collect();
                 let line = json!({
@@ -1438,8 +1476,8 @@ fn print_details(reports: &[Report], opts: &Options) {
                         "WRONG {} {}\n   {}\n   got {}",
                         r.shard.file,
                         event_id(e),
-                        show(e, 1500),
-                        clip(m, 1500)
+                        show(e, 1 << 20),
+                        clip(m, 1 << 20)
                     );
                 }
             }
