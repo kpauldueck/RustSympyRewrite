@@ -91,6 +91,7 @@ pub use eval::call_global;
 pub use namespace::Namespace;
 pub use pyobj::{Obj, PyIter};
 pub use routes_printing::doprint;
+pub(crate) use routes_printing::printer_object;
 
 /// `sympify(text)` of a Python string.
 pub(crate) fn sympify_text(text: &str) -> crate::expr::Expr {

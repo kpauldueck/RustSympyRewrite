@@ -7,6 +7,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::numbers::s;
 use crate::ops;
+use crate::parsing::Obj as Py;
 
 /// `settings['math_macros']`.
 pub(super) fn macros_of(o: &Obj) -> Vec<(Expr, String)> {
@@ -261,6 +262,15 @@ impl CodePrinter {
         inner(self, e.args(), op)
     }
 
+    /// `known(self, *expr.args)` for a user's Python function, which
+    /// `_print_math_func` hands the printer too.
+    fn call_with_printer(&self, f: &Py, args: &[Expr]) -> String {
+        let mut all = vec![crate::parsing::printer_object(self)];
+        all.extend(args.iter().cloned().map(Py::Expr));
+        // (after a TypeError, `self._ns + known` is another one)
+        super::user_functions::code(crate::parsing::eval::call(f, all, vec![]))
+    }
+
     /// `C99CodePrinter._print_math_func(expr, nest, known)`.
     fn print_math_func(&self, e: &Expr, nest: bool, known: Option<&str>) -> String {
         let name = match known {
@@ -269,12 +279,24 @@ impl CodePrinter {
                 let Some(known) = self.known_function(e.class_name()) else {
                     raise(ErrorKind::KeyError, format!("'{}'", e.class_name()))
                 };
-                if !self.applies(&known, e.args()) {
-                    raise(ErrorKind::ValueError, "No matching printer");
-                }
-                if let KnownFunction::User(s) = known {
-                    s
+                if let KnownFunction::UserConds(v) = &known {
+                    let c = self.user_choice(v, e.args());
+                    if !c.holds {
+                        raise(ErrorKind::ValueError, "No matching printer");
+                    }
+                    match c.func {
+                        Obj::Str(s) => s,
+                        Obj::Other(f) => return self.call_with_printer(&f, e.args()),
+                        // self._ns + known
+                        f => raise(
+                            ErrorKind::TypeError,
+                            format!("can only concatenate str to str, not {f:?}"),
+                        ),
+                    }
                 } else {
+                    if !self.applies(&known, e.args()) {
+                        raise(ErrorKind::ValueError, "No matching printer");
+                    }
                     self.choose(&known, e.args()).0
                 }
             }

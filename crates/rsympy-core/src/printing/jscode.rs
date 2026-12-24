@@ -1,10 +1,11 @@
 //! `sympy.printing.jscode`, `sympy.printing.rcode` and
 //! `sympy.printing.glsl`: the printers of JavaScript, R and GLSL code.
 
-use super::codeprinter::{CodePrinter, Target, is_valued};
-use crate::error::{ErrorKind, not_ported, raise};
+use super::codeprinter::{CodePrinter, KnownFunction, Target, is_valued};
+use crate::error::not_ported;
 use crate::expr::Expr;
 use crate::generated::ClassId as C;
+use crate::parsing::Obj as Py;
 
 #[allow(non_snake_case)]
 impl CodePrinter {
@@ -171,9 +172,20 @@ impl CodePrinter {
     /// `self._print_Function_with_args(func, (a, b))` for printed arguments
     /// (`parenthesize` leaves a `str` as it is).
     fn glsl_call(&self, f: &str, a: &str, b: &str) -> String {
-        if self.known_function(f).is_none() {
-            raise(ErrorKind::KeyError, f);
-        }
-        format!("{}({a}, {b})", self.known_name(f))
+        let Some(known) = self.known_function(f) else {
+            unreachable!("known_functions has {f}")
+        };
+        let KnownFunction::UserConds(v) = &known else {
+            return format!("{}({a}, {b})", self.known_name(f));
+        };
+        // cond(func_args): the conditions get the tuple itself
+        let args = Py::tuple(vec![Py::str(a), Py::str(b)]);
+        let c = super::user_functions::choose(v, &[args], false);
+        let text = self.call_user_function(
+            &c.func,
+            || vec![a.to_string(), b.to_string()],
+            || format!("{a}, {b}"),
+        );
+        text.unwrap_or_else(|| not_ported("None as code"))
     }
 }

@@ -94,15 +94,9 @@ fn lookup<T: Copy>(table: &[(&'static str, T)], key: &str) -> Option<T> {
 pub(crate) enum KnownFunction {
     Table(Known),
     User(String),
-    /// The user's functions, each with its condition on the arguments and
-    /// its style (see [`super::rust`]).
-    UserConds(Vec<(Py, String, u8)>),
-}
-
-/// `cond(*args)` of a user's function.
-fn user_holds(cond: &Py, args: &[Expr]) -> bool {
-    let args = args.iter().cloned().map(Py::Expr).collect();
-    crate::parsing::eval::call(cond, args, vec![]).truthy()
+    /// A list with conditions on the arguments, by the user (see
+    /// [`super::user_functions`]).
+    UserConds(Obj),
 }
 
 /// The value of a Piecewise printed as statements: an expression, or an
@@ -350,14 +344,7 @@ impl CodePrinter {
         // dict(self._kf, **user_functions)
         match self.setting("user_functions") {
             None => {}
-            Some(Obj::Dict(d)) => {
-                for (k, v) in d {
-                    if !matches!(k, Obj::Str(_)) || self.user_function(v).is_none() {
-                        not_ported("user_functions of this kind");
-                    }
-                }
-            }
-            Some(_) => not_ported("user_functions that are not a dict"),
+            Some(d) => super::user_functions::check(self.language(), d),
         }
     }
 
@@ -390,6 +377,15 @@ impl CodePrinter {
             );
         }
         s
+    }
+
+    /// The class, and all that the constructor would have to be given.
+    pub(crate) fn given(&self) -> (&'static str, Vec<(String, Obj)>) {
+        let mut given = self.settings.clone();
+        let macros = self.math_macros.iter();
+        let macros = macros.map(|(k, v)| (Obj::Expr(k.clone()), Obj::Str(v.clone())));
+        given.push(("math_macros".to_string(), Obj::Dict(macros.collect())));
+        (self.info.name, given)
     }
 
     /// `self._settings`.
@@ -444,36 +440,15 @@ impl CodePrinter {
         }
     }
 
-    /// A value of `user_functions`: a name, or a list of conditions and
-    /// names (with the style of the call, for Rust).
-    fn user_function(&self, v: &Obj) -> Option<KnownFunction> {
-        let styles = self.language() == "Rust";
-        match v {
-            Obj::Str(s) => Some(KnownFunction::User(s.clone())),
-            Obj::List(v) if !v.is_empty() => v
-                .iter()
-                .map(|o| match o {
-                    Obj::Tuple(t) => match t.as_slice() {
-                        [Obj::Other(c), Obj::Str(f)] if !styles => Some((c.clone(), f.clone(), 1)),
-                        [Obj::Other(c), Obj::Str(f), Obj::Int(style)] if styles => {
-                            Some((c.clone(), f.clone(), style.as_i64()?.try_into().ok()?))
-                        }
-                        _ => None,
-                    },
-                    _ => None,
-                })
-                .collect::<Option<_>>()
-                .map(KnownFunction::UserConds),
-            _ => None,
-        }
-    }
-
     /// `self.known_functions.get(name)`.
     pub(super) fn known_function(&self, name: &str) -> Option<KnownFunction> {
         if let Some(Obj::Dict(d)) = self.setting("user_functions") {
             for (k, v) in d {
                 if matches!(k, Obj::Str(k) if k == name) {
-                    return self.user_function(v);
+                    return Some(match v {
+                        Obj::Str(s) => KnownFunction::User(s.clone()),
+                        v => KnownFunction::UserConds(v.clone()),
+                    });
                 }
             }
         }
@@ -496,9 +471,11 @@ impl CodePrinter {
         match known {
             KnownFunction::User(s) => (s.clone(), 1),
             KnownFunction::UserConds(v) => {
-                let found = v.iter().find(|c| user_holds(&c.0, args));
-                let c = found.or(v.last()).expect("a condition");
-                (c.1.clone(), c.2)
+                let c = self.user_choice(v, args);
+                let Obj::Str(name) = c.func else {
+                    not_ported("a function of user_functions that is no name here")
+                };
+                (name, c.style.try_into().unwrap_or(4))
             }
             KnownFunction::Table(Known::Name(s)) => (s.to_string(), 1),
             KnownFunction::Table(Known::Conds(v)) => {
@@ -509,11 +486,17 @@ impl CodePrinter {
         }
     }
 
+    /// The entry of a list of the user's for these arguments.
+    pub(super) fn user_choice(&self, v: &Obj, args: &[Expr]) -> super::user_functions::Chosen {
+        let args: Vec<Py> = args.iter().cloned().map(Py::Expr).collect();
+        super::user_functions::choose(v, &args, self.language() == "Rust")
+    }
+
     /// Whether one of the conditions of `known` holds.
     pub(super) fn applies(&self, known: &KnownFunction, args: &[Expr]) -> bool {
         match known {
             KnownFunction::Table(Known::Conds(v)) => v.iter().any(|c| c.0.holds(args)),
-            KnownFunction::UserConds(v) => v.iter().any(|c| user_holds(&c.0, args)),
+            KnownFunction::UserConds(v) => self.user_choice(v, args).holds,
             _ => true,
         }
     }
@@ -674,7 +657,7 @@ impl CodePrinter {
     }
 
     /// `doprint` from where the lines are printed.
-    fn finish(&self, print: impl FnOnce() -> String) -> Obj {
+    pub(super) fn finish(&self, print: impl FnOnce() -> String) -> Obj {
         self.not_supported.take();
         self.number_symbols.take();
         let text = print();
@@ -910,13 +893,18 @@ impl CodePrinter {
     /// `CodePrinter._print_Function` (and `_print_Expr`).
     pub(super) fn print_Function(&self, e: &Expr) -> String {
         if let Some(known) = self.known_function(e.class_name()) {
-            let (f, _) = self.choose(&known, e.args());
-            return format!("{f}({})", self.stringify(e.args()));
-        }
-        if let Some(new) = inlined(e) {
+            if let KnownFunction::UserConds(v) = &known {
+                if let Some(text) = self.print_user_conditions(v, e) {
+                    return text;
+                }
+                // (`None` instead of a function is as good as no function)
+            } else {
+                let (f, _) = self.choose(&known, e.args());
+                return format!("{f}({})", self.stringify(e.args()));
+            }
+        } else if let Some(new) = inlined(e) {
             return self.print(&new);
-        }
-        if let Some(new) = self.rewritten(e) {
+        } else if let Some(new) = self.rewritten(e) {
             return format!("({})", self.print(&new));
         }
         if e.is_Function() && self.flag("allow_unknown_functions") {
@@ -1339,7 +1327,7 @@ pub(super) fn inlined(e: &Expr) -> Option<Expr> {
 }
 
 /// `Assignment._check_args`: what can be assigned to.
-fn check_assignable(lhs: &Expr, rhs: &Expr) {
+pub(super) fn check_assignable(lhs: &Expr, rhs: &Expr) {
     if !(lhs.is_a(Tag::Symbol)
         || matches!(lhs.cls(), C::Indexed | C::MatrixSymbol | C::MatrixElement))
     {
@@ -1352,7 +1340,7 @@ fn check_assignable(lhs: &Expr, rhs: &Expr) {
 }
 
 /// `CodePrinter._handle_UnevaluatedExpr`: evaluates every `re(...)` again.
-fn handle_unevaluated_expr(e: &Expr) -> Expr {
+pub(super) fn handle_unevaluated_expr(e: &Expr) -> Expr {
     use crate::basic::Pattern;
     use crate::matching::{ReplaceQuery, ReplaceValue};
     if !e.has_cls(C::Re) {

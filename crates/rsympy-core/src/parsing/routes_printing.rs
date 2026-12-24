@@ -8,6 +8,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
+use crate::printing::Obj as P;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::mathml;
@@ -149,16 +150,6 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
         }
         Some(o) => not_ported(format!("the settings {o:?}")),
     };
-    let Obj::Entry(entry) = super::dispatch::object(target, true) else {
-        unreachable!("a class outside the namespace")
-    };
-    let object = |settings| {
-        Obj::Printer(Rc::new(PrinterObj {
-            class: entry.target,
-            settings,
-            mangled: RefCell::default(),
-        }))
-    };
     let given = settings
         .iter()
         .map(|(k, v)| (k.clone(), setting_from_py(k, v)));
@@ -172,7 +163,37 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
         };
         (k.clone(), v)
     });
-    object(all.collect())
+    let mut all: Vec<(String, Obj)> = all.collect();
+    // (the constructor takes `math_macros` and the like out of `_settings`)
+    for (k, v) in settings {
+        if !all.iter().any(|(name, _)| *name == k) {
+            all.push((k, v));
+        }
+    }
+    object(target, all)
+}
+
+/// A printer of the class `target` with these settings.
+fn object(target: &str, settings: Vec<(String, Obj)>) -> Obj {
+    let Obj::Entry(entry) = super::dispatch::object(target, true) else {
+        unreachable!("a class outside the namespace")
+    };
+    Obj::Printer(Rc::new(PrinterObj {
+        class: entry.target,
+        settings,
+        mangled: RefCell::default(),
+    }))
+}
+
+/// A C or C++ printer as an object, for the user's functions.
+pub(crate) fn printer_object(p: &CodePrinter) -> Obj {
+    let (class, given) = p.given();
+    let module = if class.starts_with("CXX") { "cxx" } else { "c" };
+    let settings = given
+        .iter()
+        .map(|(k, v)| (k.clone(), py_from_obj(v)))
+        .collect();
+    object(&format!("sympy.printing.{module}.{class}"), settings)
 }
 
 /// `printer.doprint(expr, assign_to=None)` and `printer._print(expr)`.
@@ -207,7 +228,8 @@ fn code_block(expr: &Obj, assign_to: &Obj) -> Vec<Statement> {
         Obj::List(v) => Some(v.borrow().clone()),
         to => items(to),
     };
-    if matches!(expr, Obj::Expr(e) if !e.is_a(Tag::Set) && !e.is_cls(C::Dict) && !e.is_cls(C::Tuple))
+    if matches!(expr, Obj::Expr(e) if !e.is_a(Tag::Set) && !e.is_cls(C::Dict) && !e.is_cls(C::Tuple)
+        && e.as_mat().is_none())
     {
         raise(ErrorKind::TypeError, "object has no len()");
     }
@@ -277,7 +299,6 @@ fn target(expr: &Obj, assign_to: &Obj) -> Expr {
 
 /// What `doprint` returns (or a setting), for the evaluator.
 fn py_from_obj(o: &crate::printing::Obj) -> Obj {
-    use crate::printing::Obj as P;
     match o {
         P::Expr(e) => Obj::Expr(e.clone()),
         P::Str(s) => Obj::str(s),
@@ -293,6 +314,7 @@ fn py_from_obj(o: &crate::printing::Obj) -> Obj {
                 .collect(),
         ))),
         P::Set(v) => Obj::Set(std::rc::Rc::new(v.iter().map(py_from_obj).collect())),
+        P::Other(o) => o.clone(),
         o => unreachable!("{o:?} is not printed"),
     }
 }
