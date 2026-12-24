@@ -162,6 +162,7 @@ fn python_text(o: &Obj) -> String {
         Obj::Kind(k) => k.to_string(),
         Obj::Entry(e) if e.kind == NsKind::Type => format!("<class '{}'>", e.target),
         Obj::Entry(_) => not_ported("printing a function"),
+        Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
         o => crate::physics::py::str(o),
     }
 }
