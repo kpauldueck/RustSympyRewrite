@@ -1187,15 +1187,25 @@ impl Derived for CodePrinter {
             );
         }
         let names = PRINT_NAMES[e.cls() as usize];
-        if e.info().area && e.info().own.binary_search(&self.info.printmethod).is_ok() {
+        if e.has_own(self.info.printmethod) {
             if e.is_instance("sympy.physics.biomechanics.curve.CharacteristicCurveFunction") {
                 // CharacteristicCurveFunction._print_code
-                let curve = crate::physics::biomechanics::curve::doit(
-                    e,
-                    false,
-                    false,
-                    &crate::functions::Hints::default(),
-                );
+                use crate::functions::{HintValue, Hints};
+                let hint = |k: &str| (k.to_string(), HintValue::Bool(false));
+                let hints = Hints(vec![hint("deep"), hint("evaluate")]);
+                let curve = match e.data() {
+                    crate::expr::Data::Class(_) => {
+                        crate::parsing::areas::overridden(e, "doit", vec![], &hints)
+                            .map(|v| crate::parsing::eval::sympify_expr(&v))
+                            .unwrap_or_else(|| not_ported("a curve without its own doit"))
+                    }
+                    _ => crate::physics::biomechanics::curve::doit(
+                        e,
+                        false,
+                        false,
+                        &Hints::default(),
+                    ),
+                };
                 return self
                     .base
                     .parenthesize(&curve, super::precedence::PREC_ATOM, false);

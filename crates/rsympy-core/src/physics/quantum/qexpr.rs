@@ -81,7 +81,15 @@ pub(crate) fn new_with(cls: C, a: Vec<Obj>, options: &Options) -> Expr {
         // for its errors
         eval_hilbert_space(cls, &v);
     }
-    crate::construct::raw(cls, v)
+    node(cls, v)
+}
+
+/// `Expr.__new__(cls, *args)`.
+fn node(cls: C, v: Vec<Expr>) -> Expr {
+    match super::derived(cls) {
+        Some(c) => crate::parsing::pyrun::nodes::node(&c, v),
+        None => crate::construct::raw(cls, v),
+    }
 }
 
 /// `cls._eval_hilbert_space(args)`.
@@ -104,8 +112,11 @@ pub(crate) fn hilbert_space(e: &Expr) -> Expr {
 /// `cls._new_rawargs(hilbert_space, *args)`.
 pub(crate) fn new_rawargs(cls: C, space: &Expr, v: Vec<Expr>) -> Expr {
     if eval_hilbert_space(cls, &v) == *space {
-        crate::construct::raw(cls, v)
+        node(cls, v)
     } else {
+        if super::derived(cls).is_some() {
+            not_ported("an object of Python code's class in another Hilbert space");
+        }
         with_space(cls, space, v)
     }
 }
@@ -117,7 +128,19 @@ fn with_space(cls: C, space: &Expr, v: Vec<Expr>) -> Expr {
 
 /// `e.dual_class()._new_rawargs(e.hilbert_space, *e.args)`.
 pub(crate) fn dual(e: &Expr) -> Expr {
-    let cls = super::class_id(&call(e, "dual_class", vec![], &vec![])).expect("a class");
+    let of = call(e, "dual_class", vec![], &vec![]);
+    if let Obj::Run(p) = &of
+        && let Some(c) = p.class()
+    {
+        let Some(cls) = crate::parsing::pyrun::nodes::base(c) else {
+            not_ported(format!("a {} in an expression", c.name));
+        };
+        let space = hilbert_space(e);
+        return super::within(Some((cls, c.clone())), || {
+            new_rawargs(cls, &space, e.args().to_vec())
+        });
+    }
+    let cls = super::class_id(&of).expect("a class");
     let owner = |c| lookup(c, "_eval_hilbert_space").map(|m| m.0);
     if e.attr("hilbert_space").is_none() && owner(cls) == owner(e.cls()) {
         return crate::construct::raw(cls, e.args().to_vec());

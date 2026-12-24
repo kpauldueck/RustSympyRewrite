@@ -21,7 +21,7 @@ use crate::parsing::instance::Instance;
 use crate::parsing::pyobj::{Obj, PrinterObj};
 
 use super::classes::{self, PyClass};
-use super::{Native, PyObj};
+use super::{Native, PyObj, nodes};
 
 const FUNCTION: &str = "sympy.core.function.Function";
 const EXPR: &str = "sympy.core.expr.Expr";
@@ -65,6 +65,16 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         Obj::Run(p) => p.class()?.clone(),
         _ => return None,
     };
+    if let Some(cls) = nodes::base(&c) {
+        if target != crate::generated::CLASSES[cls as usize].path {
+            not_ported(format!("{target}.__new__ of a {}", c.name));
+        }
+        return Some(if crate::physics::quantum::derivable(cls) {
+            crate::physics::quantum::construct_derived(cls, &c, args)
+        } else {
+            new_curve(&c, class, args)
+        });
+    }
     if target == EXPR && args.pos.is_empty() && args.kw.is_empty() && base(&c) == Some(INTEGER) {
         // (`q` is an attribute of the class)
         let q = vec![("q", Obj::Int(Int::from(1)))];
@@ -88,6 +98,32 @@ pub(super) fn new(target: &str, class: &Obj, args: &mut Args) -> Option<Obj> {
         ASSOC => Some(new_assoc(&c, class, args)),
         _ => None,
     }
+}
+
+/// `CharacteristicCurveFunction.__new__`, which is `Function.__new__`.
+fn new_curve(c: &Rc<PyClass>, class: &Obj, args: &mut Args) -> Obj {
+    let evaluate = args.take("evaluate").is_none_or(|v| v.truthy());
+    let n = args.pos.len();
+    let own = classes::own_attribute(c, "eval");
+    let arity = own.as_ref().and_then(function_of).and_then(|f| f.arity());
+    let (Some(arity), true) = (arity, args.kw.is_empty()) else {
+        not_ported("this curve of Python code");
+    };
+    if n != arity {
+        type_error(format!("{} takes {arity} arguments ({n} given)", c.name));
+    }
+    let given: Vec<_> = args.pos.iter().map(eval::sympify_expr).collect();
+    if evaluate {
+        if given.iter().any(|e| e.has_cls(C::Float)) {
+            not_ported("a function of Python code at a Float");
+        }
+        let given = given.iter().cloned().map(Obj::Expr).collect();
+        let v = dispatch::method(class, "eval", given, vec![]);
+        if !matches!(v, Obj::None) {
+            return Obj::Expr(eval::sympify_strict(&v));
+        }
+    }
+    Obj::Expr(nodes::node(c, given))
 }
 
 /// The class of the code printer `name`.

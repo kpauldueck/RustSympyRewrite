@@ -21,7 +21,7 @@ use crate::parsing::pyobj::Obj;
 use crate::relational::CmpOp;
 
 use super::{Code, Flow, Function, PyObj, Scope, ScopeKind};
-use super::{derived, matrices, multidispatch};
+use super::{derived, matrices, multidispatch, nodes};
 
 /// A class made by a `class` statement.
 pub struct PyClass {
@@ -68,6 +68,12 @@ impl PyClass {
             .iter()
             .find(|(k, _)| k == name)
             .map(|(_, v)| v.clone())
+    }
+
+    /// The attribute, if this class or one that it derives from defines it in
+    /// Python code.
+    pub fn own_or_inherited(self: &Rc<Self>, name: &str) -> Option<Obj> {
+        own_attribute(self, name)
     }
 
     /// Whether objects of the class are `Basic`.
@@ -392,7 +398,7 @@ pub(super) fn own_attribute(c: &Rc<PyClass>, name: &str) -> Option<Obj> {
 }
 
 /// A class attribute as `obj.name` gives it.
-fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
+pub(super) fn bound(v: Obj, me: &Obj, class: &Obj) -> Obj {
     match &v {
         Obj::Lambda(_) => Obj::Run(Rc::new(PyObj::Bound(v, me.clone()))),
         Obj::Run(p) => match &**p {
@@ -455,6 +461,10 @@ pub(super) fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         });
     }
     match o {
+        Obj::Expr(e) => match (nodes::class(e)?, name) {
+            (c, "__class__" | "func") => Some(object(&c)),
+            _ => nodes::attribute(e, name),
+        },
         Obj::Run(p) => Some(match &**p {
             PyObj::Class(c) if let Some(v) = derived::class_property(c, name) => v,
             PyObj::Class(c) => match (name, find(c, name, None)) {
@@ -589,6 +599,11 @@ pub(super) fn method(o: &Obj, name: &str, args: Args) -> Result<Obj, Args> {
         && name == "__new__"
     {
         return new_outside(o, args);
+    }
+    if let Obj::Expr(e) = o
+        && let Some(f) = nodes::attribute(e, name)
+    {
+        return Ok(eval::call(&f, args.pos, args.kw));
     }
     if let Some(v) = multidispatch::method(o, name, &args) {
         return Ok(v);
@@ -727,10 +742,14 @@ fn new(c: &Rc<PyClass>, args: Args) -> Obj {
 /// neither is.
 pub(super) fn known_instance(o: &Obj, class: &Obj) -> Option<bool> {
     let ours = matches!(class, Obj::Run(p) if p.class().is_some());
-    (ours || class_of(o).is_some()).then(|| is_instance(o, class))
+    let node = || matches!(o, Obj::Expr(e) if nodes::class(e).is_some());
+    (ours || class_of(o).is_some() || node()).then(|| is_instance(o, class))
 }
 
 fn is_instance(o: &Obj, class: &Obj) -> bool {
+    if let Obj::Expr(e) = o {
+        return nodes::class(e).is_some_and(|c| is_subclass(&c, class));
+    }
     class_of(o).is_some_and(|c| is_subclass(&c, class))
 }
 

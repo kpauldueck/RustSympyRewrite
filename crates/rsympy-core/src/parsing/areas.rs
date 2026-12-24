@@ -164,9 +164,8 @@ pub(crate) fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args>
     // Class.method(obj, ...) is obj.method(...)
     if let Obj::Entry(class) = obj
         && let Some(Obj::Expr(e)) = args.pos.first()
-        && e.info().area
         && crate::testing::class_by_path(class.target) == Some(e.cls())
-        && e.info().own.binary_search(&name).is_ok()
+        && e.has_own(name)
         && !name.starts_with("__")
         && !STATIC.contains(&name)
     {
@@ -214,7 +213,7 @@ pub(crate) fn in_core(e: &Expr) -> bool {
 /// `e.name(*args, **hints)` for core code that asks an object of any class:
 /// `None` if the class has no such method, or none but the core's own.
 pub(crate) fn overridden(e: &Expr, name: &str, args: Vec<Obj>, hints: &Hints) -> Option<Obj> {
-    if !e.info().area || e.info().own.binary_search(&name).is_err() || in_core(e) {
+    if !e.has_own(name) || in_core(e) {
         return None;
     }
     let args = Args {
@@ -255,7 +254,7 @@ pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
 }
 
 fn check_expr(e: &Expr, name: &str) {
-    if e.info().area && e.info().own.binary_search(&name).is_ok() {
+    if e.has_own(name) {
         not_ported(format!("{}.{name}", e.class_name()));
     }
 }

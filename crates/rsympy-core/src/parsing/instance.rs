@@ -406,6 +406,7 @@ pub fn reset() {
     let kept = KEPT.with(|k| std::mem::take(&mut *k.borrow_mut()));
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop((kept, decoded));
+    pyrun::nodes::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
     begin_answer();
@@ -815,12 +816,36 @@ pub(crate) fn write_expr_state(
     args: &[Expr],
     attributes: &[(&str, Obj)],
 ) {
+    let class = |out: &mut String| out.push_str(&format!("'{path}'"));
+    write_state(out, id, &class, args, attributes);
+}
+
+/// The same for a node whose class Python code defines.
+pub(crate) fn write_node(
+    out: &mut String,
+    id: usize,
+    class: &Obj,
+    args: &[Expr],
+    attributes: &[(&str, Obj)],
+) {
+    write_state(out, id, &|out| write(out, class), args, attributes);
+}
+
+fn write_state(
+    out: &mut String,
+    id: usize,
+    class: &dyn Fn(&mut String),
+    args: &[Expr],
+    attributes: &[(&str, Obj)],
+) {
     let (n, old) = writer(|w| w.number(CONTAINER, id as u64));
     if old {
         out.push_str(&format!("Ref_({n})"));
         return;
     }
-    out.push_str(&format!("New_({n}, '{path}', ("));
+    out.push_str(&format!("New_({n}, "));
+    class(out);
+    out.push_str(", (");
     for a in args {
         write(out, &Obj::Expr(a.clone()));
         out.push_str(", ");

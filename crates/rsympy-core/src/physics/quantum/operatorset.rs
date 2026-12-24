@@ -5,10 +5,11 @@ use super::{
     Module, Options, PREFIX, args, class_call, class_id, class_obj, construct_with, is,
     is_subclass, not_implemented, or_not_implemented,
 };
-use crate::error::{ErrorKind, catch, reraise};
+use crate::error::{ErrorKind, catch, not_ported, reraise};
 use crate::generated::ClassId as C;
 use crate::parsing::Obj;
 use crate::parsing::eval::type_error;
+use crate::parsing::pyrun::nodes;
 
 pub(super) static MODULE: Module = Module {
     name: "operatorset",
@@ -116,6 +117,8 @@ pub(crate) fn operators_to_state(operators: &Obj, options: &Options) -> Obj {
             .unwrap_or_else(|| class_obj(state));
     }
     match operators {
+        // (a class of Python code is in no mapping)
+        Obj::Expr(e) if nodes::class(e).is_some() => Obj::None,
         Obj::Expr(e) => match state_of(&[e.cls()]) {
             Some(state) => get_state(state, operators.clone(), options),
             None => Obj::None,
@@ -169,6 +172,9 @@ pub(crate) fn state_to_operators(state: &Obj, options: &Options) -> Obj {
             Err(e) => reraise(e),
         }
     };
+    if matches!(state, Obj::Expr(e) if nodes::class(e).is_some()) {
+        not_ported("state_to_operators of a state of Python code's class");
+    }
     let dual =
         |cls: C| class_id(&class_call(cls, "dual_class", &args(vec![], &vec![]))).expect("a class");
     match state {

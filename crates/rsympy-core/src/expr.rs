@@ -72,6 +72,10 @@ pub(crate) enum Data {
     Root(Arc<crate::polys::rootoftools::RootOf>),
     /// A `RootSum`, likewise.
     RootSum(Arc<crate::polys::rootoftools::RootSum>),
+    /// The class of the object, if Python code derives it from SymPy's.
+    Class(Arc<crate::parsing::pyrun::nodes::ClassRef>),
+    /// `OracleGateFunction.function`, by its number there.
+    Function(u64),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
 }
@@ -495,6 +499,7 @@ impl Expr {
     pub fn class_name(&self) -> &str {
         match &self.0.data {
             Data::Undef(u) if self.0.cls == ClassId::AppliedUndef => &u.name,
+            Data::Class(c) => &c.name,
             _ if self.0.cls == ClassId::Adjoint && crate::ctx::adjoint_is_dagger() => "Dagger",
             _ => self.info().name,
         }
@@ -521,7 +526,10 @@ impl Expr {
     /// that has its own version of the method or attribute `name`.
     pub fn has_own(&self, name: &str) -> bool {
         let info = self.info();
-        info.area && info.own.binary_search(&name).is_ok()
+        info.area
+            && (info.own.binary_search(&name).is_ok()
+                || matches!(self.0.data, Data::Class(_))
+                    && crate::parsing::pyrun::nodes::own(self, name).is_some())
     }
 
     /// Raises `NotPortedYet` if [`Expr::has_own`]: for core code about to

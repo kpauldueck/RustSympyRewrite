@@ -1335,6 +1335,26 @@ impl Parser<'_> {
                 self.object(v)
             }
         };
+        if let ObjClass::Python(c) = &class
+            && pyrun::nodes::base(c).is_some()
+        {
+            // (`hilbert_space` and `nargs` follow from the class and args)
+            self.expect(b',');
+            self.attributes();
+            let args = crate::parsing::dispatch::iterate(&base);
+            let args = args
+                .into_iter()
+                .map(|a| match a {
+                    Obj::Expr(e) => e,
+                    o => not_ported(format!("{o:?} among the args of an expression")),
+                })
+                .collect();
+            let e = Obj::Expr(pyrun::nodes::node(c, args));
+            if first {
+                instance::set_decoded(n, e.clone());
+            }
+            return e;
+        }
         let inst = Inst::of_class(class, base.clone());
         if first {
             instance::set_decoded(n, Obj::Inst(inst.clone()));
@@ -1665,6 +1685,23 @@ impl Parser<'_> {
 // encoding
 
 fn write_expr(out: &mut String, e: &Expr) {
+    if let Some(c) = pyrun::nodes::class(e) {
+        let attribute = match e.attr("hilbert_space") {
+            None if crate::physics::quantum::is_quantum(e) => "hilbert_space",
+            None => "nargs",
+            Some(_) => not_ported("writing an object with another Hilbert space"),
+        };
+        let v = match attribute {
+            "nargs" => {
+                let n = Obj::Int(Int::from(e.args().len() as i64));
+                crate::parsing::eval::call_global("FiniteSet", vec![n], vec![])
+            }
+            _ => Obj::Expr(crate::physics::quantum::qexpr::hilbert_space(e)),
+        };
+        let class = pyrun::classes::object(&c);
+        instance::write_node(out, e.address(), &class, e.args(), &[(attribute, v)]);
+        return;
+    }
     let name = match e.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
             out.push_str(&format!("Integer({})", e.p()));
@@ -1776,7 +1813,8 @@ fn write_expr(out: &mut String, e: &Expr) {
                 // (the recorder writes a node with its state if anything in it
                 // needs that)
                 _ if needs_state(e) => {
-                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+                    let attrs = state_of(e);
+                    instance::write_expr_state(out, e.address(), e.info().path, e.args(), &attrs);
                 }
                 _ => write_area_node(out, e),
             }
@@ -1870,9 +1908,25 @@ fn write_symbol_state(
     instance::write_expr_state(out, e.address(), path, &[], &attrs);
 }
 
+/// The slots of a node that the recorder writes with its state.
+fn state_of(e: &Expr) -> Vec<(&'static str, Obj)> {
+    use crate::physics::quantum;
+    if quantum::is_quantum(e) && quantum::is_qexpr(e) {
+        let space = quantum::qexpr::hilbert_space(e);
+        return vec![("hilbert_space", Obj::Expr(space))];
+    }
+    vec![]
+}
+
 /// The recorder's `needs_state`: whether the args of `e`, or of something in
 /// it, do not rebuild it.
 fn needs_state(e: &Expr) -> bool {
+    if matches!(
+        e.data(),
+        crate::expr::Data::Class(_) | crate::expr::Data::Function(_)
+    ) {
+        return true;
+    }
     // (what their text leaves out, the recordings do too)
     let silent = matches!(
         e.cls(),
@@ -1905,7 +1959,7 @@ fn write_area_node(out: &mut String, e: &Expr) {
         .is_none_or(|a| a.iter().all(|x| x.0 == "hilbert_space"));
     if plain && e.args().iter().any(needs_state) {
         // the recorder's rule: no constructor text gives an equal object
-        instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
+        instance::write_expr_state(out, e.address(), e.info().path, e.args(), &state_of(e));
         return;
     }
     if !crate::vector::given_by_args(e) {

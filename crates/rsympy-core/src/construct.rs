@@ -93,6 +93,15 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
 
 /// `e.func(*args)`.
 pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
+    if let Some(c) = crate::parsing::pyrun::nodes::class(e) {
+        let class = crate::parsing::pyrun::classes::object(&c);
+        let args = args.into_iter().map(Obj::Expr).collect();
+        return crate::parsing::eval::sympify_expr(&crate::parsing::eval::call(
+            &class,
+            args,
+            vec![],
+        ));
+    }
     if e.info().area
         && !crate::parsing::areas::in_core(e)
         && let Some(v) = crate::parsing::areas::construct(e.info().path, args.clone())

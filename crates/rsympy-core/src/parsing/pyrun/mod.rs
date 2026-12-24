@@ -16,6 +16,7 @@ mod derived;
 mod matrices;
 mod methods;
 mod multidispatch;
+pub(crate) mod nodes;
 
 pub(super) use multidispatch::DISPATCHER;
 

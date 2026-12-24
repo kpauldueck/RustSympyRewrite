@@ -1170,7 +1170,7 @@ pub fn class_key(e: &Expr) -> (i32, i32, String) {
         return crate::functions::head_of(e).class_key();
     }
     let (a, b, n) = info(e).class_key;
-    let n = if e.is_cls(C::Adjoint) {
+    let n = if e.is_cls(C::Adjoint) || matches!(e.data(), crate::expr::Data::Class(_)) {
         e.class_name()
     } else {
         n
