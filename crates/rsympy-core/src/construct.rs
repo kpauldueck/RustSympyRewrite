@@ -46,6 +46,7 @@ pub fn raw(cls: C, args: Vec<Expr>) -> Expr {
             let [b, e] = <[Expr; 2]>::try_from(args).expect("Pow has two args");
             crate::power::from_args(&b, &e)
         }
+        _ if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::raw(cls, args),
         C::Subs => crate::subs_node::raw(args),
         C::ImmutableDenseMatrix | C::ImmutableSparseMatrix => {
             crate::matrices::expressions::explicit_from_args(cls, &args)
@@ -175,6 +176,7 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::accumbounds::new(a, b)
         }
         C::Dict => crate::containers::dict(args),
+        cls if crate::tensor::tensor::owns(cls) => crate::tensor::tensor::construct(cls, &args),
         C::AppliedPredicate | C::AppliedBinaryRelation => {
             crate::assumptions::new_applied(e.cls(), args)
         }
