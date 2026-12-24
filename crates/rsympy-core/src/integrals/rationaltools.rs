@@ -472,17 +472,20 @@ fn count_roots(f: &Poly) -> Option<usize> {
     }
     // dup_sign_variations knows the signs in these
     let ground = match dom {
-        Dom::Poly(r) | Dom::Frac(r) => &r.domain,
+        Dom::Poly(r) | Dom::Frac(r) => Some(&r.domain),
+        Dom::RR(_) => None,
         _ if dom.is_ex() || dom.is_gaussian() => return None,
         _ => not_ported("Poly.count_roots over this domain"),
     };
-    let symbols = domains::symbols(dom);
-    let [g] = symbols.as_slice() else { return None };
-    let known = (ground.is_zz() || ground.is_qq())
-        && g.is_transcendental() == Some(true)
-        && g.is_comparable();
-    if !known {
-        return None;
+    if let Some(ground) = ground {
+        let symbols = domains::symbols(dom);
+        let [g] = symbols.as_slice() else { return None };
+        let known = (ground.is_zz() || ground.is_qq())
+            && g.is_transcendental() == Some(true)
+            && g.is_comparable();
+        if !known {
+            return None;
+        }
     }
     // dup_sturm
     let f = f.to_field().sqf_part();
