@@ -143,8 +143,13 @@ pub(crate) fn diophantine(_eq: &Expr) -> Vec<Vec<Expr>> {
 }
 
 /// `integrate(f, *limits)`: a limit is a symbol, or a Tuple with bounds.
-pub(crate) fn integrate(_f: &Expr, _limits: &[Expr]) -> Expr {
-    not_ported("integrals: integrate")
+pub(crate) fn integrate(f: &Expr, limits: &[Expr]) -> Expr {
+    let limits: Vec<_> = limits
+        .iter()
+        .cloned()
+        .map(crate::concrete::Limit::Expr)
+        .collect();
+    crate::integrals::engine::integrate(f, &limits, &Default::default())
 }
 
 /// `obj.arbitrary_point(t).args` of a curve, ellipse or segment

@@ -455,6 +455,24 @@ pub(super) fn relation(f: fn(&Expr, &Expr) -> Option<bool>, mut args: Args) -> O
     fuzzy(f(&basic(a, "a comparison"), &basic(b, "a comparison")))
 }
 
+/// `Basic.is_same(a, b, approx)`: the first pair of numbers decides.
+fn is_same_approx(a: &Expr, b: &Expr, approx: &Obj) -> Obj {
+    let (pa, pb) = (
+        traversal::postorder_traversal(a, Keys::None),
+        traversal::postorder_traversal(b, Keys::None),
+    );
+    for (x, y) in pa.iter().zip(&pb) {
+        if x.is_a(Tag::Number) && y.is_a(Tag::Number) {
+            let pair = vec![expr(x.clone()), expr(y.clone())];
+            return super::eval::call(approx, pair, vec![]);
+        }
+        if !(x == y && x.cls() == y.cls()) {
+            return Obj::Bool(false);
+        }
+    }
+    Obj::Bool(pa.len() == pb.len())
+}
+
 /// Calls the SymPy function (or class) called `target`; gives the arguments
 /// back if there is no route for it.
 pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -564,10 +582,11 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.core.basic.Basic.is_same" => {
             let [a, b, approx] = args.bind(["a", "b", "approx"], 2);
-            if given(approx).is_some() {
-                not_ported("is_same with approx");
+            let (a, b) = (basic(a, "is_same"), basic(b, "is_same"));
+            match given(approx) {
+                None => Obj::Bool(basic::is_same(&a, &b)),
+                Some(approx) => is_same_approx(&a, &b, &approx),
             }
-            Obj::Bool(basic::is_same(&basic(a, "is_same"), &basic(b, "is_same")))
         }
         // -------------------------------------------- sympy.core.function
         "sympy.core.function.diff" => {
@@ -1382,9 +1401,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             let [items, start] = args.bind(["iterable", "start"], 1);
             let items = dispatch::iterate(&items.expect("required"));
             let start = start.unwrap_or_else(|| Obj::Int(Int::from(0)));
-            items
-                .iter()
-                .fold(start, |a, b| dispatch::binary("+", &a, b))
+            dispatch::sum(items, start)
         }
         "max" | "min" if args.kw.is_empty() => {
             let items = match args.pos.as_slice() {

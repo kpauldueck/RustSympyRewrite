@@ -222,11 +222,34 @@ fn dilogtable(z: &Expr) -> Option<Expr> {
 }
 
 /// `z.equals(S.One)` as `polylog.eval` needs it.
-fn is_one(_s_: &Expr, z: &Expr) -> Option<bool> {
+fn is_one(s_: &Expr, z: &Expr) -> Option<bool> {
     if let Some((re, im)) = crate::evalf::pure_complex(z, false)
         && (no(re.is_finite()) || no(im.is_finite()))
     {
         return None;
+    }
+    if *z == crate::functions::complexes::exp_polar(&s::zero()) {
+        // (it is a number, but not known to be one with a value)
+        return None;
+    }
+    let explicit = yes(s_.is_zero()) || s_.is_cls(C::NegativeOne);
+    if !explicit && z.has_a(Tag::AppliedUndef) {
+        // Only `True` matters here, which it is not where some values of
+        // the undefined functions give something else.
+        let calls = crate::basic::atoms(z, &[crate::basic::Pattern::Tag(Tag::AppliedUndef)]);
+        let rule = calls
+            .into_iter()
+            .map(|f| (f, crate::symbol::dummy(None, &[])))
+            .collect();
+        if crate::simplify::constant::takes_nonzero_value(&(z.xreplace(&rule) - 1)) {
+            return None;
+        }
+    }
+    if !explicit && has_class(z, C::ExpPolar) {
+        // Likewise: nor is it where the values on the main sheet differ.
+        if crate::simplify::constant::takes_nonzero_value(&(unpol(z) - 1)) {
+            return None;
+        }
     }
     crate::relational::equals(z, &s::one())
 }

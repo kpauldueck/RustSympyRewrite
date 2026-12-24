@@ -19,7 +19,7 @@ use crate::parsing::pyobj::Obj;
 use crate::polys::poly::Poly;
 use crate::polys::polyroots::{self, RootsOptions};
 use crate::polys::polytools;
-use crate::symbol::{dummy, str_};
+use crate::symbol::dummy;
 use crate::{ops, sets};
 
 fn mat(e: &Expr) -> &Mat {
@@ -98,7 +98,7 @@ pub(crate) fn dense(rows: usize, cols: usize, flat: Vec<Expr>) -> Expr {
 
 /// `MatrixSymbol(name, n, m)`.
 pub(crate) fn matrix_symbol(name: &str, n: &Expr, m: &Expr) -> Expr {
-    mex::matrix_symbol(&str_(name), n, m)
+    mex::matrix_symbol(&crate::symbol::str(name), n, m)
 }
 
 /// `ImmutableMatrix(eye(n))`.

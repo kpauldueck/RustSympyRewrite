@@ -65,6 +65,14 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
         "ConditionSet" => out = crate::sets::conditionset::free_symbols(e),
         "SeqBase" => out = crate::series::sequences::free_symbols(e),
         "SeriesBase" => out = crate::series::series_class::free_symbols(e),
+        // self.function.free_symbols.union({self.transform_variable})
+        // - {self.function_variable}
+        "IntegralTransform" => {
+            out = args[0].free_symbols();
+            out.push(args[2].clone());
+            out.retain(|x| *x != args[1]);
+        }
+        "Poly" => out = crate::polys::Poly::of(e).expect("a Poly").free_symbols(),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
         "RandomSymbol" | "RandomIndexedSymbol" => out = crate::stats::rv::free_symbols(e),
         _ if e.is_a(crate::generated::Tag::GeometryEntity) => {

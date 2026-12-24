@@ -3,10 +3,12 @@
 
 use crate::basic::{Pattern, atoms};
 use crate::concrete::Limit;
+use crate::concrete::summations;
 use crate::error::{ErrorKind, catch_kind, not_ported, raise};
 use crate::expr::Expr;
 use crate::functions::{self, Hints};
 use crate::generated::{ClassId as C, Tag};
+use crate::integrals::engine::{IntegrateHints, integrate as integrate_with};
 use crate::matching::{ReplaceQuery, ReplaceValue};
 use crate::matrices::reductions::{ISZERO, SIMPLIFY};
 use crate::matrices::{Mat, MatClass};
@@ -14,7 +16,7 @@ use crate::numbers::s;
 use crate::polys::options::Options;
 use crate::polys::polytools;
 use crate::sets::{self, boolean};
-use crate::{concrete_doit, ops, series, univariate};
+use crate::{ops, series, univariate};
 
 use super::rv::Kwargs;
 
@@ -24,13 +26,13 @@ pub(crate) fn solveset(_f: &Expr, _symbol: &Expr, _domain: Option<&Expr>) -> Exp
 }
 
 /// `integrate(f, *limits)` (`sympy.integrals.integrals`).
-pub(crate) fn integrate_limits(_f: &Expr, _limits: &[Limit]) -> Expr {
-    not_ported("integrals: integrate")
+pub(crate) fn integrate_limits(f: &Expr, limits: &[Limit]) -> Expr {
+    integrate_with(f, limits, &IntegrateHints::default())
 }
 
 /// `summation(f, *limits)` (`sympy.concrete.summations`).
 pub(crate) fn summation_limits(f: &Expr, limits: &[Limit]) -> Expr {
-    concrete_doit::summation(f, limits)
+    summations::summation(f, limits)
 }
 
 /// `list(linsolve(system, *symbols))[0]` (`sympy.solvers.solveset`) of the
@@ -89,8 +91,9 @@ pub(crate) fn replace(e: &Expr, old: &Expr, new: &Expr) -> Expr {
 
 /// `integrate(f, limit, **kwargs)`, with `limit` a tuple `(x, a, b)` or
 /// `(x, set)`.
-pub(crate) fn integrate(_f: &Expr, _limit: &[&Expr], _kwargs: &Kwargs) -> Expr {
-    not_ported("integrals: integrate")
+pub(crate) fn integrate(f: &Expr, limit: &[&Expr], kwargs: &Kwargs) -> Expr {
+    let limit = Limit::Seq(limit.iter().map(|&e| Some(e.clone())).collect());
+    integrate_with(f, &[limit], &IntegrateHints::from_hints(kwargs))
 }
 
 /// `summation(f, (k, a, b), **kwargs)`.
@@ -99,7 +102,7 @@ pub(crate) fn summation(f: &Expr, limit: [&Expr; 3], kwargs: &Kwargs) -> Expr {
         not_ported("concrete: summation with other keywords");
     }
     let limit = Limit::Seq(limit.into_iter().cloned().map(Some).collect());
-    concrete_doit::summation(f, &[limit])
+    summations::summation(f, &[limit])
 }
 
 /// `reduce_rational_inequalities([[condition]], gen, relational=False)`,

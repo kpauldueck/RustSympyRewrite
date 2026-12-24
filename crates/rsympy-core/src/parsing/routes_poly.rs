@@ -850,26 +850,13 @@ fn monomial(p: &Poly, m: &Obj) -> Vec<i64> {
 
 /// `f.ground_roots()`.
 pub(super) fn ground_roots(p: &Poly) -> Obj {
-    if p.gens.len() != 1 {
-        raise(
-            ErrorKind::MultivariatePolynomialError,
-            "Cannot compute ground roots of a multivariate polynomial",
-        );
-    }
-    let mut d: Vec<(Obj, Obj)> = Vec::new();
-    for (f, k) in p.factor_list().1 {
-        if f.rep.is_of_degree(1) {
-            let v = f.all_coeffs();
-            if v.len() != 2 {
-                raise(ErrorKind::ValueError, "not enough values to unpack");
-            }
-            let r = crate::ops::div(&crate::ops::neg(&v[1]), &v[0]);
-            let r = Obj::Expr(r);
-            d.retain(|(q, _)| !py_eq(q, &r));
-            d.push((r, int(k)));
-        }
-    }
-    dict(d)
+    let roots = p.ground_roots();
+    dict(
+        roots
+            .iter()
+            .map(|(r, k)| (Obj::Expr(r.clone()), int(*k)))
+            .collect(),
+    )
 }
 
 /// `f.nth_power_roots_poly(n)`.
@@ -937,8 +924,10 @@ fn dmp_obj(p: DMP) -> Obj {
 /// `DMP(rep, dom, lev)`.
 pub(super) fn dmp_new(mut args: Args) -> Obj {
     let [rep, dom, lev] = args.bind(["rep", "dom", "lev"], 2);
-    let Some(Obj::Domain(k)) = dom else {
-        type_error("a domain expected")
+    let k = match dom {
+        Some(Obj::Domain(k)) => k,
+        Some(Obj::Inst(_)) => not_ported("a DMP over an old polynomial ring"),
+        _ => type_error("a domain expected"),
     };
     fn walk(k: &Dom, o: &Obj) -> El {
         match o {

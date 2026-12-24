@@ -621,7 +621,11 @@ impl Expr {
             // ExprWithLimits.is_number, meijerg.is_number
             None if matches!(
                 self.cls(),
-                ClassId::Integral | ClassId::Sum | ClassId::Product | ClassId::Meijerg
+                ClassId::Integral
+                    | ClassId::NonElementaryIntegral
+                    | ClassId::Sum
+                    | ClassId::Product
+                    | ClassId::Meijerg
             ) =>
             {
                 self.free_symbols().is_empty()

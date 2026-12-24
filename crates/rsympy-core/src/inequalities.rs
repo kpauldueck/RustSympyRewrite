@@ -54,6 +54,7 @@ pub fn solve_inequality(ie: &Expr, s: &Expr) -> Expr {
     });
     let p = match p {
         Ok(p) if p.degree(0).is_none_or(|d| d <= 1) => p,
+        Ok(_) => return crate::integrals::solve_inequality(ie, s),
         _ => not_ported("_solve_inequality: reduce_rational_inequalities"),
     };
     if p.degree(0) == Some(0) {

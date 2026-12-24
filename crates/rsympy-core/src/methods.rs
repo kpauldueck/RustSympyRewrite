@@ -550,6 +550,40 @@ impl Expr {
         }
     }
 
+    /// `self._eval_is_algebraic_expr(syms)`, which is
+    /// `self.is_algebraic_expr(*syms)` when `syms` are given.
+    pub fn eval_is_algebraic_expr(&self, syms: &[Expr]) -> Option<bool> {
+        use crate::basic::Pattern;
+
+        let patterns: Vec<Pattern> = syms.iter().cloned().map(Pattern::Expr).collect();
+        match self.cls() {
+            _ if self.is_a(Tag::AtomicExpr) => Some(true),
+            // all(...): the first that is not true makes it False
+            C::Add | C::Mul => Some(
+                self.args()
+                    .iter()
+                    .all(|a| a.eval_is_algebraic_expr(syms) == Some(true)),
+            ),
+            C::Pow => {
+                let (base, exp) = (self.arg(0), self.arg(1));
+                if crate::basic::has(exp, &patterns) {
+                    return Some(false);
+                }
+                if crate::basic::has(base, &patterns) {
+                    return match base.eval_is_algebraic_expr(syms) {
+                        Some(true) => Some(exp.is_Rational()),
+                        no => no,
+                    };
+                }
+                Some(true)
+            }
+            _ if syms.contains(self) => Some(true),
+            _ if !crate::basic::has_free(self, &patterns) => Some(true),
+            // subclasses should return True or False
+            _ => None,
+        }
+    }
+
     /// `self.is_rational_function(*syms)`: whether `self` is a ratio of
     /// polynomials in `syms` (all its free symbols when none are given).
     pub fn is_rational_function(&self, syms: &[Expr]) -> Option<bool> {
@@ -997,6 +1031,17 @@ impl Expr {
     /// `self.has(cls)` for a concrete class.
     pub fn has_cls(&self, cls: C) -> bool {
         self.cls() == cls || self.args().iter().any(|a| a.has_cls(cls))
+    }
+
+    /// `isinstance(self, Integral)`: an `Integral`, or a
+    /// `NonElementaryIntegral` of the Risch algorithm.
+    pub fn is_integral(&self) -> bool {
+        matches!(self.cls(), C::Integral | C::NonElementaryIntegral)
+    }
+
+    /// `self.has(Integral)`.
+    pub fn has_integral(&self) -> bool {
+        self.has_cls(C::Integral) || self.has_cls(C::NonElementaryIntegral)
     }
 
     /// `preorder_traversal(self)`.

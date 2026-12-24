@@ -191,6 +191,54 @@ pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
     Obj::None
 }
 
+/// `sum(items, start)`. From Python 3.12 on the rounding errors of a sum of
+/// floats are collected and added at the end.
+pub fn sum(items: Vec<Obj>, start: Obj) -> Obj {
+    let mut total = start;
+    let mut items = items.into_iter();
+    while let Some(x) = items.next() {
+        if let (Obj::Int(_) | Obj::Bool(_), Obj::Float(_)) = (&total, &x) {
+            // (the ints before the first float)
+            total = binary("+", &total, &x);
+        } else if let (Obj::Float(hi), Obj::Float(_)) = (&total, &x) {
+            let (mut hi, mut lo) = (*hi, 0.0);
+            let mut next = Some(x);
+            while let Some(x) = next.take() {
+                match x {
+                    Obj::Float(x) => {
+                        let t = hi + x;
+                        lo += if f64::abs(hi) >= x.abs() {
+                            (hi - t) + x
+                        } else {
+                            (x - t) + hi
+                        };
+                        hi = t;
+                    }
+                    Obj::Int(i) if i.as_i64().is_some() => {
+                        hi += i.as_i64().expect("a small int") as f64;
+                    }
+                    x => {
+                        next = Some(x);
+                        break;
+                    }
+                }
+                next = items.next();
+            }
+            total = Obj::Float(if lo != 0.0 && lo.is_finite() {
+                hi + lo
+            } else {
+                hi
+            });
+            if let Some(x) = next {
+                total = binary("+", &total, &x);
+            }
+        } else {
+            total = binary("+", &total, &x);
+        }
+    }
+    total
+}
+
 /// `a <sign> b`, for the arithmetic and bitwise operators and the
 /// comparisons.
 pub fn binary(sign: &str, a: &Obj, b: &Obj) -> Obj {

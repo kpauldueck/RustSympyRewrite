@@ -193,11 +193,9 @@ pub fn lcm(a: &Expr, b: &Expr) -> Expr {
 }
 
 /// `integrate(f, limits)` with `limits` a symbol or `Tuple(x, a, b)`.
-pub fn integrate(f: &Expr, _limits: &Expr) -> Expr {
-    if f.is_cls(C::Zero) {
-        return f.clone();
-    }
-    not_ported("integrate (sympy.integrals)")
+pub fn integrate(f: &Expr, limits: &Expr) -> Expr {
+    let limits = crate::concrete::Limit::Expr(limits.clone());
+    crate::integrals::engine::integrate(f, &[limits], &Default::default())
 }
 
 /// `apart(e, x)`.
@@ -303,29 +301,17 @@ pub fn poly_all_coeffs(e: &Expr, generator: &Expr) -> Option<Vec<Expr>> {
 
 /// `hyperexpand(e)` for an expression with a `hyper` or `meijerg` in it.
 pub fn hyperexpand(e: &Expr) -> Expr {
-    hook_of(
-        "sympy.simplify.hyperexpand",
-        "hyperexpand",
-        std::slice::from_ref(e),
-    )
+    crate::simplify::hyperexpand::hyperexpand(e, false, Some("default"), None)
 }
 
 /// `gammasimp(e)`.
 pub fn gammasimp(e: &Expr) -> Expr {
-    hook_of(
-        "sympy.simplify.gammasimp",
-        "gammasimp",
-        std::slice::from_ref(e),
-    )
+    crate::simplify::gammasimp::gammasimp(e)
 }
 
 /// `_gammasimp(e, as_comb=True)`.
 pub fn gammasimp_as_comb(e: &Expr) -> Expr {
-    hook_of(
-        "sympy.simplify.gammasimp",
-        "_gammasimp",
-        std::slice::from_ref(e),
-    )
+    crate::simplify::gammasimp::gammasimp_(e, true)
 }
 
 /// `reduced(f, [g], field=True, expand=False)`: the quotients and the

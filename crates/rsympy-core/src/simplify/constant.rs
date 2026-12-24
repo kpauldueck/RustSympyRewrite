@@ -430,3 +430,50 @@ fn zero_by_surds(diff: &Expr) -> Option<bool> {
     }
     None
 }
+
+/// Whether numerical evaluation tells that `diff` is not (identically)
+/// zero: a number with a significant value, or an expression whose values
+/// with 0 and with 1 for all its symbols differ.
+pub(crate) fn takes_nonzero_value(diff: &Expr) -> bool {
+    let nonzero = |d: &Expr| {
+        let v = crate::evalf::evalf(d, 2);
+        if d.is_comparable() {
+            return v.is_comparable() && v.is_zero() != Some(true);
+        }
+        // (a precision of 1: no significant digit)
+        let significant = |x: &Expr| {
+            x.is_zero() != Some(true)
+                && x.is_finite() == Some(true)
+                && crate::numbers::num_prec(x) != 1
+        };
+        crate::evalf::pure_complex(&v, false)
+            .is_some_and(|(re, im)| significant(&re) || significant(&im))
+    };
+    if diff.is_number() {
+        return nonzero(diff);
+    }
+    let free = diff.free_symbols();
+    if free.iter().any(|x| x.is_commutative() != Some(true)) {
+        return false;
+    }
+    let at = |v: &Expr| {
+        let rule = free.iter().map(|x| (x.clone(), v.clone())).collect();
+        diff.xreplace(&rule)
+    };
+    match crate::error::catch(|| ops::sub(&at(&s::zero()), &at(&s::one()))) {
+        Ok(d) => d.is_number() && nonzero(&d),
+        Err(_) => false,
+    }
+}
+
+/// Whether two numbers are certainly different: SymPy's `a.equals(b)` is
+/// then not True. `None` when 60 digits do not tell them apart.
+pub(crate) fn surely_different(a: &Expr, b: &Expr) -> bool {
+    let d = crate::evalf::evalf(&ops::sub(a, b), 60);
+    let small = |x: &Expr| {
+        x.is_zero() == Some(true)
+            || crate::exprtools::py_lt(&ops::abs(x), &Expr::rational(1, 10_i64.pow(18)))
+    };
+    let (re, im) = d.as_real_imag();
+    (re.is_Number() && !small(&re)) || (im.is_Number() && !small(&im))
+}

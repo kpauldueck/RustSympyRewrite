@@ -1565,7 +1565,7 @@ fn singleton(name: &str) -> Obj {
 }
 
 /// `range(*slice.indices(len))`.
-fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
+pub(super) fn slice_places(s: &(Obj, Obj, Obj), len: usize) -> impl Iterator<Item = usize> + use<> {
     let len = i64::try_from(len).expect("a length");
     let part = |o: &Obj| {
         (!matches!(o, Obj::None)).then(|| {
@@ -2212,7 +2212,15 @@ fn new_node(cls: C, args: Args) -> Expr {
                 crate::sets::symmetric_difference_with(&a[0], &a[1], evaluate)
             };
         }
-        C::Derivative | C::Integral | C::Sum | C::Product | C::Order if !unknown => {
+        C::Integral | C::NonElementaryIntegral | C::Sum | C::Product
+            if !unknown && evaluate.is_none() && !args.pos.is_empty() =>
+        {
+            let limits: Vec<_> = args.pos[1..].iter().map(limit_arg).collect();
+            return crate::concrete::new(cls, &sympify_expr(&args.pos[0]), &limits);
+        }
+        C::Derivative | C::Integral | C::NonElementaryIntegral | C::Sum | C::Product | C::Order
+            if !unknown =>
+        {
             // (a None or a list among the args is NotPortedYet)
             let a = args.sympify();
             let Some((first, rest)) = a.split_first() else {
@@ -2292,6 +2300,23 @@ pub(super) fn direction(dir: Option<Obj>) -> Expr {
         Some(Obj::Expr(dir)) => dir,
         Some(_) => s::zero(),
     }
+}
+
+/// One of the `*symbols` of `Integral(function, *symbols)`: a Python tuple
+/// or list may hold `None`.
+pub(super) fn limit_arg(o: &Obj) -> crate::concrete::Limit {
+    use crate::concrete::Limit;
+    let items: Vec<Obj> = match o {
+        Obj::List(l) => l.borrow().clone(),
+        Obj::Tuple(t) if t.iter().any(|i| matches!(i, Obj::None)) => t.to_vec(),
+        o => return Limit::Expr(sympify_expr(o)),
+    };
+    Limit::Seq(
+        items
+            .iter()
+            .map(|i| (!matches!(i, Obj::None)).then(|| sympify_expr(i)))
+            .collect(),
+    )
 }
 
 /// `Limit(e, z, z0, dir="+")`.

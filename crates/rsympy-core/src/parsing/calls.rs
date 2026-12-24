@@ -352,11 +352,12 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
             Obj::Expr(crate::basic::subs(e, pairs, simultaneous))
         }
         "n" | "evalf" => {
-            let [n, subs, maxn, chop, strict, _quad, _verbose] = args.bind(
+            let [n, subs, maxn, chop, strict, quad, _verbose] = args.bind(
                 ["n", "subs", "maxn", "chop", "strict", "quad", "verbose"],
                 0,
             );
-            // (`quad` is for evalf_table[Integral], which says so itself)
+            // (`quad` is for evalf_table[Integral])
+            let quadosc = matches!(&quad, Some(Obj::Str(q)) if &**q == "osc");
             let subs = match subs {
                 None | Some(Obj::None) => None,
                 Some(Obj::Dict(d)) => Some(
@@ -392,6 +393,7 @@ pub(crate) fn call_method(obj: &Obj, name: &str, mut args: Args) -> Obj {
                     ),
                     _ => not_ported("evalf with this chop in evaluated code"),
                 },
+                quadosc,
                 strict: strict.is_some_and(|v| v.truthy()),
             };
             let n = small(n, 15);

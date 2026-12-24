@@ -2,11 +2,33 @@
 //! (Its construction and substitution are in `concrete`, with those of the
 //! other `ExprWithLimits`.)
 
+pub mod deltafunctions;
+pub mod engine;
+pub mod heurisch;
+pub mod hooks;
+pub mod interval;
+pub mod intpoly;
+pub mod laplace;
+pub mod manual;
+pub mod meijerint;
+pub mod methods;
+pub(crate) mod needs;
+pub mod prde;
+pub mod pyexpr;
+pub mod quadrature;
+pub(crate) mod quadts;
+pub mod rationaltools;
+pub mod rde;
+pub mod risch;
+pub mod singularityfunctions;
+pub mod transforms;
+pub mod trigonometry;
+
+pub(crate) use engine::doit;
+pub use needs::solve_inequality;
+
 use crate::concrete::{limits, with_limits};
-use crate::error::not_ported;
 use crate::expr::Expr;
-use crate::functions::Hints;
-use crate::generated::ClassId as C;
 use crate::numbers::s;
 use crate::ops;
 use crate::symbol::dummy;
@@ -76,7 +98,7 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
     let mut f = e.arg(0).clone();
     if !inner.is_empty() {
         // f is the argument to an integral
-        f = with_limits(C::Integral, &f, inner);
+        f = with_limits(e.cls(), &f, inner);
     }
 
     // assemble the pieces
@@ -86,7 +108,7 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
             return s::zero();
         }
         let mut f = f.clone();
-        if f.is_cls(C::Integral) {
+        if f.is_integral() {
             let lims: Vec<Expr> = limits(&f)
                 .iter()
                 .map(|l| {
@@ -97,7 +119,7 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
                     }
                 })
                 .collect();
-            f = with_limits(C::Integral, f.arg(0), &lims);
+            f = with_limits(e.cls(), f.arg(0), &lims);
         }
         ops::mul(&f.subs(x, ab), &dab_dsym)
     };
@@ -121,20 +143,8 @@ pub(crate) fn eval_derivative(e: &Expr, sym: &Expr) -> Expr {
         let arg = f.subs(x, &u).diff(sym).subs(&u, x);
         if arg.truthy() {
             let lim = crate::concrete::Limit::Seq(vec![Some(x.clone()), a.cloned(), b.cloned()]);
-            return ops::add(&rv, &crate::concrete::integral(&arg, &[lim]));
+            return ops::add(&rv, &crate::concrete::new(e.cls(), &arg, &[lim]));
         }
         rv
     }
-}
-
-/// `Integral.doit(**hints)`: the answers that need no integration.
-pub(crate) fn doit(e: &Expr, hints: &Hints) -> Expr {
-    if hints.get("integrals").is_some() && !hints.is_set("integrals") {
-        return e.clone();
-    }
-    // check for the trivial zero
-    if e.is_zero() == Some(true) {
-        return s::zero();
-    }
-    not_ported("Integral.doit")
 }

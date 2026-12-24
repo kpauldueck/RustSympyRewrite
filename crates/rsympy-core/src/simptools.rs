@@ -209,7 +209,7 @@ fn count_expr(expr: &Expr, out: &mut Ops) {
         } else if !a.args().is_empty()
             && (a.is_Pow()
                 || a.is_Function()
-                || matches!(a.cls(), C::Derivative | C::Integral | C::Sum))
+                || (a.is_integral() || matches!(a.cls(), C::Derivative | C::Sum)))
         {
             // if it's not in the list above we don't
             // consider a.func something to count, e.g.

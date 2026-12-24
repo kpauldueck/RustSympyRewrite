@@ -2,8 +2,8 @@
 //!
 //! `Basic.doit` and `AssocOp.doit` rebuild an object from its evaluated
 //! args; `Derivative` and `Subs` have their own, in their modules. The
-//! engines behind `Integral`, `Sum`, `Product` and `Limit` are not ported:
-//! only the answers those methods give before reaching them are.
+//! engines behind `Integral` and `Limit` are not ported: only the answers
+//! those methods give before reaching them are.
 
 use crate::error::not_ported;
 use crate::expr::Expr;
@@ -82,8 +82,12 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
             crate::functions::call(C::Piecewise, pairs)
         }
         "Integral" => crate::integrals::doit(e, hints),
-        "Sum" => crate::concrete_doit::sum_doit(e, hints),
-        "Product" => crate::concrete_doit::product_doit(e, hints),
+        "LaplaceTransform"
+        | "InverseLaplaceTransform"
+        | "IntegralTransform"
+        | "HankelTypeTransform" => crate::integrals::transforms::doit_hook(e, hints),
+        "Sum" => crate::concrete::summations::doit(e, hints),
+        "Product" => crate::concrete::products::doit(e, hints),
         "Limit" => crate::limit::doit(e, hints),
         "Probability" | "Expectation" | "Moment" | "CentralMoment" => {
             crate::stats::symbolic_probability::doit(e, hints)

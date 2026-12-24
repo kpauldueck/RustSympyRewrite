@@ -1211,7 +1211,7 @@ fn polarify_node(eq: &Expr, lift: bool, pause: bool) -> Expr {
                 .map(|a| polarify_node(a, lift, false))
                 .collect(),
         );
-    } else if eq.is_cls(C::Integral) {
+    } else if eq.is_integral() {
         not_ported("_polarify of an Integral");
     }
     eq.func(

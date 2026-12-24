@@ -1637,7 +1637,7 @@ impl FactorTerms {
             return expr.func(newargs);
         }
 
-        if expr.is_cls(C::Sum) || expr.is_cls(C::Integral) {
+        if expr.is_cls(C::Sum) || expr.is_integral() {
             return self.factor_sum_int(expr);
         }
 

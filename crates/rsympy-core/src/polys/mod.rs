@@ -10,6 +10,7 @@ pub mod numberfields;
 pub mod options;
 pub mod partfrac;
 pub mod poly;
+pub mod polyfuncs;
 pub mod polyroots;
 pub mod polytools;
 pub mod polyutils;

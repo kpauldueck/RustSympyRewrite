@@ -418,6 +418,6 @@ pub(crate) fn elliptic_e(m: &Expr) -> Expr {
 }
 
 /// `integrate(f, (x, a, b))`.
-pub(crate) fn integrate(_f: &Expr, _limits: &Expr) -> Expr {
-    not_ported("integrate: geometry")
+pub(crate) fn integrate(f: &Expr, limits: &Expr) -> Expr {
+    crate::polyhooks::integrate(f, limits)
 }

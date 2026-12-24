@@ -147,6 +147,16 @@ pub fn encode(e: &Expr) -> String {
     out
 }
 
+/// The modelled classes outside `from sympy import *`, which an encoding
+/// names with their module.
+const DOTTED: [(C, &str); 2] = [
+    (
+        C::HyperFunction,
+        "sympy.simplify.hyperexpand.Hyper_Function",
+    ),
+    (C::GFunction, "sympy.simplify.hyperexpand.G_Function"),
+];
+
 // ---------------------------------------------------------------------------
 // parsing
 

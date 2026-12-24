@@ -210,6 +210,23 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
             ))
         }
         // ------------------------------------------------------ sympy.core
+        "math.isclose" => {
+            let [a, b, rel_tol, abs_tol] = args.bind(["a", "b", "rel_tol", "abs_tol"], 2);
+            let float = |o: Option<Obj>, default: f64| match o {
+                None => default,
+                Some(Obj::Float(x)) => x,
+                Some(Obj::Expr(e)) if e.is_Number() => crate::numbers::number_float(&e),
+                Some(x) => not_ported(format!("math.isclose of a {}", eval::type_name(&x))),
+            };
+            let (a, b) = (float(a, 0.0), float(b, 0.0));
+            let (rel, abs) = (float(rel_tol, 1e-9), float(abs_tol, 0.0));
+            if rel < 0.0 || abs < 0.0 {
+                raise(ErrorKind::ValueError, "tolerances must be non-negative");
+            }
+            let diff = (b - a).abs();
+            let close = diff <= (rel * b).abs() || diff <= (rel * a).abs() || diff <= abs;
+            Obj::Bool(a == b || a.is_finite() && b.is_finite() && close)
+        }
         "math.trunc" => {
             let [x] = args.bind(["x"], 1);
             match required(x) {

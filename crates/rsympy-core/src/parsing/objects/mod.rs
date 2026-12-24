@@ -75,6 +75,8 @@ const STATEFUL: &[&str] = &[
     small::SUBSET,
     free::GROUP,
     free::ELEMENT,
+    "sympy.integrals.risch.DifferentialExtension",
+    "sympy.polys.polymatrix.MutablePolyDenseMatrix",
 ];
 
 /// Those of them that are `Basic`.
@@ -82,7 +84,11 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path) || fp::OURS.contains(&path) || lie::OURS.contains(&path)
+    STATEFUL.contains(&path)
+        || fp::OURS.contains(&path)
+        || lie::OURS.contains(&path)
+        || super::routes_integrals::known_object(path)
+        || crate::holonomic::CLASSES.contains(&path)
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -649,7 +655,7 @@ pub(super) fn holds(o: &Obj) -> bool {
 
 pub(super) fn py_str(o: &Obj, repr: bool) -> String {
     if let Obj::Inst(i) = o
-        && let Some(t) = logic::text(i)
+        && let Some(t) = logic::text(i).or_else(|| crate::holonomic::text(i))
     {
         return t;
     }

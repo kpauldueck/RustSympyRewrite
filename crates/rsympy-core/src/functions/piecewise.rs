@@ -1,9 +1,10 @@
 //! `sympy.functions.elementary.piecewise`: `ExprCondPair`, `Piecewise`,
 //! `piecewise_fold`, `piecewise_exclusive` and their helpers.
 //!
-//! `piecewise_simplify` is in `piecewise_simplify.rs`. Not ported: the
-//! solvers (`_intervals` for a relational that is not solved for the symbol
-//! already), and the integration methods.
+//! `piecewise_simplify` is in `piecewise_simplify.rs`, the integration
+//! methods are in [`crate::integrals::interval`]. Not ported: the solvers
+//! (`_intervals` for a relational that is not solved for the symbol
+//! already).
 
 mod series;
 
@@ -739,6 +740,12 @@ pub fn intervals(p: &Expr, sym: &Expr, err_on_eq: bool) -> Option<Vec<PieceInter
                     Err(e) if e.kind.is_subclass_of(ErrorKind::TypeError) => s::true_(),
                     Err(e) => reraise(e),
                 };
+            }
+            C::And => {
+                let (oo, noo) = (s::infinity(), s::negative_infinity());
+                if and(vec![ops::lt(&noo, sym), ops::lt(sym, &oo)]) == rv {
+                    rv = s::true_();
+                }
             }
             _ => {}
         }

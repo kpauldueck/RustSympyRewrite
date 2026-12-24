@@ -8162,7 +8162,7 @@ pub(crate) static NFKC_UNSAFE_RANGES: &[(u32, u32)] = &[
     (0x2f800, 0x2fa1d),
 ];
 
-/// The modelled classes (`ClassId` names) whose instances are callable.
+/// The modelled classes (by `__name__`) whose instances are callable.
 pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "Lambda",
     "IdentityFunction",
@@ -8227,6 +8227,8 @@ pub(crate) static CALLABLE_CLASSES: &[&str] = &[
     "Poly",
     "PurePoly",
     "Curve",
+    "Hyper_Function",
+    "G_Function",
     "ContinuousDistributionHandmade",
     "ArcsinDistribution",
     "BeniniDistribution",
