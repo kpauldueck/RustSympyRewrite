@@ -16,7 +16,7 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     match e.method_owner(Method::FreeSymbols) {
         "Basic" => return None,
         "Quantity" => {}
-        "Symbol" | "Idx" | "MatrixSymbol" => out.push(e.clone()),
+        "Symbol" | "Idx" | "MatrixSymbol" | "BaseVector" | "BaseScalar" => out.push(e.clone()),
         // set().union(*(i.free_symbols for i in self if i.is_Matrix...))
         "MatrixBase" => {
             for x in e.as_mat().expect("a matrix").flat() {
@@ -67,6 +67,10 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
         }
         "ConditionSet" => out = crate::sets::conditionset::free_symbols(e),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
+        "RandomSymbol" | "RandomIndexedSymbol" => out = crate::stats::rv::free_symbols(e),
+        _ if e.is_a(crate::generated::Tag::GeometryEntity) => {
+            out = crate::geometry::entity::class(e).free_symbols(e);
+        }
         o => not_ported(format!("{o}.free_symbols")),
     }
     let mut seen = HashSet::new();

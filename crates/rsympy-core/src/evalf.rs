@@ -1440,6 +1440,9 @@ pub fn N(x: &Expr, n: i64) -> Expr {
 
 /// `x.evalf(n, subs=..., maxn=..., chop=..., strict=...)`.
 pub fn evalf_with(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
+    if crate::vector::basisdependent::Family::of(x).is_some() {
+        return crate::vector::basisdependent::evalf(x, n, opts);
+    }
     match x.cls() {
         // Infinity.evalf: self._eval_evalf(prec), Float('inf')
         C::Infinity | C::NegativeInfinity => return x.clone(),
@@ -1580,6 +1583,9 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
             ErrorKind::AttributeError,
             format!("'{}' object has no attribute '_eval_evalf'", x.class_name()),
         ),
+        _ if x.is_a(Tag::GeometryEntity) => {
+            Some(crate::geometry::entity::class(x).eval_evalf(x, prec))
+        }
         o => not_ported(format!("{o}._eval_evalf")),
     }
 }

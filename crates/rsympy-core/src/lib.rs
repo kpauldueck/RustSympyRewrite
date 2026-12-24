@@ -90,6 +90,7 @@ mod generated_pretty;
 mod generated_printing;
 mod generated_relational;
 mod generated_sets;
+mod generated_stats;
 pub mod geometry;
 pub mod inequalities;
 pub mod integrals;
@@ -135,6 +136,7 @@ pub mod sympify;
 pub mod tensor;
 pub mod testing;
 pub mod traversal;
+pub mod trigsimp;
 pub mod univariate;
 pub mod vector;
 

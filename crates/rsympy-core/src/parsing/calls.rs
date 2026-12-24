@@ -62,7 +62,8 @@ pub(crate) fn class_has_attribute(e: &Expr, name: &str) -> bool {
 pub(crate) fn check_attribute(e: &Expr, name: &str) {
     let has = class_has_attribute(e, name);
     // (a WildFunction sets some of its attributes itself)
-    if !has && e.info().area {
+    let known = e.is_a(Tag::GeometryEntity) && !name.starts_with('_');
+    if !has && e.info().area && !known {
         // (what its __init__ sets is not in the table)
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
@@ -103,7 +104,18 @@ pub(crate) fn expr_attribute(e: &Expr, name: &str) -> Obj {
     if let Some(v) = routes_gaps::attribute(e, name) {
         return v;
     }
-    if !is_plain(e) {
+    if !is_plain(e) && !e.is_a(Tag::GeometryEntity) {
+        // What Basic gives the classes of an area that have none of their own
+        // (areas::attribute has looked).
+        if e.info().area {
+            match name {
+                "args" => return Obj::tuple(e.args().iter().cloned().map(Obj::Expr).collect()),
+                "subs" | "has" | "xreplace" | "atoms" => {
+                    return Obj::Method(Rc::new((Obj::Expr(e.clone()), name.to_string())));
+                }
+                _ => {}
+            }
+        }
         not_ported(format!("the attribute {name} of a {}", e.class_name()));
     }
     if let Some(fact) = name.strip_prefix("is_").and_then(Fact::from_name) {

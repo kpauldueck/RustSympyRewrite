@@ -27,6 +27,29 @@ pub(super) fn function(target: &str, mut args: Args) -> Result<Obj, Args> {
         return Err(args);
     };
     Ok(match name {
+        "trigsimp.trigsimp" => {
+            let old = args.take("old").is_some_and(|v| v.truthy());
+            let method = args.take("method");
+            let default = match &method {
+                None => true,
+                Some(Obj::Str(m)) => &**m == "matching",
+                Some(_) => false,
+            };
+            args.take("deep");
+            args.take("recursive");
+            // (where there is an _eval_trigsimp, all options go to it, and
+            // from there to `trigsimp` of the parts)
+            if old || !default {
+                not_ported("trigsimp with another method");
+            }
+            let [e, inverse] = args.bind(["expr", "inverse"], 1);
+            let e = sympify_expr(&e.expect("required"));
+            expr(crate::trigsimp::trigsimp_with(&e, flag(inverse, false)))
+        }
+        "trigsimp.futrig" => {
+            let e = one(args, "e");
+            expr(crate::trigsimp::futrig(&e))
+        }
         "radsimp.radsimp" => {
             let [e, symbolic, max_terms] = args.bind(["expr", "symbolic", "max_terms"], 1);
             let max_terms = match max_terms {

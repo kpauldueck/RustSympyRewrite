@@ -33,7 +33,7 @@ mod routes_cse;
 mod routes_domains;
 mod routes_gaps;
 mod routes_limits;
-mod routes_matrices;
+pub(crate) mod routes_matrices;
 mod routes_misc;
 mod routes_numbers;
 mod routes_poly;

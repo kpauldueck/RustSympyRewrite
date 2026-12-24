@@ -130,6 +130,12 @@ pub enum ErrorKind {
     NonPositiveDefiniteMatrixError,
     /// `sympy.core.function.PoleError`, a plain `Exception` subclass.
     PoleError,
+    /// `sympy.geometry.exceptions.GeometryError` (a `ValueError` subclass).
+    GeometryError,
+    /// `sympy.utilities.misc.Undecidable` (a `ValueError` subclass).
+    Undecidable,
+    /// `sympy.solvers.solveset.NonlinearError` (a `ValueError` subclass).
+    NonlinearError,
     NotPortedYet,
 }
 
@@ -215,6 +221,9 @@ impl ErrorKind {
             ErrorKind::NonInvertibleMatrixError => "NonInvertibleMatrixError",
             ErrorKind::NonPositiveDefiniteMatrixError => "NonPositiveDefiniteMatrixError",
             ErrorKind::PoleError => "PoleError",
+            ErrorKind::GeometryError => "GeometryError",
+            ErrorKind::Undecidable => "Undecidable",
+            ErrorKind::NonlinearError => "NonlinearError",
             ErrorKind::NotPortedYet => "NotPortedYet",
         }
     }
@@ -239,6 +248,9 @@ impl ErrorKind {
                     | (ErrorKind::BadSignatureError, ErrorKind::TypeError)
                     | (ErrorKind::BadArgumentsError, ErrorKind::TypeError)
                     | (ErrorKind::ArgumentIndexError, ErrorKind::ValueError)
+                    | (ErrorKind::GeometryError, ErrorKind::ValueError)
+                    | (ErrorKind::Undecidable, ErrorKind::ValueError)
+                    | (ErrorKind::NonlinearError, ErrorKind::ValueError)
                     | (ErrorKind::PolificationFailed, ErrorKind::PolynomialError)
                     | (
                         ErrorKind::PrintMethodNotImplementedError,

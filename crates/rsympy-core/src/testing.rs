@@ -753,6 +753,21 @@ impl Parser<'_> {
                 let kb = f.assumptions;
                 Expr::make_with_kb(C::AppliedUndef, Data::Undef(f), applied, kb)
             }
+            // TEMPORARY (vector::tmp_matrix)
+            "ImmutableDenseMatrix" => {
+                let mut vals = args.into_iter().map(|a| a.val);
+                let (Some(Val::Int(r)), Some(Val::Int(c)), Some(Val::Tuple(flat))) =
+                    (vals.next(), vals.next(), vals.next())
+                else {
+                    self.fail("ImmutableDenseMatrix(rows, cols, (...))")
+                };
+                let flat = flat.into_iter().map(|v| match v {
+                    Val::Expr(e) => e,
+                    _ => not_ported("a Python object in an encoded matrix"),
+                });
+                let size = |i: Int| i.as_i64().unwrap_or_else(|| self.fail("a size")) as usize;
+                crate::vector::tmp_matrix::matrix(size(r), size(c), flat.collect())
+            }
             _ => {
                 let Some(&cls) = CLASS_BY_NAME.get(name.as_str()) else {
                     not_ported(format!("class {name} in an encoded expression"))
@@ -1144,7 +1159,7 @@ impl Parser<'_> {
                 _ => not_ported(format!("an object written with {k}=")),
             });
         }
-        Expr::make_with_attrs(cls, exprs, attrs)
+        crate::vector::raw_with_attrs(cls, exprs, attrs)
     }
 
     fn exprs(&self, args: Vec<Arg>) -> Vec<Expr> {
@@ -1484,6 +1499,10 @@ fn write_area_node(out: &mut String, e: &Expr) {
         // the recorder's rule: no constructor text gives an equal object
         instance::write_expr_state(out, e.address(), e.info().path, e.args(), &[]);
         return;
+    }
+    if !crate::vector::given_by_args(e) {
+        // (codec.py writes `New_(...)`)
+        not_ported("encoding an object that its args do not give back");
     }
     out.push_str(e.info().path);
     out.push('(');

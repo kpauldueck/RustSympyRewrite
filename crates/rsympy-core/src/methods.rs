@@ -31,6 +31,8 @@ impl Expr {
                 "Tuple" | "FiniteSet" | "Dict" => !self.args().is_empty(),
                 "EmptySet" => false,
                 "MatrixBase" => !self.as_mat().expect("a matrix").is_empty(),
+                // Point.__len__
+                "Point" => !self.args().is_empty(),
                 // the product of the lengths, each of which may be missing
                 "ProductSet" => crate::sets::iter::len(self) != 0,
                 // 2**len(self.arg)
@@ -626,6 +628,10 @@ impl Expr {
                 (self.clone(), s::one())
             };
         }
+        if crate::vector::basisdependent::Family::of(self).is_some() {
+            // BasisDependent.as_coeff_Mul
+            return (s::one(), self.clone());
+        }
         if self.is_a(Tag::MatrixExpr) {
             // MatrixExpr.as_coeff_Mul
             return (s::one(), self.clone());
@@ -681,6 +687,9 @@ impl Expr {
                 return (self.clone(), vec![]);
             }
             return (s::zero(), vec![self.clone()]);
+        }
+        if crate::vector::basisdependent::Family::of(self).is_some() {
+            return crate::vector::basisdependent::as_coeff_add(self);
         }
         if self.is_Add() {
             return crate::add::as_coeff_add(self);
@@ -875,6 +884,10 @@ impl Expr {
             C::Exp => crate::functions::exp_as_numer_denom(self),
             _ if self.is_a(Tag::Application) => {
                 crate::functions::head_of(self).as_numer_denom(self)
+            }
+            // BasisDependent.as_numer_denom
+            _ if crate::vector::basisdependent::Family::of(self).is_some() => {
+                (self.clone(), s::one())
             }
             _ => {
                 self.expr_default(Method::AsNumerDenom, "as_numer_denom");

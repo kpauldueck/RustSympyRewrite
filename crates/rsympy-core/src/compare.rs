@@ -894,6 +894,10 @@ fn hashable_content(e: &Expr) -> Vec<Hc> {
             Some(v) => v.iter().cloned().map(Hc::Basic).collect(),
             None => not_ported("Tr._hashable_content"),
         },
+        "Polygon._hashable_content" => crate::geometry::polygon::hashable_content(e)
+            .into_iter()
+            .map(Hc::Basic)
+            .collect(),
         "Str._hashable_content" => vec![Hc::Str(e.name().expect("Str.name").to_string())],
         "Permutation._hashable_content" => (e.permutation().expect("a Permutation").iter())
             .map(|&i| Hc::Int(Int::from(i as i64)))

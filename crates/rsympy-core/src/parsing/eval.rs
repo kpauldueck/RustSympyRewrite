@@ -11,6 +11,7 @@
 use rsympy_num::Int;
 
 use crate::construct::raw;
+use crate::containers;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, Expr};
 use crate::facts::Fact;
@@ -631,7 +632,7 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
 }
 
 /// `a op b` for two SymPy objects.
-fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
+pub(crate) fn expr_binop(op: Kind, a: &Expr, b: &Expr) -> Expr {
     if routes_classes::has_operators(a) || routes_classes::has_operators(b) {
         return routes_classes::operator(op, a, b);
     }
@@ -679,6 +680,16 @@ fn is_simple_operand(e: &Expr, o: &Obj) -> bool {
 /// `a op b` where one is the SymPy object `e` and the other the Python
 /// object `o`.
 fn mixed_binop(op: Kind, a: &Obj, b: &Obj, e: &Expr, o: &Obj) -> Obj {
+    // Set.__pow__: ProductSet(*[self]*exp)
+    if let Obj::Int(n) = o
+        && op == Kind::Pow
+        && matches!(a, Obj::Expr(_))
+        && e.is_a(Tag::Set)
+        && !e.info().area
+        && let Some(n @ 0..=1000) = n.as_i64()
+    {
+        return Obj::Expr(crate::sets::product_set(vec![e.clone(); n as usize]));
+    }
     if !is_plain(e) && !is_simple_operand(e, o) {
         not_ported(format!("a Python operator on a {}", e.class_name()));
     }
@@ -1131,9 +1142,13 @@ pub(crate) fn py_eq(a: &Obj, b: &Obj) -> bool {
                 let args: Vec<Obj> = e.args().iter().cloned().map(Obj::Expr).collect();
                 seq_eq(&args, t)
             }
+            // a Tuple, or what cannot be sympified: no Set
+            Obj::Tuple(_) if e.is_a(Tag::Set) => false,
             // no converter for the class of a class
             Obj::None => false,
             Obj::Entry(en) if en.kind == NsKind::Type => false,
+            // Dict.__eq__: self == Dict(other)
+            Obj::Dict(_) if e.is_cls(C::Dict) => *e == sympify_strict(o),
             _ => not_ported("comparing a SymPy object with another Python object"),
         },
         _ => match (num(a), num(b)) {
@@ -1676,7 +1691,7 @@ pub(crate) struct Args {
 
 impl Args {
     /// Arguments for a constructor called from here.
-    pub(super) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
+    pub(crate) fn new(pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Args {
         Args {
             name: String::new(),
             pos,
@@ -1820,11 +1835,14 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Method(m) if m.0.as_expr().is_none() => {
             // cls(a, b, left_open, right_open)
             let mut args = args;
+            let Some((left, right)) = calls::interval_method(&m.1) else {
+                return calls::call_method(&m.0, &m.1, args);
+            };
             let [a, b] = args.bind(["a", "b"], 2).map(|o| o.expect("required"));
-            let (left, right) = calls::interval_method(&m.1).expect("getattr");
             call(&m.0, vec![a, b, Obj::Bool(left), Obj::Bool(right)], vec![])
         }
         Obj::Method(m) => calls::call_method(&m.0, &m.1, args),
+        Obj::Expr(l) if l.is_cls(C::Lambda) => call_lambda(l, args),
         Obj::Expr(e) if e.is_a(Tag::Predicate) => {
             super::routes_assumptions::call_predicate(e, &args)
         }
@@ -1836,6 +1854,31 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Obj::Lambda(_) => not_ported("calling a Python lambda"),
         _ => type_error(format!("'{}' object is not callable", args.name)),
     }
+}
+
+/// `Lambda.__call__(self, *args)`: `xreplace` puts the arguments in as they
+/// are, and every class but the ones that keep Python objects sympifies
+/// them when it is rebuilt.
+fn call_lambda(l: &Expr, args: Args) -> Obj {
+    args.no_more_keywords();
+    let plain =
+        |o: &Obj| matches!(o, Obj::Expr(_)) || num(o).is_some() && !matches!(o, Obj::Bool(_));
+    if !args.pos.iter().all(plain) {
+        return Obj::Expr(functions::lambda::call(l, &args.sympify()));
+    }
+    let exprs: Vec<Expr> = args.pos.iter().map(sympify_strict).collect();
+    let r = functions::lambda::call(l, &exprs);
+    // Lambda(x, x)(1) is the int
+    let body = functions::lambda::expr(l);
+    if body.is_symbol()
+        && let Some(i) = functions::lambda::signature(l)
+            .args()
+            .iter()
+            .rposition(|p| *p == body)
+    {
+        return args.pos[i].clone();
+    }
+    Obj::Expr(r)
 }
 
 /// `<name>(*args, **kwargs)` for a class or function of SymPy's namespace.
@@ -2107,6 +2150,29 @@ fn new_node(cls: C, args: Args) -> Expr {
             return raw(cls, a);
         }
         C::Tuple if args.kw.iter().all(|(k, _)| k != "sympify") => return raw(cls, args.sympify()),
+        // Dict({k: v, ...}) and Dict((k1, v1), ...)
+        C::Dict if evaluate.is_none() && !unknown => {
+            let pair = |o: &Obj| match o {
+                Obj::Tuple(t) => containers::tuple(t.iter().map(sympify_expr).collect()),
+                Obj::Expr(e) if e.is_cls(C::Tuple) => e.clone(),
+                o => not_ported(format!("Dict of a {}", type_name(o))),
+            };
+            return match args.pos.as_slice() {
+                [d @ Obj::Dict(_)] => sympify_strict(d),
+                [Obj::Expr(d)] if d.is_cls(C::Dict) => d.clone(),
+                v => containers::dict(v.iter().map(pair).collect()),
+            };
+        }
+        C::ExprCondPair if evaluate.is_none() && !unknown => {
+            if let Some(o) = args
+                .pos
+                .iter()
+                .find(|o| !matches!(o, Obj::Expr(_) | Obj::Int(_) | Obj::Bool(_)))
+            {
+                not_ported(format!("ExprCondPair of a {}", type_name(o)));
+            }
+            return functions::piecewise::expr_cond_pair_args(&args.sympify());
+        }
         C::Limit if evaluate.is_none() => return new_limit(args),
         C::Interval if evaluate.is_none() => {
             let ends = args.bind(["start", "end", "left_open", "right_open"], 2);

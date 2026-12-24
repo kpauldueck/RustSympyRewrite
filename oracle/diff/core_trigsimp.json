@@ -1,0 +1,1436 @@
+{
+ "doc": "Differential vectors for `trigsimp` (its default method, `futrig`).",
+ "sympy": "1.14.0",
+ "vectors": [
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Pow(tan(Symbol('x')), Integer(-2))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(tan(Symbol('x')), Integer(-2))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(tanh(Symbol('x')), Integer(-1)), sinh(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "cosh(Symbol('x'))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Integer(1)"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-2), Pow(coth(Symbol('x')), Integer(-7))), Mul(Integer(3), Pow(tanh(Symbol('x')), Integer(7))))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(tanh(Symbol('x')), Integer(7))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Integer(0)"
+    }
+   ],
+   "out": {
+    "expr": "Integer(0)"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Symbol('x')"
+    }
+   ],
+   "out": {
+    "expr": "Symbol('x')"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(cos(Symbol('x')), sin(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Rational(1, 2), sin(Mul(Integer(2), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), cos(Symbol('x')), sin(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "sin(Mul(Integer(2), Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), sin(Symbol('x'))), Mul(Integer(-1), Symbol('a'), Pow(cos(Symbol('x')), Integer(2)), sin(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Pow(sin(Symbol('x')), Integer(3)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cos(Symbol('x')), Integer(2)), cos(Symbol('y'))), Mul(Pow(sin(Symbol('x')), Integer(2)), cos(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "cos(Symbol('y'))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Pow(Add(Integer(1), Mul(Integer(-1), Pow(sin(Symbol('x')), Integer(2)))), Rational(1, 2))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(Pow(cos(Symbol('x')), Integer(2)), Rational(1, 2))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), cos(Symbol('x'))), Mul(Integer(2), sin(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(Integer(2), Rational(1, 2)), sin(Add(Symbol('x'), Mul(Rational(1, 4), pi))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(1, 2), sin(Symbol('x'))), Mul(Rational(1, 2), Pow(Integer(3), Rational(1, 2)), cos(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "sin(Add(Symbol('x'), Mul(Rational(1, 3), pi)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Pow(csc(Symbol('x')), Integer(2))), Mul(Symbol('a'), Symbol('b'), Pow(csc(Symbol('x')), Integer(2)), tan(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(csc(Symbol('x')), Integer(2))), Mul(Integer(2), Symbol('a'), Symbol('b'), Pow(sin(Mul(Integer(2), Symbol('x'))), Integer(-1))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(cosh(Symbol('x')), Integer(-1)), Pow(sec(Symbol('y')), Integer(3)), cos(Symbol('x')), sinh(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(sec(Symbol('y')), Integer(3)), cos(Symbol('x')), tanh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cos(Symbol('x')), Integer(2)), Pow(cos(Symbol('y')), Integer(2))), Mul(Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(cos(Symbol('y')), Integer(2))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Pow(cot(Symbol('x')), Integer(2))), Mul(Integer(2), Pow(tan(Symbol('x')), Rational(1, 2))), Mul(Integer(2), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('a'), Symbol('b'), Pow(cot(Symbol('x')), Integer(2)), Pow(tan(Symbol('x')), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(cot(Symbol('x')), Integer(2))), Mul(Integer(2), Pow(tan(Symbol('x')), Rational(1, 2))), Mul(Integer(2), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('a'), Symbol('b'), tan(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(Mul(Symbol('b'), Pow(cos(Symbol('y')), Integer(3)), Pow(sin(Symbol('x')), Rational(3, 2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(Mul(Symbol('b'), Pow(cos(Symbol('y')), Integer(3)), Pow(sin(Symbol('x')), Rational(3, 2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(1, 2), cos(Symbol('a')), sin(Symbol('y'))), Mul(Rational(1, 2), cos(Symbol('y')), sin(Symbol('a'))), Mul(Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('y')), Integer(2)), cos(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), sin(Add(Symbol('a'), Symbol('y')))), Mul(Pow(cos(Symbol('x')), Integer(2)), cos(Symbol('y'))), Mul(Integer(-1), Pow(cos(Symbol('x')), Integer(2)), Pow(cos(Symbol('y')), Integer(3))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('b'), Pow(cos(Symbol('x')), Integer(-1)), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Rational(1, 2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('b'), Pow(cos(Symbol('x')), Integer(-1)), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Rational(1, 2)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Pow(cos(Mul(Integer(3), Symbol('x'))), Integer(2)), cos(Symbol('x'))), Mul(Symbol('x'), Pow(sin(Mul(Integer(3), Symbol('x'))), Integer(2)), cos(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('b'), cos(Symbol('x'))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(4))), Mul(Pow(cosh(Symbol('x')), Integer(4)), Pow(sinh(Symbol('y')), Rational(1, 2))), Mul(Rational(1, 2), Pow(csc(Symbol('x')), Integer(2)), Pow(tan(Symbol('y')), Integer(-1))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('b'), cos(Symbol('x'))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(4))), Mul(Pow(cosh(Symbol('x')), Integer(4)), Pow(sinh(Symbol('y')), Rational(1, 2))), Mul(Rational(1, 2), Pow(csc(Symbol('x')), Integer(2)), Pow(tan(Symbol('y')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(-2))), Mul(Symbol('x'), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('x'), Pow(cot(Symbol('x')), Integer(4)), Pow(tan(Symbol('x')), Rational(1, 2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(-2))), Mul(Symbol('x'), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('x'), Pow(tan(Symbol('x')), Rational(-7, 2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(Add(Mul(Add(Integer(-1), Mul(Integer(2), Pow(cos(Symbol('x')), Integer(2)))), cos(Symbol('a'))), Mul(Integer(-2), cos(Symbol('x')), sin(Symbol('a')), sin(Symbol('x'))))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(cos(Add(Symbol('a'), Mul(Integer(2), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Pow(cosh(Symbol('x')), Integer(2))), Add(Integer(1), Mul(Rational(1, 2), Pow(sinh(Symbol('y')), Integer(4)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Pow(cosh(Symbol('x')), Integer(2))), Add(Integer(1), Mul(Rational(1, 2), Pow(sinh(Symbol('y')), Integer(4)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(cot(Symbol('x')), Integer(-1))), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(-2)), Pow(tan(Function('f')(Symbol('x'))), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), tan(Symbol('x'))), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(-2)), Pow(tan(Function('f')(Symbol('x'))), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(sin(Symbol('y')), Integer(2))), Mul(Pow(csc(Symbol('x')), Rational(1, 2)), cos(Symbol('y'))), Mul(Integer(2), Pow(cos(Symbol('x')), Integer(2)), Pow(tan(Symbol('x')), Integer(2))), Mul(Integer(2), Pow(sin(Symbol('y')), Integer(-2)), Pow(tan(Symbol('x')), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(sin(Symbol('x')), Integer(2))), Mul(Symbol('a'), Pow(sin(Symbol('y')), Integer(2))), Mul(Pow(csc(Symbol('x')), Rational(1, 2)), cos(Symbol('y'))), Mul(Integer(2), Pow(sin(Symbol('y')), Integer(-2)), Pow(tan(Symbol('x')), Integer(3))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('b'), sin(Mul(Rational(1, 7), pi))), Mul(Symbol('x'), Pow(cos(Symbol('a')), Integer(-1)), Pow(sin(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(-2))), Mul(Symbol('a'), Symbol('b'), cos(Symbol('x')), cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('b'), sin(Mul(Rational(1, 7), pi))), Mul(Symbol('x'), Pow(cos(Symbol('a')), Integer(-1)), Pow(sin(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(-2))), Mul(Symbol('a'), Symbol('b'), cos(Symbol('x')), cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Pow(sinh(Symbol('y')), Integer(4))), Mul(Integer(2), sinh(Symbol('y')), tanh(Symbol('x'))), Mul(Symbol('a'), Pow(sinh(Symbol('x')), Rational(1, 2)), Pow(sinh(Symbol('y')), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(sinh(Symbol('y')), Integer(4))), Mul(Integer(2), sinh(Symbol('y')), tanh(Symbol('x'))), Mul(Symbol('a'), Pow(sinh(Symbol('x')), Rational(1, 2)), Pow(sinh(Symbol('y')), Integer(3))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(sin(Symbol('x')), Integer(2)), cos(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), cos(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('x')), Integer(4)), cos(Symbol('x'))), cos(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(2), Mul(Integer(-1), Pow(cos(Symbol('x')), Integer(2))), Mul(Symbol('a'), Symbol('b')), Mul(Symbol('a'), Symbol('b'), Pow(Add(Integer(1), Mul(Integer(-1), Pow(cos(Symbol('x')), Integer(2)))), Integer(2)))), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(1, 2), coth(Symbol('x'))), Mul(Symbol('x'), Pow(sinh(Symbol('x')), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), coth(Symbol('x'))), Mul(Symbol('x'), Pow(sinh(Symbol('x')), Integer(3))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(2)))), Add(Integer(-1), Mul(Symbol('b'), sin(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(2)))), Add(Integer(-1), Mul(Symbol('b'), sin(Symbol('x')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('b'), Pow(Add(Integer(-1), Mul(Integer(3), Pow(cot(Symbol('x')), Integer(2)))), Integer(-1)), Add(Pow(cot(Symbol('x')), Integer(3)), Mul(Integer(-3), cot(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('b'), Pow(Add(Integer(-3), Pow(tan(Symbol('x')), Integer(2))), Integer(-1)), Add(Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(-1))), Mul(Integer(3), tan(Symbol('x')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('x')), Integer(2)), tanh(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('x')), Integer(2)), tanh(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Symbol('b'), tanh(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cos(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), sin(Symbol('x'))), Mul(Integer(2), Pow(cot(Symbol('y')), Integer(2)), tan(Symbol('t', real=True))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(4)), Pow(sin(Mul(Integer(2), Symbol('x'))), Rational(1, 2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(cos(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), sin(Symbol('x'))), Mul(Integer(2), Pow(cot(Symbol('y')), Integer(2)), tan(Symbol('t', real=True))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(4)), Pow(sin(Mul(Integer(2), Symbol('x'))), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "exp(Mul(Add(Integer(1), Mul(Integer(2), cosh(Symbol('x')))), Add(Integer(1), Mul(Symbol('a'), Pow(cosh(Symbol('x')), Integer(2))))))"
+    }
+   ],
+   "out": {
+    "expr": "exp(Mul(Add(Integer(1), Mul(Integer(2), cosh(Symbol('x')))), Add(Integer(1), Mul(Symbol('a'), Pow(cosh(Symbol('x')), Integer(2))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Pow(tan(Symbol('y')), Integer(3))), Add(Integer(1), Mul(Symbol('b'), Pow(cot(Symbol('y')), Integer(-2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Pow(tan(Symbol('y')), Integer(3))), Add(Integer(1), Mul(Symbol('b'), Pow(tan(Symbol('y')), Integer(2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), sec(Symbol('x'))), Add(Integer(-1), Mul(Symbol('a'), csc(Symbol('y')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), sec(Symbol('x'))), Add(Integer(-1), Mul(Symbol('a'), csc(Symbol('y')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sec(Symbol('x')), Integer(2)), Mul(Integer(-1), Pow(sinh(Symbol('y')), Integer(2))), Mul(Integer(2), Pow(cosh(Symbol('y')), Integer(2))), Mul(Pow(cos(Symbol('x')), Integer(-2)), Pow(sin(Symbol('y')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(1), Pow(cosh(Symbol('y')), Integer(2)), Pow(sec(Symbol('x')), Integer(2)), Mul(Pow(cos(Symbol('x')), Integer(-2)), Pow(sin(Symbol('y')), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), cos(Symbol('x'))), Mul(Integer(2), Pow(cos(Symbol('x')), Integer(-1)), Pow(sin(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(cos(Symbol('x')), Integer(-1)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(sin(Symbol('x')), Rational(-3, 2))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(sec(Symbol('y')), Integer(4))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(sin(Symbol('x')), Rational(-3, 2))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(sec(Symbol('y')), Integer(4))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-3), sin(Symbol('x'))), Mul(Integer(4), Pow(sin(Symbol('x')), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(-1), sin(Mul(Integer(3), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), tan(Symbol('x')), tan(Symbol('y')))), Integer(-1)), Add(tan(Symbol('x')), tan(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Add(Integer(1), Mul(Integer(-1), tan(Symbol('x')), tan(Symbol('y')))), Integer(-1)), Add(tan(Symbol('x')), tan(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "exp(Add(Mul(Pow(cosh(Symbol('y')), Integer(4)), sinh(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), cosh(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "exp(Add(Mul(Pow(cosh(Symbol('y')), Integer(4)), sinh(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), cosh(Symbol('x')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cot(Symbol('x')), Integer(-1)), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(cot(Symbol('y')), Integer(2)), Pow(tan(Symbol('x')), Integer(4))), Mul(Symbol('x'), Pow(cot(Symbol('x')), Integer(3)), Pow(tan(Symbol('a')), Integer(2))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Mul(Rational(1, 7), pi)), Integer(3)), tan(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(tan(Symbol('x')), Integer(3)), Mul(Symbol('b'), Pow(cot(Symbol('y')), Integer(2)), Pow(tan(Symbol('x')), Integer(4))), Mul(Symbol('x'), Pow(cot(Symbol('x')), Integer(3)), Pow(tan(Symbol('a')), Integer(2))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Mul(Rational(1, 7), pi)), Integer(3)), tan(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Rational(1, 2), Pow(cot(Symbol('x')), Integer(-1)), Pow(csc(Symbol('x')), Integer(2)), cos(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(sin(Mul(Integer(2), Symbol('x'))), Integer(-1)), cos(Symbol('y')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(sin(Symbol('x')), Integer(3))), sin(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(cos(Symbol('x')), Integer(2)), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(cot(Symbol('x')), Integer(2))), Mul(Pow(cot(Symbol('y')), Integer(2)), Pow(tan(Symbol('x')), Integer(2))), Mul(Integer(2), Pow(cot(Symbol('x')), Integer(2)), Pow(tan(Symbol('x')), Integer(2))), tan(Symbol('y')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Integer(2), Mul(Integer(-1), Pow(cot(Symbol('x')), Integer(2))), Mul(Pow(cot(Symbol('y')), Integer(2)), Pow(tan(Symbol('x')), Integer(2))), tan(Symbol('y')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cot(Mul(Rational(1, 7), pi)), Integer(-1)), Mul(Pow(tan(Symbol('x')), Integer(-2)), cot(Function('f')(Symbol('x')))), Mul(Integer(-1), Pow(tan(Symbol('x')), Rational(1, 2)), Pow(tan(Mul(Integer(3), Symbol('x'))), Integer(-2))), Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(-1)), Pow(tan(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(tan(Symbol('x')), Integer(-2)), cot(Function('f')(Symbol('x')))), Mul(Integer(-1), Pow(tan(Symbol('x')), Rational(1, 2)), Pow(tan(Mul(Integer(3), Symbol('x'))), Integer(-2))), Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(-1)), Pow(tan(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(3))), tan(Mul(Rational(1, 7), pi)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Mul(Symbol('a'), Pow(sinh(Symbol('x')), Integer(3)))), Add(Integer(1), Mul(Symbol('x'), Pow(tanh(Symbol('x')), Integer(2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Symbol('a'), Pow(sinh(Symbol('x')), Integer(3)))), Add(Integer(1), Mul(Symbol('x'), Pow(tanh(Symbol('x')), Integer(2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(cot(Symbol('x')), Rational(1, 2))), Mul(Symbol('a'), cos(Symbol('x'))), Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(-2)), Pow(cot(Symbol('x')), Integer(2))), Mul(Symbol('x'), Pow(cos(Symbol('y')), Integer(2)), Pow(cot(Symbol('y')), Integer(-2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(sin(Symbol('x')), Integer(-2))), Mul(Integer(-1), Pow(cot(Symbol('x')), Rational(1, 2))), Mul(Symbol('a'), cos(Symbol('x'))), Mul(Symbol('x'), Pow(sin(Symbol('y')), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(cot(Symbol('y')), Integer(4))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cot(Symbol('x')), Integer(2)), cot(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('a'), Pow(cot(Symbol('y')), Integer(4))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cot(Symbol('x')), Integer(2)), cot(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cot(Add(Symbol('x'), Mul(Rational(1, 4), pi))), Integer(2)), Mul(Symbol('b'), Pow(cot(Function('f')(Symbol('x'))), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(cot(Add(Symbol('x'), Mul(Rational(1, 4), pi))), Integer(2)), Mul(Symbol('b'), Pow(cot(Function('f')(Symbol('x'))), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('y')), Integer(6)), Mul(Rational(1, 2), Pow(sinh(Symbol('x')), Rational(3, 2))), Mul(Rational(1, 2), Pow(coth(Symbol('x')), Integer(2)), sinh(Symbol('y'))), Mul(Symbol('a'), Symbol('b'), Pow(sinh(Symbol('x')), Integer(2)), tanh(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('y')), Integer(6)), Mul(Rational(1, 2), Pow(sinh(Symbol('x')), Rational(3, 2))), Mul(Rational(1, 2), Pow(coth(Symbol('x')), Integer(2)), sinh(Symbol('y'))), Mul(Symbol('a'), Symbol('b'), Pow(sinh(Symbol('x')), Integer(2)), tanh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Integer(3), Rational(1, 2)), Pow(tanh(Symbol('x')), Integer(2))), Mul(Integer(-1), cosh(Symbol('a')), sinh(Symbol('x'))), Mul(Integer(-1), cosh(Symbol('x')), sinh(Symbol('a'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), sinh(Add(Symbol('a'), Symbol('x')))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tanh(Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Integer(3), Rational(1, 2)), Pow(Add(cot(Symbol('a')), cot(Symbol('y'))), Integer(-1)), Add(Integer(-1), Mul(cot(Symbol('a')), cot(Symbol('y')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(3), Rational(1, 2)), Pow(Add(cot(Symbol('a')), cot(Symbol('y'))), Integer(-1)), Add(Integer(-1), Mul(cot(Symbol('a')), cot(Symbol('y')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(-2)), Mul(Pow(csc(Symbol('a')), Integer(2)), sin(Function('f')(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(-2)), Mul(Pow(csc(Symbol('a')), Integer(2)), sin(Function('f')(Symbol('x')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Mul(Symbol('x'), cos(Symbol('y')))), Add(Integer(-1), Mul(Symbol('x'), Pow(cos(Symbol('x')), Rational(1, 2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Symbol('x'), cos(Symbol('y')))), Add(Integer(-1), Mul(Symbol('x'), Pow(cos(Symbol('x')), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Tuple(Add(Mul(Symbol('a'), Symbol('b'), cos(Symbol('x'))), Mul(Symbol('x'), Pow(tan(Add(Symbol('x'), Symbol('y'))), Integer(2)), cos(Symbol('x'))), cos(Mul(Integer(4), Symbol('x')))), Symbol('a'))"
+    }
+   ],
+   "out": {
+    "expr": "Tuple(Add(Mul(Symbol('a'), Symbol('b'), cos(Symbol('x'))), Mul(Symbol('x'), Pow(tan(Add(Symbol('x'), Symbol('y'))), Integer(2)), cos(Symbol('x'))), cos(Mul(Integer(4), Symbol('x')))), Symbol('a'))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('y')), Integer(3)), Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(-2)), cos(Symbol('y'))), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(3)), cos(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sin(Symbol('y')), Integer(3)), Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(-2)), cos(Symbol('y'))), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(3)), cos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "exp(Add(Pow(cos(Symbol('x')), Integer(-1)), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('x')), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(2)))))"
+    }
+   ],
+   "out": {
+    "expr": "exp(Add(Pow(cos(Symbol('x')), Integer(-1)), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('x')), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(sec(Mul(Rational(1, 7), pi)), Integer(4))), Mul(Symbol('a'), cosh(Symbol('x'))), Mul(Rational(1, 2), Pow(cos(Mul(Integer(2), Symbol('x'))), Integer(3)), Pow(tanh(Mul(Integer(3), Symbol('x'))), Integer(-1))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(sec(Symbol('x')), Integer(-1)), Pow(sec(Add(Symbol('x'), Symbol('y'))), Integer(4))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(sec(Mul(Rational(1, 7), pi)), Integer(4))), Mul(Symbol('a'), cosh(Symbol('x'))), Mul(Rational(1, 2), Pow(cos(Mul(Integer(2), Symbol('x'))), Integer(3)), Pow(tanh(Mul(Integer(3), Symbol('x'))), Integer(-1))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(sec(Add(Symbol('x'), Symbol('y'))), Integer(4)), cos(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(-1)))), Add(Integer(-1), Mul(Symbol('b'), Pow(sin(Symbol('x')), Rational(1, 2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(-1)))), Add(Integer(-1), Mul(Symbol('b'), Pow(sin(Symbol('x')), Rational(1, 2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-3), cos(Symbol('x'))), Mul(Integer(4), Pow(cos(Symbol('x')), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "cos(Mul(Integer(3), Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('x')), Integer(4)), sin(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(cos(Symbol('x')), Integer(4)), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(4)), cot(Symbol('y')))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(4)), cot(Symbol('y')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(tan(Symbol('x')), Integer(2)), Mul(Integer(-1), cot(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('x')), Integer(-2)), Pow(tan(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(tan(Symbol('x')), Integer(2)), Mul(Integer(-1), cot(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('x')), Integer(-2)), Pow(tan(Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('a'), Symbol('b'), Pow(Add(Integer(1), Mul(Integer(3), Pow(coth(Symbol('x')), Integer(2)))), Integer(-1)), Add(Pow(coth(Symbol('x')), Integer(3)), Mul(Integer(3), coth(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Symbol('b'), Pow(Add(Integer(3), Pow(tanh(Symbol('x')), Integer(2))), Integer(-1)), Add(Pow(tanh(Symbol('x')), Integer(-1)), Mul(Integer(3), tanh(Symbol('x')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(sin(Symbol('x')), Integer(2))), Mul(Pow(cos(Symbol('x')), Integer(4)), sin(Symbol('x'))), Mul(Pow(sec(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(tan(Symbol('x')), Integer(2)), Mul(Symbol('a'), Pow(sin(Symbol('x')), Integer(2))), Mul(Pow(cos(Symbol('x')), Integer(4)), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('x')), Rational(9, 2)), Mul(Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Rational(5, 2))))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(sin(Symbol('x')), Rational(5, 2))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('b'), Add(Mul(cosh(Symbol('a')), sinh(Symbol('x'))), Mul(cosh(Symbol('x')), sinh(Symbol('a')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('b'), sinh(Add(Symbol('a'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(sin(Mul(Integer(2), Symbol('x'))), Integer(2)), Pow(sin(Mul(Integer(4), Symbol('x'))), Integer(4))), Mul(Integer(2), Pow(cos(Symbol('y')), Rational(1, 2)), Pow(sin(Symbol('a')), Integer(-2))), Mul(Symbol('b'), Pow(sin(Symbol('y')), Integer(2)), Pow(sin(Add(Symbol('x'), Symbol('y'))), Integer(2))), cos(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(sin(Mul(Integer(2), Symbol('x'))), Integer(2)), Pow(sin(Mul(Integer(4), Symbol('x'))), Integer(4))), Mul(Integer(2), Pow(cos(Symbol('y')), Rational(1, 2)), Pow(sin(Symbol('a')), Integer(-2))), Mul(Symbol('b'), Pow(sin(Symbol('y')), Integer(2)), Pow(sin(Add(Symbol('x'), Symbol('y'))), Integer(2))), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(2)), Pow(cot(Symbol('x')), Integer(-1))), Mul(Symbol('x'), Pow(cot(Symbol('x')), Integer(-2)), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('x'), cos(Symbol('x')), sec(Symbol('y'))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Symbol('y')), Integer(2)), cot(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 4), sin(Mul(Integer(2), Symbol('x')))), Mul(Symbol('x'), Pow(tan(Symbol('x')), Integer(4))), Mul(Pow(Integer(3), Rational(1, 2)), tan(Symbol('y'))), Mul(Symbol('x'), cos(Symbol('x')), sec(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Pow(cot(Symbol('x')), Integer(-2))), Mul(Pow(cot(Symbol('x')), Integer(2)), cot(Symbol('y'))), Mul(Symbol('a'), Symbol('b'), Pow(cot(Symbol('y')), Rational(1, 2)), tan(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('x'), Pow(tan(Symbol('x')), Integer(2))), Mul(Pow(cot(Symbol('x')), Integer(2)), cot(Symbol('y'))), Mul(Symbol('a'), Symbol('b'), Pow(cot(Symbol('y')), Rational(1, 2)), tan(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Pow(sec(Symbol('x')), Rational(1, 2))), Add(Integer(1), Mul(Pow(Integer(3), Rational(1, 2)), tan(Mul(Integer(2), Symbol('x'))))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Pow(sec(Symbol('x')), Rational(1, 2))), Add(Integer(1), Mul(Pow(Integer(3), Rational(1, 2)), tan(Mul(Integer(2), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), tan(Symbol('x'))), Mul(Integer(-1), Pow(sinh(Symbol('y')), Rational(1, 2)), cosh(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Mul(Pow(Integer(3), Rational(1, 2)), sinh(Symbol('y')), tan(Mul(Integer(3), Symbol('x')))), Mul(Symbol('a'), Symbol('b'), Pow(cot(Symbol('y')), Integer(2)), cosh(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), tan(Symbol('x'))), Mul(Integer(-1), Pow(sinh(Symbol('y')), Rational(1, 2)), cosh(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Mul(Pow(Integer(3), Rational(1, 2)), sinh(Symbol('y')), tan(Mul(Integer(3), Symbol('x')))), Mul(Symbol('a'), Symbol('b'), Pow(cot(Symbol('y')), Integer(2)), cosh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), tan(Symbol('a'))), Mul(Rational(1, 2), Pow(csc(Symbol('y')), Integer(-2)), cot(Mul(Integer(2), Symbol('x')))), Mul(Symbol('x'), Pow(csc(Function('f')(Symbol('x'))), Integer(4)), cot(Symbol('t', real=True))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), tan(Symbol('a'))), Mul(Rational(1, 2), Pow(sin(Symbol('y')), Integer(2)), cot(Mul(Integer(2), Symbol('x')))), Mul(Symbol('x'), Pow(csc(Function('f')(Symbol('x'))), Integer(4)), cot(Symbol('t', real=True))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cos(Symbol('x')), Integer(-2)), Pow(sin(Symbol('x')), Integer(4)), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(2))), cos(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(cos(Symbol('x')), Integer(-2)), Pow(sin(Symbol('x')), Integer(4)), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(2))), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Mul(Symbol('a'), Pow(tanh(Symbol('y')), Rational(1, 2)))), Add(Integer(-1), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tanh(Symbol('x')), Integer(2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Symbol('a'), Pow(tanh(Symbol('y')), Rational(1, 2)))), Add(Integer(-1), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tanh(Symbol('x')), Integer(2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(1, 2), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(4))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('y')), Integer(-2)), cos(Symbol('x'))), sin(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(4))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('y')), Integer(-2)), cos(Symbol('x'))), sin(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Symbol('b'), Pow(cosh(Symbol('x')), Rational(5, 2)), Pow(sinh(Symbol('x')), Integer(7))), Mul(Integer(-1), Symbol('a'), Symbol('b'), Pow(cosh(Symbol('x')), Rational(1, 2)), Pow(sinh(Symbol('x')), Integer(9))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Symbol('b'), Pow(cosh(Symbol('x')), Rational(1, 2)), Pow(sinh(Symbol('x')), Integer(7)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Pow(cos(Mul(Integer(2), Symbol('x'))), Integer(-2)), sin(Symbol('x'))), Mul(Symbol('x'), Pow(cosh(Symbol('x')), Integer(2)), cosh(Add(Symbol('x'), Symbol('y')))), Mul(Pow(Integer(3), Rational(1, 2)), csc(Symbol('a')), sin(Symbol('a'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(Integer(3), Rational(1, 2)), Mul(Symbol('x'), Pow(cos(Mul(Integer(2), Symbol('x'))), Integer(-2)), sin(Symbol('x'))), Mul(Symbol('x'), Pow(cosh(Symbol('x')), Integer(2)), cosh(Add(Symbol('x'), Symbol('y')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Pow(tan(Symbol('x')), Integer(-1))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Symbol('x')), Rational(1, 2))), Mul(Pow(Integer(3), Rational(1, 2)), tan(Symbol('x'))), Mul(Integer(2), Pow(cot(Symbol('x')), Integer(2)), Pow(tan(Symbol('y')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(tan(Symbol('x')), Integer(-1))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Symbol('x')), Rational(1, 2))), Mul(Pow(Integer(3), Rational(1, 2)), tan(Symbol('x'))), Mul(Integer(2), Pow(cot(Symbol('x')), Integer(2)), Pow(tan(Symbol('y')), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(Add(Pow(cosh(Symbol('y')), Integer(2)), Mul(Integer(2), Pow(sinh(Symbol('x')), Rational(1, 2)), Pow(tanh(Symbol('x')), Integer(2))), cosh(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sin(Symbol('x')), Integer(2)), Function('f')(Add(Pow(cosh(Symbol('y')), Integer(2)), Mul(Integer(2), Pow(sinh(Symbol('x')), Rational(1, 2)), Pow(tanh(Symbol('x')), Integer(2))), cosh(Symbol('x')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Integer(3), Rational(1, 2)), Add(Mul(cosh(Symbol('x')), cosh(Symbol('y'))), Mul(sinh(Symbol('x')), sinh(Symbol('y')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(3), Rational(1, 2)), cosh(Add(Symbol('x'), Symbol('y'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('b'), Pow(cos(Symbol('x')), Integer(-1))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('b'), Pow(cos(Symbol('x')), Integer(-1))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(sin(Symbol('x')), Integer(3))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(csc(Symbol('x')), Rational(1, 2)), Mul(Symbol('a'), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Rational(1, 2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(csc(Symbol('x')), Rational(1, 2)), Mul(Symbol('a'), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(Integer(3), Rational(1, 2)), Pow(Add(Integer(1), Mul(Integer(-2), Pow(Add(Integer(1), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(2)))), Integer(-1)), tan(Symbol('a')), tan(Symbol('x')))), Integer(-1)), Add(Mul(Integer(2), Pow(Add(Integer(1), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(2)))), Integer(-1)), tan(Symbol('x'))), tan(Symbol('a'))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(Integer(3), Rational(1, 2)), Pow(Add(Integer(1), Mul(Integer(-2), Pow(Add(Integer(1), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(2)))), Integer(-1)), tan(Symbol('a')), tan(Symbol('x')))), Integer(-1)), Add(tan(Symbol('a')), tan(Mul(Integer(2), Symbol('x')))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(cos(Symbol('y')), Integer(2))), Mul(cos(Symbol('a')), sin(Symbol('x'))), Mul(cos(Symbol('x')), sin(Symbol('a'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('a'), Pow(cos(Symbol('y')), Integer(2))), sin(Add(Symbol('a'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(cos(Symbol('x')), Rational(5, 2))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('x')), Rational(1, 2))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(4))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(cos(Symbol('x')), Rational(5, 2))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('x')), Rational(1, 2))), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(4))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(tanh(Symbol('x')), Integer(-1)), Mul(cosh(Symbol('x')), coth(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(tanh(Symbol('x')), Integer(-1)), Mul(cosh(Symbol('x')), coth(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cos(Symbol('y')), Integer(2)), Pow(tan(Symbol('x')), Integer(4))), Mul(Pow(sin(Symbol('y')), Integer(2)), Pow(tan(Symbol('x')), Integer(4))))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(tan(Symbol('x')), Integer(4))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sinh(Symbol('x')), Integer(-1)), Mul(Symbol('a'), Add(Mul(Pow(cosh(Symbol('x')), Integer(2)), sinh(Symbol('a'))), Mul(Pow(sinh(Symbol('x')), Integer(2)), sinh(Symbol('a'))), Mul(Integer(2), cosh(Symbol('a')), cosh(Symbol('x')), sinh(Symbol('x'))))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sinh(Symbol('x')), Integer(-1)), Mul(Symbol('a'), sinh(Add(Symbol('a'), Mul(Integer(2), Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Rational(1, 2), cos(Symbol('x'))), Mul(Rational(1, 2), Pow(sinh(Symbol('y')), Integer(2)), tan(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Rational(1, 2), cos(Symbol('x'))), Mul(Rational(1, 2), Pow(sinh(Symbol('y')), Integer(2)), tan(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(csc(Symbol('x')), Integer(2))), Mul(Integer(2), Pow(tan(Symbol('x')), Integer(-1))), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(5))), Mul(Integer(2), Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(-1))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(csc(Symbol('x')), Integer(2))), Mul(Integer(2), Pow(tan(Symbol('x')), Integer(-1))), Mul(Symbol('b'), Pow(sin(Symbol('x')), Integer(5))), Mul(Integer(2), Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(-1))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Mul(Integer(4), Symbol('x'))), Integer(2)), cosh(Add(Symbol('x'), Mul(Rational(1, 4), pi)))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('y')), Rational(1, 2)), cosh(Symbol('a'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Mul(Integer(4), Symbol('x'))), Integer(2)), cosh(Add(Symbol('x'), Mul(Rational(1, 4), pi)))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Symbol('y')), Rational(1, 2)), cosh(Symbol('a'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "exp(Add(Mul(Symbol('x'), cos(Symbol('x'))), Mul(cos(Mul(Integer(3), Symbol('x'))), sin(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Mul(Integer(-1), Pow(cos(Symbol('a')), Integer(-1)), Pow(cos(Symbol('y')), Integer(2))), Mul(Integer(-1), Pow(sin(Function('f')(Symbol('x'))), Integer(-1)), sin(Add(Symbol('x'), Symbol('y'))))))"
+    }
+   ],
+   "out": {
+    "expr": "exp(Add(Mul(Symbol('x'), cos(Symbol('x'))), Mul(cos(Mul(Integer(3), Symbol('x'))), sin(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Mul(Integer(-1), Pow(cos(Symbol('a')), Integer(-1)), Pow(cos(Symbol('y')), Integer(2))), Mul(Integer(-1), Pow(sin(Function('f')(Symbol('x'))), Integer(-1)), sin(Add(Symbol('x'), Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(tan(Symbol('x')), Integer(-1)), Mul(Rational(1, 2), tan(Symbol('x'))), Mul(Symbol('a'), cot(Symbol('x'))), Mul(Symbol('a'), Pow(cot(Symbol('x')), Integer(4)), Pow(tan(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(tan(Symbol('x')), Integer(-1)), Mul(Rational(1, 2), tan(Symbol('x'))), Mul(Symbol('a'), Pow(tan(Symbol('x')), Integer(-2))), Mul(Symbol('a'), cot(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('x')), Integer(-2)), Pow(tan(Symbol('x')), Integer(-1)), Mul(Integer(2), Pow(sec(Symbol('x')), Integer(4))), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(-2)), cos(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sin(Symbol('x')), Integer(-2)), Pow(tan(Symbol('x')), Integer(-1)), Mul(Integer(2), Pow(sec(Symbol('x')), Integer(4))), Mul(Integer(-1), Pow(tan(Symbol('x')), Integer(-2)), cos(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), tan(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Mul(Symbol('b'), cot(Symbol('y'))), Mul(Integer(-1), Pow(tan(Add(Symbol('x'), Symbol('y'))), Integer(2)), cot(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), tan(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Mul(Symbol('b'), cot(Symbol('y'))), Mul(Integer(-1), Pow(tan(Add(Symbol('x'), Symbol('y'))), Integer(2)), cot(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('b'), Pow(cos(Symbol('x')), Integer(2)), Pow(csc(Symbol('y')), Integer(2)), Pow(tan(Symbol('y')), Integer(2))), Mul(Symbol('b'), Pow(csc(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(2)), Pow(tan(Symbol('y')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('b'), Pow(cos(Symbol('y')), Integer(-2)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cos(Mul(Integer(3), Symbol('x'))), Integer(-1)), Pow(sin(Mul(Integer(3), Symbol('x'))), Rational(1, 2))), Mul(Symbol('a'), Symbol('b'), Pow(Add(Mul(Rational(1, 2), Pow(coth(Symbol('x')), Integer(-1)), Add(Integer(1), Pow(coth(Symbol('x')), Integer(2)))), coth(Symbol('y'))), Integer(-1)), Add(Integer(1), Mul(Rational(1, 2), Pow(coth(Symbol('x')), Integer(-1)), Add(Integer(1), Pow(coth(Symbol('x')), Integer(2))), coth(Symbol('y'))))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(cos(Mul(Integer(3), Symbol('x'))), Integer(-1)), Pow(sin(Mul(Integer(3), Symbol('x'))), Rational(1, 2))), Mul(Symbol('a'), Symbol('b'), Pow(Add(Mul(Integer(-1), coth(Symbol('y'))), Mul(Rational(-1, 2), Pow(tanh(Symbol('x')), Integer(-1))), Mul(Rational(-1, 2), tanh(Symbol('x')))), Integer(-1)), Add(Integer(-1), Mul(Rational(-1, 2), Pow(tanh(Symbol('y')), Integer(-1)), Add(Pow(tanh(Symbol('x')), Integer(-1)), tanh(Symbol('x')))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cosh(Symbol('x')), Integer(5)), Pow(tanh(Symbol('x')), Integer(2))), Mul(Integer(-1), Pow(cosh(Symbol('x')), Integer(3)), Pow(sinh(Symbol('x')), Integer(2)), Pow(tanh(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(3)), Mul(Integer(-1), cosh(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), sin(Add(Symbol('x'), Symbol('y'))), tan(Mul(Integer(4), Symbol('x')))), Mul(Symbol('a'), Pow(tanh(Symbol('a')), Integer(-1)), sin(Symbol('y'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), sin(Add(Symbol('x'), Symbol('y'))), tan(Mul(Integer(4), Symbol('x')))), Mul(Symbol('a'), Pow(tanh(Symbol('a')), Integer(-1)), sin(Symbol('y'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cos(Symbol('y')), Integer(-2)), Pow(sin(Symbol('y')), Rational(1, 2))), Mul(Rational(1, 2), Pow(cos(Symbol('x')), Rational(1, 2)), Pow(tan(Symbol('x')), Integer(3))), Mul(Symbol('b'), Pow(cos(Symbol('y')), Integer(2)), Pow(cot(Symbol('y')), Integer(4))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(4))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(cos(Symbol('y')), Integer(-2)), Pow(sin(Symbol('y')), Rational(1, 2))), Mul(Rational(1, 2), Pow(cos(Symbol('x')), Rational(1, 2)), Pow(tan(Symbol('x')), Integer(3))), Mul(Symbol('b'), Pow(cos(Symbol('y')), Integer(2)), Pow(cot(Symbol('y')), Integer(4))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('y')), Integer(2)), Pow(sin(Symbol('x')), Integer(4))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('b'), cos(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('b'), cos(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(cosh(Symbol('a')), sinh(Symbol('x'))), Mul(cosh(Symbol('x')), sinh(Symbol('a'))), Mul(Symbol('a'), Symbol('b'), tanh(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('a'), Symbol('b'), tanh(Symbol('x'))), sinh(Add(Symbol('a'), Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(3))), Mul(Symbol('b'), Pow(sin(Mul(Rational(1, 7), pi)), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(3))), Mul(Symbol('b'), Pow(sin(Mul(Rational(1, 7), pi)), Integer(3))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(cosh(Symbol('x')), Integer(4)), Mul(Symbol('a'), Pow(tanh(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(cosh(Symbol('x')), Rational(3, 2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(cosh(Symbol('x')), Integer(4)), Mul(Symbol('a'), Pow(tanh(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(cosh(Symbol('x')), Rational(3, 2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(tan(Symbol('y')), Integer(-2)), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cosh(Symbol('y')), Integer(-1)), Pow(coth(Symbol('y')), Rational(1, 2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(tan(Symbol('y')), Integer(-2)), Mul(Pow(Integer(3), Rational(1, 2)), Pow(cosh(Symbol('y')), Integer(-1)), Pow(coth(Symbol('y')), Rational(1, 2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('b'), cos(Symbol('y'))), Mul(Symbol('x'), Pow(tan(Symbol('x')), Integer(2))), Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(2)), cosh(Symbol('x'))), Mul(Integer(2), Pow(cot(Symbol('y')), Integer(2)), csc(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Symbol('b'), cos(Symbol('y'))), Mul(Symbol('x'), Pow(tan(Symbol('x')), Integer(2))), Mul(Rational(1, 2), Pow(cos(Symbol('x')), Integer(2)), cosh(Symbol('x'))), Mul(Integer(2), Pow(cot(Symbol('y')), Integer(2)), csc(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sinh(Symbol('y')), Integer(-2)), Mul(Symbol('b'), Pow(sinh(Symbol('x')), Integer(2))), Mul(Symbol('a'), Symbol('b'), sin(Symbol('x'))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Pow(sinh(Symbol('y')), Integer(-2)), Mul(Symbol('b'), Pow(sinh(Symbol('x')), Integer(2))), Mul(Symbol('a'), Symbol('b'), sin(Symbol('x'))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(cot(Symbol('x')), Integer(3)), Pow(tan(Symbol('x')), Integer(-2))), Mul(Symbol('x'), cot(Symbol('x')), tan(Symbol('x'))), cot(Symbol('x')))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Symbol('x'), Mul(Symbol('a'), Pow(tan(Symbol('x')), Integer(-5))), cot(Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Tuple(Add(Pow(cot(Mul(Integer(3), Symbol('x'))), Integer(2)), Mul(Rational(1, 2), Pow(csc(Symbol('x')), Integer(-2))), Mul(Pow(Integer(3), Rational(1, 2)), sec(Symbol('x'))), Mul(Pow(cos(Add(Symbol('x'), Symbol('y'))), Rational(1, 2)), sin(Symbol('x')))), Symbol('a'))"
+    }
+   ],
+   "out": {
+    "expr": "Tuple(Add(Pow(cot(Mul(Integer(3), Symbol('x'))), Integer(2)), Mul(Rational(1, 2), Pow(sin(Symbol('x')), Integer(2))), Mul(Pow(Integer(3), Rational(1, 2)), sec(Symbol('x'))), Mul(Pow(cos(Add(Symbol('x'), Symbol('y'))), Rational(1, 2)), sin(Symbol('x')))), Symbol('a'))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(tan(Symbol('y')), Integer(2))), Mul(Symbol('b'), Pow(sec(Symbol('y')), Integer(4)), Pow(tan(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(tan(Symbol('y')), Integer(2))), Mul(Symbol('b'), Pow(sec(Symbol('y')), Integer(4)), Pow(tan(Symbol('x')), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Pow(tan(Symbol('x')), Integer(2))), Add(Integer(1), Mul(Integer(2), Pow(sin(Symbol('x')), Integer(-1)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(cos(Symbol('x')), Integer(-2)), Add(Integer(1), Mul(Integer(2), Pow(sin(Symbol('x')), Integer(-1)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Equality(Add(Mul(Integer(-3), cos(Symbol('x'))), Mul(Integer(4), Pow(cos(Symbol('x')), Integer(3))), Mul(Symbol('x'), Pow(cos(Symbol('x')), Rational(9, 2)))), Symbol('a'))"
+    }
+   ],
+   "out": {
+    "expr": "Equality(Add(Mul(Symbol('x'), Pow(cos(Symbol('x')), Rational(9, 2))), cos(Mul(Integer(3), Symbol('x')))), Symbol('a'))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('a'), Pow(sinh(Mul(Rational(1, 2), Symbol('x'))), Integer(4))), Mul(Symbol('a'), Symbol('b'), Pow(tan(Symbol('x')), Integer(3))), Mul(Symbol('a'), Symbol('b'), Pow(sin(Mul(Integer(2), Symbol('x'))), Integer(2)), cot(Function('f')(Symbol('x')))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Add(Pow(sinh(Mul(Rational(1, 2), Symbol('x'))), Integer(4)), Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(3))), Mul(Symbol('b'), Pow(sin(Mul(Integer(2), Symbol('x'))), Integer(2)), cot(Function('f')(Symbol('x'))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Integer(2), Pow(sin(Function('f')(Symbol('x'))), Integer(2)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Integer(2), Pow(sin(Function('f')(Symbol('x'))), Integer(2)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Symbol('a'), Pow(cot(Symbol('x')), Integer(3)), Pow(sin(Symbol('x')), Integer(2)), Pow(sin(Symbol('y')), Integer(3)))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('a'), Pow(cos(Symbol('x')), Integer(3)), Pow(sin(Symbol('x')), Integer(-1)), Pow(sin(Symbol('y')), Integer(3)))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Mul(Symbol('a'), Pow(cot(Mul(Rational(1, 2), Symbol('x'))), Integer(2)))), Add(Integer(-1), Mul(Symbol('a'), Pow(cos(Symbol('x')), Integer(-2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Symbol('a'), Pow(cot(Mul(Rational(1, 2), Symbol('x'))), Integer(2)))), Add(Integer(-1), Mul(Symbol('a'), Pow(cos(Symbol('x')), Integer(-2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Pow(cot(Add(Symbol('x'), Mul(Rational(1, 4), pi))), Integer(2)), cos(Symbol('a')))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(cot(Add(Symbol('x'), Mul(Rational(1, 4), pi))), Integer(2)), cos(Symbol('a')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Pow(sin(Symbol('x')), Integer(4)), Mul(Pow(cos(Symbol('x')), Integer(2)), Pow(sin(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Pow(sin(Symbol('x')), Integer(2))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(cot(Mul(Integer(2), Symbol('x'))), Integer(-2))), Mul(Symbol('x'), cos(Symbol('x'))), Mul(Pow(Integer(3), Rational(1, 2)), tanh(Function('f')(Symbol('x')))), Mul(Symbol('a'), Symbol('b'), Pow(cosh(Mul(Rational(1, 7), pi)), Integer(2)), Pow(cot(Add(Symbol('x'), Mul(Rational(1, 4), pi))), Integer(-2))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(-1), Pow(tan(Mul(Integer(2), Symbol('x'))), Integer(2))), Mul(Symbol('x'), cos(Symbol('x'))), Mul(Pow(Integer(3), Rational(1, 2)), tanh(Function('f')(Symbol('x')))), Mul(Symbol('a'), Symbol('b'), Pow(cosh(Mul(Rational(1, 7), pi)), Integer(2)), Pow(tan(Add(Symbol('x'), Mul(Rational(1, 4), pi))), Integer(2))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Pow(cos(Symbol('t', real=True)), Integer(2)), sin(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('x')), Rational(1, 2))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('t', real=True)), Integer(3))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Pow(cos(Symbol('t', real=True)), Integer(2)), sin(Symbol('x'))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('x')), Rational(1, 2))), Mul(Symbol('a'), Symbol('b'), Pow(cos(Symbol('t', real=True)), Integer(3))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(-1), Pow(sin(Symbol('x')), Integer(-1))), Mul(Symbol('x'), Pow(sin(Symbol('x')), Integer(-1))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Pow(sin(Symbol('x')), Integer(-1)), Add(Integer(-1), Symbol('x')))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "exp(Add(Mul(Rational(1, 2), cos(Symbol('x'))), Mul(Rational(1, 2), Pow(Add(Integer(1), Mul(Integer(-1), tan(Symbol('x')), tan(Symbol('y')))), Integer(-1)), Add(tan(Symbol('x')), tan(Symbol('y'))))))"
+    }
+   ],
+   "out": {
+    "expr": "exp(Add(Mul(Rational(1, 2), cos(Symbol('x'))), Mul(Rational(1, 2), Pow(Add(Integer(1), Mul(Integer(-1), tan(Symbol('x')), tan(Symbol('y')))), Integer(-1)), Add(tan(Symbol('x')), tan(Symbol('y'))))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Integer(2), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(4))), Mul(Symbol('x'), Pow(cot(Symbol('x')), Integer(5))))"
+    }
+   ],
+   "out": {
+    "expr": "Add(Mul(Integer(2), Pow(tan(Symbol('x')), Integer(2))), Mul(Symbol('b'), Pow(tan(Symbol('x')), Integer(4))), Mul(Symbol('x'), Pow(cot(Symbol('x')), Integer(5))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Mul(Add(Integer(1), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Symbol('x')), Integer(2)))), Add(Integer(-1), Mul(Symbol('a'), Pow(cot(Symbol('x')), Integer(2)))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Add(Integer(1), Mul(Pow(Integer(3), Rational(1, 2)), Pow(tan(Symbol('x')), Integer(2)))), Add(Integer(-1), Mul(Symbol('a'), Pow(cot(Symbol('x')), Integer(2)))))"
+   }
+  },
+  {
+   "op": "trigsimp",
+   "args": [
+    {
+     "expr": "Add(Mul(Symbol('x'), Pow(cos(Symbol('x')), Integer(6))), Mul(Symbol('x'), Pow(cos(Symbol('x')), Integer(4)), Pow(sin(Symbol('x')), Integer(2))))"
+    }
+   ],
+   "out": {
+    "expr": "Mul(Symbol('x'), Pow(cos(Symbol('x')), Integer(4)))"
+   }
+  }
+ ]
+}

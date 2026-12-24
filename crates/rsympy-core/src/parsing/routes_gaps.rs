@@ -1182,6 +1182,8 @@ fn builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             return Ok(match e.cls() {
                 C::Tuple => int(e.args().len() as i64),
                 C::Dict => int(containers::dict_keys(e).len() as i64),
+                _ if e.is_a(Tag::Point) => int(e.args().len() as i64),
+                _ if e.has_own("__len__") => not_ported(format!("len() of a {}", e.class_name())),
                 _ if e.is_a(Tag::Set) => Obj::Int(sets::iter::len(e)),
                 _ => type_error(format!("object of type '{}' has no len()", e.class_name())),
             });

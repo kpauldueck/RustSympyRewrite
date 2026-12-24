@@ -807,6 +807,7 @@ pub fn default_eval_is(e: &Expr, fact: Fact) -> Option<bool> {
         Some("Piecewise.<lambda>") => None,
         Some("Quantity._eval_is_positive") => Some(true),
         Some("AccumulationBounds._eval_is_real") => crate::accumbounds::eval_is_real(e),
+        Some(owner) if e.info().area => crate::stats::rv::eval_is(owner, e),
         Some(owner) => not_ported(owner),
         None => unreachable!("{} has no handler for {fact:?}", e.class_name()),
     }
@@ -1478,6 +1479,7 @@ pub fn default_eval_rewrite_as(
         BUILTIN_REWRITES,
         trigonometric::REWRITES,
         hyperbolic::REWRITES,
+        crate::stats::symbolic_probability::REWRITES,
         crate::rewrite_sums::REWRITES,
     ];
     let found = lookup(builtin, &EXTRA_REWRITES, owner, target);
