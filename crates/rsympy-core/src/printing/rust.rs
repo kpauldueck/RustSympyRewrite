@@ -54,10 +54,16 @@ impl Head for FloatCeilingHead {
 /// `TypeCast(expr, real)`. (The type is not an argument here: there is no
 /// cast to another one.)
 fn type_cast(e: &Expr) -> Expr {
+    cast(vec![e.clone()])
+}
+
+/// `TypeCast(*args)`.
+pub(crate) fn cast(args: Vec<Expr>) -> Expr {
+    let e = args[0].clone();
     // self.explicit = expr.is_integer and ...
     e.is_integer();
     // self._assumptions = expr._assumptions
-    let cast = raw(C::TypeCast, vec![e.clone()]);
+    let cast = raw(C::TypeCast, args);
     cast.merge_kb(e.assumptions_kb());
     cast
 }
@@ -68,7 +74,7 @@ pub(crate) fn is_explicit(cast: &Expr) -> bool {
     holds(cast.arg(0).is_integer()) && !cast.args().get(1).is_some_and(to_integer)
 }
 
-const TYPE_CAST: &str = "sympy.printing.rust.TypeCast";
+pub(crate) const TYPE_CAST: &str = "sympy.printing.rust.TypeCast";
 
 /// `TypeCast` in Python code.
 pub(crate) static AREA: Area = Area {
@@ -78,10 +84,7 @@ pub(crate) static AREA: Area = Area {
         }
         let v = args.bind(["expr", "type_"], 2);
         let [e, to] = v.map(|v| sympify_expr(&v.expect("required")));
-        let cast = raw(C::TypeCast, vec![e.clone(), to]);
-        // self._assumptions = expr._assumptions
-        cast.merge_kb(e.assumptions_kb());
-        Ok(Obj::Expr(cast))
+        Ok(Obj::Expr(cast(vec![e, to])))
     },
     attribute: |obj, name| match (obj, name) {
         (Obj::Expr(e), "expr") if e.is_cls(C::TypeCast) => Some(Obj::Expr(e.arg(0).clone())),

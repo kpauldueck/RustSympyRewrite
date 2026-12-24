@@ -254,7 +254,7 @@ fn method(obj: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
     if let Obj::Entry(class) = obj
         && name == "eval"
     {
-        match &*class.target {
+        match class.target {
             "sympy.physics.secondquant.Dagger" => {
                 let [arg] = args.bind(["arg"], 1);
                 let arg = sympify_expr(&arg.expect("required"));
