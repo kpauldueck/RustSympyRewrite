@@ -197,5 +197,3 @@ def deprecated(message, *, deprecated_since_version,
     return deprecated_decorator
 
 
-# sympy.printing.latex
-greek_letters_set = frozenset(greeks)

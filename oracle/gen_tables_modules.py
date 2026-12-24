@@ -75,13 +75,13 @@ def code(o, places):
     if type(o) not in (tuple, list, set) and isinstance(what, dict) and "expr" in what:
         text = re.sub(r"(Permutation\(\[[\d, ]*\], )(?=\d)", r"\1size=", what["expr"])
         return None if re.search(r"_\(|dummy_index|[a-z]\.[a-zA-Z]", text) else text
-    brackets = {tuple: "(%s)", list: "[%s]", set: "{%s}"}.get(type(o))
-    if not brackets or o == set():
+    brackets = {tuple: "(%s)", list: "[%s]", set: "{%s}", frozenset: "frozenset({%s})"}.get(type(o))
+    if not brackets or o in (set(), frozenset()):
         return None
     items = [code(x, places) for x in o]
     if not all(items):
         return None
-    items = sorted(items) if type(o) is set else items
+    items = sorted(items) if type(o) in (set, frozenset) else items
     return brackets % ("".join(i + ", " for i in items) if len(o) == 1 else ", ".join(items))
 
 
@@ -113,7 +113,7 @@ def row(module, name, o, places, dummies):
         return name + ("" if home == module else f"={home}.{name}"), False
     if isinstance(o, random.Random):
         return f"{name}?", False
-    if type(o) not in (tuple, list, dict, set, int, float, str, bool, type(None)):
+    if type(o) not in (tuple, list, dict, set, frozenset, int, float, str, bool, type(None)):
         if docs_examples.value_of(o) is None:
             if what := docs_examples.described(o):
                 kind, path = what.split(" ")
