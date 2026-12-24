@@ -12,7 +12,7 @@
  "diffgeom": 0,
  "discrete": 0,
  "doc/contributing": 1,
- "doc/explanation": 37,
+ "doc/explanation": 36,
  "doc/guides": 37,
  "doc/install": 0,
  "doc/modules": 57,
@@ -40,7 +40,7 @@
  "stats": 20,
  "strategies": 0,
  "tensor": 9,
- "testing": 12,
+ "testing": 5,
  "unify": 2,
  "utilities": 61,
  "vector": 2

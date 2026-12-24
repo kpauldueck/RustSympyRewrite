@@ -585,7 +585,10 @@ def session(steps):
                         made = {} if value is None else texts_of(value)
                     else:
                         exec(compile(tree, "<doc>", "exec"), names)
-                except Exception as x:
+                except TooLong:
+                    raise
+                # (`Failed` of an installed pytest is no `Exception`)
+                except BaseException as x:
                     out.append({"error": type(x).__name__})
                     continue
                 finally:

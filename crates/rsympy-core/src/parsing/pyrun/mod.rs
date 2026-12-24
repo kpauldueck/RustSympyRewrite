@@ -27,6 +27,7 @@ use std::rc::Rc;
 
 use rsympy_num::Int;
 
+use crate::ctx;
 use crate::error::{ErrorKind, SympyError, catch, not_ported, raise, reraise};
 use crate::plotting::numeric;
 
@@ -1577,6 +1578,7 @@ impl Code {
             }
             Kind::Raise => self.raise(&node),
             Kind::Try => return self.try_(&node),
+            Kind::With => return self.with(&node.children("items"), &node.children("body")),
             Kind::Assert => {
                 if !self.eval(&node.child("test")).truthy() {
                     raise(ErrorKind::AssertionError, "");
@@ -1793,6 +1795,92 @@ impl Code {
         match self.block(&node.children("finalbody")) {
             Flow::Next => result.unwrap_or_else(|e| reraise(e)),
             flow => flow,
+        }
+    }
+
+    /// `with items: body`.
+    fn with(&mut self, items: &[N], body: &[N]) -> Flow {
+        let Some((item, rest)) = items.split_first() else {
+            return self.block(body);
+        };
+        let item = item.borrow();
+        let manager = item.child("context_expr");
+        let target = item.get("optional_vars").node().cloned();
+        if let Some((name, args)) = self.sympy_manager(&manager) {
+            if target.is_some() {
+                not_ported(format!("with {name} as a variable"));
+            }
+            return self.with_sympy(name, &args, || {
+                // (the borrow of `self` ends with the manager's arguments)
+                Code(self.0.clone()).with(rest, body)
+            });
+        }
+        let manager = self.eval(&manager);
+        if !matches!(&manager, Obj::Inst(i) if matches!(i.class(), Obj::Run(_))) {
+            not_ported("with a context manager that is not the test's own");
+        }
+        let entered = dispatch::method(&manager, "__enter__", vec![], vec![]);
+        if let Some(target) = target {
+            self.assign(&target, entered);
+        }
+        let flow = match catch(|| self.with(rest, body)) {
+            Ok(flow) => flow,
+            Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
+            Err(_) => not_ported("an exception in a with of the test's own class"),
+        };
+        let nothing = vec![Obj::None, Obj::None, Obj::None];
+        dispatch::method(&manager, "__exit__", nothing, vec![]);
+        flow
+    }
+
+    /// The function and the arguments of a context manager of SymPy's that
+    /// is made in the `with` statement itself.
+    fn sympy_manager(&mut self, n: &N) -> Option<(&'static str, Vec<Obj>)> {
+        let node = n.borrow();
+        if node.kind != Kind::Call {
+            return None;
+        }
+        let Obj::Entry(f) = self.eval(&node.child("func")) else {
+            return None;
+        };
+        let known = matches!(
+            f.target,
+            "sympy.core.parameters.evaluate"
+                | "sympy.core.parameters.distribute"
+                | "sympy.core.parameters._exp_is_pow"
+                | "sympy.assumptions.assume.assuming"
+                | "sympy.utilities.exceptions.ignore_warnings"
+                | "sympy.testing.pytest.raises"
+        );
+        let args = node.children("args");
+        if !known
+            || !node.children("keywords").is_empty()
+            || args.iter().any(|a| ast::kind(a) == Kind::Starred)
+        {
+            return None;
+        }
+        Some((f.target, args.iter().map(|a| self.eval(a)).collect()))
+    }
+
+    fn with_sympy(&self, name: &str, args: &[Obj], body: impl FnOnce() -> Flow) -> Flow {
+        match (name.rsplit('.').next().expect("a name"), args) {
+            ("evaluate", [Obj::Bool(v)]) => ctx::with_evaluate(*v, body),
+            ("distribute", [Obj::Bool(v)]) => ctx::with_distribute(*v, body),
+            ("_exp_is_pow", [Obj::Bool(v)]) => ctx::with_exp_is_pow(*v, body),
+            ("assuming", facts) => {
+                let facts = facts.iter().map(eval::sympify_expr).collect();
+                crate::assumptions::assuming(facts, body)
+            }
+            // (warnings are not shown here)
+            ("ignore_warnings", [_]) => body(),
+            ("raises", [class]) => match catch(body) {
+                Err(e) if e.kind == ErrorKind::NotPortedYet => reraise(e),
+                Err(e) if is_caught(&e, class) => Flow::Next,
+                Err(e) => reraise(e),
+                Ok(Flow::Next) => not_ported("a raises that does not see its exception"),
+                Ok(flow) => flow,
+            },
+            _ => not_ported(format!("with {name} of these arguments")),
         }
     }
 
