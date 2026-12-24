@@ -8,6 +8,8 @@ pub mod enumerative;
 pub(crate) mod iterables;
 pub(crate) use iterables::kbins;
 mod misc;
+mod partition_objects;
+pub(super) use partition_objects::{OBJECTS, PART, TRAVERSER};
 pub mod textwrap;
 
 use std::cell::RefCell;

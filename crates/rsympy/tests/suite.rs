@@ -909,7 +909,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         (Obj::Iter(it), Some(taken)) => {
             let more = usize::from(ev["r"]["done"] == json!(true));
             let n = taken.len() + more;
-            encode(&Obj::list((0..n).map_while(|_| it.next()).collect()))
+            // (a generator may go on to change what it gave)
+            let items = (0..n).map_while(|_| it.next().map(|x| encode(&x)));
+            json!({"list": items.collect::<Vec<_>>()})
         }
         // (nothing is recorded for a statement)
         _ if ev.get("r").is_none() => json!({"none": null}),

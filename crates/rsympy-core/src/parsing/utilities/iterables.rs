@@ -898,10 +898,11 @@ pub(super) fn multiset_partitions(multiset: &Obj, m: Option<i64>) -> Vec<Obj> {
         });
         out.push(Obj::list(parts.collect()));
     };
-    match m {
-        Some(m) if m != 0 => enumerative::enum_range(&multiplicities, m - 1, m, &mut visit),
-        _ => enumerative::multiset_partitions_taocp(&multiplicities, &mut visit),
-    }
+    let which = match m {
+        Some(m) if m != 0 => enumerative::Which::Range(m - 1, m),
+        _ => enumerative::Which::Taocp,
+    };
+    enumerative::visit(which, &multiplicities, &mut visit);
     out
 }
 
