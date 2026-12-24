@@ -14,9 +14,11 @@
 //! the printers share: the Python objects they accept ([`Obj`]) and
 //! `Printer._as_ordered_terms`.
 
+mod arrays;
 mod c;
 pub mod code_lists;
 mod code_matrices;
+mod codegen_nodes;
 pub mod codeprinter;
 pub mod conventions;
 pub mod dot;
@@ -28,6 +30,8 @@ mod latex_special;
 mod loops;
 mod mathematica;
 pub mod mathml;
+mod mathml_objects;
+pub(crate) use mathml_objects::{OBJECTS as MATHML_OBJECTS, PRINTER as PRINTER_OBJECTS};
 mod matrices;
 mod modules;
 pub mod precedence;
@@ -37,7 +41,6 @@ pub mod pretty_symbology;
 mod printer_objects;
 mod python;
 pub mod python_printer;
-mod registered;
 pub mod repr;
 pub(crate) mod rust;
 pub mod smtlib;
@@ -119,9 +122,14 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
             Some(c) => Obj::Class(c),
             None => not_ported(format!("printing {o:?}")),
         },
-        Py::Domain(_) | Py::Ring(_) | Py::Field(_) | Py::Order(_) | Py::Elem(_) | Py::Dmp(_) => {
-            Obj::Other(o.clone())
-        }
+        Py::Array(_)
+        | Py::Domain(_)
+        | Py::Ring(_)
+        | Py::Field(_)
+        | Py::Order(_)
+        | Py::Elem(_)
+        | Py::Dmp(_) => Obj::Other(o.clone()),
+        Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
         Py::Inst(_) if handles(o).is_some() || python_class(o).is_some() => Obj::Other(o.clone()),
         Py::Inst(i) if i.is(crate::holonomic::ring::RING) => Obj::Other(o.clone()),
         Py::Run(p) if p.class().is_some() => Obj::Other(o.clone()),

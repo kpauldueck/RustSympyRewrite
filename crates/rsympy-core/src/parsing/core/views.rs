@@ -1,6 +1,7 @@
 //! The views of a dict that `Dict.keys()`, `.values()` and `.items()` give,
 //! and plain `object()`s.
 
+use crate::containers;
 use crate::error::ErrorKind;
 use crate::generated::ClassId as C;
 use crate::parsing::eval::Args;
@@ -47,8 +48,8 @@ pub(super) fn method(o: &Obj, name: &str, mut args: Args) -> Result<Obj, Args> {
         return Err(args);
     }
     args.bind::<0>([], 0);
-    let at = |pair: &crate::expr::Expr, i: usize| Obj::Expr(pair.arg(i).clone());
-    let pairs: Vec<_> = e.args().iter().map(|p| (at(p, 0), at(p, 1))).collect();
+    let items = containers::dict_items(e).into_iter();
+    let pairs: Vec<_> = items.map(|(k, v)| (Obj::Expr(k), Obj::Expr(v))).collect();
     Ok(of_pairs(name, &pairs))
 }
 

@@ -486,6 +486,16 @@ impl CodePrinter {
             "_print_ImaginaryUnit" => "1j".to_string(),
             "_print_Function" => match find(NUMEXPR_FUNCTIONS, e.class_name()) {
                 Some(f) => format!("{f}({})", self.comma(e.args())),
+                // check for implemented_function
+                None if let Some(imp) = e.undef_data().and_then(|u| u.imp) => {
+                    use crate::parsing::{Obj, dispatch};
+                    let args = e.args().iter().cloned().map(Obj::Expr);
+                    match dispatch::call(&imp.get(), args.collect(), vec![]) {
+                        Obj::Expr(v) => format!("({})", self.print(&v)),
+                        Obj::Int(v) => format!("({v})"),
+                        _ => not_ported("numexpr code for this value of _imp_"),
+                    }
+                }
                 None => raise(
                     ErrorKind::TypeError,
                     format!("numexpr does not support function '{}'", e.class_name()),

@@ -73,7 +73,7 @@ pub(crate) fn sympystr(p: &StrPrinter, e: &Expr) -> Option<String> {
 }
 
 /// `sorted(e.components.items(), key=lambda x: x[0].__str__())`.
-pub(super) fn sorted_components(e: &Expr) -> Vec<(Expr, Expr)> {
+pub(crate) fn sorted_components(e: &Expr) -> Vec<(Expr, Expr)> {
     let mut items: Vec<(String, (Expr, Expr))> = bd::components(e)
         .iter()
         .map(|(k, v)| (k.to_string(), (k.clone(), v.clone())))

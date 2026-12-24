@@ -40,6 +40,8 @@ pub(crate) struct Area {
     pub eq: fn(&Obj, &Obj) -> Option<bool>,
     /// `obj[index]`.
     pub subscript: fn(&Obj, &Obj) -> Option<Obj>,
+    /// `obj[index] = value`: whether it is done.
+    pub set_subscript: fn(&Obj, &Obj, &Obj) -> bool,
     /// `item in obj`: (obj, item).
     pub contains: fn(&Obj, &Obj) -> Option<bool>,
     /// `list(obj)`.
@@ -71,6 +73,7 @@ impl Area {
         unary: |_, _| None,
         eq: |_, _| None,
         subscript: |_, _| None,
+        set_subscript: |_, _, _| false,
         contains: |_, _| None,
         iterate: |_| None,
         call_object: |_, args| Err(args),
@@ -87,12 +90,15 @@ static AREAS: &[&Area] = &[
     &super::ext::AREA,
     &super::routes_core::AREA,
     &super::routes_puiseux::AREA,
+    &super::minidom::AREA,
     &super::routes_groebner::AREA,
     &super::routes_roots::AREA,
     &super::routes_monomials::AREA,
     &super::domainmatrix::AREA,
+    // (before `core`, for `rcall` of what holds its objects)
+    &crate::diffgeom::routes::AREA,
     &super::core::AREA,
-    &crate::arrayexpr::routes::AREA,
+    &super::lambdify::AREA,
     &super::numberfields::AREA,
     &super::routes_galois::AREA,
     &super::routes_algnum::AREA,
@@ -120,7 +126,13 @@ static AREAS: &[&Area] = &[
     &crate::physics::units::AREA,
     &crate::physics::vector::AREA,
     &crate::physics::wigner::AREA,
+    &crate::algebras::routes::AREA,
+    &crate::categories::routes::AREA,
+    &crate::codegen::routes::AREA,
     &crate::stats::routes::AREA,
+    &crate::strategies::routes::AREA,
+    &crate::tensor::array::routes::AREA,
+    &crate::tensor::routes::AREA,
     &crate::vector::routes::AREA,
     &super::routes_integrals::indexed::AREA,
     &super::routes_integrals::AREA,
@@ -128,18 +140,25 @@ static AREAS: &[&Area] = &[
 
 /// Methods of the packages' classes that take no `self`: a first argument of
 /// the class is not the object they belong to.
-const STATIC: [&str; 11] = [
+const STATIC: [&str; 18] = [
+    "_generic_mul",
     "affine_rank",
     "are_collinear",
     "are_concurrent",
     "are_coplanar",
     "check",
+    "deduced",
+    "from_FunctionDefinition",
+    "from_FunctionPrototype",
+    "from_expr",
     "is_collinear",
     "is_concyclic",
     "from_args",
     "locate_new",
     "project",
     "sample",
+    "topological_sort",
+    "vector_coplanar",
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
@@ -215,7 +234,12 @@ fn check(obj: &Obj, name: &str) {
 
 /// Whether the core's own dispatch has the methods of this area class.
 pub(crate) fn in_core(e: &Expr) -> bool {
-    const MODULES: [&str; 5] = [
+    const MODULES: [&str; 10] = [
+        "sympy.algebras.",
+        "sympy.categories.",
+        "sympy.codegen.",
+        "sympy.diffgeom.",
+        "sympy.tensor.",
         "sympy.integrals.",
         "sympy.polys.rootoftools.",
         "sympy.geometry.",
@@ -282,7 +306,7 @@ pub(crate) fn optional(v: Obj, name: &str) -> Option<Expr> {
 }
 
 fn check_expr(e: &Expr, name: &str) {
-    if e.has_own(name) {
+    if !in_core(e) && e.has_own(name) {
         not_ported(format!("{}.{name}", e.class_name()));
     }
 }
@@ -380,6 +404,10 @@ pub(crate) fn subscript(obj: &Obj, index: &Obj) -> Option<Obj> {
     v
 }
 
+pub(crate) fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> bool {
+    AREAS.iter().any(|a| (a.set_subscript)(obj, index, value))
+}
+
 pub(crate) fn contains(obj: &Obj, item: &Obj) -> Option<bool> {
     let v = AREAS.iter().find_map(|r| (r.contains)(obj, item));
     if v.is_none() {
@@ -411,8 +439,7 @@ pub(crate) fn text(e: &Expr, name: &str) -> Option<String> {
         return None;
     }
     let v = AREAS.iter().find_map(|r| (r.text)(e, name));
-    // (the printers know what GeometryEntity's own methods do)
-    if v.is_none() && !e.info().path.starts_with("sympy.geometry.") {
+    if v.is_none() {
         check_expr(e, name);
     }
     v

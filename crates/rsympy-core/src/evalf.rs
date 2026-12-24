@@ -1769,6 +1769,11 @@ pub fn evalf_with(x: &Expr, n: i64, opts: &EvalfOptions) -> Expr {
         C::Min | C::Max => {
             return x.func(x.args().iter().map(|a| evalf_with(a, n, opts)).collect());
         }
+        // `evalf(self)` raises NotImplementedError, for the re and im that
+        // Expr.as_real_imag leaves, and the options are for nothing else
+        C::Quaternion => {
+            return crate::algebras::quaternion::eval_evalf(x, rsympy_mpf::dps_to_prec(n));
+        }
         C::Subs => return evalf_with(&x.doit(&crate::functions::Hints::default()), n, opts),
         _ => {}
     }
@@ -1895,6 +1900,7 @@ pub fn eval_evalf(x: &Expr, prec: i64) -> Option<Expr> {
             prec,
             false,
         )),
+        "Quaternion" => Some(crate::algebras::quaternion::eval_evalf(x, prec)),
         "AssocOp" => Some(assoc_eval_evalf(x, prec)),
         "Mul" => Some(mul_eval_evalf(x, prec)),
         "Pow" => pow_eval_evalf(x, prec),

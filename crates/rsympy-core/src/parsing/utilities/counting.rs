@@ -384,8 +384,9 @@ fn n_t(n: &Obj, k: Option<Obj>) -> Count {
         None => enumerative::count_partitions(&m),
         Some(k) => {
             let mut total = 0;
-            enumerative::State::default().enum_range(&m, k - 1, k, &mut |_| total += 1);
-            total
+            let range = enumerative::Which::Range(k - 1, k);
+            enumerative::visit(range, &m, &mut |_| total += 1);
+            Int::from(total)
         }
     })
 }

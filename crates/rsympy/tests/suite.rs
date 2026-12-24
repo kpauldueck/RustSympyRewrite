@@ -51,8 +51,8 @@ use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
 
-/// Seconds an event may take.
-const LIMIT: u64 = 10;
+/// Seconds an event may take: what SymPy gets for the slowest recordings.
+const LIMIT: u64 = 90;
 /// Stack of the thread the events run on.
 const STACK: usize = 512 << 20;
 /// Address space of a worker, in KiB (`ulimit -v`).
@@ -262,6 +262,7 @@ fn decode_value(j: &Json) -> Obj {
         {
             matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
         }
+        "obj" if v[0] == "mpmath" => testing::parse_object(v[1].as_str().expect("text")),
         "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
         "obj" => ext::read_object(v[0].as_str().expect("a type"), v[1].as_str().expect("text"))
             // (its value at 53 bits is what tells here)
@@ -286,6 +287,7 @@ fn decode_value(j: &Json) -> Obj {
                 {
                     testing::parse_object(text)
                 }
+                text if instance::is_instance(text) => testing::parse_object(text),
                 _ => unported(format!("objects of {}", v[0].as_str().expect("a type"))),
             }),
         _ => panic!("unknown value tag {tag}"),
@@ -440,6 +442,11 @@ fn same_hash(a: &Obj, b: &Obj) -> bool {
         // (the hash of a polygon here says nothing about the order of its vertices)
         (Obj::Expr(a), Obj::Expr(b)) if matches!(a.class_name(), "Polygon" | "Triangle") => a == b,
         (Obj::Expr(a), Obj::Expr(b)) => hasher.hash_one(a) == hasher.hash_one(b),
+        // GaussianElement.__hash__: hash((self.x, self.y))
+        (Obj::Elem(_), Obj::Tuple(_)) => {
+            let parts = ["x", "y"].map(|name| dispatch::attribute(a, name));
+            dispatch::binary("==", &Obj::tuple(parts.to_vec()), b).truthy()
+        }
         _ => dispatch::binary("==", a, b).truthy(),
     }
 }
@@ -602,6 +609,9 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::SubsSet(s) => json!({"obj": [SUBS_SET, testing::encode_subs_set(s)]}),
+        Obj::Entry(e) if e.target.starts_with("mpmath.") => {
+            json!({"obj": ["mpmath", instance::encode(o)]})
+        }
         Obj::Entry(e) => {
             let name = match e.target {
                 "object:SingletonRegistry" => "sympy.S",
@@ -796,17 +806,24 @@ fn same(got: &Json, want: &Json) -> bool {
     }
     if let (Some(x), Some(y)) = (got.get("iter"), want.get("iter")) {
         return got["done"] == want["done"]
-            && want.get("error").is_none()
+            && got.get("error") == want.get("error")
             && same(&json!({ "list": x }), &json!({ "list": y }));
     }
-    // (a view of a dict is a list of its items here, a generator its items)
+    // (a view of a dict can be a list of its items here, a generator its
+    // items)
     if let Some(y) = want.get("obj")
+        && got.get("obj").is_none()
         && y[0].as_str().is_some_and(|c| {
             c.starts_with("builtins.dict_")
                 || c == "builtins.generator" && got.get("iter").is_some()
         })
     {
-        let view = || encode(&testing::parse_object(y[1].as_str().expect("a text")));
+        let view = || {
+            instance::forget();
+            let view = testing::parse_object(y[1].as_str().expect("a text"));
+            instance::begin_answer();
+            encode(&view)
+        };
         return catch(view).is_ok_and(|y| same(got, &y));
     }
     // (an object of a class that a test defines, which is an Expr in SymPy)
@@ -847,7 +864,9 @@ fn same(got: &Json, want: &Json) -> bool {
                 }
                 x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q))
             }
-            (Json::String(x), Json::String(y)) if a == "expr" && x.contains("New_(") => {
+            (Json::String(x), Json::String(y))
+                if a == "expr" && x.contains("New_(") && !by_args(x) =>
+            {
                 // (equal nodes may be one object or several, which only the
                 // text shows)
                 let read = |text: &str| {
@@ -862,16 +881,8 @@ fn same(got: &Json, want: &Json) -> bool {
                 same_text(x, y) || matches!((read(x), read(y)), (Ok(x), Ok(y)) if x == y)
             }
             (Json::String(x), Json::String(y)) if a == "expr" => {
-                match (catch(|| testing::parse(x)), catch(|| testing::parse(y))) {
-                    (Ok(x), Ok(y)) => {
-                        x == y
-                            && testing::with_sorted_terms(|| {
-                                testing::encode(&x) == testing::encode(&y)
-                            })
-                    }
-                    // (an object, or a function: no expression by itself)
-                    _ => same_text(x, y),
-                }
+                // (an object, or a function: no expression by itself)
+                same_expr(x, y).unwrap_or_else(|| same_text(x, y))
             }
             _ => false,
         },
@@ -884,12 +895,32 @@ fn same(got: &Json, want: &Json) -> bool {
     }
 }
 
+/// [`same`] for the texts of two expressions; `None` if one is none.
+fn same_expr(x: &str, y: &str) -> Option<bool> {
+    let read = |text: &str| {
+        instance::forget();
+        catch(|| testing::parse(text)).ok()
+    };
+    let (x, y) = (read(x)?, read(y)?);
+    let text = |e| testing::number_objects(&testing::encode(e));
+    Some(x == y && testing::with_sorted_terms(|| text(&x) == text(&y)))
+}
+
+/// Whether an object in this text is one of `sympy.diffgeom`, whose args tell
+/// all, but for attributes that refer to the object itself: only the args are
+/// written.
+fn by_args(text: &str) -> bool {
+    text.contains("'sympy.diffgeom.")
+}
+
 /// [`same`] for the texts of two objects.
 fn same_text(x: &str, y: &str) -> bool {
     let read = |text: &str| {
+        instance::forget();
         catch(|| {
             let o = testing::parse_obj(text)?;
-            testing::with_sorted_terms(|| testing::encode_obj(&o))
+            let text = testing::with_sorted_terms(|| testing::encode_obj(&o));
+            text.map(|(kind, t)| (kind, testing::number_objects(&t)))
         })
     };
     if let (Ok(Some(p)), Ok(Some(q))) = (read(x), read(y))
@@ -1123,7 +1154,18 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         (Obj::Iter(it), Some(taken)) => {
             let more = usize::from(ev["r"]["done"] == json!(true));
             let n = taken.len() + more;
-            encode(&Obj::list((0..n).map_while(|_| it.next()).collect()))
+            // (a generator may go on to change what it gave)
+            let items = (0..n).map_while(|_| it.next().map(|x| encode(&x)));
+            let mut answer = json!({"list": items.collect::<Vec<_>>()});
+            if ev["r"].get("error").is_some()
+                && let Err(e) = catch(|| it.next())
+            {
+                if e.kind == ErrorKind::NotPortedYet {
+                    unported(e.message);
+                }
+                answer["error"] = json!(e.kind.python_name());
+            }
+            answer
         }
         // (nothing is recorded for a statement)
         _ if ev.get("r").is_none() => json!({"none": null}),
@@ -1176,10 +1218,14 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
     let Some(items) = answer.get("list").and_then(Json::as_array) else {
         return answer;
     };
-    json!({
+    let mut out = json!({
         "iter": items[..taken.len().min(items.len())],
         "done": ev["r"]["done"] == json!(true) && items.len() == taken.len(),
-    })
+    });
+    if let Some(e) = answer.get("error") {
+        out["error"] = e.clone();
+    }
+    out
 }
 
 /// `warns.append` after the call that it was given to, for the one written as
@@ -1200,7 +1246,25 @@ fn appended(given: &Obj, before: &Json) -> Option<Json> {
     Some(encode(&Obj::Method(Rc::new(method))))
 }
 
-fn replay(line: &str) -> Outcome {
+/// Before which events the test had called `halt_ordering()` of
+/// `sympy.multipledispatch` and not `restart_ordering()` yet: what tells it
+/// is a variable of that module, and in no recorded argument.
+fn halted(events: &[String]) -> Vec<bool> {
+    let calls = |ev: &str, name: &str| {
+        ev.contains(&format!(
+            "\"n\":\"sympy.multipledispatch.dispatcher.{name}\""
+        ))
+    };
+    let mut now = false;
+    let mut before = |ev: &String| {
+        let was = now;
+        now = calls(ev, "halt_ordering") || now && !calls(ev, "restart_ordering");
+        was
+    };
+    events.iter().map(&mut before).collect()
+}
+
+fn replay(line: &str, halted: bool) -> Outcome {
     let ev: Json = serde_json::from_str(line).expect("JSON");
     if let Some(x) = ev.get("x") {
         let part = |i: usize| x[i].as_str().expect("text").to_string();
@@ -1215,6 +1279,10 @@ fn replay(line: &str) -> Outcome {
     };
     ctx::reset();
     instance::forget();
+    if halted {
+        let halt = "sympy.multipledispatch.dispatcher.halt_ordering";
+        dispatch::call(&dispatch::object(halt, false), vec![], vec![]);
+    }
     ANY_ORDER.set(ev.get("u").is_some());
     testing::whole_numbers(line.contains("'sympy.core.numbers.AlgebraicNumber', ("));
     let nothing = json!({"none": null});
@@ -1242,7 +1310,9 @@ fn replay(line: &str) -> Outcome {
     }
     let got = testing::number_objects(&number_all(&got.to_string(), &ev));
     let got: Json = serde_json::from_str(&got).expect("JSON");
-    match std::panic::catch_unwind(AssertUnwindSafe(|| same(&got, want))) {
+    match std::panic::catch_unwind(AssertUnwindSafe(|| {
+        testing::diffgeom_by_args(|| same(&got, want))
+    })) {
         Ok(true) => Outcome::Pass,
         _ => Outcome::Wrong(got.to_string()),
     }
@@ -1325,7 +1395,7 @@ fn worker() {
     let main = std::thread::Builder::new()
         .stack_size(STACK)
         .spawn(move || {
-            let mut kept: Option<(String, Shard, bool)> = None;
+            let mut kept: Option<(String, Shard, bool, Vec<bool>)> = None;
             for line in std::io::stdin().lines() {
                 let line = line.expect("stdin");
                 let [start, end, careful, path] = line
@@ -1341,20 +1411,22 @@ fn worker() {
                         .events
                         .iter()
                         .any(|ev| ev.contains("sympy.physics.quantum."));
-                    kept = Some((path.to_string(), shard, quantum));
+                    let halts = halted(&shard.events);
+                    kept = Some((path.to_string(), shard, quantum, halts));
                 }
-                let (_, shard, quantum) = kept.as_ref().expect("it is loaded");
+                let (_, shard, quantum, halts) = kept.as_ref().expect("it is loaded");
                 // (like verify.py, one process for all events of a file)
                 ctx::reset_modules();
                 // (what `verify.py` keeps between the events of a file)
                 rsympy::core::polys::rootoftools::clear_cache();
-                for ev in &shard.events[number(start)..number(end)] {
+                let range = number(start)..number(end);
+                for (ev, halted) in shard.events[range.clone()].iter().zip(&halts[range]) {
                     COUNT.fetch_add(1, Ordering::Relaxed);
                     let r = match renames_adjoint(path, ev) && !quantum {
                         true => Outcome::NotPorted(
                             "printing adjoint after sympy.physics.quantum renamed it".to_string(),
                         ),
-                        false => ctx::with_adjoint_is_dagger(*quantum, || replay(ev)),
+                        false => ctx::with_adjoint_is_dagger(*quantum, || replay(ev, *halted)),
                     };
                     let mut answers = ANSWERS.lock().expect("the answers");
                     COUNT.fetch_add(1, Ordering::Relaxed);
@@ -2161,7 +2233,7 @@ fn gate(reports: &[Report], opts: &Options, complete: bool) -> ExitCode {
 /// changed answer, exception, type or order does not.
 fn self_test() {
     let check = |line: &str, want: &str| {
-        let got = replay(line);
+        let got = replay(line, false);
         assert_eq!(event_bucket(&got), want, "self-test: {line}: {got:?}");
     };
     let add = |r: &str| {

@@ -336,6 +336,7 @@ pub(crate) fn eval_conjugate(e: &Expr, owner: &str) -> Option<Expr> {
         }
         "BaseVector" => Some(e.clone()),
         "Order" => crate::order::map(e, crate::functions::eval_conjugate_of),
+        "Quaternion" => Some(crate::algebras::quaternion::conjugate(e)),
         o => crate::concrete::eval_conjugate(e, o)
             .unwrap_or_else(|| not_ported(format!("{o}._eval_conjugate"))),
     }

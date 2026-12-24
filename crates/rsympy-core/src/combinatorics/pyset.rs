@@ -22,17 +22,30 @@ impl PyHash for usize {
 /// The hash of a tuple of these.
 impl<T: PyHash> PyHash for Vec<T> {
     fn py_hash(&self) -> u64 {
-        const P1: u64 = 11400714785074694791;
-        const P2: u64 = 14029467366897019727;
-        const P5: u64 = 2870177450012600261;
-        let mut acc = P5;
-        for x in self {
-            acc = acc.wrapping_add(x.py_hash().wrapping_mul(P2));
-            acc = acc.rotate_left(31).wrapping_mul(P1);
-        }
-        acc = acc.wrapping_add(self.len() as u64 ^ (P5 ^ 3527539));
-        if acc == u64::MAX { 1546275796 } else { acc }
+        tuple_hash(self.iter().map(T::py_hash))
     }
+}
+
+/// The hash of a pair.
+impl<A: PyHash, B: PyHash> PyHash for (A, B) {
+    fn py_hash(&self) -> u64 {
+        tuple_hash([self.0.py_hash(), self.1.py_hash()].into_iter())
+    }
+}
+
+/// The hash of a tuple, from those of its items (`tuple_hash`).
+fn tuple_hash(items: impl ExactSizeIterator<Item = u64>) -> u64 {
+    const P1: u64 = 11400714785074694791;
+    const P2: u64 = 14029467366897019727;
+    const P5: u64 = 2870177450012600261;
+    let mut acc = P5;
+    let len = items.len();
+    for x in items {
+        acc = acc.wrapping_add(x.wrapping_mul(P2));
+        acc = acc.rotate_left(31).wrapping_mul(P1);
+    }
+    acc = acc.wrapping_add(len as u64 ^ (P5 ^ 3527539));
+    if acc == u64::MAX { 1546275796 } else { acc }
 }
 
 #[derive(Clone)]
@@ -89,8 +102,10 @@ impl<T: PyHash + Eq + Clone> PySet<T> {
         self.table.len() - 1
     }
 
-    /// The place of the item, or else (`Err`) the first free one.
-    fn find(&self, x: &T, hash: u64) -> Result<usize, usize> {
+    /// The place of the item, or else (`Err`) the first empty one, and the
+    /// last that a removed item left on the way there.
+    fn find(&self, x: &T, hash: u64) -> Result<usize, (usize, Option<usize>)> {
+        let mut dummy = None;
         let mask = self.mask();
         let mut perturb = hash;
         let mut i = hash as usize & mask;
@@ -102,9 +117,10 @@ impl<T: PyHash + Eq + Clone> PySet<T> {
             };
             for j in i..=i + probes {
                 match &self.table[j] {
-                    Slot::Empty => return Err(j),
+                    Slot::Empty => return Err((j, dummy)),
                     Slot::Full(h, y) if *h == hash && y == x => return Ok(j),
-                    _ => {}
+                    Slot::Full(..) => {}
+                    Slot::Dummy => dummy = Some(j),
                 }
             }
             perturb >>= PERTURB_SHIFT;
@@ -118,10 +134,14 @@ impl<T: PyHash + Eq + Clone> PySet<T> {
 
     pub fn add(&mut self, x: T) {
         let hash = x.py_hash();
-        if let Err(j) = self.find(&x, hash) {
+        if let Err((j, dummy)) = self.find(&x, hash) {
+            self.used += 1;
+            if let Some(j) = dummy {
+                self.table[j] = Slot::Full(hash, x);
+                return;
+            }
             self.table[j] = Slot::Full(hash, x);
             self.fill += 1;
-            self.used += 1;
             if self.fill * 5 >= self.mask() * 3 {
                 let least = if self.used > 50000 { 2 } else { 4 };
                 self.resize(self.used * least);
@@ -146,7 +166,7 @@ impl<T: PyHash + Eq + Clone> PySet<T> {
 
     /// `set_insert_clean`: into a table without dummies that lacks `x`.
     fn insert_clean(&mut self, hash: u64, x: T) {
-        if let Err(j) = self.find(&x, hash) {
+        if let Err((j, _)) = self.find(&x, hash) {
             self.table[j] = Slot::Full(hash, x);
         }
     }

@@ -100,6 +100,11 @@ const AREAS: &[&ObjectArea] = &[
     &super::utilities::partition_objects::OBJECTS,
     &super::mixins::PRINTABLE,
     &super::mixins::EVALF,
+    &crate::printing::MATHML_OBJECTS,
+    &crate::printing::PRINTER_OBJECTS,
+    &crate::utilities::autowrap::OBJECTS,
+    &crate::utilities::codegen::OBJECTS,
+    &super::utilities::OBJECTS,
 ];
 
 fn area(path: &str) -> Option<&'static ObjectArea> {

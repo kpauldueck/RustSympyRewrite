@@ -44,7 +44,7 @@ pub(super) fn check_shapes(lhs: &Expr, rhs: &Expr) {
     // `hasattr(e, 'shape')` lets the IndexException of an Indexed through.
     for e in [lhs, rhs] {
         if e.is_cls(C::Indexed) {
-            crate::tensor::shape(e);
+            crate::tensor::indexed::shape(e);
         }
     }
     if rhs.is_cls(C::IndexedBase) {
@@ -459,6 +459,9 @@ impl CodePrinter {
             ("JuliaCodePrinter", "_print_MatrixElement") => {
                 format!("{}[{},{}]", self.parent(e), next(1), next(2))
             }
+            ("JuliaCodePrinter" | "OctaveCodePrinter", "_print_SparseRepMatrix") => {
+                self.matlab_sparse(mat(), class == "JuliaCodePrinter")
+            }
             ("JuliaCodePrinter" | "OctaveCodePrinter", "_print_MatrixSlice") => {
                 let (r, c) = mex::shape(e.arg(0));
                 let parent = self.print(e.arg(0));
@@ -513,9 +516,6 @@ impl CodePrinter {
                     mat().rows(),
                     mat().cols()
                 )
-            }
-            ("JuliaCodePrinter" | "OctaveCodePrinter", "_print_SparseRepMatrix") => {
-                self.matlab_sparse(mat(), class == "JuliaCodePrinter")
             }
             ("MCodePrinter", "_print_ImmutableDenseMatrix") => {
                 self.mathematica_matrix(mat(), false)

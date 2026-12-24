@@ -10,13 +10,13 @@ use std::sync::Arc;
 
 use rsympy_mpf::ctx as mp;
 use rsympy_mpf::ctx_gamma as mpg;
+use rsympy_mpf::ctx_m1 as mpm1;
 use rsympy_mpf::pynum::N;
 
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, Data, Expr, UndefData, WildFunctionData, WildFunctionName};
 use crate::facts::{Fact, Kb};
-use crate::functions::implementation::Implementation;
 use crate::functions::{Head, hook_owner};
 use crate::generated::{ClassId as C, Tag};
 use crate::generated_compare::{
@@ -345,8 +345,8 @@ pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Opti
     };
     if func.is_empty() {
         // Fall-back evaluation
-        if let Some(imp) = e.undef_data().and_then(|u| u.implementation.as_ref()) {
-            return imp.evalf(e.args(), prec);
+        if let Some(imp) = e.undef_data().and_then(|u| u.imp) {
+            return super::imp::evalf(imp, e, prec);
         }
         let imp = hook_owner(h, Hook::Imp);
         if !imp.is_empty() {
@@ -370,7 +370,7 @@ pub fn function_eval_evalf<H: Head + ?Sized>(h: &H, e: &Expr, prec: i64) -> Opti
 }
 
 /// `mpmath.<func>(*args)`.
-fn mpmath_call(func: &str, numbers: &[N]) -> mp::Value {
+pub(crate) fn mpmath_call(func: &str, numbers: &[N]) -> mp::Value {
     let value = |n: &N| match n {
         N::V(v) => v.clone(),
         N::I(i) => mp::convert_int(i),
@@ -400,6 +400,10 @@ fn mpmath_call(func: &str, numbers: &[N]) -> mp::Value {
         ("re", 1) => Ok(mp::re(x)),
         ("im", 1) => Ok(mp::im(x)),
         ("conj", 1) => Ok(mp::conj(x)),
+        ("log10", 1) => mp::log10(x),
+        ("expm1", 1) => mpm1::expm1(x),
+        ("log1p", 1) => mpm1::log1p(x),
+        ("hypot", 2) => mp::hypot(x, &args[1]),
         ("atan2", 2) => mp::atan2(x, &args[1]),
         ("lambertw", 1) => mpg::lambertw(x, &mp::convert_int(&rsympy_num::Int::ZERO)),
         ("lambertw", 2) => mpg::lambertw(x, &args[1]),
@@ -545,16 +549,15 @@ fn make_undefined(
         assumptions,
         nargs,
         attributes,
-        implementation: None,
+        imp: None,
         args: None,
     })
 }
 
-/// `UndefinedFunction(f.__name__, _imp_=staticmethod(implementation),
-/// **f._kwargs)`.
-pub fn implemented(f: &Arc<UndefData>, implementation: Implementation) -> Arc<UndefData> {
-    let mut f = (**f).clone();
-    f.implementation = Some(implementation);
+/// `UndefinedFunction(f.__name__, _imp_=staticmethod(...), **f._kwargs)`.
+pub fn with_imp(f: &UndefData, imp: super::imp::Imp) -> Arc<UndefData> {
+    let mut f = f.clone();
+    f.imp = Some(imp);
     Arc::new(f)
 }
 
@@ -637,6 +640,9 @@ pub fn undefined_kwargs_repr(f: &UndefData) -> Vec<(String, String)> {
     }
     let named = |(k, v): &(Arc<str>, bool)| (k.to_string(), py_bool(*v).to_string());
     out.extend(f.attributes.iter().map(named));
+    if let Some(i) = f.imp {
+        out.push(("_imp_".to_string(), i.text()));
+    }
     out.sort();
     out
 }

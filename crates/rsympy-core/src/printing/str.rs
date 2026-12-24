@@ -11,8 +11,11 @@ use std::rc::{Rc, Weak};
 
 use rsympy_mpf as mlib;
 
-use super::precedence::{PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_NOT, prec};
+use super::precedence::{
+    PREC_BITWISE_AND, PREC_BITWISE_OR, PREC_BITWISE_XOR, PREC_MUL, PREC_NOT, prec,
+};
 use super::{Obj, items, lt_zero, neg, sorted_keys, sorted_objs, str_of, wild_function_name};
+use crate::codegen::printing::{self as codegen, Printer};
 use crate::combinatorics::perm;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
@@ -112,6 +115,8 @@ pub struct StrPrinter {
     vector: bool,
     /// `_print_level`: how deep `_print` calls are nested.
     print_level: Cell<usize>,
+    /// `_context['indent_level']`, which the nodes of `sympy.codegen` set.
+    pub(crate) indent_level: Cell<i64>,
     /// The printer this is the `StrPrinter` part of: its methods come first.
     derived: Option<Weak<dyn Derived>>,
     /// The class that Python code derives from this one: its methods come
@@ -148,6 +153,7 @@ impl StrPrinter {
             dummies: DummyStyle::Name,
             vector: false,
             print_level: Cell::new(0),
+            indent_level: Cell::new(0),
             derived: None,
             custom: None,
         }
@@ -415,6 +421,17 @@ impl StrPrinter {
                     format!("Domain: {} in {}", self.print(&symbols), self.print(&set))
                 }
             },
+            "_print_Object" => format!("Object(\"{}\")", e.name().expect("an Object")),
+            "_print_IdentityMorphism" => format!("IdentityMorphism({})", e.arg(0)),
+            "_print_NamedMorphism" => format!(
+                "NamedMorphism({}, {}, \"{}\")",
+                e.arg(0),
+                e.arg(1),
+                e.arg(2).name().expect("a Str")
+            ),
+            "_print_Category" => {
+                format!("Category(\"{}\")", e.arg(0).name().expect("a Str"))
+            }
             "_print_Dummy" => self.print_Dummy(e),
             "_print_Wild" => self.print_Wild(e),
             "_print_BooleanTrue" => self.print_BooleanTrue(e),
@@ -486,6 +503,23 @@ impl StrPrinter {
                 let args: Vec<String> = args.iter().map(|a| self.print(a)).collect();
                 format!("ConditionSet({})", args.join(", "))
             }
+            "_print_Quaternion" => {
+                let p = |i: usize| self.parenthesize(e.arg(i), PREC_MUL, true);
+                format!("{} + {}*i + {}*j + {}*k", p(0), p(1), p(2), p(3))
+            }
+            "_print_Manifold" | "_print_Patch" | "_print_CoordSystem" => {
+                crate::diffgeom::name(e).to_string()
+            }
+            "_print_BaseScalarField" => coordinate_name(e).to_string(),
+            "_print_BaseVectorField" => format!("e_{}", coordinate_name(e)),
+            "_print_Differential" => {
+                let field = e.arg(0);
+                if crate::diffgeom::has_coord_sys(field) {
+                    format!("d{}", coordinate_name(field))
+                } else {
+                    format!("d({})", self.print(field))
+                }
+            }
             "_print_UnevaluatedExpr" => self.print(e.arg(0)),
             "_print_Dict" => self.print_obj(&super::dict_obj(e)),
             "_print_Poly" => self.print_Poly(crate::polys::poly::Poly::of(e).expect("a Poly")),
@@ -510,9 +544,28 @@ impl StrPrinter {
                 let indices: Vec<String> = e.args()[1..].iter().map(|i| self.doprint(i)).collect();
                 format!("{}[{}]", self.doprint(e.arg(0)), indices.join(", "))
             }
+            "_print_List" => format!("[{}]", self.stringify(e.args(), ", ", 0)),
+            "Token._sympystr" => Printer::Str(self).token(e, ", "),
+            "CodeBlock._sympystr" => Printer::Str(self).code_block(e),
+            "String._sympystr" => crate::codegen::ast::text(e).to_string(),
+            "Type._sympystr" => crate::codegen::ast::text(e.arg(0)).to_string(),
+            "Attribute._sympystr" => codegen::attribute_str(self, e),
+            "Extent._sympystr" => codegen::extent_str(e),
+            "NDimArray._sympystr" => crate::tensor::array::NDimArray::of_expr(e)
+                .expect("an array")
+                .text(&|o| self.print_obj(&super::obj_from_py(o))),
             "IndexedBase._sympystr" | "Idx._sympystr" => self.doprint(e.arg(0)),
+            "_print_TensorIndex" | "_print_TensorHead" | "_print_Tensor" | "_print_TensAdd" => {
+                crate::tensor::printing::own_str(e)
+            }
+            "_print_TensMul" => {
+                let (minus, args) = crate::tensor::tensor::args_for_printer(e);
+                let sign = if minus { "-" } else { "" };
+                format!("{sign}{}", self.stringify(&args, "*", PREC_MUL))
+            }
             m => self
                 .print_matrix_expr(m, e)
+                .or_else(|| self.print_array_expr(m, e))
                 .unwrap_or_else(|| not_ported(format!("StrPrinter.{m}"))),
         }
     }
@@ -1095,6 +1148,12 @@ impl StrPrinter {
             format!("{{{args}}}")
         }
     }
+}
+
+/// The name of the coordinate that a field of `sympy.diffgeom` belongs to:
+/// `field._coord_sys.symbols[field._index].name`.
+fn coordinate_name(field: &Expr) -> &str {
+    crate::diffgeom::symbol_name(field.arg(0), field.arg(1))
 }
 
 /// `format(e, "")`, which `str.format` prints `e` with: `str(e)`, but

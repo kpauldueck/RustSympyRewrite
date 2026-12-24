@@ -212,7 +212,7 @@ to the total:
 | not_ported | no wrong answer, but some event needs unported code |
 | unencodable | an event uses a value that cannot be written down: a module, an open file, an object of another package |
 | unstable | SymPy itself does not repeat its answer for an event |
-| unportable | an event is about Python itself: lambdify, pickling, `hash()` |
+| unportable | an event is about Python itself: pickling, `experimental_lambdify`, `hash()` |
 | no_events | the test asks SymPy nothing that can be compared, or defers to a helper that is not recorded; never counted as a pass |
 | xfail, xpass, skipped, needs_dependency, timeout, sympy_fails | what SymPy's own run of the test gave, when that is not a pass |
 
@@ -272,6 +272,15 @@ result of `strategies.chain(...)`, a decorator); the ones that are ported are
 in `pyrun::Native`. Of a generator that gives more than 2,000 items the first
 2,000 are recorded. An event's `m` is the object afterwards, if the call
 changed it, and `ma` the lists and dicts among the arguments that it changed.
+
+A function that `lambdify` made is a `PyFunc_` too, with its docstring as the
+sixth argument, and is called like any other: `parsing/lambdify/` has the
+modules `math`, `cmath` and `mpmath` as Python sees them. What such a source
+uses is written `Module_('math')`, `math.sqrt` or `mpmath_('sqrt')`, an mpmath
+number `mpf_(...)` or `mpc_(...)`, and `mp_prec` in an event's setting is
+`mpmath.mp.prec`, if it is not 53. The function of an `implemented_function` is
+`Function('f', _imp_=Static_(...))`. Only the first 200 calls of one lambdified
+function are recorded: numerical integration makes tens of thousands.
 
 **Working with it.**
 
@@ -338,7 +347,7 @@ long can go either way).
 `cargo test`, and so the default `./ci.sh`, replays everything that is in
 git. `./ci.sh suite` adds the two large files, prints the same tables and
 takes about a minute after the build. The events go to one process per CPU
-in blocks (`RSYMPY_SUITE_JOBS` sets how many), and an event's limit of 10 s
+in blocks (`RSYMPY_SUITE_JOBS` sets how many), and an event's limit of 90 s
 is CPU time, so a busy machine changes how long a run takes and not what
 passes.
 

@@ -249,7 +249,6 @@ CLASSES = [
     *((cls.__name__, cls) for cls in sorted(
         {type(getattr(sp.Q, n)) for n in dir(type(sp.Q)) if not n.startswith("_")},
         key=lambda cls: cls.__name__)),
-    ("TensorProduct", sp.tensor.functions.TensorProduct),
     ("AssumptionsWrapper", AssumptionsWrapper),
     ("TypeCast", rust.TypeCast),
     ("FloatFloor", rust.float_floor),
@@ -390,18 +389,9 @@ CLASSES = [
     ("ElementwiseApplyFunction", mex.applyfunc.ElementwiseApplyFunction),
     ("DFT", mex.fourier.DFT),
     ("IDFT", mex.fourier.IDFT),
-    ("LofLU", mex.factorizations.LofLU),
-    ("UofLU", mex.factorizations.UofLU),
-    ("LofCholesky", mex.factorizations.LofCholesky),
-    ("UofCholesky", mex.factorizations.UofCholesky),
-    ("QofQR", mex.factorizations.QofQR),
-    ("RofQR", mex.factorizations.RofQR),
-    ("EigenVectors", mex.factorizations.EigenVectors),
-    ("EigenValues", mex.factorizations.EigenValues),
-    ("UofSVD", mex.factorizations.UofSVD),
-    ("SofSVD", mex.factorizations.SofSVD),
-    ("VofSVD", mex.factorizations.VofSVD),
-]
+] + [(_n, getattr(mex.factorizations, _n)) for _n in (
+    "Factorization", "LofLU", "UofLU", "LofCholesky", "UofCholesky", "QofQR", "RofQR",
+    "EigenVectors", "EigenValues", "UofSVD", "SofSVD", "VofSVD")]
 
 
 def bare_name(cls, area):
@@ -737,6 +727,10 @@ PYTHON = {"__module__", "__doc__", "__slots__", "__dict__", "__weakref__", "__fi
           "__annotations__", "__parameters__", "__class_getitem__"}
 
 
+# Classes of an area that the core treats like its own matrix expressions.
+MATRIX_NODES = {"MatrixSolve"}
+
+
 def own_names(cls):
     """The names of `cls` that a class other than Basic, Expr, ... defines."""
     found = {}
@@ -749,7 +743,10 @@ def own_names(cls):
                     isinstance(v, property) and v.fget.__name__ == m):
                 continue
             # (`Application.func` is the class, as `Basic.func`)
-            found[m] = klass.__name__ not in COMMON and (klass.__name__, m) != ("Application", "func")
+            found[m] = (
+                klass.__name__ not in COMMON
+                and (klass.__name__, m) != ("Application", "func")
+                and not (klass.__name__ == "MatrixExpr" and cls.__name__ in MATRIX_NODES))
     return sorted(m for m, own in found.items() if own and m not in PYTHON)
 
 

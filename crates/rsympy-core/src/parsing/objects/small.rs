@@ -15,6 +15,7 @@ use crate::ctx::with_py_random;
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::ops;
+use crate::tensor::array::{Class, NDimArray};
 
 use super::super::dispatch;
 use super::super::eval::{Args, index, py_eq, sympify_strict, type_error};
@@ -620,9 +621,9 @@ fn edge(o: &Obj) -> [Node; 2] {
 
 /// The array that a `Prufer` holds: its items and shape.
 fn array(o: &Obj) -> (Vec<Obj>, Vec<usize>) {
-    match o {
-        Obj::Inst(i) => (items(&i.args()[0]), usizes(&i.args()[1])),
-        _ => (vec![], vec![0]),
+    match NDimArray::of(o) {
+        Some(a) => (a.flat(), usizes(&Obj::tuple(a.shape().to_vec()))),
+        None => (vec![], vec![0]),
     }
 }
 
@@ -643,7 +644,7 @@ fn new_prufer(args: &[Obj]) -> Obj {
         raise(ErrorKind::IndexError, "tuple index out of range");
     };
     let first = &match first {
-        Obj::Inst(i) if i.path() == NDARRAY => match array(first) {
+        o if NDimArray::of(o).is_some() => match array(first) {
             (flat, shape) if shape.len() == 2 && shape[1] > 0 => Obj::tuple(
                 (flat.chunks(shape[1]))
                     .map(|c| Obj::tuple(c.to_vec()))
@@ -711,7 +712,7 @@ fn new_prufer(args: &[Obj]) -> Obj {
 
 fn ndarray(flat: Vec<Obj>, shape: Vec<usize>) -> Obj {
     let shape = Obj::tuple(shape.iter().map(|&n| point_obj(n)).collect());
-    plain(NDARRAY, vec![Obj::tuple(flat), shape])
+    NDimArray::new(Class::DENSE, Some(&Obj::tuple(flat)), Some(&shape)).into_obj()
 }
 
 /// The code, or the tree, that the object was made from.

@@ -194,6 +194,10 @@ impl CodePrinter {
     /// `_print_Piecewise`.
     pub(super) fn print_fortran_piecewise(&self, e: &Expr, target: Target<'_>) -> String {
         need_default(e);
+        let target = match super::codegen_nodes::has_assignment(e) {
+            true => Target::Statements,
+            false => target,
+        };
         let pieces = e.args();
         if let Target::Expression = target {
             if self.fortran_standard() < 95 {

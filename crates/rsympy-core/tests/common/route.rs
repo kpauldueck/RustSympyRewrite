@@ -9,6 +9,7 @@ use rsympy_core::testing;
 
 use super::common::Value;
 
+#[allow(dead_code)]
 pub fn to_obj(v: &Value) -> Obj {
     let all = |v: &[Value]| v.iter().map(to_obj).collect();
     match v {

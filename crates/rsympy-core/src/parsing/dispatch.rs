@@ -41,7 +41,8 @@ static BY_TARGET: LazyLock<HashMap<&'static str, &'static NsEntry>> = LazyLock::
 static OTHERS: LazyLock<Mutex<HashMap<String, &'static NsEntry>>> = LazyLock::new(Mutex::default);
 
 /// The class or function whose `module.qualname` is `target`. It need not
-/// be ported: using it then says so.
+/// be ported: using it then says so. What rsympy knows to be a class is one
+/// whatever `is_class` says, as the first caller makes the entry for all.
 pub fn object(target: &str, is_class: bool) -> Obj {
     let known = match target {
         "sympy.S" => super::namespace::default_global("S"),
@@ -63,17 +64,21 @@ pub fn object(target: &str, is_class: bool) -> Obj {
         return Obj::Entry(e);
     }
     let name: &'static str = Box::leak(target.to_string().into_boxed_str());
+    let module = super::lambdify::is_module(name);
     let entry: &'static NsEntry = Box::leak(Box::new(NsEntry {
         name: name.rsplit('.').next().expect("a name"),
-        kind: if enum_member(name) {
+        kind: if module || enum_member(name) {
             NsKind::Other
-        } else if is_class {
+        } else if is_class
+            || crate::testing::class_by_path(name).is_some()
+            || super::instance::class_row(name).is_some()
+        {
             NsKind::Type
         } else {
             NsKind::Callable
         },
-        defined: true,
-        callable: true,
+        defined: !module,
+        callable: !module,
         is_symbol: false,
         truthy: Truth::T,
         target: name,
@@ -109,6 +114,19 @@ pub(super) fn hidden_class(name: &str) -> Option<Obj> {
         | "PolarComplexRegion" => "sympy.sets.fancysets",
         "OrdinalZero" | "OrdinalOmega" => "sympy.sets.ordinals",
         "SetExpr" => "sympy.sets.setexpr",
+        "ArraySymbol"
+        | "ArrayElement"
+        | "ZeroArray"
+        | "OneArray"
+        | "ArrayTensorProduct"
+        | "ArrayAdd"
+        | "PermuteDims"
+        | "ArrayDiagonal"
+        | "ArrayElementwiseApplyFunc"
+        | "ArrayContraction"
+        | "Reshape" => "sympy.tensor.array.expressions.array_expressions",
+        "ArrayComprehension" => "sympy.tensor.array.array_comprehension",
+        "ArrayDerivative" => "sympy.tensor.array.array_derivatives",
         _ => return None,
     };
     Some(object(&format!("{module}.{name}"), true))
@@ -216,8 +234,14 @@ pub fn with_item(obj: &Obj, index: &Obj, value: &Obj) -> Option<Obj> {
 
 /// `obj[index] = value`.
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
-    super::core::basics::set_subscript(obj);
-    if let Obj::Dict(d) = obj {
+    if let Obj::Array(a) = obj {
+        // (the value may be the array itself)
+        let mut new = a.borrow().clone();
+        new.setitem(index, value);
+        *a.borrow_mut() = new;
+    } else if obj.as_expr().is_some_and(crate::tensor::is_array) {
+        eval::type_error("immutable N-dim array");
+    } else if let Obj::Dict(d) = obj {
         let mut d = d.borrow_mut();
         match d.iter_mut().find(|(k, _)| eval::py_eq(k, index)) {
             Some((_, v)) => *v = value.clone(),
@@ -402,7 +426,7 @@ pub fn iterate(obj: &Obj) -> Vec<Obj> {
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", e.class_name()),
         ),
-        Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => raise(
+        Obj::Int(_) | Obj::Bool(_) | Obj::Float(_) | Obj::Complex(..) | Obj::None => raise(
             ErrorKind::TypeError,
             format!("'{}' object is not iterable", eval::type_name(obj)),
         ),

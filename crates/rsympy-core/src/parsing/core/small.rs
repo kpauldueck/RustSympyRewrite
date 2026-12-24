@@ -1,15 +1,14 @@
-//! Small helpers of several modules: `cmath`, `sympy.plotting.utils`,
+//! Small helpers of several modules: `sympy.plotting.utils`,
 //! `ExprBuilder`, `LRARational`, and tables of `sympy.logic.boolalg`.
 
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
-use crate::rounding;
 use crate::traversal::Keys;
 
 use super::super::ast::Kind;
 use super::super::dispatch;
-use super::super::eval::{self, Args, index, is_plain, py_eq, sympify, type_error, type_name};
+use super::super::eval::{self, Args, index, py_eq, sympify, type_error, type_name};
 use super::super::instance::Instance;
 use super::super::pyobj::Obj;
 use super::super::routes::given;
@@ -19,56 +18,6 @@ const BUILDER: &str = "sympy.core.expr.ExprBuilder";
 const LRA_RATIONAL: &str = "sympy.logic.algorithms.lra_theory.LRARational";
 
 pub(super) const CLASSES: &[&str] = &[BUILDER, LRA_RATIONAL];
-
-// ---------------------------------------------------------------------------
-// cmath
-
-/// `complex(z)`.
-fn complex(o: &Obj) -> (f64, f64) {
-    match o {
-        Obj::Complex(re, im) => (*re, *im),
-        Obj::Float(x) => (*x, 0.0),
-        Obj::Int(_) | Obj::Bool(_) => (eval::int_to_float(&index(o).expect("an int")), 0.0),
-        Obj::Expr(e) if e.is_a(Tag::Expr) && is_plain(e) => rounding::py_complex(e),
-        o => not_ported(format!("cmath with a {}", type_name(o))),
-    }
-}
-
-/// `cmath.tanh(x + iy)`, as CPython computes it.
-fn tanh(x: f64, y: f64) -> (f64, f64) {
-    let (tx, ty, cx) = (x.tanh(), y.tan(), 1.0 / x.cosh());
-    let txty = tx * ty;
-    let denom = 1.0 + txty * txty;
-    (tx * (1.0 + ty * ty) / denom, ((ty / denom) * cx) * cx)
-}
-
-fn cmath(name: &str, o: &Obj) -> Option<Obj> {
-    if !matches!(
-        name,
-        "cos" | "sin" | "tan" | "cosh" | "sinh" | "tanh" | "exp"
-    ) {
-        return None;
-    }
-    let (x, y) = complex(o);
-    // (CPython has tables for these, and other formulas near an overflow)
-    if !x.is_finite() || !y.is_finite() || x.abs() > 300.0 || y.abs() > 300.0 {
-        not_ported("cmath with a number of this size");
-    }
-    let sinh = |x: f64, y: f64| (y.cos() * x.sinh(), y.sin() * x.cosh());
-    let cosh = |x: f64, y: f64| (y.cos() * x.cosh(), y.sin() * x.sinh());
-    // sin(z) = -i sinh(iz), cos(z) = cosh(iz), tan(z) = -i tanh(iz)
-    let turned = |(re, im): (f64, f64)| (im, -re);
-    let (re, im) = match name {
-        "sinh" => sinh(x, y),
-        "cosh" => cosh(x, y),
-        "tanh" => tanh(x, y),
-        "sin" => turned(sinh(-y, x)),
-        "cos" => cosh(-y, x),
-        "tan" => turned(tanh(-y, x)),
-        _ => (x.exp() * y.cos(), x.exp() * y.sin()),
-    };
-    Some(Obj::Complex(re, im))
-}
 
 // ---------------------------------------------------------------------------
 // sympy.plotting.utils
@@ -224,12 +173,6 @@ pub(super) fn lra_rational(value: Vec<Obj>) -> Obj {
 }
 
 pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
-    if let Some(name) = target.strip_prefix("cmath.") {
-        return match args.pos.as_slice() {
-            [z] => cmath(name, z).ok_or(args),
-            _ => Err(args),
-        };
-    }
     Ok(match target {
         "sympy.plotting.utils._plot_sympify" => {
             let [a] = args.bind(["args"], 1);

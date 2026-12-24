@@ -167,3 +167,8 @@ pub(super) fn hasattr(o: &Obj, name: &str) -> Option<bool> {
         None => false,
     })
 }
+
+/// Whether a class of this path is in the tables.
+pub(super) fn is_class(path: &str) -> bool {
+    row(path).is_some()
+}

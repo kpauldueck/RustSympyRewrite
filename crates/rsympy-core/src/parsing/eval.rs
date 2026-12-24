@@ -441,6 +441,7 @@ pub fn type_name(o: &Obj) -> String {
         Obj::Set(_) => "set".into(),
         Obj::FrozenSet(_) => "frozenset".into(),
         Obj::Slice(_) => "slice".into(),
+        Obj::Array(a) => a.borrow().class().name().into(),
         Obj::Expr(e) => e.class_name().to_string(),
         Obj::Matrix(m) => m.borrow().cls.name().into(),
         Obj::Kind(_) => "Kind".into(),
@@ -498,6 +499,8 @@ pub fn convert(o: &Obj) -> Option<Expr> {
             let pair = |(k, v): &(Obj, Obj)| raw(C::Tuple, vec![sympify_expr(k), sympify_expr(v)]);
             crate::containers::dict(items.iter().map(pair).collect())
         }
+        // self.as_immutable()
+        Obj::Array(a) => a.borrow().to_expr(),
         // (a converter is looked up along the class's MRO)
         Obj::Inst(i) if i.is(super::objects::DEFAULTDICT) => return convert(&i.base()),
         // lambda x: FiniteSet(*x)
@@ -1058,7 +1061,7 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
                 Kind::Sub => Obj::Complex(ar - br, ai - bi),
                 Kind::Mult => Obj::Complex(ar * br - ai * bi, ar * bi + ai * br),
                 Kind::Div => calls::complex_div((ar, ai), (br, bi)),
-                Kind::Pow => not_ported("complex powers in Python code"),
+                Kind::Pow => super::lambdify::complex_pow((ar, ai), (br, bi)),
                 _ => unsupported(op, a, b),
             }
         }
@@ -1357,7 +1360,7 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 v
             }
             Obj::Int(_) | Obj::Float(_) | Obj::Complex(..) => {
-                if !is_plain(e) && !e.is_a(Tag::SeqBase) {
+                if !is_plain(e) && !e.is_a(Tag::SeqBase) && !e.is_cls(C::Basic) {
                     not_ported(format!("{} == a Python number", e.class_name()));
                 }
                 numbers::py_eq(e, &sympify_strict(o))
@@ -1370,8 +1373,14 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                 false
             }
             Obj::Entry(en) if is_plain(e) && is_opaque(en) => false,
-            Obj::Tuple(_) if is_plain(e) => {
-                sympify_strict(o);
+            Obj::Tuple(v) if is_plain(e) => {
+                // (only strings can be such that sympify fails)
+                if !v
+                    .iter()
+                    .all(|x| matches!(x, Obj::List(_) | Obj::Dict(_)) || num(x).is_some())
+                {
+                    sympify_strict(o);
+                }
                 false
             }
             // a Tuple, or what cannot be sympified: no Set
@@ -1430,6 +1439,21 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     x.len() == y.len()
                         && x.iter()
                             .all(|(k, v)| y.iter().any(|(k2, v2)| py_eq(k, k2) && py_eq(v, v2)))
+                }
+                (Obj::Dict(_), o) | (o, Obj::Dict(_))
+                    if num(o).is_some()
+                        || matches!(
+                            o,
+                            Obj::None
+                                | Obj::Str(_)
+                                | Obj::Bytes(_)
+                                | Obj::Tuple(_)
+                                | Obj::List(_)
+                                | Obj::Set(_)
+                                | Obj::FrozenSet(_)
+                        ) =>
+                {
+                    false
                 }
                 (
                     Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Set(_),
@@ -1744,6 +1768,16 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
         (Obj::Entry(e), _) | (_, Obj::Entry(e)) if !is_opaque(e) => {
             not_ported("ordering these Python objects")
         }
+        // (dicts have no order)
+        (Obj::Dict(_), o) | (o, Obj::Dict(_))
+            if num(o).is_some()
+                || matches!(
+                    o,
+                    Obj::None | Obj::Str(_) | Obj::Tuple(_) | Obj::List(_) | Obj::Dict(_)
+                ) =>
+        {
+            fail()
+        }
         (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
             let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
             Obj::Bool(match op {
@@ -1859,6 +1893,13 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             super::printers::class_attribute(e.target, name).expect("just found")
         }
         Obj::Printer(p) => super::printers::attribute(p, name),
+        Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
+            f.imp.expect("just seen").get()
+        }
+        Obj::UndefFunction(_) if name == "_imp_" => raise(
+            ErrorKind::AttributeError,
+            "type object has no attribute '_imp_'",
+        ),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         // (what is no method is not called either: the call says so)
@@ -2033,6 +2074,9 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             let c = s.chars().nth(pick(s.chars().count())).expect("in range");
             Obj::str(&c.to_string())
         }
+        Obj::Expr(e) if super::routes_array::has_subscript(e) => {
+            super::routes_array::subscript(e, idx)
+        }
         Obj::Expr(e) if e.is_a(Tag::SeqBase) || e.is_a(Tag::SeriesBase) => {
             super::routes_sequences::subscript(e, idx)
         }
@@ -2046,16 +2090,6 @@ pub fn subscript(obj: &Obj, idx: &Obj) -> Obj {
             }
             let name = e.name().expect("a Symbol has a name");
             Obj::Expr(crate::symbol::symbol(&format!("{name}[{i}]")))
-        }
-        Obj::Expr(e) if e.is_cls(C::IndexedBase) => {
-            Obj::Expr(super::routes_tensor::getitem(e, idx))
-        }
-        Obj::Expr(e) if e.is_cls(C::TensorProduct) => {
-            let indices: Vec<Expr> = super::dispatch::iterate(idx)
-                .iter()
-                .map(sympify_expr)
-                .collect();
-            Obj::Expr(crate::tensor::product_getitem(e, &indices))
         }
         Obj::Expr(e) if !is_plain(e) => routes_gaps::subscript(e, idx)
             .unwrap_or_else(|| not_ported(format!("indexing a {}", e.class_name()))),
@@ -2248,7 +2282,11 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             objects::call_method(&m.0, &m.1, args)
         }
         Obj::Method(m) if let Obj::Printer(p) = &m.0 => super::printers::method(p, &m.1, args),
-        Obj::Method(m) if m.0.as_expr().is_none() && calls::interval_method(&m.1).is_some() => {
+        Obj::Method(m) if m.0.as_expr().is_none() => {
+            let args = match areas::method(&m.0, &m.1, args) {
+                Ok(v) => return v,
+                Err(args) => args,
+            };
             // cls(a, b, left_open, right_open)
             let mut args = args;
             let Some((left, right)) = calls::interval_method(&m.1) else {
@@ -2407,7 +2445,15 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
                     Obj::Expr(crate::accumbounds::abs(e))
                 }
-                Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
+                // _Py_c_abs
+                Obj::Complex(re, im) => {
+                    let r = re.hypot(*im);
+                    if r.is_infinite() && re.is_finite() && im.is_finite() {
+                        raise(ErrorKind::OverflowError, "absolute value too large");
+                    }
+                    Obj::Float(r)
+                }
+                Obj::Expr(_) | Obj::Entry(_) => not_ported("this abs()"),
                 o => match num(o) {
                     Some(Num::I(i)) => Obj::Int(i.abs()),
                     Some(Num::F(x)) => Obj::Float(x.abs()),
@@ -2536,7 +2582,7 @@ fn optional_evaluate(v: Option<Obj>) -> bool {
 /// Relationals, the Boolean functions and the `Function`s.
 fn new_node(cls: C, args: Args) -> Expr {
     if matches!(cls, C::IndexedBase | C::Indexed | C::Idx) {
-        return super::routes_tensor::construct(cls, args);
+        return super::routes_array::construct(cls, args);
     }
     let mut args = match routes_gaps::construct(cls, args) {
         Ok(e) => return e,
@@ -2926,10 +2972,7 @@ fn new_function(args: Args) -> Obj {
         None => f,
     };
     Obj::UndefFunction(match imp {
-        Some(imp) => functions::application::implemented(
-            &f,
-            functions::implementation::Implementation::new(&imp),
-        ),
+        Some(imp) => functions::application::with_imp(&f, functions::imp::Imp::new(imp)),
         None => f,
     })
 }

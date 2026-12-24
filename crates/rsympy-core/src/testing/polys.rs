@@ -105,6 +105,12 @@ impl Parser<'_> {
                 let r = PolyRing::new(symbols, domain, Order::Lex);
                 crate::parsing::routes_puiseux::ring_obj(&r)
             }
+            "MutableDenseNDimArray" | "MutableSparseNDimArray" => {
+                self.ident();
+                let class = super::array_class(&name).expect("one of the arrays");
+                let args = self.args();
+                self.array(class, args).into_obj()
+            }
             "FracField_" => Obj::Field(self.ring("FracField_")),
             "DMP_" => {
                 self.ident();
@@ -870,6 +876,11 @@ pub fn encode_obj(o: &Obj) -> Option<(&'static str, String)> {
         return Some((p.class(), routes_modules::state_text(o)));
     }
     let kind = match o {
+        Obj::Array(a) => {
+            let a = a.borrow();
+            out.push_str(&super::encode_array(&a));
+            a.class().path()
+        }
         Obj::Domain(k) => {
             write_domain(&mut out, k);
             domain_type(k)
