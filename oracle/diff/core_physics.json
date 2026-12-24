@@ -55221,8 +55221,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "\nConflicting values found for positional argument `var` ({b, a}).\nSpecify it manually."
+    }
    },
    "out": {
     "error": "ValueError"
@@ -55526,8 +55525,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "\nConflicting values found for positional argument `var` ({a, s}).\nSpecify it manually."
+    }
    },
    "out": {
     "error": "ValueError"
@@ -55760,8 +55758,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "\nConflicting values found for positional argument `var` ({s, p}).\nSpecify it manually."
+    }
    },
    "out": {
     "error": "ValueError"
@@ -102706,8 +102703,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "cannot determine truth value of Relational: l < 0"
+    }
    },
    "out": {
     "error": "TypeError"
@@ -103815,8 +103811,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "cannot determine truth value of Relational: Abs(128*P/15 + 5*w/4 + 112/5) > Abs(128*P/15 + 5*w/4 + 192/5)"
+    }
    },
    "out": {
     "error": "TypeError"
@@ -103839,8 +103834,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "cannot determine truth value of Relational: Abs(27*w/10 + 64/5) > 0"
+    }
    },
    "out": {
     "error": "TypeError"
@@ -104075,8 +104069,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "cannot determine truth value of Relational: Abs(24*w/5 + 1/2) > Abs(16*w/5 - 1/2)"
+    }
    },
    "out": {
     "error": "TypeError"
@@ -104407,8 +104400,7 @@
       "path": "sympy.core.symbol.symbols",
       "class": false
      }
-    },
-    "message": "cannot determine truth value of Relational: Abs(C3*Piecewise((-5**(2/3)*6**(1/3)*(C3*E*I0)**(1/3)/10 - 2**(1/3)*3**(5/6)*5**(2/3)*I*(C3*E*I0)**(1/3)/10, ((C3*E*I0)**(1/3)*(-150**(1/3) - 3**(5/6)*50**("
+    }
    },
    "out": {
     "error": "TypeError"
@@ -112677,8 +112669,7 @@
      "volt": {
       "expr": "sympy.physics.units.quantities.Quantity(Symbol('volt'), Symbol('V'))"
      }
-    },
-    "message": "addends have incompatible dimensions: {((Dimension(current), 2), (Dimension(length), -4), (Dimension(mass), -2), (Dimension(time), 6)), ((Dimension(length, L), 3),)}"
+    }
    },
    "out": {
     "error": "ValueError"
@@ -112859,8 +112850,7 @@
      "radian": {
       "expr": "sympy.physics.units.quantities.Quantity(Symbol('radian'), Symbol('rad'))"
      }
-    },
-    "message": "addends have incompatible dimensions: {(), ((Dimension(mass, M), -1),)}"
+    }
    },
    "out": {
     "error": "ValueError"
@@ -113281,8 +113271,7 @@
      "second": {
       "expr": "sympy.physics.units.quantities.Quantity(Symbol('second'), Symbol('s'))"
      }
-    },
-    "message": "addends have incompatible dimensions: {((Dimension(amount_of_substance), 1),), ((Dimension(time, T), 2),)}"
+    }
    },
    "out": {
     "error": "ValueError"
@@ -114058,8 +114047,7 @@
      "meter": {
       "expr": "sympy.physics.units.quantities.Quantity(Symbol('meter'), Symbol('m'))"
      }
-    },
-    "message": "addends have incompatible dimensions: {((Dimension(length, L), 1/2), (Dimension(mass, M), 2)), ((Dimension(mass, M), 1),)}"
+    }
    },
    "out": {
     "error": "ValueError"
@@ -114129,8 +114117,7 @@
      "radian": {
       "expr": "sympy.physics.units.quantities.Quantity(Symbol('radian'), Symbol('rad'))"
      }
-    },
-    "message": "addends have incompatible dimensions: {((Dimension(length, L), 1/2),), ()}"
+    }
    },
    "out": {
     "error": "ValueError"
@@ -114402,8 +114389,7 @@
      "pascal": {
       "expr": "sympy.physics.units.quantities.Quantity(Symbol('pascal'), Symbol('Pa'))"
      }
-    },
-    "message": "addends have incompatible dimensions: {((Dimension(length), -2), (Dimension(mass), 2), (Dimension(temperature, T), 1/2), (Dimension(time), -4)), ((Dimension(length, L), 3),)}"
+    }
    },
    "out": {
     "error": "ValueError"
@@ -114762,8 +114748,7 @@
      "pascal": {
       "expr": "sympy.physics.units.quantities.Quantity(Symbol('pascal'), Symbol('Pa'))"
      }
-    },
-    "message": "addends have incompatible dimensions: {((Dimension(length), 1), (Dimension(mass), -1), (Dimension(temperature, T), 1/2), (Dimension(time), 2)), ((Dimension(time, T), 1),)}"
+    }
    },
    "out": {
     "error": "ValueError"
