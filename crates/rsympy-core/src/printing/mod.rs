@@ -15,6 +15,7 @@
 //! `Printer._as_ordered_terms`.
 
 mod c;
+mod code_lists;
 mod code_matrices;
 pub mod codeprinter;
 pub mod conventions;
@@ -32,8 +33,10 @@ pub mod precedence;
 pub mod pretty;
 mod pretty_matrices;
 pub mod pretty_symbology;
+mod printer_objects;
 mod python;
 pub mod python_printer;
+mod registered;
 pub mod repr;
 pub(crate) mod rust;
 pub mod smtlib;

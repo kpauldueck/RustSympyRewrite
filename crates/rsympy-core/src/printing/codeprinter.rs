@@ -7,10 +7,11 @@
 //! [`CodePrinter::call`] goes to the module holding that class's methods.
 //! A `StrPrinter` is part of every code printer; it dispatches back to it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use super::precedence::prec;
+use super::registered::Registered;
 use super::str::{Derived, FullPrec, StrPrinter, StrSettings};
 use super::{Obj, lt_zero, neg, str_of};
 use crate::error::{ErrorKind, not_ported, raise};
@@ -143,11 +144,18 @@ pub struct CodePrinter {
     /// `math_macros` of the C printers.
     pub(super) math_macros: Vec<(Expr, String)>,
     /// `_number_symbols`, a set.
-    number_symbols: RefCell<Vec<(Expr, Expr)>>,
+    pub(super) number_symbols: RefCell<Vec<(Expr, Expr)>>,
     /// `_not_supported`, a set.
-    not_supported: RefCell<Vec<Expr>>,
+    pub(super) not_supported: RefCell<Vec<Expr>>,
     /// `mangled_symbols` of the Fortran printer.
     pub(super) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
+    /// `module_imports` of the Python printers.
+    pub(super) registered: RefCell<Registered>,
+    /// `reserved_words` that the class does not have.
+    pub(super) reserved: RefCell<Vec<String>>,
+    /// Whether `doprint` has not made `_not_supported` and
+    /// `_number_symbols` yet.
+    pub(super) bare: Cell<bool>,
 }
 
 /// The error of the methods that a subclass must have.
@@ -323,6 +331,9 @@ impl CodePrinter {
             number_symbols: RefCell::default(),
             not_supported: RefCell::default(),
             mangled_symbols: RefCell::default(),
+            registered: RefCell::default(),
+            reserved: RefCell::default(),
+            bare: Cell::new(false),
         });
         p.check_settings();
         p
@@ -368,7 +379,6 @@ impl CodePrinter {
         self.info.language
     }
 
-    /// `self._settings.get(name)`.
     /// Whether there is a code printer called `class`.
     pub fn exists(class: &str) -> bool {
         PRINTERS.iter().any(|p| p.name == class)
@@ -379,24 +389,12 @@ impl CodePrinter {
         PRINTERS.iter().any(|p| p.name == class && p.takes_none)
     }
 
-    /// `self._print(e)` outside `doprint`, which makes `_not_supported` and
-    /// `_number_symbols`: without them nothing can be put there.
-    pub fn bare_print(&self, e: &Expr) -> String {
-        let s = self.print(e);
-        if !self.not_supported.borrow().is_empty() || !self.number_symbols.borrow().is_empty() {
-            raise(
-                ErrorKind::AttributeError,
-                "object has no attribute '_not_supported'",
-            );
-        }
-        s
-    }
-
     /// `self._settings`.
     pub fn settings(&self) -> &[(String, Obj)] {
         &self.settings
     }
 
+    /// `self._settings.get(name)`.
     pub(super) fn setting(&self, name: &str) -> Option<&Obj> {
         self.settings
             .iter()
@@ -674,7 +672,8 @@ impl CodePrinter {
     }
 
     /// `doprint` from where the lines are printed.
-    fn finish(&self, print: impl FnOnce() -> String) -> Obj {
+    pub(super) fn finish(&self, print: impl FnOnce() -> String) -> Obj {
+        self.bare.set(false);
         self.not_supported.take();
         self.number_symbols.take();
         let text = print();
@@ -719,7 +718,7 @@ impl CodePrinter {
     // ----- what depends on the language -----
 
     /// `self._get_comment(text)`.
-    fn comment(&self, text: &str) -> String {
+    pub(super) fn comment(&self, text: &str) -> String {
         match self.language() {
             "C" | "C++" => format!("/* {text} */"),
             "Fortran" => format!("! {text}"),
@@ -782,6 +781,7 @@ impl CodePrinter {
             "Fortran" => self.format_fortran(lines),
             "Julia" => super::julia::indent_matlab(lines, "    "),
             "Octave" => super::julia::indent_matlab(lines, "  "),
+            "" => subclass_responsibility(),
             l => not_ported(format!("formatting {l} code")),
         }
     }
@@ -868,7 +868,7 @@ impl CodePrinter {
 
     /// The name, changed if the language reserves it.
     pub(super) fn reserved_name(&self, name: String) -> String {
-        if !self.info.reserved_words.contains(&&*name) {
+        if !self.info.reserved_words.contains(&&*name) && !self.reserved.borrow().contains(&name) {
             return name;
         }
         if self.flag("error_on_reserved") {
@@ -977,6 +977,7 @@ impl CodePrinter {
     /// A Number symbol that is not implemented here or with _printmethod is
     /// registered and evaluated.
     pub(super) fn register_number_symbol(&self, e: &Expr) -> String {
+        self.need_sets("_number_symbols");
         let value = float_of(e, self.precision());
         let mut set = self.number_symbols.borrow_mut();
         if !set.iter().any(|(k, _)| k == e) {
@@ -1068,6 +1069,7 @@ impl CodePrinter {
                 ),
             );
         }
+        self.need_sets("_not_supported");
         insert(&self.not_supported, e);
         self.empty_printer(e)
     }
@@ -1169,6 +1171,9 @@ impl CodePrinter {
 
     /// `self._module_format(fqn)` of the Python printers.
     pub(super) fn module_format(&self, fqn: &str) -> String {
+        if let Some((module, name)) = fqn.rsplit_once('.') {
+            self.use_module(module, name);
+        }
         if self.flag("fully_qualified_modules") {
             return fqn.to_string();
         }

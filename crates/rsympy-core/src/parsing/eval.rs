@@ -1735,9 +1735,7 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             ErrorKind::AttributeError,
             format!("'NoneType' object has no attribute '{name}'"),
         ),
-        Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
-            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
-        }
+        Obj::Printer(p) => super::code_printers::attribute(p, name),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
@@ -2094,7 +2092,7 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
             objects::call_method(&m.0, &m.1, args)
         }
         Obj::Method(m) if matches!(m.0, Obj::Printer(_)) => {
-            super::routes_printing::printer_method(&m.0, &m.1, args)
+            super::code_printers::method(&m.0, &m.1, args)
         }
         Obj::Method(m) if m.0.as_expr().is_none() && calls::interval_method(&m.1).is_some() => {
             // cls(a, b, left_open, right_open)

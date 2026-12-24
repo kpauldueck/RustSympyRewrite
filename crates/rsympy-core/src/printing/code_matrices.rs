@@ -336,6 +336,17 @@ impl CodePrinter {
             }
             "_print_ZeroMatrix" => format!("{}({})", f("zeros"), self.print_shape(e)),
             "_print_OneMatrix" => format!("{}({})", f("ones"), self.print_shape(e)),
+            // (`FunctionMatrix.__new__` makes a Lambda of any function)
+            "_print_FunctionMatrix" => {
+                let lamda = e.arg(2);
+                format!(
+                    "{}(lambda {}: {}, {})",
+                    f("fromfunction"),
+                    self.comma(lamda.arg(0).args()),
+                    self.print(lamda.arg(1)),
+                    self.print_shape(e)
+                )
+            }
             "_print_HadamardProduct" => nested("multiply"),
             "_print_KroneckerProduct" => nested("kron"),
             "_print_Adjoint" => format!("{}({}({}))", f("conjugate"), f("transpose"), arg(0)),
@@ -468,6 +479,33 @@ impl CodePrinter {
             ("OctaveCodePrinter", "_print_MatrixBase") => self.octave_matrix(mat()),
             ("OctaveCodePrinter", "_print_MatrixElement") => {
                 format!("{}({}, {})", self.parent(e), next(1), next(2))
+            }
+
+            ("SciPyPrinter", "_print_SparseRepMatrix") => {
+                let (mut rows, mut cols, mut data) = (vec![], vec![], vec![]);
+                for ((r, c), v) in mat().todok() {
+                    rows.push(r.to_string());
+                    cols.push(c.to_string());
+                    data.push(str_of(&v));
+                }
+                format!(
+                    "{}(([{}], ([{}], [{}])), shape=({}, {}))",
+                    self.module_format("scipy.sparse.coo_matrix"),
+                    data.join(", "),
+                    rows.join(", "),
+                    cols.join(", "),
+                    mat().rows(),
+                    mat().cols()
+                )
+            }
+            ("JuliaCodePrinter" | "OctaveCodePrinter", "_print_SparseRepMatrix") => {
+                self.matlab_sparse(mat(), class == "JuliaCodePrinter")
+            }
+            ("MCodePrinter", "_print_ImmutableDenseMatrix") => {
+                self.mathematica_matrix(mat(), false)
+            }
+            ("MCodePrinter", "_print_ImmutableSparseMatrix") => {
+                self.mathematica_matrix(mat(), true)
             }
 
             ("MapleCodePrinter", "_print_MatrixBase") => self.maple_matrix(mat(), false),
