@@ -216,7 +216,7 @@ impl FormulaCollection {
             if entry.symbols.is_empty() {
                 continue;
             }
-            for repl in entry.find_instantiations(func) {
+            for repl in find_instantiations(&entry.symbols, &entry.func, func) {
                 let func2 = entry.func.xreplace(&repl);
                 if !func2.is_suitable_origin() {
                     continue;
@@ -293,89 +293,87 @@ fn cartesian(lists: &[Vec<Expr>]) -> Vec<Vec<Expr>> {
     })
 }
 
-impl Entry {
-    /// `self.find_instantiations(func)`: values of the free symbols that may
-    /// make the formula's function match `func`.
-    ///
-    /// SymPy goes over the residue classes of a trial as a `set`, so when a
-    /// trial does not match, how many of its shifts are looked at before the
-    /// loop stops depends on the hash seed. Those shifts only widen the
-    /// range of trials, by ones that are further away than the best.
-    pub fn find_instantiations(&self, func: &HyperFunction) -> Vec<PyDict<Expr, Expr>> {
-        let (ap, bq) = (&func.ap, &func.bq);
-        if func.sizes() != self.func.sizes() {
-            raise(
-                ErrorKind::TypeError,
-                "Cannot instantiate other number of parameters",
-            );
-        }
-        let symbol_values: Vec<Vec<Expr>> = self
-            .symbols
-            .iter()
-            .map(|a| {
-                if self.func.ap.contains(a) {
-                    ap.clone()
-                } else if self.func.bq.contains(a) {
-                    bq.clone()
-                } else {
-                    raise(
-                        ErrorKind::ValueError,
-                        format!(
-                            "At least one of the parameters of the formula must be equal to {a}"
-                        ),
-                    )
+/// `self.find_instantiations(func)`: values of the free symbols that may
+/// make the formula's function match `func`.
+///
+/// SymPy goes over the residue classes of a trial as a `set`, so when a
+/// trial does not match, how many of its shifts are looked at before the
+/// loop stops depends on the hash seed. Those shifts only widen the
+/// range of trials, by ones that are further away than the best.
+pub fn find_instantiations(
+    symbols: &[Expr],
+    own: &HyperFunction,
+    func: &HyperFunction,
+) -> Vec<PyDict<Expr, Expr>> {
+    let (ap, bq) = (&func.ap, &func.bq);
+    if func.sizes() != own.sizes() {
+        raise(
+            ErrorKind::TypeError,
+            "Cannot instantiate other number of parameters",
+        );
+    }
+    let symbol_values: Vec<Vec<Expr>> = symbols
+        .iter()
+        .map(|a| {
+            if own.ap.contains(a) {
+                ap.clone()
+            } else if own.bq.contains(a) {
+                bq.clone()
+            } else {
+                raise(
+                    ErrorKind::ValueError,
+                    format!("At least one of the parameters of the formula must be equal to {a}"),
+                )
+            }
+        })
+        .collect();
+    let (abuckets, bbuckets) = (sift_mod1(ap), sift_mod1(bq));
+    let mut critical_values: Vec<Vec<Expr>> = vec![vec![s::zero()]; symbols.len()];
+    let mut result = Vec::new();
+    let n = dummy(None, &[]);
+    for values in cartesian(&symbol_values) {
+        let repl: PyDict<Expr, Expr> = symbols.iter().cloned().zip(values).collect();
+        let symb_a = sift(&own.ap, |x| mod1(&x.xreplace(&repl)));
+        let symb_b = sift(&own.bq, |x| mod1(&x.xreplace(&repl)));
+        for (known, obucket) in [(&abuckets, &symb_a), (&bbuckets, &symb_b)] {
+            let more = obucket.keys().filter(|k| !known.contains_key(*k));
+            for m in known.keys().chain(more) {
+                let (targets, exprs) = (bucket(known, m), bucket(obucket, m));
+                if targets.len() != exprs.len() {
+                    break;
                 }
+                for (a, vals) in symbols.iter().zip(&mut critical_values) {
+                    let value = repl.get(a).expect("a value for each symbol");
+                    if !value.free_symbols().is_empty() {
+                        continue;
+                    }
+                    let mut repl0 = repl.clone();
+                    repl0.insert(a.clone(), value + &n);
+                    for e in exprs.iter().filter(|e| e.has(a)) {
+                        for target in targets {
+                            vals.push(solve_shift(&(e.xreplace(&repl0) - target), &n));
+                        }
+                    }
+                }
+            }
+        }
+        let ranges: Vec<Vec<Expr>> = symbols
+            .iter()
+            .zip(&critical_values)
+            .map(|(a, vals)| {
+                let a0 = repl.get(a).expect("a value for each symbol");
+                let (min, max) = (floor(&extreme(vals, false)), ceiling(&extreme(vals, true)));
+                let (Some(min), Some(max)) = (int(&min), int(&max)) else {
+                    not_ported("find_instantiations: a range of this size")
+                };
+                (min..=max).map(|n| a0 + n).collect()
             })
             .collect();
-        let (abuckets, bbuckets) = (sift_mod1(ap), sift_mod1(bq));
-        let mut critical_values: Vec<Vec<Expr>> = vec![vec![s::zero()]; self.symbols.len()];
-        let mut result = Vec::new();
-        let n = dummy(None, &[]);
-        for values in cartesian(&symbol_values) {
-            let repl: PyDict<Expr, Expr> = self.symbols.iter().cloned().zip(values).collect();
-            let symb_a = sift(&self.func.ap, |x| mod1(&x.xreplace(&repl)));
-            let symb_b = sift(&self.func.bq, |x| mod1(&x.xreplace(&repl)));
-            for (known, obucket) in [(&abuckets, &symb_a), (&bbuckets, &symb_b)] {
-                let more = obucket.keys().filter(|k| !known.contains_key(*k));
-                for m in known.keys().chain(more) {
-                    let (targets, exprs) = (bucket(known, m), bucket(obucket, m));
-                    if targets.len() != exprs.len() {
-                        break;
-                    }
-                    for (a, vals) in self.symbols.iter().zip(&mut critical_values) {
-                        let value = repl.get(a).expect("a value for each symbol");
-                        if !value.free_symbols().is_empty() {
-                            continue;
-                        }
-                        let mut repl0 = repl.clone();
-                        repl0.insert(a.clone(), value + &n);
-                        for e in exprs.iter().filter(|e| e.has(a)) {
-                            for target in targets {
-                                vals.push(solve_shift(&(e.xreplace(&repl0) - target), &n));
-                            }
-                        }
-                    }
-                }
-            }
-            let ranges: Vec<Vec<Expr>> = self
-                .symbols
-                .iter()
-                .zip(&critical_values)
-                .map(|(a, vals)| {
-                    let a0 = repl.get(a).expect("a value for each symbol");
-                    let (min, max) = (floor(&extreme(vals, false)), ceiling(&extreme(vals, true)));
-                    let (Some(min), Some(max)) = (int(&min), int(&max)) else {
-                        not_ported("find_instantiations: a range of this size")
-                    };
-                    (min..=max).map(|n| a0 + n).collect()
-                })
-                .collect();
-            for l in cartesian(&ranges) {
-                result.push(self.symbols.iter().cloned().zip(l).collect());
-            }
+        for l in cartesian(&ranges) {
+            result.push(symbols.iter().cloned().zip(l).collect());
         }
-        result
     }
+    result
 }
 
 fn int(e: &Expr) -> Option<i64> {
