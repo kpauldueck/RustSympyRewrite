@@ -63,7 +63,6 @@ UNPORTABLE = [
     ("sympy.plotting.pygletplot", "a plotting backend"),
     ("sympy.plotting.backends", "a plotting backend"),
     ("sympy.plotting.plot", "a plotting backend"),
-    ("sympy.physics.control.control_plots", "a plotting backend"),
     ("sympy.physics.quantum.circuitplot", "a plotting backend"),
     ("sympy.printing.llvmjitcode", "llvmlite"),
     ("sympy.printing.preview", "running LaTeX"),
@@ -82,6 +81,13 @@ UNPORTABLE = [
     ("copy.", "Python's copy module"),
     ("inspect.", "Python introspection"),
 ]
+# the same for whole names: control_plots also has functions that only compute
+UNPORTABLE_NAMES = {
+    f"sympy.physics.control.control_plots.{name}": "a plotting backend"
+    for name in ("pole_zero_plot", "step_response_plot", "impulse_response_plot",
+                 "ramp_response_plot", "bode_magnitude_plot", "bode_phase_plot",
+                 "bode_plot", "nyquist_plot", "nichols_plot")
+}
 UNPORTABLE_ATTRIBUTES = {
     "__dict__", "__slots__", "__doc__", "__module__", "__code__", "__wrapped__",
     "__annotations__", "__signature__", "__hash__", "__reduce__",
@@ -275,7 +281,7 @@ class Recorder:
         for prefix, reason in UNPORTABLE:
             if name.startswith(prefix):
                 return reason
-        return None
+        return UNPORTABLE_NAMES.get(name)
 
     def c(self, f):
         """f(...)"""

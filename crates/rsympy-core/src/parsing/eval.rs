@@ -511,6 +511,7 @@ pub(crate) fn convert(o: &Obj) -> Option<Expr> {
                 _ => not_ported("a _sympy_ method that gives no SymPy object"),
             }
         }
+        Obj::Inst(_) if let Some(n) = numeric::python_number(o) => return convert(&n),
         // converter[dict], found along the __mro__
         Obj::Inst(i) if i.is("collections.defaultdict") => return convert(&i.base()),
         Obj::Inst(i) if super::protocol::handles(o).is_some() && !matches!(i.base(), Obj::None) => {
@@ -663,6 +664,15 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     }
     if matobj::is_matrix(a) || matobj::is_matrix(b) {
         return matobj::binop(op, a, b);
+    }
+    match (a, b) {
+        (Obj::Expr(_), Obj::Inst(_)) if let Some(n) = numeric::python_number(b) => {
+            return binop(op, a, &n);
+        }
+        (Obj::Inst(_), Obj::Expr(_)) if let Some(n) = numeric::python_number(a) => {
+            return binop(op, &n, b);
+        }
+        _ => {}
     }
     if objects::involved(a) || objects::involved(b) {
         return objects::binop(op, a, b).unwrap_or_else(|| unsupported(op, a, b));
@@ -1173,6 +1183,16 @@ pub(crate) fn unary(op: Kind, a: &Obj) -> Obj {
 
 pub(crate) fn compare_op(op: Kind, a: &Obj, b: &Obj) -> Obj {
     match op {
+        Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
+            if let (Obj::Expr(_), Some(n)) = (a, numeric::python_number(b)) =>
+        {
+            compare_op(op, a, &n)
+        }
+        Kind::Eq | Kind::NotEq | Kind::Lt | Kind::LtE | Kind::Gt | Kind::GtE
+            if let (Some(n), Obj::Expr(_)) = (numeric::python_number(a), b) =>
+        {
+            compare_op(op, &n, b)
+        }
         Kind::Eq
             if (super::protocol::handles(a).or(super::protocol::handles(b))).is_some()
                 && areas::eq(a, b).is_none()

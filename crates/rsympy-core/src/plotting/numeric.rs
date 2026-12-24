@@ -133,6 +133,15 @@ impl Value {
     }
 }
 
+/// `x.item()` of one of numpy's numbers. With a SymPy object next to it, one
+/// of these behaves like the number of Python's.
+pub(crate) fn python_number(o: &Obj) -> Option<Obj> {
+    match o {
+        Obj::Inst(i) if SCALARS.contains(&i.path()) => i.args().first().cloned(),
+        _ => None,
+    }
+}
+
 /// `np.float64(x)` as an object.
 pub(crate) fn float64(x: f64) -> Obj {
     Obj::Inst(Inst::plain(SCALARS[0], vec![Obj::Float(x)]))
