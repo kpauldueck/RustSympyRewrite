@@ -153,8 +153,8 @@ pub(super) fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             _ => Obj::Float(0.0),
         },
         ("callable", [o]) if plain && !matches!(o, Obj::Inst(_)) => Obj::Bool(o.callable()),
-        ("getattr", [o, Obj::Str(n)]) if plain => eval::getattr(o, n),
-        ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| eval::getattr(o, n)) {
+        ("getattr", [o, Obj::Str(n)]) if plain => crate::parsing::members::read(o, n),
+        ("getattr", [o, Obj::Str(n), default]) if plain => match catch(|| crate::parsing::members::read(o, n)) {
             Ok(v) => v,
             Err(e) if e.kind == ErrorKind::AttributeError => default.clone(),
             Err(e) => reraise(e),
