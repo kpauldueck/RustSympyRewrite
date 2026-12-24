@@ -4,6 +4,8 @@
 //! Not ported: the series methods, `hyperexpand` (what expanding with
 //! `func` and simplifying call) and `limit`.
 
+mod series;
+
 use std::collections::HashMap;
 
 use super::*;
@@ -153,6 +155,11 @@ pub(crate) fn hyper_ordered(ap: &[Expr], bq: &[Expr], z: &Expr, evaluate: Option
 impl Head for HyperHead {
     fn class_id(&self) -> C {
         C::Hyper
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::hyper_nseries;
+        leading_term = series::hyper_leading_term;
     }
 
     /// `hyper.__new__(ap, bq, z, evaluate=...)`.
@@ -413,6 +420,10 @@ pub(crate) fn meijerg_ordered(parts: [Vec<Expr>; 4], z: &Expr, evaluate: Option<
 impl Head for MeijergHead {
     fn class_id(&self) -> C {
         C::Meijerg
+    }
+
+    crate::series::hooks::series_hooks! {
+        leading_term = series::meijerg_leading_term;
     }
 
     /// `meijerg.__new__(*args)`: `an, ap, bm, bq, z` or

@@ -1,5 +1,7 @@
 //! `sympy.functions.special.singularity_functions`.
 
+mod series;
+
 use super::*;
 use crate::assume::fuzzy_not;
 use crate::error::not_ported;
@@ -36,6 +38,11 @@ pub struct SingularityFunctionHead;
 impl Head for SingularityFunctionHead {
     fn class_id(&self) -> C {
         C::SingularityFunction
+    }
+
+    crate::series::hooks::series_hooks! {
+        nseries_to = series::nseries;
+        leading_term = series::leading_term;
     }
 
     fn fdiff(&self, e: &Expr, argindex: usize) -> Expr {

@@ -15,6 +15,7 @@
 //! This file has the parts that evaluation itself calls: `signsimp`
 //! (`Abs.eval`), `logcombine` (`exp.eval`) and `posify`.
 
+pub mod bessel;
 pub mod combsimp;
 pub mod constant;
 pub mod dotprod;
