@@ -1781,6 +1781,13 @@ pub(crate) fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         Ok(v) => return v,
         Err(args) => args,
     };
+    let args = match func {
+        Obj::Method(m) => match areas::method(&m.0, &m.1, args) {
+            Ok(v) => return v,
+            Err(args) => args,
+        },
+        _ => args,
+    };
     match func {
         f if polyobj::is_ours(f) => super::routes_polys::call_object(f, args),
         Obj::Method(m) if polyobj::is_ours(&m.0) || super::routes_polys::is_class(&m.0) => {
@@ -2091,6 +2098,13 @@ fn new_node(cls: C, args: Args) -> Expr {
         Err(args) => args,
     };
     let evaluate = args.take("evaluate");
+    // Heaviside.__new__(cls, arg, H0=S.Half, **options)
+    if cls == C::Heaviside
+        && args.pos.len() == 1
+        && let Some(h0) = args.take("H0")
+    {
+        args.pos.push(h0);
+    }
     if matches!(
         cls,
         C::Equality

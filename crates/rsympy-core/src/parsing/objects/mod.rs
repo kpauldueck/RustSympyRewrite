@@ -92,7 +92,11 @@ const BASIC: &[&str] = &[small::GRAY, small::POLYHEDRON, NDARRAY];
 
 /// Whether objects of this class are modelled.
 pub(super) fn known(path: &str) -> bool {
-    STATEFUL.contains(&path) || fp::OURS.contains(&path) || lie::OURS.contains(&path)
+    STATEFUL.contains(&path)
+        || super::routes_roots::OURS.contains(&path)
+        || path == super::routes_monomials::MONOMIAL
+        || fp::OURS.contains(&path)
+        || lie::OURS.contains(&path)
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -711,6 +715,9 @@ pub(super) fn py_str(o: &Obj, repr: bool) -> String {
                 .map(|g| format!("    {}", py_str(g, false)))
                 .collect();
             return format!("PermutationGroup([\n{}])", gens.join(",\n"));
+        }
+        Obj::Inst(i) if i.is(super::routes_monomials::MONOMIAL) && !repr => {
+            return super::routes_monomials::py_str(i);
         }
         Obj::Inst(i) if free::ours(i) => return free::py_str(i),
         Obj::Inst(i) if fp::ours(i) && fp::py_str(i).is_some() => {

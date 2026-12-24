@@ -2514,6 +2514,14 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
         precedence: Precedence::Value(70),
         traditional: None,
     },
+    // Multigamma
+    PrintInfo {
+        repr_print: "_print_Function",
+        latex_print: "_print_Function",
+        latex_exp: true,
+        precedence: Precedence::Value(70),
+        traditional: None,
+    },
     // Jacobi
     PrintInfo {
         repr_print: "_print_Function",
@@ -3254,6 +3262,30 @@ pub(crate) static PRINT_INFO: [PrintInfo; NUM_CLASSES] = [
     PrintInfo {
         repr_print: "emptyPrinter",
         latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // GroebnerBasis
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_Basic",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // ComplexRootOf
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_ComplexRootOf",
+        latex_exp: false,
+        precedence: Precedence::Default,
+        traditional: None,
+    },
+    // RootSum
+    PrintInfo {
+        repr_print: "emptyPrinter",
+        latex_print: "_print_RootSum",
         latex_exp: false,
         precedence: Precedence::Default,
         traditional: None,

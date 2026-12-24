@@ -15,6 +15,13 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
     let mut out: Vec<Expr> = Vec::new();
     match e.method_owner(Method::FreeSymbols) {
         "Basic" => return None,
+        // CRootOf currently only works with univariate expressions
+        // whose poly attribute should be a PurePoly with no free symbols
+        "ComplexRootOf" => (),
+        "RootSum" => {
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            out = r.free_symbols();
+        }
         "Symbol" | "Idx" | "MatrixSymbol" => out.push(e.clone()),
         // set().union(*(i.free_symbols for i in self if i.is_Matrix...))
         "MatrixBase" => {
@@ -66,6 +73,11 @@ pub(crate) fn overridden(e: &Expr) -> Option<Vec<Expr>> {
         "SeqBase" => out = crate::series::sequences::free_symbols(e),
         "SeriesBase" => out = crate::series::series_class::free_symbols(e),
         "ExprWithLimits" | "Integral" => out = expr_with_limits(e),
+        "Poly" => out = crate::polys::Poly::of(e).expect("a Poly").free_symbols(),
+        "PurePoly" => {
+            let p = crate::polys::Poly::of(e).expect("a PurePoly");
+            out = p.free_symbols_in_domain();
+        }
         o => not_ported(format!("{o}.free_symbols")),
     }
     let mut seen = HashSet::new();

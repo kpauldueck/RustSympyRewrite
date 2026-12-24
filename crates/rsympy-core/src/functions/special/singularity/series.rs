@@ -1,7 +1,7 @@
 //! The series methods of `SingularityFunction`.
 
 use crate::series::hooks::prelude::*;
-use crate::series::protocol::eval_nseries_to;
+use crate::series::protocol::eval_nseries;
 
 /// What both methods return: 0, 1 at the jump of a step, and `power(shift)`
 /// where the function is a power, `shift` being the distance from `a`.
@@ -33,6 +33,6 @@ pub(super) fn leading_term(e: &Expr, x: &Expr, _logx: Option<&Expr>, cdir: &Expr
 pub(super) fn nseries(e: &Expr, x: &Expr, _n: &Expr, logx: Option<&Expr>, cdir: &Expr) -> Expr {
     let (z, a, n) = (e.arg(0), e.arg(1), e.arg(2));
     value_at_zero(e, x, cdir, |_| {
-        eval_nseries_to(&ops::pow(&(z - a), n), x, n, logx, cdir)
+        eval_nseries(&ops::pow(&(z - a), n), x, n, logx, cdir)
     })
 }

@@ -185,7 +185,9 @@ pub fn subscript(obj: &Obj, index: &Obj) -> Obj {
 pub fn set_subscript(obj: &Obj, index: &Obj, value: &Obj) -> Obj {
     if matobj::is_matrix(obj) {
         matobj::set_item(obj, index, value);
-    } else if !objects::set_subscript(obj, index, value) {
+    } else if !super::routes_roots::set_subscript(obj, index, value)
+        && !objects::set_subscript(obj, index, value)
+    {
         not_ported(format!("item assignment to a {}", eval::type_name(obj)));
     }
     Obj::None

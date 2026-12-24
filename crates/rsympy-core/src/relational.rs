@@ -1116,6 +1116,9 @@ fn eval_is_eq(lhs: &Expr, rhs: &Expr) -> Fuzzy {
                     .map(|(s, o)| is_eq_exact(s, o).fuzzy_bool()),
             ))
         }
+        "rootoftools(ComplexRootOf, ComplexRootOf)" | "rootoftools(ComplexRootOf, Basic)" => {
+            Fuzzy::Py(crate::polys::rootoftools::eval_is_eq(lhs, rhs))
+        }
         "integers(floor, Expr)" | "integers(ceiling, Basic)" | "integers(frac, Basic)" => {
             crate::functions::integers::frac::eval_is_eq(lhs, rhs)
         }

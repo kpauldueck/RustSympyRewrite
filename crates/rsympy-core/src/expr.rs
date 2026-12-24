@@ -65,6 +65,12 @@ pub(crate) enum Data {
     SubsUnknown,
     /// A `Poly` or `PurePoly`.
     Poly(Arc<crate::polys::Poly>),
+    /// A `GroebnerBasis`.
+    Groebner(Arc<crate::polys::groebner::GroebnerBasis>),
+    /// A `ComplexRootOf`, which its args do not take part in comparing.
+    Root(Arc<crate::polys::rootoftools::RootOf>),
+    /// A `RootSum`, likewise.
+    RootSum(Arc<crate::polys::rootoftools::RootSum>),
     /// An `ImmutableDenseMatrix` or `ImmutableSparseMatrix`.
     Matrix(crate::matrices::MatData),
 }
@@ -256,7 +262,10 @@ impl Node {
         let mut h = FxHasher::default();
         (cls as u16).hash(&mut h);
         data.hash(&mut h);
-        if !matches!(data, Data::Subs(_) | Data::SubsUnknown) {
+        if !matches!(
+            data,
+            Data::Subs(_) | Data::SubsUnknown | Data::Root(_) | Data::RootSum(_)
+        ) {
             for a in args {
                 h.write_u64(a.0.hash);
             }
@@ -293,6 +302,12 @@ impl Expr {
     ) -> Expr {
         let kb = CLASS_DEFAULTS[cls as usize];
         Expr::make_full(cls, Data::None, args, kb, Some(commutative))
+    }
+
+    /// A node of a class whose `is_commutative` is a property that is True.
+    pub(crate) fn make_commuting(cls: ClassId, data: Data, args: Vec<Expr>) -> Expr {
+        let kb = CLASS_DEFAULTS[cls as usize];
+        Expr::make_full(cls, data, args, kb, Some(Some(true)))
     }
 
     fn make_full(
@@ -652,7 +667,7 @@ impl PartialEq for Expr {
         }
         a.cls == b.cls
             && a.data == b.data
-            && (matches!(a.data, Data::Subs(_))
+            && (matches!(a.data, Data::Subs(_) | Data::Root(_) | Data::RootSum(_))
                 || a.args == b.args
                     && (!matches!(a.cls, ClassId::Indexed | ClassId::IndexedBase)
                         || a.facts.load().items(false) == b.facts.load().items(false))

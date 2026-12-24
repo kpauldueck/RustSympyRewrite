@@ -57,6 +57,7 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
         }
         "Derivative" => crate::derivative::doit(e, hints),
         "Subs" => crate::subs_node::doit(e, hints),
+        "LeviCivita" => crate::functions::tensor::eval_levicivita(e.args()),
         "beta" => crate::functions::special::betas::beta_doit(e, hints),
         "sign" => {
             // super().doit(): without the hints
@@ -80,6 +81,11 @@ fn doit(e: &Expr, hints: &Hints) -> Expr {
                 })
                 .collect();
             crate::functions::call(C::Piecewise, pairs)
+        }
+        "RootSum" => {
+            let roots = crate::derivative::is_on(hints, "roots");
+            let r = crate::polys::rootoftools::RootSum::of(e).expect("a RootSum");
+            r.doit(roots)
         }
         "Integral" => crate::integrals::doit(e, hints),
         "Sum" => crate::concrete_doit::sum_doit(e, hints),

@@ -41,7 +41,7 @@ impl Head for SingularityFunctionHead {
     }
 
     crate::series::hooks::series_hooks! {
-        nseries_to = series::nseries;
+        nseries = series::nseries;
         leading_term = series::leading_term;
     }
 

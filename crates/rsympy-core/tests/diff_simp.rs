@@ -1,8 +1,8 @@
 //! Differential tests against SymPy: replays `oracle/diff/core_simp.json`
 //! (`simplify` with its keywords, the other functions of
 //! `sympy.simplify.simplify`, `combsimp`, `ratsimp`, `nfloat`, `Expr.equals`
-//! and `Expr.is_constant`; see `oracle/gen_diff_simp.py`). The calls into
-//! `sympy.polys`, `gammasimp` and `hyperexpand` give the answers recorded there.
+//! and `Expr.is_constant`; see `oracle/gen_diff_simp.py`). `gammasimp`,
+//! `hyperexpand` and `solve` give the answers recorded there.
 
 mod common;
 

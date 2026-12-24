@@ -313,6 +313,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["airyaiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airyaiprime
     &["airybiprime", "AiryBase", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Airybiprime
     &["marcumq", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Marcumq
+    &["multigamma", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Multigamma
     &["jacobi", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Jacobi
     &["gegenbauer", "OrthogonalPolynomial", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // Gegenbauer
     &["chebyshevt_root", "DefinedFunction", "Function", "Application", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ChebyshevtRoot
@@ -406,6 +407,9 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Polygon
     &["RegularPolygon", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // RegularPolygon
     &["Triangle", "Polygon", "GeometrySet", "GeometryEntity", "Set", "Basic", "Printable", "EvalfMixin", "object"], // Triangle
+    &["GroebnerBasis", "Basic", "Printable", "object"], // GroebnerBasis
+    &["ComplexRootOf", "RootOf", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // ComplexRootOf
+    &["RootSum", "Expr", "Basic", "Printable", "EvalfMixin", "object"], // RootSum
     &["CompoundPSpace", "PSpace", "Basic", "Printable", "object"], // CompoundPSpace
     &["CompoundDistribution", "Distribution", "Basic", "Printable", "NamedArgsMixin", "object"], // CompoundDistribution
     &["SingleContinuousDomain", "ContinuousDomain", "SingleDomain", "RandomDomain", "Basic", "Printable", "object"], // SingleContinuousDomain

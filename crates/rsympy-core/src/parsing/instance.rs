@@ -474,7 +474,8 @@ impl Reader<'_> {
                 let class = last.starts_with(|c: char| c.is_ascii_uppercase());
                 dispatch::object(text, class)
             }
-            _ => Obj::Expr(crate::testing::parse(text)),
+            _ => crate::testing::parse_obj(text)
+                .unwrap_or_else(|| Obj::Expr(crate::testing::parse(text))),
         }
     }
 }
@@ -606,7 +607,10 @@ impl Writer {
                 format!("Class_({at}, '{}', ({bases}), {attributes})", c.name)
             }
             Obj::Inst(i) => self.instance(i),
-            _ => not_ported(format!("writing {v:?}")),
+            _ => match crate::testing::encode_obj(v) {
+                Some((_, text)) => text,
+                None => not_ported(format!("writing {v:?}")),
+            },
         }
     }
 

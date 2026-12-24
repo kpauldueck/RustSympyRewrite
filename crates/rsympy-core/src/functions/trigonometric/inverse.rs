@@ -112,7 +112,7 @@ impl Head for InverseHead {
         taylor_term = series::taylor_term;
         nseries = series::inverse_nseries;
         leading_term = series::inverse_leading_term;
-        aseries = series::inverse_aseries;
+        aseries_to = series::inverse_aseries;
     }
 }
 

@@ -157,6 +157,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
 
 /// The methods of [`call_method`].
 pub(super) const METHODS: &[&str] = &[
+    "_eval_is_meromorphic",
     "as_expr_variables",
     "contains",
     "extract_leading_order",
@@ -175,6 +176,14 @@ pub(super) fn call_method(e: &Expr, name: &str, mut args: Args) -> Obj {
         "is_meromorphic" => {
             let [x, a] = args.bind(["x", "a"], 2);
             fuzzy(meromorphic::is_meromorphic(
+                e,
+                &basic(x, name),
+                &sympified(a),
+            ))
+        }
+        "_eval_is_meromorphic" => {
+            let [x, a] = args.bind(["x", "a"], 2);
+            fuzzy(meromorphic::eval_is_meromorphic(
                 e,
                 &basic(x, name),
                 &sympified(a),
