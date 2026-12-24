@@ -15,7 +15,7 @@
 //! `Printer._as_ordered_terms`.
 
 mod c;
-mod code_lists;
+pub mod code_lists;
 mod code_matrices;
 pub mod codeprinter;
 pub mod conventions;

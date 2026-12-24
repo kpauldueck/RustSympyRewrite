@@ -2,6 +2,7 @@
 
 use rsympy_mpf as mlib;
 
+use super::str::format_of;
 use super::str_of;
 use crate::assumptions;
 use crate::basic::{Pattern, atoms};
@@ -329,8 +330,7 @@ impl SmtLibPrinter {
                 ),
             )
         } else {
-            let format = super::str::format_of;
-            format!("[{}, {}]", format(start), format(end))
+            format!("[{}, {}]", format_of(start), format_of(end))
         }
     }
 
@@ -379,7 +379,7 @@ fn update(table: &mut Table, s: &Expr, inf: &Obj) {
             ErrorKind::TypeError,
             format!(
                 "Could not infer type of `{}`. Apparently both `{old:?}` and `{inf:?}`?",
-                str_of(s)
+                format_of(s)
             ),
         ),
     }
@@ -533,7 +533,7 @@ fn declare(sym: &Expr, p: &SmtLibPrinter, options: &Options) -> Option<String> {
     } else {
         options.warn(format!(
             "Non-Symbol/Function `{}` will not be declared.",
-            str_of(sym)
+            format_of(sym)
         ));
         None
     }
@@ -553,7 +553,7 @@ fn assert(e: &Expr, p: &SmtLibPrinter, options: &Options) -> Option<String> {
     }
     options.warn(format!(
         "Non-Boolean expression `{}` will not be asserted. Converting to SMTLib verbatim.",
-        str_of(e)
+        format_of(e)
     ));
     None
 }
@@ -571,7 +571,7 @@ pub fn smtlib_code(exprs: &[Expr], options: &Options) -> String {
                 && get(&p.known_constants, &key).is_none()
                 && get(&p.symbol_table, &key).is_none()
             {
-                let x = str_of(&x);
+                let x = format_of(&x);
                 options.warn(format!(
                     "Could not infer type of `{x}`. Defaulting to float."
                 ));
@@ -586,7 +586,7 @@ pub fn smtlib_code(exprs: &[Expr], options: &Options) -> String {
                     format!(
                         "Unknown type of undefined function `{}`. Must be mapped to ``str`` in \
                          known_functions or mapped to ``Callable[..]`` in symbol_table.",
-                        str_of(&x)
+                        format_of(&x)
                     ),
                 );
             }
@@ -600,7 +600,7 @@ pub fn smtlib_code(exprs: &[Expr], options: &Options) -> String {
         for e in exprs {
             for s in e.free_symbols() {
                 if get(&p.known_constants, &Obj::Expr(s.clone())).is_none() {
-                    let name = s.name().map_or_else(|| str_of(&s), str::to_string);
+                    let name = s.name().map_or_else(|| format_of(&s), str::to_string);
                     constants.push((name, s));
                 }
             }

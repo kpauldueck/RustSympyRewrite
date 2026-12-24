@@ -268,9 +268,15 @@ fn decode_value(j: &Json) -> Obj {
             .or_else(|| testing::parse_obj(v[1].as_str()?))
             .unwrap_or_else(|| match v[1].as_str().expect("a text") {
                 text if instance::is_instance(text)
-                    || ["PyFunction_(", "Closure_(", "Pattern_(", "Method_(", "Callable_("]
-                        .iter()
-                        .any(|p| text.starts_with(p)) =>
+                    || [
+                        "PyFunction_(",
+                        "Closure_(",
+                        "Pattern_(",
+                        "Method_(",
+                        "Callable_(",
+                    ]
+                    .iter()
+                    .any(|p| text.starts_with(p)) =>
                 {
                     testing::parse_object(text)
                 }

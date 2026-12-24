@@ -7,6 +7,7 @@ use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::Expr;
 use crate::generated::{ClassId as C, Tag};
 use crate::matrices::expressions as mex;
+use crate::printing::code_lists::no_replace;
 use crate::printing::codeprinter::{CodePrinter, Statement};
 use crate::printing::dot::{self, LabelFunc};
 use crate::printing::mathml::mathml;
@@ -124,10 +125,25 @@ pub fn doprint(class: &str, expr: &Obj, assign_to: &Obj, settings: Vec<(String, 
 /// `p.doprint(expr, assign_to)`.
 pub(super) fn doprint_with(p: &CodePrinter, expr: &Obj, assign_to: &Obj) -> Obj {
     if matches!(expr, Obj::List(_) | Obj::Tuple(_))
-        && matches!(assign_to, Obj::None)
+        && !matches!(assign_to, Obj::List(_) | Obj::Tuple(_))
         && let list @ (P::List(_) | P::Tuple(_)) = code_list(expr)
     {
-        return py_from_obj(&p.doprint_list(&list));
+        let lhs = match assign_to {
+            Obj::None => return py_from_obj(&p.doprint_list(&list)),
+            // (a List is no matrix)
+            Obj::Str(s) => crate::symbol::symbol(s),
+            to => target(expr, to),
+        };
+        if mex::is_matrix(&lhs) {
+            raise(ErrorKind::ValueError, "Cannot assign a scalar to a matrix.");
+        }
+        return py_from_obj(&p.doprint_list_assign(&list, &lhs));
+    }
+    if matches!((expr, assign_to), (Obj::None, Obj::None)) {
+        match p.takes_any() {
+            true => return py_from_obj(&p.doprint_printed("None".into())),
+            false => no_replace(),
+        }
     }
     py_from_obj(&match assign_to {
         Obj::None => p.doprint(&sympify_expr(expr)),
@@ -178,6 +194,7 @@ fn new_printer(target: &str, mut args: Args) -> Obj {
 /// one in it as [`P::Tuple`].
 fn code_list(o: &Obj) -> P {
     match o {
+        Obj::None => P::None,
         Obj::List(v) => P::List(v.borrow().iter().map(code_list).collect()),
         Obj::Tuple(v) => {
             let v: Vec<P> = v.iter().map(code_list).collect();
@@ -595,7 +612,14 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "sympy.printing.conventions.requires_partial" => {
             let [e] = args.bind(["expr"], 1);
-            let e = sympify_expr(&e.expect("required"));
+            let e = match e.expect("required") {
+                Obj::Expr(e) => e,
+                o @ Obj::Matrix(_) => sympify_expr(&o),
+                o => raise(
+                    ErrorKind::AttributeError,
+                    format!("{o:?} has no attribute 'free_symbols'"),
+                ),
+            };
             Obj::Bool(crate::printing::conventions::requires_partial(&e))
         }
         "sympy.smtlib_code" | "sympy.printing.smtlib.smtlib_code" => call_smtlib(args),

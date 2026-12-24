@@ -34,6 +34,11 @@ impl CodePrinter {
         self.finish(|| text)
     }
 
+    /// Whether `self.doprint` takes an object of any class: it only wraps it.
+    pub fn takes_any(&self) -> bool {
+        self.info.name == "NumExprPrinter"
+    }
+
     /// Whether `_not_supported` or `_number_symbols` hold something.
     pub fn has_registered(&self) -> bool {
         !self.not_supported.borrow().is_empty() || !self.number_symbols.borrow().is_empty()

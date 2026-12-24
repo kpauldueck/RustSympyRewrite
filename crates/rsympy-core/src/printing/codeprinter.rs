@@ -909,6 +909,12 @@ impl CodePrinter {
 
     /// `CodePrinter._print_Function` (and `_print_Expr`).
     pub(super) fn print_Function(&self, e: &Expr) -> String {
+        if self.info.name == "CodePrinter" {
+            raise(
+                ErrorKind::AttributeError,
+                "'CodePrinter' object has no attribute 'known_functions'",
+            );
+        }
         if let Some(known) = self.known_function(e.class_name()) {
             let (f, _) = self.choose(&known, e.args());
             return format!("{f}({})", self.stringify(e.args()));

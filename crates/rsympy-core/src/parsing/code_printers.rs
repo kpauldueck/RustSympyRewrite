@@ -122,7 +122,7 @@ fn has_method(p: &PrinterObj, name: &str) -> bool {
     }
     let code = p.code_printer();
     match name.strip_prefix("_print_") {
-        Some("seq") => !code.module().is_empty(),
+        Some("seq") => !code.module().is_empty() || code.takes_any(),
         Some(x) => code.has_print_method(x),
         None => match name {
             "_get_comment" => code.language_name().is_some(),
@@ -165,6 +165,7 @@ pub(super) fn attribute(p: &Rc<PrinterObj>, name: &str) -> Obj {
             };
         }
         "_module" if !code.module().is_empty() => return Obj::str(code.module()),
+        "_module" if code.is_python() => no_attribute(p, name),
         "standard" if code.is_python() => return Obj::str("python3"),
         "module_imports" if code.is_python() => return p.modules.clone(),
         "module_imports" => no_attribute(p, name),
@@ -243,7 +244,12 @@ fn call(p: &CodePrinter, name: &str, mut args: Args) -> Obj {
             let [seq] = args.bind(["seq"], 1);
             let items = dispatch::iterate(&seq.expect("required"));
             let items = items.iter().map(|x| p.print_any(&obj_from_py(x)));
-            Obj::str(&format!("({},)", items.collect::<Vec<_>>().join(", ")))
+            let items = items.collect::<Vec<_>>().join(", ");
+            match p.takes_any() {
+                // NumExprPrinter._print_seq
+                true => Obj::str(&items),
+                false => Obj::str(&format!("({items},)")),
+            }
         }
         "_print_Pow" if p.is_python() => {
             let [expr, rational] = args.bind(["expr", "rational"], 1);
