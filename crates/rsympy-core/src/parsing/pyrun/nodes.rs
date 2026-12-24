@@ -126,6 +126,9 @@ pub(crate) fn plain(o: &Obj) -> Option<Obj> {
 
 /// The class whose nodes objects of `c` are.
 fn node_class(c: &Rc<PyClass>) -> Option<C> {
+    if derived::is_element_expr(c) {
+        return Some(C::ExprBase);
+    }
     let target = derived::base(c)?;
     Some(match target {
         "sympy.core.basic.Basic" => C::Basic,
