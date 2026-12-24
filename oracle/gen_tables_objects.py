@@ -27,6 +27,7 @@ SKIP = ("sympy.testing", "sympy.plotting", "sympy.utilities.lambdify", "sympy.ut
         "sympy.interactive", "sympy.parsing", "sympy.polys", "sympy.external", "sympy.benchmarks",
         "sympy.deprecated", "sympy.utilities.mathml", "sympy.strategies", "sympy.multipledispatch",
         "sympy.this", "sympy.conftest", "sympy.release", "sympy.galgebra")
+KEEP = ("sympy.plotting.intervalmath",)
 SKIP_NAMES = {"__doc__", "__module__", "__dict__", "__weakref__", "__static_attributes__",
               "__firstlineno__", "__slots__", "__annotations__", "__abstractmethods__",
               "_abc_impl", "__orig_bases__", "__parameters__"}
@@ -35,7 +36,7 @@ SKIP_NAMES = {"__doc__", "__module__", "__dict__", "__weakref__", "__static_attr
 def modules():
     warnings.simplefilter("ignore")
     for m in sorted(pkgutil.walk_packages(sympy.__path__, "sympy."), key=lambda m: m.name):
-        if ".tests" in m.name or ".benchmarks" in m.name or m.name.startswith(SKIP):
+        if ".tests" in m.name or ".benchmarks" in m.name or m.name.startswith(SKIP) and not m.name.startswith(KEEP):
             continue
         try:
             yield importlib.import_module(m.name)

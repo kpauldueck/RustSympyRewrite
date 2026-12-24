@@ -1057,7 +1057,12 @@ fn poly_method(o: &Obj, p: &PolyElem, name: &str, mut args: Args) -> Obj {
                 }
                 _ => match p.subresultants(&q, i) {
                     Some(v) => Obj::list(v.into_iter().map(poly_elem).collect()),
-                    None => not_ported("subresultants of zero"),
+                    // [0, 0] or [f, 1], with Python's ints
+                    None if p.is_zero() && q.is_zero() => Obj::list(vec![int(0), int(0)]),
+                    None => {
+                        let f = if p.is_zero() { q } else { p.clone() };
+                        Obj::list(vec![poly_elem(f), int(1)])
+                    }
                 },
             };
         }

@@ -423,8 +423,10 @@ pub fn forget() {
 pub fn is_instance(text: &str) -> bool {
     text.contains("New_(")
         || text.contains("Ref_(")
+        || super::core::mpnum::written(text).is_some()
         || text.starts_with("Class_(")
         || text.starts_with("Cycle_(")
+        || text.starts_with("ImmutableDenseNDimArray(")
         || super::objects::PLAIN.iter().any(|p| {
             text.strip_prefix(p)
                 .is_some_and(|rest| rest.starts_with('('))
@@ -611,6 +613,7 @@ fn write(out: &mut String, o: &Obj) {
                 _ => out.push_str(e.target),
             }
         }
+        Obj::PyRange(..) => out.push_str(&format!("{o:?}")),
         Obj::Order(o) => out.push_str(&format!("sympy.{}", o.name())),
         o => match crate::testing::encode_obj(o) {
             // (its parts have numbers of their own)
@@ -639,6 +642,10 @@ fn anonymous(o: &Obj) -> String {
 }
 
 fn write_instance(out: &mut String, i: &Rc<Instance>) {
+    if let Some((_, t)) = crate::testing::encode_obj(&Obj::Inst(i.clone())) {
+        out.push_str(&t);
+        return;
+    }
     let path = i.path();
     if path == super::objects::CYCLE {
         out.push_str("Cycle_(");
@@ -656,6 +663,10 @@ fn write_instance(out: &mut String, i: &Rc<Instance>) {
             [n] => format!(", ({n},))"),
             v => format!(", ({}))", v.join(", ")),
         });
+        return;
+    }
+    if let Some(t) = super::core::mpnum::text(i) {
+        out.push_str(&t);
         return;
     }
     if i.plain {

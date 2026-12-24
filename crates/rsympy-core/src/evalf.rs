@@ -99,7 +99,7 @@ fn zero() -> Res {
 
 impl Res {
     /// `re, im, re_acc, im_acc = result`, which fails for zoo.
-    fn unpack(self) -> Quad {
+    pub(crate) fn unpack(self) -> Quad {
         match self {
             Res::Quad(q) => q,
             Res::ComplexInfinity => raise(
@@ -166,6 +166,14 @@ pub struct Options {
 }
 
 impl Options {
+    /// `{'chop': chop}`.
+    pub(crate) fn with_chop(chop: Chop) -> Options {
+        Options {
+            chop,
+            ..Options::default()
+        }
+    }
+
     fn maxprec(&self) -> i64 {
         self.maxprec.unwrap_or(DEFAULT_MAXPREC)
     }
@@ -189,7 +197,7 @@ fn mpf<T>(r: mlib::MpfResult<T>) -> T {
 
 /// `fastlog(x)`: fast approximation of `log2(x)` (exponent plus mantissa
 /// width).
-fn fastlog(x: Option<&Mpf>) -> Acc {
+pub(crate) fn fastlog(x: Option<&Mpf>) -> Acc {
     match x {
         Some(x) if *x != FZERO => Acc::from(x.exp) + Acc::from(x.bc),
         _ => MINUS_INF,
@@ -1631,7 +1639,7 @@ pub enum Mpm {
 }
 
 /// `quad_to_mpmath(q)`.
-fn quad_to_mpmath(q: Res) -> Mpm {
+pub(crate) fn quad_to_mpmath(q: Res) -> Mpm {
     let Res::Quad(q) = q else { not_implemented() };
     match (q.re, q.im) {
         (re, Some(im)) => Mpm::Mpc(re.unwrap_or(FZERO), im),

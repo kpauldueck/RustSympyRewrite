@@ -29,9 +29,9 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
-use crate::facts::Fact;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
+use crate::parsing::core::mpnum;
 use crate::parsing::instance::{self, Inst, ObjClass};
 use crate::parsing::{Obj, dispatch, matobj, namespace, objects};
 use crate::py::PyDict;
@@ -228,7 +228,7 @@ type NamedArgs = (String, Vec<(AssumptionKey, bool)>, Vec<(String, Int)>);
 /// A `Function`'s name, its `fact=bool` keywords and its `nargs=`.
 type FunctionArgs = (
     String,
-    Vec<(Fact, bool)>,
+    Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
 );
 
@@ -550,6 +550,17 @@ impl Parser<'_> {
             _ => {
                 let save = self.pos;
                 if self.peek().is_some_and(|c| c.is_ascii_alphabetic()) {
+                    if let Some(o) = self.poly_object() {
+                        return Val::Obj(o);
+                    }
+                    if let Some((t, path)) = std::str::from_utf8(&self.src[self.pos..])
+                        .ok()
+                        .and_then(mpnum::written)
+                    {
+                        self.pos += t.len() - 1;
+                        let args = self.objects();
+                        return Val::Obj(mpnum::read(path, args));
+                    }
                     match self.ident().as_str() {
                         "True" => return Val::Bool(true),
                         "False" => return Val::Bool(false),
@@ -590,6 +601,16 @@ impl Parser<'_> {
                             let cycle = Inst::with_base(objects::CYCLE, self.object(v));
                             return Val::Obj(Obj::Inst(cycle));
                         }
+                        "range" => {
+                            let v: Vec<i64> = (self.objects().iter())
+                                .map(|n| match n {
+                                    Obj::Int(n) => n.as_i64().expect("a small number"),
+                                    _ => self.fail("a range"),
+                                })
+                                .collect();
+                            let step = v.get(2).copied().unwrap_or(1);
+                            return Val::Obj(Obj::PyRange(v[0], v[1], step));
+                        }
                         "ImmutableDenseNDimArray" => {
                             let args = self.objects();
                             return Val::Obj(Obj::Inst(Inst::plain(objects::NDARRAY, args)));
@@ -629,9 +650,10 @@ impl Parser<'_> {
                                     return Val::Obj(Obj::Order(order));
                                 }
                                 let name = path.rsplit('.').next().expect("a name");
-                                let class = name
-                                    .trim_start_matches('_')
-                                    .starts_with(|c: char| c.is_ascii_uppercase());
+                                let class = path.starts_with("builtins.")
+                                    || name
+                                        .trim_start_matches('_')
+                                        .starts_with(|c: char| c.is_ascii_uppercase());
                                 return Val::Obj(dispatch::object(path, class));
                             }
                             let path = std::str::from_utf8(&self.src[save..self.pos]);
@@ -647,7 +669,7 @@ impl Parser<'_> {
                             if self.peek() != Some(b'(') {
                                 let (name, facts, nargs) = self.function_args(&args);
                                 return Val::Class(Pattern::Undef(
-                                    crate::functions::application::undefined_function(
+                                    crate::functions::application::undefined_function_with(
                                         &name, &facts, nargs,
                                     ),
                                 ));
@@ -830,8 +852,11 @@ impl Parser<'_> {
             },
             "Function" => {
                 let (fname, assumptions, nargs) = self.function_args(&args);
-                let f =
-                    crate::functions::application::undefined_function(&fname, &assumptions, nargs);
+                let f = crate::functions::application::undefined_function_with(
+                    &fname,
+                    &assumptions,
+                    nargs,
+                );
                 let applied = self.args();
                 let applied = self.exprs(applied);
                 let kb = f.assumptions;
@@ -1314,8 +1339,7 @@ impl Parser<'_> {
                     nargs = Some(NargsArg::Tuple(v));
                 }
                 (Some(k), Val::Bool(b)) => {
-                    let f = fact(k);
-                    facts.push((f, *b));
+                    facts.push((AssumptionKey::new(k), *b));
                 }
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
@@ -1529,7 +1553,11 @@ fn write_expr(out: &mut String, e: &Expr) {
     // Atoms (EulerGamma, ...) and the singleton sets print bare;
     // everything else as a call, even with no args (`IdentityFunction()`).
     // (Indexed and IndexedBase say is_Atom, but have args.)
-    if !(e.is_Atom() && e.args().is_empty() && !e.is_cls(C::AtomBase) || number_set(e.cls())) {
+    if !(e.is_Atom()
+        && e.args().is_empty()
+        && !matches!(e.cls(), C::AtomBase | C::AtomicExpr | C::NumberSymbol)
+        || number_set(e.cls()))
+    {
         write_args(out, e.args());
     }
 }
@@ -1658,12 +1686,6 @@ fn write_area_node(out: &mut String, e: &Expr) {
     }
     out.push_str(&items.join(", "));
     out.push(')');
-}
-
-/// `below_fermi` and other keywords that no rule knows are not ported for
-/// functions.
-fn fact(name: &str) -> Fact {
-    Fact::from_name(name).unwrap_or_else(|| not_ported(format!("the assumption {name}")))
 }
 
 /// `Function('f', fact=bool, ...)`.

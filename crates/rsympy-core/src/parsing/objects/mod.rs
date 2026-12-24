@@ -57,6 +57,9 @@ pub(crate) const NDARRAY: &str = "sympy.tensor.array.dense_ndim_array.ImmutableD
 
 pub(crate) const CYCLE: &str = "sympy.combinatorics.permutations.Cycle";
 
+/// A `dict` that makes the entries it is asked for.
+pub(super) const DEFAULTDICT: &str = facts::DEFAULT_DICT;
+
 /// The classes with state that the submodules know.
 const STATEFUL: &[&str] = &[
     facts::DEFAULT_DICT,
@@ -112,7 +115,10 @@ pub(super) fn forget() {
 }
 
 pub(super) fn is_basic(path: &str) -> bool {
-    PLAIN.contains(&path) || BASIC.contains(&path) || lie::is_basic(path)
+    PLAIN.contains(&path)
+        || BASIC.contains(&path)
+        || lie::is_basic(path)
+        || super::core::args::CLASSES.contains(&path)
 }
 
 /// `sympy.sieve` or `sympy.factor_cache`.
