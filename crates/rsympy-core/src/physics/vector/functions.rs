@@ -21,6 +21,7 @@ use super::vector::{self, is_vector};
 pub(crate) const DYNAMICSYMBOLS: &str = "sympy.physics.vector.functions.dynamicsymbols";
 
 thread_local! {
+    static PRIME: RefCell<Option<Obj>> = const { RefCell::new(None) };
     /// `dynamicsymbols._t`, once it is set.
     static TIME: RefCell<Option<Obj>> = const { RefCell::new(None) };
 }
@@ -36,8 +37,21 @@ pub(crate) fn set_time(t: Obj) {
     TIME.set(Some(t));
 }
 
+/// `dynamicsymbols._str`: what stands for a derivative by time.
+pub(crate) fn prime() -> Obj {
+    PRIME
+        .with_borrow(Clone::clone)
+        .unwrap_or_else(|| Obj::str("'"))
+}
+
+/// `dynamicsymbols._str = text`.
+pub(crate) fn set_prime(text: Obj) {
+    PRIME.set(Some(text));
+}
+
 pub(crate) fn reset() {
     TIME.set(None);
+    PRIME.set(None);
 }
 
 /// `dynamicsymbols(names)`.

@@ -417,11 +417,11 @@ fn function(name: &str, args: &mut Args) -> Option<Obj> {
 // constructors
 
 /// `**kwargs`.
-struct Kwargs(V);
+pub(super) struct Kwargs(V);
 
 impl Kwargs {
     /// What is left after the named parameters.
-    fn of(args: &mut Args) -> Kwargs {
+    pub(super) fn of(args: &mut Args) -> Kwargs {
         let kw = std::mem::take(&mut args.kw);
         let pairs = kw.into_iter().map(|(k, x)| (Obj::str(&k), x));
         Kwargs(V(Obj::dict(pairs.collect())))
@@ -434,8 +434,45 @@ impl Kwargs {
     }
 
     /// `kwargs.get(key, default)`.
-    fn get(&self, key: &str, default: impl Py) -> V {
+    pub(super) fn get(&self, key: &str, default: impl Py) -> V {
         self.find(key).unwrap_or_else(|| v(default))
+    }
+
+    /// `kwargs.pop(key, default)`.
+    pub(super) fn pop(&self, key: &str, default: V) -> V {
+        match self.find(key) {
+            Some(_) => self.0.pop(key),
+            None => default,
+        }
+    }
+
+    /// `kwargs[key] = value`.
+    pub(super) fn put(&self, key: &str, value: impl Py) {
+        self.0.put(key, value);
+    }
+
+    /// `kwargs.setdefault(key, value)`.
+    pub(super) fn set_default(&self, key: &str, value: impl Py) {
+        if self.find(key).is_none() {
+            self.put(key, value);
+        }
+    }
+
+    /// `kwargs.copy()`.
+    pub(super) fn copy(&self) -> Kwargs {
+        let pairs = self.0.pairs().into_iter().map(|(k, x)| (k.0, x.0));
+        Kwargs(V(Obj::dict(pairs.collect())))
+    }
+
+    /// The keywords, for a call.
+    pub(super) fn list(&self) -> Vec<(String, Obj)> {
+        let pairs = self.0.pairs().into_iter();
+        pairs.map(|(k, x)| (k.str(), x.0)).collect()
+    }
+
+    /// `_set_discretization_points(kwargs, class)`.
+    pub(super) fn discretization_points(&self, class: &str) {
+        set_discretization_points(&self.0, class);
     }
 
     /// `kwargs.get(key, kwargs.get(other, default))`.

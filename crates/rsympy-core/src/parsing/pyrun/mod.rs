@@ -14,12 +14,15 @@
 pub(crate) mod class_nodes;
 pub mod classes;
 pub(super) mod derived;
+pub(crate) mod glue;
 pub(super) mod matrices;
 mod methods;
 mod multidispatch;
 pub(crate) mod nodes;
 mod values;
 
+pub(crate) use classes::singleton;
+pub(crate) use multidispatch::own_case;
 pub(super) use multidispatch::{DISPATCH_CLASSES, is_dispatcher_method};
 
 use std::cell::{Cell, OnceCell, RefCell};
@@ -57,6 +60,12 @@ pub(crate) static AREA: Area = Area {
     call_object: classes::call_object,
     ..Area::NONE
 };
+
+/// Forgets what Python code added to SymPy.
+pub(crate) fn reset() {
+    classes::reset();
+    multidispatch::reset();
+}
 
 /// `isinstance(o, class)` where one of the two is Python code's: `None` if
 /// neither is.
@@ -1726,7 +1735,8 @@ impl Code {
                 l.borrow_mut().extend(more);
                 old.clone()
             }
-            (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_) | Obj::Matrix(_), _) => {
+            // (matrices have no operators of this kind)
+            (Obj::List(_) | Obj::Dict(_) | Obj::Set(_) | Obj::Inst(_), _) => {
                 not_ported(format!("an operator that changes a {}", type_name(&old)))
             }
             _ => eval::binop(op, &old, &v),

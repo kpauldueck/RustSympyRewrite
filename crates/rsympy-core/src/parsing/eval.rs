@@ -1877,6 +1877,11 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
         Obj::Entry(e)
+            if name == "_sort_variable_count" && e.target == "sympy.core.function.Derivative" =>
+        {
+            Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e)
             if name == "make_args"
                 && matches!(e.target, "sympy.core.add.Add" | "sympy.core.mul.Mul") =>
         {
@@ -1965,6 +1970,9 @@ pub(super) fn call_class_method(
 
 /// `S.<name>`.
 fn singleton(name: &str) -> Obj {
+    if let Some(made) = super::pyrun::singleton(name) {
+        return made;
+    }
     Obj::Expr(match name {
         "Zero" => s::zero(),
         "One" => s::one(),

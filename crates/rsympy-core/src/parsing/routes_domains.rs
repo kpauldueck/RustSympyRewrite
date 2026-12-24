@@ -394,6 +394,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
                 }
                 ("mod", Dom::FF(f)) => Obj::Int(f.modulus.clone()),
                 ("precision", Dom::RR(p) | Dom::CC(p)) => int(*p),
+                ("dps", Dom::RR(p) | Dom::CC(p)) => int(rsympy_mpf::prec_to_dps(*p)),
                 ("rep", Dom::FF(_)) => Obj::str("FF"),
                 ("alias", Dom::FF(_)) => Obj::str("FF"),
                 ("alias", Dom::Alg(_)) => return None,
@@ -683,6 +684,10 @@ fn domain_method(k: &Dom, name: &str, mut args: Args) -> Obj {
             o => not_ported(format!("from_sympy of a {}", type_name(o))),
         },
         "to_sympy" => Obj::Expr(to_sympy(k, &a())),
+        "to_int" if matches!(k, Dom::FF(_)) => {
+            let class = dispatch::object("builtins.int", true);
+            dispatch::call(&class, vec![Obj::Expr(to_sympy(k, &a()))], vec![])
+        }
         "of_type" => truth(match (k, one(pos)) {
             (Dom::ZZ, Obj::Bool(_)) => true,
             (k, o) if k.is_exraw() => matches!(o, Obj::Expr(e) if e.is_a(Tag::Expr)),

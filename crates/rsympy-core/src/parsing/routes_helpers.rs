@@ -99,8 +99,11 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "core.function._coeff_isneg" => Obj::Bool(simptools::coeff_isneg(&one(args))),
         "core.symbol.var" => {
-            // (it only puts the symbols where `sympify` does not look)
-            return super::routes::call_function("sympy.core.symbol.symbols", args);
+            let o = super::routes::call_function("sympy.core.symbol.symbols", args);
+            if let Ok(o) = &o {
+                super::pyrun::inject(o);
+            }
+            return o;
         }
         "core.traversal.walk" => {
             args.no_more_keywords();

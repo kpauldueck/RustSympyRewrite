@@ -1,5 +1,7 @@
 //! `matrices/determinant.py`: pivots, determinants and minors.
 
+use std::collections::HashMap;
+
 use super::{Mat, non_square, py_sum, sdm, simp};
 use crate::error::{ErrorKind, raise};
 use crate::expr::Expr;
@@ -339,12 +341,34 @@ impl Mat {
             0 => s::one(),
             1 => self.nth(0),
             2 => self.det2(),
-            n => py_sum((0..n).map(|i| {
-                let sign = Expr::integer(if i % 2 == 1 { -1 } else { 1 });
-                let t = ops::reflected::mul(&sign, &self.e(0, i));
-                ops::mul(&t, &self.minor_submatrix_at(Some(0), Some(i)).det_laplace())
-            })),
+            n => {
+                let columns: Vec<usize> = (0..n).collect();
+                self.laplace(&columns, &mut HashMap::new())
+            }
         }
+    }
+
+    /// The determinant of the last rows and these columns, by the first of
+    /// the rows. As with SymPy's cache, each is worked out once.
+    fn laplace(&self, columns: &[usize], known: &mut HashMap<Vec<usize>, Expr>) -> Expr {
+        if let Some(d) = known.get(columns) {
+            return d.clone();
+        }
+        let row = self.rows() - columns.len();
+        let e = |i: usize, j: usize| self.e(row + i, columns[j]);
+        let d = if columns.len() == 2 {
+            ops::sub(&ops::mul(&e(0, 0), &e(1, 1)), &ops::mul(&e(0, 1), &e(1, 0)))
+        } else {
+            py_sum((0..columns.len()).map(|i| {
+                let sign = Expr::integer(if i % 2 == 1 { -1 } else { 1 });
+                let t = ops::reflected::mul(&sign, &e(0, i));
+                let mut rest = columns.to_vec();
+                rest.remove(i);
+                ops::mul(&t, &self.laplace(&rest, known))
+            }))
+        };
+        known.insert(columns.to_vec(), d.clone());
+        d
     }
 
     /// `_det_bird(M)`.

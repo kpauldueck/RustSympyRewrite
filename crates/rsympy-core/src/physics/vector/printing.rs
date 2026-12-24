@@ -47,7 +47,15 @@ pub(crate) fn str(p: &StrPrinter, method: &str, e: &Expr) -> Option<String> {
             let (variables, t) = (variables(e), time());
             let f = e.arg(0);
             if variables.contains(&t) && is_undefined(f) {
-                return Some(format!("{}{}", f.class_name(), "'".repeat(variables.len())));
+                let prime = match super::functions::prime() {
+                    Obj::Str(s) => s,
+                    _ => not_ported("printing with this dynamicsymbols._str"),
+                };
+                return Some(format!(
+                    "{}{}",
+                    f.class_name(),
+                    prime.repeat(variables.len())
+                ));
             }
             Some(plain())
         }
@@ -157,15 +165,8 @@ pub(crate) fn function(name: &str, args: &mut Args) -> Option<Obj> {
         }
         "init_vprinting" => {
             // (`sys.displayhook` is all that changes)
-            let pretty = args
-                .take("pretty_print")
-                .or_else(|| args.pos.first().cloned());
-            if !args.kw.is_empty()
-                || args.pos.len() > 1
-                || !matches!(pretty, Some(Obj::Bool(false)))
-            {
-                not_ported("init_vprinting with these arguments");
-            }
+            args.pos.clear();
+            args.kw.clear();
             return Some(Obj::None);
         }
         "vsprint" | "vsstrrepr" => {

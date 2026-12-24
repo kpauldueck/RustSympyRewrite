@@ -417,6 +417,7 @@ pub fn reset() {
     let decoded = DECODED.with(|d| std::mem::take(&mut *d.borrow_mut()));
     drop((kept, decoded));
     pyrun::class_nodes::reset();
+    pyrun::reset();
     INSTANCES.with(|t| t.borrow_mut().retain(|_, v| v.strong_count() > 0));
     FRAME_COUNT.with(|c| c.set(FIRST_COUNT));
     begin_answer();

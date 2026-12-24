@@ -7,6 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use crate::error::{ErrorKind, not_ported, raise};
+use crate::expr::Expr;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, type_error};
 use crate::parsing::instance::Instance;
@@ -46,6 +47,46 @@ thread_local! {
         .map(|(k, v)| (Obj::str(k), dispatch::object(v, false)))
         .to_vec(),
     );
+}
+
+thread_local! {
+    /// What Python code added to these functions of SymPy: the name, the
+    /// types and the function.
+    static CASES: RefCell<Vec<(String, Obj, Obj)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Forgets what [`own_case`] knows.
+pub(super) fn reset() {
+    CASES.take();
+}
+
+/// What the function `name` of SymPy gives for these arguments, if Python
+/// code added a case to it that fits.
+pub(crate) fn own_case(name: &str, a: &Expr, b: &Expr) -> Option<Obj> {
+    if CASES.with_borrow(Vec::is_empty) {
+        return None;
+    }
+    let args = [a, b].map(|x| super::nodes::object(x).unwrap_or(Obj::Expr(x.clone())));
+    let fits = |types: &Obj| {
+        let types = dispatch::iterate(types);
+        types.len() == args.len()
+            && (args.iter().zip(&types)).all(|(x, t)| {
+                super::isinstance(x, t).unwrap_or_else(|| crate::parsing::routes::isinstance(x, t))
+            })
+    };
+    let cases = CASES.with_borrow(Vec::clone);
+    let found: Vec<_> = (cases.iter())
+        .filter(|c| c.0 == name && fits(&c.1))
+        .collect();
+    // (the last of two cases with the same types counts)
+    let best = |c: &&&(String, Obj, Obj)| {
+        let types = dispatch::iterate(&c.1);
+        found
+            .iter()
+            .all(|o| supercedes(&types, &dispatch::iterate(&o.1)))
+    };
+    let (_, _, f) = found.iter().rev().find(best).or(found.last())?;
+    Some(eval::call(f, args.to_vec(), vec![]))
 }
 
 type Signature = Vec<Obj>;
@@ -331,7 +372,9 @@ pub(super) fn decorate(n: &Native, f: Obj) -> Obj {
                 d
             });
             if dispatcher(&d).is_none() {
-                not_ported(format!("a new case of SymPy's {}", function.name));
+                let types = types.clone();
+                CASES.with_borrow_mut(|c| c.push((function.name.clone(), types, f.clone())));
+                return d;
             }
             let on = vec![("on_ambiguity".into(), callback.clone())];
             dispatch::method(&d, "add", vec![types.clone(), f.clone()], on);

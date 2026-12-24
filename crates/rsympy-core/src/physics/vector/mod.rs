@@ -25,7 +25,7 @@ pub(crate) static AREA: Area = Area {
         Obj::Expr(e) => frame::coordinate_attribute(e, name),
         Obj::Entry(e) if e.target == functions::DYNAMICSYMBOLS => match name {
             "_t" => Some(functions::time()),
-            "_str" => Some(Obj::str("'")),
+            "_str" => Some(functions::prime()),
             _ => None,
         },
         _ => None,

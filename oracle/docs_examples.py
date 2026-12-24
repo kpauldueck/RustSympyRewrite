@@ -337,7 +337,7 @@ def main(args):
     jobs = [(n, steps) for n, examples in found if (steps := session(examples))]
     with tempfile.TemporaryDirectory() as scratch:  # (some examples write files)
         os.chdir(scratch)
-        with multiprocessing.Pool(fuzz.JOBS, maxtasksperchild=50) as pool:
+        with multiprocessing.Pool(fuzz.JOBS, maxtasksperchild=1) as pool:
             made = [m for m in pool.imap(ask_session, jobs) if m[2]]
         count, bad = report_sessions(made)
         os.chdir(here)

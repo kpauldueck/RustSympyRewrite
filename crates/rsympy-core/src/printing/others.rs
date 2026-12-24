@@ -160,9 +160,29 @@ fn python_text(o: &Obj) -> String {
             let name = e.target.strip_prefix("builtins.").unwrap_or(e.target);
             format!("<class '{name}'>")
         }
+        Obj::Entry(e) if e.kind == NsKind::Callable && e.target.starts_with("sympy.") => {
+            let name = e.target.rsplit('.').next().expect("a name");
+            format!("<function {name} at 0x7f0000000000>")
+        }
         Obj::Entry(_) => not_ported("printing a function"),
+        Obj::Complex(re, im) => complex_text(*re, *im),
         o => crate::physics::py::str(o),
     }
+}
+
+/// `repr(complex(re, im))`.
+fn complex_text(re: f64, im: f64) -> String {
+    // (its parts have no `.0`)
+    let part = |x: f64| {
+        let t = crate::physics::py::str(&Obj::Float(x));
+        t.strip_suffix(".0").map(str::to_string).unwrap_or(t)
+    };
+    let imaginary = part(im);
+    if re == 0.0 && re.is_sign_positive() {
+        return format!("{imaginary}j");
+    }
+    let sign = if imaginary.starts_with('-') { "" } else { "+" };
+    format!("({}{sign}{imaginary}j)", part(re))
 }
 
 /// `emptyPrinter(o)` as text, for a class without a method.
@@ -238,6 +258,11 @@ pub(super) fn repr(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
         Obj::Entry(e) if e.kind == NsKind::Type => return format!("<'{}'>", e.target),
         Obj::Inst(i) if i.class_name() == "FreeGroupElement" => {
             let items: Vec<String> = word_items(i).iter().map(print).collect();
+            return format!("({})", items.join(", "));
+        }
+        // _print_tuple, for a class derived from a namedtuple
+        Obj::Inst(i) if i.class_name() == "Inertia" => {
+            let items = ["dyadic", "point"].map(|n| print(&dispatch::attribute(o, n)));
             return format!("({})", items.join(", "));
         }
         // _print_MatrixBase
