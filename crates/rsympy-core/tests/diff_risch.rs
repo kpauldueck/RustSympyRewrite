@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{Value, Vector, run_partial};
+use common::{Value, Vector, run};
 use rsympy_core::Expr;
 use rsympy_core::integrals::risch::{
     self, BuildOptions, DifferentialExtension, First, RischOptions,
@@ -203,5 +203,5 @@ fn call(v: &Vector) -> Value {
 #[test]
 fn core_risch_vectors() {
     // (rational integrands wait for ratint)
-    run_partial("risch", 16, call);
+    run("risch", call);
 }

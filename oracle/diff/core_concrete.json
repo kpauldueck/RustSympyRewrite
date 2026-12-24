@@ -4794,20 +4794,6 @@
    "op": "doit",
    "args": [
     {
-     "expr": "Sum(binomial(Symbol('n', integer=True, positive=True), Symbol('i', integer=True)), Tuple(Symbol('i', integer=True), Rational(1, 2), Symbol('n', integer=True, positive=True)))"
-    }
-   ],
-   "params": {
-    "hints": {}
-   },
-   "out": {
-    "error": "NameError"
-   }
-  },
-  {
-   "op": "doit",
-   "args": [
-    {
      "expr": "Product(binomial(Symbol('n', integer=True, positive=True), Symbol('i', integer=True)), Tuple(Symbol('i', integer=True), Integer(2), oo))"
     }
    ],
@@ -24344,20 +24330,6 @@
    }
   },
   {
-   "op": "doit",
-   "args": [
-    {
-     "expr": "Sum(Mul(Add(Symbol('i', integer=True), Mul(Rational(-1, 2), Symbol('x'))), binomial(Symbol('x'), Symbol('i', integer=True))), Tuple(Symbol('i', integer=True), Integer(1), Symbol('n', integer=True, positive=True)))"
-    }
-   ],
-   "params": {
-    "hints": {}
-   },
-   "out": {
-    "error": "NameError"
-   }
-  },
-  {
    "op": "gosper_term",
    "args": [
     {
@@ -27325,20 +27297,6 @@
    },
    "out": {
     "expr": "Add(Rational(-25, 4), besseli(Integer(0), Mul(Integer(2), Pow(Integer(3), Rational(1, 2)))))"
-   }
-  },
-  {
-   "op": "doit",
-   "args": [
-    {
-     "expr": "Sum(Mul(Pow(Integer(3), Symbol('i', integer=True)), Pow(factorial(Symbol('i', integer=True)), Integer(-2))), Tuple(Symbol('i', integer=True), Symbol('n', integer=True, positive=True), oo))"
-    }
-   ],
-   "params": {
-    "hints": {}
-   },
-   "out": {
-    "error": "NameError"
    }
   },
   {

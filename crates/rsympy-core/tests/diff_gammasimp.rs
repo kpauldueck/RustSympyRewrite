@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{Value, Vector, run_partial};
+use common::{Value, Vector, run};
 use rsympy_core::simplify::gammasimp::{gammasimp, gammasimp_};
 
 fn dispatch(v: &Vector) -> Value {
@@ -16,5 +16,5 @@ fn dispatch(v: &Vector) -> Value {
 
 #[test]
 fn gammasimp_matches_sympy() {
-    run_partial("gammasimp", 4, dispatch);
+    run("gammasimp", dispatch);
 }

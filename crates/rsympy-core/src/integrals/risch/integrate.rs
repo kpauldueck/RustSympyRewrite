@@ -347,8 +347,10 @@ pub fn risch_integrate_parts(
     x: &Expr,
     options: RischOptions<'_>,
 ) -> (Expr, Option<Expr>) {
-    let de = DifferentialExtension::new(f, x, options.build);
-    integrate_in(&de, options.conds)
+    super::build::in_either_order(|| {
+        let de = DifferentialExtension::new(f, x, options.build);
+        integrate_in(&de, options.conds)
+    })
 }
 
 /// The same with `extension=DE`.

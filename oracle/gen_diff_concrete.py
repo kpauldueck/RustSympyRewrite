@@ -89,7 +89,9 @@ def add(op, args, fn, share=1.0, **params):
             try:
                 if hasattr(e, "args") and "Dummy(" in enc(e):
                     raise Skip
-            except ValueError as exc:  # an int too long for Python to print
+            except (ValueError, NameError) as exc:
+                # an int too long for Python to print, or a hyper, which
+                # holds a class the encoding does not have
                 raise Skip from exc
         return r
     signal.alarm(60)

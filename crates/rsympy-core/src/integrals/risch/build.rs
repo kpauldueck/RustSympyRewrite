@@ -1,8 +1,10 @@
 //! `DifferentialExtension(f, x)`: the extension that an integrand needs.
 
+use std::cell::Cell;
+
 use crate::basic::{Pattern, has};
 use crate::compare::{default_sort_key, key_lt, ordered, py_sort_by, sorted_default};
-use crate::error::{ErrorKind, raise};
+use crate::error::{ErrorKind, catch, not_ported, raise, reraise};
 use crate::expr::Expr;
 use crate::functions::exponential::{exp_arg, is_exp};
 use crate::functions::{Hints, exp, lambda, log};
@@ -59,6 +61,66 @@ pub(super) fn apply(f: &Obj, x: &Expr) -> Expr {
             ),
         },
     }
+}
+
+thread_local! {
+    /// Which of the groups of [`in_either_order`] take their base term from
+    /// the exponents of the other sign, one bit for each, and how many such
+    /// groups there were.
+    static ORDER: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
+}
+
+/// `integer_powers` of the exponents in `list(exps)`. The list comes from a
+/// set, and the base term of exponents of both signs has the sign of the
+/// first one.
+fn integer_powers_of_set(expargs: &[Expr]) -> Vec<(Expr, Vec<(Expr, Expr)>)> {
+    let mut v = integer_powers(expargs);
+    let (flips, found) = ORDER.get();
+    let mut mixed = 0;
+    for (base, others) in &mut v {
+        let positive = |o: &(Expr, Expr)| o.1.is_positive() == Some(true);
+        if others.iter().all(positive) {
+            continue; // the first has ratio 1
+        }
+        if flips >> mixed & 1 == 1 {
+            *base = ops::neg(base);
+            for (_, n) in others {
+                *n = ops::neg(n);
+            }
+        }
+        mixed += 1;
+    }
+    ORDER.set((flips, found.max(mixed)));
+    if flips != 0 {
+        let key = |e: &Expr| default_sort_key(e, None);
+        py_sort_by(&mut v, |a, b| key_lt(&key(&a.0), &key(&b.0)));
+    }
+    v
+}
+
+/// The result of `f`, which builds an extension, if it is the same for every
+/// order of the exponentials that SymPy could find in its sets.
+pub(super) fn in_either_order<T: PartialEq>(f: impl Fn() -> T) -> T {
+    let run = |flips: u32| {
+        let outer = ORDER.replace((flips, 0));
+        let v = catch(&f);
+        (v, ORDER.replace(outer).1)
+    };
+    let (first, mixed) = run(0);
+    if matches!(&first, Err(e) if e.kind == ErrorKind::NotPortedYet) {
+        return first.unwrap_or_else(|e| reraise(e));
+    }
+    for flips in 1..1 << mixed.min(3) {
+        let same = match (&first, &run(flips).0) {
+            (Ok(a), Ok(b)) => a == b,
+            (Err(a), Err(b)) => a.kind == b.kind,
+            _ => false,
+        };
+        if !same {
+            not_ported("risch_integrate: a result that depends on the hash seed");
+        }
+    }
+    first.unwrap_or_else(|e| reraise(e))
 }
 
 /// The set and the list operations on the lists of atoms.
@@ -482,7 +544,7 @@ impl Builder {
     fn exp_part(&mut self) -> Option<bool> {
         let mut new_extension = false;
         let expargs: Vec<Expr> = self.exps.iter().map(|i| exp_arg(i).clone()).collect();
-        for (arg, mut others) in integer_powers(&expargs) {
+        for (arg, mut others) in integer_powers_of_set(&expargs) {
             // Minimize potential problems with algebraic substitution
             others.sort_by(|a, b| a.1.as_int().cmp(&b.1.as_int()));
 
