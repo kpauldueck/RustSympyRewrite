@@ -218,9 +218,7 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 Dom::CC(prec)
             })
         }
-        "sympy.polys.domains.integerring.IntegerRing"
-        | "sympy.polys.domains.pythonintegerring.PythonIntegerRing" => Obj::Domain(Dom::ZZ),
-        "sympy.polys.domains.pythonrationalfield.PythonRationalField" => Obj::Domain(Dom::QQ),
+        "sympy.polys.domains.integerring.IntegerRing" => Obj::Domain(Dom::ZZ),
         "sympy.polys.domains.rationalfield.RationalField" => Obj::Domain(Dom::QQ),
         "sympy.polys.domains.expressiondomain.ExpressionDomain" => {
             Obj::Domain(domains::ex_domain())

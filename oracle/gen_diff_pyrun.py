@@ -31,7 +31,7 @@ NAMES = dict(
     LatticeOp=LatticeOp, AssocOp=AssocOp, cached_property=cached_property,
     call_highest_priority=call_highest_priority, refine=sp.refine, sstr=sp.sstr, srepr=sp.srepr,
     ambiguous=ambiguous, consistent=consistent, ordering=ordering, super_signature=super_signature,
-    supercedes=supercedes, puiseux_ring=puiseux_ring, QQ=sp.QQ, ZZ=sp.ZZ, QQ_I=sp.QQ_I, ZZ_I=sp.ZZ_I, I=sp.I, sqrt=sp.sqrt, dmp_lift=dmp_lift, Poly=sp.Poly, roots=sp.roots,
+    supercedes=supercedes, puiseux_ring=puiseux_ring, QQ=sp.QQ, ZZ=sp.ZZ, QQ_I=sp.QQ_I, RR=sp.RR, CC=sp.CC, ZZ_I=sp.ZZ_I, I=sp.I, sqrt=sp.sqrt, dmp_lift=dmp_lift, Poly=sp.Poly, roots=sp.roots,
     monomial_key=monomial_key, ProductOrder=ProductOrder, dup_apply_pairs=dup_apply_pairs,
     dmp_apply_pairs=dmp_apply_pairs, continued_fraction_reduce=continued_fraction_reduce)
 SERIES = "rs_mul rs_square rs_pow rs_trunc rs_series_inversion rs_nth_root rs_exp rs_log rs_sin rs_cos rs_tan rs_atan rs_is_puiseux"
@@ -284,6 +284,9 @@ GIVEN = [
     "ZZ_I.convert(QQ.algebraic_field(I).from_sympy(I/2), QQ.algebraic_field(I))",
     "QQ_I.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(2)), QQ.algebraic_field(sqrt(2)))",
     "[repr(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)))) for k in [ZZ, QQ, ZZ_I, QQ_I]]",
+    "ZZ_I.convert(QQ.algebraic_field(I).from_sympy(I))", "QQ_I.convert(QQ.algebraic_field(I).from_sympy(I/2))",
+    "[str(k.convert(QQ.algebraic_field(sqrt(2)).from_sympy(S(3)/2))) for k in [QQ, QQ_I, RR, CC]]",
+    "RR.convert(QQ.algebraic_field(sqrt(2)).from_sympy(sqrt(2)))",
     "QQ.convert(QQ.algebraic_field(sqrt(2)).from_sympy(sqrt(2)))", "ZZ.convert(QQ.algebraic_field(I).from_sympy(S(1)/2))",
     "[str(c) for c in dmp_lift([QQ.algebraic_field(I).from_sympy(v) for v in [S(1), I + 1, 3*I/2]], 0, QQ.algebraic_field(I))]",
     "str(Poly(x**2 + x).diff(x, evaluate=False))", "str(Poly(x**2*y + x).diff(x, (y, 2), evaluate=False))",
