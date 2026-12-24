@@ -937,6 +937,12 @@ enum Flow {
 /// Code running in a scope.
 struct Code(Rc<Scope>);
 
+/// What `n`, an expression inside code that `eval` runs, gives with these
+/// values for the names it uses.
+pub(in crate::parsing) fn expression(n: &N, names: Vec<(String, Obj)>) -> Obj {
+    Code(Scope::module(names)).expression(n)
+}
+
 impl Names for Code {
     fn name(&mut self, id: &str) -> Obj {
         self.0.lookup(id)

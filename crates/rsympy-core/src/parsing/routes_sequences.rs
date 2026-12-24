@@ -23,6 +23,7 @@ use crate::series::{fourier, series_class};
 use crate::symbol;
 
 use super::eval::{Args, index, is_plain, sympify_expr, type_error, type_name};
+use super::namespace;
 use super::pyobj::{Obj, PyIter};
 use super::routes::{as_int, expr, exprs, given, small};
 
@@ -149,7 +150,15 @@ fn call_convolution(name: &str, mut args: Args) -> Result<Obj, Args> {
         }
         "convolution_int" => {
             let [a, b] = args.bind(["a", "b"], 2);
-            return Ok(int_list(convolutions::convolution_int(&ints(a), &ints(b))));
+            // (`int` of each coefficient)
+            let whole = |o: Option<Obj>| -> Vec<Int> {
+                let items = super::dispatch::iterate(&o.expect("required"));
+                let int = Obj::from_entry(namespace::builtin("int").expect("a builtin"));
+                let int = |x| super::eval::call(&int, vec![x], vec![]);
+                items.into_iter().map(|x| as_int(&int(x))).collect()
+            };
+            let (a, b) = (whole(a), whole(b));
+            return Ok(int_list(convolutions::convolution_int(&a, &b)));
         }
         "convolution_fwht" => convolutions::convolution_fwht,
         "convolution_subset" => convolutions::convolution_subset,

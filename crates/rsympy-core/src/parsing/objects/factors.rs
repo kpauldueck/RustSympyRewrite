@@ -17,6 +17,7 @@ use crate::parsing::eval::{Args, convert, py_eq, sympify_expr, type_error, type_
 use crate::parsing::instance::Instance;
 use crate::parsing::protocol::{dict_get, dict_set};
 use crate::parsing::pyobj::Obj;
+use crate::parsing::utilities;
 use crate::py::PyDict;
 
 pub(super) const FACTORS: &str = "sympy.core.exprtools.Factors";
@@ -30,13 +31,19 @@ pub(super) fn ours(i: &Instance) -> bool {
 pub(super) fn py_str(i: &Instance) -> Option<String> {
     if i.is(FACTORS) {
         let factors = factors(i).factors;
-        let mut keys: Vec<Expr> = factors.keys().cloned().collect();
-        crate::compare::sorted_default(&mut keys);
-        let text = |k: &Expr| {
-            let v = from_exponent(factors.get(k).expect("a key"));
-            format!("{k}: {}", super::py_str(&v, false))
+        let items = factors.iter().map(|(k, v)| {
+            let v = from_exponent(v);
+            Obj::tuple(vec![Obj::Expr(k.clone()), v])
+        });
+        let text = |o: &Obj| {
+            let Obj::Tuple(kv) = o else {
+                unreachable!("a pair");
+            };
+            let (k, v) = (&kv[0], &kv[1]);
+            format!("{}: {}", super::py_str(k, false), super::py_str(v, false))
         };
-        let items: Vec<String> = keys.iter().map(text).collect();
+        let items = utilities::ordered(items.collect());
+        let items: Vec<String> = items.iter().map(text).collect();
         return Some(format!("Factors({{{}}})", items.join(", ")));
     }
     i.is(TERM).then(|| {

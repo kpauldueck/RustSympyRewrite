@@ -61,11 +61,7 @@ pub fn compile_expression(e: N) -> Compiled {
     if super::ast::kind(&body) == Kind::Starred {
         raise(ErrorKind::SyntaxError, "can't use starred expression here");
     }
-    let mut unported = None;
-    check(&body, &mut unported);
-    if let Some(what) = unported {
-        not_ported(format!("evaluating Python code with {what}"));
-    }
+    check(&body);
     Compiled(body)
 }
 
@@ -107,46 +103,58 @@ impl Names for Namespace {
         }
     }
 
-    fn other(_: &mut Evaluator<'_, Self>, n: &N) -> Obj {
-        unreachable!("check() lets no {} through", super::ast::kind(n).name())
+    /// A lambda, a comprehension or an f-string. A function sees the globals
+    /// and builtins alone.
+    fn other(ev: &mut Evaluator<'_, Self>, n: &N) -> Obj {
+        let ns = &ev.names;
+        let function = matches!(super::ast::kind(n), Kind::Lambda | Kind::GeneratorExp);
+        let mut names = Vec::new();
+        names_in(n, &mut names);
+        let known = names.into_iter().filter_map(|id| {
+            let local = if function { None } else { ns.local_get(&id) };
+            Some((local.or_else(|| ns.global_get(&id))?, id))
+        });
+        super::pyrun::expression(n, known.map(|(v, id)| (id, v)).collect())
     }
 }
 
-/// The compiler's own errors, and the first construct the evaluator
-/// cannot run. An error anywhere in the code wins, as it does in Python,
-/// where nothing runs until everything compiles.
-fn check(n: &N, unported: &mut Option<&'static str>) {
+/// The names that `n` reads or sets.
+fn names_in(n: &N, out: &mut Vec<String>) {
     let node = n.borrow();
-    let mut skip = |what| {
-        unported.get_or_insert(what);
-    };
+    if node.kind == Kind::Name {
+        let id = node.get("id").str().expect("Name.id");
+        if out.iter().all(|o| o != id) {
+            out.push(id.to_string());
+        }
+    }
+    for f in &node.fields {
+        match f {
+            V::Node(c) => names_in(c, out),
+            V::List(items) => items
+                .iter()
+                .filter_map(V::node)
+                .for_each(|c| names_in(c, out)),
+            _ => {}
+        }
+    }
+}
+
+/// The compiler's own errors: nothing runs until everything compiles.
+fn check(n: &N) {
+    let node = n.borrow();
     match node.kind {
         Kind::Await | Kind::Yield | Kind::YieldFrom => raise(
             ErrorKind::SyntaxError,
             format!("'{}' outside function", node.kind.name()),
         ),
-        Kind::Lambda => {
-            // Its body is a function's, where other rules apply.
-            skip("a lambda");
-            return;
-        }
-        Kind::ListComp | Kind::SetComp | Kind::DictComp | Kind::GeneratorExp => {
-            skip("a comprehension");
-            return;
-        }
-        Kind::NamedExpr => skip("an assignment expression"),
-        Kind::Starred => skip("a starred expression"),
-        Kind::JoinedStr => skip("an f-string"),
-        Kind::Dict if node.get("keys").list().iter().any(|k| k.node().is_none()) => {
-            skip("a dict display with **");
-        }
+        // Its body is a function's, where other rules apply.
+        Kind::Lambda => return,
         Kind::Call => {
             let keywords = node.children("keywords");
             let mut seen: Vec<String> = Vec::new();
             for k in &keywords {
                 let k = k.borrow();
                 let Some(arg) = k.get("arg").str() else {
-                    skip("**kwargs");
                     continue;
                 };
                 if seen.iter().any(|s| s == arg) {
@@ -162,10 +170,10 @@ fn check(n: &N, unported: &mut Option<&'static str>) {
     }
     for f in &node.fields {
         match f {
-            V::Node(c) => check(c, unported),
+            V::Node(c) => check(c),
             V::List(items) => {
                 for c in items.iter().filter_map(V::node) {
-                    check(c, unported);
+                    check(c);
                 }
             }
             _ => {}

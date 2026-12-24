@@ -48,6 +48,24 @@ fn plain(args: &Args) -> Vec<Expr> {
     args.pos.iter().map(sympify_strict).collect()
 }
 
+/// What the handlers of `refine` raise for an expression that is not theirs.
+fn check_refined(handler: &str, e: &Expr) {
+    match handler {
+        "refine_Pow" if !e.is_Pow() => raise(
+            ErrorKind::AttributeError,
+            format!("'{}' object has no attribute 'base'", e.class_name()),
+        ),
+        "refine_atan2" | "refine_matrixelement" => {
+            let n = if handler == "refine_atan2" { 2 } else { 3 };
+            if e.args().len() != n {
+                raise(ErrorKind::ValueError, format!("{n} values to unpack"));
+            }
+        }
+        _ if e.args().is_empty() => raise(ErrorKind::IndexError, "tuple index out of range"),
+        _ => {}
+    }
+}
+
 /// The functions of this file by module path; gives the arguments back if
 /// `target` is none of them.
 pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
@@ -71,7 +89,9 @@ pub(super) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
             .and_then(refine::handler) =>
         {
             let [e, assumptions] = args.bind(["expr", "assumptions"], 2);
-            optional(f(&sympified(e), &sympified(assumptions)))
+            let e = sympified(e);
+            check_refined(&name["assumptions.refine.".len()..], &e);
+            optional(f(&e, &sympified(assumptions)))
         }
         // --------------------------------------------------- combinatorics
         "combinatorics.partitions.RGS_generalized" => {
