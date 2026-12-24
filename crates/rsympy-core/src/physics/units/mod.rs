@@ -234,6 +234,10 @@ fn find_unit(mut args: Args) -> Obj {
             }
         }
         Obj::Expr(e) => rv.extend(units_of(&e, &system)),
+        // (whatever is no unit or dimension has the dimension 1)
+        Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::None => {
+            rv.extend(units_of(&crate::numbers::s::one(), &system));
+        }
         o => not_ported(format!("find_unit of a {}", type_name(&o))),
     }
     // sorted(set(rv), key=lambda x: (len(x), x))

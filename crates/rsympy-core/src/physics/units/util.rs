@@ -85,6 +85,10 @@ pub(super) fn convert_to(expr: &Obj, target_units: &Obj, unit_system: &Obj) -> O
         Obj::Expr(e) if e.is_cls(C::Tuple) => e.args().to_vec(),
         Obj::Expr(e) if e.is_a(Tag::Expr) => vec![e.clone()],
         Obj::Int(_) | Obj::Float(_) => vec![sympify_expr(target_units)],
+        // (it is iterable)
+        o if crate::parsing::matobj::is_matrix(o) => {
+            dispatch::iterate(o).iter().map(sympify_expr).collect()
+        }
         o => not_ported(format!("convert_to a {}", eval::type_name(o))),
     };
     match sympify(expr) {

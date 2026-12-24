@@ -165,14 +165,15 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             expr(construct::raw(C::GeometryEntity, all(&args)))
         }
         "entity.translate" => {
-            let [x, y] = args.bind(["x", "y"], 2).map(need);
+            // (a Matrix gives sympify strings too)
+            let [x, y] = (args.bind(["x", "y"], 2)).map(|v| sympify_expr(&v.expect("required")));
             matobj::wrap(translation(x, y))
         }
         "entity.scale" => {
             let [x, y, pt] = args.bind(["x", "y", "pt"], 2);
             let mut rv = eye3();
-            rv.set(0, 0, need(x));
-            rv.set(1, 1, need(y));
+            rv.set(0, 0, sympify_expr(&x.expect("required")));
+            rv.set(1, 1, sympify_expr(&y.expect("required")));
             if let Some(pt) = pt.filter(Obj::truthy) {
                 let pt = point::new(&geo(&pt), Some(2), None);
                 let [x, y] = [pt.arg(0), pt.arg(1)];

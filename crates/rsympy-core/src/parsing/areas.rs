@@ -142,7 +142,7 @@ static AREAS: &[&Area] = &[
 
 /// Methods of the packages' classes that take no `self`: a first argument of
 /// the class is not the object they belong to.
-const STATIC: [&str; 18] = [
+const STATIC: [&str; 19] = [
     "_generic_mul",
     "affine_rank",
     "are_collinear",
@@ -161,6 +161,7 @@ const STATIC: [&str; 18] = [
     "sample",
     "topological_sort",
     "vector_coplanar",
+    "with_defaults",
 ];
 
 pub(crate) fn call(target: &str, args: Args) -> Result<Obj, Args> {
