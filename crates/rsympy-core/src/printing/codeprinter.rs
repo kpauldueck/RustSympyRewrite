@@ -150,6 +150,8 @@ pub struct CodePrinter {
     pub(crate) mangled_symbols: RefCell<Vec<(Expr, Expr)>>,
     /// What was added to the sets `headers` and `libraries` of the C printers.
     pub(crate) required: RefCell<Vec<(&'static str, &'static str)>>,
+    /// `self.module_imports`, each module with each name.
+    module_imports: RefCell<Vec<(String, String)>>,
 }
 
 /// The error of the methods that a subclass must have.
@@ -326,6 +328,7 @@ impl CodePrinter {
             not_supported: RefCell::default(),
             mangled_symbols: RefCell::default(),
             required: RefCell::default(),
+            module_imports: RefCell::default(),
         });
         p.check_settings();
         p
@@ -916,8 +919,9 @@ impl CodePrinter {
             let (f, _) = self.choose(&known, e.args());
             return format!("{f}({})", self.stringify(e.args()));
         }
-        if let Some(new) = inlined(e) {
-            return self.print(&new);
+        // inlined function
+        if let Some(v) = inlined(e) {
+            return self.print(&v);
         }
         if let Some(new) = self.rewritten(e) {
             return format!("({})", self.print(&new));
@@ -1171,8 +1175,27 @@ impl CodePrinter {
         }
     }
 
+    /// `self.module_imports`: the modules in order, each with a name.
+    pub fn module_imports(&self) -> Vec<(String, String)> {
+        let all = self.module_imports.borrow();
+        let first = |m: &str| all.iter().position(|(k, _)| k == m);
+        let mut all: Vec<(String, String)> = all.clone();
+        let place: Vec<Option<usize>> = all.iter().map(|(m, _)| first(m)).collect();
+        let mut order: Vec<usize> = (0..all.len()).collect();
+        order.sort_by_key(|i| place[*i]);
+        order.iter().map(|i| std::mem::take(&mut all[*i])).collect()
+    }
+
     /// `self._module_format(fqn)` of the Python printers.
     pub(super) fn module_format(&self, fqn: &str) -> String {
+        if let Some((module, name)) = fqn.rsplit_once('.') {
+            // (register)
+            let new = (module.to_string(), name.to_string());
+            let mut all = self.module_imports.borrow_mut();
+            if !all.contains(&new) {
+                all.push(new);
+            }
+        }
         if self.flag("fully_qualified_modules") {
             return fqn.to_string();
         }
@@ -1338,15 +1361,6 @@ impl Fraction {
     }
 }
 
-/// What an `implemented_function`'s `Lambda` gives for the args of `e`.
-pub(super) fn inlined(e: &Expr) -> Option<Expr> {
-    let f = e.undef_data()?.implementation.as_ref()?;
-    match f.inlined(e.args())? {
-        Py::Expr(e) => Some(e),
-        _ => not_ported("printing a Python object inline"),
-    }
-}
-
 /// `Assignment._check_args`: what can be assigned to.
 fn check_assignable(lhs: &Expr, rhs: &Expr) {
     if !(lhs.is_a(Tag::Symbol)
@@ -1409,4 +1423,16 @@ pub(super) fn indent(
             out
         })
         .collect()
+}
+
+/// `expr._imp_(*expr.args)`, where `_imp_` is a `Lambda` of SymPy.
+pub(super) fn inlined(e: &Expr) -> Option<Expr> {
+    use crate::parsing::{Obj, dispatch, lambdify};
+    let imp = e.undef_data().and_then(|u| u.imp)?;
+    let f = Obj::Expr(lambdify::as_lambda(&imp.get())?.clone());
+    let args = e.args().iter().cloned().map(Obj::Expr);
+    match dispatch::call(&f, args.collect(), vec![]) {
+        Obj::Expr(v) => Some(v),
+        _ => unreachable!("a Lambda gives an expression"),
+    }
 }

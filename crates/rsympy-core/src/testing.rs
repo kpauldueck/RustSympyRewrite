@@ -29,7 +29,6 @@ use rsympy_num::Int;
 use crate::basic::Pattern;
 use crate::error::{ErrorKind, not_ported, raise};
 use crate::expr::{AssumptionKey, AttrValue, Data, Expr, WildData, WildProperty};
-use crate::functions::implementation::Implementation;
 use crate::generated::{ALL_CLASSES, CLASSES, ClassId as C};
 use crate::numbers::{self, s};
 use crate::parsing::core::mpnum;
@@ -243,7 +242,7 @@ type FunctionArgs = (
     String,
     Vec<(AssumptionKey, bool)>,
     Option<crate::functions::NargsArg>,
-    Option<Implementation>,
+    Option<crate::functions::imp::Imp>,
 );
 
 /// A singleton written as its class name (`EmptySet`, `Catalan`), which is
@@ -644,13 +643,6 @@ impl Parser<'_> {
                             let args = self.args();
                             return Val::Obj(matobj::wrap(self.matrix(name, args)));
                         }
-                        "Static_" => {
-                            self.expect(b'(');
-                            let v = self.value();
-                            let f = self.object(v);
-                            self.expect(b')');
-                            return Val::Obj(Obj::Run(Rc::new(pyrun::PyObj::Static(f))));
-                        }
                         numeric::LAMBDIFIED => {
                             let args = self.objects();
                             return Val::Obj(Obj::Inst(Inst::plain(numeric::LAMBDIFIED, args)));
@@ -691,6 +683,23 @@ impl Parser<'_> {
                             let at = at.as_i64().and_then(|i| usize::try_from(i).ok());
                             let at = at.expect("a place in the text");
                             return Val::Obj(crate::parsing::stringio::StringIO::object(&text, at));
+                        }
+                        name @ ("Static_" | "mpmath_" | "Module_") => {
+                            self.expect(b'(');
+                            let v = self.value();
+                            let v = self.object(v);
+                            self.expect(b')');
+                            return Val::Obj(match (name, v) {
+                                ("Static_", f) => Obj::Run(Rc::new(pyrun::PyObj::Static(f))),
+                                ("mpmath_", Obj::Str(f)) => {
+                                    dispatch::object(&format!("mpmath.{f}"), false)
+                                }
+                                (_, Obj::Str(m)) if crate::parsing::lambdify::is_module(&m) => {
+                                    dispatch::object(&m, false)
+                                }
+                                (_, Obj::Str(m)) => objects::module(&m),
+                                _ => self.fail("a name"),
+                            });
                         }
                         "Array_" => {
                             self.expect(b'(');
@@ -752,7 +761,9 @@ impl Parser<'_> {
                             let items = items.borrow().clone().into_iter();
                             return Val::Obj(Obj::Iter(Rc::new(PyIter::new(items))));
                         }
-                        "sympy" | "builtins" | "numpy" if self.src.get(self.pos) == Some(&b'.') => {
+                        "sympy" | "builtins" | "numpy" | "math" | "cmath"
+                            if self.src.get(self.pos) == Some(&b'.') =>
+                        {
                             // a class or function by its dotted name, unless
                             // it is called
                             while self.src.get(self.pos) == Some(&b'.') {
@@ -788,7 +799,7 @@ impl Parser<'_> {
                         "Function" if self.peek() == Some(b'(') => {
                             let args = self.args();
                             if self.peek() != Some(b'(') {
-                                return Val::Class(Pattern::Undef(self.function(&args)));
+                                return Val::Class(Pattern::Undef(self.undefined(&args)));
                             }
                             self.pos = save;
                         }
@@ -804,10 +815,6 @@ impl Parser<'_> {
                             });
                             return Val::Obj(pyrun::compiled(source, names.collect()));
                         }
-                        "Module_" => match self.objects().as_slice() {
-                            [Obj::Str(name)] => return Val::Obj(objects::module(name)),
-                            _ => self.fail("Module_(name)"),
-                        },
                         // (it may hold Python objects)
                         "Tuple" if self.peek() == Some(b'(') => {
                             let args = self.objects();
@@ -1000,7 +1007,7 @@ impl Parser<'_> {
                 _ => self.fail("WildFunction('name')"),
             },
             "Function" => {
-                let f = self.function(&args);
+                let f = self.undefined(&args);
                 let applied = self.args();
                 let applied = self.exprs(applied);
                 let kb = f.assumptions;
@@ -1233,6 +1240,13 @@ impl Parser<'_> {
         }
         if self.eat(b',') {
             *f.keyword_defaults.borrow_mut() = self.attributes();
+        }
+        if self.eat(b',') {
+            f.capture(vec![(
+                "builtins".to_string(),
+                dispatch::object("builtins", false),
+            )]);
+            f.set_attribute("__doc__", Obj::str(&self.string()));
         }
         Obj::Lambda(f)
     }
@@ -1629,7 +1643,18 @@ impl Parser<'_> {
             .collect()
     }
 
-    /// `Function`'s `('name', fact=bool, ..., nargs=...)`.
+    /// The undefined function `Function(*args)`.
+    fn undefined(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
+        use crate::functions::application::{undefined_function_with, with_imp};
+        let (name, facts, nargs, imp) = self.function_args(args);
+        let f = undefined_function_with(&name, &facts, nargs);
+        match imp {
+            Some(i) => with_imp(&f, i),
+            None => f,
+        }
+    }
+
+    /// `Function`'s `('name', _imp_=..., fact=bool, ..., nargs=...)`.
     fn function_args(&self, args: &[Arg]) -> FunctionArgs {
         use crate::functions::NargsArg;
         let Some(Arg {
@@ -1642,7 +1667,7 @@ impl Parser<'_> {
         let small = |i: &Int| i.as_i64().unwrap_or_else(|| self.fail("nargs"));
         let mut facts = Vec::new();
         let mut nargs = None;
-        let mut implementation = None;
+        let mut imp = None;
         for a in &args[1..] {
             match (a.key.as_deref(), &a.val) {
                 (Some("nargs"), Val::None) => nargs = Some(NargsArg::None),
@@ -1660,25 +1685,17 @@ impl Parser<'_> {
                 (Some(k), Val::Bool(b)) => {
                     facts.push((AssumptionKey::new(k), *b));
                 }
-                (Some("_imp_"), Val::Obj(Obj::Run(p))) if let pyrun::PyObj::Static(f) = &**p => {
-                    implementation = Some(Implementation::new(f));
-                }
+                (Some("_imp_"), Val::Obj(Obj::Run(o))) => match &**o {
+                    pyrun::PyObj::Static(f) => {
+                        imp = Some(crate::functions::imp::Imp::written(f.clone()));
+                    }
+                    _ => self.fail("_imp_=Static_(...)"),
+                },
                 (Some(k), _) => not_ported(format!("Function with the keyword {k}")),
                 _ => self.fail("expected fact=True/False or nargs=..."),
             }
         }
-        (name.clone(), facts, nargs, implementation)
-    }
-
-    /// `Function('name', ...)`, the function itself.
-    fn function(&self, args: &[Arg]) -> Arc<crate::expr::UndefData> {
-        use crate::functions::application;
-        let (name, facts, nargs, implementation) = self.function_args(args);
-        let f = application::undefined_function_with(&name, &facts, nargs);
-        match implementation {
-            Some(i) => application::implemented(&f, i),
-            None => f,
-        }
+        (name.clone(), facts, nargs, imp)
     }
 
     /// `('name', fact=bool, ...)`, plus the integer keywords in `extra`.
@@ -2062,11 +2079,6 @@ fn write_area_node(out: &mut String, e: &Expr) {
 fn write_undef(out: &mut String, u: &crate::expr::UndefData) {
     out.push_str("Function(");
     out.push_str(&crate::py::repr_str(&u.name));
-    if let Some(f) = &u.implementation {
-        out.push_str(", _imp_=Static_(");
-        instance::write(out, &f.object());
-        out.push(')');
-    }
     for (k, v) in crate::functions::application::undefined_kwargs_repr(u) {
         out.push_str(&format!(", {k}={v}"));
     }

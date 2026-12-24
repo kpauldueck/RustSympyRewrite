@@ -262,6 +262,7 @@ fn decode_value(j: &Json) -> Obj {
         {
             matobj::wrap(testing::parse_matrix(v[1].as_str().expect("text")))
         }
+        "obj" if v[0] == "mpmath" => testing::parse_object(v[1].as_str().expect("text")),
         "obj" if v[0] == "builtins.range" => range(v[1].as_str().expect("text")),
         "obj" => ext::read_object(v[0].as_str().expect("a type"), v[1].as_str().expect("text"))
             .or_else(|| printer(v))
@@ -517,6 +518,9 @@ fn encode(o: &Obj) -> Json {
         }
         Obj::UndefFunction(f) => json!({"expr": testing::encode_function(f)}),
         Obj::SubsSet(s) => json!({"obj": [SUBS_SET, testing::encode_subs_set(s)]}),
+        Obj::Entry(e) if e.target.starts_with("mpmath.") => {
+            json!({"obj": ["mpmath", instance::encode(o)]})
+        }
         Obj::Entry(e) => {
             let name = match e.target {
                 "object:SingletonRegistry" => "sympy.S",
@@ -964,6 +968,9 @@ fn perform(ev: &Json, keywords: &[(String, Json)]) -> Json {
         },
     };
     set_global_assumptions(facts);
+    if let Some(n) = ev["c"].get("mp_prec").and_then(Json::as_i64) {
+        ctx::set_mp_prec(n);
+    }
     if let Some(n) = ev["c"].get("dummy_count").and_then(Json::as_u64) {
         ctx::set_dummy_count(n);
     }

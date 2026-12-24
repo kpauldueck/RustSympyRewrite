@@ -768,23 +768,6 @@ pub(crate) fn call_function(target: &str, mut args: Args) -> Result<Obj, Args> {
                 _ => not_ported("the arity of a class"),
             }
         }
-        "sympy.utilities.lambdify.implemented_function" => {
-            use functions::implementation::Implementation;
-            let [f, implementation] = args.bind(["symfunc", "implementation"], 2);
-            let f = match f.expect("required") {
-                Obj::UndefFunction(f) => f,
-                Obj::Str(name) => functions::undefined_function(&name, &[]),
-                _ => raise(
-                    ErrorKind::ValueError,
-                    "symfunc should be either a string or an UndefinedFunction instance.",
-                ),
-            };
-            let implementation = Implementation::new(&implementation.expect("required"));
-            if f.implementation.is_some() {
-                type_error("got multiple values for keyword argument '_imp_'");
-            }
-            Obj::UndefFunction(functions::application::implemented(&f, implementation))
-        }
         "sympy.core.function.count_ops" => {
             let [e, visual] = args.bind(["expr", "visual"], 1);
             count_ops(&e.expect("required"), flag(visual, false))
@@ -1726,6 +1709,12 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             Obj::Complex(..) => type_error("float() argument must not be 'complex'"),
             Obj::None => type_error(format!("{name}() argument must not be 'NoneType'")),
             o if name == "float"
+                && let Some(x) = super::core::mpnum::py_float(&o) =>
+            {
+                Obj::Float(x)
+            }
+            Obj::Str(s) if name == "float" => Obj::Float(super::lambdify::float_of_str(&s)),
+            o if name == "float"
                 && let Some(q) = super::polyobj::rational(&o) =>
             {
                 let x = rounding::py_float(&Expr::rational(q.numer().clone(), q.denom().clone()));
@@ -1759,7 +1748,7 @@ fn call_builtin(name: &str, mut args: Args) -> Result<Obj, Args> {
             }
             [o, Obj::Str(name)] if let Some(v) = super::members::hasattr(o, name) => Obj::Bool(v),
             [Obj::UndefFunction(f), Obj::Str(name)] if &**name == "_imp_" => {
-                Obj::Bool(f.implementation.is_some())
+                Obj::Bool(f.imp.is_some())
             }
             _ => not_ported("hasattr of this object"),
         },

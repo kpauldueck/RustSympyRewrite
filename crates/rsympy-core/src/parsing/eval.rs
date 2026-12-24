@@ -1046,7 +1046,7 @@ fn num_binop(op: Kind, x: Num, y: Num, bools: bool, a: &Obj, b: &Obj) -> Obj {
                 Kind::Sub => Obj::Complex(ar - br, ai - bi),
                 Kind::Mult => Obj::Complex(ar * br - ai * bi, ar * bi + ai * br),
                 Kind::Div => calls::complex_div((ar, ai), (br, bi)),
-                Kind::Pow => not_ported("complex powers in Python code"),
+                Kind::Pow => super::lambdify::complex_pow((ar, ai), (br, bi)),
                 _ => unsupported(op, a, b),
             }
         }
@@ -1813,6 +1813,13 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
         Obj::Printer(_) if matches!(name, "doprint" | "_print") => {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
         }
+        Obj::UndefFunction(f) if name == "_imp_" && f.imp.is_some() => {
+            f.imp.expect("just seen").get()
+        }
+        Obj::UndefFunction(_) if name == "_imp_" => raise(
+            ErrorKind::AttributeError,
+            "type object has no attribute '_imp_'",
+        ),
         // (a property of the metaclass)
         Obj::UndefFunction(_) if name == "free_symbols" => new_set(vec![]),
         _ => routes_gaps::class_attribute(obj, name)
@@ -2323,7 +2330,15 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                 Obj::Expr(e) if e.is_cls(C::AccumulationBounds) => {
                     Obj::Expr(crate::accumbounds::abs(e))
                 }
-                Obj::Expr(_) | Obj::Entry(_) | Obj::Complex(..) => not_ported("this abs()"),
+                // _Py_c_abs
+                Obj::Complex(re, im) => {
+                    let r = re.hypot(*im);
+                    if r.is_infinite() && re.is_finite() && im.is_finite() {
+                        raise(ErrorKind::OverflowError, "absolute value too large");
+                    }
+                    Obj::Float(r)
+                }
+                Obj::Expr(_) | Obj::Entry(_) => not_ported("this abs()"),
                 o => match num(o) {
                     Some(Num::I(i)) => Obj::Int(i.abs()),
                     Some(Num::F(x)) => Obj::Float(x.abs()),
@@ -2825,10 +2840,7 @@ fn new_function(args: Args) -> Obj {
         _ => type_error("expecting string or Symbol for name"),
     };
     Obj::UndefFunction(match imp {
-        Some(imp) => functions::application::implemented(
-            &f,
-            functions::implementation::Implementation::new(&imp),
-        ),
+        Some(imp) => functions::application::with_imp(&f, functions::imp::Imp::new(imp)),
         None => f,
     })
 }

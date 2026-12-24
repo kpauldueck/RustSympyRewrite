@@ -394,7 +394,7 @@ pub(super) fn class_of(o: &Obj) -> Option<Rc<PyClass>> {
 }
 
 /// Whether `o` is an object of a class derived from `Basic`.
-pub(super) fn is_basic_object(o: &Obj) -> bool {
+pub(in crate::parsing) fn is_basic_object(o: &Obj) -> bool {
     class_of(o).is_some_and(|c| c.is_basic())
 }
 

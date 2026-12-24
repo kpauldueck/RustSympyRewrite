@@ -111,7 +111,7 @@ fn instance(o: &Obj) -> Option<(&Rc<Instance>, &'static str)> {
 }
 
 pub(crate) fn is_ours(o: &Obj) -> bool {
-    instance(o).is_some()
+    instance(o).is_some() || matches!(o, Obj::Entry(_)) && value(o).is_some()
 }
 
 /// The object of an mpmath number.
@@ -143,6 +143,10 @@ pub(crate) fn factorial(n: i64) -> Obj {
 
 /// The mpmath number an object is.
 pub(crate) fn value(o: &Obj) -> Option<Value> {
+    if let Obj::Entry(e) = o {
+        // (its constants are numbers of the working precision)
+        return crate::parsing::lambdify::constant(e.target);
+    }
     let (i, path) = instance(o)?;
     match path {
         MPF => Some(Value::Mpf(raw_mpf(&i.base()))),
@@ -249,10 +253,8 @@ fn operand(o: &Obj) -> Option<Value> {
         Obj::Expr(e) if e.is_Float() => {
             return Some(Value::Mpf(e.as_float().expect("a Float").0.clone()));
         }
-        // Rational._mpmath_ and Integer._mpmath_
-        Obj::Expr(e) if e.is_Rational() => {
-            return Some(Value::Mpf(numbers::as_mpf_val(e, mp::prec())));
-        }
+        // (registered as a `numbers.Rational`: `convert` rounds it down)
+        Obj::Expr(e) if e.is_Rational() => Num::Mpq(e.p(), e.q()),
         _ => return None,
     };
     Some(ok(mp::convert(&num)))
@@ -280,6 +282,8 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
     match (operand(a), operand(b)) {
         (Some(x), Some(y)) => {
             let v = match op {
+                Kind::Pow if let Obj::Int(n) = b => ok(mp::pow_int(&x, n)),
+                Kind::Div if let Obj::Int(n) = a => ok(mp::rdiv_int(n, &y)),
                 Kind::Add => mp::add(&x, &y),
                 Kind::Sub => mp::sub(&x, &y),
                 Kind::Mult => mp::mul(&x, &y),
@@ -293,8 +297,30 @@ pub(crate) fn binop(op: Kind, a: &Obj, b: &Obj) -> Option<Obj> {
         // NotImplemented: the reflected method of the SymPy object
         _ => match b {
             Obj::Expr(_) => Some(crate::parsing::eval::binop(op, &Obj::Expr(convert(a)?), b)),
+            Obj::None | Obj::Str(_) => raise(
+                ErrorKind::TypeError,
+                format!(
+                    "unsupported operand type(s): '{}' and '{}'",
+                    type_name(a),
+                    type_name(b)
+                ),
+            ),
             _ => None,
         },
+    }
+}
+
+/// `float(o)` of an mpmath number.
+pub(crate) fn py_float(o: &Obj) -> Option<f64> {
+    match value(o)? {
+        Value::Mpf(m) => match rsympy_mpf::to_float(&m, false, mp::rounding()) {
+            Some(x) => Some(x),
+            None => raise(ErrorKind::OverflowError, "math range error"),
+        },
+        Value::Mpc(_) => raise(
+            ErrorKind::TypeError,
+            "float() argument must be a string or a real number, not 'mpc'",
+        ),
     }
 }
 
@@ -331,7 +357,12 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Option<Obj> {
     if let Obj::Expr(_) = a {
         return Some(crate::parsing::eval::order(op, a, &Obj::Expr(convert(b)?)));
     }
-    if let (Some(x), Some(y)) = (operand(a), operand(b)) {
+    // mpf_convert_rhs, which takes Rational._mpmath_ instead
+    let compared = |o: &Obj| match o {
+        Obj::Expr(e) if e.is_Rational() => Some(Value::Mpf(numbers::as_mpf_val(e, mp::prec()))),
+        o => operand(o),
+    };
+    if let (Some(x), Some(y)) = (compared(a), compared(b)) {
         return Some(Obj::Bool(ok(match op {
             CmpOp::Lt => mp::lt(&x, &y),
             CmpOp::Le => mp::le(&x, &y),
@@ -354,6 +385,26 @@ pub(crate) fn unary(op: Option<Kind>, o: &Obj) -> Option<Obj> {
         Some(Kind::UAdd) => mp::pos(&v),
         Some(_) => return None,
     }))
+}
+
+/// `str(o)` and `repr(o)` of an mpf or mpc.
+pub(crate) fn py_str(o: &Obj, repr: bool) -> Option<String> {
+    let prec = rsympy_mpf::ctx::prec();
+    let mpf = |m: &Mpf, dps| rsympy_mpf::to_str(m, dps, true, None, None, false);
+    let quoted = |m: &Mpf| format!("'{}'", mpf(m, rsympy_mpf::repr_dps(prec)));
+    // (`mp.dps`, however the precision was set)
+    let dps = rsympy_mpf::prec_to_dps(prec);
+    Some(match (value(o)?, repr) {
+        (Value::Mpf(m), true) => format!("mpf({})", quoted(&m)),
+        (Value::Mpf(m), false) => mpf(&m, dps),
+        (Value::Mpc((re, im)), true) => {
+            format!("mpc(real={}, imag={})", quoted(&re), quoted(&im))
+        }
+        (Value::Mpc(z), false) => {
+            let t = rsympy_mpf::mpc_to_str(&z, dps, true, None, None, false);
+            format!("({t})")
+        }
+    })
 }
 
 /// `o.name`.

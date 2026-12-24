@@ -160,6 +160,7 @@ pub fn reset() {
     rsympy_poly::config::setup(|c| *c = rsympy_poly::config::Config::default());
     with_py_random(|r| r.seed(&rsympy_num::Int::ZERO));
     rsympy_mpf::clear_constant_cache();
+    set_mp_prec(53);
     seterr(false);
     crate::assume::clear_shared_nodes();
     crate::compare::clear_sort_keys();
@@ -174,6 +175,11 @@ pub fn reset() {
     crate::physics::paulialgebra::reset();
     crate::physics::secondquant::reset();
     crate::integrals::manual::reset();
+}
+
+/// `mpmath.mp.prec = n`.
+pub fn set_mp_prec(n: i64) {
+    rsympy_mpf::ctx::set_prec(n);
 }
 
 /// Undoes what earlier calls changed in SymPy's modules and classes, which
