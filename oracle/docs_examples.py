@@ -54,6 +54,13 @@ SOURCE_URL = ("https://files.pythonhosted.org/packages/83/d3/"
 SOURCE_SHA256 = "d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517"
 
 
+def loaded(name):
+    """The module, as if numpy was not there: that is only for SymPy itself."""
+    if name.split(".")[0] == "numpy":
+        raise ImportError(name)
+    return importlib.import_module(name)
+
+
 def importable(module, name):
     """`class sympy.core.mul.Mul` or `function ...`, or None for another object."""
     try:
@@ -163,7 +170,7 @@ def session(examples):
             if isinstance(node, ast.Import):
                 for a in node.names:
                     try:
-                        o = importlib.import_module(a.name)
+                        o = loaded(a.name)
                     except ImportError:
                         o = sys  # (a module that is not known here)
                     bind(a.asname or a.name.split(".")[0],
@@ -171,8 +178,8 @@ def session(examples):
                 continue
             if isinstance(node, ast.ImportFrom):
                 try:
-                    module = importlib.import_module(node.module)
-                except (ImportError, TypeError):
+                    module = loaded(node.module)
+                except (ImportError, TypeError, AttributeError):
                     module = None
                 for a in node.names:
                     if a.name == "*" and node.module == "sympy":

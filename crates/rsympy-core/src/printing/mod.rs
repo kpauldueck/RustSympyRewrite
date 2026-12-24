@@ -125,7 +125,10 @@ pub fn obj_from_py(o: &crate::parsing::Obj) -> Obj {
         },
         Py::Inst(i) if crate::categories::grids::cells(i).is_some() => Obj::Other(o.clone()),
         // (derived from a namedtuple)
-        Py::Inst(i) if i.path().starts_with("sympy.physics.mechanics.loads.") => {
+        Py::Inst(i)
+            if i.path().starts_with("sympy.physics.mechanics.loads.")
+                || i.path() == "sympy.physics.mechanics.inertia.Inertia" =>
+        {
             Obj::Tuple(all(&crate::parsing::dispatch::iterate(o)))
         }
         Py::Array(_)

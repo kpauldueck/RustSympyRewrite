@@ -46,7 +46,7 @@ use rsympy::core::expr::Expr;
 use rsympy::core::kind::Kind;
 use rsympy::core::matrices::simp::with_dotprodsimp;
 use rsympy::core::parsing::alike::{alike, alike_unordered};
-use rsympy::core::parsing::{self, Obj, dispatch, ext, instance, matobj, pyrepr, pyrun};
+use rsympy::core::parsing::{self, Obj, dispatch, ext, instance, matobj, pyrepr};
 use rsympy::core::{ErrorKind, catch, ctx, testing};
 use rsympy::num::Int;
 use serde_json::{Value as Json, json};
