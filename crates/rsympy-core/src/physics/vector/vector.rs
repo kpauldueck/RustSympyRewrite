@@ -18,6 +18,10 @@ use crate::parsing::pyobj::Obj;
 use crate::physics::mechanics::functions::find_dynamicsymbols;
 use crate::physics::pyval::{V, args, class, dict, f, tup, v};
 
+use crate::printing::obj_from_py;
+use crate::printing::pretty::PrettyPrinter;
+use crate::printing::stringpict::Pict;
+
 use super::dyadic::{self, DYADIC};
 use super::functions::{check_frame, express, time_derivative};
 use super::text;
@@ -411,4 +415,36 @@ pub(crate) fn latex(o: &Obj, print: &dyn Fn(&Obj) -> String) -> String {
         return "0".to_string();
     }
     terms(&ar, "latex_vecs", "", print)
+}
+
+/// `self._pretty(printer)`.
+pub(crate) fn pretty(o: &Obj, printer: &PrettyPrinter) -> Pict {
+    let sym = printer.sym;
+    let mut terms = vec![];
+    for (numbers, frame) in parts(o) {
+        let names = frame.attr("pretty_vecs").items();
+        for (i, name) in names.iter().enumerate().take(3) {
+            let number = numbers.at(i as i64);
+            let name = Pict::from(name.str());
+            if number == 0 {
+                continue;
+            }
+            terms.push(if number == 1 {
+                name
+            } else if number == -1 {
+                Pict::mul(sym, vec![Pict::from("-1"), name])
+            } else {
+                // juxtapose
+                let mut pa = printer.print_obj(&obj_from_py(&number.0));
+                if number.attr("is_Add").truthy() {
+                    pa = pa.parens(sym);
+                }
+                pa.right(" ").right(name)
+            });
+        }
+    }
+    match terms.is_empty() {
+        true => Pict::from("0"),
+        false => Pict::add(sym, terms),
+    }
 }
