@@ -982,6 +982,7 @@ pub(crate) static PRETTY_PRINT: [&str; NUM_CLASSES] = [
     "emptyPrinter",
     "emptyPrinter",
     "emptyPrinter",
+    "emptyPrinter",
     "_print_Tensor",
     "_print_Tensor",
     "_print_TensMul",

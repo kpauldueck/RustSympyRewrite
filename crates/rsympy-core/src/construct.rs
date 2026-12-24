@@ -299,6 +299,8 @@ pub fn rebuild(e: &Expr, args: Vec<Expr>) -> Expr {
             crate::matrices::expressions::construct(e, args)
         }
         C::SetExpr if args.len() == 1 => raw(e.cls(), args),
+        C::IdentityMorphism if args.len() == 1 => raw(e.cls(), args),
+        C::NamedMorphism if args.len() == 3 => raw(e.cls(), args),
         cls => crate::sets::new(cls, &args)
             .or_else(|| crate::stats::rv::new(cls, &args))
             .unwrap_or_else(|| not_ported(format!("{}.func(*args)", e.class_name()))),

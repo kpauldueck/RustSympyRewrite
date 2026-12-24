@@ -10,6 +10,9 @@ has an answer (`arguments`). An object to call a method on is one that some
 docstring example gives, or a part of one (`samples`). Names for which none was found, and those
 that only make sense in Python (`PYTHON_ONLY`), are listed apart.
 
+`--inherited` asks for more: every method and property that the classes of
+MODULE have from their base classes, on an object that a recorded call gives.
+
 SymPy and rsympy are both asked live, and compared as `oracle/fuzz.py` compares
 its random problems. No package may have more names that are not answered alike
 than `api_baseline.json` says (`--update` lowers its numbers).

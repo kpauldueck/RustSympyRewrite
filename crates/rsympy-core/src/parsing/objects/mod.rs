@@ -6,6 +6,7 @@
 //! one finds the submodule by the dotted name of the class or function.
 
 mod arrays;
+mod atom;
 mod elliptic;
 mod factors;
 pub(in crate::parsing) mod facts;
@@ -520,6 +521,12 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         Obj::Inst(i) if arrays::ours(i) => arrays::method(i, name, args),
         Obj::Inst(i) if lie::ours(i) => {
             let mut args = args;
+            if is_basic(i.path()) {
+                match atom::method(o, i, name, args) {
+                    Ok(v) => return v,
+                    Err(back) => args = back,
+                }
+            }
             let v = lie::method(i, name, &mut args);
             args.no_more_keywords();
             v
@@ -612,6 +619,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
             () if arrays::ours(i) => arrays::attribute(i, name),
             () if printers::ours(i) => printers::attribute(i, name),
             () if elliptic::ours(i) => elliptic::attribute(i, name),
+            () if lie::ours(i) && is_basic(i.path()) => atom::attribute(name),
             () => None,
         }
     {
@@ -822,7 +830,13 @@ pub(super) fn eq(a: &Obj, b: &Obj) -> bool {
         && is_basic(i.path())
         && matches!(
             o,
-            Obj::None | Obj::Bool(_) | Obj::Int(_) | Obj::Float(_) | Obj::Str(_) | Obj::Expr(_)
+            Obj::None
+                | Obj::Bool(_)
+                | Obj::Int(_)
+                | Obj::Float(_)
+                | Obj::Str(_)
+                | Obj::Expr(_)
+                | Obj::Matrix(_)
         )
     {
         return false;

@@ -511,7 +511,7 @@ pub(super) fn attribute(e: &Expr, name: &str) -> Option<Obj> {
         (_, "bound_symbols") if !matches!(cls, C::Lambda | C::IdentityFunction) => {
             return crate::binding::bound_symbols(e).map(|v| Obj::list(exprs(v)));
         }
-        (C::Float, "_mpf_") => {
+        (cls, "_mpf_") if cls == C::Float || crate::codegen::fnodes::is_literal(cls) => {
             let (m, _) = e.as_float()?;
             return Some(Obj::tuple(vec![
                 int(i64::from(m.sign)),

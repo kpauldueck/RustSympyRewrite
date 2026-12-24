@@ -87,6 +87,11 @@ fn count(expr: &Expr) -> Ops {
         for i in &crate::vector::coordsys::base_vectors(expr) {
             out.extend(count(i));
         }
+    } else if let Some(a) = crate::tensor::array::NDimArray::of_expr(expr) {
+        // iterable, down to the items
+        for i in a.flat() {
+            out.extend(count(&crate::parsing::eval::sympify_expr(&i)));
+        }
     } else if matches!(expr.cls(), C::Union | C::Intersection | C::Complement) {
         not_ported(format!("count_ops of a {}", expr.class_name()));
     } else if expr.is_a(Tag::Set)
@@ -224,7 +229,8 @@ fn count_expr(expr: &Expr, out: &mut Ops) {
         } else if !a.args().is_empty()
             && (a.is_Pow()
                 || a.is_Function()
-                || (a.is_integral() || matches!(a.cls(), C::Derivative | C::Sum)))
+                || (a.is_integral()
+                    || matches!(a.cls(), C::Derivative | C::ArrayDerivative | C::Sum)))
         {
             // if it's not in the list above we don't
             // consider a.func something to count, e.g.

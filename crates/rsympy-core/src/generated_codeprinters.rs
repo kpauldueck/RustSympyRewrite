@@ -8674,6 +8674,7 @@ pub(crate) static PRINT_NAMES: [&[&str]; NUM_CLASSES] = [
         "object",
     ],
     &["TensorSymmetry", "Basic", "Printable", "object"],
+    &["TensorType", "TensorType", "Basic", "Printable", "object"],
     &["TensorHead", "Basic", "Printable", "object"],
     &[
         "WildTensorHead",
@@ -9877,6 +9878,7 @@ pub(crate) static MODULES: [&str; NUM_CLASSES] = [
     "sympy.stats.stochastic_process_types",
     "sympy.stats.stochastic_process_types",
     "sympy.stats.stochastic_process_types",
+    "sympy.tensor.tensor",
     "sympy.tensor.tensor",
     "sympy.tensor.tensor",
     "sympy.tensor.tensor",

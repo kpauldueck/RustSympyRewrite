@@ -960,6 +960,7 @@ pub(crate) static MRO_NAMES: &[&[&str]] = &[
     &["TensorIndex", "Basic", "Printable", "object"], // TensorIndex
     &["WildTensorIndex", "TensorIndex", "Basic", "Printable", "object"], // WildTensorIndex
     &["TensorSymmetry", "Basic", "Printable", "object"], // TensorSymmetry
+    &["TensorType", "TensorType", "Basic", "Printable", "object"], // TensorType
     &["TensorHead", "Basic", "Printable", "object"], // TensorHead
     &["WildTensorHead", "TensorHead", "Basic", "Printable", "object"], // WildTensorHead
     &["Tensor", "TensExpr", "Expr", "Basic", "Printable", "EvalfMixin", "ABC", "object"], // Tensor

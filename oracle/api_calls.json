@@ -5523,8 +5523,8 @@
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).transformation(CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]}))"
 ],
 "sympy.diffgeom.diffgeom.CoordinateSymbol": [
-"class sympy.diffgeom.diffgeom.CoordinateSymbol as CoordinateSymbol\nclass sympy.diffgeom.diffgeom.BaseCovarDerivativeOp as BaseCovarDerivativeOp\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nCoordinateSymbol(BaseCovarDerivativeOp(Manifold('M', int_2), Manifold('M', int_2), Manifold('M', int_2)), BaseCovarDerivativeOp(Manifold('M', int_2), Manifold('M', int_2), Manifold('M', int_2)))",
-"class sympy.diffgeom.diffgeom.CoordinateSymbol as CoordinateSymbol\nclass sympy.diffgeom.diffgeom.BaseCovarDerivativeOp as BaseCovarDerivativeOp\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nint 2 as int_2\nclass sympy.diffgeom.diffgeom.Differential as Differential\nCoordinateSymbol(BaseCovarDerivativeOp(Manifold('M', int_2), Manifold('M', int_2), Manifold('M', int_2)), Differential(f(x)))"
+"class sympy.diffgeom.diffgeom.CoordinateSymbol as CoordinateSymbol\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nCoordinateSymbol(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), int_2 - int_2)",
+"class sympy.diffgeom.diffgeom.CoordinateSymbol as CoordinateSymbol\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nCoordinateSymbol(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), int_2 - int_2, real=True)"
 ],
 "sympy.diffgeom.diffgeom.CovarDerivativeOp": [
 "class sympy.diffgeom.diffgeom.CovarDerivativeOp as CovarDerivativeOp\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nCovarDerivativeOp(((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).base_vectors())[0], CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]}))",
@@ -5576,19 +5576,19 @@
 "class sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Patch('P', Manifold('M', int_2))).name"
 ],
 "sympy.diffgeom.diffgeom.Point": [
-"class sympy.diffgeom.diffgeom.Point as Point\nPoint(MatrixSymbol('A', 2, 2), MatrixSymbol('A', 2, 2))",
-"class sympy.diffgeom.diffgeom.Point as Point\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nPoint(sin(x), [int_1, int_2, int_3])"
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nPoint(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [int_2, f(x)])",
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\nPoint(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [y, int_2])"
 ],
 "sympy.diffgeom.diffgeom.Point.coords": [
-"class sympy.diffgeom.diffgeom.Point as Point\n(Point(MatrixSymbol('A', 2, 2), MatrixSymbol('A', 2, 2))).coords()",
-"class sympy.diffgeom.diffgeom.Point as Point\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\n(Point(sin(x), [int_1, int_2, int_3])).coords()"
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Point(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [int_2, f(x)])).coords()",
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Point(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [y, int_2])).coords()"
 ],
 "sympy.diffgeom.diffgeom.Point.dim": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(MatrixSymbol('A', 2, 2))).dim"
 ],
 "sympy.diffgeom.diffgeom.Point.free_symbols": [
-"class sympy.diffgeom.diffgeom.Point as Point\n(Point(MatrixSymbol('A', 2, 2), MatrixSymbol('A', 2, 2))).free_symbols",
-"class sympy.diffgeom.diffgeom.Point as Point\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\n(Point(sin(x), [int_1, int_2, int_3])).free_symbols"
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Point(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [int_2, f(x)])).free_symbols",
+"class sympy.diffgeom.diffgeom.Point as Point\nclass sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n(Point(CoordSystem('C', Patch('P', Manifold('M', int_2)), [x, y]), [y, int_2])).free_symbols"
 ],
 "sympy.diffgeom.diffgeom.Point.manifold": [
 "class sympy.diffgeom.diffgeom.CoordSystem as CoordSystem\nclass sympy.diffgeom.diffgeom.Manifold as Manifold\nclass sympy.diffgeom.diffgeom.Patch as Patch\nint 2 as int_2\n((CoordSystem('Car2D', Patch('P', Manifold('M', int_2)), (Symbol('x', real=True), Symbol('y', real=True)), {('Car2D', 'Pol'): [(Symbol('x', real=True), Symbol('y', real=True)), (sqrt(Symbol('x', real=True) ** int_2 + Symbol('y', real=True) ** int_2), atan2(Symbol('y', real=True), Symbol('x', real=True)))], ('Pol', 'Car2D'): [(Symbol('r', nonnegative=True), Symbol('theta', nonnegative=True)), (Symbol('r', nonnegative=True) * cos(Symbol('theta', nonnegative=True)), Symbol('r', nonnegative=True) * sin(Symbol('theta', nonnegative=True)))]})).point(MatrixSymbol('A', 2, 2))).manifold"
@@ -32476,8 +32476,8 @@
 "class sympy.tensor.tensor.TensorElement as TensorElement\nclass sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nclass sympy.tensor.tensor.TensorSymmetry as TensorSymmetry\nint 2 as int_2\n(TensorElement(TensorHead('A', [TensorIndexType('L'), TensorIndexType('L')], TensorSymmetry.fully_symmetric(int_2))(Symbol('i'), Symbol('j')), {Symbol('i'): int_2})).nocoeff"
 ],
 "sympy.tensor.tensor.TensorHead": [
-"class sympy.tensor.tensor.TensorHead as TensorHead\nint 1 as int_1\nint 2 as int_2\nint 3 as int_3\nTensorHead(x, [int_1, int_2, int_3])",
-"class sympy.tensor.tensor.TensorHead as TensorHead\nTensorHead('x', 'x')"
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nTensorHead('A', [TensorIndexType('Lorentz', dummy_name='L')])",
+"class sympy.tensor.tensor.TensorHead as TensorHead\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\nTensorHead('B', [TensorIndexType('Lorentz', dummy_name='L'), TensorIndexType('Lorentz', dummy_name='L')])"
 ],
 "sympy.tensor.tensor.TensorHead.comm": [
 "class sympy.tensor.tensor.TensorIndexType as TensorIndexType\n(TensorIndexType('Lorentz', dummy_name='L').metric).comm",
@@ -32683,7 +32683,8 @@
 "function sympy.tensor.tensor.tensor_heads as tensor_heads\ntensor_heads('x', 'x')"
 ],
 "sympy.tensor.tensor.tensor_indices": [
-"function sympy.tensor.tensor.tensor_indices as tensor_indices\ntensor_indices('x', 'x')"
+"function sympy.tensor.tensor.tensor_indices as tensor_indices\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\ntensor_indices('i', TensorIndexType('Lorentz', dummy_name='L'))",
+"function sympy.tensor.tensor.tensor_indices as tensor_indices\nclass sympy.tensor.tensor.TensorIndexType as TensorIndexType\ntensor_indices('i j', TensorIndexType('Lorentz', dummy_name='L'))"
 ],
 "sympy.tensor.tensor.tensor_mul": [
 "function sympy.tensor.tensor.tensor_mul as tensor_mul\ntensor_mul()",

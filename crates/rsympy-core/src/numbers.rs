@@ -12,6 +12,7 @@ use std::sync::LazyLock;
 use rsympy_mpf::{self as mlib, Mpf, Rnd};
 use rsympy_num::{Int, Rational};
 
+use crate::codegen::fnodes::{is_literal, plain_float};
 use crate::ctx;
 use crate::error::{ErrorKind, not_ported, raise, raise_mpf};
 use crate::expr::{Data, Expr};
@@ -362,7 +363,9 @@ pub fn as_mpf_val(e: &Expr, prec: i64) -> Mpf {
     match e.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => mlib::from_int(int(e), prec, RND),
         C::Rational | C::Half => mlib::from_rational(&e.p(), &e.q(), prec, RND).expect("q > 0"),
-        C::Float => mpf_norm(e.as_float().expect("Float").0, prec),
+        C::Float | C::FortranLiteral | C::LiteralSp | C::LiteralDp => {
+            mpf_norm(e.as_float().expect("Float").0, prec)
+        }
         C::Infinity => mlib::FINF,
         C::NegativeInfinity => mlib::FNINF,
         C::NaN => mlib::FNAN,
@@ -513,6 +516,9 @@ fn number_truediv(a: &Expr, b: &Expr) -> Expr {
 
 /// `a + b` where `a` is a Number.
 pub(crate) fn add(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return add(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
@@ -576,6 +582,9 @@ fn rational_add(a: &Expr, b: &Expr) -> Expr {
 
 /// `a - b` where `a` is a Number.
 pub(crate) fn sub(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return sub(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
@@ -633,6 +642,9 @@ fn rational_sub(a: &Expr, b: &Expr) -> Expr {
 
 /// `a * b` where `a` is a Number.
 pub(crate) fn mul(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return mul(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
@@ -699,6 +711,9 @@ fn rational_mul(a: &Expr, b: &Expr) -> Expr {
 
 /// `a / b` where `a` is a Number.
 pub(crate) fn truediv(a: &Expr, b: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        return truediv(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne | C::Rational | C::Half => {
@@ -757,6 +772,12 @@ pub(crate) fn truediv(a: &Expr, b: &Expr) -> Expr {
 
 /// `-a` for a Number or numeric singleton.
 pub(crate) fn neg(a: &Expr) -> Expr {
+    if is_literal(a.cls()) {
+        if a.is_zero() == Some(true) {
+            return a.clone();
+        }
+        return neg(&plain_float(a));
+    }
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => Expr::integer(-int(a)),
         C::Rational | C::Half => Expr::rational(-a.p(), a.q()),
@@ -799,6 +820,12 @@ pub(crate) fn infinity_eval_subs(e: &Expr, old: &Expr, new: &Expr) -> Option<Exp
 /// `abs(a)` for a Number or numeric singleton, `None` where SymPy falls
 /// back to `Abs(a)`.
 pub(crate) fn abs(a: &Expr) -> Option<Expr> {
+    if is_literal(a.cls()) {
+        if a.is_zero() == Some(true) {
+            return Some(a.clone());
+        }
+        return abs(&plain_float(a));
+    }
     Some(match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne => {
             if int(a).is_negative() {
@@ -822,6 +849,9 @@ pub(crate) fn abs(a: &Expr) -> Option<Expr> {
 /// `a % b` where `a` is a Number, `None` where SymPy falls back to
 /// `Mod(a, b)`.
 pub(crate) fn rem(a: &Expr, b: &Expr) -> Option<Expr> {
+    if is_literal(a.cls()) {
+        return rem(&plain_float(a), b);
+    }
     let ev = evaluate();
     match a.cls() {
         C::Integer | C::Zero | C::One | C::NegativeOne if ev && b.is_Integer() => {
@@ -950,6 +980,12 @@ pub fn float_to_rational(f: &Expr) -> Expr {
 /// `base._eval_power(expt)` for numeric bases. `None` leaves an
 /// unevaluated `Pow`.
 pub(crate) fn eval_power(base: &Expr, expt: &Expr) -> Option<Expr> {
+    if is_literal(base.cls()) {
+        return eval_power(&plain_float(base), expt);
+    }
+    if is_literal(expt.cls()) {
+        return eval_power(base, &plain_float(expt));
+    }
     match base.cls() {
         C::Zero => zero_eval_power(expt),
         C::One => Some(base.clone()),
@@ -1594,6 +1630,9 @@ pub fn number_eq(a: &Expr, b: &Expr) -> bool {
 
 /// `a.__eq__(b)` for two Numbers.
 fn number_eq_method(a: &Expr, b: &Expr) -> bool {
+    if is_literal(a.cls()) {
+        return number_eq_method(&plain_float(a), b);
+    }
     match a.cls() {
         // Integer.__eq__
         C::Integer | C::Zero | C::One | C::NegativeOne if b.is_Integer() => int(a) == int(b),
@@ -1646,6 +1685,9 @@ pub fn number_float(n: &Expr) -> f64 {
 /// (`Integer`, `Rational`, `Float` and the `NumberSymbol`s); `None` for
 /// any other class (`Expr.__int__` applies).
 pub(crate) fn number_int(n: &Expr) -> Option<Int> {
+    if is_literal(n.cls()) {
+        return number_int(&plain_float(n));
+    }
     Some(match n.cls() {
         // Integer.__int__
         C::Integer | C::Zero | C::One | C::NegativeOne => int(n).clone(),

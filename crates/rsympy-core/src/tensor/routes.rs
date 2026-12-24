@@ -32,7 +32,7 @@ pub(crate) static AREA: Area = Area {
     call_object,
     iterate: super::data::iterate,
     subscript: super::data::subscript,
-    text: |e, _| (e.is_cls(C::TensorIndexType)).then(|| t::type_name(e).to_string()),
+    text: super::printing::text,
     ..Area::NONE
 };
 
@@ -250,6 +250,16 @@ fn call(target: &str, mut args: Args) -> Result<Obj, Args> {
             };
             expr(t::tensor_symmetry_args(as_tuple(base), as_tuple(gens)))
         }
+        "TensorType" => {
+            crate::ctx::warn_deprecated();
+            let [types, symmetry] = args.bind(["index_types", "symmetry"], 2);
+            let types: Vec<Expr> = items(&need(types));
+            let symmetry = basic(&need(symmetry));
+            if t::symmetry_rank(&symmetry) != types.len() as i64 {
+                raise(ErrorKind::AssertionError, "");
+            }
+            expr(t::tensor_type(types, symmetry))
+        }
         "TensorHead" | "tensorhead" | "tensor_heads" => {
             let [n, types, sym, comm] = if name == "tensorhead" {
                 args.bind(["name", "typ", "sym", "comm"], 2)
@@ -441,8 +451,16 @@ fn tableaux(v: &[Obj]) -> Vec<Vec<i64>> {
 }
 
 /// `head(*indices)`, `t(*indices)`, `w(*indices)`.
-fn call_object(o: &Obj, args: Args) -> Result<Obj, Args> {
+fn call_object(o: &Obj, mut args: Args) -> Result<Obj, Args> {
     let Obj::Expr(e) = o else { return Err(args) };
+    if e.is_cls(C::TensorType) {
+        let [s, comm] = args.bind(["s", "comm"], 1);
+        let comm = comm.map_or_else(s::zero, |o| arg(&o));
+        let head = |n: &Expr| t::tensor_head(n, e.arg(0).args(), Some(e.arg(1)), Some(&comm));
+        return Ok(one_or_list(
+            names(&s.expect("required")).iter().map(head).collect(),
+        ));
+    }
     let head = t::is_head(e);
     if !(head || t::is_tens_expr(e) || e.is_cls(C::WildTensExpr)) {
         return Err(args);
@@ -862,6 +880,9 @@ fn attribute(o: &Obj, name: &str) -> Option<Obj> {
         (C::TensorSymmetry, "base") => expr(e.arg(0).clone()),
         (C::TensorSymmetry, "generators") => expr(e.arg(1).clone()),
         (C::TensorSymmetry, "rank") => Obj::Int(Int::from(t::symmetry_rank(e))),
+        (C::TensorType, "index_types") => expr(e.arg(0).clone()),
+        (C::TensorType, "symmetry") => expr(e.arg(1).clone()),
+        (C::TensorType, "types") => list(t::type_types(e)),
         (C::TensorHead | C::WildTensorHead, _) => match name {
             "name" => Obj::str(t::head_name(e)),
             "index_types" => list(t::head_index_types(e)),
