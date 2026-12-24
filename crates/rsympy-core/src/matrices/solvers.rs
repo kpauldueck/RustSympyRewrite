@@ -3,6 +3,8 @@
 // The loops go over row and column numbers, as SymPy's do.
 #![allow(clippy::needless_range_loop)]
 
+use std::cell::RefCell;
+
 use super::determinant::IsZero;
 use super::reductions::{ISZERO, SIMPLIFY};
 use super::{Mat, MatClass, non_invertible, py_sum, sdm, simp, special};
@@ -307,9 +309,11 @@ impl Mat {
 
     /// `self.cramer_solve(rhs, det_method)`.
     pub fn cramer_solve(&self, rhs: &Mat, det_method: &str) -> Mat {
+        // (the matrices differ in one column, and share many submatrices)
+        let known = RefCell::new(super::determinant::Minors::new());
         self.cramer_solve_with(rhs, &|m| match det_method {
             "bird" => m.det_bird(),
-            "laplace" => m.det_laplace(),
+            "laplace" => m.det_laplace_with(&mut known.borrow_mut()),
             other => m.det(other),
         })
     }

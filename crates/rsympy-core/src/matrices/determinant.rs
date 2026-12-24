@@ -170,6 +170,9 @@ pub fn det_method(lower: &str) -> &str {
     method
 }
 
+/// Determinants of square matrices, by the entries.
+pub(super) type Minors = HashMap<Vec<Expr>, Expr>;
+
 impl Mat {
     fn e(&self, i: usize, j: usize) -> Expr {
         self.get(i, j)
@@ -336,39 +339,39 @@ impl Mat {
 
     /// `_det_laplace(M)`.
     pub fn det_laplace(&self) -> Expr {
+        self.det_laplace_with(&mut HashMap::new())
+    }
+
+    /// `det_laplace`, which keeps the determinants of the submatrices, by
+    /// their entries, as SymPy's cache does: without that the work grows with
+    /// the factorial of the size.
+    pub(super) fn det_laplace_with(&self, known: &mut Minors) -> Expr {
         self.check_square();
+        let n = self.rows();
+        if n <= 2 {
+            return self.det_laplace_entries(known);
+        }
+        let key = self.flat();
+        if let Some(det) = known.get(&key) {
+            return det.clone();
+        }
+        let det = self.det_laplace_entries(known);
+        known.insert(key, det.clone());
+        det
+    }
+
+    fn det_laplace_entries(&self, known: &mut Minors) -> Expr {
         match self.rows() {
             0 => s::one(),
             1 => self.nth(0),
             2 => self.det2(),
-            n => {
-                let columns: Vec<usize> = (0..n).collect();
-                self.laplace(&columns, &mut HashMap::new())
-            }
-        }
-    }
-
-    /// The determinant of the last rows and these columns, by the first of
-    /// the rows. As with SymPy's cache, each is worked out once.
-    fn laplace(&self, columns: &[usize], known: &mut HashMap<Vec<usize>, Expr>) -> Expr {
-        if let Some(d) = known.get(columns) {
-            return d.clone();
-        }
-        let row = self.rows() - columns.len();
-        let e = |i: usize, j: usize| self.e(row + i, columns[j]);
-        let d = if columns.len() == 2 {
-            ops::sub(&ops::mul(&e(0, 0), &e(1, 1)), &ops::mul(&e(0, 1), &e(1, 0)))
-        } else {
-            py_sum((0..columns.len()).map(|i| {
+            n => py_sum((0..n).map(|i| {
                 let sign = Expr::integer(if i % 2 == 1 { -1 } else { 1 });
-                let t = ops::reflected::mul(&sign, &e(0, i));
-                let mut rest = columns.to_vec();
-                rest.remove(i);
-                ops::mul(&t, &self.laplace(&rest, known))
-            }))
-        };
-        known.insert(columns.to_vec(), d.clone());
-        d
+                let t = ops::reflected::mul(&sign, &self.e(0, i));
+                let minor = self.minor_submatrix_at(Some(0), Some(i));
+                ops::mul(&t, &minor.det_laplace_with(known))
+            })),
+        }
     }
 
     /// `_det_bird(M)`.
