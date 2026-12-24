@@ -871,7 +871,6 @@ impl MathMlPrinter {
             "_print_HilbertSpace" => mi("&#x210B;"),
             "_print_ComplexSpace" => el("msup", vec![Node::Text("&#x1D49E;".into()), first()]),
             "_print_FockSpace" => mi("&#x2131;"),
-            "_print_HBar" => mi("&#x210F;"),
             "_print_BaseScalar"
             | "_print_BaseVector"
             | "_print_VectorZero"

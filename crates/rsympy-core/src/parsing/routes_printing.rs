@@ -248,7 +248,7 @@ fn items(o: &Obj) -> Option<Vec<Obj>> {
 }
 
 /// What `_handle_assign_to` assigns `expr` to.
-fn target(expr: &Obj, assign_to: &Obj) -> Expr {
+pub(crate) fn target(expr: &Obj, assign_to: &Obj) -> Expr {
     match assign_to {
         Obj::Str(s) => {
             // `if expr.is_Matrix:`
@@ -279,7 +279,7 @@ fn target(expr: &Obj, assign_to: &Obj) -> Expr {
 }
 
 /// What `doprint` returns (or a setting), for the evaluator.
-pub(in crate::parsing) fn py_from_obj(o: &crate::printing::Obj) -> Obj {
+pub(crate) fn py_from_obj(o: &crate::printing::Obj) -> Obj {
     use crate::printing::Obj as P;
     match o {
         P::Expr(e) => Obj::Expr(e.clone()),

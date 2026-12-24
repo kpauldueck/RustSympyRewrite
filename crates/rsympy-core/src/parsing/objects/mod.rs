@@ -5,7 +5,6 @@
 //! Each submodule has the classes and functions of one SymPy package. This
 //! one finds the submodule by the dotted name of the class or function.
 
-mod codegen;
 mod crypto;
 mod discrete;
 mod factors;
@@ -28,6 +27,7 @@ pub(super) use logic::to_encoded;
 pub(super) use nt::{factor_product, visual_factors};
 
 use crate::stats::routes::FINITE_DENSITY;
+use crate::utilities::codegen::printers;
 use rsympy_ntheory::{NtError, NtResult};
 use rsympy_num::Int;
 use std::rc::Rc;
@@ -143,11 +143,6 @@ const STATEFUL: &[&str] = &[
     logic::ENCODED_CNF,
     logic::LITERAL,
     logic::PROP_KB,
-    codegen::INOUT_ARGUMENT,
-    codegen::INPUT_ARGUMENT,
-    codegen::OUTPUT_ARGUMENT,
-    codegen::RESULT,
-    codegen::ROUTINE,
     unify::COMPOUND,
     unify::VARIABLE,
     "sympy.ntheory.ecm.Point",
@@ -182,6 +177,7 @@ pub(crate) fn known(path: &str) -> bool {
         || fp::OURS.contains(&path)
         || lie::OURS.contains(&path)
         || path == super::pyrun::DISPATCHER
+        || printers::is_printer(path)
 }
 
 /// Forgets the objects that SymPy keeps one of.
@@ -348,9 +344,6 @@ pub(super) fn call_function(target: &str, args: Args) -> Result<Obj, Args> {
     if target.starts_with("sympy.ntheory.") {
         return nt::call(target, args);
     }
-    if let Some(name) = target.strip_prefix("sympy.utilities.codegen.") {
-        return codegen::call(name, args);
-    }
     if target.starts_with("sympy.discrete.") {
         return discrete::call(target, args);
     }
@@ -425,6 +418,14 @@ pub(super) fn call_method(o: &Obj, name: &str, args: Args) -> Obj {
         let target = format!("sympy.combinatorics.{class}.{name}");
         return call_function(&target, args)
             .unwrap_or_else(|_| not_ported(format!("the function {target}")));
+    }
+    if let Obj::Inst(i) = o
+        && printers::ours(i)
+    {
+        let mut args = args;
+        let v = printers::method(i, name, &mut args);
+        args.no_more_keywords();
+        return v.unwrap_or_else(|| not_ported(format!("the method {}.{name}", type_name(o))));
     }
     let r = match o {
         Obj::Entry(e) if logic::has_static(e.target, name) => {
@@ -544,9 +545,7 @@ pub(super) fn getattr(o: &Obj, name: &str) -> Option<Obj> {
         return Some(v);
     }
     if let Obj::Inst(i) = o
-        && let Some(v) = logic::property(i, name)
-            .or_else(|| codegen::property(i, name))
-            .or_else(|| factors::property(i, name))
+        && let Some(v) = logic::property(i, name).or_else(|| factors::property(i, name))
     {
         return Some(v);
     }
@@ -917,6 +916,9 @@ pub(super) fn truthy(o: &Obj) -> bool {
         && free::ours(i)
     {
         return free::len(i) != 0;
+    }
+    if matches!(o, Obj::Inst(i) if printers::ours(i)) {
+        return true;
     }
     if groups::is_group(o) || matches!(o, Obj::MadeClass(_)) {
         return true;

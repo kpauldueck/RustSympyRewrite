@@ -90,6 +90,7 @@ pub mod pyobj;
 pub mod pyrepr;
 pub mod pyrun;
 pub(crate) mod strategies;
+pub mod stringio;
 pub mod tokenize;
 pub mod transform;
 pub mod utilities;

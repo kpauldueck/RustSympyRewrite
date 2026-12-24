@@ -682,6 +682,16 @@ impl Parser<'_> {
                             );
                             return Val::Obj(node.obj());
                         }
+                        "StringIO_" => {
+                            self.expect(b'(');
+                            let text = self.string();
+                            self.expect(b',');
+                            let at = self.int();
+                            self.expect(b')');
+                            let at = at.as_i64().and_then(|i| usize::try_from(i).ok());
+                            let at = at.expect("a place in the text");
+                            return Val::Obj(crate::parsing::stringio::StringIO::object(&text, at));
+                        }
                         "Array_" => {
                             self.expect(b'(');
                             let typecode = Obj::str(&self.string());
@@ -1279,7 +1289,12 @@ impl Parser<'_> {
         }
         let known = pyrun::Native::by_place(&module, &name, &captured).or_else(|| {
             (captured.is_empty())
-                .then(|| pyrun::inner(&module, &name))
+                .then(|| {
+                    if name == "<lambda>" {
+                        return pyrun::Native::lambda(&module, index);
+                    }
+                    pyrun::inner(&module, &name)
+                })
                 .flatten()
         });
         if let Some(o) = known {
