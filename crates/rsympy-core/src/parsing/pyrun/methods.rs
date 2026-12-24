@@ -16,6 +16,7 @@ use crate::parsing::ast::Kind;
 use crate::parsing::dispatch;
 use crate::parsing::eval::{self, Args, py_eq, type_error, type_name};
 use crate::parsing::instance::Instance;
+use crate::parsing::pydict::Keys;
 use crate::parsing::pyobj::{Obj, PyIter, Resume};
 use crate::parsing::routes_sets;
 use crate::printing::repr::{ReprSettings, srepr_obj};
@@ -987,7 +988,6 @@ pub(super) fn delete_item(o: &Obj, index: &Obj) {
 /// [`Obj::Set`] cannot be changed.)
 fn set_method(v: &Rc<Vec<Obj>>, name: &str, args: Args) -> Obj {
     args.no_more_keywords();
-    let has = |v: &[Obj], x: &Obj| v.iter().any(|y| py_eq(x, y));
     let others: Vec<Vec<Obj>> = match name {
         "union" | "intersection" | "difference" | "issubset" | "issuperset" | "isdisjoint" => {
             args.pos.iter().map(set_items).collect()
@@ -995,16 +995,20 @@ fn set_method(v: &Rc<Vec<Obj>>, name: &str, args: Args) -> Obj {
         "copy" | "pop" if args.pos.is_empty() => vec![],
         _ => not_ported(format!("set.{name}()")),
     };
+    let tables: Vec<Keys> = others.iter().map(|w| Keys::new(w)).collect();
     let keep =
         |f: &dyn Fn(&Obj) -> bool| Obj::Set(Rc::new(v.iter().filter(|x| f(x)).cloned().collect()));
     match (name, others.as_slice()) {
         ("copy", _) => Obj::Set(Rc::new(v.to_vec())),
         ("union", o) => eval::new_set(v.iter().chain(o.iter().flatten()).cloned().collect()),
-        ("intersection", o) => keep(&|x| o.iter().all(|w| has(w, x))),
-        ("difference", o) => keep(&|x| !o.iter().any(|w| has(w, x))),
-        ("issubset", [w]) => Obj::Bool(v.iter().all(|x| has(w, x))),
-        ("issuperset", [w]) => Obj::Bool(w.iter().all(|x| has(v, x))),
-        ("isdisjoint", [w]) => Obj::Bool(!v.iter().any(|x| has(w, x))),
+        ("intersection", _) => keep(&|x| tables.iter().all(|w| w.has(x))),
+        ("difference", _) => keep(&|x| !tables.iter().any(|w| w.has(x))),
+        ("issubset", [_]) => Obj::Bool(v.iter().all(|x| tables[0].has(x))),
+        ("issuperset", [w]) => {
+            let all = Keys::new(v);
+            Obj::Bool(w.iter().all(|x| all.has(x)))
+        }
+        ("isdisjoint", [_]) => Obj::Bool(!v.iter().any(|x| tables[0].has(x))),
         ("pop", []) => match v.as_slice() {
             [] => raise(ErrorKind::KeyError, "'pop from an empty set'"),
             [x] => x.clone(),
@@ -1026,12 +1030,7 @@ fn set_items(o: &Obj) -> Vec<Obj> {
 fn in_table(table: &Obj, c: char) -> Option<Obj> {
     let key = int(c as usize);
     match table {
-        Obj::Dict(d) => {
-            let d = d.borrow();
-            d.iter()
-                .find(|(k, _)| eval::py_eq(k, &key))
-                .map(|(_, v)| v.clone())
-        }
+        Obj::Dict(d) => d.borrow().get_key(&key).cloned(),
         o => not_ported(format!("str.translate with a {}", type_name(o))),
     }
 }

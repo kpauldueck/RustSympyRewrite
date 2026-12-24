@@ -206,6 +206,8 @@ fn python_text(o: &Obj) -> String {
         }
         Obj::Entry(_) => not_ported("printing a function"),
         Obj::Complex(re, im) => crate::parsing::pyrepr::complex_repr(*re, *im),
+        Obj::PyRange(a, b, 1) => format!("range({a}, {b})"),
+        Obj::PyRange(a, b, c) => format!("range({a}, {b}, {c})"),
         o => crate::physics::py::str(o),
     }
 }

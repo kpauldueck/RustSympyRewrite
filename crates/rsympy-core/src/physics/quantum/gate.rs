@@ -694,6 +694,29 @@ fn function(name: &str, a: &Args) -> Option<Obj> {
                 gate_sort(&circuit)
             })
         }
+        "represent_zbasis" => {
+            let names = ["controls", "targets", "target_matrix", "nqubits", "format"];
+            let [controls, targets, matrix, nqubits, format] = a.bind(names, 4);
+            let bits = |o: Option<Obj>| -> Option<Vec<Expr>> {
+                Some(
+                    super::items(&o?)
+                        .iter()
+                        .map(crate::parsing::eval::sympify_expr)
+                        .collect(),
+                )
+            };
+            let format = match format {
+                Some(Obj::Str(s)) => s.to_string(),
+                _ => "sympy".to_string(),
+            };
+            wrap(represent_zbasis(
+                &bits(controls)?,
+                &bits(targets)?,
+                &to_mat(&matrix?),
+                to_i64(&crate::parsing::eval::sympify_expr(&nqubits?)),
+                &format,
+            ))
+        }
         "random_circuit" => {
             let [ngates, nqubits, space] = a.bind(["ngates", "nqubits", "gate_space"], 2);
             let count = |o: Obj| match crate::parsing::eval::index(&o) {

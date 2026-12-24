@@ -32,7 +32,7 @@ use super::namespace::{self, Globals, Namespace, NsEntry, NsKind};
 use super::objects;
 use super::parser::parse_eval;
 use super::polyobj;
-use super::pydict::PyDict;
+use super::pydict::{Keys, PyDict};
 use super::pyobj::Obj;
 use super::pyrun::PyObj;
 use super::pyrun::library::{StandardNumber, standard_number};
@@ -442,14 +442,8 @@ pub fn check_hashable(o: &Obj) {
 
 /// `{a, b, ...}`.
 pub fn new_set(items: Vec<Obj>) -> Obj {
-    let mut set: Vec<Obj> = Vec::new();
-    for o in items {
-        check_hashable(&o);
-        if !set.iter().any(|x| py_eq(x, &o)) {
-            set.push(o);
-        }
-    }
-    Obj::Set(std::rc::Rc::new(set))
+    items.iter().for_each(check_hashable);
+    Obj::Set(std::rc::Rc::new(super::pydict::distinct(items)))
 }
 
 /// `{key: value, ...}`: an equal key given again keeps the first key and
@@ -830,12 +824,12 @@ pub fn binop(op: Kind, a: &Obj, b: &Obj) -> Obj {
     {
         if let (Obj::Set(x), Obj::Set(y)) = (a, b) {
             let only = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let missing = |o: &&Obj| !w.iter().any(|q| py_eq(o, q));
-                v.iter().filter(missing).cloned().collect()
+                let w = Keys::new(w);
+                v.iter().filter(|o| !w.has(o)).cloned().collect()
             };
             let both = |v: &[Obj], w: &[Obj]| -> Vec<Obj> {
-                let found = |o: &&Obj| w.iter().any(|q| py_eq(o, q));
-                v.iter().filter(found).cloned().collect()
+                let w = Keys::new(w);
+                v.iter().filter(|o| w.has(o)).cloned().collect()
             };
             let v = match op {
                 Kind::Sub => only(x, y),
@@ -1395,6 +1389,12 @@ fn args_eq(e: &Expr, o: &Obj) -> Option<bool> {
 
 /// `a == b`, as a `bool`.
 pub fn py_eq(a: &Obj, b: &Obj) -> bool {
+    match (a, b) {
+        (Obj::Int(a), Obj::Int(b)) => return a == b,
+        (Obj::Str(a), Obj::Str(b)) => return a == b,
+        (Obj::Int(_), Obj::Str(_)) | (Obj::Str(_), Obj::Int(_)) => return false,
+        _ => {}
+    }
     if let Some(v) = areas::eq(a, b) {
         return v;
     }
@@ -1515,7 +1515,11 @@ pub fn py_eq(a: &Obj, b: &Obj) -> bool {
                     **x == **y
                 }
                 (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-                    x.len() == y.len() && x.iter().all(|a| y.iter().any(|b| py_eq(a, b)))
+                    let all = || {
+                        let y = Keys::new(y);
+                        x.iter().all(|a| y.has(a))
+                    };
+                    x.len() == y.len() && all()
                 }
                 (Obj::Dict(x), Obj::Dict(y)) => {
                     let (x, y) = (x.borrow(), y.borrow());
@@ -1665,14 +1669,7 @@ pub(crate) fn contains(container: &Obj, item: &Obj) -> bool {
                 not_ported("whether a set holds a set");
             }
             check_hashable(item);
-            if let Obj::Int(i) = item {
-                // (sets of thousands of numbers are asked thousands of times)
-                return v.iter().any(|x| match x {
-                    Obj::Int(j) => i == j,
-                    x => py_eq(x, item),
-                });
-            }
-            v.iter().any(|x| py_eq(x, item))
+            super::pydict::set_has(v, item)
         }
         Obj::Str(s) => match item {
             Obj::Str(i) => s.contains(&**i),
@@ -1886,7 +1883,10 @@ pub(crate) fn order(op: CmpOp, a: &Obj, b: &Obj) -> Obj {
             fail()
         }
         (Obj::Set(x) | Obj::FrozenSet(x), Obj::Set(y) | Obj::FrozenSet(y)) => {
-            let within = |x: &[Obj], y: &[Obj]| x.iter().all(|p| y.iter().any(|q| py_eq(p, q)));
+            let within = |x: &[Obj], y: &[Obj]| {
+                let y = Keys::new(y);
+                x.iter().all(|p| y.has(p))
+            };
             Obj::Bool(match op {
                 CmpOp::Lt => x.len() < y.len() && within(x, y),
                 CmpOp::Le => within(x, y),
@@ -1918,6 +1918,10 @@ fn order_seq(op: CmpOp, x: &[Obj], y: &[Obj]) -> Obj {
 // attributes and subscripts
 
 pub fn getattr(obj: &Obj, name: &str) -> Obj {
+    // (`protocol::call_method` does it)
+    if name == "__setattr__" && matches!(obj, Obj::Inst(_)) {
+        return Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())));
+    }
     if let Some(v) = areas::attribute(obj, name) {
         return v;
     }
@@ -2046,6 +2050,9 @@ pub fn getattr(obj: &Obj, name: &str) -> Obj {
             }) =>
         {
             Obj::Method(std::rc::Rc::new((obj.clone(), name.to_string())))
+        }
+        Obj::Entry(e) if e.kind == NsKind::Type && name == "__module__" => {
+            Obj::str(e.target.rsplit_once('.').map_or("builtins", |p| p.0))
         }
         _ => routes_gaps::class_attribute(obj, name)
             // (`Matrix.LUsolve`)

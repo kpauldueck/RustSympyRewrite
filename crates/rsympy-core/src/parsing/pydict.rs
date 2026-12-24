@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::{Deref, DerefMut};
+use std::rc::{Rc, Weak};
 
 use crate::generated::{ClassId as C, Tag};
 
@@ -33,6 +34,81 @@ impl Index {
             None => self.others.push(place),
         }
     }
+
+    fn of<'a>(keys: impl Iterator<Item = &'a Obj>) -> Index {
+        let mut index = Index::default();
+        for (i, k) in keys.enumerate() {
+            index.add(i, k);
+        }
+        index
+    }
+
+    /// The places of the keys that may equal one with this hash.
+    fn candidates(&self, hash: u64) -> impl Iterator<Item = usize> {
+        let same = self.by_hash.get(&hash).into_iter().flatten();
+        same.chain(&self.others).map(|&i| i as usize)
+    }
+}
+
+/// The items of a set, to look many objects up in.
+pub(super) struct Keys<'a> {
+    items: &'a [Obj],
+    index: Option<Index>,
+}
+
+impl<'a> Keys<'a> {
+    pub(super) fn new(items: &'a [Obj]) -> Keys<'a> {
+        Keys {
+            items,
+            index: (items.len() >= SMALL).then(|| Index::of(items.iter())),
+        }
+    }
+
+    pub(super) fn has(&self, o: &Obj) -> bool {
+        match (&self.index, hash_of(o)) {
+            (Some(index), Some(h)) => (index.candidates(h)).any(|i| py_eq(&self.items[i], o)),
+            _ => self.items.iter().any(|x| py_eq(x, o)),
+        }
+    }
+}
+
+/// The items without those that equal an earlier one.
+pub(super) fn distinct(items: Vec<Obj>) -> Vec<Obj> {
+    let mut index = Index::default();
+    let mut out: Vec<Obj> = Vec::with_capacity(items.len());
+    for o in items {
+        let again = match hash_of(&o) {
+            Some(h) => index.candidates(h).any(|i| py_eq(&out[i], &o)),
+            None => out.iter().any(|x| py_eq(x, &o)),
+        };
+        if !again {
+            index.add(out.len(), &o);
+            out.push(o);
+        }
+    }
+    out
+}
+
+/// `o in set`, with the table of the last large set that was asked.
+pub(super) fn set_has(set: &Rc<Vec<Obj>>, o: &Obj) -> bool {
+    /// Below this length no table is kept.
+    const LARGE: usize = 32;
+    thread_local! {
+        // (the `Weak` keeps the address from being another set's)
+        static LAST: RefCell<Option<(Weak<Vec<Obj>>, Index)>> = const { RefCell::new(None) };
+    }
+    let hash = if set.len() < LARGE { None } else { hash_of(o) };
+    let Some(hash) = hash else {
+        return set.iter().any(|x| py_eq(x, o));
+    };
+    let candidates: Vec<usize> = LAST.with_borrow_mut(|last| {
+        if !matches!(last, Some((of, _)) if of.as_ptr() == Rc::as_ptr(set)) {
+            *last = Some((Rc::downgrade(set), Index::of(set.iter())));
+        }
+        let (_, index) = last.as_ref().expect("just set");
+        index.candidates(hash).collect()
+    });
+    candidates.into_iter().any(|i| py_eq(&set[i], o))
 }
 
 /// The pairs of a `dict`.
@@ -98,20 +174,12 @@ impl PyDict {
         let Some(hash) = hash_of(key) else {
             return one_by_one();
         };
-        let candidates: Vec<u32> = {
-            let mut index = self.index.borrow_mut();
-            let index = index.get_or_insert_with(|| {
-                let mut index = Index::default();
-                for (i, (k, _)) in self.pairs.iter().enumerate() {
-                    index.add(i, k);
-                }
-                index
-            });
-            let same = index.by_hash.get(&hash).into_iter().flatten();
-            same.chain(&index.others).copied().collect()
-        };
         // (comparing may run Python code, which may read this dict)
-        (candidates.into_iter().map(|i| i as usize)).find(|&i| py_eq(&self.pairs[i].0, key))
+        let candidates: Vec<usize> = (self.index.borrow_mut())
+            .get_or_insert_with(|| Index::of(self.pairs.iter().map(|p| &p.0)))
+            .candidates(hash)
+            .collect();
+        (candidates.into_iter()).find(|&i| py_eq(&self.pairs[i].0, key))
     }
 
     /// The value of the key that equals `key`.

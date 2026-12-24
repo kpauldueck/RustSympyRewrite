@@ -2340,20 +2340,18 @@ fn derives_from(a: &Obj, b: &Obj) -> bool {
     }
 }
 
-/// The exception that Python code sees for an error.
+/// The same for code that handles it, and whether its text is its message as
+/// it is.
 fn exception_object(e: &SympyError) -> Rc<Instance> {
     let object = error_object(e);
     let by_code = RAISED_TEXT.take().is_some_and(|s| s == e.message);
-    match e.kind {
+    let exact = match e.kind {
         // (the message of one that rsympy raises is the repr already)
-        ErrorKind::KeyError if !by_code && raised(e).is_none() => {
-            object.set(EXACT, Obj::Bool(true));
-        }
-        ErrorKind::KeyError => {}
-        kind if by_code || kind == ErrorKind::PrintMethodNotImplementedError => {
-            object.set(EXACT, Obj::Bool(true));
-        }
-        _ => {}
+        ErrorKind::KeyError => !by_code && raised(e).is_none(),
+        kind => by_code || kind == ErrorKind::PrintMethodNotImplementedError,
+    };
+    if exact {
+        object.set(EXACT, Obj::Bool(true));
     }
     object
 }
