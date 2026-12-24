@@ -106,7 +106,7 @@ fn value(o: &Obj) -> Value {
 
 #[test]
 fn python_code_matches_python() {
-    run_partial("pyrun", 4, |v| match v.op.as_str() {
+    run_partial("pyrun", 3, |v| match v.op.as_str() {
         "run" => {
             let lines: Vec<String> = (v.str(0).split('\n'))
                 .map(|line| format!("    {line}"))

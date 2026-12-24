@@ -84,7 +84,7 @@ fn repr(o: &Obj) -> String {
 
 #[test]
 fn geometry_matches_sympy() {
-    run_partial("geometry", 17, |v| {
+    run_partial("geometry", 16, |v| {
         let o = parse_expr_with(v.str(0), Some(locals()), &[], None, true);
         match v.op.as_str() {
             "eval" => value(&o),
