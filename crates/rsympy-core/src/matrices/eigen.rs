@@ -290,7 +290,17 @@ impl Mat {
                 true,
                 true,
             );
-            v.scalar_div(&g.0.as_expr()).applyfunc(&mut |e| f(e))
+            v.scalar_div(&g.0.as_expr()).applyfunc(&mut |e| {
+                if o.simpfunc.is_some() {
+                    // SymPy only binds the name when `simplify` is no function
+                    raise(
+                        ErrorKind::NameError,
+                        "cannot access free variable 'simpfunc' where it is not associated \
+                         with a value in enclosing scope",
+                    );
+                }
+                f(e)
+            })
         };
         ret.into_iter()
             .map(|(val, n, es)| (val, n, es.into_iter().map(clean).collect()))

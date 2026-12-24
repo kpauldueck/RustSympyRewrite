@@ -3295,6 +3295,174 @@
    "op": "eval",
    "args": [
     {
+     "str": "Matrix([[1, 2], [3, 4]]).eigenvects(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "error": "NameError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix([[1, 2], [3, 4]]).left_eigenvects(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "error": "NameError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix([[1, 2], [3, 4]]).eigenvals(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "str": "Add(Rational(5, 2), Mul(Rational(-1, 2), Pow(Integer(33), Rational(1, 2))))"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Add(Rational(5, 2), Mul(Rational(1, 2), Pow(Integer(33), Rational(1, 2))))"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix([[1, x], [1, 1]]).eigenvects(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "error": "NameError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix([[1, x], [1, 1]]).left_eigenvects(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "error": "NameError"
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix([[1, x], [1, 1]]).eigenvals(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "list": [
+     {
+      "list": [
+       {
+        "str": "Add(Integer(1), Mul(Integer(-1), Pow(Symbol('x'), Rational(1, 2))))"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     },
+     {
+      "list": [
+       {
+        "str": "Add(Integer(1), Pow(Symbol('x'), Rational(1, 2)))"
+       },
+       {
+        "int": "1"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix(0, 0, []).eigenvects(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix(0, 0, []).left_eigenvects(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
+     "str": "Matrix(0, 0, []).eigenvals(simplify=lambda e: e)"
+    }
+   ],
+   "params": {
+    "names": []
+   },
+   "out": {
+    "list": []
+   }
+  },
+  {
+   "op": "eval",
+   "args": [
+    {
      "str": "A.to_field().det()"
     }
    ],

@@ -41,7 +41,27 @@ from gen_diff_matrices import Endless, Skip, enc, timeout  # noqa: E402
 
 SEEDS = ("0", "1", "3")
 COUNT = int(os.environ.get("DOMMAT_COUNT", "500"))
-LIMIT = 2  # seconds for a case, far from what any but the endless ones take
+LIMIT = 10  # seconds for a case, far from what any takes (at most 1.5)
+# Cases that take SymPy more than two seconds: (code, M). By name, so that the
+# load of the machine does not decide which vectors there are.
+ENDLESS = {
+    ("(M*t).exp()", "SparseMatrix([[-1, 1, 0], [3, 1, 2], [1, 1, -1]])"),
+    ("M.pinv(method='ED')", "Matrix([[-4, I, 1 + I, 3], [I, 1, -1, I], [1, -3*I, 2 - I, -2], [0, -2, -3*I, -1]])"),
+    ("M**n", "Matrix([[0, 1, 0], [0, 2, 3], [-1, 0, 1]])"),
+    ("M.diagonalize(sort=True)", "Matrix([[-1, 1, 1, 1], [1, 0, 0, -1], [3, 0, 1, 1], [3, 0, 0, 0]])"),
+    ("M.diagonalize()", "ImmutableMatrix([[1, 3, -1, 1], [1, 3, 1, 1], [-1, 0, -1, 1], [1, 1, 1, 0]])"),
+    ("M**Rational(1, 2)", "Matrix([[0, 0, 0, 3], [1, -1, 0, -1], [3, 0, 2, 3], [-1, 1, 3, 3]])"),
+    ("M**n", "SparseMatrix([[5, -1, -2], [-2, 3, 1], [-1, -2, Rational(5, 4)]])"),
+    ("M.log()", "Matrix([[1, 1, 1, -1], [1, 2, 2, -1], [-1, 1, 1, 3], [-1, 3, 1, 0]])"),
+    ("M.exp()", "SparseMatrix([[1, 2], [1/x, 0]])"),
+    ("M.pow(3, method='jordan')", "Matrix([[-2, 0, 3], [Rational(1, 2), 2, 1], [-4, -4, -4]])"),
+    ("M.exp()", "ImmutableSparseMatrix([[3, -1, 1], [-1, 3, 2], [1, 2, 0]])"),
+    ("M.is_diagonalizable()", "SparseMatrix([[0, 1, 1, 0], [3, -1, 0, 0], [0, 1, 0, 3], [0, 3, 1, -1]])"),
+    ("M**n", "Matrix([[2, 0, 2, -1], [0, 3, 1, 1], [-1, 1, 3, 0], [1, 3, 1, 1]])"),
+    ("M.log()", "ImmutableMatrix([[-1, 2, 3], [1, 1, 0], [0, 1, 0]])"),
+    ("M**n", "ImmutableMatrix([[1, -1, 2], [1, 3, 0], [1, -1, 0]])"),
+    ("M.is_diagonalizable()", "ImmutableSparseMatrix([[1, 1 + I, 2], [1 + I, 1, -1], [2, 1, 1 + I]])"),
+}
 LONG = 20_000  # characters of an answer
 R = random.Random(int(os.environ.get("DOMMAT_SEED", "20261223")))
 
@@ -162,7 +182,8 @@ CASES = []
 
 
 def case(code, names):
-    CASES.append(["eval", code, names])
+    if not (len(names) == 1 and (code, names[0][1]) in ENDLESS):
+        CASES.append(["eval", code, names])
 
 
 def dm_cases(count):
@@ -262,7 +283,10 @@ def fixed_cases():
                  "DomainMatrix.zeros((0, 0), QQ).det()", "DomainMatrix.zeros((0, 0), ZZ).charpoly()",
                  "DomainMatrix.zeros((0, 3), QQ).rref()", "DomainMatrix.zeros((3, 0), QQ).nullspace()",
                  "DomainMatrix.zeros((0, 0), QQ).inv()", "Matrix(0, 0, []).det()", "Matrix(0, 0, []).eigenvals()",
-                 "Matrix(0, 0, []).inv()", "Matrix(0, 0, []).jordan_form()", "Matrix(0, 0, []).exp()"):
+                 "Matrix(0, 0, []).inv()", "Matrix(0, 0, []).jordan_form()", "Matrix(0, 0, []).exp()",
+                 # NameError: SymPy forgets to bind the function
+                 *(f"Matrix({m}).{f}(simplify=lambda e: e)" for m in ("[[1, 2], [3, 4]]", "[[1, x], [1, 1]]", "0, 0, []")
+                   for f in ("eigenvects", "left_eigenvects", "eigenvals"))):
         case(code, [])
 
 
