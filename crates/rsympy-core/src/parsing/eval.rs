@@ -2186,6 +2186,11 @@ pub fn call(func: &Obj, pos: Vec<Obj>, kw: Vec<(String, Obj)>) -> Obj {
         f if numeric::is_numerical(f, &args.pos) && args.kw.is_empty() => {
             numeric::call(f, &args.pos)
         }
+        // (`latex`, `srepr`, ... with their settings in the signature)
+        Obj::Entry(e) if e.target == "object:_PrintFunction" => {
+            let f = super::dispatch::object(&format!("sympy.{}", e.name), false);
+            call(&f, args.pos, args.kw)
+        }
         Obj::Entry(e) if e.kind == NsKind::Type || e.kind == NsKind::Callable => {
             let args = if e.kind == NsKind::Type {
                 super::protocol::call_class(e.target, args)
@@ -2463,13 +2468,6 @@ fn call_entry(e: &'static NsEntry, args: Args) -> Obj {
                     match routes::call_function(target, args) {
                         Ok(v) => return v,
                         Err(_) => not_ported(format!("calling {target}")),
-                    }
-                }
-                // (`latex`, `srepr`, ... with their settings in the signature)
-                None if e.target == "object:_PrintFunction" => {
-                    match routes::call_function(&format!("sympy.{}", e.name), args) {
-                        Ok(v) => return v,
-                        Err(_) => not_ported(format!("calling {}", e.name)),
                     }
                 }
                 None => not_ported(format!("calling {}", e.target)),

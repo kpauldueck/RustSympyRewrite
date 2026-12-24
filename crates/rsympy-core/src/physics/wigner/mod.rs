@@ -433,7 +433,7 @@ fn doubled_j(j: Option<Obj>) -> Twice {
     let size = Expr::integer(2) * &j + 1;
     if size.is_Rational() || size.is_Float() {
         if !size.is_Integer() {
-            no_index(&size.class_name());
+            no_index(size.class_name());
         }
         if size.is_negative() == Some(true) {
             raise(
