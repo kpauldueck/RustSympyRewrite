@@ -138,18 +138,22 @@ pub fn round(x: &Expr, ndigits: Option<i64>) -> Expr {
     let xr = x.is_extended_real();
     if xr != Some(true) {
         let (r, i) = x.as_real_imag();
-        if r == *x {
-            // SymPy rounds the real part, x itself, again and again
-            raise(
-                ErrorKind::RecursionError,
-                "maximum recursion depth exceeded",
-            );
-        }
+        let check = || {
+            if r == *x {
+                // SymPy rounds the real part, x itself, again and again
+                raise(
+                    ErrorKind::RecursionError,
+                    "maximum recursion depth exceeded",
+                );
+            }
+        };
         if xr == Some(false) {
+            check();
             let (r, i) = (round(&r, ndigits), round(&i, ndigits));
             return ops::add(&r, &ops::mul(&s::imaginary_unit(), &i));
         }
         if expr_equals(&i, &s::zero()) == Some(true) {
+            check();
             return round(&r, ndigits);
         }
     }

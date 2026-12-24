@@ -29,15 +29,10 @@ import exprenc  # noqa: E402
 
 BUDGET = float(os.environ.get("RSYMPY_ODE_BUDGET", 0))
 
-# These factor, solve or simplify a lot before they answer.
-SLOW = {"factorable", "nth_algebraic", "2nd_hypergeometric", "1st_rational_riccati",
-        "separable_reduced", "1st_exact", "1st_homogeneous_coeff_best",
-        "linear_coefficients", "separable"}
-# Their solutions integrate, simplify, or find roots.
-NO_SOLUTION = SLOW | {
-    "lie_group", "nth_linear_constant_coeff_undetermined_coefficients",
-    "nth_linear_euler_eq_nonhomogeneous_undetermined_coefficients",
-    "nth_order_reducible", "2nd_linear_bessel", "2nd_nonlinear_autonomous_conserved"}
+# These are slow to match,
+SLOW = {"factorable", "lie_group", "nth_algebraic"}
+# and these to solve.
+NO_SOLUTION = SLOW | {"1st_rational_riccati", "2nd_nonlinear_autonomous_conserved"}
 
 
 def equations():
@@ -80,9 +75,47 @@ def run(eq, func, hint, solve):
     return numbered("; ".join(map(exprenc.enc, sol)))
 
 
+def bessel_expressions():
+    """Bessel functions of each kind, order and argument that `besselsimp`
+    tells apart, and sums that its recursion shortens."""
+    from sympy import I, Rational, S, exp, exp_polar, pi, sin, sqrt
+    x, y, z = sp.symbols("x y z")
+    n = sp.Symbol("n", integer=True)
+    kinds = [sp.besselj, sp.bessely, sp.besseli, sp.besselk]
+    orders = [S.Zero, S.One, S(2), S(3), S(-1), S(-2), S.Half, Rational(3, 2), Rational(-1, 2),
+              Rational(-3, 2), Rational(1, 3), y, n, 2*y + 1, I*y]
+    arguments = [z, -z, I*z, -I*z, 2*z*exp_polar(I*pi/2), z*exp_polar(-I*pi/2),
+                 z*exp_polar(I*pi), sqrt(z), x**2/3]
+    for f in kinds:
+        for i, a in enumerate(orders):
+            for j, b in enumerate(arguments):
+                if (i + 2*j) % 9 == 0:
+                    yield f(a, b)
+        for a in (y, S.Zero, S.One, Rational(1, 3), n):
+            yield f(a, z) + f(a + 2, z)
+            yield f(a, z) - 2*(a + 1)*f(a + 1, z)/z + f(a + 2, z)
+            yield z*f(a, z) + f(a + 1, z) - f(a + 2, z) + f(a + 3, z)
+        yield exp(-I*pi*y/2)*f(y, z*exp_polar(I*pi/2))
+        yield sin(z)*f(S.Half, z)*sqrt(z) + x
+        yield f(y, z)*f(y, -z) + sin(x)**2
+    yield x + y
+    yield sp.airyai(z) + z
+
+
+def bessel_vectors():
+    for expr in bessel_expressions():
+        exprenc.fresh_state()
+        arg = exprenc.value(expr)
+        try:
+            out = {"str": numbered(exprenc.enc(sp.besselsimp(exprenc.dec(exprenc.enc(expr)))))}
+        except Exception as exc:  # noqa: BLE001: the exception is the answer
+            out = {"error": type(exc).__name__}
+        yield {"op": "besselsimp", "args": [arg], "out": out}
+
+
 def main():
     signal.signal(signal.SIGALRM, alarm)
-    vectors = []
+    vectors = list(bessel_vectors())
     for eq, func in equations():
         for hint in single.solver_map:
             for solve in (False, True):
