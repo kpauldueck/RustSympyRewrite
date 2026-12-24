@@ -38749,6 +38749,92 @@
    "op": "run",
    "args": [
     {
+     "str": "f = implemented_function('f', lambda v: v**2 + 1)\nreturn NumExprPrinter().doprint(f(x)*sin(y) + f(3))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "numexpr.evaluate('(10) + (x**2 + 1)*sin(y)', truediv=True)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "f = implemented_function('f', Lambda(x, x/3))\nreturn NumExprPrinter().doprint(2*f(x + y))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "numexpr.evaluate('2*((1/3)*x + (1/3)*y)', truediv=True)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "f = implemented_function('f', lambda v: 7)\nreturn NumExprPrinter().doprint(2*f(x + y))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "numexpr.evaluate('2*(7)', truediv=True)"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "f = implemented_function('f', Lambda(x, x/3))\nreturn LambdaPrinter().doprint(2*f(x + y))"
+    }
+   ],
+   "params": {},
+   "out": {
+    "str": "2*(1/3)*x + (1/3)*y"
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [rust_code(2*implemented_function('f', Lambda(x, x + 1))(x + y)), ccode(2*implemented_function('f', Lambda(x, x + 1))(x + y))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "2*x + y + 1"
+     },
+     {
+      "str": "2*x + y + 1"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
+     "str": "return [at(ccode, implemented_function('f', lambda v: v + 1)(x)), at(rust_code, implemented_function('f', lambda v: v + 1)(x))]"
+    }
+   ],
+   "params": {},
+   "out": {
+    "list": [
+     {
+      "str": "PrintMethodNotImplementedError"
+     },
+     {
+      "str": "PrintMethodNotImplementedError"
+     }
+    ]
+   }
+  },
+  {
+   "op": "run",
+   "args": [
+    {
      "str": "return [hasattr(Function('f'), '_imp_'), hasattr(implemented_function('f', lambda v: v), '_imp_'), getattr(Function('f'), '_imp_', 3)]"
     }
    ],
@@ -38771,7 +38857,7 @@
    "op": "run",
    "args": [
     {
-     "str": "return [abs(3 + 4j), abs(complex(0.1, -0.7)), at(abs, complex(1.7e308, 1.7e308)), at(lambdify(x, abs(x)), 1 + 1j)]"
+     "str": "return [abs(3 + 4j), abs(0.1 - 0.7j), at(abs, 1.7e308 + 1.7e308j), at(lambdify(x, abs(x)), 1 + 1j)]"
     }
    ],
    "params": {},

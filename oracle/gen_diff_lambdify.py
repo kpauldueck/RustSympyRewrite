@@ -17,6 +17,7 @@ import mpmath
 import sympy as sp
 from sympy.codegen import cfunctions
 from sympy.core.function import AppliedUndef
+from sympy.printing.lambdarepr import LambdaPrinter, NumExprPrinter
 from sympy.utilities.lambdify import (
     _EvaluatorPrinter, _TensorflowEvaluatorPrinter, implemented_function, lambdastr)
 
@@ -27,6 +28,7 @@ EXTRA = {
     "x": sp.Symbol("x"), "y": sp.Symbol("y"), "z": sp.Symbol("z"),
     "math": math, "cmath": cmath, "mpmath": mpmath, "inspect_getsource": inspect.getsource,
     "implemented_function": implemented_function, "lambdastr": lambdastr,
+    "NumExprPrinter": NumExprPrinter, "LambdaPrinter": LambdaPrinter,
     "_EvaluatorPrinter": _EvaluatorPrinter, "_TensorflowEvaluatorPrinter": _TensorflowEvaluatorPrinter,
 }
 
@@ -216,8 +218,14 @@ return implemented_function('f', lambda v: v + 1)(3).evalf()
 return implemented_function('f', lambda v: v + 1)(Rational(1, 3)).evalf(20)
 return implemented_function('f', lambda v: 'x')(3).evalf()
 return implemented_function('f', lambda v: v + 1)._imp_(5)
+f = implemented_function('f', lambda v: v**2 + 1); return NumExprPrinter().doprint(f(x)*sin(y) + f(3))
+f = implemented_function('f', Lambda(x, x/3)); return NumExprPrinter().doprint(2*f(x + y))
+f = implemented_function('f', lambda v: 7); return NumExprPrinter().doprint(2*f(x + y))
+f = implemented_function('f', Lambda(x, x/3)); return LambdaPrinter().doprint(2*f(x + y))
+return [rust_code(2*implemented_function('f', Lambda(x, x + 1))(x + y)), ccode(2*implemented_function('f', Lambda(x, x + 1))(x + y))]
+return [at(ccode, implemented_function('f', lambda v: v + 1)(x)), at(rust_code, implemented_function('f', lambda v: v + 1)(x))]
 return [hasattr(Function('f'), '_imp_'), hasattr(implemented_function('f', lambda v: v), '_imp_'), getattr(Function('f'), '_imp_', 3)]
-return [abs(3 + 4j), abs(complex(0.1, -0.7)), at(abs, complex(1.7e308, 1.7e308)), at(lambdify(x, abs(x)), 1 + 1j)]
+return [abs(3 + 4j), abs(0.1 - 0.7j), at(abs, 1.7e308 + 1.7e308j), at(lambdify(x, abs(x)), 1 + 1j)]
 return implemented_function('f', lambda v: v) == implemented_function('f', lambda v: v)
 return implemented_function(5, lambda v: v)
 return implemented_function(implemented_function('f', sin), cos)

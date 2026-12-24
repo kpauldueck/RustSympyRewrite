@@ -33,6 +33,9 @@ fn name(name: &str) -> Option<Obj> {
         "_EvaluatorPrinter" | "_TensorflowEvaluatorPrinter" => {
             dispatch::object(&lambdify(name), true)
         }
+        "NumExprPrinter" | "LambdaPrinter" => {
+            dispatch::object(&format!("sympy.printing.lambdarepr.{name}"), true)
+        }
         "expm1" | "log1p" | "log2" | "log10" | "exp2" | "hypot" | "fma" | "Sqrt" | "Cbrt" => {
             dispatch::object(&format!("sympy.codegen.cfunctions.{name}"), true)
         }

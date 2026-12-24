@@ -100,6 +100,10 @@ BUILTINS = {
 # ... or in an iterable, because they call its operators.
 AGGREGATE = {"sum", "max", "min", "sorted"}
 
+# How many calls of one function that `lambdify` made are recorded: a test
+# that integrates one numerically calls it tens of thousands of times.
+LAMBDIFIED_CALLS = 200
+
 
 class Timeout(BaseException):
     pass
@@ -137,6 +141,7 @@ class Recorder:
         from sympy.core.parameters import global_parameters
         self.codec = codec.Codec()
         self.events = []
+        self.calls = {}
         self.depth = 0
         self.params = global_parameters
         self.assumptions = global_assumptions
@@ -379,6 +384,12 @@ class Recorder:
         def call(*args, **kwargs):
             if self.idle:
                 return f(*args, **kwargs)
+            if name is None and pysource.lambdified(f):
+                # (the function is kept, so that its id stays its own)
+                count = self.calls.setdefault(id(f), [f, 0])
+                count[1] += 1
+                if count[1] > LAMBDIFIED_CALLS:
+                    return f(*args, **kwargs)
             args = self.iterators(args)
             shown = name or pysource.lambdified(f) and f.__name__ or (f"{type(f).__name__} object" if not isinstance(f, type)
                              else f.__name__)

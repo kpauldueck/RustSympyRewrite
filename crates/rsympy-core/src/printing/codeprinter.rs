@@ -905,15 +905,8 @@ impl CodePrinter {
             return format!("{f}({})", self.stringify(e.args()));
         }
         // inlined function
-        if let Some(imp) = e.undef_data().and_then(|u| u.imp)
-            && let Some(f) = crate::parsing::lambdify::as_lambda(&imp.get())
-        {
-            let args = e.args().iter().cloned().map(crate::parsing::Obj::Expr);
-            let f = crate::parsing::Obj::Expr(f.clone());
-            match crate::parsing::dispatch::call(&f, args.collect(), vec![]) {
-                crate::parsing::Obj::Expr(v) => return self.print(&v),
-                _ => unreachable!("a Lambda gives an expression"),
-            }
+        if let Some(v) = inlined(e) {
+            return self.print(&v);
         }
         if let Some(new) = self.rewritten(e) {
             return format!("({})", self.print(&new));
@@ -1409,4 +1402,16 @@ pub(super) fn indent(
             out
         })
         .collect()
+}
+
+/// `expr._imp_(*expr.args)`, where `_imp_` is a `Lambda` of SymPy.
+pub(super) fn inlined(e: &Expr) -> Option<Expr> {
+    use crate::parsing::{Obj, dispatch, lambdify};
+    let imp = e.undef_data().and_then(|u| u.imp)?;
+    let f = Obj::Expr(lambdify::as_lambda(&imp.get())?.clone());
+    let args = e.args().iter().cloned().map(Obj::Expr);
+    match dispatch::call(&f, args.collect(), vec![]) {
+        Obj::Expr(v) => Some(v),
+        _ => unreachable!("a Lambda gives an expression"),
+    }
 }
