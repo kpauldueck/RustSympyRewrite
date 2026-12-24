@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{Value, Vector, run_partial};
+use common::{Value, Vector, run};
 use rsympy_core::exprtools::{self, Exponent, Factors, Term};
 use rsympy_core::py::PyDict;
 use rsympy_core::{Expr, testing};
@@ -353,10 +353,10 @@ fn canon_renumbers_dummies() {
 
 #[test]
 fn exprtools_matches_sympy() {
-    run_partial("exprtools", 1, dispatch);
+    run("exprtools", dispatch);
 }
 
 #[test]
 fn exprtools_review_matches_sympy() {
-    run_partial("exprtools_review", 3, dispatch);
+    run("exprtools_review", dispatch);
 }

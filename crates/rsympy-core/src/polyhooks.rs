@@ -627,7 +627,8 @@ pub(crate) fn never_periodic(f: &Expr, x: &Expr) -> Option<bool> {
 }
 
 /// The solution of `e` for `x` where `solveset(e, x)` has one and it is
-/// plain to see. Of `c + x` or `c - x` with a finite `c`, and
+/// plain to see. Of `c + x` or `c - x` with a finite `c` without a
+/// denominator, and
 /// of `c + a/x` with a Symbol `c` and a Rational or imaginary `a`, there is
 /// just one.
 pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
@@ -640,7 +641,16 @@ pub fn only_solution(e: &Expr, x: &Expr) -> Option<Expr> {
     };
     let (rest, one) = (add(rest), s::one());
     let (a, power) = term.as_coeff_Mul(false);
-    if power == *x && (a == one || a == s::negative_one()) && rest.is_infinite() != Some(true) {
+    // (`_solveset` starts with `together(f)`, which leaves such a term alone)
+    let together_keeps = |t: &Expr| {
+        let (_, t) = t.as_coeff_Mul(false);
+        together(&t) == t && t.as_numer_denom().1 == one
+    };
+    if power == *x
+        && (a == one || a == s::negative_one())
+        && rest.is_infinite() != Some(true)
+        && rest.add_args().iter().all(together_keeps)
+    {
         return Some(ops::mul(&ops::neg(&a), &rest));
     }
     let a = ops::mul(term, x);

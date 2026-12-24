@@ -14,7 +14,7 @@ use rsympy_core::printing::repr::srepr;
 use rsympy_core::{ErrorKind, catch, ctx};
 
 /// How many vectors wait for code that is not ported. Only ever lower it.
-const NOT_PORTED: usize = 433;
+const NOT_PORTED: usize = 432;
 
 // must be the same as in the generator
 const SYMBOLS: [(&str, &str); 9] = [

@@ -291,6 +291,21 @@ FOUND = [
     "solveset(Ne(x,1), x, ImageSet(Lambda(k,2*k),S.Integers))",
     "solveset(sign(x) - 1, x, ImageSet(Lambda(k,2*k),S.Integers))",
     "solveset(x > 1, x, ImageSet(Lambda(k,2*k),S.Integers))",
+    # (Order._eval_subs finds the new point with solveset)
+    "(1/(1-x-x**2)).series(x,1/((1+sqrt(5))/2),1)",
+    "O(x).subs(x, (1/((1+sqrt(5))/2)) - x)",
+    "O(x).subs(x, (1/(S(1)/3+E)) - x)",
+    "O(x).subs(x, (sqrt(S(1)/2+sqrt(5)/2)) - x)",
+    "O(x).subs(x, x - (1/((1+sqrt(5))/2)))",
+    "O(x).subs(x, x - (1/(S(1)/3+E)))",
+    "O(x).subs(x, x - (sqrt(S(1)/2+sqrt(5)/2)))",
+    "O(x**2).subs(x, x + (1/((1+sqrt(5))/2)))",
+    "O(x**2).subs(x, x + (1/(S(1)/3+E)))",
+    "O(x**2).subs(x, x + (sqrt(S(1)/2+sqrt(5)/2)))",
+    "O(x**2,x).subs(x, x + 2 - (1/((1+sqrt(5))/2)))",
+    "O(x**2,x).subs(x, x + 2 - (1/(S(1)/3+E)))",
+    "O(x**2,x).subs(x, x + 2 - (sqrt(S(1)/2+sqrt(5)/2)))",
+    "log(x).series(x,1/(S(1)/2+sqrt(3)/2),2)",
 ]
 # (function, start) for `nsolve`: what `lambdify` makes of special functions
 NUMERIC = [

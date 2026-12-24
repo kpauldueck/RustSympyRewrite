@@ -154,7 +154,12 @@ pub(crate) fn route(name: &str, mut args: Args) -> Result<Obj, Args> {
             if !coeffs.truthy() {
                 raise(ValueError, "must provide symbols for coeffs");
             }
-            let syms = flat(pos.map(|o| sympify_expr(&o)).collect());
+            let rest: Vec<Obj> = pos.collect();
+            // (`len(syms) == 1 and iterable(syms[0])`)
+            let syms = match rest.as_slice() {
+                [one] if python_items(one).is_some() => items(one),
+                _ => flat(rest.iter().map(sympify_expr).collect()),
+            };
             let given = (!syms.is_empty()).then_some(syms.as_slice());
             match solve_undetermined_coeffs(&sympify_expr(&equ), &items(&coeffs), given, flags) {
                 None => Obj::None,

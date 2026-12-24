@@ -52,7 +52,7 @@ fn perform(v: &Json) -> String {
 
 #[test]
 fn holonomic() {
-    const NOT_PORTED: usize = 5;
+    const NOT_PORTED: usize = 2;
     let other = std::env::var_os("RSYMPY_HOLONOMIC");
     let path = other.clone().map_or_else(
         || {
